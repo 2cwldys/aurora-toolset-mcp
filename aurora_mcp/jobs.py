@@ -31,10 +31,11 @@ import tilesense
 import walk
 import wardrobe
 import whereto
+from copies import back_up
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
 from palette import FILES
-from popups import STUMBLED, describe
+from popups import describe
 from scenes import adjusted
 from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
 
@@ -95,10 +96,8 @@ class Jobs:
         self.stumbled()
 
     def stumbled(self):
-        """The toolset trips over a cloak now and then when it draws who wears it, and says so. All of it is there all the same: the message is closed"""
-        while (asked := self.drv.question()) and STUMBLED in asked[1]:
-            self.drv.act("button", {"text": "OK"})
-            self.drv.rest(0.15)
+        """The toolset trips over faults of its own now and then, over a cloak it draws for example, and says so: question() closes that and keeps it in mind"""
+        self.drv.question()
 
     def area(self, name):
         """The file name of an area, also from the name people see."""
@@ -728,11 +727,9 @@ class Jobs:
                 self.answered(slot)
         self.do("button", text="OK")
         for _ in range(60):
-            if asked := self.drv.question():
-                if "access violation" not in asked[1].lower():
-                    raise RuntimeError(f"Not finished. {describe(asked)}")
-                self.do("button", text="OK")  # every other time the toolset stumbles over a cloak here. It has taken over everything by then, and what is saved gets compared
-            elif self.desk.form()["class"] == "TdlgCreatureEdit":
+            if asked := self.drv.question():  # every other time it stumbles over a cloak here. It has taken over everything by then, and what is saved gets compared
+                raise RuntimeError(f"Not finished. {describe(asked)}")
+            if self.desk.form()["class"] == "TdlgCreatureEdit":
                 break
             self.desk.panic.sleep(0.1)
 
@@ -1031,7 +1028,7 @@ class Jobs:
                 self.do("click_world", spots=spots, **how)
                 return name
             except RuntimeError as err:
-                if last or "Nothing was clicked" not in str(err):
+                if last or not re.search("Nothing was clicked|isn't calibrated", str(err)) or getattr(self.drv, "damaged", None):
                     raise
                 self.drv.view = None
 
@@ -1155,6 +1152,8 @@ class Jobs:
     def shape(self, area, steps, plan_only=False):
         """Change ground, heights and roads as planned. All of it is checked against the tileset before the first click."""
         area = self.area(area)
+        if any(step.get("do") == "size" for step in steps):
+            return self.resize(area, steps, plan_only)
         goal = self.shaped = self.land(area)
         notes = goal.plan(steps)
         first, later = ([thing for thing in goal.extras if bool(thing.get("first")) == early] for early in (True, False))
@@ -1174,6 +1173,122 @@ class Jobs:
             if goal.rooms:
                 said.append(self.on_foot(area, goal.rooms))
         return said
+
+    # ---- the size of a finished area ---------------------------------------------
+    def resize(self, area, steps, plan_only=False):
+        """Makes an area larger or smaller with all that is in it, see growing.py. After its size other steps may follow, in tiles of the new size"""
+        import growing
+        from plans import Plan
+        if steps[0].get("do") != "size" or any(step.get("do") == "size" for step in steps[1:]):
+            raise ValueError('"size" is there once, as the first step: the others count in tiles of the new size. Nothing was changed.')
+        if not plan_only:
+            self.saved()  # what isn't saved yet belongs to the area, too
+            self.drv.safe_point = self.drv.last_save
+        files = dict(self.drv.check.files())
+        try:
+            made, land, at, said = growing.grown(files, area, self.land(area), str(steps[0].get("what") or ""))
+        except ValueError as err:
+            raise ValueError(f"{err}. Nothing was changed.") from None
+        self.planned = land, {}
+        if rest := steps[1:]:  # tried on the new ground before anything happens
+            plan = Plan({**files, **made}, self.haks(), getattr(self, "set", None))
+            later = plan.shape(area, rest, plan_only=True)
+            self.planned = plan.planned
+            if plan_only:
+                return [later[0], *said, *later[1:]]
+        if plan_only:
+            return ["This is possible. Nothing was changed yet.", *said, land.picture()]
+        start = self.start_in(area)
+        told = self.taken_in(area, made, start and (start[0] + at[0] * TILE, start[1] + at[1] * TILE, start[2]))
+        wrong = growing.compared(made, self.drv.check.files(), area)
+        said = [f"{'SAVED, BUT NOT AS PLANNED' if wrong else 'OK, saved'}: {self.shown(area)} has {said[0]}", *said[1:], *told]
+        if wrong:
+            return [*said, f"{len(wrong)} things differ, look at them: " + "; ".join(wrong[:8])]
+        return said + (self.shape(area, rest) if rest else [])
+
+    def taken_in(self, area, made, start=None):
+        """Brings a whole area into the module in the place of the one there is, which must not be open meanwhile. start: where players begin in it then. Two pitfalls of the
+        toolset lie here, see CAUSES in pitfalls.py: it stumbles if no area is open, and it breaks if the start location goes with the old area"""
+        kept = back_up(self.drv.module, self.drv.log_file.parent / "backups")
+        before = self.desk.area_tabs(self.drv.areas())[0]
+        size = lambda one: (one not in before, self.drv.check.fields(f"{one}.are", "Width") * self.drv.check.fields(f"{one}.are", "Height"))
+        others = sorted((one for one in self.drv.areas() if one != area), key=size)
+        helper = others[0] if others and before in ([], [area]) else None
+        if start:  # it waits in another area meanwhile
+            spots = ((one, self.ground(one).nearest(*(side * TILE / 2 for side in self.land(one).size), 200)) for one in others)
+            helper, spot = next(((one, spot) for one, spot in spots if spot), (None, None))
+            if helper and not self.drv.start_lost():
+                self.drv.show_area(helper)
+                self.start_at(helper, *spot)
+            else:
+                helper = None
+                if area in before:
+                    self.renewed()
+        elif helper:
+            self.drv.show_area(helper)
+        if area in self.desk.area_tabs(self.drv.areas())[0]:
+            self.do("tab", tab=area, then="Close")
+            self.waiting()
+        self.drv.view = None
+        paint = lambda: self.start_at(area, *start)
+        self.imported(made, self.drv.log_file.parent / "import", first=paint if start and helper else None)
+        if start and not helper:
+            self.drv.replaced.add(area)
+            if math.dist(start[:2], self.start_in(area)[:2]) > 0.1:
+                paint()  # in a toolset that is started anew for it
+                self.saved()
+        self.drv.show_area(area)
+        if helper and helper not in before:
+            self.do("tab", tab=helper, then="Close")
+        return ["Checked in the saved module: every tile of the old ground, every object and every property is as it was. It is the same area, so its links, scripts and variables go on working."
+                + (" Players begin at the same place in it." if start else ""), f"The module as it was before: {kept}"]
+
+    def renewed(self):
+        """Starts the toolset anew, with everything saved. Some things it can only do once"""
+        self.drv = self.drv.anew()
+        self.desk = self.drv.desktop
+
+    def start_in(self, area):
+        """Where in this area players begin: (x, y, degrees counterclockwise from north), or None"""
+        own = self.drv.check.fields("module.ifo") if "module.ifo" in self.drv.check.files() else {}
+        if str(own.get("Mod_Entry_Area", "")).lower() == area:
+            return float(own["Mod_Entry_X"]), float(own["Mod_Entry_Y"]), math.degrees(math.atan2(-float(own["Mod_Entry_Dir_X"]), float(own["Mod_Entry_Dir_Y"]))) % 360
+
+    def start_at(self, area, x, y, facing=0.0):
+        """Players begin there: paints the start location, which looks north then, and turns it as the mouse does it, by a 32nd of a full turn for each step to the side"""
+        if self.drv.start_lost():
+            self.renewed()
+        up = self.on_ground(area, x, y)
+        self.click(area, lambda: self.do("button", text="Paint Start Location"), [{"x": x, "y": y, "z": up}], mode="meters")
+        self.waiting()
+        steps, spot = round(((facing + 180) % 360 - 180) / 11.25), tuple(map(round, self.drv.view.pixel(x, y, up)))
+        while steps:
+            some = max(-12, min(12, steps))
+            self.desk.drag(spot, (spot[0] + some, spot[1]), held="shift", button="right")
+            steps -= some
+
+    def start(self, words):
+        """ "Millbrook Village at 40, 12, facing south", "... at the WELL", "Millbrook Village > WELL", or only the area: where players begin -> [what was done]"""
+        found = re.fullmatch(r"\s*(?:in\s+)?(.+?)(?:(?:\s+at\s+|\s*>\s*)(.+?))?(?:\s*,?\s*\b(?:facing|looking|looks|to the)\s+(.+?))?\s*", words)
+        if not found:
+            raise ValueError("Where? Say it like \"Millbrook Village at 40, 12, facing south\" or \"Millbrook Village at the Well\". Nothing was changed.")
+        area, spot = self.area(found[1]), None
+        middle = [side * TILE / 2 for side in self.land(area).size]
+        if not found[2]:
+            x, y = self.ground(area).nearest(*middle, 200) or middle
+        elif spot := re.fullmatch(r"\(?\s*([\d.]+)\s*,\s*([\d.]+)\s*\)?\s*m?(?:\s*,\s*(north|south|east|west|\d+)\w*)?", found[2]):
+            x, y = float(spot[1]), float(spot[2])
+        else:
+            x, y = self.ground(area).beside(self.meant(area, re.sub(r"^the\s+", "", found[2], flags=re.I), *middle))[0]
+        if not self.ground(area).free(x, y):
+            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed.")
+        facing = self.bearing(area, "creature", found[3] or spot and spot[3] or "north", (x, y))
+        self.start_at(area, x, y, facing)
+        self.saved()
+        there = self.start_in(area)
+        if not there or math.dist(there[:2], (x, y)) > 1:
+            raise RuntimeError(f"The start location isn't there in the saved module: {there}. Look.")
+        return [f"Players begin in {self.shown(area)} at {there[0]:.1f}, {there[1]:.1f}, looking {round(there[2])} degrees counterclockwise from north"]
 
     def on_foot(self, area, rooms):
         """Whether one can walk to each room of the saved area"""
@@ -1500,14 +1615,20 @@ class Jobs:
         if wears and ">" not in what:
             raise ValueError("Only a creature wears something: 'AREA > TAG'")
         if what.strip().lower() == "module":
+            if key := next((name for name in values if plain(name) in ("start", "startlocation", "startarea")), None):
+                told = self.start(str(values[key]))
+                if not (values := {name: value for name, value in values.items() if name != key}):
+                    return told
+                self.notes += told
             self.do("menu", command="module properties")
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
-            if mood := next((name for name in values if plain(name) == "mood"), None):
-                told = self.shape(area, [{"do": "mood", "what": str(values[mood])}])[1:]
-                if not (values := {name: value for name, value in values.items() if name != mood}):
-                    return told
-                self.notes += told
+            for step in ("size", "mood"):  # these two are more than a setting in its window
+                if key := next((name for name in values if plain(name) == step), None):
+                    told = self.shape(area, [{"do": step, "what": str(values[key])}])[step == "mood":]
+                    if not (values := {name: value for name, value in values.items() if name != key}):
+                        return told
+                    self.notes += told
             self.drv.show_area(area)
             self.do("menu", command="area properties")
         else:
@@ -1836,9 +1957,9 @@ class Jobs:
             raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
         return sorted(missing)
 
-    def imported(self, files, folder, replace=True):
-        """Brings blueprints into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
-        It reads all blueprints of the haks anew then, too"""
+    def imported(self, files, folder, replace=True, first=None):
+        """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
+        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved"""
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
         with file.open("wb") as handle, erf.Writer(handle, FileMagic(b"ERF ")) as out:
@@ -1865,6 +1986,9 @@ class Jobs:
             file.unlink(missing_ok=True)
         except PermissionError:
             pass  # the toolset still holds it; the next time it is written anew
+        if first:
+            self.drv.check.ahead = dict(files)
+            first()
         self.saved()
         if replace:
             there, wanted = self.drv.check.files(), {n: load_gff(data)[0] for n, data in files.items()}

@@ -31,6 +31,7 @@ So plan terrain and height by corner, roads by tile to tile, buildings by tile.
      In the Underdark no road goes up. One look of its slopes can be walked: `"do": "look", "what": "ramp"` on that tile.
    - `erase` takes roads, streams and walls away, `remove` a whole building.
    - `clear` empties the floor, see below.
+   - `size` makes the area itself larger or smaller, with all that is in it: `{"do": "size", "what": "6 more in the east"}` as the first step, see guide areas.
    - `look` chooses what the tiles show without changing the terrain: `"what": "trees"` with `"share": 0.3` for a loose grove, `"rocks"` below a cliff,
      `"varied"` against repeats, `"bare"` for a square or a field. The words are those of `describe_tiles`.
 3. `where_fits` lists every tile and turn where a building or feature fits, such as a cave mouth or ramp in a cliff, a gate in a wall or a bridge

@@ -68,6 +68,7 @@ Be quick:
 - Sounds in an area: make_sound, with the user's own words and the place: "crows now and then by day, everywhere". Do they want to choose, or not like it? find_sounds plays some
   in their browser, where="online" also free ones from the internet. What they take goes into sounds.
 - "Pack it for my players", "a release": save_module, then make_release. Say what it names as missing. "Show it in my game", it is running: show_in_game("now"), and when they are done show_in_game("off").
+- An area is too small: set_properties with {"Size": "20 x 16"} or {"Size": "4 more in the east"}. All that is in it stays. Where players begin: set_properties("module", {"Start": "Millbrook at the Well"}).
 - For single settings: edit_blueprint copies one and changes it in one call, set_properties changes a placed one. Colors, clothes and levels go in words: values {"Skin": "red", "Hair": "black",
   "Classes": "Fighter 6, Blackguard 4"}, wears ["black full plate with gold trim", "a black axe with a red glow", "no helmet"]. Items: values {"Color": "dark green"}.
 - place takes many things in one call. Buildings count in tiles, everything else in meters: tile (4, 3) is about (45, 35) m.

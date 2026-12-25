@@ -34,6 +34,7 @@ class Kept(ModuleCheck):
 class Still:
     """Stands where the driver of the toolset would, and does nothing"""
     desktop = view = None
+    last_save = safe_point = 0
 
     def __init__(self, files):
         self.check = Kept(files)
@@ -122,6 +123,16 @@ class Plan(Jobs):
             if (int(now["Tile_ID"]), int(now["Tile_Orientation"]) % 4, int(now.get("Tile_Height", 0))) != (number, turns, level):
                 root["Tile_List"][spot] = self.tile(land.set, number, turns, level)
         self.kept(f"{area}.are", root, kind)
+
+    def resize(self, area, steps, plan_only=False):
+        return [part.replace("OK, saved: ", "OK, as planned: ", 1) for part in super().resize(area, steps, plan_only)]
+
+    def taken_in(self, area, made, start=None):
+        self.drv.check.kept |= made
+        return []
+
+    def start_in(self, area):
+        return None
 
     def shape_as(self, area, goal, notes, plan_only=False):
         said = super().shape_as(area, goal, notes, plan_only=True)

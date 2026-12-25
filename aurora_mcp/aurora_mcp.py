@@ -639,10 +639,10 @@ def place(area: str, things: list[Thing]):
 
 
 class Ground(TypedDict):
-    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look", "rooms", "mood", "light"]
+    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look", "rooms", "mood", "light", "size"]
     what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor".
     # look: what the tiles should show, a word from describe_tiles such as "trees" or "rocks"; "varied" for no repeats, "bare" for nothing
-    # rooms: "a crypt with six chambers, one large". mood: "dark, blue mist". light: "torchlight", "dim blue", "none"
+    # rooms: "a crypt with six chambers, one large". mood: "dark, blue mist". light: "torchlight", "dim blue", "none". size: "20 x 16"
     share: NotRequired[float]  # look: only this part of the tiles, such as 0.3, so that it looks grown and not planted
     box: NotRequired[list[int]]  # paint, raise, lower, level, clear, look, light, rooms: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
     corners: NotRequired[list[list[int]]]  # or single corners [[x, y], ...]
@@ -659,9 +659,11 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
     result as a map and a picture without changing anything: look at it before you build something larger. Heights are levels from 0, each a steep step. A path
     finds its own way, and climbs slopes where the tileset has a ramp for it, so a road from low to high ground makes a hill walkable. rooms plans chambers,
     passages, doors and stairs from words, mood and light the light, as in new_area. The toolset strews rocks, bushes and trees at random: clear gives tiles their
-    plainest look, look chooses what they show.
+    plainest look, look chooses what they show. size, only as the first step, makes a finished area larger or smaller with all that is in it.
     Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]
 
+    size: {"do": "size", "what": "20 x 16"} (the old ground stays in the southwest), "20 x 16, the old ground in the middle", "4 more in the west, 2 in the north". The steps
+    after it count in tiles of the new size, so one call makes room for a harbor and paints it. Smaller: "8 x 8", and "8 x 8, drop what lies outside" if the user said so.
     rooms: {"do": "rooms", "what": "a cave with five chambers, one large, a small pool, stairs down in the north", "box": [0, 0, 16, 16]}. Without a box it is the whole
     area. It names each room with its number, its middle in meters and the rooms next to it. Words: number and size of rooms, bedroom, kitchen, library, jail, taproom;
     lake, chasm, pit, lava, a bridge, tracks, ledges (Underdark); maze, in a row, loops; entrance in the south, stairs up; "over a chasm" for islands with bridges; "plan 2" for another one.
@@ -705,7 +707,10 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     "module", an area such as "millbrook", or a placed object as "millbrook > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the
     window, such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels. Placed objects are also moved, turned
     and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or 90, or a name it shall look at), {"Scale": 1.5}, {"Z": 0.9}. Colors, classes and
-    wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]."""
+    wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
+
+    An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
+    Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
     wears, forged, pictures = armed(wears)

@@ -33,8 +33,20 @@ Night areas and dungeons need light: per tile lights (Tile_MainLight1/2, source 
 Avoid area heartbeat scripts. Note old values before changing them.
 Lights of one tile: `press_button` "Select Terrain", right-click the tile > Tile Properties, `set_field` a light. It has 32 fixed
 colors; a wrong one gives an error that lists them.
-Size of an existing area: open it, `choose_menu` "resize", `set_field` Rows (height) and Columns (width), OK, `save_module`, `fit_view` again.
-The southwest corner stays. Making it smaller cuts off the north and east with all that stands there: say so first.
+
+## Larger or smaller
+`set_properties("Millbrook", {"Size": "20 x 16"})` makes a finished area larger with all that is in it, in about ten seconds. The old ground stays as it is, tile by tile with its lights; every
+object keeps its place on it, with outlines and spawn points; name, tag, properties, scripts, links and variables stay, for it is the same area. The new ground goes on from the old edge:
+hills run out, roads, streams and walls lead on to the new border, woods and water end after a bit.
+- **Where the new ground comes:** "20 x 16" leaves the old ground in the southwest. "20 x 16, the old ground in the middle" (or northeast, west, ...), "4 more in the west, 2 in the north", "3 around".
+  If the user says where they need room ("for a harbor in the east"), the new ground belongs there.
+- **All in one call:** `shape_terrain("Millbrook", [{"do": "size", "what": "6 more in the east"}, {"do": "paint", "what": "Water", "box": [...]}])`. The later steps count in tiles of the new size.
+  `plan_only=True` shows it as a picture before.
+- **It moved?** New ground in the west or south moves the old one, and the answer says by how many meters. Objects go along. Scripts with fixed positions don't: the answer lists them, so change these.
+- **Smaller:** what would lie outside is named, and nothing is done. Ask the user, then say "8 x 8, drop what lies outside". A building that the new border would cut through has to go first.
+- The most is 32 x 32. Larger than that: a second area with a transition (guide transitions).
+- What was before lies in the backups: `open_module(back_to="last")` or a time.
+- Not by hand with "resize" in the toolset's menu: it knows only north and east, leaves the new tiles bare, and drops what stands outside without a word.
 
 ## Changing areas
 `fit_view` with the area's name opens it or brings it to the front, also if it takes a while to load. `click_world` works only in the
@@ -80,7 +92,8 @@ volume and pitch variation. Fields: Active, Positional, Looping, Continuous, Tim
 MinDistance, MaxDistance, Interval (ms), Sounds. Keep radii from overlapping too much.
 
 ## Start location
-In the right palette use the Paint Start Location button (beside Terrain) and click walkable ground. One per module:
+`set_properties("module", {"Start": "Millbrook at the Well, facing south"})`. It takes the nearest ground where somebody can stand. By hand: in the right palette the
+button Paint Start Location (beside Terrain), then click walkable ground. After that don't close that area any more: the toolset breaks (guide pitfalls). One per module:
 Mod_Entry_Area, Mod_Entry_X/Y/Z, Mod_Entry_Dir_X/Y in module.ifo. The toolset refuses to save if it is not walkable.
 
 Sources:
