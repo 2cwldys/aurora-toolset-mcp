@@ -88,6 +88,25 @@ class Books(base.WithToolset):
         self.assertEqual(sum(len(p.faces) for p in parts), modelbook.measured("tab1")["triangles"])
         self.assertEqual(modelbook.page(modelbook.closest("chest"), side=80).size, (160, 96))
 
+    def test_small_pieces_go_to_the_body_and_not_away(self):
+        """A wolf without its paws: what is too small to be told alone was added to a copy"""
+        many = model("many1", node("Trunk", "many1", ((-1, -1, 0), (1, 1, 2))), *(node(f"Knob{n}", "many1", ((n / 5, 1, n / 9), (n / 5 + 0.05 + n / 40, 1.1 + n / 60, 0.1 + n / 7))) for n in range(14)))
+        with mock.patch.dict(FILES, {"many1.mdl": many}):
+            self.assertEqual(sum(len(p.faces) for p in modelbook.parts("many1")), 15 * 12)
+            self.assertLessEqual(len({p.name for p in modelbook.parts("many1")}), modelbook.MOST + 1)
+
+    def test_a_creature_stands_as_in_the_game(self):
+        """Its leg hangs from a bone that the resting movement turns to the ground, and it looks to the front as everything else"""
+        bones = [modelbook.moves.Bone("root", None, (0, 0, 0), (0, 0, 0, 1))]
+        bones.append(leg := modelbook.moves.Bone("leg", bones[0], (0, 0, 1), (0, 0, 0, 1)))
+        leg.picture, leg.spots, leg.laid, leg.faces, leg.weights = "rock", [(0, 0, 1), (0, 1, 1), (0.1, 1, 1)], [(0, 0)] * 3, [(0, 1, 2)], [{"leg": 1.0}] * 3
+        rest = modelbook.moves.Move("cpause1", 1.0, 0.25, {"leg": [(0.0, (-0.7071068, 0, 0, 0.7071068))]}, {}, [])
+        with mock.patch.object(modelbook.modelbox, "game", lambda: {"c_beast.mdl": b""}), mock.patch.object(modelbook.skeletons, "skeleton", lambda name: (bones, name, 1.0)), \
+                mock.patch.object(modelbook.skeletons, "game", lambda: {}), mock.patch.object(modelbook.moves, "of_donor", lambda *_: {"cpause1": rest}):
+            (_, _, [face], picture), = modelbook.standing("c_beast")
+            self.assertEqual([[round(v, 2) + 0 for v in spot] for spot, _ in face], [[0, 0, 1], [0, 0, 0], [-0.1, 0, 0]])
+            self.assertEqual((picture, modelbook.standing("box1")), ("rock", []))
+
     def test_each_is_measured_once(self):
         modelbook.told(modelbook.closest("chest")[0])
         self.assertTrue((bench.data / "modelbook.json").is_file())
