@@ -4102,11 +4102,17 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
             for area in new.areas[:1]:
                 scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground, " ".join(one.heed))
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
-            if not todo and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
-                scene, title, _ = own.sees(**called_so(*one.steps[-1]))
-                todo.append((title, scene))
         except (ToolError, ValueError, KeyError, IndexError, OSError) as err:
             told.append(f"No picture: {brief_of(err)}")
+    if not todo and not told and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
+        try:
+            with on_stage(one.earlier):  # it makes it once more for that, and on this stage it would be there already
+                scene, title, _ = own.sees(**called_so(*one.steps[-1]))
+            todo.append((title, scene))
+        except Exception as err:
+            if rehearsal.strict and not isinstance(err, (ToolError, ValueError, KeyError, IndexError, OSError)):
+                raise
+            told.append(f"No picture: {brief_of(err)}")  # a library that can't draw something is no reason not to make it
     for n, (title, scene) in enumerate(todo):
         one.scenes[title] = scene
         picture_, line = page.show(scene, how=how, picture=not n)

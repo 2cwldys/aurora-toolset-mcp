@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from mcp.server.mcpserver.exceptions import ToolError
 from nwn import erf
 from PIL import Image
 
@@ -25,7 +26,9 @@ import modelbook  # noqa: E402
 import modelbox  # noqa: E402
 import modeltext  # noqa: E402
 import paper  # noqa: E402
+import rehearsal  # noqa: E402
 import rulebook  # noqa: E402
+import shelf  # noqa: E402
 import test_smallgame  # noqa: E402
 import tilebook  # noqa: E402
 import tilemix  # noqa: E402
@@ -323,6 +326,25 @@ class OnPaper(unittest.TestCase):
             self.assertEqual(([one["title"] for one in module.on_page()], module.haks()), (["Keep"], {}))
             module.yes()
             self.assertEqual([one["path"][-1] for one in tilebook.read("tkeep", files=module.haks()["my_things"]).entries], ["Exit 1", "Stairs Down 1", "Storage Room 1", "Boat House"])
+
+    def test_a_building_that_is_taken_out_leaves_a_picture_of_the_rest(self):
+        """It is drawn by doing the step once more, and where it is done already nothing of that name is left to take out"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            said, *_ = module.call("change_tileset", base="tkeep", hak="my_things", hide=["Storage Room 1"])
+            self.assertIn("Features > Storage Room 1 is no longer in the palette", said)
+            self.assertNotIn("No picture", said)
+            self.assertEqual([one["title"] for one in module.on_page()], ["Keep"])
+
+    def test_a_look_that_breaks_costs_only_the_picture(self):
+        """What a library makes can still be made, though a fault keeps it from drawing that. The tests see the fault"""
+        library, broken = shelf.SHELF["tilesets"], mock.Mock(side_effect=TypeError("two values for one name"))
+        with mock.patch.object(library, "tools", [one._replace(sees=broken) if one.sees else one for one in library.tools]), paper.opened(test_smallgame.world(), looks_first=True) as module:
+            with mock.patch.object(rehearsal, "strict", False):
+                self.assertIn("No picture: two values for one name", module.call("build_into", base="tkeep", **self.HOUSE)[0])
+            module.yes()
+            self.assertIn("tkeep.set", module.haks()["my_things"])
+            with self.assertRaisesRegex(ToolError, "TypeError: two values"):
+                module.call("build_into", base="tkeep", **{**self.HOUSE, "name": "Second"})
 
 
 if __name__ == "__main__":
