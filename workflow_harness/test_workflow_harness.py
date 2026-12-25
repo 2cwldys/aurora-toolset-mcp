@@ -140,6 +140,28 @@ class GitHub(unittest.TestCase):
         job = next(job for job in harness.jobs_of("abc1234", "try/next") if job.state == "RED")
         self.assertEqual((job.name, job.said), ("wine", RED))
 
+    def test_a_link_to_a_job_is_enough(self):
+        job = {"id": 9, "name": "wine", "status": "completed", "conclusion": "failure", "html_url": "page/9"}
+        answers = {"/repos/me/inn/actions/runs/5": {"name": "Checks", "head_branch": "try/next", "head_sha": "abc1234def", "display_title": "Lamps"}, "/repos/me/inn/actions/jobs/9": job,
+                   "/repos/me/inn/actions/runs/5/jobs?per_page=50": {"jobs": [{**job, "conclusion": "success"}, job]}, "/repos/me/inn/check-runs/9/annotations": [{"annotation_level": "failure", "message": RED + "noise of others"}]}
+        with mock.patch.object(harness, "ask", answers.__getitem__):
+            about, jobs = harness.jobs_behind("https://github.com/me/inn/actions/runs/5/job/9?pr=2")
+            self.assertEqual((about, [one.state for one in jobs]), ('try/next at abc1234, "Lamps"', ["RED"]))
+            self.assertEqual([one.state for one in harness.jobs_behind("https://github.com/me/inn/actions/runs/5")[1]], ["green", "RED"])
+            self.assertEqual(harness.look("https://github.com/me/inn/actions/runs/5/job/9"), "RED")
+        self.assertIsNone(harness.jobs_behind("try/next"))
+        self.assertNotIn("noise", harness.first_of(RED[RED.index("FAIL:"):] + "noise of others"))
+
+    def test_what_was_green_goes_out_at_once(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(harness, "greens", lambda: Path(folder) / "green"), mock.patch.object(harness, "git", lambda *args, **_: args[1].removesuffix("^{commit}")), \
+             mock.patch.object(harness, "check", side_effect=lambda commit, **_: asked.append(commit) or commit != "bad"), mock.patch.object(harness, "print", create=True):
+            asked = []
+            (Path(folder) / "green").write_text("old\nknown\n", "utf-8")
+            for commits, wrong in ((["known"], False), (["new", "known", "new"], False), (["bad", "new"], True)):
+                with mock.patch.object(sys, "argv", ["harness.py", "push", *commits]):
+                    self.assertEqual(bool(harness.main()), wrong)
+            self.assertEqual(asked, ["new", "bad", "new"])
+
     def test_used_up_questions_and_a_gap_in_the_line_are_waited_for(self):
         self.rounds(harness.Limit(time.time() + 900), OSError("gone"), {"windows": "success"})
         self.assertEqual(harness.verdict(harness.wait_for("abc1234", "main", say=lambda *_: None)), "green")

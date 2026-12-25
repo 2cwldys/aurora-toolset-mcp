@@ -2,9 +2,10 @@
 
     check [COMMIT]  every check of the workflows on this computer, at the same time, as GitHub sees the project: only what is committed, and without the game. About a minute
     check --here    the same with the files as they lie here, also those that aren't committed yet
-    look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps
+    look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
     try             check, then push to try/next, and wait until every job there has ended
     ship            try, then the same commit goes to main, and its jobs are waited for as well
+    push COMMIT ... what git runs by itself before each push (.githooks/pre-push): check, for each commit that wasn't found green yet
 
 It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
 import argparse
@@ -144,7 +145,7 @@ def first_of(text, most=24):
     """The first test that failed, with its message, or the last lines"""
     found = FAILED.search(text)
     lines = text[found.start():].splitlines() if found else text.strip().splitlines()[-most:]
-    end = next((n for n, line in enumerate(lines[3:], 3) if line.startswith("=====") or FAILED.match(line)), len(lines))
+    end = next((n for n, line in enumerate(lines[3:], 3) if line.startswith("=====") or FAILED.match(line) or re.match(r"Ran \d+ tests? in", line)), len(lines))
     lines = lines[:end]
     return "\n".join(lines if len(lines) <= most else [*lines[:4], "  ...", *lines[4 - most:]])
 
@@ -156,6 +157,15 @@ def told(name, text):
                       f"=> {explained(first if FAILED.search(text) else text)}"])
 
 
+def greens():
+    """Where the commits are noted that were green here. Beside git's own files, so the other worktrees know them, too"""
+    return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "workflow_harness_green"
+
+
+def was_green(commit):
+    return greens().is_file() and commit in greens().read_text("utf-8").split()
+
+
 def check(here=False, most=0, base="origin/main", say=print, commit="HEAD"):
     """Whether everything is green here"""
     with turns.turn(turns.BIG, "workflow harness", say):
@@ -165,7 +175,7 @@ def check(here=False, most=0, base="origin/main", say=print, commit="HEAD"):
 
 
 def check_now(here, most, base, say, commit):
-    began = time.time()
+    began, commit = time.time(), git("rev-parse", f"{commit}^{{commit}}")
     if not here and (open_ones := git("status", "--porcelain", "--untracked-files=normal")):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
 
@@ -182,6 +192,9 @@ def check_now(here, most, base, say, commit):
     else:
         with as_committed(commit) as folder:
             good = go(folder)
+    if good and not here:
+        old = greens().read_text("utf-8").split() if greens().is_file() else []
+        greens().write_text("\n".join([*old[-200:], commit]) + "\n", "utf-8")
     say(f"\n=> {'GREEN: nothing here speaks against a push' if good else 'RED: mend this first, GitHub would say the same'} ({time.time() - began:.0f} s)")
     return good
 
@@ -225,15 +238,28 @@ class Job(NamedTuple):
     page: str
 
 
+def read(job, workflow, home):
+    """A job as GitHub tells it. Only one that failed costs a second question"""
+    state = "waiting" if job["status"] != "completed" else "green" if job["conclusion"] in ("success", "skipped") else "RED"
+    said = "\n".join(one["message"] for one in ask(f"{home}/check-runs/{job['id']}/annotations") if one["annotation_level"] == "failure") if state == "RED" else ""
+    return Job(workflow, job["name"], state, said or job["conclusion"] or "", job["html_url"])
+
+
 def jobs_of(commit, branch):
     """Every job that GitHub has for this commit on this branch"""
-    out, home = [], f"/repos/{repository()}/actions"
-    for run in ask(f"{home}/runs?head_sha={commit}&branch={branch}&per_page=20")["workflow_runs"]:
-        for job in ask(f"{home}/runs/{run['id']}/jobs?per_page=50")["jobs"]:
-            state = "waiting" if job["status"] != "completed" else "green" if job["conclusion"] in ("success", "skipped") else "RED"
-            said = "\n".join(f"{one['message']}" for one in ask(f"/repos/{repository()}/check-runs/{job['id']}/annotations") if one["annotation_level"] == "failure") if state == "RED" else ""
-            out.append(Job(run["name"], job["name"], state, said or job["conclusion"] or "", job["html_url"]))
-    return out
+    home = f"/repos/{repository()}"
+    return [read(job, run["name"], home) for run in ask(f"{home}/actions/runs?head_sha={commit}&branch={branch}&per_page=20")["workflow_runs"] for job in ask(f"{home}/actions/runs/{run['id']}/jobs?per_page=50")["jobs"]]
+
+
+def jobs_behind(link):
+    """The jobs of a run, or the one job, that a link to GitHub shows -> (which commit it was about, jobs), or None if it is no such link"""
+    found = re.match(r"https://github\.com/([\w.-]+/[\w.-]+)/actions/runs/(\d+)(?:/attempts/\d+)?(?:/job/(\d+))?", link)
+    if not found:
+        return None
+    home = f"/repos/{found[1]}"
+    run = ask(f"{home}/actions/runs/{found[2]}")
+    jobs = [ask(f"{home}/actions/jobs/{found[3]}")] if found[3] else ask(f"{home}/actions/runs/{found[2]}/jobs?per_page=50")["jobs"]
+    return f"{run['head_branch']} at {run['head_sha'][:7]}, \"{run['display_title']}\"", [read(job, run["name"], home) for job in jobs]
 
 
 def verdict(jobs):
@@ -279,6 +305,12 @@ def wait_for(commit, branch, say=print, most=60 * 60):
 
 
 def look(branch):
+    if there := jobs_behind(branch):
+        about, jobs = there
+        print(about)
+        show(jobs)
+        print(f"\n=> {verdict(jobs)}")
+        return verdict(jobs)
     commit = git("ls-remote", "origin", f"refs/heads/{branch}").split("\t")[0]
     if not commit:
         raise SystemExit(f"GitHub has no branch {branch}")
@@ -311,17 +343,24 @@ def ship(commit):
 
 
 def main():
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # git tells them to a hook, but the copy to look at is another one
+        os.environ.pop(name, None)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("check", "look", "try", "ship"))
-    parser.add_argument("what", nargs="?", help="a commit for check, a branch for look")
+    parser.add_argument("do", choices=("check", "look", "try", "ship", "push"))
+    parser.add_argument("what", nargs="*", help="a commit for check; a branch, or a link to GitHub, for look")
     parser.add_argument("--here", action="store_true")
     parser.add_argument("--at-once", type=int, default=0, help="how many checks run at the same time")
     args = parser.parse_args()
     try:
         if args.do == "look":
-            return look(args.what or "main") == "RED"
+            return look(*args.what[:1] or ["main"]) == "RED"
         if args.do == "check":
-            return not check(args.here, args.at_once, commit=args.what or "HEAD")
+            return not check(args.here, args.at_once, commit=(args.what or ["HEAD"])[0])
+        if args.do == "push":
+            new = [commit for commit in dict.fromkeys(git("rev-parse", f"{one}^{{commit}}") for one in args.what) if not was_green(commit)]
+            if new:
+                print("The workflow harness looks at this first, as GitHub will. That takes a minute or two. (git push --no-verify goes without it)", flush=True)
+            return not all([check(most=args.at_once, commit=commit) for commit in new])
         commit = git("rev-parse", "HEAD")
         git("fetch", "-q", "origin", "main")
         if args.do == "ship" and git("merge-base", "origin/main", commit) != git("rev-parse", "origin/main"):

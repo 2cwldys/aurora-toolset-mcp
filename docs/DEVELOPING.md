@@ -47,12 +47,18 @@ There is no game there, only what is committed, and under Wine the names and pro
 | `runtime\python.exe workflow_harness\harness.py ...` | What it does |
 |---|---|
 | `check` | Every check at the same time, in about a minute, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet |
-| `look` | Every job of `main`, or of the branch you name: what failed first, what that means, and what helps |
+| `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
 
 You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
+
+**Every push passes it by itself** once git knows the hook: `git config core.hooksPath .githooks`, once for your copy. What was green already goes out at once, anything else is checked first, which takes
+a minute or two. A push with something red in it is refused. After the push GitHub runs the same checks again, and `ship` waits for them and says how they ended.
+
+**Heavy work waits for its turn.** A program that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`, or within `with turns.turn(turns.BIG, "what it is"):`.
+Then it stands in the one line for this computer and keeps to `limits.ini`: 2 big tasks and 3 small ones at a time. What it starts itself belongs to it and needs no turn. The harness is a big task, too.
 
 The page itself: `node --check` runs over its scripts in the tests, but only a browser shows whether it draws right. Look at it, and compare with the toolset.
 
