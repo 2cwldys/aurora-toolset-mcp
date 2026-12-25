@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.jpg" alt="A hamlet with a windmill, built by Claude in the Aurora toolset, under northern lights" width="100%">
+<img src="docs/images/banner.jpg" alt="Aurora toolset MCP. Tell Claude what to build. It builds it in the real Neverwinter Nights toolset. Behind the words: a hamlet with a windmill, built that way, under northern lights" width="100%">
 
 <br>
 
@@ -12,7 +12,7 @@
 
 </div>
 
-# Aurora toolset MCP
+<br>
 
 Describe an area, a monster or a quest, and Claude builds it in **the Aurora toolset you already have**.<br>
 It uses the same windows, tiles and forms as you would.<br>
@@ -735,17 +735,10 @@ It is new: check its work. More in [The local agent](docs/LOCAL_AGENT.md).
 
 ## 🔧 How it works
 
-```mermaid
-flowchart LR
-    You(["🧑 You"]) -- "plain words" --> Agent["🤖 Claude or<br>the local agent"]
-    Agent -- "tools" --> Server["Aurora toolset MCP"]
-    Server -- "its own clicks and keys" --> Toolset["Aurora toolset"]
-    Toolset -- "text and pictures" --> Server
-    Toolset -- "saves" --> Module[("NAME_agent.mod")]
-    Module -- "is read to check the result" --> Server
-    Module ~~~ Room[" "]
-    style Room fill:none,stroke:none
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/images/flow_work_tall.svg">
+  <img src="docs/images/flow_work.svg" alt="You tell Claude or the local agent in plain words what you want. The agent uses the tools of this MCP. The MCP draws a preview first, and you look and say yes. Then it works in the real Aurora toolset with its own clicks and keys, and reads the toolset's text and pictures. The toolset saves NAME_agent.mod, a copy of your module, which the MCP reads to check the result" width="100%">
+</picture>
 
 Its clicks and keys go to the toolset only, not through your real mouse. More in [How it works](docs/HOW_IT_WORKS.md).
 

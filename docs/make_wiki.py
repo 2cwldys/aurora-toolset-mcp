@@ -50,7 +50,7 @@ LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s#]+\.md)(#[^)]*)?\)")
 OTHER = re.compile(r"(?<!!)\[([^\]]+)\]\((?![a-z]+:|#)([^)\s#]+)(#[^)]*)?\)")
 AROUND = re.compile(r'(<a\b[^>]*?\bhref=")([^"#:]+\.md)(#[^"]*)?"')  # a link around a picture
 DRAWN = {}  # {file: svg}, the pictures build() drew
-PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
+PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc="|<source\b[^>]*?\bsrcset=")([^)"\s]+)')
 
 
 def sources():

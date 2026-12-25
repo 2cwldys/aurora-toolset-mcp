@@ -3650,6 +3650,24 @@ endnode
         import make_cards
         self.assertEqual(make_cards.wrong(), [])
 
+    def test_the_flow_charts_are_drawn_as_they_are_described(self):
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "docs"))
+        import make_charts
+        self.assertEqual(make_charts.wrong(), [])
+        for name, (texts, about, forms) in make_charts.CHARTS.items():
+            for form, ((wide, high), boxes, ways) in forms.items():
+                with self.subTest(chart=name, form=form):
+                    self.assertEqual(set(boxes), set(texts))
+                    sides = {key: (x - w / 2, y - h / 2, x + w / 2, y + h / 2) for key, (x, y, w, h) in boxes.items()}
+                    for key, (left, top, right, low) in sides.items():
+                        self.assertTrue(0 < left and 0 < top and right < wide and low < high - 3, key)
+                        self.assertFalse([other for other, (l, t, r, b) in sides.items() if other != key and l < right and left < r and t < low and top < b], key)
+                    for start, end, _, _ in ways:  # each way ends at a box that is there
+                        make_charts.way(boxes, start, end)
+        for page in (root / "README.md", *(root / "docs").glob("*.md")):
+            self.assertNotIn("```mermaid", page.read_text("utf-8"), f"{page.name}: GitHub lays its buttons over such a chart. Draw it with docs/make_charts.py")
+
     def test_docs_make_a_whole_wiki(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
         import make_wiki

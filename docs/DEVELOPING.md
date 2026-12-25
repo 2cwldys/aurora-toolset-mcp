@@ -82,6 +82,9 @@ Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns t
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
 `runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".
 
+Flow charts are pictures, too: `docs\make_charts.py` draws each in a wide form and in an upright one for phones. Mermaid charts are not used, because GitHub draws them very small and lays its own
+buttons over them.
+
 ## Pitfalls of tables and drawn controls
 - The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature
   Properties and compare `read_form` and `read_table` with the picture. If labels are gone, the offsets moved.
