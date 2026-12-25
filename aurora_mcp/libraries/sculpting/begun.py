@@ -138,7 +138,10 @@ def taken_over(title, lines, like):
     row = modelbook.whole(like.models, haks)
     own, nouns = [piece[0] for piece in row["pieces"]], {furniture.one_of(w) for w in re.findall(r"[a-z]+", title.lower())}
     names, built, wide, high, out, left, look, apart = {"body"}, [], [0.0, 0.0], 0.0, [], [], "", set()
+    theirs = {}  # {what a step calls it: the piece of the original that it is}
     for n, line in enumerate(lines):
+        for said, piece in theirs.items():
+            line = re.sub(rf"(?i)\b(?:the|its|my) {re.escape(said)}(?!['\w])", f"the {piece}", line)
         now = spoken(line, names, own) if n else line
         try:
             step, _ = words.understood(now, [*own, *built])
@@ -159,7 +162,9 @@ def taken_over(title, lines, like):
                 look = step["look"]
             if n:
                 left.append(name)
-            names |= {name} - ({*own} if n else set())  # the first is the body, also when the original calls something small so
+            if has and name not in own:
+                theirs[name] = has
+            names |= {name} - ({*own, *theirs} if n else set())  # the first is the body, also when the original calls something small so
         elif step["do"] in SMOOTHED:
             left.append(step["do"])
         else:

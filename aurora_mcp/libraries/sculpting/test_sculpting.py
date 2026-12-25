@@ -316,6 +316,8 @@ class Sculptures(base.WithToolset):
         _, steps_, said = begun.begun_with("Brick Oven", ["add a dome called body, 1.4 m wide and 1.2 m high, bricks", "cut an arched opening into the front of the body", "add a chimney on top of the body, 0.3 m wide and 0.8 m high"])
         self.assertEqual((steps_, said[2][:49]), (["paint everything bricks", "cut an arched opening into the front of the body"], "Left out, for the original has its own: chimney. "))  # and it isn't half as large for that chimney
         self.assertEqual(begun.begun_with("Brick Oven", ["add a cylinder called body, 1.5 m across, 2 m high, bricks", "add a chimney on top, 0.6 m across, 1.5 m high"])[1], ["paint everything bricks"])  # it was half as large
+        self.assertEqual(begun.begun_with("Brick Oven", ["add a dome called body, 1.4 m wide and 1.2 m high, bricks", "add a chimney on top of the body", "tilt the chimney 5 degrees to the right", "make the chimney black iron"])[1],
+                         ["paint everything bricks", "tilt the post 5 degrees to the right", "make the post black iron"])  # the whole oven was tilted
         self.assertEqual(begun.begun_with("Lamp Post", ["add a cylinder called post, 0.1 m wide and 2 m high, black iron", "bend the top of the post into an arch shape", "add a crystal hanging from the tip of the post, glowing yellow"])[1],
                          ["paint everything black iron", "make everything 0.50 times larger", "bend the top of everything into an arch shape", "add a crystal hanging from the tip of everything, glowing yellow"])
         self.assertEqual(begun.begun_with("Oak Chest", ["add a box called body, 3 x 1 x 1 m, oak"])[1][1], "make everything 2.50 times larger")  # the wish wins, however large
