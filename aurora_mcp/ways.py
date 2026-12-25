@@ -1,4 +1,4 @@
-"""How people walk through an area: how far something is from where they come in, and which way leads there. Library "levels"."""
+"""How people walk through an area: how far something is from where they come in, and which way leads there. Engine."""
 import heapq
 import math
 

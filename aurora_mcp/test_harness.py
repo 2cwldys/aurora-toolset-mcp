@@ -1828,14 +1828,14 @@ class Tests(WithToolset):
 
     def test_a_thing_may_stand_next_to_a_room(self):
         work = jobs.Jobs(self.drv, None, None)
-        land = mock.Mock(set=mock.Mock(interior=True))
+        land = mock.Mock(set=mock.Mock(interior=True), fixed={})
         rooms = {1: ({(0, 0), (1, 0), (2, 0)}, "kitchen"), 2: ({(4, 4), (5, 4), (4, 5), (5, 5), (6, 4)}, "")}
         self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
         many = [(f"thing {n}", (n, n, 0, (0, 0, 1, 1))) for n in range(30)] + [("table, long", (9, 9, 0, (0, 0, 1, 1)))]
         with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area, used=False: [] if used else many), mock.patch.object(jobs, "ALIKE", []):
             self.assertEqual(work.meant("a", "Kitchen")[:2], (15, 5))
             self.assertIn("Kitchen is a room and no thing", work.notes[-1])
-            self.assertEqual(work.meant("a", "the Dining Hall")[:2], (55, 45))  # the area is called so: its largest room
+            self.assertEqual(work.meant("a", "the Dining Hall")[:2], (53, 49))  # the area is called so: its largest room
             self.assertEqual(work.meant("a", "Long Table")[:2], (9, 9))
             with self.assertRaises(ValueError) as told:
                 work.meant("a", "thong 7")
@@ -1892,7 +1892,7 @@ class Tests(WithToolset):
                                 ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
                                 ("a bed, a chair and two stools around it", ["a bed", "a chair", "two stools around it"])):
                 self.assertEqual(whereto.apart([line], thing), parts or [line])
-        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front, on_top=False: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
+        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front, on_top=False, told=None: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
             self.assertEqual(aurora_mcp.places_of(["a chest and a table at 5, 6", "a bed"], own=lambda *_: True)[:2], (["a chest", "a table", "a bed"], [Where("inn", 5, 6)] * 2 + [Where("inn")]))  # they stand together
             self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it"], name="Oak Table")[0], ["Oak Table: a table", "four chairs around it"])
 
@@ -2749,6 +2749,9 @@ class Tests(WithToolset):
         puts, _ = work.outfit(["Greatsword"], self.person(left_hand="nw_ashlw001"))  # both hands: the shield goes
         self.assertEqual((puts["left hand"], puts["right hand"]["resref"]), (None, "nw_wswgs001"))
         self.assertIn("needs both", work.notes[-1])
+        puts, _ = work.outfit(["left hand: Torch"], self.person(right_hand="nw_wswgs001"))  # what was asked for stays, and what its blueprint holds goes
+        self.assertEqual((puts["left hand"]["resref"], puts["right hand"]), ("nw_it_torch001", None))
+        self.assertRegex(work.notes[-1], r"^right hand: emptied \(nw_wswgs001\), for the .* needs both$")
         did.clear()
         for wears, creature, words in ((["Greatsword", "left hand: Large Shield"], self.person(), "both hands"), (["Battleaxe", "left hand: Large Shield", "black full plate"], self.person(look=3), "both hands"),
                                        (["armor: red"], self.person(), "wears nothing there"), (["head: Battleaxe"], self.person(), "can't be worn there")):
@@ -3256,7 +3259,7 @@ endnode
                                   ("a guard next to the campfires", "a guard", {"next_to": "campfires"}), ("a desk with a candle next to it", "a desk with a candle next to it", {})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6), None, lines), (rest, place), text)
         person = (-0.5, -0.5, 0.5, 0.5)
-        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
+        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, indoors=lambda code: {}, room_meant=lambda code: lambda words: None, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
         work.drv.areas = lambda: list(areas)
         with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "")), mock.patch.object(aurora_mcp, "LAST", [("inn", 9, 9)]):
             there, table, place_of = whereto.THERE, ["a table"], lambda place: place and Where(*place)
@@ -3590,7 +3593,7 @@ endnode
         job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
         git = [stands("x0_thronewood", "Chair", 5), stands("plc_chair", "Chair, Plain", 15)]
         files = lambda: {"area1.are": b"", "area1.git": as_gff(struct(**{"Placeable List": gff.List(git)}), b"GIT ")}
-        job.drv, job.standing, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda: ()
+        job.drv, job.standing, job.bridges, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda _: [], lambda: ()
         found = lambda name: sorted({thing[0] for _, thing in job.called_so(area, name, [[n, thing] for n, thing in job.all_in(area)])})
         self.assertEqual((found("armchair"), found("Armchairs"), found("chair, plain")), ([5], [5], [15]))
         self.assertEqual(found("throne"), [5])  # it is used as one, and there is no better one

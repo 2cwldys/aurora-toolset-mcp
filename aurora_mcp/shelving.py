@@ -61,14 +61,21 @@ def unknown(source):
 
 
 def twice(source):
-    """The names at the top of a file that are given twice: the second one replaces the first without a word, for everybody who uses it"""
-    names = []
-    for node in ast.parse(source).body:
-        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
-            names.append(node.name)
-        elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
-            names.append(node.targets[0].id)
-    return sorted({name for name in names if names.count(name) > 1})
+    """The names that are given twice, at the top of a file or in one class: the second one replaces the first without a word, for everybody who uses it.
+    self.NAME = ... replaces a method, too, as soon as that line has run"""
+    tree, found = ast.parse(source), set()
+    for scope in (tree, *(node for node in ast.walk(tree) if isinstance(node, ast.ClassDef))):
+        names, methods = [], set()
+        for node in scope.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if not any(isinstance(one, ast.Attribute) and one.attr in ("setter", "getter", "deleter") for one in node.decorator_list):  # they belong to a property
+                    names.append(node.name)
+                    methods |= {node.name} if scope is not tree and not node.decorator_list else set()
+            elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
+                names.append(node.targets[0].id)
+        its = {one.attr for one in ast.walk(scope) if isinstance(one, ast.Attribute) and isinstance(one.ctx, ast.Store) and isinstance(one.value, ast.Name) and one.value.id == "self"}
+        found |= {name for name in names if names.count(name) > 1} | methods & its
+    return sorted(found)
 
 
 def slips(name, source):

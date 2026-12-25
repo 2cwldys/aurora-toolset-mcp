@@ -123,14 +123,28 @@ class Words(unittest.TestCase):
         self.assertEqual((rest, act, does.huddle), ("three villagers", ("talk", "around", "fire"), True))
         self.assertEqual(self.understood("two nobles talking about the war, in blue dresses")[0], "two nobles in blue dresses")
 
+    def test_several_cooks_are_no_cooking(self):
+        """Of one it is said that he cooks, of four that they cook"""
+        for sentence, rest, act in (("four cooks in the kitchen", "four cooks in the kitchen", None), ("three old cooks at the stove", "three old cooks", ("", "at", "stove")), ("the cooks in the kitchen", "the cooks in the kitchen", None),
+                                    ("Bob cooks in the kitchen", "Bob", ("work", "in", "kitchen")), ("an old man who cooks in the kitchen", "an old man", ("work", "in", "kitchen")), ("the king sits on the throne", "the king", ("sit", "on", "throne")),
+                                    ("some old man sleeps in the corner", "some old man", ("sleep", "in", "corner")), ("two guards at the door", "two guards", ("", "at", "door"))):
+            self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
+
     def test_patrols_and_the_hours(self):
         self.assertEqual(self.understood("a guard who patrols between the well and the gate")[2].day.stations, ("well", "gate"))
         self.assertEqual(self.understood("a guard who walks from the gate to the well, then to the stables")[2].day.stations, ("gate", "well", "stables"))
         self.assertEqual(self.understood("a guard who patrols between Old Oak and the well", "Old Oak")[2].day.stations, ("old oak", "well"))
+        for sentence, stations in (("a guard who patrols from room 2 to room 3&6", (2, 3, 6)), ("a guard who patrols room 2+3+4", (2, 3, 4)), ("a guard who patrols through room 2+3", (2, 3))):
+            rest, act, does = self.understood(sentence)
+            self.assertEqual((rest, act, does.day.stations), ("a guard", ("patrol", "", ""), tuple(f"room {n}" for n in stations)), sentence)
         rest, act, does = self.understood("a blacksmith who works at the forge by day and drinks in the inn at night")
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("a blacksmith", ("work", "at", "forge"), ("drink", "in", "inn")))
         rest, act, does = self.understood("by day he guards the gate, at night he sleeps in the barracks")
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("", ("guard", "at", "gate"), ("sleep", "in", "barracks")))
+        rest, act, does = self.understood("a boy who sleeps in room 6 and works in room 2")  # nobody said when, but who does both does so
+        self.assertEqual((rest, act, tuple(does.night)[:3]), ("a boy", ("work", "in", "room 2"), ("sleep", "in", "room 6")))
+        rest, act, does = self.understood("a drunk who sits at the table and sleeps")
+        self.assertEqual((act[0], does.night), ("sleep", None))
 
     def test_trades(self):
         for sentence, trade in (("a fat king", "ruler"), ("the queen", "ruler"), ("four noble guests", "guest"), ("Old Marta: a cook", "cook"), ("a court jester", "jester"), ("a knight of the king", "guard"), ("a woman with a cat", ""), ("two palace guards", "guard"),
@@ -313,7 +327,7 @@ class Places(World):
         hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}
         thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y)
         things = [thing("throne", 5, 5), thing("bench", 15, 5), thing("fireplace", 16, 5), thing("long table", 55, 55), thing("stove", 56, 55)]
-        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who, many=1, spots=()))
+        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who, many=1, spots=(), rooms=()))
         act = lambda do: SimpleNamespace(do=do, what="", to="", stations=())
         git = lambda *spots: packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List(gff.Struct(4, XPosition=gff.Float(x), YPosition=gff.Float(y)) for x, y in spots)}), FileMagic(b"GIT "))
         come = [(part("servant", "a servant sits"), act("sit")), (part("guest", "a guest"), None), (part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
@@ -539,6 +553,27 @@ class Places(World):
         self.assertIn(f"POST_{entry['Tag']}", self.waypoints())
         self.assertIn(str(values["AU_AT_N"]), self.waypoints())
         self.assertEqual({name for name in plan.drv.check.kept if name.startswith("au_")}, {"au_life.nss", "au_life.ncs"})
+
+    def test_rooms_by_their_number(self):
+        """"In the last chamber" has become "in room 3" before it comes here, see roomsense.py"""
+        plan, area, _ = self.planned("a cave with three chambers", 14, 14)
+        every = plan.shaped.rooms
+        one, two, three = plan.in_order(area, plan.rooms_in(area))[:3]
+        room = lambda entry: next((n for n, tiles in every.items() if (int(float(entry["XPosition"]) // 10), int(float(entry["YPosition"]) // 10)) in tiles), 0)
+        for n in (three, one):
+            self.settle(plan, area, Wish("a guard", "guard", 2, f"Guard {n}", rooms=(n,)))
+            self.assertEqual([room(entry) for entry, _ in self.people()][-2:], [n, n])
+        said = self.settle(plan, area, (f"a commoner who works in room {two} by day and sleeps in room {three} at night", "commoner", 1, "Worker"))
+        entry, values = self.people()[-1]
+        self.assertEqual(room(entry), two, said)
+        self.assertEqual(room(self.waypoints()[str(values["AU_AT_N"])]), three, said)
+        said = self.settle(plan, area, (f"a guard who patrols from room {one} to room {three}", "guard", 1, "Walker"))
+        walker = str(self.people()[-1][0]["Tag"])
+        walks = [room(spot) for tag, spot in sorted(self.waypoints().items()) if tag.startswith(f"WP_{walker}_")]
+        self.assertEqual(walks, [one, three], said)  # there and back, and not around in one of them
+        self.settle(plan, area, (f"a guard who patrols room {one}+{two}+{three}", "guard", 1, "Rounder"))
+        rounder = str(self.people()[-1][0]["Tag"])
+        self.assertEqual([room(spot) for tag, spot in sorted(self.waypoints().items()) if tag.startswith(f"WP_{rounder}_")], [one, two, three])
 
     def test_a_seat_that_is_taken_stays_taken(self):
         plan, area, layout, _ = self.hall()

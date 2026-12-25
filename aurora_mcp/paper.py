@@ -37,6 +37,7 @@ import handover
 import newmodule
 import online
 import palette
+import pitfalls
 import plans
 import rehearsal
 import shelf
@@ -118,6 +119,7 @@ class Module(plans.Still):
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
         self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
+        self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json")  # without it guide("pitfalls") fails here, and hides what really went wrong
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):

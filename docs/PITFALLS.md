@@ -33,6 +33,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The picture of a finished scene is black** (`world.js`): it was taken while the camera still stood outside.
 
 ## On paper, kept results and tests
+- **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
+  commit as the harness does.
+- **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then
+  look at the refusal.
+- **A method is gone, or gone after the first plan** (`jobs.py`): a new one had the name of an old one of its class, `called`, or of a value that is set later, `self.planned`. The check of the files
+  finds both now, and also a test that never runs because a second one is called the same. Look for a name in all files before you take it.
+- **"The kitchen" takes as long as "the last chamber"** (`roomsense.py`): the way through all rooms was worked out, though there is only one kitchen. Ask for what is slow only when the answer depends on it.
 - **A test is green alone and red after another one** (`test_*.py`): something that belongs to all, such as `world.names`, was set and never put back. Use `mock.patch.object` or `addCleanup`.
 - **A test is red only while the computer is busy** (`test_window.py`): it gave the preview 0.7 seconds to appear. Wait for the thing itself, with a limit that is far too long, never for a time.
 - **"Its text was changed by hand", though only the reason was mended** (`kept.py`): the line "accepted" also holds a checksum of the result. It looks like the number of a commit and isn't one. Never
@@ -62,6 +69,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
 
 ## The user's words
+- **"From the first chamber to the last" ends in the first one** (`roomsense.py`): people leave out what they have just said. `spelled_out` says it in full, "to the last chamber", before a sentence is
+  taken apart. "To the last king" is no room: what comes behind decides.
+- **"A drunk at the bar, a cook at the stove" is one person** (`whereto.py`): a comma mostly tells more about the same one, "an old man, a farmer". If each part has a place of its own, they are two.
+- **"A table and two chairs" are four chairs** (`interiors.py`): a new table brings chairs along, and then nobody misses the two. Who names a number means all of them: first the table with so many,
+  then the rest.
+- **"The big iron chest" isn't there, although the Iron Chest is** (`whereto.py`): people say more than a name has. Words before the name may be left out, first of all none.
+- **"Along the walls" is looked for as a room** (`housing.py`): which room it is and how something lies in it are two things. `furniture.LIES` takes the second one out first.
+- **"In the last chamber" is told as not used, and everybody stands in the middle of the area** (`roomsense.py`): what only the area can tell is no pattern for each reader of a sentence. The engine
+  puts the number in, "in room 5", before anybody reads it, and all of them know numbers.
 - **A small word is told as one that nobody could use** (`people.py`): "Not used: 'in'" makes a small model try again. What means nothing alone stands in one list, `IDLE`, for all readers of a
   sentence.
 - **One person becomes two** (`people.py`): "King Aldric, an old king with a white beard" is a name, and then who that is.
@@ -77,6 +93,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 
 ## People and their things
+- **Who sleeps in one room and works in another only sleeps** (`doing.py`): what counts most was taken, and the other room forgotten. With two places it is meant for the night and for the day.
+- **"Four cooks in the kitchen" are one person called Four, who cooks** (`doing.py`): the same word is what they are and what one of them does. Of several nobody says it with an s at its end.
+- **A kobold with a torch can't be made** (`jobs.py`): its blueprint holds a crossbow, and that needs both hands. What was asked for stays, what came by itself goes, and the answer tells it.
+- **A patrol from one room to another goes around in one of them** (`living.py`): the only floor they knew was that of their own room. Rooms beyond it come as one free spot each, `halls`.
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset
   before you list fields; the same test holds both.
 - **Two guards of the same level and values have different feats** (`levels.py`, `jobs.py`): the toolset's Levelup Wizard chooses at random, now Power Attack and Cleave, now two epic feats. Never

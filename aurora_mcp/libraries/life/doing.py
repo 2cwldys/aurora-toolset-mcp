@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import furniture
+import roomsense
+import whereto
 
 SCRIPTS = Path(__file__).with_name("scripts")
 NIGHT_WALK = 0x00400000  # in NW_GENERIC_MASTER: NW_FLAG_DAY_NIGHT_POSTING, without which the game never looks at WN_ and NIGHT_ waypoints
@@ -48,7 +50,7 @@ ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "w
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
 VERBS = {
     "sleep": r"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)",
-    "sit": r"sits?(?: down)?|sitting(?: down)?|seated|enthroned",
+    "sit": r"(?:sits?|sitting)(?: down)?(?! on the (?:floor|ground)\b)|seated|enthroned",
     "guard": r"(?:guards?|guarding|protects?|protecting|watch(?:es|ing)? over)(?=\s+(?:the|an?|his|her|its|their|this|that|each|every)\b)|(?:stand(?:s|ing)?|on|keep(?:s|ing)?) (?:guard|watch)|stand(?:s|ing)? sentry",
     "patrol": r"patrol(?:s|l?ing)?|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)",
     "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
@@ -72,11 +74,13 @@ BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|knee
 WHERE = r"at|on|in|by|near|beside|before|behind|around|round|next to|close to|in front of|inside|along|against|all around|on both sides of|outside|over"
 ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
          "stages?|cells?|cages?|dance floor|floor|ground|crowd")  # what is there without being furniture, or has a shorter name
-FAR = r"inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?"
+FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?"
 SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)\s+)*"
 DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
 OFTEN = r"happily|quietly|loudly|merrily|slowly|together|there|always|peacefully|lazily|proudly|back and forth|up and down|to and fro|wildly|for the (?:king|queen|guests|crowd|lord|lady|court)|all day|heartily|drunkenly|(?:about|around)(?=\s*(?:[,.;]|$|and\b|with\b))"
 LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|were|also|both|all|always|just|shall|should|will|must|to|busy|(?:have|let|make|makes) (?:him|her|them|it)|busy)\b)*[\s,;]*"
+A_NOUN = r"\b(?:an?|the|his|her|its|their|with|for|of)\s+$"  # before "a sleeping cat", "a drinking horn"
+SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those|all(?: the)?)\s+(?:(?!(?:who|that|which|and|of)\b)[\w'-]+\s+){{0,2}}$"  # before "four old cooks in the kitchen": of several nobody says "cooks"
 TOGETHER = r"\b(?:in a (?:tight |small |dense |close )?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 
@@ -120,17 +124,17 @@ def understood(sentence, names=(), speech=True):
     if adjective and not re.search(r"\b(?:is|are|who|and|with|in)\s+$", adjective[1], re.I):
         acts.append((next((do for do, said in VERBS.items() if re.fullmatch(said, adjective[2], re.I)), "sway") if adjective[2].lower() not in ("working", "reading") else adjective[2].lower().removesuffix("ing"), "", "", "", (), ""))
         text = text[:adjective.start(2)] + text[adjective.end():]
-    noun = rf"{SMALL}(?:(?!(?:{WHERE}|between|from|with|to|about|and|then|via|of|for)\b)[\w'-]+\s+){{0,2}}?{place}\b"
+    noun = rf"{SMALL}(?:(?!(?:{WHERE}|through|across|between|from|with|to|about|and|then|via|of|for)\b)[\w'-]+\s+){{0,2}}?{place}\b"
     whom = rf"(?:each ?other|one another|{SMALL}(?!(?:an?|the)\b)[\w'-]+)"
     verb = re.compile(rf"(?:(?P<first>{DAY}|{NIGHT})[\s,]*)?{LINK}(?:(?P<early>{DAY}|{NIGHT})[\s,]*)?\b(?:(?:{OFTEN})\s+)?(?:{'|'.join(f'(?P<{do}>{said})' for do, said in VERBS.items())})(?!\w)", re.I)
     more = re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{noun})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{noun}(?:(?:\s*(?:,|and|to|via|then)\s*)+{noun})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
-                      rf"|(?P<how>{WHERE})\s+(?P<what>{noun})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I)
+                      rf"|(?P<how>{WHERE}|through|across)\s+(?P<what>{noun})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I)
     direct = re.compile(rf"\s+(?P<what>{noun})(?!\w)|\s+(?P<to>(?:the|his|her|their)\s+[\w'-]+)(?!\w)", re.I)
     start = 0
     while hit := verb.search(covered(text), start):
         do, end, how, what, to, stations = hit.lastgroup, hit.end(), "", "", "", ()
         do = next(name for name in VERBS if hit[name])
-        if re.search(r"\b(?:an?|his|her|its|their|with|for|of)\s+$", text[:hit.start(do)], re.I):  # "a sleeping cat on her lap", "a drinking horn"
+        if re.search(A_NOUN, text[:hit.start(do)], re.I) or hit[do].lower().endswith("s") and re.match(SO_MANY, text[:hit.start(do)], re.I):
             start = end
             continue
         time = "night" if re.fullmatch(NIGHT, hit["first"] or hit["early"] or "", re.I) else "day" if hit["first"] or hit["early"] else ""
@@ -157,7 +161,9 @@ def understood(sentence, names=(), speech=True):
             elif tail["to"]:
                 to = shorter(tail["to"])
             end = tail.end()
-        acts.append((do, how, what, to, stations, time))
+        if do == "patrol" and not stations and len(roomsense.numbers(what)) > 1:  # "patrols each chamber"
+            how, what, stations = "", "", (what,)
+        acts.append((do, how, what, to, tuple(one for said in stations for one in ([f"room {n}" for n in roomsense.numbers(said)] or [said])), time))
         before, after = text[:hit.start()], text[end:]
         joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
@@ -190,6 +196,8 @@ def settled(acts, says=(), huddle=False):
         return Act(do, how, what, to, stations)
     night = [act for act in acts if act[5] == "night"]
     day = [act for act in acts if act[5] != "night"]
+    if not night and (bed := next((act for act in acts if act[0] == "sleep" and act[2]), None)) and any(act[0] != "sleep" and (act[4] or act[2] not in ("", bed[2])) for act in acts):  # "sleeps in the hut and works in the mine"
+        night, day = [bed], [act for act in day if act is not bed]
     if not day:
         day, night = night, []
     main = first(day)

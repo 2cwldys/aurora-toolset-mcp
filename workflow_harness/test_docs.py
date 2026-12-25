@@ -46,6 +46,39 @@ class Pages(unittest.TestCase):
                 words = [text for text in one.iter() if text.tag.endswith("}text")][1]
                 self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
 
+    def test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back(self):
+        text = (ROOT / "README.md").read_text("utf-8")
+        its = buttons.sections(text)
+        self.assertGreater(len(its), 15)
+        row = text[text.index(buttons.STEPS):text.index(buttons.STEPS_END)]
+        self.assertEqual([place for place in re.findall(r'<a href="#([^"]+)">', row)], [place for _, place in its])
+        self.assertLess(sum(int(re.search(r'width="(\d+)"', buttons.step(n, "", n == len(its)))[1]) + 5 for n in range(1, len(its) + 1)), 830)  # one row on GitHub's page
+        self.assertTrue(text.startswith('<div align="center">' + buttons.TOP) and text.endswith(f"\n{buttons.ARROW}\n"))
+        parts = text.split(buttons.ARROW)
+        self.assertGreater(len(parts), 8)
+        for part in parts[1:-1]:  # one every so often, and always between two parts of the page
+            self.assertGreater(sum(map(buttons.tall, part.split("\n"))), buttons.FAR)
+            self.assertRegex(part, r'\A\n\n(?:<img src="docs/images/divider\.svg"[^\n]*\n\n)?#{2,3} ')
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
+            page = Path(folder, "README.md")
+            long = "words\n" * 80
+            page.write_text(f"{buttons.STEPS}\n{buttons.STEPS_END}\n{buttons.START}\n{buttons.END}\n\n## 🚀 Start & go\n\n{long}\n```\n## no heading\n```\n\n## 🎲 Play\n\nshort\n\n## The end\n", "utf-8")
+            for new in ("Later", "Last of all"):  # a section more: numbers and arrows follow, and nothing is there twice
+                with mock.patch.object(sys, "argv", ["make_buttons.py"]), contextlib.redirect_stdout(io.StringIO()):
+                    buttons.main()
+                self.assertEqual(buttons.wrong(), [])
+                page.write_text(page.read_text("utf-8").rstrip() + f"\n\n## {new}\n", "utf-8")
+                self.assertIn("a number or an arrow is not where it belongs", buttons.wrong()[0])
+            with mock.patch.object(sys, "argv", ["make_buttons.py"]), contextlib.redirect_stdout(io.StringIO()):
+                buttons.main()
+            made = page.read_text("utf-8")
+            self.assertEqual([made.count(one) for one in (buttons.TOP, buttons.ARROW, "step_5.svg", "step_6.svg")], [1, 2, 1, 0])
+            self.assertIn('<a href="#-start--go"><img src="docs/images/step_1.svg" alt="1: Start &amp; go" title="Start &amp; go" height="22"></a>', made)
+            self.assertLess(made.index(buttons.ARROW), made.index("## 🎲 Play"))
+            for path in Path(folder).glob("*.svg"):
+                ElementTree.parse(path)
+            self.assertEqual({path.name for path in Path(folder).glob("*.svg")}, {"to_top.svg", *(f"step_{n}.svg" for n in range(1, 6))})
+
     def test_the_flow_charts_are_drawn_as_they_are_described(self):
         self.assertEqual(make_charts.wrong(), [])
         for name, (texts, about, forms) in make_charts.CHARTS.items():
@@ -111,7 +144,7 @@ class Pages(unittest.TestCase):
                     continue  # no git here, so its address on GitHub is unknown
                 self.assertIn(page or name, pages, name)
                 if part:
-                    self.assertIn(part, [anchor for _, _, anchor in make_wiki.look.headings(pages[page or name])], name)
+                    self.assertIn(part, [anchor for _, _, anchor in make_wiki.look.headings(pages[page or name])] + re.findall(r'<a id="([^"]+)">', pages[page or name]), name)
             self.assertNotIn("[[", re.sub(r"```.*?```|`[^`\n]*`", "", text, flags=re.S), f"{name}: GitHub would make a link of it")
         for svg in make_wiki.DRAWN.values():
             ElementTree.fromstring(svg)

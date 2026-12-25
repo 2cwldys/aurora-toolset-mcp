@@ -108,8 +108,8 @@ class Put(pages.Pages):
 
         def broken(scene, rows):
             raise RuntimeError("no light")
-        self.look = broken
-        there, said = self.put("Phone tags hall-1 | #6 Throne [day.0.5000.2500 12,14,0.9] | #7 Throne [day.0.5000.2500]")
+        with mock.patch.object(self, "look", broken):
+            there, said = self.put("Phone tags hall-1 | #6 Throne [day.0.5000.2500 12,14,0.9] | #7 Throne [day.0.5000.2500]")
         self.assertEqual(there, [("hall-1", 6)])
         self.assertIn("no light", said[0])
         self.assertIn("tag 7 is can't be known", said[1])

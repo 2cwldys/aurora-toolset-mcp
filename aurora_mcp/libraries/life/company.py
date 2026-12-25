@@ -7,6 +7,7 @@ from typing import NamedTuple
 
 import doing
 import furniture
+import roomsense
 import space
 import whereto
 from arrange import Layout, Thing, cells
@@ -68,7 +69,7 @@ class Target(NamedTuple):
     wide: float = 0.6
     deep: float = 0.6
     name: str = ""
-    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "between"
+    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "between", "room"
     thing: object = None
 
 
@@ -108,9 +109,9 @@ def as_used(things):
 
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
-    apart: numbers in its Creature List that don't count, for they get a new place"""
-    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=()):
-        self.ground, self.notes, self.inside, self.shore, self.gate = ground, [], inside, shore, gate  # gate: (x, y, the way in) where one walks into a place outdoors
+    apart: numbers in its Creature List that don't count, for they get a new place, halls: {number of a room of the area: its middle}, where somebody may walk to"""
+    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
+        self.ground, self.notes, self.inside, self.shore, self.gate, self.halls = ground, [], inside, shore, gate, halls or {}  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
         self.named += [one[:3] for one in buildings]
         self.wide = {(round(x, 1), round(y, 1)): wide for _, x, y, wide in buildings}
@@ -209,6 +210,8 @@ class Company:
         said = doing.shorter(words)
         one = re.sub(r"(?<=[^s])s$", "", said)
         f = self.frame
+        if there := [self.halls[n] for n in roomsense.numbers(said) if n in self.halls]:
+            return [Target(x, y, None, name=said, kind="room") for x, y in there]
         if re.fullmatch(doing.WATER, said) and not any(whereto.fits(said, name) for name, *_ in self.named):
             return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
@@ -563,7 +566,7 @@ class Company:
             if act.how == "around" and len(act.stations) < 2:
                 far = max(goal.wide, goal.deep) / 2 + 1.5
                 spots += [spot for a, b in ((far, 0), (0, far), (-far, 0), (0, -far)) if (spot := self.near(goal.x + a, goal.y + b, 1.5, 0.4, way=True))]
-            elif spot := self.near(*ahead, max(goal.wide, goal.deep) / 2 + 3, 0.4, way=True):
+            elif spot := self.near(*ahead, max(goal.wide, goal.deep) / 2 + 3, 0.4, way=True) or goal.kind == "room" and ahead:  # another room is beyond the cells of this one
                 spots.append(spot)
         if len(spots) < 2:
             f, side, end = self.frame, max(0.5, self.frame.broad / 2 - 1.6), max(1.0, self.frame.long - 1.6)
@@ -584,7 +587,7 @@ def way_in(start, doors, size):
     return (x - 3 * way[0], y - 3 * way[1], way) if min(x, y, size[0] - x, size[1] - y) < 2.5 * TILE else None  # who begins in the middle came through no gate
 
 
-def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=()):
+def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
     """-> ([[a Place for each] for each Someone], [what couldn't be as wished]). See Company"""
-    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate, buildings)
+    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate, buildings, halls)
     return room.places(crowd), room.notes

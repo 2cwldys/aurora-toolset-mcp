@@ -211,13 +211,19 @@ class Walk:
         spots = [spot for n, spot in enumerate(every) if told and not n or self.free(*spot, room)][:many]
         return spots + [spot for spot in every if spot not in spots][:many - len(spots)]
 
-    def somewhere(self, many, room=ROOM):
+    def fill(self, spots, room, people=False):
+        """Something stands at these spots now, and needs so much room around its middle"""
+        self.people += spots if people else []
+        self.things += [(x, y, 0, (0.1 - room, 0.1 - room, room - 0.1, room - 0.1)) for x, y in spots]
+
+    def somewhere(self, many, room=ROOM, within=()):
         """So many spots for those of whom nobody said where: together on open floor, as near to the middle of the area as there is some. In a house or a cave the middle itself is
-        often a wall"""
-        wide, deep, step = self.width * TILE, self.height * TILE, max(2 * room + GAP, self.width * TILE / 60, self.height * TILE / 60)
-        middle = wide / 2, deep / 2
+        often a wall. within: tiles, only there and as near to their middle, and no more spots than there is floor for"""
+        wide, deep, step = self.width * TILE, self.height * TILE, max(2 * room + GAP, 0 if within else max(self.width, self.height) * TILE / 60)
+        middle = tuple((sum(v) / len(within) + 0.5) * TILE for v in zip(*within)) if within else (wide / 2, deep / 2)
         at = lambda a, b: (round(middle[0] + a * step, 2), round(middle[1] + b * step, 2))
-        free = functools.cache(lambda a, b: 1 < at(a, b)[0] < wide - 1 and 1 < at(a, b)[1] < deep - 1 and self.free(*at(a, b), room))
+        inside = lambda x, y: 1 < x < wide - 1 and 1 < y < deep - 1 and (not within or (int(x // TILE), int(y // TILE)) in within)
+        free = functools.cache(lambda a, b: inside(*at(a, b)) and self.free(*at(a, b), room))
         beside = lambda a, b: [(a + i, b + k) for i in (-1, 0, 1) for k in (-1, 0, 1) if (i or k) and free(a + i, b + k)]
         far = range(-int(max(wide, deep) / 2 / step) - 1, int(max(wide, deep) / 2 / step) + 2)
         open_, most = None, -1
@@ -233,7 +239,9 @@ class Walk:
             more = [one for one in beside(*spot) if one not in seen]
             seen.update(more)
             found += more
-        return [at(*spot) for spot in found[:many]] or self.row(many, *middle, room, False)
+        if within and len(found) < many:  # a thing in its middle parts the floor
+            found += [spot for spot in sorted(((a, b) for a in far for b in far if inside(*at(a, b))), key=lambda one: one[0] ** 2 + one[1] ** 2) if spot not in seen and free(*spot)]
+        return [at(*spot) for spot in found[:many]] or ([] if within else self.row(many, *middle, room, False))
 
     def nearest(self, x, y, reach=15):
         """The closest spot where a creature can stand: (x, y) itself if it can, or None if there is none near."""

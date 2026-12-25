@@ -1,7 +1,11 @@
 """Where something shall stand, if its own sentence says so: "a guard next to the well", "a chest at 30, 30 in the Goblin Meadow". Small models and people in a
 hurry write it like that. Only names that are there count: "a scar near his eye" stays what it is."""
+import functools
 import re
 from typing import NamedTuple
+
+import furniture
+import roomsense
 
 POINT = r"\b(?:at|on|near|around|to)\s+(?:(?:the\s+)?(?:position|spot|point|coordinates?|x)\s+)?\(?\s*(?:x\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*m?\s*(?:,\s*(?:and\s+)?|/|\s)\s*(?:y\s*[:=]?\s*)?(\d+(?:\.\d+)?)(?!\s*(?:%|m\w* (?:wide|high|deep|long|tall)))\s*(?:m(?:eters)?\b)?(?:\s*\))?(?:\s*m(?:eters)?\b)?"
 BESIDE = r"\b(?:right\s+|directly\s+|just\s+|all\s+)?(next to|beside|besides|close to|near(?: to)?|in front of|alongside|by|at|around|round)\s+(?:(?:the|an?|my|our|that)\s+)?"
@@ -13,6 +17,8 @@ THERE = "(what stands there)"  # as next_to: whatever is at x, y
 UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
 ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
 ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
+LITTLE = r"the|an?|in|on|at|of|to|by|from|with|and|or|near|next|beside|behind|before|inside|that|which|who|is|are|for|under|over"
+OWN_PLACE = rf"\b(?:(?:at|near|by|beside|behind|before|next to|in front of)\s+(?:the|each|every|room)\b|(?:in|inside)\s+(?:room\s+\d|(?:the|each|every)\s+(?:[\w'-]+\s+){{0,3}}(?:{roomsense.ANY}|{roomsense.NAMED})\b))"
 WORN = r"(?:chest|back|head|face|neck|shoulders?|arms?|hands?|legs?|feet|front|sides?|top|lid|handle|blade|sheath|belt)\b"  # "a red skull on the chest" is a part of the armor, whatever stands in the area
 THEIRS = r"(.+?)(?:['’]s|s['’])\s+(?:(?:own|long|round|high|dining|work|side)\s+)*(?:table|desk|counter|bar|bench|altar)\b"
 EXACT = re.compile(rf"\s*(?:(?P<name>.+?)\s+at\s+)?\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?(?:{UP})?\s*", re.I)
@@ -26,6 +32,9 @@ class Where(NamedTuple):
     around: bool = False  # on all sides of it, and looking at it
     facing: str = ""  # a direction, or the name of something
     up: float = 0  # meters above the ground, such as on a table
+    rooms: tuple = ()  # numbers of rooms: in each of these, see roomsense.py
+    lies: str = ""  # which part of a room, one of furniture.WHERE: "wall", "corner", "middle", "door", "head"
+    among: bool = False  # so many are spread over these rooms, not so many in each, see roomsense.shares
 
 
 def handle(said):
@@ -75,14 +84,15 @@ def apart(lines, own=None):
 
 
 def listed(line, own, goes_on=False):
-    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\""""
+    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\"". "A drunk at the bar, a cook at the stove" are two, for each
+    has a place of its own"""
     if re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", line):
         return [line]
     parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s)", line, flags=re.I)
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]
     for joint, between, piece in zip(joints, parts[1::2], parts[2::2]):
-        if (joint != "," or goes_on or joints[-1] == "and") and own(piece, out[-1], joint):
+        if (joint != "," or goes_on or joints[-1] == "and" or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and own(piece, out[-1], joint):
             out.append(piece)
         else:
             out[-1] += between + piece
@@ -106,11 +116,20 @@ def called_by(line):
     return [name.strip(), *(re.split(r"\b(?:with|in|of|on|at|by|near|next to|beside|who|that|which|wearing|holding|and|has|is|made)\b", piece)[0].strip() for piece in pieces)]
 
 
-def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines=(), on_top=False):
-    """-> (the sentence without its place, {"area", "x", "y", "next_to", "around", "facing"} as far as they are said, as in Where). areas: {file name: the name people see}.
+def area_in(text, areas):
+    """The area that a sentence names as its place: "in the Old Inn" -> (its file name, where these words begin, where they end), or None. areas: {file name: the name people see}"""
+    called = sorted({(name, code) for code, shown in (areas or {}).items() for name in (code, str(shown)) if len(name) > 2}, key=lambda one: -len(one[0]))
+    hits = ((code, *hit.span()) for name, code in called if (hit := re.search(rf"(?:\b(?:in|inside|into|within|at|to)|(?<=\w)(?P<of> of))\s+(?:the\s+)?(?:area\s+)?{re.escape(name)}(?:\s+area)?(?!\w)", text, re.I))
+            and (not hit["of"] or roomsense.ends(text[:hit.start()])))  # "in the last chamber of the Old Mine", but no statue of it
+    return next(hits, None)
+
+
+def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines=(), on_top=False, rooms=None):
+    """-> (the sentence without its place, {"area", "x", "y", "next_to", "around", "facing", "rooms", "lies", "among"} as far as they are said, as in Where). areas: {file name: the name people see}.
     names: gives the names of all that stands in an area. area: where it is if the sentence says nothing. last: (area, x, y) of what was placed before, for "next to him".
     lost: a list for what somebody shall stand next to, but which is not there; without it that stays in the sentence. lines: those before this one, whose things
-    can be meant as well: next_to is (number of the line, the words) then. on_top: it is a thing, which may stand on another one: "a golden goblet on the long table" """
+    can be meant as well: next_to is (number of the line, the words) then. on_top: it is a thing, which may stand on another one: "a golden goblet on the long table".
+    rooms(area): the numbers of its rooms, for "in room 7", see roomsense.numbered"""
     text, found, known = str(text), {}, {}
     hidden = lambda: re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", lambda m: "\0" * len(m[0]), text)  # what is written on it says nothing about its place
 
@@ -136,13 +155,24 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
                 return (line, said), end, words
             if meant := next((name for name in there() if fits(said, name)), None):
                 return said if plain(said) in plain(meant) else meant, end, words
+        thing = next((n for n, (_, word) in enumerate(words) if re.fullmatch(LITTLE, word, re.I)), len(words))
+        for skip in range(1, thing):  # "the big iron chest" is the Iron Chest
+            for size in range(thing, skip, -1):
+                if meant := next((name for name in there() if fits(" ".join(word for _, word in words[skip:size]), name)), None):
+                    return meant, words[size - 1][0], words
         return None, 0, words
 
-    called = sorted({(name, code) for code, shown in (areas or {}).items() for name in (code, str(shown)) if len(name) > 2}, key=lambda one: -len(one[0]))
-    for name, code in called:
-        if hit := re.search(rf"\b(?:in|inside|into|within|at|to)\s+(?:the\s+)?(?:area\s+)?{re.escape(name)}(?:\s+area)?(?!\w)", hidden(), re.I):
-            text, found["area"] = cut(*hit.span()), code
-            break
+    if hit := area_in(hidden(), areas):
+        text, found["area"] = cut(*hit[1:]), hit[0]
+    inside = functools.cache(lambda: {*rooms(found.get("area") or area)} if rooms and (found.get("area") or area) else set())
+    if rooms and (hit := re.search(rf"(?:(?P<first>{furniture.LIES})[\s,]+)?\b(?:in|inside|into|within|at|of)\s+(?P<room>{roomsense.NUMBERS.pattern})(?:[\s,]+(?P<then>{furniture.LIES}))?", hidden(), re.I)):
+        if (those := roomsense.numbers(hit["room"])) and {*those} <= inside():
+            text, found["rooms"], found["lies"] = cut(*hit.span()), tuple(those), furniture.part_of(hit["first"] or hit["then"] or "")
+            found |= {"among": True} if len(those) > 1 and "+" not in hit["room"] else {}
+    elif rooms and on_top and (hit := re.search(rf"[\s,]+({furniture.LIES})[\s.]*$", hidden(), re.I)) and inside():  # "a chest against the wall"
+        lies = furniture.part_of(hit[1])
+        if lies in ("wall", "corner") or not re.search(r"\b(?:with|that|which|has|having)\b", text[:hit.start()], re.I) and not (lies == "door" and named(hit.start(1) + re.search(r"\w+$", hit[1]).start())[0]):  # but "a shield with a skull in the middle"
+            text, found["lies"] = cut(hit.start(), len(text)), lies
     if hit := re.search(rf"{FACING}(north|south|east|west)(?:[\s-]?(east|west))?(?!\w)", hidden(), re.I):
         text, found["facing"] = cut(*hit.span()), (hit[1] + (hit[2] or "")).lower()
     elif hit := re.search(FACING, hidden(), re.I):
