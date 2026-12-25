@@ -11,6 +11,20 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 88 | 2026-12-25 | [Nothing secret gets out](0088-nothing-secret-gets-out.md) |
+| 87 | 2026-12-25 | [More that a library can do](0087-more-that-a-library-can-do.md) |
+| 86 | 2026-12-25 | [Tails, wings and horns](0086-tails-wings-and-horns.md) |
+| 85 | 2026-12-25 | [Whatever is worn can be dyed](0085-whatever-is-worn-can-be-dyed.md) |
+| 84 | 2026-12-25 | [Tilesets are a library](0084-tilesets-are-a-library.md) |
+| 83 | 2026-12-25 | [Textures are a library](0083-textures-are-a-library.md) |
+| 82 | 2026-12-25 | [The preview of own spells](0082-the-preview-of-own-spells.md) |
+| 81 | 2026-12-25 | [Small mistakes mended](0081-small-mistakes-mended.md) |
+| 80 | 2026-12-25 | [Many libraries and a small model](0080-many-libraries-and-a-small-model.md) |
+| 79 | 2026-12-25 | [The local agent hears what helps](0079-the-local-agent-hears-what-helps.md) |
+| 78 | 2026-12-25 | [A failed step leaves nothing in the way](0078-a-failed-step-leaves-nothing-in-the-way.md) |
+| 77 | 2026-12-25 | [People as you describe them](0077-people-as-you-describe-them.md) |
+| 76 | 2026-12-25 | [Tests stay](0076-tests-stay.md) |
+| 75 | 2026-12-25 | [Patience with a toolset that is loading](0075-patience-with-a-toolset-that-is-loading.md) |
 | 74 | 2026-12-25 | [Wishes that nobody prepared](0074-wishes-that-nobody-prepared.md) |
 | 73 | 2026-12-25 | [What a cut-off toolset had is kept](0073-what-a-cut-off-toolset-had-is-kept.md) |
 | 72 | 2026-12-25 | [Rooms and people find the right place](0072-rooms-and-people-find-the-right-place.md) |

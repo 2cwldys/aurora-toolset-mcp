@@ -146,11 +146,16 @@ class Plan(Jobs):
         ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area}
         if slot["door"] in ways:
             raise ValueError(f"The door {slot['door']} of {area} leads to {ways[slot['door']]} already. Nothing was made.")
+        given = ""
+        if tileset and not (self.set(tileset) or outside).interior and not insides.ONWARD.search(called):  # behind the door of a house nobody stands on a meadow
+            given, tileset = tileset, insides.under_roof(name, plan or name, mood)
         those = [one for _, some in insides.BEHIND for one in some if one[0] == tileset.lower()] if tileset else insides.choices(called, outside)
         if insides.ONWARD.search(called) and not (those and tileset):
             those = insides.below(name, outside, called) or ([insides.level(called, outside, *size, self.shown(area))] if tileset in ("", outside.file) else [])
         if not those and not tileset:
             raise ValueError(f"What is behind {called!r}? Give tileset, width, height and rooms as well. Nothing was made.")
+        if given and given.lower() != tileset.lower():
+            self.notes.append(f"{given} is a tileset for outside, and this lies behind a door, so it is the inside, in another tileset")
         file, wide, deep, rooms_in, light = (those or [(tileset, 8, 8, "", "")])[len(ways) % max(1, len(those))]  # not every house of a village is the same one inside
         whole = rooms_in.startswith("= ") and not plan and not width and not height
         if rooms_in.startswith("= ") and not whole:
