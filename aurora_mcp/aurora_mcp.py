@@ -3263,9 +3263,11 @@ def joined(one, name, given, sure=False):
         try:
             said = acted(name, given)
         except Exception as err:
-            unseen = bool(rehearsal.later_in(err)) or not isinstance(err, (ToolError, ValueError, RuntimeError))  # this can't be shown, but the toolset may well do it
-            if not unseen:
+            fault = not isinstance(err, (ToolError, ValueError, RuntimeError)) and not rehearsal.later_in(err)
+            unseen = fault or bool(rehearsal.later_in(err))  # this can't be shown, but the toolset may well do it
+            if not unseen or fault and rehearsal.strict:
                 raise
+            said = [f"It can't be shown because of a fault in this tool itself, {type(err).__name__}: {brief_of(err)}. Tell the user, it is worth an issue. After the yes it is tried in the toolset."] if fault else []
         after = stage.check.kept
         with footprint.by_the_last():  # which library made it: after the yes all of it comes in at once
             after |= footprint.marked({file: data for file, data in after.items() if before.get(file) != data}, again=True)

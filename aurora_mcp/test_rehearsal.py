@@ -243,6 +243,18 @@ class Wishes(base.WithToolset):
         self.assertEqual(aurora_mcp.wish.unseen, {4})
         self.untouched()
 
+    def test_a_fault_of_the_tool_itself_is_told(self):
+        """A name that nobody had defined was "nothing to see" for months to come: whoever works on these tools has to hear of it"""
+        self.camp()
+        five = {"area": "Goblin Camp", "things": [{"what": "Barrel", "x": 5, "y": 5}]}
+        with mock.patch.object(aurora_mcp.Jobs, "place", lambda *_, **__: undefined):  # noqa: F821
+            text = self.fine("place", **five)
+            with mock.patch.object(rehearsal, "strict", True):
+                self.assertIn("name 'undefined' is not defined", self.call("place", **five)[1])
+        self.assertIn("It can't be shown because of a fault in this tool itself, NameError: name 'undefined' is not defined", text)
+        self.assertEqual((aurora_mcp.wish.unseen, len(aurora_mcp.wish.steps)), ({4}, 4))
+        self.untouched()
+
     def made(self, fails=()):
         """make_it, one by one, with everything written down that it would do. fails: the numbers of the calls that go wrong"""
         done = []
