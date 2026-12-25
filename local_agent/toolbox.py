@@ -10,6 +10,7 @@ A library that stands on the engine needs no line here: it sends its own sheet a
     {"aurora": {"library": "spells", "what": "spells and feats of the user's own", "words": r"\\bspells?\\b", "guides": ["spells"], "always": False, "parts": [["a spell", r"\\bspells?\\b", "make_spell, one sentence for each"]]}}
 library: its group, or one that is there already and grows. what: for the model's list. words: a pattern of what the user says who needs it. guides: who reads one needs the group, too.
 always: this tool is always in front. parts: what a wish may ask for, the words for that, and how it is done; the program looks at the end whether one of the library's tools ran for it.
+alive: [what it adds to a place that the user only named, how], such as ["a quest", "make_quest, one sentence"]; the program offers it before such a place is finished.
 """
 import difflib
 import json
@@ -93,14 +94,15 @@ def sheet_of(tool):
     try:
         re.compile(words := str(sheet.get("words") or "(?!)"))
         parts = [(str(what), re.compile(said, re.I), str(how)) for what, said, how in sheet.get("parts") or ()]
+        alive = tuple(map(str, sheet.get("alive") or ()))
     except (re.error, TypeError, ValueError):
-        words, parts = "(?!)", []
-    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts}
+        words, parts, alive = "(?!)", [], ()
+    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts, "alive": alive if len(alive) == 2 else ()}
 
 
 def with_sheets(tools):
-    """-> (the groups with those of the libraries, [(part of a wish, pattern, tools, how)])"""
-    groups, parts = dict(GROUPS), {}
+    """-> (the groups with those of the libraries, [(part of a wish, pattern, tools, how)], [(what makes a place alive, tools, how)])"""
+    groups, parts, alive = dict(GROUPS), {}, {}
     listed = {*ALWAYS, *PROGRAM, *(name for group in GROUPS.values() for name in group.tools)}
     for tool in tools:
         if not (sheet := sheet_of(tool)):
@@ -112,13 +114,15 @@ def with_sheets(tools):
             groups[name] = Group(old.what or sheet["what"], (*old.tools, tool.name), f"{old.words}|{more}" if more else old.words, (*old.guides, *(g for g in sheet["guides"] if g not in old.guides)))
         for what, words, how in sheet["parts"]:
             parts.setdefault((name, what), (what, words, set(), how))[2].update({tool.name})
-    return groups, list(parts.values())
+        if sheet["alive"]:
+            alive.setdefault(sheet["alive"], (sheet["alive"][0], set(), sheet["alive"][1]))[1].update({tool.name})
+    return groups, list(parts.values()), list(alive.values())
 
 
 class Toolbox:
     def __init__(self, tools):
         self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM}
-        self.all, self.parts = with_sheets(self.every.values())  # with what the libraries say about themselves
+        self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
         self.names, self.open, self.made = set(self.every), [], {}
         self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too

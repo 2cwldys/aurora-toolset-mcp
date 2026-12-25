@@ -77,6 +77,11 @@ PARTS = (("a place", re.compile(r"\b(?:hall|interior|castle|tavern|inn|temple|cr
          ("what they say", re.compile(r"\b(?:dialog(?:ue)?s?|conversations?|talk(?:s|ing)?|speak(?:s|ing)?|chat(?:s|ting)?)\b", re.I),
           {"write_conversation"}, "write_conversation with speaker, for each who shall speak"),
          ("sounds", re.compile(r"\b(?:sounds?|music|noises?)\b", re.I), {"make_sound", "new_area", "set_properties", "edit_blueprint", "find_sounds"}, "make_sound"))
+# What makes a place alive that somebody only named. Offered once before the end, for small models stop at walls and furniture. A library adds its own, see toolbox.sheet_of
+ALIVE = (("who lives or works there, or an animal", {"make_person"}, "make_person"), ("a thing that tells what happened there", {"make_thing", "furnish", "place"}, "furnish or make_thing"),
+         ("a sound of its own", {"make_sound"}, "make_sound"), ("something that happens when a player comes near or uses a thing", {"make_script"}, "make_script"))
+AS_IT_IS = re.compile(r"\b(?:only|just|nothing|empty|bare|simple|plain|without|no)\b", re.I)  # who says that wants no more
+OPEN = 14  # a wish of more words says itself what shall be there
 BUILT = {"new_area", "make_person", "make_thing", "furnish", "place", "shape_terrain", "build_into", "make_it"}  # after these an area is looked over
 RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only through your tools. The user watches and types while you work.
 
@@ -310,8 +315,8 @@ def in_words(name, args):
 
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
-    def __init__(self, wish, parts=()):
-        self.parts = (*PARTS, *parts)  # parts: those that the libraries add
+    def __init__(self, wish, parts=(), alive=()):
+        self.parts, self.alive = (*PARTS, *parts), (*ALIVE, *alive)  # parts, alive: those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
 
@@ -340,17 +345,23 @@ class Job:
             return []
         return [f"{what} ({how})" for what, words, tools, how in self.parts if words.search(said) and not tools & self.did]
 
+    def livelier(self):
+        """What a new place could still have that the user only named, such as "a haunted cottage" """
+        said = " ".join(self.wishes)
+        return [f"{what} ({how})" for what, tools, how in self.alive if not tools & self.did] if "new_area" in self.did and len(said.split()) <= OPEN and not AS_IT_IS.search(said) else []
+
     def check(self, answer, review=""):
         """What the model shall look at before it ends, or nothing"""
-        missing = self.missing()
+        missing, more = self.missing(), self.livelier()
         if not self.did and answer.rstrip().endswith("?"):  # it needs to know something first
             return ""
-        if not (len(self.wishes) > 1 or self.put_off or missing or review):
+        if not (len(self.wishes) > 1 or self.put_off or missing or review or more):
             return ""
         return ("(Check, not a new wish. I asked for: " + " | ".join(f"{n}. {w}" for n, w in enumerate(self.wishes, 1))
                 + (". These calls did run: " + " | ".join(self.ran[-20:]) if self.ran else "")
                 + (". THESE NEVER RAN: " + " | ".join(brief(c["name"], c.get("arguments") or {}) for c in self.put_off) if self.put_off else "")
                 + (". AS FAR AS I SEE, NOT DONE YET: " + "; ".join(missing) if missing else "") + (f". The area has these faults: {review}" if review else "")
+                + (". What this place could still have: " + "; ".join(more) + ". Add the one or two that fit it best, in your own words" if more else "")
                 + ". Do what isn't done yet now. If all is done, say so in one sentence.)")
 
 
@@ -584,7 +595,7 @@ class Agent:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
     async def _work(self):
-        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts), None, 0, 0, 0
+        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.alive), None, 0, 0, 0
         for _ in range(STEPS):
             await self.shorten()
             first = True

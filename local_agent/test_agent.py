@@ -449,6 +449,14 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a pond"))
         self.assertEqual(len(self.ollama.asked), 8)  # and not for ever
 
+    def test_a_place_that_was_only_named_gets_more_than_walls(self):
+        for wish, more in (("a haunted cottage", True), ("just a haunted cottage", False), ("a cottage with " + "a bed and " * 9, False)):
+            it = self.make([[use("new_area", name="Cottage")], [use("make_person", who="a ghost")], [words("Done.")], [words("Done now.")]], more=("new_area", "make_person", "make_sound"))
+            asyncio.run(it.work(wish))
+            check = next((m["content"] for m in it.messages if m["content"].startswith("(Check")), "")
+            self.assertEqual("make_sound" in check, more, wish)
+            self.assertNotIn("who lives", check)
+
     def test_who_fails_twice_hears_all_about_the_tool(self):
         it = self.make([[use("bad", a=1)], [use("bad", a=2)], [use("bad", a=3)], [words("Ok.")]], more=["guide"], says={"guide": "All about it.", "bad": "ValueError: No such thing. Take another."})
         asyncio.run(it.work("a pond"))
@@ -506,7 +514,7 @@ class Tests(unittest.TestCase):
 
     def test_a_library_makes_itself_known(self):
         """Nothing here has to be changed for a new one: its tools bring along what they are for"""
-        sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]]}
+        sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]], "alive": ["a curse on the place", "make_spell"]}
         spells = of_server("make_spell", "test_spell", "cast_now", "odd")
         for one, more in zip(spells, ({}, {}, {"always": True}, {"words": "(", "parts": 3, "guides": [], "library": "scripts"})):
             one.meta = {"aurora": {**sheet, **more}}
@@ -518,6 +526,7 @@ class Tests(unittest.TestCase):
         self.assertLessEqual({"make_spell", "test_spell"}, box.offered)
         box.close()
         self.assertEqual(box.read("guide", {"topic": "magic"}, ""), ["spells"])
+        self.assertEqual([(what, tools - {"odd", "cast_now"}) for what, tools, _ in box.alive], [("a curse on the place", {"make_spell", "test_spell"})])
         self.assertEqual(box.group_of("odd"), "scripts")  # a sheet with a fault in it: the tool is there all the same, and the group opens as before
         self.assertEqual(box.heard("change the script"), ["scripts"])
         it = self.make([[use("look")], [words("All done.")], [use("make_spell", what="ice")], [words("Now it is.")]])
