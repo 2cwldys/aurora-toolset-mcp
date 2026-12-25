@@ -10,6 +10,7 @@ from space import STEP, WAYS, degrees
 DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorway, and before it, that stay free
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
+SERVED = {"bar": 1.1, "counter": 1.1}  # meters at the back of it that stay free, for whoever serves there
 MOST = 240  # things in a room, so that the game runs well, and for each of its tiles
 EACH = 24
 SIDES = ("left", "right", "head", "entry")
@@ -235,10 +236,13 @@ class Layout:
             self.taken |= cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)
         return thing
 
-    def stand(self, role, x, y, turn=0.0, more=0.0, number=None):
-        """Puts a piece there if there is room -> it or None"""
-        piece = self.piece(role, number)
-        if len(self.things) < self.most and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)):
+    def stand(self, role, x, y, turn=0.0, more=0.0, number=None, behind=0.0):
+        """Puts a piece there if there is room -> it or None. behind: so many meters at its back are free, too, and stay so"""
+        piece, way = self.piece(role, number), math.radians(turn)
+        far = (piece.deep + behind) / 2
+        back = cells(x - far * math.sin(way), y + far * math.cos(way), piece.wide, behind, turn) if behind else set()
+        if len(self.things) < self.most and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)) and (not back or self.free(back)):
+            self.ways |= back
             return self.put(piece, x, y, turn, role)
 
     def facing(self, way):
@@ -422,11 +426,13 @@ class Layout:
                     if len(out) < many and (thing := self.stand(role, beside.x + a * cos - b * sin, beside.y + a * sin + b * cos, beside.turn, number=0)):
                         out.append(thing)
                         break
-        for spot in self.around(u, v, far=far) if len(out) < many else ():
-            if len(out) >= many:
-                break
-            if thing := self.stand(role, *self.frame.at(*spot), self.deal.uniform(0, 360) if turn is None else turn, more):
-                out.append(thing)
+        spots = self.around(u, v, far=far) if len(out) < many else ()
+        for behind in dict.fromkeys((SERVED.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
+            for spot in spots:
+                if len(out) >= many:
+                    break
+                if thing := self.stand(role, *self.frame.at(*spot), self.deal.uniform(0, 360) if turn is None else turn, more, behind=behind):
+                    out.append(thing)
         return out
 
     def seat(self, thing, role="chair", side=-1, out=0.0):

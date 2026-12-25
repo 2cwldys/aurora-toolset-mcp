@@ -100,13 +100,14 @@ class Store:
     def standing(self, entry):
         """What is placed somewhere, as it is in the file of an area -> (its piece, its role, "" if that has none), or None if nothing is seen of it"""
         from jobs import names_of  # which needs this file, too
+        goes_for = next((str(one["Value"]) for one in entry.get("VarTable") or () if str(one["Name"]) == GOES_FOR), "")
         code, scale = str(entry.get("TemplateResRef") or "").lower(), adjusted(entry).get("scale", (1,))[0]
         try:
             model = walk.model_of(entry, self.haks)
             if code not in ROLE_OF:  # one of the user's own may look like one of these
                 self.models = self.models or {walk.model_of(self.fields(one), self.haks): one for one in reversed(ROLE_OF)}
                 code = self.models.get(model, code)
-            return self.of_model(code, model, scale), ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
+            return self.of_model(code, model, scale), goes_for or ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
         except (ValueError, KeyError, IndexError, TypeError):  # a row that no table has, a model that shows nothing
             return None
 
@@ -138,6 +139,9 @@ def style_seen(codes):
         those = [style for style, own in STYLE_OF.items() if code in own]
         many.update({style: 1 / len(those) for style in those})
     return max(STYLE_OF, key=lambda style: many[style]) if many else ""
+
+
+GOES_FOR = "AU_GOES_FOR"  # the variable of a placed thing that says what it is there, where its look doesn't tell: the game has no bar and no counter, so a table is one
 
 
 def serves(code, role):
@@ -293,6 +297,11 @@ def one_of(word):
         if word.endswith(end) and len(word) > len(end) + (end == "ies"):
             return word.removesuffix(end) + one
     return word[:-1] if word.endswith("s") and not word.endswith(("ss", "us", "is")) else word
+
+
+def some_of(word):
+    """The other way: trophy -> trophies, bench -> benches"""
+    return word if word.endswith("s") else f"{word[:-1]}ies" if re.search(r"[^aeiou]y$", word) else f"{word}{'es' if word.endswith(('ch', 'sh', 'x')) else 's'}"
 
 
 def names_in(rows):

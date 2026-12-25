@@ -18,16 +18,35 @@ import hamlet  # noqa: E402  the shelf knows where it stands
 NAMES = ("House 1", "Turf House", "Well", "Temple", "Burned House", "Slum Inn", "Inn 2")
 
 
-def green():
+def meadow(wood=False):
+    """The file of a made-up tileset: a meadow with these buildings. wood: with trees, too, so that there is something between two places"""
+    grass, mixed = ("Grass",) * 4, [["Trees" if corner in those else "Grass" for corner in range(4)] for those in ((0,), (0, 1), (0, 2), (0, 1, 2), (0, 1, 2, 3))] if wood else []
     parts = ["[GENERAL]\nName=TGREEN\nInterior=0\nDefault=Grass\nBorder=Grass\nFloor=Grass\nHasHeightTransition=0\n[GRASS]\nGrass=0\n[TERRAIN TYPES]\nCount=1\n[TERRAIN0]\nName=Grass\n[CROSSER TYPES]\nCount=0\n"
-             f"[PRIMARY RULES]\nCount=0\n[TILES]\nCount={len(NAMES) + 1}\n[GROUPS]\nCount={len(NAMES)}"]
-    for n in range(len(NAMES) + 1):
-        parts.append(f"[TILE{n}]\nModel=tgreen_{n}\nDoors={int(n > 0)}\n" + "\n".join(f"{c}=Grass\n{c}Height=0" for c in ("TopLeft", "TopRight", "BottomRight", "BottomLeft")) + "\nTop=\nRight=\nBottom=\nLeft=")
-        parts += [f"[TILE{n}DOOR0]\nType=0\nX=0\nY=-5\nZ=0\nOrientation=0"] if n else []
+             f"[PRIMARY RULES]\nCount=0\n[TILES]\nCount={len(NAMES) + 1}\n[GROUPS]\nCount={len(NAMES)}", *(["[TERRAIN1]\nName=Trees"] if wood else [])]
+    for n, corners in enumerate([grass] * (len(NAMES) + 1) + mixed):
+        door = 0 < n <= len(NAMES)
+        parts.append(f"[TILE{n}]\nModel=tgreen_{n}\nDoors={int(door)}\n" + "\n".join(f"{c}={what}\n{c}Height=0" for c, what in zip(("TopLeft", "TopRight", "BottomRight", "BottomLeft"), corners)) + "\nTop=\nRight=\nBottom=\nLeft=")
+        parts += [f"[TILE{n}DOOR0]\nType=0\nX=0\nY=-5\nZ=0\nOrientation=0"] if door else []
     parts += [f"[GROUP{n}]\nName={name}\nRows=1\nColumns=1\nTile0={n + 1}" for n, name in enumerate(NAMES)]
-    made = Tileset("\n".join(parts).encode())
+    return "\n".join(parts).encode()
+
+
+def green():
+    made = Tileset(meadow())
     made.file, made.title, made.haks = "tgreen", "Green", ()
     return made
+
+
+def world():
+    """That meadow as a whole small game, for kept results: with trees, with ground on which one can walk or not, and with a door"""
+    import paper
+    quarters = (-5, 0), (0, 0), (0, -5), (-5, -5)
+    files = {"tgreen.set": meadow(wood=True), "surfacemat.2da": b"2DA V2.0\r\n\r\n   Label Walk\r\n0 Wood 1\r\n1 Trees 0\r\n", **paper.prints("door", {"nw_door_normal": "Door"})}
+    for n, corners in Tileset(files["tgreen.set"]).tiles.items():
+        spots = [(x + a, y + b, 0) for x, y in quarters for a, b in ((0, 0), (5, 0), (5, 5), (0, 5))]
+        faces = [(4 * q + a, 4 * q + b, 4 * q + c, 1, 0, 0, 0, int(what == "trees")) for q, (what, _) in enumerate(corners) for a, b, c in ((0, 1, 2), (0, 2, 3))]
+        files[f"tgreen_{n}.wok"] = "\n".join([f"  verts {len(spots)}", *(" ".join(map(str, spot)) for spot in spots), f"  faces {len(faces)}", *(" ".join(map(str, face)) for face in faces), ""]).encode()
+    return paper.World(files)
 
 
 GREEN = green()

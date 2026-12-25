@@ -857,7 +857,7 @@ More in [Using it](docs/USING.md#when-the-toolset-stumbles).
 | [Setup](docs/SETUP.md) | [How it works](docs/HOW_IT_WORKS.md) |
 | [Using it](docs/USING.md) | [Working on it](docs/DEVELOPING.md) |
 | [The local agent](docs/LOCAL_AGENT.md) | [Status](docs/STATUS.md) |
-| [Safety](docs/SAFETY.md) | |
+| [Safety](docs/SAFETY.md) | [Quality: how old things are kept from breaking](docs/QUALITY.md) |
 | [Linux](docs/LINUX.md) | [Tile maker](nwntilemaker) |
 
 **[Patch notes](patchnotes/README.md)** tell what each update changed and what it does for you.
