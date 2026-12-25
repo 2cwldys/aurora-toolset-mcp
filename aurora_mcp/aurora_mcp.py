@@ -40,6 +40,7 @@ import compiler
 import changes
 import content
 import copies
+import dialogs
 import gameplay
 import hakbox
 import hardplaces
@@ -48,6 +49,7 @@ import following
 import inbox
 import ingame
 import maker
+import meant
 import modelbox
 import monsters
 import newmodule
@@ -702,7 +704,15 @@ def place(area: str, things: list[Thing]):
     feature or group of the tileset: x and y are TILES from the southwest, turns rotates it by quarters counterclockwise. All other kinds: x and y are METERS (a tile
     is 10 m). next_to, instead of x and y, puts an object beside something that is there, by its name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
     "Well"}. A door goes to the nearest free doorway of a placed building."""
-    return shown("\n".join(jobs().place(area, things)))
+    work = jobs()
+    text, wishes = work.place(area, things), [(thing, whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
+    if not wishes:
+        return shown("\n".join(text))
+    try:  # nobody in the palette is called so
+        more, pictures = persons([str(thing["what"]) for thing, _ in wishes], [where for _, where in wishes], things=[thing for thing, _ in wishes])
+    except (ToolError, ValueError, RuntimeError) as err:  # the others stand there already
+        more, pictures = [f"NOT PLACED: {', '.join(repr(thing['what']) for thing, _ in wishes)}. The palette has nobody of this name, and {err}"], []
+    return shown("\n".join(text + more)) + pictures
 
 
 @tool
@@ -793,6 +803,8 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
+    if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
+        values, wears = meant.worn(values, wears)
     wears, forged, pictures = armed(wears)
     work = jobs()
     done = work.properties(what, values or {}, wears)
@@ -826,7 +838,7 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, with all its copies in the areas, or to make a new one. name: its file name or the one people see. A
-    new one: copy_of, any blueprint to start from, also a standard one, and as name a file name (at most 16 characters). values by the labels in its window:
+    new one: copy_of, any blueprint to start from, also a standard one. values by the labels in its window:
     {"Item Name": "Frostbite", "Tag": "FROSTBITE", "Additional Cost": 200}. Items: effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}],
     remove_effects takes away.
     COLORS go here by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal
@@ -834,7 +846,14 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings hit points, feats, skills and spells; skills and feats by name, {"Hide": 8, "Cleave": true}. wears
     dresses them: ["black full plate with gold trim", "a black battleaxe with a purplish red glow", "left hand: Torch", "armor: dark red" (dyes what it wears),
     "no helmet"]. Creatures and placeables: {"Sounds": "attack: 14, growl; death: 15"}, {"Sounds": "open: 14; close: creak"}, see find_sounds."""
-    kind, name = (kind or jobs().called("", copy_of, copy=True)[0], name) if copy_of else jobs().called(kind, name)
+    if copy_of:
+        kind, title, name = kind or jobs().called("", copy_of, copy=True)[0], name, meant.file_name(name)
+        if title.strip().lower() != name:  # "King Harald" is what people see
+            values = {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): title.strip(), **(values or {})}
+    else:
+        kind, name = jobs().called(kind, name)
+    if kind == "creature":
+        values, wears = meant.worn(values, wears)
     values, heard = sounds_of(values, kind)
     if heard:
         done = edit_blueprint(name, kind, values, copy_of, effects, remove_effects, wears) if any((values, copy_of, effects, remove_effects, wears)) else [""]
@@ -871,13 +890,13 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 
 
 @tool
-def write_conversation(name: str, lines: list[dict[str, Any]]):
-    """QUICKEST way to write a new conversation: all lines at once, then it saves and compares. lines are what the NPC may say first; the first one whose
-    condition is true is said, so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's
-    choices, after a player's line what the NPC says next. Optional: "if" and "do": compiled scripts, "if_values" and "do_values": their parameters
-    {"name": "value"}, "animation": "Greeting", "quest" and "quest_entry": of the journal.
+def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
+    """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines are what they may say first: the first one whose condition is true,
+    so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's choices, after a player's line what
+    the NPC says next. Optional: "if", "do": compiled scripts, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
+    "quest_entry": of the journal.
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "do": "inn_rent", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
-    return shown("\n".join(jobs().conversation(name, lines)))
+    return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
 
 @tool
@@ -2032,7 +2051,7 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
     return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up) if area else None
 
 
-Put = namedtuple("Put", "kind code title many room again")  # again: another one of it may be wanted
+Put = namedtuple("Put", "kind code title many room again tag", defaults=("",))  # again: another one of it may be wanted
 
 
 def put(work, wheres, wanted):
@@ -2055,7 +2074,8 @@ def put(work, wheres, wanted):
         wishes.append((where, want.many, want.room, want.kind == "creature") if want and where else (None, 0, 0, False))
     for (where, *_), want, spots in zip(wishes, wanted, work.spots_for(wishes)):
         for a, b, facing in spots:
-            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "x": a, "y": b} | ({"facing": facing} if facing else {}) | ({"z": where.up} if where.up and want.kind != "creature" else {}))
+            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "x": a, "y": b} | ({"facing": facing} if facing else {}) | ({"tag": want.tag} if want.tag else {}) | (
+                {"z": where.up} if where.up and want.kind != "creature" else {}))
     for area, things in plan.items():
         placed, spots, others = work.place(area, things), {}, []
         for line in placed:
@@ -2133,13 +2153,29 @@ def are_people(own, haks):
     return lambda words: people.is_somebody(words, items, creatures, own, haks)
 
 
-def crowd_of(lines, name, own, haks):
-    """Who is meant by each line -> ([people.Person], {code: fields of the creatures of the module and of those to come})"""
-    items, creatures, there, crowd = item_rows(), palette.rows("creature", own, haks), people.of_module(own), []
+def lines_about(who):
+    """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
+    heard = []
+    return people.lines_of("\n".join(dialogs.spoken(line, heard) for line in str(who).split("\n"))), heard
+
+
+def crowd_of(lines, name, own, haks, heard=(), talks=None):
+    """Who is meant by each line -> ([people.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
+    files of the conversations for what they say"""
+    items, creatures, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), people.of_module(own), [], {} if talks is None else talks
+    has = [str(fields.get("Conversation", "")).lower() for fields in there.values()]
     for line in lines:
+        line, says = dialogs.taken(line, heard)
         one = people.understood(line, items, creatures, own, haks, name if len(lines) == 1 else "", there)
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
+        if says:
+            now = "" if one.base else str(there[one.code].get("Conversation", "")).lower()
+            talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
+            talks |= files
+            if files or talk != now:
+                one = one._replace(values={**one.values, "Conversation": talk}, ready=False)
+            one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}"])
         crowd.append(one)
         if one.base:  # somebody else in this call shall not get the same file name
             there[one.code] = {"FirstName": people.text(one.title), "Comment": one.values["Comment"]}
@@ -2149,23 +2185,37 @@ def crowd_of(lines, name, own, haks):
 @tool
 def make_person(who: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
     """QUICKEST way to a person or monster, from a plain sentence, ready for the game: "a red skinned tiefling blackguard in black armor with a purplish red
-    glowing axe", "Old Marta: a fat innkeeper, gray hair, in a brown dress", "two dwarf guards with red beards, level 5, in chainmail and red cloaks". Pass on
+    glowing axe", "Old Marta: a fat innkeeper in a brown dress who says 'A bed?'", "two dwarf guards, level 5, in chainmail and red cloaks". Pass on
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, and what is not said gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
     Words that were not used are named in the answer."""
-    lines, own, haks = people.lines_of(who), own_files(), tuple(module_haks())
+    (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     somebody = are_people(own, haks)
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if name else lambda words, before, joint: somebody(words) and somebody(before), name)
-    crowd, there = crowd_of(lines, name, own, haks)
-    todo, made = [one for one in crowd if not one.ready], {}
+    text, pictures = persons(lines, wheres, lost, name, hak, heard)
+    return shown("\n".join(text)) + pictures
+
+
+def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=()):
+    """Makes or changes the people of these sentences, one in each, and puts them into their places -> ([what to say], [pictures]). heard: see lines_about.
+    things: what place() was told about each"""
+    own, haks, made, talks = own_files(), tuple(module_haks()), {}, {}
+    if heard is None:
+        heard = []
+        lines = [dialogs.spoken(line, heard) for line in lines]
+    each, first = [(text, *says) for text, says in (dialogs.taken(line, heard) for line in lines)], {}
+    for n, one in enumerate(each):
+        first.setdefault(one, n)  # four guards of the same sentence have one blueprint
+    crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks)
+    todo = [one for one in crowd if not one.ready]
     phrases, forged, pictures = armed([phrase for one in todo for phrase in one.wears], hak, made)
     work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
-    if todo:
+    if todo or talks:
         work.made = made
-        done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
+        done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
         same = {one.code for one, (told, _) in zip(todo, done) if told is None}
         crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
         todo = [one for one in todo if one.code not in same]
@@ -2176,12 +2226,14 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     files = own_files()
     text = [people.told_of(one, people.load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
-    text += put(work, wheres, [Put("creature", one.code, one.title, one.many, work.room_of("creature", one.code), bool(one.base) or one.named) if where is not None or one.base else None
-                               for one, where in zip(crowd, wheres)])
+    order = list(first)
+    wanted = [(crowd[order.index(one)], where, thing) for one, where, thing in zip(each, wheres, things or [{}] * len(wheres))]
+    text += put(work, wheres, [Put("creature", one.code, one.title, one.many, work.room_of("creature", one.code), bool(one.base) or one.named or bool(things), str(thing.get("tag") or ""))
+                               if where is not None or one.base else None for one, where, thing in wanted])
     text += lost
     if not any(wheres):
         text.append(f"To place: make_person({crowd[0].title!r}, area=..., next_to=...).")
-    return shown("\n".join([*text, *kept, *forged])) + pictures
+    return [*text, *kept, *forged], pictures
 
 
 def another_thing(items, own, words, before, joint):
@@ -2418,10 +2470,10 @@ def called_so(name, values):
     return {key: value for key, value in model.model_validate(values).model_dump_one_level().items() if key in values}
 
 
-def seen_people(lines, name, hak):
+def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
-    own, haks = own_files(), tuple(module_haks())
-    crowd, _ = crowd_of(lines, name, own, haks)
+    (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    crowd, _ = crowd_of(lines, name, own, haks, heard)
     todo, made, plan = [one for one in crowd if not one.ready], {}, plans.Plan(own, haks)
     with only_tried() as files:
         phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made)
@@ -2656,7 +2708,7 @@ def seen_words(lines, name, tileset, more):
     changed = bool(name and name.lower() in {str(v) for e in people.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
     if who:
-        others, said = seen_people(people.lines_of("\n".join(who)), name, hak)
+        others, said = seen_people("\n".join(who), name, hak)
         pieces, text = pieces + others, text + said
         does.append(["make_person", {"who": "\n".join(who), "name": name, "hak": hak}])
     if things:

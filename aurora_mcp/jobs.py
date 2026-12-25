@@ -4,18 +4,20 @@ Every step still goes through Driver.act, so the stop key, the log and the quest
 import collections
 import difflib
 import functools
+import io
 import json
 import math
 import re
 import time
 
-from nwn import erf
+from nwn import erf, gff
 from nwn.types import FileMagic
 
 import cloaks
 import colors
 import content
 import creatures
+import dialogs
 import faces
 import furniture
 import gameplay
@@ -24,6 +26,7 @@ import handover
 import insides
 import interiors
 import levels
+import meant
 import modeltext
 import moods
 import palette
@@ -90,6 +93,7 @@ class Jobs:
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
         self.last_at = None  # (x, y) of what was placed last
         self.new_ones = []  # what was placed by this call, see put_right
+        self.somebody = []  # whom place shall put there though the palette doesn't have them: make_person makes them
 
     # ---- small helpers -----------------------------------------------------
     def do(self, name, **data):
@@ -270,7 +274,14 @@ class Jobs:
             words = [w for w in re.findall(r"\w{3,}", said)]
             near = sorted((row for _, row in every), key=lambda row: -sum(w in " ".join(row["path"]).lower() for w in words))[:12]
             raise ValueError(f"No {kind or 'blueprint'} is called {name!r}. Nothing was changed. Similar: {listed(near)}")
-        raise ValueError(f"The module has no {kind + ' ' if kind else ''}blueprint {name!r}. A standard one can't be changed: make your own with copy_of. There are: "
+        ends = {ENDINGS[k]: k for k in ([kind] if kind else KINDS)}
+        if len(tagged := [(ends[n[-3:]], n[:-4]) for n, data in files.items() if n[-3:] in ends and said == str(load_gff(data)[0].get("Tag", "")).lower()]) == 1:
+            return tagged[0]
+        if standard := next(((k, row) for k in ends.values() for row in self.blueprints(k) if said in (row["resref"].lower(), row["path"][-1].lower())), None):
+            k, row = standard
+            raise ValueError(f"{name!r} is a standard {k} of the game, which stays as it is. Nothing was changed. Your own copy of it: edit_blueprint(name=\"my_{meant.file_name(row['path'][-1])[:13]}\", "
+                             f"copy_of={row['resref']!r}, values={{...}}). Only one that is placed: set_properties(\"AREA > TAG\", {{...}})")
+        raise ValueError(f"The module has no {kind + ' ' if kind else ''}blueprint {name!r}. Nothing was changed. {'make_person makes people from a sentence. ' if kind in ('', 'creature') else ''}There are: "
                          + (", ".join(f"{row['resref'].lower()}" + (f" ({row['path'][-1]})" if row["path"][-1].lower() != row["resref"].lower() else "") for _, row in every[:60]) or "none yet"))
 
     def blueprint(self, kind, name, values, copy_of=None, effects=(), remove=(), wears=(), look=False):
@@ -342,14 +353,14 @@ class Jobs:
             later.append((code, left, climb, puts, dyes))
         return ready, later
 
-    def people(self, wanted, look=True):
+    def people(self, wanted, look=True, more=None):
         """Creatures in one go. Their files are written and brought in with the new things of theirs, which stand in self.made; the toolset's own windows do the
         rest: templates, levels, hit points, challenge rating. wanted: [(file name, {setting: value}, blueprint to begin with or "" to change the one that is
-        there, [what it wears])]. -> [(what was set, or None if it is like that already, its picture or None)]"""
+        there, [what it wears])], more: other files that come along, {file name: bytes}. -> [(what was set, or None if it is like that already, its picture or None)]"""
         self.any_area()
         files, haks = self.files(), self.haks()
         ready, later = self.drafted(wanted)
-        self.bring_in(ready)
+        self.bring_in({**ready, **(more or {})})
         out = []
         for code, left, climb, puts, dyes in later:
             if left is None:
@@ -820,43 +831,70 @@ class Jobs:
 
     # ---- placing -------------------------------------------------------------
     def place(self, area, things):
+        """Places what can be placed, and says what can't and why -> [what the answer says]. Whom the palette doesn't have stands in self.somebody"""
         area, done, self.new_ones = self.area(area), [], []
-        houses = [thing.get("kind", "building") == "building" for thing in things]
+        todo, lost, self.somebody = meant.Sorting(self, area).sort(things)
+        before = getattr(self.drv, "half", None) or ("", [])  # what a call placed that couldn't place all: who sends all of it again means the rest
+        before, called = list(before[1]) if before[0] == area else [], {}
+        houses = [thing["kind"] == "building" for _, thing in todo]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
-        try:
-            for thing in things:
-                if thing.get("next_to") and done:
-                    self.saved()  # it may stand next to something from this same call
-                done.append(self.place_one(area, thing))
-                if spot := re.search(r" at \((-?[\d.]+), (-?[\d.]+)\) m", done[-1][0]):
+        houses = []
+        for asked, thing in todo:
+            if asked in before:
+                before.remove(asked)
+                self.notes.append(f"{asked['what']} stands there already, from the call before")
+                continue
+            try:
+                if thing.get("next_to"):
+                    if done:
+                        self.saved()  # it may stand next to something from this same call
+                    thing = {**thing, "next_to": called.get(meant.words(thing["next_to"]), thing["next_to"])}
+                done.append((asked, thing, *self.place_one(area, thing)))
+                houses.append(thing["kind"] == "building")
+                if spot := re.search(r" at \((-?[\d.]+), (-?[\d.]+)\) m", done[-1][2]):
                     self.last_at = float(spot[1]), float(spot[2])
-        except Exception as err:
-            if done:
-                self.saved()
-                raise RuntimeError(f"Placed and saved: {'; '.join(text for text, _ in done)}. Then: {err}") from err
-            raise
+                    called[meant.words(asked["what"])] = f"{spot[1]}, {spot[2]}"
+            except ValueError as err:
+                lost.append((asked, str(err)))
+            except Exception as err:
+                if done:
+                    self.saved()
+                    self.drv.half = area, [asked for asked, *_ in done]
+                    raise RuntimeError(f"Placed and saved: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
+                raise
+        lost = [(asked, " ".join(why.replace("Nothing was placed.", " ").replace("Nothing was placed there.", " ").split())) for asked, why in lost]
+        if lost and not done and not self.somebody:
+            raise ValueError("Nothing was placed. " + " ".join(f"{asked.get('what')!r}: {why}" for asked, why in lost))
+        self.drv.half = (area, [asked for asked, *_ in done]) if lost else None
+        if not done:
+            return self.not_placed(lost) + self.notes
         self.saved()
         if any([self.put_right(area, *new) for new in self.new_ones]):  # all of them, not only the first
             self.saved()
-        lost = [n for n, (_, check) in enumerate(done) if houses[n] and not check()]
-        if lost and len(self.standing(area)) == standing + sum(houses) - len(lost):  # it stands nowhere else either, so the click went by
+        gone = [n for n, (*_, check) in enumerate(done) if houses[n] and not check()]
+        if gone and len(self.standing(area)) == standing + sum(houses) - len(gone):  # it stands nowhere else either, so the click went by
             self.drv.view = None
-            for n in lost:
-                done[n] = self.place_one(area, things[n])
+            for n in gone:
+                done[n] = *done[n][:2], *self.place_one(area, done[n][1])
             self.saved()
-        if doors is not None and not any(thing.get("kind") == "door" for thing in things):
+        if doors is not None and not any(thing["kind"] == "door" for _, thing in todo):
             if came := [one for one in self.objects(area, "door") if one not in doors]:
                 tag, x, y = came[0]
                 self.notes.append(f"{CAME}{', '.join(f'{tag} at ({x:g}, {y:g}) m' for tag, x, y in came)}. What lies behind one: new_area(inside_of={f'{area} > {tag} at {x:g}, {y:g}'!r}). "
                                   f"To link one to an area that is there, first give it a tag of its own: set_properties {area + ' > ' + tag!r}")
-        return [f"{check() or 'NOT FOUND in the saved module, look at it'}: {text}" for text, check in done] + self.notes
+        return [f"{check() or 'NOT FOUND in the saved module, look at it'}: {text}" for _, _, text, check in done] + self.not_placed(lost) + self.notes
+
+    def not_placed(self, lost):
+        """What the answer says about these. The next call is written out, for small models would send all of it once more"""
+        again = json.dumps([asked for asked, _ in lost], ensure_ascii=False)
+        return [f"NOT PLACED: {asked.get('what')!r}. {why}" for asked, why in lost] + ([f"All else is there. Call place again for these only, once put right: {again}"] if lost and len(again) < 900 else [])
+
+    def standing_there(self, area):
+        """The objects of the saved area, as objects_in has them"""
+        return objects_in(self.drv.check.files()[f"{area}.git"])
 
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
-        if kind == "building" and not tilebook.find(self.land(area).set, thing["what"]):
-            for other in KINDS:  # a thing by its name alone is taken for a building
-                if any(thing["what"].strip().lower() in (r["resref"].lower(), r["path"][-1].lower()) for r in self.blueprints(other)):
-                    raise ValueError(f"{thing['what']!r} is no building but a {other}. Nothing was placed. Give it \"kind\": \"{other}\", and x and y in meters, not tiles.")
         beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
         if beside:
             x, y = self.next_to(area, thing["next_to"], thing.get("x"), thing.get("y"), self.room_of(kind, thing["what"]))
@@ -896,6 +934,8 @@ class Jobs:
         if not (0 <= x <= size[0] * TILE and 0 <= y <= size[1] * TILE):
             raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
         kind = self.right_kind(kind, thing["what"])
+        if not beside and kind != "door" and (same := self.the_same(area, kind, thing, x, y)):
+            return f"{kind} {same} at ({x:g}, {y:g}) m, which stood there already", lambda: "OK"
         # where four tiles meet the toolset finds no ground now and then, and places nothing: a hand's breadth beside it does
         near = [(0, 0), (0.2, 0.15), (-0.25, -0.2)] if min(x % TILE, -x % TILE) > 0.1 or min(y % TILE, -y % TILE) > 0.1 else [(0.2, 0.15), (-0.25, -0.2), (0.3, -0.25)]
         spots = [(x + dx, y + dy, self.on_ground(area, x, y)) for dx, dy in near]
@@ -918,6 +958,13 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag")))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def the_same(self, area, kind, thing, x, y):
+        """The name of what this call would only put into itself once more, or "" """
+        for one in self.standing_there(area):
+            if one["resref"].lower() == thing["what"].lower() and math.dist((one["x"], one["y"]), (x, y)) < 0.1 and abs(one["z"] - self.on_ground(area, x, y) - float(thing.get("z") or 0)) < 0.1:
+                return self.choice(kind, thing["what"])["path"][-1]
+        return ""
 
     def build(self, area, land, entry, x, y, turns):
         """Clicks a building into an area where it fits -> its name"""
@@ -1675,14 +1722,7 @@ class Jobs:
     # ---- properties ------------------------------------------------------------
     def properties(self, what, values, wears=()):
         """what: 'module', 'area NAME', or an object as 'AREA > TAG', or by its tag or name alone if only one area has it."""
-        if ">" not in what and (said := what.strip().removeprefix("area ").strip()).lower() != "module":
-            areas = {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}
-            if said.lower() not in areas:
-                homes = [area for area in self.drv.areas() if any(said.lower() in (str(one.get("Tag", "")).lower(), *names_of(one)) for name in LISTS for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get(name, []))]
-                if len(homes) != 1:
-                    raise ValueError(f"{len(homes) or 'No'} areas have something called {said!r}" + (f": {', '.join(homes)}. Say which: '{homes[0]} > {said}'." if homes else ", and no area is called so. Areas: "
-                                     + ", ".join(f"{a} ({self.shown(a)})" for a in self.drv.areas())) + " Nothing was changed.")
-                what = f"{homes[0]} > {said}"
+        what = self.in_full(what)
         if wears and ">" not in what:
             raise ValueError("Only a creature wears something: 'AREA > TAG'")
         if what.strip().lower() == "module":
@@ -1738,6 +1778,21 @@ class Jobs:
             return done
         return self.fill(values, save=True)
 
+    def in_full(self, what):
+        """'AREA > TAG' for the tag or the name of a placed object alone"""
+        if ">" in what or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
+            return what
+        homes = [area for area in self.drv.areas() if any(said.lower() in (str(one.get("Tag", "")).lower(), *names_of(one)) for name in LISTS for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get(name, []))]
+        if len(homes) != 1:
+            raise ValueError(f"{len(homes) or 'No'} areas have something called {said!r}" + (f": {', '.join(homes)}. Say which: '{homes[0]} > {said}'." if homes else ", and no area is called so. Areas: "
+                             + ", ".join(f"{a} ({self.shown(a)})" for a in self.drv.areas()) + f". {self.who_is_there()}.") + " Nothing was changed.")
+        return f"{homes[0]} > {said}"
+
+    def fields_of(self, what):
+        """The saved fields of a placed object, {} for the module or an area"""
+        area, _, tag = self.in_full(what).partition(">")
+        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag else {}
+
     def placed(self, area, tag):
         """The fields of the object with this tag in the saved area"""
         return self.one_of(area, tag)[2]
@@ -1754,7 +1809,7 @@ class Jobs:
             found = [min(found, key=lambda one: math.dist(spot_of(one[2]), tuple(map(float, spot))))]
         if len(found) != 1:
             raise ValueError(f"{len(found)} objects in {area} have the tag {said!r}. " + (
-                f"Say which: {', '.join(f'{said} at {x:.4g}, {y:.4g}' for x, y in (spot_of(one[2]) for one in found[:12]))}" if found else f"inspect_module '{area}.git' lists them."))
+                f"Say which: {', '.join(f'{said} at {x:.4g}, {y:.4g}' for x, y in (spot_of(one[2]) for one in found[:12]))}" if found else f"{self.who_is_there(area)}. inspect_module '{area}.git' lists all things."))
         return found[0]
 
     def find_object(self, area, tag):
@@ -2307,28 +2362,87 @@ class Jobs:
         self.edit(path, {"Tag": tag}, number=number)
 
     # ---- conversations ----------------------------------------------------------
-    def conversation(self, name, lines):
-        """Write a whole conversation: lines as in write_conversation."""
-        name = name.strip().lower()
-        if not re.fullmatch(r"\w{1,16}", name):
-            raise ValueError("The name has 1 to 16 letters, digits and _")
-        files = self.drv.check.files()
-        if f"{name}.dlg" in files:
-            raise ValueError(f"{name} is there already. Nothing was changed. Take another name, or change it in the conversation editor: guide('conversations').")
-        lines = [talk_line(line, 0) for line in lines]
-        if not lines:
-            raise ValueError("Give at least one line")
-        haks, count = self.haks(), 0
-        for line in every_line(lines):
-            count += 1
+    def conversation(self, name, lines, speaker=""):
+        """Writes a whole conversation in one go and gives it to its speaker. lines as in write_conversation, speaker: who says it, by name, tag or blueprint"""
+        files, haks = self.drv.check.files(), self.haks()
+        lines, said = dialogs.understood(lines)
+        gone = {}
+        for line in dialogs.every(lines):
             for key in ("if", "do"):
-                script = str(line.get(key) or "").lower()
+                script = str(line.get(key) or "").strip().lower()
                 if script and f"{script}.ncs" not in files:
                     try:
                         found_file(f"{script}.ncs", haks)
-                    except ValueError:
-                        raise ValueError(f"The script {script!r} isn't in the module, or not compiled. Nothing was written. "
-                                         "Write and compile it first.") from None
+                    except ValueError:  # small models think of a script "greeting" that nobody wrote
+                        gone.setdefault((key, script), []).append(line["text"][:30])
+                        line[key] = line[f"{key}_values"] = None
+        said += [f"There is no compiled script {script!r}, so {'the condition' if key == 'if' else 'the action'} of {texts[0]!r} is left out. A line needs none. If something shall happen there, "
+                 f"write it with make_script and set it in the conversation editor" for (key, script), texts in gone.items()]
+        asked, name = name, meant.file_name(name)
+        if f"{name}.dlg" in files and not dialogs.differs(lines, dialogs.lines_in(files[f"{name}.dlg"])):
+            said.append(f"{name} says exactly that already")
+        elif f"{name}.dlg" in files:
+            name = meant.file_name(name, {n[:-4] for n in files if n.endswith(".dlg")})
+            said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
+        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
+        more, before = {}, None
+        if f"{name}.dlg" not in files and dialogs.writable(lines):
+            more[f"{name}.dlg"] = dialogs.written(lines)
+        if code:
+            fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
+            before = load_gff(files[f"{code}.{ENDINGS[kind]}"])[0]
+            fields["Conversation"], out = gff.ResRef(name), io.BytesIO()
+            gff.write(out, fields, form)
+            more[f"{code}.{ENDINGS[kind]}"] = out.getvalue()
+        if f"{name}.dlg" not in files and f"{name}.dlg" not in more:
+            self.in_the_editor(name, lines)
+        if more:
+            self.any_area()
+            self.bring_in(more)
+        data = self.drv.check.files().get(f"{name}.dlg")
+        if data is None:
+            raise RuntimeError(f"{name} is not in the saved module. Look.")
+        if wrong := dialogs.differs(lines, dialogs.lines_in(data)):
+            return [f"SAVED as {name}, BUT NOT AS WANTED: {'; '.join(wrong[:6])}", *said]
+        if before:
+            said = [f"It belongs to {creatures.called(before) or code} now", *self.renew({code: before}, kind), *said]
+        elif spot:
+            self.properties(spot, {"Conversation": name})
+            said.insert(0, f"It belongs to {spot} now")
+        elif speaker:
+            said.insert(0, f"NOBODY HAS IT YET: nobody is called {speaker!r}. {self.who_is_there()}. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to one of them")
+        else:
+            said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
+        return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
+
+    def speaks(self, who, sure=True):
+        """-> (kind, file name of the blueprint, "AREA > TAG at x, y" if it has none in the module) of who is meant. sure: they were named, else it is the name of the conversation, and
+        only somebody without one is meant"""
+        files, said = self.drv.check.files(), meant.words(who)
+        hits = [(kind, code, fields) for kind in ("creature", "placeable", "door") for code, fields in ((n[:-4], load_gff(d)[0]) for n, d in files.items() if n.endswith(f".{ENDINGS[kind]}"))
+                if said in (meant.words(code), meant.words(creatures.called(fields)), meant.words(fields.get("Tag", "")))]
+        if not sure:
+            hits = [one for one in hits if one[0] == "creature" and not str(one[2].get("Conversation") or "")]
+        if hits:
+            return (*hits[0][:2], "") if len(hits) == 1 or sure else ("", "", "")
+        for area in self.drv.areas() if sure else ():
+            for one in load_gff(files[f"{area}.git"])[0].get("Creature List", []):
+                if said in (meant.words(one.get("Tag", "")), meant.words(creatures.called(one))):
+                    x, y = spot_of(one)
+                    return "creature", "", f"{area} > {one['Tag']} at {x:g}, {y:g}"
+        return "", "", ""
+
+    def who_is_there(self, area=""):
+        """The people of the module, for an answer to a name that nobody has"""
+        out = {}
+        for where in [area] if area else self.drv.areas():
+            for one in load_gff(self.drv.check.files()[f"{where}.git"])[0].get("Creature List", []):
+                x, y = spot_of(one)
+                out.setdefault(f"{creatures.called(one) or one['Tag']} (tag {one['Tag']})", f"{'' if area else f'{where} '}at {x:.4g}, {y:.4g}")
+        return f"There are: {', '.join(f'{name} {spot}' for name, spot in list(out.items())[:14])}" if out else "There is nobody yet: make_person makes people"
+
+    def in_the_editor(self, name, lines):
+        """What only the toolset's own editor can do: some gestures, and entries of the journal"""
         self.do("menu", command="conversation editor")
         self.waiting()
         try:
@@ -2343,12 +2457,6 @@ class Jobs:
             raise RuntimeError(f"{err} The conversation editor is still open with what was written so far. Look: finish it there, or close it.") from err
         self.waiting()
         self.saved()
-        data = self.drv.check.files().get(f"{name}.dlg")
-        if data is None:
-            raise RuntimeError(f"{name} is not in the saved module. Look.")
-        if wrong := talk_differs(lines, talk_in(data)):
-            return [f"SAVED as {name}, BUT NOT AS WANTED: {'; '.join(wrong[:6])}"]
-        return [f"OK: the conversation {name} is saved, with all {count} lines as wanted. Give it to a creature with set_properties, setting \"Conversation\"."]
 
     def talk_tree(self):
         for _ in range(100):  # it may still be opening
@@ -2461,61 +2569,6 @@ class Jobs:
         self.do("field", id="ePositionY", value=f"{spot[1]:.2f}")
         self.do("button", text="OK")
         return True
-
-
-TALK = {"text", "replies", "if", "if_values", "do", "do_values", "animation", "quest", "quest_entry"}
-
-
-def talk_line(line, depth):
-    """A line of a conversation as it should be, or what is wrong with it."""
-    line = {"text": line} if isinstance(line, str) else dict(line)
-    who = "player" if depth % 2 else "NPC"
-    if unknown := set(line) - TALK:
-        raise ValueError(f"A line has {', '.join(sorted(TALK))}, not {', '.join(sorted(unknown))}. Nothing was written.")
-    line["text"] = " ".join(str(line.get("text") or "").split())
-    if not line["text"] and who == "NPC" and not line.get("replies"):
-        raise ValueError("An NPC line needs a text. Nothing was written.")
-    line["replies"] = [talk_line(reply, depth + 1) for reply in line.get("replies") or []]
-    return line
-
-
-def every_line(lines):
-    for line in lines:
-        yield line
-        yield from every_line(line["replies"])
-
-
-def talk_in(data):
-    """The lines of a saved conversation, in the same form."""
-    root = load_gff(data)[0]
-    entries, answers = root.get("EntryList", []), root.get("ReplyList", [])
-
-    def values(entry, field):
-        return {str(p["Key"]): str(p["Value"]) for p in entry.get(field, [])}
-
-    def read(links, npc, depth):
-        out = []
-        for link in links:
-            line = (entries if npc else answers)[int(link["Index"])]
-            out.append({"text": next(iter(line["Text"].entries.values()), ""), "if": str(link.get("Active", "")), "do": str(line.get("Script", "")),
-                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")),
-                        "replies": [] if int(link.get("IsChild", 0)) or depth > 60 else read(
-                            line.get("RepliesList" if npc else "EntriesList", []), not npc, depth + 1)})
-        return out
-    return read(root.get("StartingList", []), True, 0)
-
-
-def talk_differs(want, have, where="start"):
-    if len(want) != len(have):
-        return [f"{len(have)} instead of {len(want)} lines after {where}"]
-    out = []
-    for a, b in zip(want, have):
-        out += [f"{key} of {a['text'][:40]!r} is {b[key]!r}" for key in ("text", "if", "do", "if_values", "do_values")
-                if (str(a.get(key) or "").lower() if key in ("if", "do") else {str(k): str(v) for k, v in (a.get(key) or {}).items()}
-                    if "_" in key else a[key]) != b[key]]
-        out += [f"{a['text'][:40]!r} has no journal entry"] if a.get("quest") and not b["quest"] else []
-        out += talk_differs(a["replies"], b["replies"], repr(a["text"][:40]))
-    return out
 
 
 def copies_in(root):
@@ -2632,11 +2685,11 @@ def listed(rows, most=40):
 
 
 def best(rows, path, names=lambda row: row):
-    """The rows whose end fits the path best: the same words, then the same beginning, then containing it."""
+    """The rows whose end fits the path best: the same words, then the same beginning, then containing it as a word, then as part of one: "King" is no "Crow - Walking"."""
     plain = lambda text: " ".join(re.sub(r"0*(\d+)", r" \1 ", text.lower().replace("_", " ")).split())  # Garden01 is Garden 1
     wanted, folders = plain(path[-1]), [plain(p) for p in path[:-1]]
     rows = [r for r in rows if all(f in [plain(n) for n in names(r)[:-1]] for f in folders)]
-    for fits in (lambda n: n == wanted, lambda n: n.startswith(wanted + " "), lambda n: wanted in n):
+    for fits in (lambda n: n == wanted, lambda n: n.startswith(wanted + " "), lambda n: f" {wanted} " in f" {n} ", lambda n: f" {wanted}" in f" {n}", lambda n: len(wanted) > 4 and wanted in n):
         if hits := [r for r in rows if fits(plain(names(r)[-1]))]:
             return hits
     return []

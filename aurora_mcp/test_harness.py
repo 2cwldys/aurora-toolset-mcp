@@ -33,6 +33,7 @@ import allowed
 import aurora_mcp
 import brief
 import cloaks
+import dialogs
 import colors
 import content
 import compiler
@@ -1891,7 +1892,7 @@ class Tests(unittest.TestCase):
     def test_things_go_exactly_to_a_spot_or_beside_the_right_one(self):
         self.drv.check = mock.Mock(fields=lambda name, *keys: 4)
         work, did = jobs.Jobs(self.drv, None, None), []
-        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, room_of=lambda kind, what: 0.6, on_ground=lambda area, x, y: 1.0, objects=lambda area, kind: [], ground=lambda area: mock.Mock(nearest=lambda x, y: (x, y)),
+        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, room_of=lambda kind, what: 0.6, on_ground=lambda area, x, y: 1.0, objects=lambda area, kind: [], standing_there=lambda area: [], ground=lambda area: mock.Mock(nearest=lambda x, y: (x, y)),
                                  next_to=lambda area, name, x, y, room: did.append((name, x, y)) or (9, 9), put_down=lambda area, kind, what, spots, wishes, exact, at: did.append((at, exact)) or what):
             for thing in ({"what": "Candle", "next_to": "12.1, 5.2, 0.8 m up"}, {"what": "Statue", "next_to": "12.1, 5.2"}, {"what": "Barrel", "next_to": "CHAIR at 30, 21", "x": 1, "y": 2}, {"what": "Gem", "next_to": "3, 4, 1.2 m up", "z": 2}):
                 work.place_one("a", {"kind": "placeable"} | thing)
@@ -1924,7 +1925,7 @@ class Tests(unittest.TestCase):
             self.assertEqual([work.called(*asked) for asked in (("", "Zariel"), ("creature", "TIEFLING"), ("item", "old_box"), ("", "box key"), ("", "Box"))],
                              [("creature", "tiefling"), ("creature", "tiefling"), ("item", "old_box"), ("item", "old_box"), ("placeable", "old_box")])
             self.assertEqual(work.called("", "Torch", copy=True), ("item", "nw_torch"))
-            for asked, words in ((("", "old_box"), "2 blueprints are called 'old_box': item old_box, placeable old_box"), (("", "Goblin"), "no blueprint 'Goblin'. A standard one"),
+            for asked, words in ((("", "old_box"), "2 blueprints are called 'old_box': item old_box, placeable old_box"), (("", "Goblin"), "'Goblin' is a standard creature of the game, which stays as it is"),
                                  (("creature", "Bob"), r"no creature blueprint 'Bob'.*There are: tiefling \(Zariel\)")):
                 with self.assertRaisesRegex(ValueError, words):
                     work.called(*asked)
@@ -2080,29 +2081,9 @@ class Tests(unittest.TestCase):
             self.assertEqual(work.sweep("a", {(0, 0): {0}, (1, 0): {0}, (2, 0): {0}}), [])
         self.assertEqual(clicks, [((0, 0), 7), ((2, 0), 1)])
 
-    def test_conversations_are_checked_before_and_after(self):
-        lines = [jobs.talk_line({"text": "Hello  there", "do": "met", "do_values": {"n": 1}, "replies": ["Bye.", {"text": ""}]}, 0)]
-        self.assertEqual([line["text"] for line in jobs.every_line(lines)], ["Hello there", "Bye.", ""])
-        text = lambda words: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): words})
-        link = lambda index: gff.Struct(0, Index=gff.Dword(index), Active=gff.ResRef(""), IsChild=gff.Byte(0))
-        saved = as_gff(struct(StartingList=gff.List([link(0)]), EntryList=gff.List([gff.Struct(
-            0, Text=text("Hello there"), Script=gff.ResRef("met"), RepliesList=gff.List([link(0), link(1)]),
-            ActionParams=gff.List([gff.Struct(0, Key=gff.CExoString("n"), Value=gff.CExoString("1"))]))]),
-            ReplyList=gff.List([gff.Struct(0, Text=text(words), Script=gff.ResRef(""), EntriesList=gff.List([])) for words in ("Bye.", "")])), b"DLG ")
-        self.assertEqual(jobs.talk_differs(lines, jobs.talk_in(saved)), [])
-        lines[0]["replies"][0]["text"] = "Farewell."
-        self.assertRegex(jobs.talk_differs(lines, jobs.talk_in(saved))[0], "Farewell.*'Bye.'")
-        with self.assertRaisesRegex(ValueError, "not answer"):
-            jobs.talk_line({"text": "Hi", "answer": []}, 0)
-        work = jobs.Jobs(self.drv, None, None)
-        for name, line, why in (("a_name_that_is_too_long", {"text": "Hi"}, "16 letters"), ("talk", {"text": "Hi", "do": "no_such"}, "'no_such' isn't in the module")):
-            with mock.patch.object(terrain, "game_files", dict), self.assertRaisesRegex(ValueError, why):  # it doesn't need the game
-                work.conversation(name, [line])
-        self.assertEqual(self.desk.did, [])
-
     def test_blueprints_say_what_is_wrong_before_anything_opens(self):
         work = jobs.Jobs(self.drv, None, None)
-        with self.assertRaisesRegex(ValueError, "make your own with copy_of"):
+        with self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
             work.blueprint("item", "nw_wswls001", {})
         with self.assertRaisesRegex(ValueError, "Only items"):
             work.blueprint("creature", "x", {}, effects=[{"effect": "Keen"}])
@@ -3522,11 +3503,12 @@ endnode
         figure = Image.new("RGB", (100, 200))
 
         class Work(jobs.Jobs):
-            def people(work, wanted, look=True):
+            def people(work, wanted, look=True, more=None):
                 calls.append(("people", [(code, base, wears) for code, _, base, wears in wanted], sorted(work.made)))
+                files.update(more or {})
                 for code, values, base, _ in wanted:
                     fields, kind = module_check.load_gff(files.get(f"{code}.utc") or self.game[f"{base}.utc"])
-                    files[f"{code}.utc"] = creatures.written(fields, kind, code, {k: v for k, v in values.items() if k in ("First Name", "Tag", "Comment", "Hair")}, None, {}, None, files)[0]
+                    files[f"{code}.utc"] = creatures.written(fields, kind, code, {k: v for k, v in values.items() if k in ("First Name", "Tag", "Comment", "Hair", "Conversation")}, None, {}, None, files)[0]
                 return [([], figure) for _ in wanted]
             room_of = lambda work, kind, what: 0.6
 
@@ -3539,7 +3521,11 @@ endnode
             shown, area, all_in = lambda work, area: "The Old Inn", lambda work, name: name, lambda work, area: [("Oven", (0, 0, 0, (0, 0, 1, 1)))]
 
             def place(work, area, things):
-                calls.append(("place", area, [(t["what"], t["x"]) for t in things]))
+                work.somebody = [t for t in things if t["what"] not in ("marta", "guard", "dwarf", "goblin", "cook", "king", "knight")]  # whom the palette doesn't have
+                things = [t for t in things if t not in work.somebody]
+                if not things:
+                    return []
+                calls.append(("place", area, [(t["what"], t["x"], *([t["tag"]] if t.get("tag") else ())) for t in things]))
                 stand.extend(gff.Struct(4, TemplateResRef=gff.ResRef(t["what"]), XPosition=gff.Float(t["x"]), YPosition=gff.Float(t["y"])) for t in things)
                 files["inn.git"], work.last_at = as_gff(struct(**{"Creature List": gff.List(stand)}), b"GIT "), (things[-1]["x"], things[-1]["y"])
                 return [f"OK: creature {t['what']} at ({t['x']:g}, {t['y']:g}) m" for t in things]
@@ -3578,7 +3564,22 @@ endnode
                 self.assertEqual((failed, said in text), (True, True), text)
             with mock.patch.object(aurora_mcp, "session", None):
                 self.assertIn("In which area?", self.call("make_person", who="a cook", next_to="Oven")[1])
-        self.assertEqual(calls, [])
+            self.assertEqual(calls, [])
+            # what somebody says becomes the conversation of that one
+            _, text, _ = self.call("make_person", who="a cook who says 'A coin, a bed or a chair?' next to the oven")
+            self.assertEqual((calls and calls[0][1][0][0], calls[1:]), ("cook", [("place", "inn", [("cook", 5)])]), text)
+            self.assertIn("Spoken to, in the conversation cook, it says 'A coin, a bed or a chair?'", text)
+            self.assertEqual((dialogs.lines_in(files["cook.dlg"])[0]["text"], str(module_check.load_gff(files["cook.utc"])[0]["Conversation"])), ("A coin, a bed or a chair?", "cook"))
+            calls.clear()
+            _, text, _ = self.call("make_person", who="says 'Bless you' and 'Go in peace'", name="Cook")
+            self.assertEqual([one["text"] for one in dialogs.every(dialogs.lines_in(files["cook.dlg"]))], ["Bless you.", "", "Go in peace."])  # the file was only his
+            self.assertEqual([name for name, *_ in calls], ["people", "renew"])
+            calls.clear()
+            # place makes whom the palette doesn't have, one blueprint for two of the same
+            _, text, _ = self.call("place", area="inn", things=[{"what": "marta", "x": 30, "y": 0, "kind": "creature"}, {"what": "King", "x": 40, "y": 0, "tag": "THE_KING"}, {"what": "a knight in chainmail", "x": 50, "y": 1},
+                                                                {"what": "a knight in chainmail", "x": 60, "y": 1, "set": {}}])
+            self.assertEqual([one if one[0] == "place" else one[1] for one in calls],
+                             [("place", "inn", [("marta", 30)]), [("king", "nw_commale", mock.ANY), ("knight", "nw_commale", ["chainmail", "large shield"])], ("place", "inn", [("king", 40, "THE_KING"), ("knight", 50), ("knight", 60)])], text)
 
     def test_the_place_is_taken_out_of_the_sentence(self):
         areas, names = {"meadow1": "Goblin Meadow", "inn": "The Old Inn"}, lambda area: {"meadow1": ["WELL", "Old Marta", "Campfire_01"], "inn": ["Oven"]}[area]

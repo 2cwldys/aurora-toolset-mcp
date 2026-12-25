@@ -12,6 +12,7 @@ import furniture
 import gameplay
 import insides
 import interiors
+import meant
 import moods
 import palette
 import rooms
@@ -74,7 +75,7 @@ class Plan(Jobs):
         self.drv.check.kept[name] = out.getvalue()
 
     # ---- people ----------------------------------------------------------------------------
-    def people(self, wanted, look=False):
+    def people(self, wanted, look=False, more=None):
         """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them"""
         ready, later = self.drafted(wanted)
         self.bring_in(ready)
@@ -389,13 +390,16 @@ class Plan(Jobs):
     def place(self, area, things):
         """-> ([what is said about each], [those that can stand there]). What can't is told in self.notes, and the others are placed all the same"""
         area, out, good = self.area(area), [], []
-        for number, thing in enumerate(things, 1):
+        todo, lost, somebody = meant.Sorting(self, area).sort(things)
+        for asked, thing in todo:
             try:
                 text, _ = self.place_one(area, thing)
                 out.append(text)
-                good.append(thing)
+                good.append(asked)
             except (ValueError, RuntimeError) as err:
-                self.notes.append(f"NOT POSSIBLE, thing {number}, {thing.get('what')}: {' '.join(str(err).replace('Nothing was placed.', ' ').split())}")
+                lost.append((asked, str(err)))
+        lost += [(asked, f"The palette has nobody of this name. make_person({asked['what']!r}, area=..., x=..., y=...) makes one, and preview shows them first") for asked in somebody]
+        self.notes += [f"NOT POSSIBLE, thing {next(n for n, one in enumerate(things, 1) if one is asked)}, {asked.get('what')}: {' '.join(why.replace('Nothing was placed.', ' ').split())}" for asked, why in lost]
         return out, good
 
     def renamed(self, area, thing, tag):
