@@ -2623,7 +2623,9 @@ def study_places(tileset: str, place: str | None = None, wide: int = 1, front: i
     path, parts = DATA / "for_blender" / f"{found.file}_place_{ground.tiles[0][2]}.glb", ground.parts()
     hardplaces.glb.write(path, parts)
     others = f" Other tiles of this kind: {', '.join(str(n) for n, _ in ground.place.tiles[1:9])}." if len(ground.place.tiles) > 1 else ""
+    houses = ", ".join(f"game:{name}" for _, name in hardplaces.worn(found)[:14])
     return [f"{ground.place.name} in {found.title}, tile {ground.place.tiles[0][0] if not place.strip().isdigit() else place}.{others}\n{hardplaces.measured(ground)}\n"
+            + (f"The houses of this tileset are made of: {houses}\n" if houses else "") +
             f"Written: {path}. In Blender: file import, then model around it, and leave its objects place_... as they are.",
             picture(hardplaces.stacked([hardplaces.views(parts, ground.floor()), hardplaces.swatches(found)]))]
 
