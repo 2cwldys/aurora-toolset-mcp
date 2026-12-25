@@ -17,9 +17,12 @@ import colors
 import content
 import creatures
 import faces
+import furniture
 import gameplay
 import hakbox
+import handover
 import insides
+import interiors
 import levels
 import modeltext
 import moods
@@ -31,6 +34,7 @@ import tilesense
 import walk
 import wardrobe
 import whereto
+import whole
 from copies import back_up
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
@@ -1171,8 +1175,68 @@ class Jobs:
                 air = self.atmosphere(area, goal)
             said += air
             if goal.rooms:
+                self.drv.rooms[area] = goal.rooms
+                said += self.furnished(area, goal)
                 said.append(self.on_foot(area, goal.rooms))
         return said
+
+    def furnished(self, area, goal):
+        """Furniture into the planned rooms of an area, see Plan.furnished"""
+        plan = self.plan()
+        if said := plan.furnished(area, goal):
+            self.brought(plan, area)
+        return said
+
+    # ---- the rooms of an area that is there --------------------------------------
+    def rooms_in(self, area, things=None):
+        """The rooms of an area: {number: (its tiles, what it is or "")}, numbered as when it was planned, as long as it is like that"""
+        found, known = rooms.found(self.land(area)), self.drv.rooms.get(area) or {}
+        if not known or not set().union(*known.values()) <= set().union(set(), *found.values()):
+            known = found
+        if things is None:
+            files = self.drv.check.files()
+            things = interiors.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
+        return {n: (tiles, interiors.kind_of(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
+
+    def room_called(self, area, where, recipe=None, anew=False):
+        """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
+        without furniture if it isn't to be done anew -> (its number, or 0 for a place outside, its tiles, a spot near which it shall be, or None)"""
+        goal, every = self.land(area), self.rooms_in(area)
+        said, spot = " ".join(str(where).lower().split()), None
+        if hit := re.search(r"(-?\d+(?:\.\d+)?)\s*(?:m\s*)?[,;/ ]\s*(?:y\s*)?(-?\d+(?:\.\d+)?)", said):
+            spot = float(hit[1]), float(hit[2])
+        elif hit := re.fullmatch(r"(?:the )?(?:room )?(?:number |no\.? |#)?(\d+)", said):
+            if int(hit[1]) not in every:
+                raise ValueError(f"No room {hit[1]} in {self.shown(area)}. {self.rooms_told(every)}. Nothing was changed.")
+            return int(hit[1]), every[int(hit[1])][0], None
+        elif said:
+            wanted = interiors.recipe_of(said)
+            if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and interiors.recipe_of(kind) is wanted)]:
+                return hits[0], every[hits[0]][0], None
+            names = {name.lower(): thing for name, thing in self.all_in(area)}
+            if not (called := next((name for name in sorted(names, key=len, reverse=True) if re.search(rf"\b{re.escape(name)}\b", said)), None)):
+                raise ValueError(f"No room {where!r} in {self.shown(area)}. Give its number, or x, y in meters, or something that stands there. {self.rooms_told(every)}. Nothing was changed.")
+            x, y, _, (x1, y1, x2, y2) = names[called]
+            spot = (x, y) if x or y else ((x1 + x2) / 2, (y1 + y2) / 2)
+        if spot:
+            tile = int(spot[0] // TILE), int(spot[1] // TILE)
+            if not goal.inside(*tile):
+                raise ValueError(f"{spot[0]:g}, {spot[1]:g} is outside of {self.shown(area)}, which is {goal.width * TILE:g} x {goal.height * TILE:g} m. Nothing was changed.")
+            if goal.set.interior and (hits := [n for n, (tiles, _) in every.items() if tile in tiles]):
+                return hits[0], every[hits[0]][0], spot
+            return 0, {(x, y) for x, y in goal.tiles() if abs((x + 0.5) * TILE - spot[0]) <= 1.5 * TILE and abs((y + 0.5) * TILE - spot[1]) <= 1.5 * TILE}, spot
+        if not every:
+            return 0, set(goal.tiles()), None
+        own = {n: one for n, one in every.items() if not one[0] <= goal.fixed.keys()} or every  # stairs and the like are rooms of one piece
+        suits = [n for n, (_, kind) in own.items() if recipe and interiors.recipe_of(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
+        n = max(suits, key=lambda n: (len(every[n][0]), -n))
+        return n, every[n][0], None
+
+    @staticmethod
+    def rooms_told(every):
+        """The rooms of an area in words, with their middles in meters"""
+        middle = lambda tiles: ", ".join(f"{(sum(v) / len(tiles) + 0.5) * TILE:.0f}" for v in zip(*tiles))
+        return "Rooms, their middle in meters: " + "; ".join(f"{n}{f' {kind}' if kind else ''} at {middle(tiles)} ({len(tiles)} tiles)" for n, (tiles, kind) in every.items()) if every else "It has no rooms"
 
     # ---- the size of a finished area ---------------------------------------------
     def resize(self, area, steps, plan_only=False):
@@ -1243,9 +1307,9 @@ class Jobs:
         return ["Checked in the saved module: every tile of the old ground, every object and every property is as it was. It is the same area, so its links, scripts and variables go on working."
                 + (" Players begin at the same place in it." if start else ""), f"The module as it was before: {kept}"]
 
-    def renewed(self):
-        """Starts the toolset anew, with everything saved. Some things it can only do once"""
-        self.drv = self.drv.anew()
+    def renewed(self, between=None):
+        """Starts the toolset anew, with everything saved. Some things it can only do once. between: what is to be done while no program has the module open"""
+        self.drv = self.drv.anew(between) if between else self.drv.anew()
         self.desk = self.drv.desktop
 
     def start_in(self, area):
@@ -2091,35 +2155,92 @@ class Jobs:
             return ground.look_at(door["x"], door["y"], door["facing"])
         return ground.look_at(x, y, room=max(right - left, high - low) / 2)
 
-    def begin(self, name, tileset="", width=0, height=0, rooms="", mood="", inside_of=""):
-        """A new area, with rooms and mood from words, or what lies behind a door -> (its file name, [what was done])"""
-        if inside_of:
-            return self.inside(name, inside_of, tileset, width, height, rooms, mood)
-        chosen = []
-        if not (tileset and width and height):
-            tileset, width, height, rooms, mood, chosen = self.left_open(name, tileset, width, height, rooms, mood)
-        whole, rooms = (rooms[2:], "") if rooms.startswith("= ") else ("", rooms)
-        usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
-        steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
-        if steps:
-            self.tried(name, tileset, width, height, steps)
-        first = not self.drv.areas()
-        area = self.new_area(name, tileset, width, height)
-        said = ["Made and saved: " + self.made_as, *chosen, *(self.one_piece(area, whole)[1] if whole else ()), *(self.shape(area, steps) if steps else ())]
-        if first and not ((spot := self.start_in(area)) and self.ground(area).free(*spot[:2])):  # the toolset puts it into the first area before there are walls
-            said += self.start(self.shown(area))
-        return area, said
+    def begin(self, *what, **more):
+        """A new area, with rooms and mood from words, or what lies behind a door: name, tileset, width, height, rooms, mood, inside_of. All of it is planned here first, with
+        what stands in it, and comes into the module as a whole -> (its file name, [what was done])"""
+        plan = self.plan()
+        area, said = plan.begin(*what, **more)
+        self.made_as, self.shaped = plan.made_as, plan.shaped
+        return area, said + self.brought(plan, area)
+
+    def fitted_out(self, area, *what, **more):
+        """Furniture into a room that is there already, see Plan.fitted_out"""
+        plan, area = self.plan(), self.area(area)
+        said = plan.fitted_out(area, *what, **more)
+        return said + self.brought(plan, area)
+
+    # ---- what was planned comes into the module -------------------------------------
+    def plan(self):
+        """A Plan of the module as it is now"""
+        from plans import Plan
+        if not self.drv.nothing_to_save(0.4):
+            self.saved()
+        made = Plan(self.drv.check.files(), self.haks(), getattr(self, "set", None))
+        made.drv.rooms = self.drv.rooms  # what one of them learns, both know
+        return made
+
+    def brought(self, plan, show=""):
+        """Brings what was made and changed in a plan into the open module, and looks whether it is there: new areas and blueprints by the toolset's import, areas that are
+        there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then -> [what is to be told]"""
+        before, after, said = self.drv.check.files(), plan.drv.check.files(), []
+        changed = {name: data for name, data in after.items() if before.get(name) != data}
+        areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
+        files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
+        those = {area: whole.area_files(after, area) for area in areas}
+        new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
+        if not self.drv.areas():
+            start = plan.entry(areas[0])
+            self.renewed(lambda: handover.into_module(self.drv.module, {**files, **{name: data for made in new.values() for name, data in made.items()}}, start))
+            way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
+            said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
+        else:
+            for made in ({**files, **next(iter(new.values()), {})}, *list(new.values())[1:]):
+                if made:
+                    self.any_area()
+                    self.imported(made, self.drv.log_file.parent / "import")
+            if old:
+                self.handed({name: data for made in old.values() for name, data in made.items()})
+        if show:
+            self.drv.show_area(show)
+        now = self.drv.check.files()
+        wrong = [f"{name}: {one}" for made in those.values() for name, data in made.items() if not name.endswith(".gic") for one in (whole.differences(data, now[name], 3) if name in now else ["missing"])]
+        if wrong:
+            raise RuntimeError(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
+        return said
+
+    def handed(self, files):
+        """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
+        areas = list(dict.fromkeys(name[:-4] for name in files))
+        if self.drv.started in areas:  # it can't be closed any more, see pitfalls.py
+            self.renewed()
+        front, open_ = self.drv.front_area(), self.desk.area_tabs(self.drv.areas())[0]
+        folder = handover.folder_of(self.drv.module, self.drv.check.files())
+        if not folder:
+            raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
+        for area in areas:
+            if area in open_:
+                self.do("tab", tab=area, then="Close")
+                self.waiting()
+        self.drv.view = None
+        handover.put(folder, files)
+        self.drv.replaced |= {area for area in areas if self.start_in(area)}
+        self.drv.show_area(front if front in areas else areas[0])
+        self.do("menu", command="module properties")  # with a click on OK there the module counts as changed: it saves nothing else
+        self.do("button", text="OK")
+        self.waiting()
+        self.saved()
 
     def left_open(self, name, tileset, width, height, rooms, mood):
         """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
         -> (tileset, width, height, rooms, mood, [what was chosen])"""
+        rooms = rooms or (insides.one_room(name) if not tileset or insides.roofed(tileset) else "")
         found = insides.fitting(name, rooms, mood)
         if not tileset and not found:
             raise ValueError(f"What kind of place is {name!r}? Say so in rooms or mood, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset. Nothing was made.")
         same = found and tileset.lower() in ("", found[0])
         kind = tileset or found[0]
         wide, deep, usual, light = found[1:] if same else (0, 0, "", "")
-        if not rooms and usual and not (width and height and (width < wide or height < deep)):  # what such a place mostly has
+        if (not rooms or insides.only_named(rooms)) and usual and not (width and height and (width < wide or height < deep)):  # what such a place mostly has
             rooms, width, height = usual, width or wide, height or deep
         elif not (width and height):
             words = f"{name} {rooms} {mood}"
@@ -2131,9 +2252,9 @@ class Jobs:
 
     def roomy(self, name, tileset, rooms):
         """How many tiles a side these rooms need, with some air around them"""
-        trouble = None
-        for side in (4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32):
-            for more in ((max(side + 1, round(side * 1.3)), side) if trouble is None or side > 4 else (side,)):
+        trouble, start = None, self.space_for(tileset, rooms)
+        for side in dict.fromkeys((start or 4, *(side for side in (4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32) if side > start))):
+            for more in (side,) if start else ((max(side + 1, round(side * 1.3)), side) if trouble is None or side > 4 else (side,)):
                 try:
                     self.tried(name, tileset, min(more, 32), min(more, 32), [{"do": "rooms", "what": rooms}])
                     return min(more, 32)
@@ -2141,57 +2262,18 @@ class Jobs:
                     trouble = err
         raise trouble
 
+    def space_for(self, tileset, words):
+        """How many tiles a side rooms need that are called by what they are for, or 0"""
+        try:
+            return min(32, rooms.Wish(words, tilebook.load(tileset, self.haks()), 144).side())
+        except ValueError:
+            return 0
+
     def one_piece(self, area, building):
         """A building that is one piece of its tileset, over the whole area, with its furniture and doors"""
         entry = self.building(self.land(area), building)
         return entry, [*self.furnish(area, [{"what": building, "x": 0, "y": 0}]),
                        *self.hang_doors(area, dict.fromkeys(self.land(area).tiles(), rooms.DOORS.get(self.tileset(area).file.lower(), "nw_door_normal")))]
-
-    def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
-        """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""
-        area, called, slot = self.doorway(where)
-        outside, size = self.tileset(area), self.land(area).size
-        ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area}
-        if slot["door"] in ways:
-            raise ValueError(f"The door {slot['door']} of {area} leads to {ways[slot['door']]} already. Nothing was made.")
-        those = [one for _, some in insides.BEHIND for one in some if one[0] == tileset.lower()] if tileset else insides.choices(called, outside)
-        if insides.ONWARD.search(called) and not (those and tileset):
-            those = insides.below(name, outside, called) or ([insides.level(called, outside, *size, self.shown(area))] if tileset in ("", outside.file) else [])
-        if not those and not tileset:
-            raise ValueError(f"What is behind {called!r}? Give tileset, width, height and rooms as well. Nothing was made.")
-        file, wide, deep, rooms_in, light = (those or [(tileset, 8, 8, "", "")])[len(ways) % max(1, len(those))]  # not every house of a village is the same one inside
-        whole = rooms_in.startswith("= ") and not plan and not width and not height
-        if rooms_in.startswith("= ") and not whole:
-            wide, deep, rooms_in = 5, 4, ""
-        wide, deep, rooms_in, light, usual = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or light, "" if light.startswith("like ") else light
-        if not plan and not whole and len(ways) >= len(those) > 0:
-            rooms_in += f", plan {len(ways) // len(those) + 1}"
-        steps = [*([] if whole or not rooms_in else [{"do": "rooms", "what": rooms_in}]), *([{"do": "mood", "what": light, "place": usual}] if light else [])]
-        self.tried(name, file, wide, deep, steps)
-        said = [] if slot["door"] else [f"Outside, {line[0].lower()}{line[1:]}" for line in self.hang_doors(area, {tuple(slot["tile"]): insides.door(called, outside)})]  # while that area is in front
-        try:
-            door, there = self.own_tag(area, slot, f"{area[:14]}_to_{re.sub(r'[^a-z0-9]', '', palette.plain(name).lower())[:14]}")
-        except RuntimeError as err:
-            raise RuntimeError(f"{err}, then call this again. The new area was not made.") from None
-        if there != str(door["Tag"]):
-            self.renamed(area, door, there)
-        new = self.new_area(name, file, wide, deep)
-        inner = self.tileset(new)
-        if whole:
-            entry, more = self.one_piece(new, rooms_in[2:])
-            said += more
-            goal = insides.front(inner, entry["group"])
-        if steps:
-            said += self.shape(new, steps)
-            goal = goal if whole else self.shaped.way_in
-        back = [s for s in doors_near(door_slots(self.drv.check.files()[f"{new}.are"], inner), self.drv.check.fields(f"{new}.git", "Door List")) if s["door"]]
-        back = min(back, key=lambda s: math.dist((s["x"], s["y"]), goal), default=None) if whole else next((s for s in back if goal and tuple(s["tile"]) in goal), None)
-        if not back:
-            raise RuntimeError(f"{new} is made and saved, but it has no door that leads out, so nothing is linked yet. Place one with place, or draw a trigger, then call link_areas.\n" + "\n".join(said))
-        door, here = self.own_tag(new, back, f"{new[:14]}_to_{area[:14]}")
-        self.link(new, here, area, there, door)
-        return new, [f"OK, made and saved: {new} ({name}), {inner.title}, {wide} x {deep} tiles, lies behind {called} of {area}. The door {there} leads in, and {here} at ({back['x']:g}, {back['y']:g}) m leads out.",
-                     *(line for line in said if not line.startswith(CAME))]
 
     def tried(self, name, tileset, width, height, steps):
         """What can't work in a new area is told before it is made"""

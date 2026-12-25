@@ -89,7 +89,7 @@ DATA = HERE / "agent_data"
 tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
-Topic = Literal["start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
+Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
@@ -262,7 +262,7 @@ def started_anew(name="", begun=0.0):
     try:
         if drv.desktop.ended() is None:
             drv.desktop.stop()
-        text = open_module(str(drv.module))
+        text = open_again(drv.module)
         if (asked := now().question()) and "did not close properly" in asked[1]:  # its own copy of the damaged session: the saved module counts
             now().act("button", {"text": "No"})
             text = finish_opening()
@@ -275,18 +275,35 @@ def started_anew(name="", begun=0.0):
     return f"\nIT WAS STARTED AGAIN: {drv.module.name} is open as it was saved at {drv.saved_at()}.{back}{lost}", again
 
 
-def reopened():
-    """Saves, and starts the toolset anew with the same module, for some things it can only do once -> the new session"""
+staying = None  # the module that is opened itself, not a copy of it: the one that was open a moment ago
+
+
+def open_again(module):
+    """The same file as before, also when it is a new module of the user's own that has no copy"""
+    global staying
+    staying = module
+    try:
+        return open_module(str(module))
+    finally:
+        staying = None
+
+
+def reopened(between=None):
+    """Saves, and starts the toolset anew with the same module, for some things it can only do once. between: what is to be done while it is closed -> the new session"""
     drv = now()
-    good, why = drv.save()
-    if not good:
-        raise RuntimeError(why)
+    if not drv.nothing_to_save(0.4):
+        good, why = drv.save()
+        if not good:
+            raise RuntimeError(why)
     drv.desktop.close(True)
     for _ in range(40):
         if drv.desktop.ended() is not None:
             break
         time.sleep(0.1)
-    open_module(str(drv.module))
+    if between:
+        between()
+    open_again(drv.module)
+    session.rooms = drv.rooms
     if now().opening:
         raise RuntimeError("The toolset was started anew, but isn't ready yet. Use wait and look, then do this again")
     return now()
@@ -506,7 +523,10 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         if ToolsetWindow._find_pid():
             raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
                             "has the _agent copy open.")
-        if not create:
+        if path == staying:
+            back_up(path, DATA / "backups")
+            mended = copies.mend(target, DATA / "backups")
+        elif not create:
             mine = Original(path, DATA, OPT_OUT)
             fresh = not mine.copy.exists()
             target = working_copy(path, DATA / "backups")
@@ -659,6 +679,19 @@ def place(area: str, things: list[Thing]):
     return shown("\n".join(jobs().place(area, things)))
 
 
+@tool
+def furnish(area: str, what: str, where: str = "", anew: bool = False):
+    """Furnishes a room that is there already, each piece where it makes sense: at the wall, chairs at their table, doorways and ways free. what: a whole room ("a poor
+    kitchen"), or pieces and their places ("a long table, two statues beside the throne, a chest in the corner, four stools at the bar"); a name of the palette
+    works, too. where: "bedroom", a room's number, a thing in it, or "x, y" in meters. What is there stays; anew=true clears it first. New rooms of new_area are
+    furnished already.
+
+    Styles come from the words, the name of the area and what stands there: royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. "no rugs" leaves something out.
+    Kinds of rooms: dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, shop,
+    storage, council, entrance hall, music room, living room, workshop, stable, camp, lair. area_map lists the rooms with their numbers. Outside, where is needed: a spot or a thing."""
+    return shown("\n".join(jobs().fitted_out(area, what, where, anew)))
+
+
 class Ground(TypedDict):
     do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look", "rooms", "mood", "light", "size"]
     what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor".
@@ -799,14 +832,14 @@ def color_chart(what: Literal["skin", "hair", "cloth", "leather", "tattoo", "met
 
 @tool
 def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, rooms: str = "", mood: str = "", inside_of: str = ""):
-    """Make a new area and save it. tileset ("Rural", "City Exterior", "Castle Interior"; a wrong one lists them all), width and height in tiles of 10 m (2 to 32):
-    leave out what the user didn't name, then it comes by itself from name, rooms and mood. rooms plans a cave, crypt, castle or house: "a cave with five chambers, one large, a lake with a
-    bridge, stairs down". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
+    """Make a new area and save it. A clear name is enough: "Castle Dining Hall", "Village School", "Forest Cave". tileset ("Rural", "Castle Interior"; a wrong one lists
+    them all), width and height in tiles of 10 m (2 to 32): leave out what the user didn't name. rooms plans an inside, with its furniture: "a royal dining hall with two thrones, a
+    kitchen", "a cave with five chambers, one large, a lake with a bridge, stairs down". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
     inside_of makes what lies behind a door, a cave mouth or stairs, linked both ways: "millbrook > Cave at 3, 4", "old_mine > Stairs Down". Tileset, size, rooms and
     mood then come by themselves: give only what shall be different."""
     if session is None:
         raise ToolError(none_open(name))
-    if tileset and (rooms or mood or inside_of or not (width and height)):
+    if tileset:
         tileset = tileset_by(tileset).file
     return shown("\n".join(jobs().begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
 
@@ -1512,7 +1545,7 @@ def corners_of(area):
 
 @tool
 def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "west", "north", "east"] = "south"):
-    """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, the roads, streams and walls tile by tile, and its
+    """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, the roads, streams and walls tile by tile, its rooms, and its
     buildings with their quarter turns counterclockwise. picture_too draws the whole area at an angle, with dots for doors (yellow), creatures (red) and
     placeables (white)."""
     clashes = corners_of(area)[3]
@@ -1523,6 +1556,9 @@ def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "
     note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
     tileset, files = tileset_named(drv.check.fields(name, "Tileset")), drv.check.files()
     text = Land(files[name], tileset).picture() + note + built
+    if tileset.interior:
+        work = jobs()
+        text += f"\n{work.rooms_told(work.rooms_in(name[:-4]))}"
     turn = ("south", "west", "north", "east").index(seen_from)
     return [text, picture(tilesense.draw_area(files[name], files.get(f"{name[:-4]}.git"), tileset, turn))] if picture_too else text
 
@@ -1690,8 +1726,7 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 @tool
 def study_2da(table: str, row: int | str | None = None) -> str:
     """Understand a .2da table before you change it. Without row: what it is for, what each column means and points to, usual values, which tables use its rows,
-    and where there is room for your own. With row (a number or a name): every cell in words, what is broken, what a hak changed, and what uses it. Examples:
-    study_2da("spells"), study_2da("spells", "Fireball"), study_2da("baseitems", 1)."""
+    and where there is room for your own. With row (a number or a name such as "Fireball"): every cell in words, what is broken, what a hak changed, what uses it."""
     shelf = rulebook.Shelf(module_haks())
     return rulebook.about_table(shelf, table) if row is None else rulebook.about_row(shelf, table, row)
 
@@ -1718,6 +1753,7 @@ def check_haks(hak: str | None = None) -> str:
 def merge_2da(tables: list[str], hak: str, haks: list[str] | None = None) -> str:
     """Make one table out of the versions of several haks, so that the rows of all of them count, and put it into a hak of your own. Without haks: those of
     the open module, the highest first, which also wins where two change the same cell. Says which rows clash. Then add_haks([hak], on_top=True).
+
     Example: merge_2da(["appearance", "placeables"], "my_merged")."""
     order = [hakbox.hak_path(h).stem for h in haks or module_haks()]
     mine = hakbox.hak_path(hak).stem
@@ -2284,12 +2320,11 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
                  textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
                  sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
     """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('models') and guide('make_monster')
-    first (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, "Troll",
-    "Wolf", "Golem_Stone". model: a .glb modeled around model_for_blender of that creature, in the same pose; without it it is that creature's own body, and
-    textures {"all": "#5a9ad0"} or {"c_troll": "ice.png"} repaint it. size 0.5: half as large. Then add_haks([hak], on_top=True), and place(kind creature, what
-    = name).
+    first (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as
+    "Troll". model: a .glb modeled around model_for_blender of that creature; without it it is that creature's own body, and textures {"all": "#5a9ad0"} repaint
+    it. size 0.5: half as large. Then add_haks([hak], on_top=True), and place(kind creature, what = name).
 
-    It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
+    model: in the same pose as that creature. textures: single ones, too: {"c_troll": "ice.png"}. It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
     bend like skin.
     movements: that creature's own, changed: {"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]]}}}: rows of time, degrees of
     nodding forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model.
@@ -2313,7 +2348,7 @@ def on_page(words, yes, scene):
 page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
-TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area")
+TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
 
 
@@ -2372,12 +2407,12 @@ def there_already(line, on):
     return ("mdl", said, "") if re.fullmatch(r"\w{1,16}", said) and on.pictures.find(f"{said}.mdl") else None
 
 
-def seen_area(area, tileset, size, steps, things, number=0, begun=None):
-    """-> (the scene, its title, [what to say], [what makes it]). number: of a plan that goes on. begun: what new_area is called with"""
+def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=None):
+    """-> (the scene, its title, [what to say], [what makes it]). number: of a plan that goes on. begun: what new_area is called with, fitted: what furnish is"""
     plan, does, text, stands, down = plans.Plan(own_files(), module_haks(), tileset_named), [], [], None, 38
     area, _, seen = (part.strip() for part in area.partition(">"))  # what a player there sees
     if number:
-        does = [step for step in (recipes.get(number) or {}).get("steps", ()) if step[0] in ("new_area", "shape_terrain", "place")]
+        does = [step for step in (recipes.get(number) or {}).get("steps", ()) if step[0] in ("new_area", "shape_terrain", "place", "furnish")]
         if not does:
             raise ToolError(f"Preview {number} is no plan of an area")
         plan.follow(does)
@@ -2407,10 +2442,13 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None):
         said, things = plan.place(area, things)
         text += said
         does += [["place", {"area": called, "things": things}]] if things else []
+    if fitted:
+        text += [line.replace("OK, saved: ", "Shown: ", 1) for line in plan.fitted_out(area, fitted["what"], fitted.get("where", ""), fitted.get("anew", False))]
+        does.append(["furnish", {**fitted, "area": called}])
     files, found = plan.drv.check.files(), plan.tileset(area)
     are, git = load_gff(files[f"{area}.are"])[0], load_gff(files[f"{area}.git"])[0]
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(files[f"{area}.git"]) if o["kind"] in ("creature", "door")]
-    remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached)[0] if weight > 1 or does][:5]
+    remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
     on = stage_for(own=files)
@@ -2421,6 +2459,9 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None):
         else:
             stands, down = plan.look_at(area, seen), 24  # flatter, to see its roof
         text.append(f"As a player sees it who stands at {stands[0]:g}, {stands[1]:g} and looks {list(COMPASS)[round(stands[3] / 45) % 8]}")
+    if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
+        frame = list(plan.layouts.values())[-1].frame
+        stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
     more = {"number": recipes.next(), "person": on.person()} if does else {}
     return on.area(area, title, are, git, found, stands, down, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
@@ -2497,11 +2538,14 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     placeable, item, door, model, area, tileset, or building of tileset.
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well, area is its name. number: go on with
     that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there.
-    tool with values: what new_area, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
+    tool with values: what new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
     wait: up to so many seconds for the user's answer on the page, if they want to see it first."""
     does, text, lines = [], [], [line.strip() for line in re.split(LINES, what) if line.strip()]
     if tool == "new_area":
         scene, title, text, does = seen_area("", "", None, None, None, begun=called_so(tool, values or {}))
+    elif tool == "furnish":
+        fitted = called_so(tool, values or {})
+        scene, title, text, does = seen_area(fitted["area"], "", None, None, None, number, fitted=fitted)
     elif steps or things or size or number or area and not lines and not tool:
         scene, title, text, does = seen_area(area, tileset, size, steps, things, number)
     elif tool:
@@ -2698,11 +2742,11 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
 
 @tool
 def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 4] = 4, largest: Literal[512, 1024, 2048] = 1024) -> Any:
-    """Make textures 2 or 4 times as large with an AI model, on the user's graphics card: same colors, pattern, seams and dye colors, only sharper. what:
-    "c_troll" (all of a model), "Ogre", "pmh0_head001", a picture "tcn01_roof01", "wswls_*", "tileset:tcn01", "hak:my_things" (all you made there), or "all
-    faces", "all armor", "all weapons", "all monsters", "all placeables", "all tilesets". A long job stops after a minute and says how long the rest takes:
-    tell the user, and call it again the same way. Then add_haks([hak], on_top=True).
+    """Make textures 2 or 4 times as large with an AI model, on the user's graphics card: same colors, pattern, seams and dye colors, only sharper. what: a model
+    ("c_troll", "Ogre"), a picture, "wswls_*", "tileset:tcn01", "hak:my_things" (all you made there), or "all faces", "all armor", "all weapons" and so on. A long
+    job stops after a minute and says how long the rest takes: tell the user, and call it again the same way. Then add_haks([hak], on_top=True).
 
+    what: also "pmh0_head001", "tcn01_roof01", "all monsters", "all placeables", "all tilesets".
     They go into your hak under the same names, so everything that uses them gets sharp, and the originals stay. Without hak: as .png, to paint on or to use in
     Blender. largest: pixels of a side. Look at the picture: old, new, and both from near."""
     names, there = sharper.names_for(what, ([Path(hak).stem] if hak and hakbox.hak_path(hak).is_file() else []) + module_haks())
@@ -2727,9 +2771,8 @@ def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 
 
 @tool
 def study_movements(what: str, movements: list[str] | None = None):
-    """Understand how something moves before you change it or make its like: every movement of a creature ("Troll"), a placeable ("Chest1", "plc_a01") or any
-    other model: its length, whether it repeats, the moment of the blow and of the steps, which parts turn how far, and a film strip. movements: ["attack",
-    "cwalk"]: these in full: the order in which the parts move, feet, stride and speed."""
+    """Understand how something moves before you change it or make its like: every movement of a creature ("Troll"), a placeable or any other model: its length,
+    the moment of the blow and of the steps, which parts turn how far, and a film strip. movements: ["attack", "cwalk"]: these in full."""
     text, film = monsters.study(what, module_haks(), movements)
     return [text, picture(film)] if film else text
 
@@ -2737,8 +2780,8 @@ def study_movements(what: str, movements: list[str] | None = None):
 @tool
 def model_for_blender(what: str):
     """Write a model of the game as a .glb to open in Blender, for size, style and fit: "man" or "woman" is the body to model armor and helmets around,
-    a creature ("Ogre", "Troll", its label, model or number in appearance.2da) comes with its bones to model a monster around, else the name of a
-    model, such as "plc_a02" or "wswls_t_011". Only to compare and measure: the game's models belong to its makers."""
+    a creature such as "Troll" comes with its bones to model a monster around, else the name of a model, such as "plc_a02". Only to compare and measure: the
+    game's models belong to its makers."""
     table = hakbox.read_table("appearance", module_haks())[0]
     try:
         row = monsters.found(table, what)
@@ -2766,12 +2809,11 @@ Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground
 def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: list[str] | None = None, code: str | None = None,
                    title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
     """Make a new tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first.
-    add: buildings from other tilesets, [{"from": "village_green", "what": ["Cottage"], "ground": {"Floor": "Grass"}}]. hide: buildings to take out of the
-    palette. pictures: a new look for the ground, {"ttr01_grass02": [1.3, 0.8, 0.4]} to tint it red, green, blue, or a picture file. With code (3 to 8 letters
-    and digits, such as "myr01") and title it becomes a new tileset beside the old one, else the base gets the change, in this module only. Then add_haks([hak],
-    on_top=True).
+    add: buildings from other tilesets. hide: buildings to take out of the palette. pictures: a new look for the ground. With code (3 to 8 letters and digits) and
+    title it becomes a new tileset beside the old one, else the base gets the change, in this module only. Then add_haks([hak], on_top=True).
 
-    add: from is a hak made with make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground.
+    add: [{"from": "village_green", "what": ["Cottage"], "ground": {"Floor": "Grass"}}]. pictures: {"ttr01_grass02": [1.3, 0.8, 0.4]} to tint it red, green, blue, or a
+    picture file. code: such as "myr01". from is a hak made with make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground.
     Buildings from the tile maker get the ground around them and the base's own roofs, plaster, brick, stone and wood, so that they look like its houses;
     "blend": false keeps their own look, and "blend": {"ztf10_m5": "ttr01_roof02", "ztf10_m1": null} decides for single pictures (the answer names them).
     If the base itself gets the change, its areas stay as they are and can use the new buildings."""
