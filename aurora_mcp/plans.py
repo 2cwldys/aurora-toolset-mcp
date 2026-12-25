@@ -140,6 +140,8 @@ class Plan(Jobs):
         if added := [line for more in jobs.MORE for line in more(self, area, words)]:  # what they built was understood after all
             told = [line if (lost := line.removeprefix("Not understood: ")) == line else "Not understood: " + "; ".join(left) if (
                 left := [part for part in lost.split("; ") if not any(alike(self.land(area), part) for alike in jobs.ALIKE)]) else "" for line in told]
+            built = "\n".join(added)
+            told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
         return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
