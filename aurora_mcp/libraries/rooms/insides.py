@@ -159,6 +159,15 @@ def fitting(name, rooms="", mood=""):
     return next(one for words, one in SPOKEN if re.search(rf"\b(?:{words})\b", text)) if rooms and found[3].startswith("= ") else found
 
 
+CLIMATE = {"desert": "ttd01", "frozen": "tti01", "snow": "tts01", "tropical": "ttz01"}
+CLIMATED = ("ttr01", "tcn01", "ttf01")  # the green country, the city and the wood: what else is chosen was asked for in words
+
+
+def in_climate(file, climate):
+    """The tileset for the same kind of place in a world that has this climate. A wood in the desert is one on purpose"""
+    return CLIMATE[climate] if climate and (file in ("ttr01", "tcn01") or file == "ttf01" and climate != "desert") else file
+
+
 INDOORS = re.compile(r"\b(?:kitchen|bed ?(?:room|chamber)|living ?room|dining ?(?:room|hall)|study|pantry|hallway|corridor|bath ?room|guest ?room|store ?room|storage room|common ?room|library|attic|throne ?room|great hall"
                      r"|cellar|parlou?r|nursery|dormitory|vestry|nave|spiral stair(?:case|way)?|staircase|lantern room|(?:upper|top) floor)s?\b", re.I)  # nobody plans these under the open sky
 

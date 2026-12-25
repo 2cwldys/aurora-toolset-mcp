@@ -7,6 +7,7 @@ import interiors
 import placed
 import rooms
 import walk
+import worlds
 from jobs import spot_of
 from module_check import load_gff
 from nwn import gff
@@ -17,7 +18,9 @@ def left_open(work, name, tileset, width, height, rooms, mood):
     """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
     -> (tileset, width, height, rooms, mood, [what was chosen])"""
     rooms = rooms or (insides.one_room(name) if not tileset or insides.roofed(tileset) else "")
-    found = insides.fitting(name, rooms, mood)
+    found, world = insides.fitting(name, rooms, mood), worlds.now(name)
+    if found and not tileset and found[0] in insides.CLIMATED and (file := insides.in_climate(found[0], world.climate())) != found[0]:
+        found = file, *found[1:]
     if not tileset and not found:
         raise ValueError(f"What kind of place is {name!r}? Say so in rooms or mood, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset. Nothing was made.")
     same = found and tileset.lower() in ("", found[0])
@@ -27,7 +30,8 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         rooms, width, height = usual, width or wide, height or deep
     elif not (width and height):
         words = f"{name} {rooms} {mood}"
-        side = next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 12)
+        sized = lambda words: next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 0)
+        side = sized(words) or not insides.roofed(kind) and sized(world.size()) or 12
         side = work.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
         width, height = width or side, height or side
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)

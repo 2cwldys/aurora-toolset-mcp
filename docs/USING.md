@@ -104,6 +104,23 @@ Leave the page open while the agent works. Whenever something was saved, it show
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
+## Your world stays one world
+Say once what counts for all of it, in your own words:
+
+> It's a cold northern kingdom. Guards wear black and silver. Villagers are halflings. Dark oak, black iron and deep red banners. Always dusk and fog, warm candle light inside. No elves.
+
+The agent keeps that as the **palette** of this module. From then on:
+
+- **What you leave open comes from there.** "A village" gets snow, "a guard" his black and silver, "a chest" dark oak with black iron, a tavern its warm light. The answer says what was taken from it.
+- **What you say yourself always counts more.** "A guard in red" is red.
+- **What never belongs there is noticed.** An elf in a wish makes the agent ask, or think again.
+- **A place can have its own rules:** "in the harbor, guards wear blue".
+- **It is still there next week**, for Claude and for the local agent, and it belongs to this one module only.
+
+A new sentence about the same thing takes the place of the old one: "guards wear gold now". "Forget the guards" takes it away, "what do you know about my world?" shows all of it.
+It is a plain text file that you may change by hand: `workspace\worlds\NAME.txt`.
+What is built already stays as it is.
+
 ## Spells, races and classes of your own
 Say it in a sentence, and look at it before it is made:
 

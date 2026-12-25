@@ -20,7 +20,9 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `find_blueprints` gives exact names.
    - `show_in_game` (changes of your haks at once in the game that is running) and `make_release` (a folder and a .zip with all that players need)
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
+   What they say about ALL of their world ("a cold northern kingdom", "guards wear black", "no elves") goes into `world`, in their words: tools take from it what later wishes leave open.
 2. Read the guide for the task:
+   - world (the palette of the user's world: what to keep in it, and how it helps)
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
    - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door)
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say; doors to nowhere), encounters

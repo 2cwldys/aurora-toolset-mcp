@@ -59,10 +59,12 @@ GROUPS = {
                   r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da)\b", ("haks", "custom_content")),
     "players": Group("pack a release for players, show haks in the running game, close the toolset", ("make_release", "show_in_game", "close_toolset"),
                      r"\b(?:releases?|publish\w*|pack (?:it|up|my|everything|the module|the haks?)|packaged?|zip|share (?:it|my|the module)|for (?:my|the|other) players|(?:in|to) (?:my|the) (?:running )?game|(?:close|shut|quit) (?:down )?(?:the toolset|aurora|the program))\b", ("module",)),
-    "keep": Group("what the user likes, notes, steps to replay, pictures and videos for the user",
-                  ("prefer", "save_note", "save_skill", "run_skill", "save_preview", "clear_previews", "start_recording", "stop_recording"),
+    "keep": Group("the user's world (its theme, colors, people, what never belongs there), what the user likes, notes, steps to replay, pictures and videos for the user",
+                  ("world", "prefer", "save_note", "save_skill", "run_skill", "save_preview", "clear_previews", "start_recording", "stop_recording"),
                   r"\b(?:screenshots?|gifs?|(?:take|make|save|send me|give me) (?:a |an |some |the |me a )?(?:\w+ )?(?:pictures?|videos?)|film (?:it|this|the|me)|record (?:it|this|a|the|what|me)|recording|remember (?:that|this|my|it)|"
-                  r"from now on|(?:always|never|don'?t) (?:open|show|ask|use|make|do|play)|any ?more|prefer\w*|my settings|replay|the same steps)\b"),
+                  r"from now on|(?:always|never|don'?t) (?:open|show|ask|use|make|do|play)|any ?more|prefer\w*|my settings|replay|the same steps|"
+                  r"(?:my|our|the|this|whole) (?:\w+ )?(?:world|setting|theme|campaign|palette)|themed?|palette|everywhere|(?:all|every|each) (?:of )?(?:the |my |our )?(?:areas?|houses?|buildings?|rooms?|people|guards?|villagers?|npcs?|nobles?|peasants?)|"
+                  r"(?:no|never any) (?:elves|dwarves|orcs|magic|undead|monsters|guns)|there (?:is|are) no)\b", ("world",)),
 }
 # These the program does itself, so no model has to decide them
 PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request",

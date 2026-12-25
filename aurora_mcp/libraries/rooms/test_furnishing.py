@@ -30,6 +30,7 @@ import space
 import test_insides as world
 import tilesense
 import walk
+import worlds
 import whole
 from module_check import load_gff, read_module
 from terrain import TILE
@@ -187,6 +188,15 @@ class Furnishing(unittest.TestCase):
             x, y, way = layout.room.doors[0]
             self.assertEqual(way, layout.frame.ahead, words)
             self.assertLess(layout.frame.of(x, y)[0], 0.3 * layout.frame.long, words)
+
+    def test_furniture_belongs_to_the_users_world(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        style = lambda words, *lines: interiors.furnish(ground, tiles, (), words, store=furniture.Store()).style
+        self.assertEqual(style("a tavern"), "plain")
+        with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", worlds.lines_in("people are dwarves"))):
+            self.assertEqual((style("a tavern"), style("a poor tavern")), ("dwarf", "poor"))  # what was said itself counts more
+        worlds.taken.clear()
 
     def test_every_kind_of_room_in_every_style(self):
         plan, area, _ = self.planned("one large chamber, empty")

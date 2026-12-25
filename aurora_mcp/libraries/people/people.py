@@ -11,6 +11,7 @@ import levels
 import paintbox
 import shelf
 import wardrobe
+import worlds
 from creatures import called, of_module, text
 from module_check import load_gff
 from terrain import found_file
@@ -163,6 +164,8 @@ IDLE = (r"\b(?:an?|the|some|any|its?|his|her|their|is|are|was|has|have|very|quit
 NUMBERS = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a pair of": 2, "a couple of": 2, "a few": 3, "several": 4, "some": 3, "a group of": 4, "a dozen": 12}
 GODS = ("Lolth|Tyr|Torm|Helm|Lathander|Mystra|Selune|Shar|Bane|Cyric|Bhaal|Myrkul|Moradin|Corellon Larethian|Corellon|Gruumsh|Tempus|Oghma|Mask|Tymora|Beshaba|Chauntea|Silvanus|Mielikki|Ilmater|Talos|Umberlee|Auril|Malar|Kossuth|Gond|Sune|Eldath|Hoar|"
         "Kelemvor|Velsharoon|Loviatar|Talona|Garl Glittergold|Yondalla|Azuth|Milil|Waukeen|Deneir|Lliira|Eilistraee|Vhaeraun|Laduguer|Clangeddin|Bahamut|Tiamat|Asmodeus|Orcus")
+SOFT = {"town", "city", "village", "local", "common", "ordinary", "normal", "simple"}  # words that make no other people of guards
+JOINTS = {"wear": "wearing ", "have": "with ", "carr": "with ", "are": "", "look": ""}  # "guards carry halberds": somebody with halberds
 MARK = "make_person: "  # stands in the comment of somebody made here, before the sentence
 WHOLE = 3  # the level somebody gets who has a class and of whom nobody says one
 DEVOUT = 10  # the same for a class that needs others before it
@@ -575,7 +578,7 @@ def known(look):
 
 class Sentence:
     """Puts together what the reader found: all that is said, and for what is not said something that fits"""
-    def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None):
+    def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None, home=True):
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
         name, text = name_in(unfolded(spoken(sentence), self.read.thing_in), self.read.thing_in, haks)
@@ -591,6 +594,8 @@ class Sentence:
         self.only = bool(self.old) and self.known_as(spoken(sentence)) == self.code  # nothing but its name
         if not self.only:
             self.pieces()
+            if home and not self.old and not self.read.beast:
+                self.at_home()
 
     def known_as(self, name):
         """The file name of the creature of the module that has this name or file name, or "" """
@@ -624,6 +629,49 @@ class Sentence:
             read.kind = "Ghost"
         if not self.old and not read.tags & {"old", "young"}:  # Old Marta
             read.tags |= {tag for tag, pattern in (("old", OLD), ("young", YOUNG)) if re.search(rf"(?<![\w-])(?:{pattern})(?![\w-])", self.name, re.I)}
+
+    def at_home(self):
+        """What the user's world says of people like this one, such as "guards wear black and silver", as far as the sentence leaves it open. What speaks of fewer people counts more"""
+        words, out = worlds.contents(self.text), []
+        for who, does, what, line in worlds.now().sentences("people"):
+            everybody, named = worlds.EVERYBODY.match(who), worlds.contents(who) - SOFT
+            hit = next(((job, one) for job in JOBS if (one := re.fullmatch(rf"(.* )?(?:{job.words})", who, re.I))), None)
+            fits = hit[0] is self.read.job and worlds.contents(hit[1][1] or "") - SOFT <= words if hit else named <= words
+            if (everybody or fits) and does in JOINTS:
+                like = Sentence(f"somebody, {JOINTS[does]}{what}", self.read.items, self.read.creatures, self.files, self.haks, home=False).read
+                out.append((0 if everybody else 1 + len(named), like, who, line))
+        for _, like, who, line in sorted(out, key=lambda one: -one[0]):
+            if got := self.taken_from(like):
+                worlds.took(line, f"{' and '.join(got)} of {who.lower()}")
+
+    def taken_from(self, like):
+        """Takes from another reader what this one heard nothing of -> [what that is]"""
+        read, got = self.read, []
+        group = lambda thing: "clothes" if thing.kind in WORN else thing.kind
+        mine = {group(thing): thing for thing in read.things}
+        for thing in like.things:
+            kind = group(thing)
+            if read.without & OFF.get("armor" if kind == "clothes" else kind, set()):
+                continue
+            if kind not in mine:
+                read.things.append(thing)
+            elif kind == "clothes" and known(thing.look)[0] and not known(mine[kind].look)[0] and not mine[kind].extras:  # "in armor": in that of their colors
+                mine[kind].look, mine[kind].extras = f"{known(thing.look)[0]} {mine[kind].look}".strip(), thing.extras
+            else:
+                continue
+            got.append(kind)
+        if (like.race or like.kind) and not (read.race or read.kind or read.subrace):
+            read.race, read.kind, read.subrace = like.race, like.kind, like.subrace
+            got.append("race")
+        for name in ("skin", "hair", "tattoo", "deity", "side", "wings", "tail"):
+            if getattr(like, name) and not getattr(read, name):
+                setattr(read, name, getattr(like, name))
+                got.append({"side": "faction"}.get(name, name))
+        beardless = re.search(rf"(?<![\w-])(?:{WOMAN})(?![\w-])", self.whole) or read.race == "Elf"
+        if (styled := like.tags - {"old", "young"} - (faces.BEARDS if beardless else set())) and not read.tags:
+            read.tags |= styled
+            got.append("looks")
+        return list(dict.fromkeys(got))
 
     # ---- who ------------------------------------------------------------------------------------------
     def settle(self):

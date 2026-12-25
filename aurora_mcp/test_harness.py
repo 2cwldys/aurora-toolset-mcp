@@ -79,6 +79,7 @@ import tilesense
 import moving
 import walk
 import whereto
+import worlds
 from whereto import Where
 import wardrobe
 from leftovers import Leftovers
@@ -280,6 +281,15 @@ class FakeDesktop:
 allowed.FILE, settings.FILE, shelf.bench.data, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", HOME / "data", HOME / "data"
 aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
 ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
+
+
+def in_world(test, *lines):
+    """From here on the user's world has this palette, for tests of what libraries take from it: base.in_world(self, "guards wear black"). Without lines it has none"""
+    known = worlds.World("test", [line for says in lines for line in worlds.lines_in(says)])
+    patch = mock.patch.object(worlds, "now", lambda area="": known.at(area))
+    patch.start()
+    test.addCleanup(patch.stop)
+    worlds.taken.clear()
 
 
 class WithToolset(unittest.TestCase):
