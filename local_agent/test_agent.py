@@ -1028,6 +1028,18 @@ class Trials(unittest.TestCase):
             for words, checks in library.tries:
                 self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")
 
+    def test_who_sits_is_where_the_seat_is(self):
+        """Two guests on two benches back to back get up into the same aisle, so their spots in the file are nearer than they ever are to each other"""
+        built, seat = self.trials.Built(), lambda tag, x: {"Tag": tag, "X": x, "Y": 0}
+        sits = lambda does, seat: {"VarTable": [{"Name": "AU_DO", "Value": does}, {"Name": "AU_AT", "Value": seat}]}
+        guest = lambda name, x, fields: {"area": "a", "words": name, "at": (x, 0), "fields": fields}
+        built.areas, built.files = {"a": {}}, {"a.git": b""}
+        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
+            for people, heaps in (((guest("ann", 0.3, sits("sit", "s1")), guest("bob", 0.6, sits("sit", "s2"))), []), ((guest("ann", 0.3, {}), guest("bob", 0.6, {})), [("ann", "bob")]),
+                                  ((guest("ann", 0, sits("sit", "s2")), guest("bob", 5, sits("sit", "s3"))), [("ann", "bob")]), ((guest("ann", 0, sits("guard", "s1")), guest("bob", 0.5, {})), [("ann", "bob")])):
+                built.people = [*people]
+                self.assertEqual(built.heaped(), heaps)
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()

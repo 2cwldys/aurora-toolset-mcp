@@ -108,8 +108,13 @@ class Built:
         return [group["name"] for area in self.areas for group, numbers in zip(self.plan.tileset(area).groups, self.plan.tileset(area).group_tiles)
                 if re.fullmatch(words, group["name"].lower()) and {int(tile["Tile_ID"]) for tile in self.areas[area]["Tile_List"]} & {*numbers}]
 
-    def heaped(self, near=0.9):
-        return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(a["at"], b["at"]) < near]
+    def heaped(self, near=0.89):
+        """Who stands in somebody else. Who sits is where the seat is: the spot in the file is only where they stand up"""
+        seats = {(area, str(one.get("Tag", ""))): (float(one["X"]), float(one["Y"])) for area in self.areas for one in load_gff(self.files[f"{area}.git"])[0].get("Placeable List", [])}
+        def at(one):
+            has = {str(v["Name"]): str(v["Value"]) for v in one["fields"].get("VarTable") or ()}
+            return seats.get((one["area"], has.get("AU_AT")), one["at"]) if has.get("AU_DO") == "sit" else one["at"]
+        return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(at(a), at(b)) < near]
 
 
 def apart(a, b):
