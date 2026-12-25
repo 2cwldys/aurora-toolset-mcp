@@ -3,6 +3,7 @@ import re
 
 import compiler
 import entries
+import lookup
 import reference
 import scriptdocs
 import skills
@@ -37,9 +38,22 @@ def keep(text, data):
         return entries.note(script[1], script[2], data / "scriptbook")
 
 
+def finds(haks, data):
+    """What this library knows, for look_up: our notes and every engine function"""
+    out = [lookup.Find(f"script note {note.name}", f'look_up("{note.name}", where="functions")', " ".join([*note.parts.get("Does", "").split(), *note.parts.get("Pitfalls", "").split()]), note.fields.get("words", ""))
+           for note in entries.everything(data / "scriptbook").values()]
+    try:
+        out += [lookup.Find("function", f'look_up("{one.name}", where="functions")', f"{one.signature}: {one.summary}", " ".join(one.doc)[:300]) for one in scriptdocs.load(haks).functions.values()]
+    except (ValueError, OSError):
+        pass  # the notes stand without the function file
+    return out
+
+
 here = Library(__file__, "1.0", "script help: every engine function and constant, our own notes with compiled examples, and hints after compiling",
                places={"functions": Place("", "", "", 'notes, engine functions and constants by name or plain words ("make a creature sit")', functions)})
 compiler.HINTS.append(scriptdocs.hint)
 compiler.AFTER.append(compiled)
 reference.ALSO.append(in_game)
 skills.KEEPERS.append(keep)
+lookup.FINDS.append(finds)
+lookup.ALIKE.append(scriptdocs.ALIKE)

@@ -114,11 +114,13 @@ Then say what you want, in the chat or on the page:
 For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
 
 ### Everything in your module, one click away
-**Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, your own spells and sounds, and the previews
-that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
+**Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, conversations, quests, scripts, shops,
+encounters, your own spells and sounds, and the previews that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
 
 - **The newest stands first.** Below it comes what is placed somewhere, then what lies only in the palette. Each says where it stands or who wears it, and "Not made yet" marks what was only shown so far.
 - **Search** finds names, places and file names, in all tabs at once. The arrows go to the next one, also when you look at the picture.
+- **What is read has a page of text.** A conversation is a tree with who speaks, what a line asks for and what it does. A script shows where it hangs, a quest who writes each entry, a shop its
+  wares and prices, an encounter who comes. The small words with a gold border lead there. Nothing can be changed on the page: say to your agent what should be different.
 - **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
 - **On the phone** the page has the same list with its small pictures. It has no way back to your PC, so a tap tells you what to say in the chat.
@@ -487,6 +489,17 @@ The Aurora toolset is old, and shows an "Access violation" now and then, also wh
 - **Something on your computer is the cause?** Then you are told, for example that Discord draws over the toolset, or that its memory is full. Nothing is changed for you.
 
 You can ask, too: `What was that error?` or `What went wrong today?`
+
+## When it is stuck
+The agent has one place to ask, and so have you: "look up how a door leads to another area".
+
+- **First everything on this computer, at once:** its guides, its notes, known faults, every script function, the game's scripts and tables, and [your store](#the-store-how-other-modules-do-it). It gets the few lines that matter,
+  and where they stand.
+- **Then the web, if you say yes:** the game's wiki, Beamdog's forum and the issue list of the game's makers. You see the words that go out. Answer "Only now", "Always" or "No". After a no it doesn't ask again for half an hour,
+  unless you want it to look there.
+- **What it reads there stays,** a few passages with their address, so the next time it needs no internet. They count as a hint of somebody else, never as an order.
+- **It needn't notice by itself that it is stuck.** If a tool refuses the same thing twice, the answer brings the best line that is known about it.
+- **Never on the web?** Say "never look things up on the web". More in [Safety](SAFETY.md#the-internet).
 
 ## How much of your computer it uses
 Heavy work stands in line, so your computer stays free for you: at most two big tasks at a time, such as sharpening textures or building a tileset, and three small ones. However many talks and agents

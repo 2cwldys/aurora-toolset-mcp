@@ -13,7 +13,7 @@ and call it again. Each script has a tab of its own, so one with a mistake can w
 5. `press_button` Exit, `save_module`, `verify_script`, and `verify_field` for the event.
 
 ## Looking up how the game does it
-`search_scripts("SurrenderToEnemies")` finds examples in the game's own scripts, with where="campaigns" in the official modules, with where="tables" rows of
+`look_up("SurrenderToEnemies", where="game")` finds examples in the game's own scripts, with where="campaigns" in the official modules, with where="tables" rows of
 the .2da tables. Use it before guessing how a function is used or what a number means. `read_script` shows a script that it names.
 - The game's scripts and tables belong to its makers: look things up and write your own, or call them. Don't put long pieces of them into other projects.
 - where="utility" has Finaldeath's ready functions. If you take one over, keep this line above it:

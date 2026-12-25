@@ -1,6 +1,6 @@
 <!-- wiki: 🌐 | Where to read more | Pages about building modules, by topic | Stories and scripts -->
 # Where to read more
-Pages for building modules in NWN:EE, by topic. `search_scripts(words, where="functions")` names the ones that fit. Opening one needs the user's yes for the
+Pages for building modules in NWN:EE, by topic. `look_up(words, where="functions")` names the ones that fit. Opening one needs the user's yes for the
 internet. "read" means the page was opened and looked at when it was listed here; "title" means only its title is known. A community wiki can be wrong or old:
 what the toolset, the compiler and the game's own files say comes first.
 
