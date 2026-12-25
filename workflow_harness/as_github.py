@@ -14,6 +14,7 @@ def only_if_told(real, *told):
         if any(os.environ.get(name) for name in told):
             return real(*args, **kwargs)
         raise FileNotFoundError(f"Could not locate NWN; try setting {told[0]}")
+    find.cache_clear = getattr(real, "cache_clear", lambda: None)  # a test that says another folder wants to forget the one before
     return find
 
 

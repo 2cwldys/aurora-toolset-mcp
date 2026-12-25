@@ -85,14 +85,20 @@ class Here(unittest.TestCase):
         self.assertIn("longer than it may", causes.explained(texts["slow"]))
         self.assertEqual(sorted(line.split()[0] for line in said), ["RED", "RED", "green"])
 
+    def test_what_could_not_be_looked_at_is_told(self):
+        """A green check that left something out says so, or somebody takes it for looked at"""
+        said, words = [], "left out: 2 kept results need the installed game, and it isn't here: lamps/a, lamps/b"
+        self.assertEqual(harness.run_all([harness.Check("kept", [sys.executable, "-c", f"print('fine'); print({words!r})"], self.dir)], 1, said.append), [])
+        self.assertEqual([line.strip() for line in said[1:]], [words])
+
     def test_a_test_sees_no_game_and_the_names_of_linux(self):
         """as_github.py with a small project: the game is there only if the test says so"""
         self.write("aurora_mcp/find_game.py", "import os\nos.environ['NWN_ROOT'] = 'C:/game'\n")
         self.write("aurora_mcp/nwn/__init__.py")
-        self.write("aurora_mcp/nwn/environ.py", "def get_install_directory(): return 'found'\ndef get_user_directory(): return 'found'\n")
+        self.write("aurora_mcp/nwn/environ.py", "import functools\n@functools.lru_cache\ndef get_install_directory(): return 'found'\ndef get_user_directory(): return 'found'\n")
         self.write("aurora_mcp/outside.py", "here = lambda: False\nwhich = lambda *names: None\n")
         self.write("aurora_mcp/test_x.py", "import os, sys, outside\nfrom nwn import environ\ntry:\n    print(environ.get_install_directory())\nexcept FileNotFoundError as err:\n    print(err)\n"
-                   "os.environ['NWN_ROOT'] = 'here'\nprint(environ.get_install_directory(), outside.here(), outside.which('node'), sys.argv[1:])\n")
+                   "os.environ['NWN_ROOT'] = 'here'\nenviron.get_install_directory.cache_clear(), environ.get_user_directory.cache_clear()\nprint(environ.get_install_directory(), outside.here(), outside.which('node'), sys.argv[1:])\n")
         for system, end in (("windows", "found False None ['A.b']"), ("linux", "found True /usr/bin/node ['A.b']")):
             done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", "A.b"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
             self.assertEqual(done.stdout.splitlines(), ["Could not locate NWN; try setting NWN_ROOT", end], done.stderr)

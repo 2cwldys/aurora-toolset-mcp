@@ -91,7 +91,8 @@ def checks(folder, base="origin/main"):
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder), Check("cards", [*python, "docs/make_cards.py", "--check"], folder),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder),
-            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder)]
+            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder),
+            Check("kept results that need the game", [*python, "aurora_mcp/kept.py", "check", "--with-game"], folder)]  # GitHub has none, so only here they are looked at
     if bash := shutil.which("bash"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
         out += [Check(f"bash -n {file}", [bash, "-n", file], folder) for file in scripts]
@@ -139,6 +140,8 @@ def run_all(every, most, say=print):
                 if process.returncode:
                     bad.append((one, text))
                 say(f"  {'RED  ' if process.returncode else 'green'} {time.time() - began:3.0f} s  {one.name}")
+                for line in re.findall(r"^left out: .+ isn't here.*", text, re.M):
+                    say(f"               {line}")
     return bad
 
 
@@ -177,6 +180,7 @@ def check(here=False, most=0, base="origin/main", say=print, commit="HEAD"):
 
 
 def check_now(here, most, base, say, commit):
+    import find_game  # noqa: F401  it tells by the environment where the game is. The copy of a commit has no settings.txt that could
     began, commit = time.time(), git("rev-parse", f"{commit}^{{commit}}")
     if not here and (open_ones := git("status", "--porcelain", "--untracked-files=normal")):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
