@@ -3238,10 +3238,13 @@ def acted(name, values):
     own = library_tool(name)
     with footprint.by(shelf.of(own.do) if own else None):
         if name in ("edit_blueprint", "change_armor"):
+            old = {**session.check.kept}
             code, file, files, fields, title = changed_look(name, values, session.plan)
             session.added(files)
             session.plan.kept(f"{code}{file[-4:]}", gff.Struct(plans.NOBODY, **{**fields, "TemplateResRef": gff.ResRef(code)}), FileMagic(f"{file[-3:].upper()} ".encode()))
-            return [f"{title} ({code}).", *session.plan.notes]
+            had, notes = old.get(f"{code}{file[-4:]}"), [*session.plan.notes]
+            kind = next((kind for kind, ending in ENDINGS.items() if ending == file[-3:]), "")
+            return [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
         if name in FOR_HAK or own and own.in_hak:
             with only_tried() as files:
                 said = (own.do if own else globals()[name])(**values)

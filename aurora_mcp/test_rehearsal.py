@@ -419,6 +419,24 @@ class Wishes(base.WithToolset):
             self.assertEqual((len(did), wrote), (times, [("my_things", ["box_my_things.mdl", "box_my_things.utp", "goblet_my_things.mdl", "goblet_my_things.utp"])] if times == 1 else
                               [("my_things", ["goblet_others.mdl", "goblet_others.utp"]), ("others", ["box_others.mdl", "box_others.utp"])]), text)
 
+    def test_who_stands_there_changes_with_the_blueprint(self):
+        """"Give the king a red cloak": it was said to be made as shown, and the king on his throne had none"""
+        fields, kind = aurora_mcp.load_gff(aurora_mcp.own_files()["area1.git"])
+        one = lambda code, **more: gff.Struct(4, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(code.upper()), XPosition=gff.Float(5), YPosition=gff.Float(5), Color_Hair=gff.Byte(3), **more)
+        fields["Creature List"] = gff.List([one("king")])
+        fields["Placeable List"] = gff.List([gff.Struct(9, TemplateResRef=gff.ResRef("barrel"), X=gff.Float(3), Y=gff.Float(3), Z=gff.Float(0), Bearing=gff.Float(0))])
+        base.write_mod(self.mod, {**aurora_mcp.own_files(), "area1.git": as_gff(fields, b"GIT "), "king.utc": blueprint("king", "King", b"UTC ", Color_Hair=gff.Byte(3))})
+        for file, alone, told in (("king.utc", False, ["Look (king).", "1 placed copy of king changed, too"]), ("barrel.utp", True, ["Look (barrel)."])):  # a barrel's copies are for the toolset's Update Instances
+            def look(name, values, plan):
+                new, _ = aurora_mcp.load_gff(plan.drv.check.files()[file])
+                new["Color_Hair"] = gff.Byte(7)
+                return file[:-4], file, {}, new, "Look"
+            wish = rehearsal.Rehearsal(1, self.mod)
+            with mock.patch.object(aurora_mcp, "changed_look", look), aurora_mcp.on_stage(wish) as stage:
+                said_ = aurora_mcp.acted("edit_blueprint", {"name": file[:-4]})
+            hair = [int(entry["Color_Hair"]) for entry in aurora_mcp.load_gff(stage.check.kept["area1.git"])[0]["Creature List"]]
+            self.assertEqual((said_, stage.alone, hair), (told, alone, [3 if alone else 7]))
+
     def test_an_import_that_fails(self):
         self.camp()
         did, meanwhile = self.importing(fails="at once")  # nothing came of it: one by one then

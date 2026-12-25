@@ -17,7 +17,7 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, names_of, spot_of
+from jobs import ENDINGS, LOOKS, Jobs, copies_in, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -342,6 +342,8 @@ class Staged(Jobs):
         self.its.link(area, tag, to_area, to_tag)
 
     def renew(self, before, kind="creature"):
+        if kind != "creature" and any(its == kind and str(one.get("TemplateResRef") or one.get("ResRef") or "").lower() in before for name, data in self.drv.check.files().items() if name.endswith(".git") for its, one in copies_in(load_gff(data)[0])):
+            self.drv.alone = True  # the toolset's own Update Instances does that
         return self.anew(before) if kind == "creature" else []  # what they carry is only a name in here
 
     # ---- settings of something that stands there: "find_object" is where it stands, and the two windows for it write it there ----
