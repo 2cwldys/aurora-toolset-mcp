@@ -75,7 +75,7 @@ def keep():
     boxes = {}
     for name in ("plc_chest1.utp", "plc_barrel.utp"):
         fields = load_gff(small.files[name])[0]
-        boxes[name] = base.as_gff(gff.Struct(nothing, **{**fields, "HasInventory": gff.Byte(1), "Useable": gff.Byte(1), "Static": gff.Byte(0)}), b"UTP ")
+        boxes[name] = base.as_gff(gff.Struct(nothing, **{**fields, "LocName": text(name[4:-4].strip("1").title()), "HasInventory": gff.Byte(1), "Useable": gff.Byte(1), "Static": gff.Byte(0)}), b"UTP ")
     return small._replace(files=small.files | own | boxes)
 
 
@@ -485,6 +485,15 @@ class Rooms(Traps):
         self.grade("better loot in room 3, for level 5")  # as the rest: it needs no lists of its own any more
         self.assertEqual(({level for _, level in self.kinds().values()}, hoard.variable(self.root, "AU_LOOT_BEST_8")), ({"5"}, ""))
 
+    def test_traps_on_the_way_to_a_room_of_another_level(self):
+        """The way lies in the other rooms, so they are for the level of those. "One at the entrance" had lost the word trap, and room 3 all of its loot"""
+        self.assertNotIn("NOT POSSIBLE", self.grade("make this fit for level 5, but room 3 for level 8. Two traps on the way to room 3, one at the entrance of room 2 and one before every chest in room 3"))
+        self.assertEqual(sorted(int(x // 10) for x, _ in self.spots()), [0, 1, 1, 2, 2], self.spots())
+        levels = {int(yardstick.spot(one)[0] // 10): hoard.variable(one, "AU_TRAP") for one in self.root["TriggerList"]}
+        self.assertEqual(({levels[0], levels[1]}, {level for _, level in self.kinds().values()}), ({"5"}, {"5", "8"}))
+        self.grade("remove the fire trap and the gas trap, level 5")
+        self.assertEqual(self.spots(), [])
+
     def test_how_hard_one_room_is(self):
         self.root["Creature List"] = gff.List([monster("Rat", 1, x=5.0, y=15.0), monster("Ogre", 7, x=25.0, y=15.0)])
         self.assertIn("Old Mine, room 3: its fights suit 4 players of level 7.", self.told("how hard is room 3?"))
@@ -515,12 +524,18 @@ class Rooms(Traps):
         every = {n: {(n, 0)} for n in range(1, 7)}
         both, all_ = {"loot", "traps"}, {"loot", "traps", "fights"}
         for said, meant in (
-                ("make this fit for level 5 and put two traps in the hall", [(5, all_, (), ())]), ("make this fit for level 5 without traps", [(5, all_, (), ())]), ("better loot in room 6, for level 5", [(5, {"loot"}, (6,), ())]),
-                ("this for level 5, but room 6 for level 8, and three traps there", [(5, all_, (), (6,)), (8, {"traps"}, (6,), ())]), ("loot for level 5 and traps for level 8", [(5, {"loot"}, (), ()), (8, {"traps"}, (), ())]),
+                ("make this fit for level 5 and put two traps in the hall", [(5, all_, (), ())]), ("make this fit for level 5 without traps", [(5, all_, (), ())]),
+                ("this for level 5, but room 6 for level 8. Two traps on the way to room 6, one at the entrance of room 5 and one before every chest in room 3", [(5, all_, (), (6,)), (8, all_, (6,), ())]), ("better loot in room 6, for level 5", [(5, {"loot"}, (6,), ())]), ("room 6 for level 8 and a trap before every chest in room 6", [(8, all_, (6,), ())]), ("two traps in room 6 for level 8", [(8, {"traps"}, (), ())]),  # where they shall be stands in their orders
+                
+                ("this for level 5, but room 6 for level 8, and three traps there", [(5, all_, (), (6,)), (8, all_, (6,), ())]), ("loot for level 5 and traps for level 8", [(5, {"loot"}, (), ()), (8, {"traps"}, (), ())]),
                 ("make this fit for level 5 and the traps for level 8", [(5, {"loot", "fights"}, (), ()), (8, {"traps"}, (), ())]), ("better loot everywhere except in room 6, level 5", [(5, {"loot"}, (), (6,))]),
                 ("better loot and two traps in room 6, level 5", [(5, both, (6,), ())]), ("put better loot in room 3 and two traps in room 6, level 5", [(5, both, (3,), ())]), ("for level 5 and 3 traps in the hall", [(5, {"traps"}, (), ())]),
                 ("make room 1&2&3&4&5&6 fit for level 5", [(5, all_, (), ())]), ("three traps in room 6 and better loot there, for level 8, and the rest for level 5", [(5, all_, (), (6,)), (8, both, (6,), ())])):
             self.assertEqual([(one.level, {*one.parts}, one.rooms, one.but) for _, one in grading.wishes(said, every, "Mine")], meant, said)
+        whole = grading.wishes("this for level 5, but room 6 for level 8. Two traps on the way to room 6, one at the entrance of room 5 and two before every chest in room 3", every, "Mine")[0][0]
+        self.assertEqual([(one.many, one.where, one.rooms) for one in snares.read(whole).orders], [(2, "to", (6,)), (1, "entry", (5,)), (snares.ALL, "before", (3,))], whole)
+        for said, full in (("two traps in the hall, one at the door and 3 on the chests", "two traps in the hall, one trap at the door and 3 traps on the chests"), ("one chest in the hall and one at the door", None), ("a trap here, and one guard at the door", None), ("remove the traps and put one on the chest", "remove the traps and put one trap on the chest")):
+            self.assertEqual(snares.in_full(said), full or said)
         for said, orders, never in (("2 traps in room 5 and 3 traps in the corridor", [(2, "way", (5,)), (3, "way", ())], set()), ("two traps in room 5 and 3 in room 2", [(2, "way", (5,)), (3, "way", (2,))], set()),
                                     ("in room 6 a trap", [(1, "way", (6,))], set()), ("two traps without gas in room 5", [(2, "way", (5,))], {"gas"}), ("add a trap to room 5", [(1, "way", (5,))], set()), ("traps, but no fire or gas", [(3, "way", ())], {"fire", "gas"}),
                                     ("two traps from room 2 to room 5", [(2, "way", (2, 5))], set()), ("trap the corridor to room 5", [(1, "to", (5,))], set())):

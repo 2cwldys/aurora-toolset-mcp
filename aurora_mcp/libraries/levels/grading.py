@@ -31,7 +31,8 @@ AGAIN = re.compile(r"\b(?:again|refill\w*|respawn\w*|new loot|back)\b[^.,;]*?\b(
 SPARE = re.compile(r"\b(?:leave|keep)\s+([^.;]+?)\s+(?:alone|untouched|as (?:it|they) (?:is|are|was|were))\b|\b(?:don'?t|do not|never)\s+(?:touch|change)\s+([^.;]+?)(?=\s+but\b|[.;]|$|(?:,|\s+and)\s+(?:make|fit|grade|put|fill|set|add)\b)", re.I)
 EXCEPT = re.compile(rf"(?:\s*,)?\s*\b(?:but\s+not|except(?:\s+for)?|apart\s+from|other\s+than|excluding|without|not|all\s+but|everything\s+but)\s+(?:(?:in|inside|for|those|the\s+(?:ones?|chests?|loot|traps?|monsters?))\s+)*"
                     rf"(?P<said>{roomsense.NUMBERS.pattern})", re.I)
-WHOLE = re.compile(r"\b(?:make|fit|grade|scale|adjust|adapt|suit|balance|get)\s+(?:all of\s+)?(?:this|it|everything|the (?:whole )?(?:area|place|level|dungeon|cave|mine|keep|castle))\b|\b(?:this|it|everything)\b[^,;.]*\b(?:fits?|suits?)\b", re.I)
+WHOLE = re.compile(r"\b(?:make|fit|grade|scale|adjust|adapt|suit|balance|get)\s+(?:all of\s+)?(?:this|it|everything|the (?:whole )?(?:area|place|level|dungeon|cave|mine|keep|castle))\b|\b(?:this|it|everything)\b[^,;.]*\b(?:fits?|suits?)\b|"
+                   rf"(?:^|[,;.]|\b(?:and|but)\b)\s*(?:this|it|everything|all(?: of it)?|the rest|(?:the\s+)?{roomsense.NUMBERS.pattern})\s+(?:is\s+)?for\b", re.I)  # "room 3 for level 8, and two traps there"
 CLAUSE = re.compile(r"\s*[,;.]\s*(?:(?:and|but)\s+)?|\s+(?:and|but)\s+", re.I)
 THERE = re.compile(r"\b(?:in there|there|in (?:that|this) (?:room|chamber|cave|cell|hall))\b(?!\s+(?:is|are|was|were|shall|should|must|will)\b)", re.I)  # "and better loot there"
 BOTH = re.compile(rf"^(?:(?!\b(?:this|it|area|everything|everywhere|all|whole)\b)[^,;.])*?\b(?:loot|treasures?|gold|finds)\s+and\s+(?:(?!\band\b)[^,;.])*?\btraps?\s+in\s+(?P<said>{roomsense.NUMBERS.pattern})", re.I)
@@ -92,15 +93,15 @@ def by_level(what):
             clauses.append(what[at:joint.start()])
             at = joint.end()
     for clause in [*clauses, what[at:]]:
-        its, rooms = levels(clause), {*roomsense.parted(clause)[1]}
+        its, rooms = levels(clause), snares.its_rooms(clause)
         if not parts or its and parts[-1][0] and parts[-1][0] != its:
-            parts.append([its, clause])
+            parts.append([its, clause, rooms])  # its rooms are those of its first words: "this for level 5, one trap at the entrance of room 5" stays about all of it
             continue
         goes = parts[-1]
         if not its and goes[0] and not re.search(r"\bits\b", clause, re.I):
-            goes = next((one for one in parts if rooms and rooms <= {*roomsense.parted(one[1])[1]}), None) or next((one for one in parts if not roomsense.parted(one[1])[1]), goes)
+            goes = next((one for one in parts if rooms and rooms <= one[2]), None) or next((one for one in parts if not one[2]), goes)
         goes[0], goes[1] = goes[0] or its, f"{goes[1]}, {clause}"
-    return [text for _, text in parts]
+    return [text for _, text, _ in parts]
 
 
 def understood(what):
@@ -133,7 +134,7 @@ def understood(what):
 
 def wishes(what, every, title):
     """[(the words, their Wish)] for each level that is named, the one about the whole area first: what the others are about isn't its matter. every: {number of a room: its tiles}"""
-    what = spoken_of(what)
+    what = snares.in_full(spoken_of(what))
     rest, left, hands_off = spared(what)
     some = [(words, understood(words)) for words in by_level(rest) if words.strip(" ,;.")]
     whole, hand = understood(what), next((one.hand for _, one in some if one.hand is not None), None)

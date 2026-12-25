@@ -117,6 +117,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A second wish in the same sentence is lost** (`grading.py`, `snares.py`): "fit for level 5, but the last chamber for level 8" gave all of it one level, "fit for level 5 and put two traps in the
   hall" only set the traps, "two traps without gas" none, and "level 5 and 3 traps" was level 4. A sentence is read clause by clause, each with its own rooms, level and number, and what a reader has
   not used goes on to the next one (`Said.rest`).
+- **A word that people leave out is gone when a sentence is taken apart** (`snares.py`): "two traps in the hall, one at the entrance of room 5" was read for each level on its own, and "one at the
+  entrance" was no trap any more, but made room 5 the only one with loot. `in_full` writes the word in before anything is split. And "on the way to room 6" lies in other rooms, so it is not about room
+  6 (`its_rooms`).
 - **A wish for one room changes the whole area** (`roomsense.py`): "make the kitchen harder" in a keep without a kitchen made all of it harder, for a word that nobody knew was simply left out. A room
   that isn't there is told, and nothing is changed: `numbered(…, anywhere=True)`.
 - **All traps lie behind the entrance** (`snares.py`): the narrowest spot comes first, and in a corridor every spot is as narrow as the next, so the nearest ones won. `shared_out` cuts the way into as

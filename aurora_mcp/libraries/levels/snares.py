@@ -22,13 +22,14 @@ KINDS = {"fire": r"fire|flame|burning", "electrical": r"electric\w*|lightning|sh
 WAY = re.compile(r"\b(?:corridors?|passages?|passageways?|hall(?:way)?s?|floor|ground|path|way|road|tunnels?|stairs|doorways?|entry|bridge)\b", re.I)
 BEFORE = re.compile(r"\b(?:before|in front of|next to|near|around|by)\b", re.I)
 DOOR = re.compile(r"\b(?:doors?|gates?|portcullis)\b", re.I)
-GONE = re.compile(r"\b(?:remove|take away|get rid of|clear|delete)\b[^,;]*\btraps?\b|\b(?:no|without)(?: any)?(?: more)? traps?\b(?! (?:with|of))", re.I)
+GONE = re.compile(r"\b(?:remove|take away|get rid of|clear|delete)\b[^,;]*?\btraps?\b|\b(?:no|without)(?: any)?(?: more)? traps?\b(?! (?:with|of))", re.I)
 JOINT = re.compile(r"\s*(?:[,;.]|\band\b|\bbut\b)\s*", re.I)
 WITHOUT = re.compile(r"\b(?:no|not|without|never)\b(?:\s+[\w-]+){0,3}?\s+KIND(?:\s*(?:\bor\b|\bnor\b|/)\s*(?:\w+\s+)?KIND)*(?:\s+(?:traps?|ones?)\b)?".replace("KIND", rf"\b(?:{'|'.join(KINDS.values())})\b"), re.I)
 # where a room is only the goal: "at the entrance of room 5", "before room 5", "on the way to room 5". But "add a trap to room 5" lies in it
 TOWARDS = re.compile(r"\b(?:(?P<entry>before|in front of|outside(?: of)?|(?:entrance|entry|doorway|archway|way in|threshold|mouth) (?:of|to|into))|towards?|(?:leading|way|path|road|route|corridors?|passages?|passageways?|hall(?:way)?s?|"
                      r"tunnels?|stairs|steps|bridge)(?: that leads?| leading)? (?:to|into|towards?))\s+(?=(?:the )?(?:rooms?|chambers?|caves?|caverns?|cells?|halls?) (?:number |no\.? ?|#)?\d)", re.I)
 ELSEWHERE = re.compile(r"\b(?:back|end|last|farthest|front|first|entrance|nearest|other|another|every|each|all)\b", re.I)  # "one on the chest at the back" is not about the room that was just spoken of
+ONE_MORE = re.compile(rf"\s*(?:(?:put|set|place|lay|add|hide)\s+)?{COUNT}(?:\s+(?:new|more))?(?=\s+(?:on|in|at|before|by|near|under|behind)\b)", re.I)  # "and one at the entrance"
 NEAREST, APART, DEEP = 7.0, 4.0, 2.0  # meters: from the entrance, from one to the next, and how long one is on the way
 ALL = 99
 
@@ -52,15 +53,36 @@ class Said(NamedTuple):
     rooms: tuple = ()  # where those that are there shall go, or fit. () everywhere
 
 
+def in_full(what):
+    """The same sentence with the word that people leave out: "two traps in the hall, one at the door" -> "two traps in the hall, one trap at the door". So nothing is lost when it is taken apart"""
+    out, at, about = "", 0, False
+    for joint in [*JOINT.finditer(what), None]:
+        clause = what[at:joint.start() if joint else len(what)]
+        if re.search(r"\btrap(?:s|ped)?\b", clause, re.I):
+            about = True
+        elif about and (hit := ONE_MORE.match(clause)) and hit[1]:
+            clause = f"{hit[0]} trap{'' if hit[1].lower() in ('a', 'an', 'one', 'another', '1') else 's'}{clause[hit.end():]}"
+        out += clause + (joint[0] if joint else "")
+        at = joint.end() if joint else at
+    return out
+
+
+def its_rooms(clause):
+    """The rooms that a part of a sentence is about. Those that it only names as a goal, "two traps on the way to room 6", are not among them"""
+    goal = next((hit for hit in TOWARDS.finditer(clause) if not hit["entry"]), None)
+    return {*roomsense.parted(clause[:goal.start()] if goal else clause)[1]}
+
+
 def read(what):
-    orders, never, rest, about, there, near = [], set(), [], False, {True: [], False: []}, ()
+    orders, never, rest, about, there, near, going = [], set(), [], False, {True: [], False: []}, (), False
     goes, at = [hit.end() for hit in GONE.finditer(what)], 0
     for joint in [*JOINT.finditer(what), None]:
         start, end = at, joint.start() if joint else len(what)
         at = joint.end() if joint else end
         clause, rooms, among = roomsense.parted(what[start:end])
         kinds = {kind for kind, words in KINDS.items() if re.search(rf"\b(?:{words})\b", clause, re.I)}
-        if any(start < spot <= end for spot in goes):
+        going = any(start < spot <= end for spot in goes) or going and re.match(r"\s*(?:the|those|these|all|every|its|both)\b.*\btraps?\b", clause, re.I) is not None  # "remove the fire trap and the gas trap"
+        if going:
             there[True].append(rooms)
             about, left = True, GONE.sub(" ", clause)
             rest += [left] if left.strip() and not re.search(r"\btraps?\b", left, re.I) else []  # "make this fit for level 5 without traps"
@@ -257,7 +279,7 @@ def goals_of(root, kind, inside):
 
 def on_foot(root, order, ways, every, room, but):
     """[(how good, which goal, how many steps from the entrance, the spot, its way)] of all places on the ground for an order. room: the number of one, or () for the whole area"""
-    inside, allowed, spots = yardstick.within(every, room, but), yardstick.within(every, (), but), []
+    inside, allowed, spots = yardstick.within(every, room, () if order.where in ("entry", "to") else but), yardstick.within(every, (), but), []  # on the way to a room that has a level of its own
     goals = goals_of(root, "door", inside) if order.where == "before" and DOOR.search(order.what) else goals_of(root, "chest", inside) if order.where in ("before", "way") else []
     goals = named(goals, order.what) if order.where == "before" else goals
     goals = [yardstick.spot(one) for one in (hoard.ranked(goals, ways) if goals else [])]

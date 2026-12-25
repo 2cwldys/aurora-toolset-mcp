@@ -7,6 +7,7 @@ call: grade(area="Green", what="does it fit level 5?")
 also: shown first, and made after a yes
 shows: levels grade, rooms shelf.PLANNERS
 accepted: after update 160, 2026-12-25, b60c05b8: the first one
+accepted: after update 234, 2026-12-25, c63a7732: a chest draws from the lists for the level of its own room, if that has one
 ---
 said 1
   - Made and saved: green (Green), tmead, 12 x 2 tiles
@@ -28,7 +29,7 @@ said 4
   - - Chest at 110, 12: good loot for level 5, 1 of 12 things worth 120 to 420
   - Nothing there is out of line with that level.
 module
-  au_loot.nss: 35 lines
+  au_loot.nss: 41 lines
     | string Drawn(string sList)
     | {
     |     int nMany = 1;
@@ -45,6 +46,12 @@ module
     |     if (nTo < 0) nTo = GetStringLength(sList);
     |     return GetSubString(sList, nFrom, nTo - nFrom);
     | }
+    | string Listed(object oSelf, string sKind)
+    | {
+    |     string sOwn = GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind + "_" + IntToString(GetLocalInt(oSelf, "AU_LEVEL")));
+    |     if (sOwn != "") return sOwn;
+    |     return GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind);
+    | }
     | void main()
     | {
     |     object oSelf = OBJECT_SELF;
@@ -58,7 +65,7 @@ module
     |     int n;
     |     for (n = GetLocalInt(oSelf, "AU_LOOT_MANY"); n > 0; n--)
     |     {
-    |         CreateItemOnObject(Drawn(GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind)), oSelf);
+    |         CreateItemOnObject(Drawn(Listed(oSelf, sKind)), oSelf);
     |         if (sKind == "BEST") sKind = "GOOD";
     |     }
     |     int nGold = GetLocalInt(oSelf, "AU_LOOT_GOLD");

@@ -1,0 +1,303 @@
+# A keep for level 5, its last chamber for level 8: loot and traps in the rooms that are meant, spread along the way, and nothing is changed for a room that isn't there
+world: test_levels.keep
+call: new_area(name="Old Keep", tileset="tkeep", rooms="a keep with five chambers")
+call: grade(area="Old Keep", what="make this fit for level 5, but the last chamber for level 8. Two traps on the way to the last chamber, one at the entrance of room 5 and one before every chest in room 3")
+call: grade(area="Old Keep", what="no traps in room 3")
+call: grade(area="Old Keep", what="make the kitchen harder")
+call: grade(area="Old Keep", what="how hard is the last chamber?")
+also: shown first, and made after a yes
+shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS
+accepted: after update 234, 2026-12-25, 31800e33: the first one
+---
+said 1
+  - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 5 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 115, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 35, y 85, to 1, 3, 4
+  - 3: Floor, about 3 x 2 tiles, middle at x 15, y 110, to 2
+  - 4: Floor, about 4 x 4 tiles, middle at x 20, y 40, to 2, 5
+  - 5: Floor, about 4 x 3 tiles, middle at x 70, y 15, to 4, 6
+  - 6: Floor, about 2 x 3 tiles, middle at x 110, y 15, to 5
+  - Exit 1 at tile (4, 11), turned 3x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a prison, plain: 1 round table, 3 stools, 1 weapon rack, 2 cages, 1 torture, 2 hays, 1 barrel, 2 bones, 5 torches. Spots: open floor 12 x 19 m around 31.2, 85.2
+  - Room 3 is furnished as an armory, plain: 4 weapon racks, 2 shield racks, 2 lances, 2 dummies, 2 chests, 1 target, 3 crates, 1 barrel, 8 shields, 6 torches. Spots: open floor 11 x 8 m around 18.9, 110.5
+  - Room 4 is furnished as an entrance, plain: 5 runners, 4 statues, 2 benches, 1 side table, 3 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 28 x 28 m around 20, 40.5
+  - Room 5 is furnished as a storage, plain: 6 crates, 7 barrels, 1 keg, 7 sacks, 20 barrels, 5 pots, 2 chests, 1 wheelbarrow, 1 drawers, 4 torches. Spots: open floor 11 x 18 m around 60.8, 14
+  - Room 6 is furnished as a laboratory, plain: 1 orb, 3 alchemies, 3 bookcases, 2 glass, 1 cauldron, 1 telescope, 1 desk, 1 chair, 1 globe, 2 urns, 5 torches. Spots: desk 114.4, 16.2; alchemy 105.5, 15.8 and 110, 5.5; open floor 6 x 11 m around 108.5, 11.2
+  - Every room can be reached on foot.
+  - Players begin in Old Keep at 45.0, 115.0, looking east
+  - 1 door in Old Keep leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (41.0, 115.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Old Keep, without room 6, for level 5:
+  - - Chest at 84.6, 15.5: best: 1 of the best list, up to 30 gold
+  - - 2 x Chest at 84.6, 16.5; 5.4, 110.8: good: 1 of the good list, up to 15 gold
+  - - Chest at 25.6, 104.5: common: 1 of the common list, up to 5 gold
+  - - 2 x Barrel at 68.5, 24.5; 19.4, 105.3: common: 1 of the common list, up to 5 gold
+  - The lists: common gem_45 pot_20 gem_20 pot_45 ...; good swo_395 gem_345 rin_370 pot_345 arm_320 ...; best pot_470 swo_445 gem_420 rin_420 arm_495 .... All containers there together: things worth about 1,200 gold
+  - Traps:
+  - - 2 x The ground at 25.8, 75; 24.6, 102.6: a minor spike trap, 7 harm on average, to find 10, to undo 22
+  - - 3 x The ground at 55.8, 23.4; 49.8, 24.6; 7.8, 109.8: a minor net trap, no harm by dice, to find 10, to undo 22
+  - Old Keep, room 6, for level 8:
+  - - No container that players can open
+  - 'the last chamber' is room 6 at 110, 15 m
+said 3
+  - Old Keep, room 3:
+  - Traps:
+  - - 2 x AU_TRAP at 7.8, 109.8; 24.6, 102.6: its trap goes
+said 4
+  - NOT DONE, nothing was changed. Old Keep has no kitchen. Rooms, their middle in meters: 1 exit at 45, 115 (1 tiles); 2 prison at 35, 85 (9 tiles); 3 armory at 15, 110 (6 tiles); 4 at 20, 40 (16 tiles); 5 storage room at 70, 15 (12 tiles); 6 laboratory at 110, 15 (6 tiles)
+said 5
+  - Old Keep, room 6: nobody there fights the player. Measured for 4 players of level 5:
+  - 'the last chamber' is room 6 at 110, 15 m
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_loot.nss: 41 lines
+    | string Drawn(string sList)
+    | {
+    |     int nMany = 1;
+    |     int nAt = FindSubString(sList, " ");
+    |     while (nAt >= 0)
+    |     {
+    |         nMany++;
+    |         nAt = FindSubString(sList, " ", nAt + 1);
+    |     }
+    |     int nFrom = 0;
+    |     int n;
+    |     for (n = Random(nMany); n > 0; n--) nFrom = FindSubString(sList, " ", nFrom) + 1;
+    |     int nTo = FindSubString(sList, " ", nFrom);
+    |     if (nTo < 0) nTo = GetStringLength(sList);
+    |     return GetSubString(sList, nFrom, nTo - nFrom);
+    | }
+    | string Listed(object oSelf, string sKind)
+    | {
+    |     string sOwn = GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind + "_" + IntToString(GetLocalInt(oSelf, "AU_LEVEL")));
+    |     if (sOwn != "") return sOwn;
+    |     return GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind);
+    | }
+    | void main()
+    | {
+    |     object oSelf = OBJECT_SELF;
+    |     if (GetLocalInt(oSelf, "AU_LOOT_FULL")) return;
+    |     SetLocalInt(oSelf, "AU_LOOT_FULL", TRUE);
+    |     int nAgain = GetLocalInt(oSelf, "AU_LOOT_AGAIN");
+    |     if (nAgain > 0) DelayCommand(IntToFloat(nAgain), DeleteLocalInt(oSelf, "AU_LOOT_FULL"));
+    |     if (GetLocalInt(oSelf, "AU_LOOT_WAS") && GetIsObjectValid(GetFirstItemInInventory(oSelf))) return;
+    |     SetLocalInt(oSelf, "AU_LOOT_WAS", TRUE);
+    |     string sKind = GetStringUpperCase(GetLocalString(oSelf, "AU_LOOT"));
+    |     int n;
+    |     for (n = GetLocalInt(oSelf, "AU_LOOT_MANY"); n > 0; n--)
+    |     {
+    |         CreateItemOnObject(Drawn(Listed(oSelf, sKind)), oSelf);
+    |         if (sKind == "BEST") sKind = "GOOD";
+    |     }
+    |     int nGold = GetLocalInt(oSelf, "AU_LOOT_GOLD");
+    |     if (nGold > 0) CreateItemOnObject("nw_it_gold001", oSelf, nGold / 2 + Random(nGold / 2 + 1));
+    | }
+  module.ifo: Mod_Entry_Area oldkeep, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 45.00, Mod_Entry_Y 115.00
+  oldkeep.are: "Old Keep", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 11, turned 3
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/2 39/3 2/2 0/1 0/3 0/3 0/0 0/2 0/3
+      | 6/2 14/2 8/3 0/0 0/1 3/2 0/3 0/0 0/3 0/1 0/1 0/1
+      | 0/3 0/3 8/1 14/0 8/0 2/1 0/2 0/2 0/3 0/2 0/1 0/2
+      | 0/1 0/3 14/1 33/1 14/3 0/3 0/3 0/3 0/3 0/0 0/2 0/3
+      | 0/2 0/2 7/2 14/2 6/3 0/2 0/3 0/0 0/2 0/2 0/0 0/3
+      | 0/1 0/3 3/0 0/2 0/3 0/2 0/2 0/3 0/3 0/2 0/1 0/3
+      | 6/1 14/0 15/0 6/0 0/1 0/2 0/3 0/3 0/2 0/2 0/2 0/0
+      | 14/1 33/3 33/2 14/3 0/2 0/2 0/1 0/1 0/0 0/2 0/2 0/1
+      | 14/1 33/2 33/1 14/3 0/2 0/3 0/3 0/3 0/1 0/3 0/3 0/0
+      | 6/2 14/2 14/2 7/3 3/1 7/1 14/0 14/0 6/0 0/0 6/1 6/0
+      | 0/1 0/1 0/1 0/3 0/3 14/1 33/3 33/2 14/3 0/1 14/1 14/3
+      | 0/2 0/0 0/0 0/2 0/1 6/2 14/2 14/2 7/3 3/3 8/2 6/3
+    lights: a is 4 14 3 3
+  oldkeep.git
+    door nw_door_normal: at 41.0 115.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable dd_pl_paint1: at 20.0 25.4, 180°
+    placeable plc_archtarget: at 5.4 108.2, 90°
+    placeable plc_barrel: at 19.4 105.3, 180°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
+    placeable plc_barrel: at 68.5 24.5, 0°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
+    placeable plc_bench: at 5.3 38.8, 90°
+    placeable plc_bench: at 34.7 38.8, 270°
+    placeable plc_bones: at 38.6 87.6, 29°
+    placeable plc_bones: at 42.4 78.4, 248°
+    placeable plc_bookpiles: at 106.1 18.1, 359°, 0.60 times as large
+    placeable plc_bookshelf: at 103.8 4.3, 180°
+    placeable plc_bookshelf: at 109.8 24.6, 0°
+    placeable plc_bookshelf: at 111.2 5.3, 180°
+    placeable plc_box2: at 65.0 23.1, 11°
+    placeable plc_box2: at 66.2 23.8, 3°
+    placeable plc_box2: at 69.6 24.5, 11°
+    placeable plc_box3: at 18.5 105.4, 180°
+    placeable plc_box3: at 17.5 105.5, 175°
+    placeable plc_box4: at 18.6 106.2, 170°
+    placeable plc_box4: at 66.2 24.5, 0°
+    placeable plc_chair: at 113.5 16.2, 90°
+    placeable plc_chest1: at 5.4 110.8, 90°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT good, AU_LOOT_GOLD 15, AU_LOOT_MANY 1
+    placeable plc_chest1: at 25.6 104.5, 270°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
+    placeable plc_chest1: at 84.6 15.5, 270°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT best, AU_LOOT_GOLD 30, AU_LOOT_MANY 1
+    placeable plc_chest1: at 84.6 16.5, 270°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT good, AU_LOOT_GOLD 15, AU_LOOT_MANY 1
+    placeable plc_chstdrwrs: at 84.5 13.2, 270°
+    placeable plc_cmbtdummy: at 13.0 108.2, 90°
+    placeable plc_cmbtdummy: at 13.0 111.8, 90°
+    placeable plc_desk: at 114.4 16.2, 270°
+    placeable plc_haybundle: at 37.5 75.4, 180°
+    placeable plc_haybundle: at 38.1 76.1, 176°
+    placeable plc_humancage: at 36.5 75.4, 180°
+    placeable plc_keg: at 68.0 23.3, 356°
+    placeable plc_sacks: at 65.3 23.9, 1°
+    placeable plc_sacks: at 65.3 24.9, 4°
+    placeable plc_sacks: at 77.3 24.4, 6°
+    placeable plc_sacks: at 77.1 23.6, 351°
+    placeable plc_sacks: at 78.2 23.7, 357°
+    placeable plc_sacks: at 78.2 24.5, 0°
+    placeable plc_sacks: at 79.2 24.4, 359°
+    placeable plc_statue1: at 5.6 36.0, 90°
+    placeable plc_statue1: at 5.6 41.0, 90°
+    placeable plc_statue1: at 34.4 40.5, 270°
+    placeable plc_stool: at 38.3 84.0, 144°
+    placeable plc_stool: at 38.8 86.2, 8°
+    placeable plc_stool: at 40.2 84.7, 257°
+    placeable plc_table: at 19.5 25.7, 180°
+    placeable plc_torture1: at 33.8 75.4, 180°
+    placeable plc_urn: at 105.5 24.6, 0°, 0.70 times as large
+    placeable plc_urn: at 114.5 24.6, 0°, 0.70 times as large
+    placeable plc_weaponrack: at 5.4 109.8, 90°
+    placeable plc_weaponrack: at 14.5 105.4, 180°
+    placeable plc_weaponrack: at 15.5 114.6, 0°
+    placeable plc_weaponrack: at 24.5 110.5, 270°
+    placeable plc_weaponrack: at 44.5 84.2, 270°
+    placeable tm_pl_brlstack1: at 59.9 24.4, 2°
+    placeable tm_pl_brlstack1: at 59.6 23.6, 359°
+    placeable tm_pl_btlgreen: at 39.0 85.0, 0.9 up, 277°
+    placeable tm_pl_mugbrnfl: at 38.9 85.4, 0.9 up, 282°
+    placeable tm_pl_mugbrnfl: at 39.4 84.9, 0.9 up, 91°
+    placeable tm_pl_potclaylg: at 75.1 24.0, 351°
+    placeable tm_pl_potclaylg: at 76.0 24.5, 0°
+    placeable tm_pl_potclaymed: at 74.6 23.4, 4°
+    placeable tm_pl_potclaymed: at 75.1 24.9, 2°
+    placeable tm_pl_rugrectred: at 20.0 29.4, 180°
+    placeable tm_pl_rugrectred: at 20.0 35.0, 180°
+    placeable tm_pl_rugrectred: at 20.0 40.6, 180°
+    placeable tm_pl_rugrectred: at 20.0 46.2, 180°
+    placeable tm_pl_rugrectred: at 20.0 51.8, 180°
+    placeable tm_pl_tnkrdpwtfl: at 38.7 84.7, 0.9 up, 303°
+    placeable tm_pl_vasefrngrn: at 5.4 25.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrngrn: at 5.4 54.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrngrn: at 34.6 54.7, 0°, 0.55 times as large
+    placeable x0_cauldron: at 112.8 11.0, 0°, 0.70 times as large
+    placeable x0_globe: at 105.4 14.5, 90°
+    placeable x0_hangshield: at 5.3 107.8, 90°
+    placeable x0_hangshield: at 5.3 110.5, 90°
+    placeable x0_hangshield: at 12.2 114.7, 0°
+    placeable x0_hangshield: at 14.8 105.3, 180°
+    placeable x0_hangshield: at 15.0 114.7, 0°
+    placeable x0_hangshield: at 24.7 110.2, 270°
+    placeable x0_hangshield: at 24.7 113.2, 270°
+    placeable x0_hangshield: at 25.7 103.5, 270°
+    placeable x0_painting: at 14.8 54.7, 0°
+    placeable x0_painting: at 29.5 54.7, 0°
+    placeable x0_painting2: at 37.0 24.4, 180°
+    placeable x0_telescope: at 106.8 21.0, 40°
+    placeable x0_tome: at 114.4 16.5, 0.9 up, 2°, 0.60 times as large
+    placeable x0_tomepile: at 111.6 14.1, 203°, 0.60 times as large
+    placeable x0_wheelbarrow: at 84.6 14.5, 270°
+    placeable x2_easy_crate2: at 70.5 24.5, 0°
+    placeable x2_easy_crate2: at 70.9 23.8, 356°
+    placeable x2_plc_cball: at 114.4 15.8, 0.9 up, 39°
+    placeable x2_plc_stube: at 103.8 5.6, 0°
+    placeable x2_plc_stube: at 111.2 24.5, 0°
+    placeable x2_plc_tablernd: at 39.0 85.0, 90°
+    placeable x3_plc_alchem1: at 110.0 5.4, 180°
+    placeable x3_plc_alchem2: at 105.4 15.8, 90°
+    placeable x3_plc_alchem2: at 114.6 14.8, 270°
+    placeable x3_plc_barrel1: at 44.5 83.2, 270°
+    placeable x3_plc_barrel1: at 58.5 23.8, 4°
+    placeable x3_plc_barrel1: at 67.4 25.0, 353°
+    placeable x3_plc_barrel1: at 71.4 24.6, 352°
+    placeable x3_plc_barrel2: at 67.6 24.2, 12°
+    placeable x3_plc_barrel2: at 68.9 23.6, 6°
+    placeable x3_plc_barrel2: at 71.2 23.0, 354°
+    placeable x3_plc_barrel3: at 58.1 24.5, 10°
+    placeable x3_plc_barrel3: at 59.0 24.5, 0°
+    placeable x3_plc_barrel3: at 66.7 11.8, 90°
+    placeable x3_plc_barrel3: at 66.7 12.9, 90°
+    placeable x3_plc_barrel3: at 66.7 17.1, 90°
+    placeable x3_plc_barrel3: at 66.7 18.2, 90°
+    placeable x3_plc_barrel3: at 69.9 11.8, 90°
+    placeable x3_plc_barrel3: at 69.9 12.9, 90°
+    placeable x3_plc_barrel3: at 69.9 17.1, 90°
+    placeable x3_plc_barrel3: at 69.9 18.2, 90°
+    placeable x3_plc_barrel3: at 73.1 11.8, 90°
+    placeable x3_plc_barrel3: at 73.1 12.9, 90°
+    placeable x3_plc_barrel3: at 73.1 17.1, 90°
+    placeable x3_plc_barrel3: at 73.1 18.2, 90°
+    placeable x3_plc_barrel3: at 76.3 11.8, 90°
+    placeable x3_plc_barrel3: at 76.3 12.9, 90°
+    placeable x3_plc_barrel3: at 76.3 17.1, 90°
+    placeable x3_plc_barrel3: at 76.3 18.2, 90°
+    placeable x3_plc_cage001: at 35.0 75.4, 180°
+    placeable x3_plc_flgrav06: at 5.4 39.5, 90°
+    placeable x3_plc_flgrav06: at 25.6 57.2, 270°
+    placeable x3_plc_flgrav06: at 34.4 24.5, 90°
+    placeable x3_plc_flgrav06: at 34.6 41.8, 270°
+    placeable x3_plc_jars001: at 75.4 23.2, 2°
+    placeable x3_plc_lance001: at 15.5 105.4, 180°
+    placeable x3_plc_lance001: at 24.5 103.2, 90°
+    placeable x3_plc_mage001: at 110.0 17.4, 87°
+    placeable x3_plc_srack001: at 14.5 114.6, 0°
+    placeable x3_plc_srack001: at 25.5 103.5, 270°
+    placeable x3_plc_statuec: at 34.4 44.5, 270°
+    placeable x3_plc_torch003: at 5.4 109.5, 90°
+    placeable x3_plc_torch003: at 13.2 105.4, 180°
+    placeable x3_plc_torch003: at 13.8 54.6, 0°
+    placeable x3_plc_torch003: at 16.2 114.6, 0°
+    placeable x3_plc_torch003: at 18.0 105.4, 180°
+    placeable x3_plc_torch003: at 19.0 25.4, 180°
+    placeable x3_plc_torch003: at 24.4 57.0, 90°
+    placeable x3_plc_torch003: at 24.5 94.4, 180°
+    placeable x3_plc_torch003: at 24.4 103.8, 90°
+    placeable x3_plc_torch003: at 25.4 85.0, 90°
+    placeable x3_plc_torch003: at 24.6 111.5, 270°
+    placeable x3_plc_torch003: at 31.0 54.6, 0°
+    placeable x3_plc_torch003: at 34.6 39.0, 270°
+    placeable x3_plc_torch003: at 35.2 75.4, 180°
+    placeable x3_plc_torch003: at 35.0 94.6, 0°
+    placeable x3_plc_torch003: at 37.0 25.6, 0°
+    placeable x3_plc_torch003: at 44.4 95.5, 90°
+    placeable x3_plc_torch003: at 70.2 5.4, 180°
+    placeable x3_plc_torch003: at 70.8 24.6, 0°
+    placeable x3_plc_torch003: at 84.6 15.2, 270°
+    placeable x3_plc_torch003: at 87.5 5.6, 0°
+    placeable x3_plc_torch003: at 103.2 5.6, 0°
+    placeable x3_plc_torch003: at 105.4 15.5, 90°
+    placeable x3_plc_torch003: at 108.2 24.6, 0°
+    placeable x3_plc_torch003: at 109.8 5.4, 180°
+    placeable x3_plc_torch003: at 114.6 14.8, 270°
+    trigger AU_TRAP: at 25.8 75.0, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+      Geometry 1: PointY 1.25, PointZ 0.03
+      Geometry 2: PointX -1.20, PointY -0.35, PointZ 0.03
+      Geometry 3: PointY -1.25, PointZ 0.03
+      Geometry 4: PointX 1.20, PointY 0.35, PointZ 0.03
+      VarTable: AU_TRAP 5
+    trigger AU_TRAP: at 49.8 24.6, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, TrapType 4, Type 2
+      Geometry 1: PointX -1.00, PointY -0.75, PointZ 0.03
+      Geometry 2: PointX 1.00, PointY -0.75, PointZ 0.03
+      Geometry 3: PointX 1.00, PointY 0.75, PointZ 0.03
+      Geometry 4: PointX -1.00, PointY 0.75, PointZ 0.03
+      VarTable: AU_TRAP 5
+    trigger AU_TRAP: at 55.8 23.4, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, TrapType 4, Type 2
+      Geometry 1: PointX -1.25, PointZ 0.03
+      Geometry 2: PointX 0.35, PointY -1.20, PointZ 0.03
+      Geometry 3: PointX 1.25, PointZ 0.03
+      Geometry 4: PointX -0.35, PointY 1.20, PointZ 0.03
+      VarTable: AU_TRAP 5
