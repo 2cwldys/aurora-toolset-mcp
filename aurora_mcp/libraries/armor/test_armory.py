@@ -291,7 +291,9 @@ class Pieces(unittest.TestCase):
         fields = bench.opened(bench.own["thorn.uti"])
         fields["Cost"] = gff.Dword(777)
         bench.own["thorn.uti"] = packed(fields)
-        bench.make(("Thorn", "no spikes"))
+        bench.pictures = False
+        with mock.patch.object(armory, "shown", side_effect=AssertionError("nobody sees it")):  # a wish is shown as a whole
+            bench.make(("Thorn", "no spikes"))
         self.assertEqual(bench.opened(bench.own["thorn.uti"])["Cost"], 777)
 
     def test_a_change_of_colors_only_changes_numbers(self):

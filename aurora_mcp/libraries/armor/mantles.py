@@ -169,7 +169,7 @@ def cloak(order, code, title, tools, taken=()):
     shown = [*modelbox.figure(), modelbox.in_colors(seen, seen.material.numbers, dyes)]
     icon = glb.draw(shown[-1:], (64, 96), glb.angle(180, 6))
     fields = {"ModelPart1": gff.Byte(row), **modelbox.color_fields(dyes)}
-    return files, fields, armory.shown(shown, icon)
+    return files, fields, lambda: armory.shown(shown, icon)
 
 
 def those_of(own, opened):
@@ -227,5 +227,5 @@ def made(rows, tools):
         fields["Comment"] = gff.CExoString(f"{MARK}{' | '.join(history)}")
         blueprints[f"{code}.uti"] = tools.packed(fields, b"UTI ")
         unused = f" Not used: {', '.join(map(repr, order.unused))}." if order.unused else ""
-        things.append(Thing(n, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {what}.{unused}", look, hint=armory.again(title)))
+        things.append(Thing(n, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {what}.{unused}", look() if look and getattr(tools, "pictures", True) else None, hint=armory.again(title)))
     return files, blueprints, things
