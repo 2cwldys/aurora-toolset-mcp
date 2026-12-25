@@ -531,6 +531,7 @@ from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 import allowed, hakbox, owntext
 home = Path(sys.argv[2])
+os.environ["AURORA_TRIAL_HAK"] = "zz_own"
 theirs, ours, outside = home / "hak" / "my_things.hak", home / "hak" / "zz_try.hak", home.parent / f"{home.name}_outside"
 theirs.write_bytes(b"the user's")
 outside.write_bytes(b"from somewhere else")
@@ -539,7 +540,7 @@ ours.write_bytes(b"a trial's")
 ways = {"write": lambda: theirs.write_bytes(b"x"), "append": lambda: theirs.open("ab"), "open": lambda: os.open(theirs, os.O_RDWR), "remove": theirs.unlink, "rename": lambda: theirs.rename(home / "hak" / "zz_b.hak"),
         "replace": lambda: outside.replace(theirs), "copy2": lambda: shutil.copy2(outside, theirs), "copyfile": lambda: shutil.copyfile(outside, theirs), "truncate": lambda: os.truncate(theirs, 1),
         "move": lambda: shutil.move(outside, theirs), "folder": lambda: shutil.rmtree(home / "hak"), "short name": lambda: (home / "tlk" / ".." / "hak" / "MY_THI~1.HAK").write_bytes(b"x"),
-        "new": lambda: (home / "override" / "spells.2da").write_bytes(b"x"), "hak": lambda: hakbox.write("my_things2", {"a.txt": b"x"}), "texts": lambda: owntext.Talk("", "my_things").save()}
+        "new": lambda: (home / "override" / "spells.2da").write_bytes(b"x"), "hak": lambda: hakbox.write("my_things2", {"a.txt": b"x"}), "texts": lambda: owntext.Talk("", "my_things2").save()}
 through = []
 for way, do in ways.items():
     try:
@@ -549,6 +550,7 @@ for way, do in ways.items():
     else:
         through.append(way)
 hakbox.write("zz_more", {"a.txt": b"x"})
+assert hakbox.write("my_things", {"a.txt": b"x"})[0].name == "zz_own.hak" and owntext.Talk("", "my_things").name == "zz_own"  # what a tool takes when nobody names a hak
 (home / "modules" / "temp0" / "area.are").write_bytes(b"x")  # what the toolset has open
 (home / "modules" / "aurora_demo.mod").write_bytes(b"x")
 shutil.copy2(theirs, home / "hak" / "zz_copy.hak")
@@ -2448,6 +2450,9 @@ class Tests(WithToolset):
                 content.install(str(far))
             with self.assertRaises(allowed.NotAllowed):
                 aurora_mcp.module_path(str(far / "x"))
+            with mock.patch.dict(os.environ, {allowed.TRIAL: "zz_ aurora_demo"}):
+                self.assertEqual([aurora_mcp.module_path(name).name for name in ("harbor", "zz_harbor.mod", "aurora_demo")], ["zz_harbor.mod", "zz_harbor.mod", "aurora_demo.mod"])
+            self.assertEqual(aurora_mcp.module_path("harbor").name, "harbor.mod")
             for text, read, write in ((f"read {far}", True, False), (f'WRITE "{far}"', True, True), (f"# read {far}", False, False), ("read all", False, False), (f"please {far}", False, False)):
                 for coding in ("utf-8", "utf-8-sig", "utf-16"):  # Notepad knows them all
                     allowed.FILE.write_text(f"{allowed.HEAD}{text}\n", coding)

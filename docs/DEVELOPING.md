@@ -6,7 +6,8 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 ## Rules from the owner
 - Never take over their mouse, keyboard or focus, and no flickering or stray windows.
 - Try things only on the throwaway module `aurora_demo`, or on ones that begin with `zz_`. Set `AURORA_TRIAL=zz_ aurora_demo` for every trial run: the server then
-  can't change anything else in the folders of the game, whichever tool or library wants it. `local_agent/trials.py` does that by itself.
+  can't change anything else in the folders of the game, whichever tool or library wants it. `local_agent/trials.py` does that by itself, and
+  `AURORA_TRIAL_HAK=zz_name` is the hak that a trial run gets wherever a tool would take the user's own `my_things`.
 - Ask before touching a running game, and before running `connect.cmd`.
 - Never remove existing things unless asked.
 - Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.
@@ -121,6 +122,9 @@ words or `brief.table`, not with JSON.
 
 **Local agents can use everything.** The tools of a library in its own folder reach them by themselves. Each other tool stands in `local_agent\toolbox.py`: in `ALWAYS`, if nearly every request needs it, or in a group with the words that open it. A test fails if one is missing. Each patch note says
 how local agents use what is new, on a line that begins with `- **Local agents**`; the check asks for it.
+
+**Small models drown in tools.** So `toolbox.py` has limits, and a test holds them with twenty libraries: 31 tools in front, a group that is opened, the list of all groups, and the rules of libraries each have their own. If yours
+goes over one, shorten its first lines, for that is what a local model reads.
 
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
 modules of its own.
