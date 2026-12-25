@@ -43,7 +43,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
-| `parcel.py` | Parts of a module as an .erf, with all that belongs to them |
+| `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
+| `bringing.py` | Parts of another module for the open one: free names, factions, doors, haks, and what can't come along |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |

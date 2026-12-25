@@ -139,6 +139,7 @@ Import these files by their name, as any other.
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
 | `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
+| `bringing.py` | `bring("Chapter1 > Old Mill", files, haks)`: an area, somebody or a script of another module as {file: bytes}, fitted to this one, and what is to be told about it. `footprint.origin(data)` says where a file came from: such files are of others, and nothing signs them |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
 | `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |

@@ -18,7 +18,8 @@ A module uses .hak files (models, tilesets, 2da tables) and at most one custom .
 
 ## Export and import (.erf)
 `make_hak("mill.erf", files=["Old Mill", "bob"])` writes areas, people, things and scripts of the open module, by name, with all of the module that belongs to them: blueprints, talks, scripts.
-`install_custom_content("mill.erf", into_module=True)` brings them into another one; what is there already stays, and is named. In the toolset's own windows:
+`install_custom_content("mill.erf", into_module=True)` brings them into another one, shown first; what is there already stays, and what only has the same name comes under a free one.
+Straight out of a module, without an .erf: `store("add", "Chapter1")`, then `store("bring", "Chapter1 > Old Mill")`. In the toolset's own windows:
 1. Where should it go? If the person named a folder or a file name, that is what counts. If not, use the folder the window
    shows (normally `Documents/Neverwinter Nights/erf`) and tell them. Never guess a different one.
 2. Export: `choose_menu("fileexport")`, `press_button("Add Resources...")`, set the field "Resources of Type",

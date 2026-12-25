@@ -230,6 +230,11 @@ rows of all of them count. It never changes a hak that someone else made.
 "Put Chapter1 into the store. How does it open a door with a lever?" The agent reads other modules, haks, .erf exports, tables and texts without opening them, finds things by words, and
 follows them: the door, its script, the variable, and where else that is set. It keeps an index in `workspace/store`, not the files, and only reads them. "Clear the store" empties it at any time.
 
+"Bring the Old Mill from Chapter1 into my module, and put two guards at its door." Whole areas come over with all that hangs on them: who stands there, what they wear and say, and their scripts. You see it
+first, as with everything new. What has the same name in your module but is something else gets a free one, factions become those of your module, and the agent tells what can't come along: doors to areas that
+stay behind, the journal, and what your haks lack. The other module is only read. **What others made is theirs:** ask them before you publish a module with it. Each part keeps a note of where it came from,
+and `make_release` lists them. The other way round: "Export the Old Mill as mill.erf".
+
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
 
