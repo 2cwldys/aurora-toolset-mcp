@@ -587,8 +587,9 @@ class Furnishing(unittest.TestCase):
     def test_what_was_planned_comes_into_the_toolset(self):
         """The first area with the file of the module, others with an import, and those that are there through the toolset's folder"""
         plan, area, _, _ = self.hall()
-        def job(areas, before):
+        def job(areas, before, haks=()):
             work = jobs.Jobs.__new__(jobs.Jobs)
+            work.haks, work.show_blueprints = lambda: haks, lambda folder: done.append("palette")
             work.drv = mock.Mock(module=Path("x.mod"), log_file=Path("log/x"), areas=lambda: areas, rooms={})
             work.shown = lambda name: name.title()
             work.drv.check.files = lambda: state[0]
@@ -611,6 +612,9 @@ class Furnishing(unittest.TestCase):
         done, go = job([], {})
         self.assertRegex(go()[0], r"Players begin in Test at \d+\.\d, \d+\.\d, looking (north|east|south|west)")
         self.assertEqual(done, [("file", names, area)])
+        done, go = job([], {}, ("rings",))  # what the hak has could not be listed before there was an area
+        go()
+        self.assertEqual(done, [("file", names, area), "open", "palette"])
         plan.drv.check.kept["guard.utc"] = packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("guard")), FileMagic(b"UTC "))
         done, go = job([], {})  # the first people of a new module: the toolset has to list them, or it can't raise their levels
         go()
