@@ -45,6 +45,16 @@ def moments(page, stage, pieces, color):
 
 
 class Light(test_spellbook.Made):
+    def slow(self):
+        """What stays on the ground: large, flat, and only three clouds in a second"""
+        return self.files["vim_test.mdl"].replace(b"birthrate 20", b"birthrate 3\n  lifeexp 2\n  sizestart 0\n  sizeend 6\n  alphastart 1\n  alphaend 0\n  velocity 0\n  render Billboard_to_World_Z\n  blend Normal\n  xgrid 1\n  ygrid 1") \
+            .replace(b"anim impact", b"anim duration").replace(b"vim_test", b"vdr_test")
+
+    def test_what_stays_is_seen_after_a_while(self):
+        stage = scenes.Stage(self.dir / "stage", files=self.files | {"vdr_test.mdl": self.slow()})
+        self.assertEqual(stage.effect("vdr_test", "stays").thing["since"], 2)
+        self.assertNotIn("since", stage.effect("vim_test", "lands").thing)
+
     @unittest.skipUnless(os.environ.get("AURORA_PICTURES"), "Set AURORA_PICTURES to draw: that is heavy")
     def test_a_spell_shines_in_its_color(self):
         spot = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
@@ -58,11 +68,12 @@ class Light(test_spellbook.Made):
         self.enterContext(mock.patch.object(scenes.Stage, "person", lambda stage: None))  # nobody stands beside it for its size: there are no people in the made-up game
         page = browser.Browser(self.dir / "stage")
         self.addCleanup(page.close)
+        self.files["vdr_test.mdl"] = self.slow()
         dark = self.files["vim_test.mdl"].replace(b"birthrate 40", b"birthrate 0")
         for color in ((60, 120, 255), (60, 220, 60)):
-            name = effects.model("vim_test", color)
+            name, stays = effects.model("vim_test", color), effects.model("vdr_test", color)
             stage = scenes.Stage(self.dir / "stage", files=self.files | effects.files)
-            for moment, after, pixels, _ in moments(page, stage, [stage.effect(name, "cast"), stage.effect(name, "lands")], color):
+            for moment, after, pixels, _ in moments(page, stage, [stage.effect(name, "cast"), stage.effect(name, "lands"), stage.effect(stays, "stays")], color):
                 self.assertGreater(pixels, ENOUGH, f"{moment} after {after} s is dark")
         stage = scenes.Stage(self.dir / "stage", files=self.files | {"vim_dark.mdl": dark.replace(b"vim_test", b"vim_dark")})
         self.assertLess(moments(page, stage, [stage.effect("vim_dark", "cast")], (60, 120, 255))[0][2], ENOUGH)  # or it would count the ground
