@@ -5,6 +5,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from PIL import Image
+
 import glb
 import modelbox
 import modeltext
@@ -72,6 +74,22 @@ class Drawn(unittest.TestCase):
         lights = [len({p[:3] for p in glb.draw([side], (24, 12), glb.angle(0, 0), soft=False, even=even).get_flattened_data() if p[3] == 255}) for even in (False, True)]
         self.assertEqual(lights[0], 1)
         self.assertGreater(lights[1], 5)
+
+    def test_a_grain_stays_a_grain_and_becomes_no_noise(self):
+        """A picture of 256 dots on a face of 20: single dots of it, black or white, would hide the shape"""
+        grain = Image.new("L", (256, 256))
+        grain.putdata([255 * ((x * 7 + y * 13) % 5 > 1) for y in range(256) for x in range(256)])
+        side = glb.Part(glb.Material("stone", (1, 1, 1, 1), grain.convert("RGBA"), False), [(-1, 0, 0), (1, 0, 0), (1, 0, 2), (-1, 0, 2)], [(0, -1, 0)] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], [(0, 1, 2), (0, 2, 3)], "side")
+        dots = [p[0] for p in glb.draw([side], (24, 24), glb.angle(0, 0), soft=False).get_flattened_data() if p[3] == 255]
+        self.assertLess(max(dots) - min(dots), 40)
+
+    def test_what_shines_is_round_and_has_a_halo(self):
+        ways = [glb.unit((x, -1, 0.0)) for x in (-1, 1, 1, -1)]
+        lamp = glb.Part(glb.Material("lamp", (0.2, 0.3, 0.9, 1), None, True), [(-1, 0, 0), (1, 0, 0), (1, 0, 2), (-1, 0, 2)], ways, [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)], "lamp")
+        page = glb.draw([lamp], (60, 60), glb.angle(0, 0), margin=0.3, back="#000000", even=True)
+        self.assertGreater(len({page.getpixel((x, 30)) for x in range(24, 36)}), 3)
+        self.assertGreater(page.getpixel((14, 30))[2], 10)  # beside it
+        self.assertEqual(glb.draw([lamp], (60, 60), glb.angle(0, 0), margin=0.3, back="#000000").getpixel((14, 30)), (0, 0, 0))
 
 
 if __name__ == "__main__":
