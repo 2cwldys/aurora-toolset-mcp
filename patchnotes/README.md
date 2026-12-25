@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 169 | 2026-12-25 | [Checks look only at what changed](0169-checks-look-only-at-what-changed.md) |
 | 168 | 2026-12-25 | [Trials and checks count to their end](0168-trials-and-checks-count-to-their-end.md) |
 | 167 | 2026-12-25 | [Old Bess is a woman, whatever she says](0167-old-bess-is-a-woman-whatever-she-says.md) |
 | 166 | 2026-12-25 | [Two guards are two people](0166-two-guards-are-two-people.md) |

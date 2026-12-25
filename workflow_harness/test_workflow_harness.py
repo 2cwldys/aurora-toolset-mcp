@@ -2,6 +2,7 @@
 import contextlib
 import io
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -91,6 +92,29 @@ class Here(unittest.TestCase):
         self.assertGreater(len(parts), 1)
         self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
 
+    def test_what_nothing_changed_for_is_skipped_by_the_list_of_the_workflow(self):
+        self.write(".github/workflows/checks.yml", "# everything when: harness\n# anything else: everything\njobs:\n  windows:\n    # covers: aurora_mcp\n  docs:\n    # covers: docs\n  notes:\n    # covers: everything\n")
+        every = [harness.Check(name, [], self.dir, jobs) for name, jobs in (("tests", ("windows", "wine")), ("wiki", ("docs",)), ("notes", ("notes",)), ("only here", ()))]
+        green, said = self.dir / "green", []
+
+        def git(*args, **_):
+            return {"rev-list": "new\nolder\noldest", "rev-parse": "new", "diff": changed, "ls-files": "aurora_mcp/lamps.py", "status": ""}[args[0]]
+        with mock.patch.multiple(harness, git=git, greens=lambda: green, checks=lambda *_: every, left_out=lambda _: [], as_committed=lambda _: contextlib.nullcontext(self.dir), ROOT=self.dir), \
+             mock.patch.object(harness, "run_all", side_effect=lambda some, *_: ran.append(" ".join(one.name for one in some)) or []), mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            for known, changed, here, all_of_it, names in (("older", "docs/USING.md", False, False, "wiki notes only here"), ("oldest", "aurora_mcp/a.py\nREADME.md", False, False, "tests wiki notes only here"),
+                                                           ("older", "docs/USING.md", True, False, "tests wiki notes only here"), ("older", "docs/USING.md", False, True, "tests wiki notes only here"),
+                                                           ("new", "", False, False, "notes only here"), ("someone's", "docs/USING.md", False, False, "tests wiki notes only here")):
+                ran = []
+                green.write_text(known, "utf-8")
+                self.assertTrue(harness.check_now(here, 1, "main", said.append, "HEAD", all_of_it))
+                self.assertEqual(ran, [names], (known, changed, here, all_of_it))
+            for bad, after in (([], ["older", "new"]), ([(every[0], "FAIL: test_brass")], ["older"])):  # one that is red now isn't green any more, whatever an earlier look said
+                green.write_text("new\nolder\n", "utf-8")
+                with mock.patch.object(harness, "run_all", return_value=bad):
+                    self.assertEqual(harness.check_now(False, 1, "main", said.append, "HEAD", True), not bad)
+                self.assertEqual(green.read_text("utf-8").split(), after)
+        self.assertIn("Skipped, nothing of it changed: windows (1 of 4 checks). Compared with older, the newest one that was green here. check --all looks at them, too", said)
+
     def test_what_could_not_be_looked_at_is_told(self):
         """A green check that left something out says so, or somebody takes it for looked at"""
         said, words = [], "left out: 2 kept results need the installed game, and it isn't here: lamps/a, lamps/b"
@@ -108,6 +132,25 @@ class Here(unittest.TestCase):
         for system, end in (("windows", "found False None ['A.b']"), ("linux", "found True /usr/bin/node ['A.b']")):
             done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", "A.b"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
             self.assertEqual(done.stdout.splitlines(), ["Could not locate NWN; try setting NWN_ROOT", end], done.stderr)
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_a_test_that_opens_what_its_job_does_not_name_is_red(self):
+        """Or GitHub would skip it when that file changes"""
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "get_install_directory = get_user_directory = None\n")
+        self.write("lamps/brass.txt")
+        self.write("lamps/of glass.py")
+        self.write("aurora_mcp/test_x.py", "import subprocess, sys\nfrom pathlib import Path\nhere = Path(__file__).resolve().parents[1]\n(here / 'lamps/brass.txt').read_text(), (here / 'aurora_mcp/new.txt').write_text('x')\n"
+                   "(here / 'made').mkdir(exist_ok=True)\nfor n in range(300):\n    (here / f'made/{n:0120}.txt').write_text('')\n"  # more names than the line of a command can hold
+                   f"(here / 'made.txt').write_text('x'), subprocess.run([sys.executable, '-c', 'pass', 'lamps/of glass.py'], cwd=here, creationflags={harness.NO_WINDOW})\nprint('done')\n")
+        for args in (("init", "-q"), ("add", "-A")):
+            harness.subprocess.run(["git", "-C", str(self.dir), *args], check=True, capture_output=True, creationflags=harness.NO_WINDOW)
+        for covers, code in (("aurora_mcp lamps", 0), ("aurora_mcp", 1), ("everything", 0)):
+            self.write(".github/workflows/checks.yml", f"jobs:\n  windows:\n    # covers: {covers}\n    steps:\n      - run: .\\test.cmd\n")
+            done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), "windows", "aurora_mcp/test_x.py"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
+            self.assertEqual((done.returncode, done.stdout), (code, "done\n"), done.stderr)
+            self.assertEqual("aurora_mcp/test_x.py opens files that the lines covers of its jobs don't name in .github/workflows/checks.yml: lamps/brass.txt lamps/of glass.py\n" in done.stderr, bool(code))
 
 
 class GitHub(unittest.TestCase):
@@ -134,7 +177,8 @@ class GitHub(unittest.TestCase):
                 self.now = rounds.pop(0) if len(rounds) > 1 else rounds[0]
                 if isinstance(self.now, Exception):
                     raise self.now
-                return {"workflow_runs": [{"id": 7, "name": "Checks"}] if self.now else []}
+                ended = {"status": "completed" if self.now.pop("", True) else "in_progress"} if self.now else {}
+                return {"workflow_runs": [{"id": 7, "name": "Checks", **ended}] if self.now else []}
             if "/jobs" in path:
                 return {"jobs": [{"id": n, "name": name, "status": "completed" if end else "in_progress", "conclusion": end, "html_url": f"page/{n}"} for n, (name, end) in enumerate(self.now.items())]}
             return [{"annotation_level": "failure", "message": RED}, {"annotation_level": "warning", "message": "old"}]
@@ -145,6 +189,22 @@ class GitHub(unittest.TestCase):
         self.assertTrue(harness.tried("abc1234"))
         self.assertEqual((self.asked, self.pushed), (4, ["--force-with-lease origin abc1234:refs/heads/try/next"]))
         self.assertTrue(all(45 <= pause <= 600 for pause in self.slept))
+
+    def test_jobs_that_come_after_the_first_are_waited_for_and_skipped_ones_are_not(self):
+        """While the first job looks, GitHub doesn't name the others yet: "" stands for a run that says it isn't done"""
+        self.rounds({"What changed": None, "": False}, {"What changed": "success", "": False}, {"What changed": "success", "docs": None, "windows": "skipped", "": False}, {"What changed": "success", "docs": "success", "windows": "skipped"})
+        self.assertTrue(harness.tried("abc1234"))
+        self.assertEqual(self.asked, 4)
+        said = []
+        harness.show(harness.jobs_of("abc1234", "try/next"), said.append)
+        self.assertEqual(said, ["  green   Checks: What changed", "  green   Checks: docs", "  skipped Checks: windows, nothing of it changed"])
+
+    def test_a_run_that_has_named_no_job_yet_is_waited_for(self):
+        done = {"id": 1, "name": "What changed", "status": "completed", "conclusion": "success", "html_url": "page/1"}
+        answers = {"/repos/me/inn/actions/runs?head_sha=abc&branch=main&per_page=20": {"workflow_runs": [{"id": 5, "name": "Checks", "status": "completed"}, {"id": 6, "name": "CodeQL", "status": "queued"}]},
+                   "/repos/me/inn/actions/runs/5/jobs?per_page=50": {"jobs": [done]}, "/repos/me/inn/actions/runs/6/jobs?per_page=50": {"jobs": []}}
+        with mock.patch.object(harness, "ask", answers.__getitem__):
+            self.assertEqual(harness.verdict(harness.jobs_of("abc", "main")), "waiting")
 
     def test_one_red_job_is_red_also_the_experimental_one(self):
         self.rounds({"windows": "success", "wine": "failure"})
@@ -201,7 +261,7 @@ class Workflows(unittest.TestCase):
         """A new step on GitHub needs its neighbor here. Known steps by their names"""
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")
         steps = {*re.findall(r"^      - name: (.+)$", text, re.M)}
-        done = {"Compile all Python files", "Tests", "Links in the docs, and the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test",
+        done = {"Which jobs have something to do", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test",
                 "No key, no address and no private name, in the files and in the commits", "Every example is a valid design"}
         only_there = {"Set up from the bundled files, as a user would", "Packages, exactly the locked ones", "Install Wine", "Set up"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")

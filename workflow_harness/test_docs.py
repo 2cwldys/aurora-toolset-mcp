@@ -1,0 +1,106 @@
+"""Tests of README and the docs: the cards, buttons and flow charts are drawn as they are described, and the wiki made of all pages is whole. They need only Python, so GitHub gives them a job of their own:
+whoever changes a page doesn't wait for the tests of the code"""
+import contextlib
+import io
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / folder) for folder in ("docs", "patchnotes", "workflow_harness")]
+import make_buttons as buttons  # noqa: E402
+import make_cards  # noqa: E402
+import make_charts  # noqa: E402
+import make_wiki  # noqa: E402
+import notes  # noqa: E402
+import tests_stay  # noqa: E402
+
+
+class Pages(unittest.TestCase):
+    def test_the_cards_of_the_readme_are_all_there(self):
+        self.assertEqual(make_cards.wrong(), [])
+
+    def test_each_link_at_the_top_of_the_readme_is_a_button(self):
+        self.assertEqual(buttons.wrong(), [])
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
+            page = Path(folder, "README.md")
+            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n## 🖌\ufe0f Paint\n", "utf-8")
+            Path(folder, "GAME.md").write_text("# The game\n\n## 🎮 Rules\n", "utf-8")
+            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now"), ("🖌\ufe0f", "\ufe0f-paint")])
+            said = "\n".join(buttons.wrong())
+            for part in ("a link at its top is no button yet", 'the button "Talk" leads nowhere: #-gone', "button_start.svg is missing", "button_play_win.svg is missing"):
+                self.assertIn(part, said)
+            Path(folder, "button_old.svg").write_text("", "utf-8")
+            with mock.patch.object(sys, "argv", ["make_buttons.py"]), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(buttons.main(), 0)
+            self.assertEqual(buttons.wrong(), ['README.md: the button "Talk" leads nowhere: #-gone'])  # the old picture went away, too
+            self.assertIn('<a href="GAME.md"><img src="docs/images/button_play_win.svg" alt="🎲 Play &amp; win" height="44"></a>', page.read_text("utf-8"))
+            first, second = (ElementTree.parse(Path(folder, f"button_{name}.svg")).getroot() for name in ("start", "play_win"))
+            self.assertEqual([text.text for text in first.iter() if text.tag.endswith("}text")], ["🚀", "Start"])  # the sign of its heading
+            self.assertEqual([text.text for text in second.iter() if text.tag.endswith("}text")], ["🎲", "Play & win"])  # its own
+            for one in (first, second):
+                words = [text for text in one.iter() if text.tag.endswith("}text")][1]
+                self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
+
+    def test_the_flow_charts_are_drawn_as_they_are_described(self):
+        self.assertEqual(make_charts.wrong(), [])
+        for name, (texts, about, forms) in make_charts.CHARTS.items():
+            for form, ((wide, high), boxes, ways) in forms.items():
+                with self.subTest(chart=name, form=form):
+                    self.assertEqual(set(boxes), set(texts))
+                    sides = {key: (x - w / 2, y - h / 2, x + w / 2, y + h / 2) for key, (x, y, w, h) in boxes.items()}
+                    for key, (left, top, right, low) in sides.items():
+                        self.assertTrue(0 < left and 0 < top and right < wide and low < high - 3, key)
+                        self.assertFalse([other for other, (l, t, r, b) in sides.items() if other != key and l < right and left < r and t < low and top < b], key)
+                    for start, end, _, _ in ways:  # each way ends at a box that is there
+                        make_charts.way(boxes, start, end)
+        for page in (ROOT / "README.md", *(ROOT / "docs").glob("*.md")):
+            self.assertNotIn("```mermaid", page.read_text("utf-8"), f"{page.name}: GitHub lays its buttons over such a chart. Draw it with docs/make_charts.py")
+
+    def test_the_real_chain(self):
+        self.assertEqual(notes.chain(), [])
+
+    def test_the_page_about_quality_has_a_place_for_the_numbers(self):
+        """tests_stay.py count --write puts them there"""
+        page = (ROOT / tests_stay.PAGE).read_text("utf-8")
+        self.assertRegex(page, r"<!-- counted: .+ -->\nOn \d{4}-\d\d-\d\d, after update \d+, there were \*\*[\d,]+ tests\*\*")
+        self.assertEqual(len(tests_stay.COUNTED.findall(page)), 1)
+
+    def test_docs_make_a_whole_wiki(self):
+        pages, broken = make_wiki.build()
+        self.assertEqual(broken, [])
+        guides = [path.stem for path in (*make_wiki.GUIDES.glob("*.md"), *make_wiki.LIBRARIES.glob("*/guides/*.md"))]
+        self.assertGreater(len(guides), 20)
+        for topic in guides:
+            self.assertIn(f"({make_wiki.look.guide_page(topic)})", pages["Home"])
+            self.assertIn(f"Guide-{topic}", make_wiki.look.looks(), "docs/wiki_look.py has no line for this guide")
+        self.assertIn("### list_door_slots", pages["Tools"])
+        self.assertIn("(How-it-works)", pages["Working-on-it"])
+        if make_wiki.repository():
+            self.assertNotRegex(pages["Full-tour"] + pages["Setup"], r"\]\((\.\./)?(submodules|nwntilemaker)")
+        self.assertIn("(Update-0001)", pages["Patch-notes"])
+        self.assertIn("(Patch-notes)", pages["_Sidebar"])
+        self.assertIn('src="images/banner.jpg"', pages["Full-tour"])
+        self.assertNotIn("docs/images", pages["Full-tour"])
+        self.assertNotIn(".md", "".join(re.findall(r'href="([^"]*)"', pages["Full-tour"])))  # also the links around pictures lead to pages
+        for name, text in pages.items():  # every picture is there, and every link leads to a page and a part of it
+            for picture in re.findall(r'src="images/([^"]+)"', text):
+                self.assertTrue(picture in make_wiki.DRAWN or (make_wiki.IMAGES / picture).is_file(), f"{name}: {picture}")
+            plain = re.sub(r"```.*?```", "", text, flags=re.S)
+            for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", plain) + re.findall(r'href="([\w-]*)(?:#([^"]*))?"', plain):
+                if page and not make_wiki.repository() and (make_wiki.ROOT / page).exists():
+                    continue  # no git here, so its address on GitHub is unknown
+                self.assertIn(page or name, pages, name)
+                if part:
+                    self.assertIn(part, [anchor for _, _, anchor in make_wiki.look.headings(pages[page or name])], name)
+            self.assertNotIn("[[", re.sub(r"```.*?```|`[^`\n]*`", "", text, flags=re.S), f"{name}: GitHub would make a link of it")
+        for svg in make_wiki.DRAWN.values():
+            ElementTree.fromstring(svg)
+
+
+if __name__ == "__main__":
+    unittest.main()

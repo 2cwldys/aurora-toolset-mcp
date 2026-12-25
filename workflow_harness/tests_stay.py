@@ -100,7 +100,7 @@ def lost(before, now):
             yield name, f"{name} ({file}) is gone"
         elif (less := sum(t.checks for t in there)) < (more := sum(t.checks for t in tests)):
             yield name, f"{name} ({there[0].file}) checks {less} things, and {more} before"
-        elif sum(t.skipped for t in there) > sum(t.skipped for t in tests):
+        elif sum(not t.skipped for t in there) < sum(not t.skipped for t in tests):  # one more of that name that can be skipped takes nothing away
             yield name, f"{name} ({there[0].file}) can be skipped now"
 
 

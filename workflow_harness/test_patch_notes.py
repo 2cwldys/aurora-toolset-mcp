@@ -36,9 +36,6 @@ class Tests(unittest.TestCase):
     def wrong(self, texts, commits=MERGED):
         return "\n".join(notes.ledger(commits, texts)[2])
 
-    def test_the_real_chain(self):
-        self.assertEqual(notes.chain(), [])
-
     def test_what_needs_a_note(self):
         self.assertEqual(notes.unexplained([CODE, "docs/USING.md"], "Faster"), [CODE])
         self.assertEqual(notes.unexplained([CODE, LAST], "Faster"), [])
