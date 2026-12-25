@@ -156,12 +156,14 @@ class Walk:
         self.width, self.height, self.set, self.haks = int(root["Width"]), int(root["Height"]), tileset, tuple(haks)
         self.tiles = [(int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for t in root["Tile_List"]]
         self.levels = [int(t.get("Tile_Height", 0)) * tileset.step for t in root["Tile_List"]]
-        self.things, self.people = [], []  # people: where they are, for nobody stands in somebody else
+        self.things, self.people, self.small = [], [], []  # people: where they are, for nobody stands in somebody else. small: where something lies that is in nobody's way
         for kind, key in (("creature", "Creature List"), ("placeable", "Placeable List"), ("door", "Door List")) if git_data else ():
             for entry in load_gff(git_data)[0].get(key, []):
                 if ground := ground_of(kind, entry, self.haks):
                     self.things.append((*(float(entry.get(name[0], entry.get(name[1], 0))) for name in (("XPosition", "X"), ("YPosition", "Y"))), float(entry.get("Bearing", 0)), ground))
                     self.people += [self.things[-1][:2]] if kind == "creature" else []
+                elif kind == "placeable":
+                    self.small.append((float(entry.get("X", 0)), float(entry.get("Y", 0))))
 
     def stands(self, x, y):
         col, row = int(x // TILE), int(y // TILE)
@@ -193,7 +195,7 @@ class Walk:
         chairs. thing: (x, y, turn, its ground)"""
         middle, out = (self.width * TILE / 2, self.height * TILE / 2), []
         for more in (0, 0.5, 1.5, 3, 4.5, 6):
-            spots = [spot for spot in around(thing, max(gap, room + GAP) + more, middle) if self.free(*spot, room)]
+            spots = [spot for spot in around(thing, max(gap, room + GAP) + more, middle) if self.free(*spot, room) and all(math.dist(spot, other) > 0.3 for other in self.small)]
             while len(out) < many and (left := [spot for spot in spots if all(math.dist(spot, other) >= 2 * room + GAP / 2 for other in out)]):
                 out.append(min(left, key=lambda spot: math.dist(spot, out[0])) if out and close else left[0])
         if not out:

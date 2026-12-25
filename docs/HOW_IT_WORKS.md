@@ -52,6 +52,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
 | `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
+| `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
@@ -132,6 +133,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_slips.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_meant.py`, `test_ontop.py` | Tests of names as people write them, and of small things that stand on others |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |

@@ -2219,14 +2219,14 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
 LAST = []  # (area, x, y) of what make_person and make_thing placed last, for "next to him"
 
 
-def places_of(lines, area="", x=None, y=None, next_to="", own=None, name=""):
+def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_top=False):
     """-> ([the sentences without their places], [their places], [why some of them have none]), each of them on its own, but in the area of the one before. A line about
     several things becomes several, and they stand together. own: see whereto.apart. name: for the first of them, if there was only one line"""
     out, wheres, lost, before = [], [], [], []
     for line in lines:
         group = whereto.apart([line], own)
         for piece in group:
-            text, where = placed_so(piece, area, x, y, next_to, lost, tuple(before), next((w[0] for w in reversed(wheres) if w), ""))
+            text, where = placed_so(piece, area, x, y, next_to, lost, tuple(before), next((w[0] for w in reversed(wheres) if w), ""), on_top)
             before.append(piece)
             out.append(text)
             wheres.append(where)
@@ -2237,7 +2237,7 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name=""):
     return out, wheres, [f"Not placed: {why}" for why in lost]
 
 
-def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=(), front=""):
+def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=(), front="", on_top=False):
     """-> (the sentence without its place, its whereto.Where, None without any, or () if it shall stand beside something that isn't there, which is told in the list
     lost). What is said in the settings of their own counts first. lines: those before it. front: the area if none is said, else it is the open one"""
     if (x is None) != (y is None):
@@ -2252,7 +2252,7 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
     work = jobs()
     front = work.area(area) if area else front or session and session.front_area() or ""
     names, known = lambda where: [name for used in (False, True) for name, _ in work.all_in(where, used)], len(lost or ())
-    sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines)
+    sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines, on_top)
     if next_to or x is not None:  # the settings say it as well
         area = area or said.get("area", "")
         del (lost if lost is not None else [])[known:]
@@ -2282,7 +2282,7 @@ def put(work, wheres, wanted):
     first = [n for n, (where, want) in enumerate(zip(wheres, wanted)) if where and want]
     if not first:
         return []
-    wishes, plan, text = [], {}, []
+    wishes, plan, text, tops = [], {}, [], {}
     for n, (where, want) in enumerate(zip(wheres, wanted)):
         if want and where is None:
             before = max((k for k in range(n) if wishes[k][0]), default=None)
@@ -2293,11 +2293,13 @@ def put(work, wheres, wanted):
                 text.append(f"{want.title}: {len(there)} in {where.area} already, at {', '.join(f'({a:g}, {b:g})' for a, b in there[:8])} m. For another one "
                             + ("say only the name and a new place." if want.kind == "creature" else "give x and y."))
                 LAST[:], want = [(where.area, *there[-1])], None
+        if want and where and want.kind == "placeable" and isinstance(where.next_to, str) and where.next_to and not where.around and (on := work.set_on(where.area, where.next_to, want.code, where.x, where.y, want.many)):
+            tops[n], where = on, where._replace(x=on[0][0], y=on[0][1], next_to="")  # a small thing on a table, see ontop.py
         wishes.append((where, want.many, want.room, want.kind == "creature") if want and where else (None, 0, 0, False))
-    for (where, *_), want, spots in zip(wishes, wanted, work.spots_for(wishes)):
-        for a, b, facing in spots:
+    for n, ((where, *_), want, spots) in enumerate(zip(wishes, wanted, work.spots_for(wishes))):
+        for a, b, facing, up in ((a, b, where.facing or None, up) for a, b, up in tops[n]) if n in tops else ((*spot, where.up) for spot in spots):
             plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "made": True, "x": a, "y": b} | ({"facing": facing} if facing else {}) | ({"tag": want.tag} if want.tag else {}) | (
-                {"z": where.up} if where.up and want.kind != "creature" else {}))
+                {"z": up} if up and want.kind != "creature" else {}))
     for area, things in plan.items():
         placed, spots, others = work.place(area, things), {}, []
         for line in placed:
@@ -2682,7 +2684,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     Look at the picture: is it what was wanted?"""
     own = own_files()
     lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
-    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name)
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name, on_top=True)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
         files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
