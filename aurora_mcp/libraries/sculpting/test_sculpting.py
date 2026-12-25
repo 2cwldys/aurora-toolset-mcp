@@ -551,12 +551,18 @@ class InBlender(base.WithToolset):
 
     def test_the_mouth_of_an_oven_fits_its_front(self):
         """The front of the game's oven is narrower than the oven. The arch was cut wider than it, so a gap without walls and floor was left"""
+        for size in ("", ", 1.5 m wide and 1 m high"):  # the 9B also gives the measures that fitted a body of its own
+            with self.subTest(size=size):
+                self.mouth_fits(size)
+
+    def mouth_fits(self, size):
         _, work = self.made("add a box called body, 2 x 2 x 1.6 m, bricks", "add a box called a, 0.5 x 1 x 2 m, bricks at -0.9, -0.9, -0.1", "add a box called b, 0.5 x 1 x 2 m, bricks at 0.9, -0.9, -0.1", "cut the a out of the body",
-                            "cut the b out of the body", "remove the a", "remove the b", "cut an arched opening into the front of the body")
+                            "cut the b out of the body", "remove the a", "remove the b", f"cut an arched opening into the front of the body{size}")
         mouth = [p for part in work.parts for p in part.spots if -0.95 < p[1] < 0.9 and abs(p[0]) < 0.6 and 0.01 < p[2] < 1.59]
         self.assertTrue(mouth)
         self.assertLess(max(abs(p[0]) for p in mouth), 0.45)
         self.assertGreater(min(p[2] for p in mouth), 0.1)
+        self.assertEqual("larger than the front" in " ".join(work.found["told"]), bool(size))
         self.assertGreater(len({round(p[2], 2) for p in mouth}), 5, "it is round above")
 
     def test_an_arch_goes_round_an_opening_that_is_there(self):

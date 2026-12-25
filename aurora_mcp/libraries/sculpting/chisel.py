@@ -715,12 +715,14 @@ def cut(step):
     deep = long + 0.02 if step.get("through") else min(step.get("deep") or 0.5 * long, long + 0.02)
     w, d = step["size"][:2]
     shape = step["shape"]
-    wall, there = front_of(o, rel, low, high) if step.get("fits") and not step.get("through") else ((low, high), None)
+    (wall, there), told_ = front_of(o, rel, low, high) if shape == "doorway" and not step.get("through") else ((low, high), None), None
+    j = next(k for k in range(3) if k != i)
+    if shape == "doorway" and not step.get("fits") and not step.get("through") and (w > 0.9 * (wall[1][j] - wall[0][j]) or d > 0.96 * (wall[1].z - wall[0].z)):
+        step, told_, wall_ = {**step, "fits": True}, (w, d), (wall[1][j] - wall[0][j], wall[1].z - wall[0].z)  # a gap without walls would be left. The measures were meant for a body that is there no more
     if step.get("fits"):  # nobody said how large: then it leaves something of the wall
         most = min([1.0, *((0.55 if k != 2 else 0.65) * (wall[1][k] - wall[0][k]) / v for k, v in zip([k for k in range(3) if k != i], (w, d)) if v)])
         w, d = w * most, d * most
     if there and shape == "doorway" and rel in ("front", "back", "left", "right"):  # it has a square one: the arch goes round it, or nobody would see an arch
-        j = 1 - i
         half, up = (there[1][j] - there[0][j]) / 2, there[1].z - there[0].z
         r = min(1.27 * half, 0.45 * (wall[1][j] - wall[0][j]))
         w, d = 2 * r, min(up - math.sqrt(max(r * r - half * half, 0)) + r, 0.96 * (wall[1].z - there[0].z))
@@ -749,6 +751,8 @@ def cut(step):
             bpy.data.objects.remove(one)
     if not good:
         raise Wrong(f"it doesn't reach {o.name}, so nothing was cut")
+    if told_:
+        return f"The opening of {told_[0]:g} x {told_[1]:g} m is larger than the {rel} of {o.name} ({wall_[0]:.2f} x {wall_[1]:.2f} m), so it became {w:.2f} x {d:.2f} m."
 
 
 def hollow(step):
