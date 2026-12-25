@@ -57,10 +57,10 @@
 ## Compiler errors (the toolset shows only the first; all messages below were reproduced with the official compiler)
 | Message (ERROR: ...) | Real cause |
 |---|---|
-| PARSING VARIABLE LIST | missing ; on the line ABOVE the one reported; array syntax a[3]; a keyword used as a name (action, object, effect) |
+| PARSING VARIABLE LIST | a function in this line that doesn't exist, or is spelled otherwise: int n = GetHitDic(o); missing ; on the line ABOVE the one reported; array syntax a[3]; a keyword used as a name (action, object, effect) |
 | NO SEMICOLON AFTER EXPRESSION | missing ;, unknown type such as bool, or chained a=b=1 |
 | UNDEFINED IDENTIFIER (x) | typo, wrong case, function used before declared, missing #include |
-| VARIABLE DEFINED WITHOUT TYPE | assigning to an undeclared variable |
+| VARIABLE DEFINED WITHOUT TYPE | a name that is declared nowhere: a typo in a constant or a variable, or a variable without its type |
 | DECLARATION DOES NOT MATCH PARAMETERS | wrong argument count/type/order; int where float wanted (DelayCommand(1, ...)); non-void function in Delay/AssignCommand |
 | MISMATCHED TYPES | float f = 1; int = 1.5; using the result of a void function |
 | ARITHMETIC OPERATION HAS INVALID OPERANDS | string + int or other mixed operands |

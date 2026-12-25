@@ -494,6 +494,13 @@ class Small(unittest.TestCase):
                 self.assertIn("0 Errors", said, f"{path.name}: {lines}. Does it use something of the game for the first time? Then add that to NUMBERS or FUNCTIONS above")
                 self.assertEqual(module.files()[f"{path.stem}.ncs"][:8], b"NCS V1.0")
 
+    def test_the_cause_that_is_named_first_is_the_real_one(self):
+        """The compiler has one name for a function that doesn't exist and a missing ; in the line above. The answer began with the ;, and a small model does the first thing that it reads"""
+        with paper.opened(world()) as module:
+            for line, first in (("int n = GetHitDic(OBJECT_SELF);", "a function in this line that doesn't exist"), ("int n = OBJECT_TYPE_CREATUR;", "a name that is declared nowhere")):
+                said = "\n".join(map(str, module.call("make_script", name="wrong", code=f"void main()\n{{\n    {line}\n}}\n")))
+                self.assertIn(f"Likely cause: {first}", said)
+
     def test_the_beast_can_lend_its_bones_and_movements(self):
         with paper.opened(world()):
             table = hakbox.Table(world().files["appearance.2da"])
