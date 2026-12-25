@@ -435,6 +435,20 @@ class Tests(unittest.TestCase):
             if asked:
                 self.assertEqual(("dog" in check.split("faults")[1], "door" in check), ("dog" in asked, "door" in asked))
 
+    def test_one_thing_that_doesnt_work_costs_only_itself(self):
+        it = self.make([[use("bad", a=1)]] * 4 + [[use("look", a=1)], [words("Done.")]])
+        asyncio.run(it.work("build a cottage with a logbook and a ghost"))
+        self.assertEqual([name for name, _ in self.tools.did], ["bad", "bad", "look"])  # it doesn't run in vain
+        self.assertIn("a logbook and a ghost", next(m["content"] for m in it.messages if m["content"].startswith("(Forget bad")))
+        heat = [one["options"].get("temperature", 0) for one in self.ollama.asked]
+        self.assertGreater(heat[3], heat[0])
+        it = self.make([[use("bad", a=1)], [use("open_module", a=1)], [use("bad", a=1)], [words("Done.")]])  # after something was changed it may work
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([name for name, _ in self.tools.did], ["bad", "open_module", "bad"])
+        it = self.make([[use("bad", a=1)]] * 12)
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(len(self.ollama.asked), 8)  # and not for ever
+
     def test_who_fails_twice_hears_all_about_the_tool(self):
         it = self.make([[use("bad", a=1)], [use("bad", a=2)], [use("bad", a=3)], [words("Ok.")]], more=["guide"], says={"guide": "All about it.", "bad": "ValueError: No such thing. Take another."})
         asyncio.run(it.work("a pond"))
@@ -554,7 +568,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.tools.did, [])
         it = self.make([[use("look")]] * 9)
         asyncio.run(it.work("x"))
-        self.assertEqual(len(self.tools.did), 4)
+        self.assertEqual(len(self.tools.did), 8)  # after the first four it hears what else there is to do
         self.assertIn("repeating", self.out.getvalue())
 
     def test_the_users_game_changes_only_after_a_yes(self):

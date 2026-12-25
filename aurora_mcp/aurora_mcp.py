@@ -2317,13 +2317,19 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, items, own), "" if parts else name)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
-    files, blueprints, held, clothes, made, wanted = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
+    try:
+        files, blueprints, held, clothes, made, puts = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
+    except ValueError as err:
+        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := wanted.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
+            raise
+        raise ToolError(f"Nothing was made, make_thing has no shape for this. The game has such a thing ready: furnish(area=\"{area or 'ITS NAME'}\", what=\"{', '.join(has)}\", "
+                        "where=\"a room, a thing that is there or 'x, y'\"). Only for a look of its own: put it together with parts, see guide('things').") from err
     text = [smithy.told_of(one) for one in held] + [tailor.told_of(one) for one in clothes] + [workshop.told_of(one, short=len(made) > 3) for one in made]
     answer = ([picture(smithy.picture_of(held))] if held else []) + ([picture(workshop.picture_of(made))] if made else []) + [picture(one.film) for one in made if one.film][:2]
     if files or blueprints:
         text += [brought_in(hak, files, blueprints), *carried_on([*held, *(one for one in clothes if not one.fresh and one.said)], own if held or clothes else {})]
     if any(wheres):
-        text = put(jobs(), wheres, [wanted.get(n) for n in range(len(wheres))]) + text
+        text = put(jobs(), wheres, [puts.get(n) for n in range(len(wheres))]) + text
     elif made:
         text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost

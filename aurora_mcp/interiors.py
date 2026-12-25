@@ -560,6 +560,8 @@ def recipes(goal, name):
     grounds, natural = {goal.set.called.get(n, n).lower() for n in goal.set.terrains}, bool(re.search(r"\b(?:caves?|caverns?|mines?|underdark|grotto|beholder)\b", goal.set.title, re.I))
     out = {n: recipe_of(kind.about) or recipe_of(kind.said) for n, kind in goal.kinds.items() if not kind.ready}
     whole = recipe_of(name) or recipe_of(goal.said)
+    if not goal.set.interior and not natural and whole not in (den, lair):  # a clearing is no parlour: outside only what works there
+        return {n: recipe for n, recipe in out.items() if recipe in (den, lair, shop, smithy, storage, stable)}
     if natural or whole in (crypt, temple, prison, den, lair):
         out = {n: None if recipe is entrance else recipe for n, recipe in out.items()}
     left = sorted((n for n in out if not out[n]), key=lambda n: (-len(goal.rooms[n]), n))
@@ -624,6 +626,7 @@ def wished(words, rows=()):
     """What shall come into a room that is there already: (its recipe or None, [(role, how many, where)], [the words that nobody understood]). rows: of the palette, whose
     names are understood, too"""
     from rooms import number_in  # which needs furniture, too
+    from wanted import ready_made
     recipe, asks, lost = None, [], []
     text = re.sub(r"\bwithout (?:any )?", "no ", " ".join(re.sub(r"[_-]", " ", str(words).lower()).split()))
     for part in (part.strip() for part in re.split(r"[,;.\n]|\band\b|\bwith\b|\bplus\b", text)):
@@ -633,6 +636,8 @@ def wished(words, rows=()):
         if room and not any(start < room[0].start() or (start, end) == room[0].span() or start == room[0].end() + 1 for start, end, _ in there):  # not "a chest for the kitchen", "a kitchen table"
             recipe, part = recipe or room[1], part[room[0].end():]
             there = furniture.spans(part)
+        elif not there and (like := ready_made(part)):  # a logbook is a book
+            more = {next(role for role, said in furniture.CALLED.items() if re.fullmatch(said, like) or role == like): re.escape(part)}
         elif not there:  # the longest name of the palette that is in the words
             names = {name: row["resref"].lower() for row in rows for name in (row["path"][-1].lower(), re.split(r"[,(]", row["path"][-1].lower())[0].strip()) if len(name) > 2}
             if hits := [name for name in names if re.search(rf"\b{re.escape(name)}(?:e?s)?\b", part)]:
@@ -808,7 +813,7 @@ def article(kind):
 
 def in_words(things):
     """What stands in a room, the large things first: "1 throne, 9 long tables, 32 benches, ..." """
-    many = collections.Counter(thing.role.partition("=")[0] for thing in things if thing.role not in SMALL)
+    many = collections.Counter(thing.role.partition("=")[0] for thing in things if thing.role not in SMALL) or collections.Counter(thing.role for thing in things)
     return ", ".join(f"{n} {role}{'' if n == 1 or role.endswith('s') else 'es' if role.endswith(('ch', 'x')) else 's'}" for role, n in many.items()) or "nothing"
 
 

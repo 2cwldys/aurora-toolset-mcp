@@ -66,6 +66,19 @@ def named(wish, creatures=(), placeables=(), haks=()):
     return [one[1:] for one in sorted(found)]
 
 
+def ready_made(sentence, placeables=()):
+    """What the game has by itself of the thing that a sentence is about, in words furnish() knows, or "": "open book" for "a worn logbook with odd marks" """
+    head = re.split(r"\b(?:with|of|in|on|that|which|who|and|for|from|near|by|at)\b|[,.;:(]", re.sub(r"^\W*(?:an?|the|some)\s+", "", sentence.lower()))[0].strip()
+    those, words = sorted(those_of(placeables) - set(VAGUE), key=len, reverse=True), head.split()
+    for text in (head, " ".join(words[-1:])):
+        if roles := furniture.spans(text):
+            return text[slice(*roles[-1][:2])]
+        if hit := next((name for name in those if re.search(rf"\b{re.escape(name)}s?$", text)), None):
+            return hit
+    last = one_of(words[-1]) if words else ""  # a logbook is a book
+    return next((name for name in (*furniture.ROLES, *those) if len(name) > 3 and " " not in name and one_of(name) != last and last.endswith(one_of(name))), "")
+
+
 def there(git, files):
     """What stands in an area: ([the words about each creature], [(the words about each placeable, its blueprint)])"""
     root = load_gff(git)[0]

@@ -247,6 +247,11 @@ class Wanted(unittest.TestCase):
         self.assertEqual([wanted.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves".split()],
                          "guard wolf thief fisherman priestess lady witch boss dwarf".split())
 
+    def test_what_the_game_has_ready(self):
+        for said, has in (("a weathered logbook with strange marks on the pages", "books"), ("an old crow", ""), ("a dusty portrait of the keeper", "portrait"), ("a brass sextant", ""),
+                          ("two chairs", "chairs"), ("a harpoon in a barrel", "")):
+            self.assertEqual(wanted.ready_made(said, rows("placeable")), has, said)
+
     def test_what_an_area_lacks(self):
         def git(folk, things):
             root = gff.Struct(0xFFFFFFFF)

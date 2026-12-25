@@ -313,6 +313,7 @@ class Job:
     def __init__(self, wish, parts=()):
         self.parts = (*PARTS, *parts)  # parts: those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
+        self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
 
     def ran_now(self, name, args, text, fine):
         """-> how often this tool failed in a row"""
@@ -321,6 +322,10 @@ class Job:
             told = next((line for line in text.splitlines() if line.startswith("OK")), text)
             self.ran.append(f"{brief(name, args)} -> {told[:90]}")
         self.failed[name] = 0 if fine else self.failed.get(name, 0) + 1
+        if not fine:
+            self.in_vain.setdefault(json.dumps([name, args]), []).append(text)
+        elif name in WHOLE_JOBS:  # now they may work
+            self.in_vain.clear()
         if fine:
             self.did |= {name} | ({"write_conversation"} if name == "make_person" and "conversation" in text else set())
             if isinstance(args, dict) and (area := args.get("name") if name == "new_area" else args.get("area")):
@@ -596,7 +601,7 @@ class Agent:
                 f"in exactly this form: {FORM})" if self.model.tags else "with valid JSON: every name and text needs double quotes.)")}] if garbled else []
             try:  # the hint is only for this question, it doesn't stay in the talk
                 answer = await self.until_stopped(asyncio.to_thread(
-                    self.model.reply, trimmed(self.messages + hint, self.room()), self.tools, self.stop, line, garbled, self.box.known))
+                    self.model.reply, trimmed(self.messages + hint, self.room()), self.tools, self.stop, line, garbled + again, self.box.known))  # a bit more by chance, or it writes the same again
             except Garbled as err:
                 garbled += 1
                 if garbled >= TRIES:
@@ -617,16 +622,22 @@ class Agent:
                 words = in_words(name, args if isinstance(args, dict) else {})
                 self.screen.step(words)
                 self.screen.status(words)
-                text, new, fine = await self.until_stopped(self.call(name, args))
+                if len(before := job.in_vain.get(json.dumps([name, args]), ())) > 1:  # small models try the same thing again and again, and in the end nothing more gets done
+                    text, new, fine = before[-1], [], False
+                else:
+                    text, new, fine = await self.until_stopped(self.call(name, args))
                 pictures += new
                 if self.stop.is_set():
                     raise Stopped
                 again = again + 1 if (name, args, text) == last else 0
                 last = (name, args, text)
-                if job.ran_now(name, args, text, fine) == HARD and "guide" in self.names:
-                    text += await self.explained(name)
-                if again:
+                hard = job.ran_now(name, args, text, fine) == HARD
+                if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
+                elif len(before) > 1:
+                    text = "NOT RUN AGAIN: exactly this call failed twice. Change what its answer said, or leave this thing out and do the next part of the wish."
+                if hard and "guide" in self.names:
+                    text += await self.explained(name)
                 self.messages.append({"role": "tool", "tool_name": name, "content": text or "Done."})
             if pictures and self.model.sees:
                 self.messages.append({"role": "user", "content": "(The toolset now.)", "images": pictures[-PICTURES:]})
@@ -640,12 +651,18 @@ class Agent:
                     said.append(words)
                     job.wishes.append(words)
                     job.checked = False
+                    job.in_vain.clear()  # what they say may be what was missing
                     await self.heard(words)
                     await self.pace(words)
                     self.screen.note("Noted, for the next step.")
             if said and job.put_off:  # without this, small models do the new wish and forget the step it interrupted
                 self.messages[-1]["content"] += "\n(Still not done from before: " + " | ".join(
                     brief(c["name"], c.get("arguments") or {}) for c in job.put_off) + ". Do that first, unless my words change it.)"
+            if again >= 3 and not job.freed:  # one thing that doesn't work is no reason to leave all others undone
+                job.freed, again, last = True, 0, None
+                self.screen.note(f"  Leaves this out: {words}")
+                self.messages.append({"role": "user", "content": f"(Forget {name}, it doesn't work like this. What else of my wish isn't done yet? My wish: {' | '.join(job.wishes)}. Do the next part now, or say in one sentence what is done.)"})
+                continue
             if again >= 3:
                 self.screen.trouble("I keep repeating the same step, so I stopped. Try saying it differently.")
                 return
