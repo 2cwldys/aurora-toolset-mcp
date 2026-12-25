@@ -58,6 +58,38 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\engine_rule.py check --base "$env:BASE"
+  speed:
+    # covers: aurora_mcp vendor setup.cmd
+    name: Speed
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'speed')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      answer: ${{ steps.look.outputs.answer }}
+      page: ${{ steps.look.outputs.page }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: The version before and this one, measured in turns
+        id: look
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: runtime\python.exe -X utf8 workflow_harness\speed.py compare --base "$env:BASE" --out speed.json
+      - name: All numbers, so that they can be compared later
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: speed
+          path: speed.json
+          overwrite: true  # what an earlier try of this run left
+          if-no-files-found: ignore
+          retention-days: 90
   windows:
     # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Windows setup and tests
@@ -222,7 +254,7 @@ jobs:
     # covers: everything
     # It writes the one page of the run: GitHub shows what the jobs write in the order in which they end, and the answers belong at the top
     name: In short
-    needs: [changed, rule]
+    needs: [changed, rule, speed]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

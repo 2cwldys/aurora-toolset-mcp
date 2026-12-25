@@ -11,8 +11,18 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
-| 231 | 2026-12-25 | [A whole wish is played on GitHub, too, in a small made-up game](0231-a-whole-wish-is-played-on-github-too-in-a-small-ma.md) |
-| 230 | 2026-12-25 | [Each pull request is asked: does it keep the rule of engine and libraries?](0230-each-pull-request-is-asked-does-it-keep-the-rule-o.md) |
+| 213 | 2026-12-25 | [Is anything slower? Each push is measured against the one before](0213-is-anything-slower-each-push-is-measured-against-t.md) |
+| 212 | 2026-12-25 | [A crowd has many faces](0212-a-crowd-has-many-faces.md) |
+| 211 | 2026-12-25 | [Silver heads and lost bodies are found](0211-silver-heads-and-lost-bodies-are-found.md) |
+| 210 | 2026-12-25 | [Peoples with a body of their own, lizardfolk first](0210-peoples-with-a-body-of-their-own-lizardfolk-first.md) |
+| 209 | 2026-12-25 | [What you take over fits better, and is known the second time](0209-what-you-take-over-fits-better-and-is-known-the-se.md) |
+| 208 | 2026-12-25 | [Four sailors are four sailors](0208-four-sailors-are-four-sailors.md) |
+| 207 | 2026-12-25 | [A harbor tavern is a tavern](0207-a-harbor-tavern-is-a-tavern.md) |
+| 206 | 2026-12-25 | [The same step counts once](0206-the-same-step-counts-once.md) |
+| 205 | 2026-12-25 | [An area answers to its own name](0205-an-area-answers-to-its-own-name.md) |
+| 204 | 2026-12-25 | [Your local model helps Claude](0204-your-local-model-helps-claude.md) |
+| 203 | 2026-12-25 | [A whole wish is played on GitHub, too, in a small made-up game](0203-a-whole-wish-is-played-on-github-too-in-a-small-ma.md) |
+| 202 | 2026-12-25 | [Each pull request is asked: does it keep the rule of engine and libraries?](0202-each-pull-request-is-asked-does-it-keep-the-rule-o.md) |
 | 201 | 2026-12-25 | [A wish is shown sooner](0201-a-wish-is-shown-sooner.md) |
 | 200 | 2026-12-25 | [What needs the installed game is tried before each push, too](0200-what-needs-the-installed-game-is-tried-before-each.md) |
 | 199 | 2026-12-25 | [One way to set variables](0199-one-way-to-set-variables.md) |

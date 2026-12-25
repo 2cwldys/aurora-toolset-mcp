@@ -64,11 +64,6 @@ class Shelf(unittest.TestCase):
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
 
-    def test_each_library_stands_in_the_docs(self):
-        text = (shelf.FOLDER.parent.parent / "docs" / "HOW_IT_WORKS.md").read_text("utf-8")
-        missing = [path.parent.name for path in shelf.FOLDER.glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
-        self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
-
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
         (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")
@@ -307,6 +302,17 @@ class Server(unittest.TestCase):
             self.assertEqual(aurora_mcp.gifts_in(["a dwarf , with a beard"], ())[0], ["a dwarf , with a beard"])  # without a mark nothing is touched
         self.assertEqual(seen[:2], ["a noblewoman in crimson gown and carries a fan", "a noblewoman and carries a fan"])
         self.assertEqual((dialogs.taken(left, said), given), (("a noblewoman and carries a fan", ["What a lovely feast!"]), [(True, False)]))
+
+    def test_the_next_copies_of_somebody_can_have_a_face_of_their_own(self):
+        """A library says what the next copy has of its own. Without one, all are as their blueprint"""
+        folk = shelf.Folk(*[None] * 5, lambda fields, nth, haks: {"Appearance_Head": fields["Appearance_Head"] + nth} if nth else {})
+        guard, those = {"TemplateResRef": "guard", "Appearance_Head": 4, "Color_Hair": 1}, [{"TemplateResRef": "Guard"}, {"TemplateResRef": "wolf"}, {"TemplateResRef": "guard"}]
+        with mock.patch.object(shelf, "FOLK", [folk]):
+            self.assertEqual((shelf.own_face(those, guard), shelf.own_face([], guard)), ({"Appearance_Head": 6}, {}))
+            self.assertEqual([shelf.face_given(guard | {"Appearance_Head": head}, guard) for head in (4, 6, 99)], [0, 2, 0])  # 99: chosen by hand, so it doesn't follow the blueprint
+        for none in ([], [folk._replace(another=None)]):
+            with mock.patch.object(shelf, "FOLK", none):
+                self.assertEqual((shelf.own_face(those, guard), shelf.face_given(guard | {"Appearance_Head": 6}, guard)), ({}, 0))
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""

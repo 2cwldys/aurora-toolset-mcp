@@ -120,6 +120,21 @@ class Folk(NamedTuple):
     lines_of: Callable     # lines_of(text) -> [a sentence for each person in it]
     told_of: Callable      # told_of(Person, the fields of the saved creature, files, haks, first) -> what it is now. first: what that begins with, if not that it was made
     beings: Callable       # beings(haks) -> a pattern of all that people and creatures are called
+    another: Callable | None = None  # another(the fields of a blueprint, nth, haks) -> {field: value} that the nth copy of it in an area has of its own, such as another head. nth: 1 for the second one
+
+
+def own_face(there, fields, haks=()):
+    """What one more copy of somebody has of its own, among those who are there already: a crowd from one sentence has more than one face. fields: of the blueprint -> {field: value}"""
+    many = sum(str(one.get("TemplateResRef", "")).lower() == str(fields.get("TemplateResRef", "")).lower() for one in there)
+    return FOLK[-1].another(fields, many, haks) if many and FOLK and FOLK[-1].another else {}
+
+
+def face_given(copy, fields, haks=(), many=40):
+    """Which number own_face had when it gave this copy its face, or 0: such a face follows its blueprint, and one that somebody chose by hand doesn't"""
+    if not (FOLK and FOLK[-1].another):
+        return 0
+    faces = ((nth, FOLK[-1].another(fields, nth, haks)) for nth in range(1, many + 1))
+    return next((nth for nth, face in faces if any(fields.get(field) != value for field, value in face.items()) and all(copy.get(field) == value for field, value in face.items())), 0)
 
 
 def folk():

@@ -11,14 +11,16 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **Kept results** | An old wish that turns out differently than it did | *"House 2 at tile", was "House 1 at tile"* |
 | **Tests stay** | A test that is taken away or checks less, and code that comes without one | *"test_wind is gone"* |
 | **Engine and libraries** | An engine that leans on a library, a library that isn't whole, and something new in one that nobody would miss if it broke | *"jobs.py imports lanterns from it"* |
+| **Speed** | Something that takes longer than it did: a hall, a cave, a person, a thing, and all from your wish to its preview | *"A hall: 1.50 s, was 1.00 s (+50 %)"* |
 | **Scans** | Keys, addresses and private names, and code that could be misused | A password in an old commit |
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 231, there were **1,384 tests** that look at 5,475 things, and **19 kept results**.
+On 2026-12-25, after update 213, there were **1,476 tests** that look at 5,809 things, and **25 kept results**.
 <!-- /counted -->
 
-On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? A fault also stands at its file, with what to do.
+On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? Is anything
+slower? A fault also stands at its file, with what to do.
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
 
@@ -51,6 +53,14 @@ FAIL: engine/six_houses is not what was kept
 
 Making the first ones already showed faults that all tests had let through: doors of small bedrooms that were locked, a bakery without its shop, a prison without cells, and a stove in the living
 room instead of the kitchen. And somebody with a tail, whom no agent could make for a day while every test was green, is one of them now.
+
+## Speed
+Two versions are measured on the same computer, in turns: the one before, and the new one. What counts is what you wait for: until the server can be asked, a hall, a cave, a person, a thing, from a
+wish for all of them to its preview, and making it after your yes. It happens in a small made-up game and without the toolset, so GitHub can do it, too. The characters of the tools are counted as well,
+for each talk pays for them.
+
+Numbers jump by themselves. So slower is only what takes 30 % and 50 ms longer in the middle of five rounds, and does so again in ten more. There is a good reason for it? Then a commit message says so,
+on a line of its own, and it stands in the table: `Slower: the lamps of a room cast shadows now`. For the first ten pushes GitHub only tells what is slower: those show how much its own numbers jump.
 
 ## What no program here can say
 - **How it looks, sounds and plays in the running game.** Light, movements, sounds, balance and fun need somebody who plays it. [Status](STATUS.md) says what has been tried so far.

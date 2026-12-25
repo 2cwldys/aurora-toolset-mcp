@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
 APART = {"engine": HERE / "kept", "together": HERE / "kept" / "together"}  # the cases that belong to no single library
 # These libraries had no kept results yet when each thing that a library adds began to need one. The list only gets shorter (test_kept.py)
-STILL = {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "tilesets", "wishes"}
+STILL = {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "tilesets"}
 INSTALLED, NONE = "installed", "none"
 MEASURE = ("kept.py", "paper.py", "digests.py")  # what makes and compares a result
 SAME = {"true": True, "false": False, "null": None}  # as clients write them
@@ -201,9 +201,8 @@ def file_of_world(library, world):
     return HERE / name if (HERE / name).is_file() and not (own / name).is_file() else own / name
 
 
-@functools.cache
 def world_of(library, world):
-    """The made-up game of a case, None for the installed one"""
+    """The made-up game of a case, None for the installed one. Asked anew each time, for some stand in for more than files, such as a local model that knows three answers"""
     import paper
     if world in (INSTALLED, NONE):
         return None if world == INSTALLED else paper.World()
@@ -226,6 +225,18 @@ def tidy(text, home):
     return re.sub(r"\b(?:HOME|PROJECT|GAME)[\\/][^\s\"'<>|]*", lambda found: re.sub(r"\\+", "/", found[0]), text)
 
 
+@contextlib.contextmanager
+def leaves_nothing():
+    """What a made-up game puts into the environment, such as the address of its local model, is gone afterwards"""
+    before = dict(os.environ)
+    try:
+        yield
+    finally:
+        os.environ.clear()
+        os.environ.update(before)
+
+
+@leaves_nothing()
 def made(case, look=False, without=None, shown_first=False):
     """What it becomes with today's code. look: with pictures. without: the name of a part of a library that isn't there this time. shown_first: all of it is only shown, and then made after a yes"""
     import allowed

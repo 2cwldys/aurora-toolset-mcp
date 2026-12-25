@@ -18,7 +18,7 @@ import whereto
 import whole
 from jobs import names_of, spot_of
 from module_check import load_gff, packed, variables_of, with_variables
-from shelf import Wish
+from shelf import Wish, own_face
 from terrain import TILE, found_file
 
 SEAT, SPOT = "au_seat", "au_spot"  # how the tags of seats and spots begin that were made here
@@ -347,8 +347,9 @@ class Writer:
         return f"{start}_{n}"
 
     def somebody(self, fields):
-        entry = gff.Struct(4, **{name: value for name, value in fields.items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
-        self.git(self.area)["Creature List"].append(entry)
+        those = self.git(self.area)["Creature List"]
+        entry = gff.Struct(4, **{name: value for name, value in (fields | own_face(those, fields, self.plan.haks())).items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
+        those.append(entry)
         self.tags[str(entry.get("Tag", ""))] += 1
         return entry
 
