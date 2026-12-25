@@ -9,12 +9,20 @@ from nwn.gff import CExoLocString
 import allowed
 import gamesounds
 import glb
+import modelbook
 import modelbox
 import moves
 import skeletons
 from modelbox import FACING, game
 
 LONG = ("WALKDIST", "RUNDIST", "PERSPACE", "CREPERSPACE", "HEIGHT", "HITDIST", "PREFATCKDIST")  # what grows with the creature in appearance.2da
+# {what somebody may wish for: the creature of the game that is built like it}, for words that no creature of the game has in its name, or too many. One more is one more entry
+BUILDS = {"serpent": "Snake_Cobra", "viper": "Snake_Cobra", "lizard": "Lizardfolk_A", "gremlin": "Goblin_A", "hound": "Dog_Hell_Hound", "fox": "Dog", "jackal": "Dog", "hyena": "Dog_Wolf", "tiger": "Cat_Cat_Dire",
+          "horse": "Horse_Walnut", "pony": "Horse_Walnut", "unicorn": "Horse_Walnut", "elk": "Deer_Stag", "goat": "Deer", "sheep": "Deer", "bull": "Ox", "buffalo": "Ox", "pig": "Boar", "hog": "Boar", "owlbear": "Bear_Brown",
+          "eagle": "Falcon", "hawk": "Falcon", "crow": "Raven", "wyrm": "Dragon_Red", "drake": "Wyvern_Adult", "griffon": "Manticore", "demon": "Balor", "fiend": "Vrock", "golem": "Golem_Stone", "colossus": "Golem_Stone",
+          "statue": "Golem_Stone", "treant": "Golem_Stone", "automaton": "Golem_Iron", "yeti": "Troll", "ape": "Umberhulk", "gorilla": "Umberhulk", "cyclops": "Giant_Hill", "brute": "Ogre", "ghost": "Spectre", "spirit": "Spectre",
+          "phantom": "Spectre", "scarab": "Beetle_Stag", "insect": "Beetle_Stag", "tarantula": "Spider_Giant", "crab": "Spider_Giant", "scorpion": "Stinger", "faun": "Satyr", "pixie": "Fairy", "sprite": "Fairy", "slime": "Gray_Ooze",
+          "jelly": "Gray_Ooze", "flayer": "Mindflayer", "mimic": "animated_chest", "werebear": "Werewolf"}
 
 
 def moved_by(spots, bones, near=6):
@@ -115,12 +123,23 @@ def movements(base, bones, wanted, path, code, size):
     return out, said
 
 
+def alike(title, about, table):
+    """(The creature of the game whose bones fit a new one, what to say about it), from its name, else from its description"""
+    every = skeletons.looks(table)
+    near = next((some for wish in (title, about) if wish and (some := modelbook.creature(wish, every, BUILDS))), [])
+    if not near:
+        raise ValueError(f"No creature of the game is called like {title!r}, so nothing was made. Say which one it is built like: moves_like=\"Troll\" (two legs, long arms), \"Dog_Wolf\" (four legs), "
+                         "\"Spider_Giant\", \"Snake_Cobra\", \"Dragon_Red\" or another one")
+    return str(near[0][0]), f"{near[0][1]} is the creature of the game that comes nearest to it." + (f" Also near: {', '.join(label for _, label, _ in near[1:5])}." if near[1:] else "") + " Another one: moves_like."
+
+
 def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=None, blueprint=None, textures=None, wanted=None, sounds=None, anim=None, repair=True):
     """anim: a .glb with movements from Blender, else they are looked for in path. path: a .glb, or None for the body of the creature itself. -> ({file: bytes}, [what to say], [parts], its portrait, a picture of its new movements)"""
     code = modelbox.short(code, 11)  # po_CODE_h is a file, too
     if not 0.2 <= size <= 5:
         raise ValueError("size is 0.2 to 5: how many times as large as it was modeled")
     table = tables("appearance")
+    like, chosen = (like, "") if str(like or "").strip() else alike(title, about, table)
     row = skeletons.found(table, like)
     label, base = skeletons.looks(table)[row]
     bones, over, scale = skeletons.skeleton(base)
@@ -133,6 +152,7 @@ def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=No
     else:
         whole, names_of = donor(bones, textures)
         said = [f"The body of {label} itself. Its pictures: {', '.join(names_of)}." + (" Its flames, lights and smoke are left out." if effects(base) else "")]
+    said += [chosen] if chosen else []
     skin = [spot for b in bones for spot in b.spots]
     if not skin:
         raise ValueError(f"{label} has no body to take the movements from")
