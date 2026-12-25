@@ -239,8 +239,8 @@ def mesh(part, name, parent, bitmap, more=(), seen=True):
     for n, much in zip(corner, part.soft or ()):
         swings[n] = min(much, swings.get(n, 1))  # what is held in one face is held in all
     laid, picture = rows(part.laid)
-    light = "1 1 1" if part.material.shines else "0 0 0"
     tint = " ".join(f"{v:.4g}" for v in part.material.tint or (1, 1, 1))
+    light = "0 0 0" if not part.material.shines else tint if part.material.picture is None else "1 1 1"  # without a picture of its own it shines in its color
     clear = part.material.image().getchannel("A").getextrema()[0] < 250
     out = [f"node {'skin' if moves else 'danglymesh' if swings else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
            "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", f"  render {int(seen)}", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
@@ -835,7 +835,7 @@ def part_of(name):
 
 def suit(path, repair=True):
     """-> ({part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure, what to say).
-    path: a .glb, or {part of the body: (Part with a picture and its numbers, Part that shines or None)} in just these directions"""
+    path: a .glb, or {part of the body: (Part with a picture and its numbers, Part that shines, laid on the same picture, or None)} in just these directions"""
     if isinstance(path, dict):
         return path, []
     model_body, out = "pfh0" if "female" in str(path).lower() else "pmh0", {}
@@ -901,12 +901,10 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
             sheet_name = kept(sheet_name, picture)
             files |= {f"{sheet_name}{next(iter(picture))[-4:]}": next(iter(picture.values()))}  # every race takes the human one
             dyes |= numbers is not None
-            light = kept(f"p{sex}h0_{part}{number:03}g", {"g.dds": dds(shine.material.picture)}) if shine else ""
-            files |= {f"{light}.dds": dds(shine.material.picture)} if shine else {}
             for body in (b for b in BODIES if b[1] == sex):
                 name = f"{body}_{part}{number:03}"
                 files[f"{name}.mdl"] = model(name, [mesh(fitted([whole], body, part, own)[0], f"{name}g", name, sheet_name),
-                                                    *([mesh(fitted([shine], body, part, own)[0], f"{name}s", name, light)] if shine else [])])
+                                                    *([mesh(fitted([shine], body, part, own)[0], f"{name}s", name, sheet_name)] if shine else [])])
             if sex == "m":
                 many += len(whole.faces)
                 joint = joints("pmh0")[BODY[part][0]]
