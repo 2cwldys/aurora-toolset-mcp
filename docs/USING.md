@@ -33,6 +33,7 @@ Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has 
 <img src="images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 43 seconds" width="100%">
 
 - It is for that one request. Afterwards the normal pace is back; it also ends by itself after three minutes without a step.
+- Scripts are pasted in one go: 300 lines take 5 seconds with compiling and saving, where typing them took 17. Your own clipboard isn't used.
 - Pauses go down to what the toolset itself needs, and the agent works without pictures unless something looks wrong.
 - What you left open, the agent decides, and tells you at the end.
 - Saving, checks, talking to it in between and Ctrl+Alt+End stay the same. It still asks before anything is deleted or overwritten.
@@ -307,14 +308,10 @@ that you have there already stays as it is, with one line more.
 ## Give your module to others
 Say `Pack it for my players.` You get a folder and a .zip in `workspace\releases`:
 
-```mermaid
-flowchart LR
-    Mod[("📦 Your module")] --> Look{"🔍 What does it<br>point to?"}
-    Look -- "haks, .tlk, music,<br>movies, portraits" --> Pack["🎁 Sorted into folders<br>+ READ ME.txt"]
-    Look -- "in the game anyway" --> Leave["stays out"]
-    Look -- "nowhere to be found" --> Say["⚠️ You are told"]
-    Pack --> Zip[("Millbrook 1.0.zip")]
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="images/flow_pack_tall.svg">
+  <img src="images/flow_pack.svg" alt="The MCP looks at what your module needs. Its haks, .tlk, music, movies and portraits are sorted into folders, with a READ ME.txt, and packed into Millbrook 1.0.zip. What every player has with the game stays out. You are told what can't be found anywhere" width="100%">
+</picture>
 
 - **Players copy its folders** into their Neverwinter Nights folder and start the module. That is what the text says, too. You can add your own words: `Write that it is for levels 3 to 6.`
 - **Haks of others,** such as the CEP: say `Leave the CEP out.` The text then tells players to get it from its makers. The agent asks you about haks that it didn't make.
@@ -334,17 +331,10 @@ day, and never take more than 20 files or 50 MB. Copy one elsewhere to keep it, 
 ## Your module is safe
 The agent works on `NAME_agent.mod`, a copy beside your module.
 
-```mermaid
-flowchart LR
-    Mine[("📦 Your module")] -- "is copied" --> Copy[("NAME_agent.mod")]
-    Agent["🤖 The agent"] -- "builds in" --> Copy
-    Copy --> Play{"🎮 You play it.<br>All fine?"}
-    Play -- "not yet" --> Agent
-    Play -- "yes" --> Backup["💾 Your module<br>is backed up"]
-    Backup --> Done[("✅ Replaced<br>by the copy")]
-    Done ~~~ Room[" "]
-    style Room fill:none,stroke:none
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="images/flow_copy_tall.svg">
+  <img src="images/flow_copy.svg" alt="Your module is copied to NAME_agent.mod, and the agent builds in that copy. You play it. If something isn't right yet, the agent goes on. If all is fine, your module is backed up and then replaced by the copy" width="100%">
+</picture>
 
 1. Play that copy in the game.
 2. If all is fine, say so: `I tested it, put it into my module.`
@@ -359,17 +349,10 @@ How it is now is kept, too, so you can come back.
 ## When the toolset stumbles
 The Aurora toolset is old, and shows an "Access violation" now and then, also when people use it by hand. The agent deals with it:
 
-```mermaid
-flowchart LR
-    Fault["💥 A fault"] --> Known{"Which kind?"}
-    Known -- "harmless" --> Close["✖ Closed,<br>and the work goes on"]
-    Known -- "the toolset is damaged<br>or gone" --> Anew["🔄 Started again from<br>the last save"]
-    Anew --> Again["🔁 The step is<br>done once more"]
-    Known -- "not known yet" --> Ask["🌐 Looked up,<br>if you allow it"]
-    Ask --> Book[("📖 Remembered")]
-    Close --> Book
-    Again --> Book
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="images/flow_fault_tall.svg">
+  <img src="images/flow_fault.svg" alt="A fault of the toolset is told apart by its kind. A harmless one is closed, and the work goes on. If the toolset is damaged or gone, it is started again from the last save, and the step is done once more. One that isn't known yet is looked up, if you allow it. Each is remembered for the next time" width="100%">
+</picture>
 
 - **You see no box to click away.** The agent is told what happened, why, and what helps.
 - **It learns:** each fault is kept with what was being done, how often it came, and what helped. The next time it knows.

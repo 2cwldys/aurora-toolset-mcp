@@ -108,6 +108,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 - Linux: scripts written, never run with the real toolset.
 
 ## Not done yet
+- Claude giving small work to the local model while it does the larger part: planned, only when the user asks for it. [How it shall share the toolset](DEVELOPING.md#planned-a-local-helper-for-claude).
 - Choosing monsters by level for a party, start to finish.
 - Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
 - Starting the game to preview a module.

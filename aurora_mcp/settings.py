@@ -1,4 +1,5 @@
 """What the user likes, kept for all talks in settings.txt beside README.md: a line for each, such as "preview: address". They change it whenever they want, or tell the agent."""
+import os
 import re
 from pathlib import Path
 
@@ -35,7 +36,9 @@ def said():
 
 
 def of(name):
-    return said().get(name) or usual(KNOWN[name][0])
+    """The choice that counts now. For one run something else can be told in the environment: AURORA_PREVIEW=address"""
+    choice, choices = os.environ.get(f"AURORA_{name.upper().replace(' ', '_')}", "").lower(), KNOWN[name][0]
+    return choice if not isinstance(choices, str) and choice in choices else said().get(name) or usual(choices)
 
 
 def usual(choices):

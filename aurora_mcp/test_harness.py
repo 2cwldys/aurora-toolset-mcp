@@ -1897,7 +1897,11 @@ class Tests(unittest.TestCase):
             for thing in ({"what": "Candle", "next_to": "12.1, 5.2, 0.8 m up"}, {"what": "Statue", "next_to": "12.1, 5.2"}, {"what": "Barrel", "next_to": "CHAIR at 30, 21", "x": 1, "y": 2}, {"what": "Gem", "next_to": "3, 4, 1.2 m up", "z": 2}):
                 work.place_one("a", {"kind": "placeable"} | thing)
             with self.assertRaisesRegex(ValueError, "is outside a, which is 40 x 40 m"):
-                work.place_one("a", {"kind": "placeable", "what": "Barrel", "next_to": "50, 5"})
+                work.place_one("a", {"kind": "placeable", "what": "Barrel", "next_to": "90, 5"})
+            with mock.patch.object(work, "ground", lambda area: mock.Mock(nearest=lambda x, y: (x, y), row=lambda many, x, y, told: [(x - 1, y)])):  # a little outside: the closest free spot inside
+                self.assertIn("at (37.5, 5) m", work.place_one("a", {"kind": "placeable", "what": "Barrel", "next_to": "55, 5"})[0])
+            self.assertIn("(55, 5) m is outside a, which is 40 x 40 m, so Barrel is at (37.5, 5) m", work.notes[-1])
+            did.pop()
         self.assertEqual(did, [((12.1, 5.2), {"z": 0.8}), ((12.1, 5.2), {}), ("CHAIR at 30, 21", 1, 2), ((9, 9), {}), ((3, 4), {"z": 2})])
 
     def test_what_hangs_in_a_tree_comes_down(self):
@@ -2207,6 +2211,15 @@ class Tests(unittest.TestCase):
                 for step in (lambda: background.ask(5, 0), lambda: background.post(5, 0, 0, 0)):
                     with self.assertRaisesRegex(toolset_window.Gone, "just closed"):
                         step()
+            gui.IsWindow.return_value, answers = True, [0, 0, 0, 1, 1]  # it is busy for a while: asked again as soon as it answers something harmless
+            system.GetWindowThreadProcessId.return_value = 3, 7
+            with mock.patch.object(background, "win32gui", gui), mock.patch.object(background, "WindowText", lambda hwnd, message, *_: asked.append(message) or answers.pop(0)):
+                asked = []
+                background.ask(5, 0x1100, patience=5)
+                self.assertEqual(asked, [0x1100, 0, 0, 0, 0x1100])
+                answers[:] = [0] * 9
+                with self.assertRaisesRegex(toolset_window.Busy, "isn't answering"):
+                    background.ask(5, 0x1100, patience=0)
             system.GetWindowThreadProcessId.return_value = 3, 8  # there, and somebody else's
             with self.assertRaisesRegex(RuntimeError, "another program"):
                 background.post(5, 0, 0, 0)
@@ -2267,6 +2280,88 @@ class Tests(unittest.TestCase):
             work.expect.assert_called_with("TdlgResOpen")
         driver.act.assert_not_called()
 
+    def test_the_toolset_gets_a_clipboard_of_its_own(self):
+        """The user's clipboard is never touched: for a moment the toolset is told that our text is on it"""
+        clock, spot, real = shield.struct.pack("<I", shield.CLOCK), 0x5000, 0x6008
+        for call, size in shield.PASTE.items():
+            code = shield.lend_text(spot, call, real)
+            self.assertEqual((code[:7], code[7:11], code[11:12]), (b"\xa1" + clock + b"\x2b\x05", b"\x00\x50\x00\x00", b"\x79"), call)
+            self.assertEqual(code[13 + code[12]:], b"\xff\x25\x08\x60\x00\x00", call)  # once the time is over, the jump lands on the real call
+            self.assertEqual(code[13 + code[12] - 3:13 + code[12]], b"\xc2" + bytes([size, 0]), call)  # each takes its own arguments off the stack
+        text = shield.lend_text(spot, "GetClipboardData", real)[13:-6]
+        self.assertEqual(text.hex(), "31c0" "837c24040d" "7508" "a104500000" "ff40fc" "c20400")  # plain text only, counted before it is handed over
+        cells, order = {}, []
+
+        class Memory:
+            def __init__(self, pid): self.slots = {call: 0x9000 + 4 * n for n, call in enumerate(shield.PASTE)}
+            def close(self): pass
+            def slot(self, call): return self.slots[call]
+            def library(self, name): return 0x100000 if name == "comctl32.dll" else None
+            def spare_room(self, base, size): return 0x7000
+            def read(self, at, size): return bytes(cells.get(at + n, 0) for n in range(size))
+            def patch(self, at, code): order.append(at), cells.update({at + n: byte for n, byte in enumerate(code)})
+        for n in range(4):
+            cells.update({0x9000 + 4 * n + k: byte for k, byte in enumerate(shield.struct.pack("<I", 0x770000 + n))})
+        with mock.patch.object(shield, "Memory", Memory):
+            board = shield.Pasteboard(7)
+            where = [shield.struct.unpack("<I", Memory(7).read(0x9000 + 4 * n, 4))[0] for n in range(4)]
+            self.assertEqual((board.spot, sorted(order[-4:]), min(where) >= 0x7018, max(where) < 0x7000 + 176 - 36), (0x7000, [0x9000, 0x9004, 0x9008, 0x900c], True, True))  # the ways to them come last
+            self.assertEqual(shield.struct.unpack("<4I", Memory(7).read(0x7008, 16)), (0x770000, 0x770001, 0x770002, 0x770003))
+            order.clear()
+            self.assertEqual((shield.Pasteboard(7).spot, order), (0x7000, []))  # another session finds what is there
+            board.lend(0x123456, 5)
+            until, text = shield.struct.unpack("<II", Memory(7).read(0x7000, 8))
+            self.assertEqual(text, 0x123456)
+            self.assertGreater(until - shield.Pace.ticks() & 0xFFFFFFFF, 50)
+
+    def test_scripts_are_pasted_in_fast_mode(self):
+        import background
+        desk, did, taken = background.BackgroundWindow.__new__(background.BackgroundWindow), [], [b"\1\0\0\0"]
+        desk.pid, desk.panic, desk.fast, desk.code_box, desk.click, desk.target = 7, PanicKey(), True, lambda: 5, mock.Mock(), lambda: 5
+        desk.hotkey, desk.caught_up = lambda *keys: did.append("+".join(keys)), lambda *_: True
+        desk._letters, desk._with_keys = lambda box, line, *_: did.append(line), lambda keys, action, *_: None
+        memory = mock.MagicMock()
+        inside = memory.return_value.__enter__.return_value
+        inside.at, inside.read = 0x4000, lambda size, offset=0: taken[0]
+        board = mock.Mock(lend=lambda at, seconds: did.append(at))
+        with mock.patch.object(background, "Scratch", memory), mock.patch.object(background, "Pasteboard", lambda pid: board), mock.patch.object(background, "win32gui") as gui:
+            gui.GetWindowRect.return_value = (0, 0, 10, 10)
+            self.assertEqual(desk.replace_editor_text("a\nb é"), "a\nb é")
+            self.assertEqual(did, ["ctrl+a", "delete", 0x4010, "ctrl+v", 0])  # the clipboard is given back at once
+            inside.write.assert_called_with("a\r\nb é".encode("utf-16le") + b"\0\0", 16)
+            self.assertTrue(desk.pasted)
+            did.clear()
+            desk.fast = False
+            desk.replace_editor_text("a\nb")
+            self.assertEqual((did, desk.pasted), (["ctrl+a", "delete", "b", "a"], False))  # at the normal pace one can watch it being written
+            did.clear()
+            desk.fast, taken[0] = True, bytes(4)
+            with mock.patch.object(desk, "until", lambda ready, seconds: ready()):
+                desk.replace_editor_text("a\nb")
+            self.assertEqual((did, desk.pasted), (["ctrl+a", "delete", 0x4010, "ctrl+v", 0, "b", "a"], False))  # nobody took it: typed
+        desk.board, did[:] = None, []
+        with mock.patch.object(background, "Pasteboard", mock.Mock(side_effect=RuntimeError("no room for it"))) as tried, mock.patch.object(background, "win32gui") as gui:
+            gui.GetWindowRect.return_value = (0, 0, 10, 10)
+            desk.replace_editor_text("a"), desk.replace_editor_text("a")
+            self.assertEqual((did, tried.call_count), (["ctrl+a", "delete", "a"] * 2, 1))
+
+    def test_a_script_that_lost_a_part_is_typed(self):
+        desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor", "title": "Script Editor"}, tabs=lambda: [], pid=7, compiled=(), fast=True, pasted=True, board=True)
+        driver, wrote = mock.Mock(question=lambda: None, codes={"one": CODE}, check=mock.Mock(stale={})), []
+        driver.module, folder = self.dir / "t.mod", self.dir / "temp0"
+        folder.mkdir()
+        (folder / "One.nss").write_bytes(CODE.encode()[:-9])
+
+        def write(script, code):
+            wrote.append(code)
+            (folder / "One.nss").write_bytes(code.encode())
+        with mock.patch.multiple(aurora_mcp, background=lambda: desk, now=lambda: driver, write_script=write, shown=lambda text, *_: [text]), \
+                mock.patch.object(aurora_mcp.compiler, "result", lambda *_: ("0 Errors. Script 'one' compiled successfully", [], ("x",))), mock.patch.object(aurora_mcp.handover, "folder_of", lambda *_: folder):
+            self.assertTrue(aurora_mcp.compile_script("one")[0].startswith("COMPILED"))
+            self.assertEqual((wrote, desk.board), ([CODE], False))
+            self.assertTrue(aurora_mcp.compile_script("one")[0].startswith("COMPILED"))
+            self.assertEqual(len(wrote), 1)
+
     def test_names_that_begin_alike_stay_apart(self):
         """The toolset's boxes for file names complete "goblin" to "goblin_death", when that was used before"""
         from unittest import mock
@@ -2312,6 +2407,13 @@ class Tests(unittest.TestCase):
         self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
+        for compiled, result in ((True, "PASSED"), (False, "FAILED")):  # only a comment is new, so the compiler makes the same again. It is stale only if it was never compiled
+            new += "// said\n"
+            self.call("write_script", name="hello", code=new)
+            if compiled:
+                self.drv.check.fresh.add("hello")  # as compile_script does
+            self.call("save_module")
+            self.assertTrue(self.call("verify_script", name="hello")[1].startswith(result))
 
     def test_scripts_are_read_and_changed_in_parts(self):
         long = "// the hak's own\nvoid main()\n{\n" + "".join(f"    int n{n} = {n};\n" for n in range(2000)) + "}\n"
@@ -3654,6 +3756,29 @@ endnode
             here.clear()
             self.assertEqual([notes.since(base) for base in ("7eddcbb", "0" * 40, "")], [None] * 3)
 
+    def test_the_cards_of_the_readme_are_all_there(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
+        import make_cards
+        self.assertEqual(make_cards.wrong(), [])
+
+    def test_the_flow_charts_are_drawn_as_they_are_described(self):
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "docs"))
+        import make_charts
+        self.assertEqual(make_charts.wrong(), [])
+        for name, (texts, about, forms) in make_charts.CHARTS.items():
+            for form, ((wide, high), boxes, ways) in forms.items():
+                with self.subTest(chart=name, form=form):
+                    self.assertEqual(set(boxes), set(texts))
+                    sides = {key: (x - w / 2, y - h / 2, x + w / 2, y + h / 2) for key, (x, y, w, h) in boxes.items()}
+                    for key, (left, top, right, low) in sides.items():
+                        self.assertTrue(0 < left and 0 < top and right < wide and low < high - 3, key)
+                        self.assertFalse([other for other, (l, t, r, b) in sides.items() if other != key and l < right and left < r and t < low and top < b], key)
+                    for start, end, _, _ in ways:  # each way ends at a box that is there
+                        make_charts.way(boxes, start, end)
+        for page in (root / "README.md", *(root / "docs").glob("*.md")):
+            self.assertNotIn("```mermaid", page.read_text("utf-8"), f"{page.name}: GitHub lays its buttons over such a chart. Draw it with docs/make_charts.py")
+
     def test_docs_make_a_whole_wiki(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
         import make_wiki
@@ -3670,10 +3795,12 @@ endnode
         self.assertIn("(Patch-notes)", pages["_Sidebar"])
         self.assertIn('src="images/banner.jpg"', pages["Full-tour"])
         self.assertNotIn("docs/images", pages["Full-tour"])
+        self.assertNotIn(".md", "".join(re.findall(r'href="([^"]*)"', pages["Full-tour"])))  # also the links around pictures lead to pages
         for name, text in pages.items():  # every picture is there, and every link leads to a page and a part of it
             for picture in re.findall(r'src="images/([^"]+)"', text):
                 self.assertTrue(picture in make_wiki.DRAWN or (make_wiki.IMAGES / picture).is_file(), f"{name}: {picture}")
-            for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", re.sub(r"```.*?```", "", text, flags=re.S)):
+            plain = re.sub(r"```.*?```", "", text, flags=re.S)
+            for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", plain) + re.findall(r'href="([\w-]*)(?:#([^"]*))?"', plain):
                 if page and not make_wiki.repository() and (make_wiki.ROOT / page).exists():
                     continue  # no git here, so its address on GitHub is unknown
                 self.assertIn(page or name, pages, name)

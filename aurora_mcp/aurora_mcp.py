@@ -44,6 +44,7 @@ import dialogs
 import doing
 import gameplay
 import hakbox
+import handover
 import hardplaces
 import flags
 import following
@@ -62,7 +63,7 @@ import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, listed, ready
 from land import Land
-from module_check import load_gff, objects_in
+from module_check import load_gff, normal_code, objects_in
 import popups
 import preview as pictures_of
 import reference
@@ -998,6 +999,7 @@ def write_script(name: str, code: str):
     will be saved as. After saving, verify_script compares the saved script with this text."""
     drv = now()
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
+    drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     return act("write_script", script=name, code=code)
 
 
@@ -1139,6 +1141,13 @@ def make_script(name: str, code: str):
     return shown(f"{told[0]}\nSaved. {verify_script(script)}")
 
 
+def went_in(script):
+    """Whether the script lies in the toolset's folder letter by letter as it was entered. Compiling puts it there"""
+    drv = now()
+    file = handover.there(folder).get(f"{script}.nss") if (folder := handover.folder_of(drv.module, drv.check.files())) else None
+    return not file or normal_code(file.read_bytes().decode("cp1252", "replace")) == normal_code(drv.codes.get(script, ""))
+
+
 @tool
 def compile_script(name: str):
     """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
@@ -1171,10 +1180,15 @@ def compile_script(name: str):
         elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
                                       getattr(desk, "compiled", ())):
             summary, details, desk.compiled = found
+            if getattr(desk, "pasted", False) and not went_in(script):  # a part got lost, so it is typed instead
+                desk.board = False
+                write_script(script, drv.codes[script])
+                return compile_script(script)
             good = "0 errors" in summary.lower() or "successfully" in summary.lower()
             details = [] if good else details
             if good:
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
+                drv.check.fresh.add(script)
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
                                    + ([] if good or told or messages else ["Read the error in the picture."])), 0)

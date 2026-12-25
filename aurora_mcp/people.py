@@ -523,14 +523,10 @@ def spoken(sentence):
     return re.sub(r"[ ,]*\bplease\b", "", text, flags=re.I)
 
 
-FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
-
-
 def lowered(text):
     """Small letters but for the names of things, and hints for what the cut would tear apart: "in his left hand", "red-haired" """
-    text = "".join(piece if piece.startswith("«") else piece.lower() for piece in re.split(r"(«[^»]*»)", text))
-    for old, new in ((r"\bgrey", "gray"), (r"armour", "armor"), (r"colour", "color"), (rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", r"purple \1 with gold trim"),
-                     (rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", r"burgundy \1 with gold trim"), (r"(?<=\w)-(?=(?:skinned|haired|bearded|eyed|colored|clad|robed|armored|winged|tailed|horned|cloaked|hooded|faced)\b)", " "),
+    text = wardrobe.fine("".join(piece if piece.startswith("«") else piece.lower() for piece in re.split(r"(«[^»]*»)", text)))
+    for old, new in ((r"\bgrey", "gray"), (r"armour", "armor"), (r"colour", "color"), (r"(?<=\w)-(?=(?:skinned|haired|bearded|eyed|colored|clad|robed|armored|winged|tailed|horned|cloaked|hooded|faced)\b)", " "),
                      (r"\s+(?:in|on) (?:(?:his|her|its|their|the|a) )?(left|right|off|other|main|one|each|both|either)?[ -]?hands?\b", lambda m: f" ‹{m[1] or ''}›"),
                      (r"(?<!tattoo)(?<!tattoos)(?<!tattooed)(?<!scar)\s+(?:on|at|over|around|across|by) (?:his|her|its|their|the) (?:back|head|belt|side|hips?|waist|shoulders?|neck|feet|fingers?|arms?|chest|body)\b", "")):
         text = re.sub(old, new, text)

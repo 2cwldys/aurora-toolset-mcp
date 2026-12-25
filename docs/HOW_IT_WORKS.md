@@ -3,17 +3,10 @@
 An MCP server in Python. It starts `nwtoolset.exe`, operates it by sending messages to its windows, and reads the saved `.mod`
 to prove what changed. It never writes a module file itself.
 
-```mermaid
-flowchart LR
-    You(["🧑 You"]) -- "plain words" --> Agent["🤖 Claude or<br>the local agent"]
-    Agent -- "tools" --> Server["Aurora toolset MCP"]
-    Server -- "its own clicks and keys" --> Toolset["Aurora toolset"]
-    Toolset -- "text and pictures" --> Server
-    Toolset -- "saves" --> Module[("NAME_agent.mod")]
-    Module -- "is read to check the result" --> Server
-    Module ~~~ Room[" "]
-    style Room fill:none,stroke:none
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="images/flow_work_tall.svg">
+  <img src="images/flow_work.svg" alt="You tell Claude or the local agent in plain words what you want. The agent uses the tools of this MCP. The MCP draws a preview first, and you look and say yes. Then it works in the real Aurora toolset with its own clicks and keys, and reads the toolset's text and pictures. The toolset saves NAME_agent.mod, a copy of your module, which the MCP reads to check the result" width="100%">
+</picture>
 
 The same, as files:
 
@@ -45,6 +38,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
 | `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
+| `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
+| `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
@@ -123,7 +118,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
 
 `local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
-keeps and cleans up its talks. `linux\aurora.sh` runs everything through Wine.
+keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
+`trials.py` measures how well a model builds. `linux\aurora.sh` runs everything through Wine.
 
 ## Clicks without a mouse
 The toolset is a 32-bit Delphi program. Its controls accept posted window messages, so nothing goes through the real mouse or

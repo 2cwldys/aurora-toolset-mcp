@@ -48,8 +48,9 @@ IMAGES = HERE / "images"
 
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s#]+\.md)(#[^)]*)?\)")
 OTHER = re.compile(r"(?<!!)\[([^\]]+)\]\((?![a-z]+:|#)([^)\s#]+)(#[^)]*)?\)")
+AROUND = re.compile(r'(<a\b[^>]*?\bhref=")([^"#:]+\.md)(#[^"]*)?"')  # a link around a picture
 DRAWN = {}  # {file: svg}, the pictures build() drew
-PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
+PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc="|<source\b[^>]*?\bsrcset=")([^)"\s]+)')
 
 
 def sources():
@@ -73,6 +74,13 @@ def linked(text, path, by_file, broken):
             broken.append(f"{path.relative_to(ROOT)} -> {match[2]}")
             return match[0]
         return f"[{match[1]}]({by_file[target]}{match[3] or ''})"
+
+    def around(match):
+        target = (path.parent / match[2]).resolve()
+        if target not in by_file:
+            broken.append(f"{path.relative_to(ROOT)} -> {match[2]}")
+            return match[0]
+        return f'{match[1]}{by_file[target]}{match[3] or ""}"'
 
     def picture(match):
         target = (path.parent / match[2]).resolve()
@@ -98,7 +106,7 @@ def linked(text, path, by_file, broken):
     for line in text.replace("\r\n", "\n").split("\n"):
         if line.lstrip().startswith("```"):
             code = not code
-        out.append(line if code else PICTURE.sub(picture, OTHER.sub(elsewhere, LINK.sub(one, line))))
+        out.append(line if code else PICTURE.sub(picture, OTHER.sub(elsewhere, LINK.sub(one, AROUND.sub(around, line)))))
     return "\n".join(out).strip() + "\n"
 
 
