@@ -54,7 +54,8 @@ class World(unittest.TestCase):
     def setUp(self):
         rooms_there.Furnishing.setUp(self)
         for where, what, new in ((living, "found_file", blueprint), (walk, "ground_of", lambda kind, entry, haks=(): (-0.3, -0.3, 0.3, 0.3)),
-                                 (doing, "script_files", lambda names: {f"{name}.{ending}": b"" for name in names for ending in ("nss", "ncs")})):
+                                 (doing, "script_files", lambda names: {f"{name}.{ending}": b"" for name in names for ending in ("nss", "ncs")}),
+                                 (shelf, "FOLK", [shelf.FOLK[-1]._replace(another=lambda fields, nth, haks: {"Appearance_Head": gff.Byte(nth)} if str(fields["TemplateResRef"]) == "noble" else {})])):
             patch = mock.patch.object(where, what, new)
             patch.start()
             self.addCleanup(patch.stop)
@@ -248,6 +249,7 @@ class Places(World):
             self.assertFalse(values)
             self.assertIn(f"POST_{entry['Tag']}", self.waypoints())
         self.assertEqual(str(jester[1]["AU_DO"]), "dance")
+        self.assertEqual([entry.get("Appearance_Head") for entry, _ in guests], [2, 3, 4, 5])  # each of a crowd has a face of their own, here the pretend ones of setUp: two nobles came before them
         self.assertLess(math.dist(spot_of(jester[0]), (throne.x, throne.y)), 9)
         self.well(layout)
 
@@ -418,6 +420,7 @@ class Doors(World):
         self.assertIn("au_barred.ncs", plan.drv.check.kept)
         self.assertIn("1 door leads nowhere yet", living.told_of_doors(barred, free)[0])
         self.assertEqual(living.doors(plan, area), ([], []))  # once is enough
+        self.assertEqual(living.loose_ends(plan.drv.check.kept), [f"doors that are locked because they lead nowhere yet: 1 in {plan.shown(area)}"])
         root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
         root["Door List"][0]["LinkedTo"], root["Door List"][0]["LinkedToFlags"] = gff.CExoString("Else"), gff.Byte(1)
         plan.drv.check.kept[f"{area}.git"] = living.packed(root, kind)
@@ -426,6 +429,9 @@ class Doors(World):
         door = self.door(plan, area)
         self.assertEqual([int(door[name]) for name in ("Locked", "KeyRequired", "Plot")] + [str(door["OnFailToOpen"])], [0, 0, 0, ""])
         self.assertFalse(living.variables_of(door))
+        self.assertEqual(living.loose_ends(plan.drv.check.kept), [])
+        self.settle(plan, area, ("two guards at the door", "guard", 2, "Guard"))
+        self.assertEqual(living.loose_ends(plan.drv.check.kept), [f"people who say nothing: 2 in {plan.shown(area)}"])
 
     def test_doors_that_somebody_made_on_purpose_stay(self):
         plan, area, _, _ = self.hall()

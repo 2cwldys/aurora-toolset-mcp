@@ -11,14 +11,16 @@ from nwn import gff
 import company
 import doing
 import furniture
+import parcel
 import placed
+import speaking
 import jobs
 import walk
 import whereto
 import whole
 from jobs import names_of, spot_of
 from module_check import load_gff, packed, variables_of, with_variables
-from shelf import Wish
+from shelf import Wish, own_face
 from terrain import TILE, found_file
 
 SEAT, SPOT = "au_seat", "au_spot"  # how the tags of seats and spots begin that were made here
@@ -347,8 +349,9 @@ class Writer:
         return f"{start}_{n}"
 
     def somebody(self, fields):
-        entry = gff.Struct(4, **{name: value for name, value in fields.items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
-        self.git(self.area)["Creature List"].append(entry)
+        those = self.git(self.area)["Creature List"]
+        entry = gff.Struct(4, **{name: value for name, value in (fields | own_face(those, fields, self.plan.haks())).items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
+        those.append(entry)
         self.tags[str(entry.get("Tag", ""))] += 1
         return entry
 
@@ -549,6 +552,18 @@ def doors(plan, area, before=None):
 def barred_in(files, area):
     """Whether a door there is locked because it led nowhere"""
     return b"AU_BARRED" in files.get(f"{area}.git", b"")
+
+
+def loose_ends(files):
+    """shelf.LOOSE: people who say nothing when a player clicks on them, and doors that lead nowhere yet, area by area"""
+    mute, shut = [], []
+    for area in sorted(name[:-4] for name in files if name.endswith(".git") and f"{name[:-4]}.are" in files):
+        if many := len(speaking.silent(files, area)):
+            mute.append(f"{many} in {parcel.title(files[f'{area}.are']) or area}")
+        if barred_in(files, area) and (many := sum("AU_BARRED" in variables_of(door) for door in load_gff(files[f"{area}.git"])[0].get("Door List", ()))):
+            shut.append(f"{many} in {parcel.title(files[f'{area}.are']) or area}")
+    return [*([f"people who say nothing: {', '.join(mute[:8])}{f' and {len(mute) - 8} more areas' * (len(mute) > 8)}"] if mute else []),
+            *([f"doors that are locked because they lead nowhere yet: {', '.join(shut[:8])}{f' and {len(shut) - 8} more areas' * (len(shut) > 8)}"] if shut else [])]
 
 
 def told_of_doors(barred, free, shown=""):

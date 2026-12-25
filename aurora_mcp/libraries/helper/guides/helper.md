@@ -22,7 +22,7 @@ All it makes is a draft in the open preview, together with your own steps: nothi
 - Wrong twice: do it yourself. Don't send it a third time.
 - Its own words may be wrong. Count what the answer says that it made.
 
-Is it quicker? For a scene of its own yes, for one more barrel no: that you place yourself.
+What is it good for? It costs no credits, and you go on with your own part meanwhile. For one more barrel it isn't worth it: that you place yourself.
 
 ## Ideas
 think_tank("three ideas for the smugglers' cave", area="Smugglers' Cave"), "what could go wrong in this quest: ...", "ten names for dwarven smiths", "rumors for the inn".

@@ -7,6 +7,7 @@
     look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
     try             check, then push to try/next, and wait until every job there has ended
     ship            try, then the same commit goes to main, and its jobs are waited for as well
+    speed [COMMIT]  is anything slower than in that commit, or else than on main? Some minutes, and only when somebody asks: on GitHub it is measured with every push (speed.py)
     push COMMIT ... what git runs by itself before each push (.githooks/pre-push): check, for each commit that wasn't found green yet
 
 It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
@@ -398,8 +399,8 @@ def main():
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # git tells them to a hook, but the copy to look at is another one
         os.environ.pop(name, None)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("check", "look", "try", "ship", "push"))
-    parser.add_argument("what", nargs="*", help="a commit for check; a branch, or a link to GitHub, for look")
+    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "speed"))
+    parser.add_argument("what", nargs="*", help="a commit for check and speed; a branch, or a link to GitHub, for look")
     parser.add_argument("--here", action="store_true")
     parser.add_argument("--all", action="store_true", dest="all_of_it", help="skip nothing")
     parser.add_argument("--at-once", type=int, default=0, help="how many checks run at the same time")
@@ -409,6 +410,10 @@ def main():
             return look(*args.what[:1] or ["main"]) == "RED"
         if args.do == "check":
             return not check(args.here, args.at_once, commit=(args.what or ["HEAD"])[0], all_of_it=args.all_of_it)
+        if args.do == "speed":
+            with turns.turn(turns.BIG, "speed"):
+                turns.cap(None, turns.limits(turns.BIG).percent)
+                return subprocess.run([sys.executable, "-X", "utf8", str(HERE / "speed.py"), "compare", "--base", (args.what or ["origin/main"])[0]], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env=turns.inside()).returncode
         if args.do == "push":
             new = [commit for commit in dict.fromkeys(git("rev-parse", f"{one}^{{commit}}") for one in args.what) if not was_green(commit)]
             if new:

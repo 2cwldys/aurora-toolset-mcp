@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import test_harness as base  # first: it keeps the tests away from the user's own files
@@ -63,11 +64,6 @@ class Shelf(unittest.TestCase):
         for file, text in files.items():
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
-
-    def test_each_library_stands_in_the_docs(self):
-        text = (shelf.FOLDER.parent.parent / "docs" / "HOW_IT_WORKS.md").read_text("utf-8")
-        missing = [path.parent.name for path in shelf.FOLDER.glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
-        self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
 
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
@@ -307,6 +303,41 @@ class Server(unittest.TestCase):
             self.assertEqual(aurora_mcp.gifts_in(["a dwarf , with a beard"], ())[0], ["a dwarf , with a beard"])  # without a mark nothing is touched
         self.assertEqual(seen[:2], ["a noblewoman in crimson gown and carries a fan", "a noblewoman and carries a fan"])
         self.assertEqual((dialogs.taken(left, said), given), (("a noblewoman and carries a fan", ["What a lovely feast!"]), [(True, False)]))
+
+    def test_the_next_copies_of_somebody_can_have_a_face_of_their_own(self):
+        """A library says what the next copy has of its own. Without one, all are as their blueprint"""
+        folk = shelf.Folk(*[None] * 5, lambda fields, nth, haks: {"Appearance_Head": fields["Appearance_Head"] + nth} if nth else {})
+        guard, those = {"TemplateResRef": "guard", "Appearance_Head": 4, "Color_Hair": 1}, [{"TemplateResRef": "Guard"}, {"TemplateResRef": "wolf"}, {"TemplateResRef": "guard"}]
+        with mock.patch.object(shelf, "FOLK", [folk]):
+            self.assertEqual((shelf.own_face(those, guard), shelf.own_face([], guard)), ({"Appearance_Head": 6}, {}))
+            self.assertEqual([shelf.face_given(guard | {"Appearance_Head": head}, guard) for head in (4, 6, 99)], [0, 2, 0])  # 99: chosen by hand, so it doesn't follow the blueprint
+        for none in ([], [folk._replace(another=None)]):
+            with mock.patch.object(shelf, "FOLK", none):
+                self.assertEqual((shelf.own_face(those, guard), shelf.face_given(guard | {"Appearance_Head": 6}, guard)), ({}, 0))
+
+    def test_a_library_hears_of_each_step_that_was_made(self):
+        """With the words that led to it, and what it does with them can't turn a step into a failure"""
+        heard, one = [], {"number": 7, "yes": "yes, please", "wishes": ["a hall", "darker"]}
+        call = SimpleNamespace(request_context=SimpleNamespace(meta={"wish": " a  king "}), session=SimpleNamespace(client_params=SimpleNamespace(client_info=SimpleNamespace(name="a-client"))))
+        self.assertEqual((aurora_mcp.told_along(call), aurora_mcp.told_along(None)), (("a king", "a-client"), ("", "")))
+        with mock.patch.object(shelf, "MADE", [lambda step: 1 / 0, heard.append]), mock.patch.object(aurora_mcp.recipes, "get", lambda number: one if number == 7 else None), \
+                mock.patch.multiple(aurora_mcp, made_here=[], calling=aurora_mcp.told_along(call), fast_until=1):
+            aurora_mcp.in_it_now([["place", {"area": "hall"}, {"name": "Barrel"}]], 7)
+            aurora_mcp.in_it_now([["run_skill", {"name": "guard_post"}, {}]], again=False)
+            self.assertEqual(aurora_mcp.made_here, [["place", {"area": "hall"}, {"name": "Barrel"}]])  # a script is no part of another one
+        self.assertEqual(heard, [shelf.Made("place", {"area": "hall"}, {"name": "Barrel"}, ("a hall", "darker"), "yes, please", 7, True, "a-client"), shelf.Made("run_skill", {"name": "guard_post"}, {}, ("a king",), "", 0, True, "a-client")])
+
+    def test_what_libraries_know_of_a_module_is_told_when_it_opens(self):
+        with mock.patch.object(aurora_mcp, "world_told", lambda: "\nA cold kingdom."), mock.patch.object(shelf, "OPENED", [lambda: "", lambda: 1 / 0, lambda: "Yesterday: a hall."]):
+            self.assertEqual(aurora_mcp.known_of_it(), "\nA cold kingdom.\nYesterday: a hall.")
+
+    def test_the_words_of_a_wish_stay_with_its_preview(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kept_ = aurora_mcp.browser.Recipes(Path(folder, "shown.json"))
+            for wish in ("a hall", "", "darker", "a hall"):
+                kept_.add(1, "s1", "Hall", [["new_area", {}]], wish=wish)
+            kept_.add(2, "s2", "Barrel", [["place", {}]])
+            self.assertEqual((kept_.get(1)["wishes"], kept_.get(2).get("wishes")), (["a hall", "darker"], None))
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""

@@ -347,6 +347,9 @@ What you say in a wish always counts more: *"a guard in red"* is red.<br>
 A place can have rules of its own: *"in the harbor, guards wear blue"*.<br>
 It is still there next week, for Claude and for the local agent.
 
+**Each module has a story, too.** Ask *"where were we?"* and you hear what was made, what you decided, and what is still open.<br>
+*"The cellar comes later"* is kept until you say that you want it.
+
 ## 🦇 Caves, castles and houses
 
 <img src="docs/images/caves.jpg" alt="Six insides as a player sees them: an old mine with a lake, a crypt in red light, a tavern, a bridge over a chasm in the Underdark, a slope up to a ledge there, and the hall of a castle" width="100%">
@@ -737,7 +740,8 @@ Millbrook 1.0
 
 A model on **your own computer** can use the same tools, with no account and no usage limit.<br>
 You talk to it in a window of its own, with the living preview beside your talk.<br>
-It is smaller than Claude, so give it smaller tasks.
+It is smaller than Claude, so give it smaller tasks.<br>
+Do you have both? Then Claude can give it small jobs, [if you want that](docs/USING.md#claude-and-your-local-model-together).
 
 ```text
 ❯ Add a goblin camp north of the pond
@@ -812,7 +816,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 *A ship with its crew is a library. A quicker way to place anything is the engine.*
 
-[How to add a library](docs/DEVELOPING.md#engine-and-libraries). <sub>The code is being sorted into the two step by step.</sub>
+[How to add a library](docs/DEVELOPING.md#engine-and-libraries). <sub>A test looks after the rule with each change.</sub>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

@@ -331,7 +331,7 @@ class Plan(Jobs):
         """An object into the file of an area, where it stands in meters, turned so many degrees counterclockwise"""
         root, file = load_gff(self.drv.check.kept[f"{area}.git"])
         names = ("XPosition", "YPosition", "ZPosition") if kind not in ("placeable", "door") else ("X", "Y", "Z")
-        entry = gff.Struct({"creature": 4, "placeable": 9, "door": 8}.get(kind, 0), **fields)
+        entry = gff.Struct({"creature": 4, "placeable": 9, "door": 8}.get(kind, 0), **fields | (shelf.own_face(root.get(LISTS[kind], ()), fields, self.haks()) if kind == "creature" else {}))
         for name, value in zip(names, at):
             entry[name] = gff.Float(value)
         way = math.radians(turn)

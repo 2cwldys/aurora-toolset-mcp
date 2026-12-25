@@ -19,6 +19,7 @@ from PIL import Image
 
 import allowed
 import aurora_mcp
+import browser
 import digests
 import footprint
 import hakbox
@@ -117,6 +118,14 @@ class OnPaper(unittest.TestCase):
                     raise fault
             self.assertEqual(state(), before)
             self.assertFalse(module.home.exists())
+
+    def test_a_running_game_changes_no_result(self):
+        """Else a check would be red as long as somebody plays on that computer"""
+        with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+            self.assertEqual(turns.game(), "nwmain.exe")
+            with paper.opened(world()):
+                self.assertEqual((turns.game(), browser.in_the_way()), ("", ""))
+            self.assertEqual(turns.game(), "nwmain.exe")
 
     def test_nothing_goes_to_the_users_folders_or_online(self):
         own = [paper.HOME / name for name in ("aurora_mcp/agent_data", "previews", "workspace", "settings.txt", "permissions.txt")]
@@ -242,8 +251,6 @@ class Keeping(unittest.TestCase):
         (self.lamps / "test_meadow_of_lamps.py").write_text("import test_kept\n\nworld = test_kept.world\n", "utf-8")
         self.enterContext(mock.patch.multiple(kept, HOME=self.home, HERE=here, APART={"engine": here / "kept"}, elsewhere=lambda case: kept.made(case)))
         self.enterContext(mock.patch.object(shelf, "FOLDER", here / "libraries"))
-        kept.world_of.cache_clear()
-        self.addCleanup(kept.world_of.cache_clear)
 
     def new(self, name="lamps/meadow", calls=(GREEN, WELL), world="test_meadow_of_lamps.world", **more):
         return kept.new(name, "A meadow with a well", calls, world, self.said.append, **more)
@@ -379,6 +386,16 @@ class Keeping(unittest.TestCase):
             (folder / "test_meadow_for_all.py").write_text("import test_kept\n\nworld = test_kept.world\n", "utf-8")
             self.assertEqual(kept.file_of_world("lamps", "test_meadow_for_all.world").parent, folder)
             self.assertIn("plc_well", self.new(f"lamps/in_{folder.name}", world="test_meadow_for_all.world").digest)
+
+    def test_no_case_leaves_anything_for_the_next_one(self):
+        """A made-up game may stand in for more than files, such as a local model that knows three answers. The second case had asked that of the first, which knew nothing more"""
+        (self.lamps / "test_oil_of_lamps.py").write_text('import os\nimport test_kept\n\nseen = []\n\n\ndef world():\n    os.environ["AURORA_OIL"] = os.environ.get("AURORA_OIL", "") + "one can"\n    seen.append(os.environ["AURORA_OIL"])\n'
+                                                         "    return test_kept.world()\n", "utf-8")
+        case = self.new("lamps/oil", world="test_oil_of_lamps.world")
+        many = len(sys.modules["test_oil_of_lamps"].seen)
+        kept.made(case), kept.made(case, shown_first=True)
+        self.assertEqual(sys.modules["test_oil_of_lamps"].seen, ["one can"] * (many + 2))
+        self.assertNotIn("AURORA_OIL", os.environ)
 
     def test_what_is_not_steady_is_not_kept(self):
         with mock.patch.object(kept, "elsewhere", lambda case: kept.made(case)._replace(digest="said 1\n  - Another one")), self.assertRaisesRegex(ValueError, "The same words gave two results"):

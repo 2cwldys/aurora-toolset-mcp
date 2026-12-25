@@ -102,7 +102,7 @@ There is no game there, only what is committed, and under Wine the names and pro
 does, before a push: with the game that is here, and with an empty folder instead of your own. If one is skipped even so, nobody ever runs it, and that is red. Say `game` in the reason of a test that needs
 it: `self.skipTest("needs the installed game")`.
 
-**The page of a run begins with the answers:** does it keep the rule? Below them stands what each job has to say. The last job, "In short", writes that page (`run_page.py`), for GitHub shows what the jobs
+**The page of a run begins with the answers:** does it keep the rule? Is anything slower? Below them stands what each job has to say. The last job, "In short", writes that page (`run_page.py`), for GitHub shows what the jobs
 write in the order in which they end. Does yours have something to say? Then it hands it over (`run_page.hand_over`), and "In short" waits for it.
 
 **A job of which nothing changed is skipped,** there and here. The first one, "What changed", compares with the newest commit below that was green as a whole, which for a pull request is mostly the tip of the branch
@@ -120,6 +120,7 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
+| `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
 
 You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.

@@ -229,6 +229,17 @@ def far(call):
     return progress.rising(lambda *so_far: anyio.from_thread.run(call.report_progress, *so_far)) if call else None
 
 
+calling = "", ""  # what the user said, if the client that calls now tells it, and what that client calls itself
+
+
+def told_along(call):
+    """What a client says beside its call: the user's words, which the program of a local agent sends along so that no model has to repeat them, and its own name -> (words, name)"""
+    try:
+        return " ".join(str((call.request_context.meta or {}).get("wish") or "").split())[:1000], str(call.session.client_params.client_info.name)[:60]
+    except (AttributeError, LookupError, ValueError):  # called from a test or from the server itself
+        return "", ""
+
+
 def why_not(err):
     """What went wrong, in words that a model can read"""
     return str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
@@ -259,12 +270,13 @@ def tool(fn, library=None):
 
     @functools.wraps(fn)
     def run(*args, permission=None, call=None, **kwargs):
-        global fast_until
+        global fast_until, calling
         given = {**dict(zip(names, args)), **kwargs}
         if own and own.beside:
             return beside_all(own, given, permission, call)
         with lock, progress.told_to(far(call)):
             helper, begun = drafts.who.get(), time.time()  # helper: it isn't the user's agent who calls, see drafts.py
+            calling = calling if helper else told_along(call)
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             if fn.__name__ in TAGGED and flags.mentioned(given):  # "next to my 3rd tag"
@@ -686,7 +698,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     if session and not create and not attach and ToolsetWindow._find_pid():
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
         if ours and session.desktop.shows_module(session.module.stem):
-            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{world_told()}", 0)
+            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{known_of_it()}", 0)
     exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
     if not attach:
         if not Path(exe).is_file():
@@ -740,6 +752,15 @@ def world_told():
     return "\nNothing is known of its world yet. When the user tells what kind of world it is or how things shall look in it, keep that with world()."
 
 
+def known_of_it():
+    """What a talk should know about the open module: its world, and what libraries know of it"""
+    out = [world_told()]
+    for opened in shelf.OPENED:
+        with contextlib.suppress(Exception):  # the module is open, whatever becomes of that
+            out.append(opened())
+    return out[0] + "".join(f"\n{text}" for text in out[1:] if text)
+
+
 def free_name(path):
     return next(name for n in range(2, 1000) if not path.with_name(f"{(name := f'{path.stem}_{n}')}.mod").exists() and not path.with_name(f"{name}_agent.mod").exists())
 
@@ -768,7 +789,7 @@ def finish_opening():
         if hidden := ingame.hiding(module_haks()):
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
-        return shown(f"{note} It is ready. {area_list()}{world_told()}")
+        return shown(f"{note} It is ready. {area_list()}{known_of_it()}")
     asked = drv.question()
     if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
         # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
@@ -3352,7 +3373,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
         one.scenes[title], one.when = scene, time.time()
     number = one.number if one and does else recipes.next() if does else 0
     if does:
-        recipes.add(number, scene, title, one.steps if one else does, scenes=one.scenes.values() if one else ())
+        recipes.add(number, scene, title, one.steps if one else does, scenes=one.scenes.values() if one else (), wish=calling[0])
     hurry = bool(session and getattr(session.desktop, "fast", False))
     finished = bool(re.search(r">\s*(?:heart|way in)\b", area, re.I))  # only the agent looks once more at what it made: no page opens for that
     shot, said = page.show(scene, how="" if hurry or phone.on else "off" if finished else settings.of("preview"))
@@ -3640,7 +3661,7 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
-    if name != "shape_terrain" and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice
+    if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         raise ToolError(f"That is step {one.steps.index([name, given]) + 1} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
@@ -3752,7 +3773,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
         picture_, line = page.show(scene, how=how, picture=not n)
         shot, told = shot or picture_, [*told, *([line] if line and line not in told and (len(one.steps) == 1 or page.url not in line) else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     title = ", ".join(reversed(one.scenes)) or rehearsal.in_short(*one.steps[-1])
-    recipes.add(number, todo[-1][1] if todo else "", title if len(title) < 120 else title[:117] + "...", one.steps, scenes=one.scenes.values())
+    recipes.add(number, todo[-1][1] if todo else "", title if len(title) < 120 else title[:117] + "...", one.steps, scenes=one.scenes.values(), wish=calling[0])
     text = [f"SHOWN ONLY. {UNASKED} Preview {number}{': ' + one.told() if whole or len(one.steps) == 1 else f', step {len(one.steps)}: ' + one.told(last=True)}.", *said, *told]
     if late:
         text.append(f"Did the user say no to step 1{f' to {late}' if late > 1 else ''} meanwhile ({rehearsal.in_short(*one.steps[0])}{', ...' if late > 1 else ''})? preview(number={number}, drop=\"1-{late}\") takes that out.")
@@ -3837,8 +3858,7 @@ def at_once(number, steps, seen=None):
                       (f"A part of it is there already, in {where_it_is()}, but {'; '.join(rest)}. Do only that, with its own tools: the user's yes counts for it."
                        if rest else f"All its files are there, in {where_it_is()}. Look at it with review_area, and don't make it again.")) from err
     LAST[:] = seen.last or LAST
-    made_here.extend(seen.calls)
-    del made_here[:-100]
+    in_it_now(seen.calls, number)
     follow_along({"area": seen.front})
     return len(seen.steps), [*said, *work.notes]
 
@@ -3920,11 +3940,11 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                         text, n = [*text, *words], n + many - 1
                         continue
                 if name == "run_skill":
-                    text.append(scripts_run(**values))
+                    text.append(scripts_run(**values, preview=number))
                     continue
                 files = {**own_files()}
                 text += (said_ := made_so(name, values, where))
-                remember(name, {**values, **(where if name in ("make_person", "make_thing") else {})}, files, "\n".join(map(str, said_)))
+                remember(name, {**values, **(where if name in ("make_person", "make_thing") else {})}, files, "\n".join(map(str, said_)), number)
                 follow_along(values)
             except HalfWay as err:
                 stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
@@ -4053,11 +4073,24 @@ def may_be_step(name):
     return name in STEPS or any(one.do.__name__ == name and (one.whole or one.in_hak or one.sees) for library in shelf.SHELF.values() for one in library.tools)
 
 
-def remember(name, given, before, said):
+def remember(name, given, before, said, preview=0):
     """Keeps a call that worked, so that save_skill can make a script of it. before: the module's files before it. said: its answer"""
     if dry is None and may_be_step(name):
-        made_here.append(as_call(name, given, before, own_files(), said))
+        in_it_now([as_call(name, given, before, own_files(), said)], preview)
+
+
+def in_it_now(calls, preview=0, again=True):
+    """These steps are in the module now: for save_skill, and for libraries that keep what was made. calls: as as_call gives them. preview: its number, if the user saw it first. again: they can be
+    a part of a script"""
+    if again:
+        made_here.extend(calls)
         del made_here[:-100]
+    one = (recipes.get(preview) if preview else None) or {}
+    for name, given, what in calls if shelf.MADE else ():
+        step = shelf.Made(name, given, what, tuple(one.get("wishes") or [calling[0]] * bool(calling[0])), str(one.get("yes") or ""), preview, bool(fast_until), calling[1])
+        for made in shelf.MADE:
+            with contextlib.suppress(Exception):  # it is made. Whoever only keeps that can't turn it into a failure
+                made(step)
 
 
 def as_call(name, given, before, after, said):
@@ -4186,8 +4219,8 @@ def ready_steps(script, words, start=1):
     return out
 
 
-def scripts_run(name, args=None, start=1, print_=None):
-    """Runs a script that was agreed to -> what became of it. print_: of the script as it was shown"""
+def scripts_run(name, args=None, start=1, print_=None, preview=0):
+    """Runs a script that was agreed to -> what became of it. print_: of the script as it was shown, preview: its number"""
     global agreed, calm
     script, drv = scripts().read(name), now()
     if not script or print_ and ownscripts.print_of(script) != print_:
@@ -4221,6 +4254,7 @@ def scripts_run(name, args=None, start=1, print_=None):
     finally:
         calm, agreed = before_calm
     halfway.pop(name, None)
+    in_it_now([["run_skill", {"name": name, **words}, {}]], preview, again=False)
     return "\n".join([*text, f"All {len(steps)} steps are done. To undo all of it: {back}."])
 
 

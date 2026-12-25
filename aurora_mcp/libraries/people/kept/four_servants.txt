@@ -1,0 +1,62 @@
+# Four servants of one sentence have four faces, and all of them follow when their hair gets red
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: make_person(who="four servants in brown clothes", area="Hall")
+call: make_person(who="red hair", name="Servant")
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 231, 2026-12-25, d8a275e7: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 45.0, 35.0, looking south
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Brown Commoner's Tunic.
+  - In hall and saved, nothing more to do:
+  - Servant: 4, stand along the wall, (20.1, 5.6), (17.1, 5.6), (23.1, 5.6), (14.1, 5.6)
+  - new item brown_commoners (Brown Commoner's Tunic): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+  - Silent when a player clicks on them: Servant. Shall they speak? make_person("everybody has something to say", area="hall")
+said 3
+  - Changed 'Servant', blueprint servant: Human, Commoner 1, True Neutral. Chosen or said: hair red. Wears: Brown Commoner's Tunic.
+  - To place: make_person('Servant', area=..., next_to=...).
+  - 4 placed copies of servant changed, too
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  brown_commoners.uti: BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Commoner's Tunic", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/1 0/1 0/1 0/3
+      | 0/1 0/2 0/1 0/3 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/0
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  hall.git
+    creature servant: at 14.1 5.6, 0°, Appearance_Head 18, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    creature servant: at 17.1 5.6, 0°, Appearance_Head 15, Color_Skin 1, ScriptHeartbeat au_life, Tag SERVANT_2
+      VarTable: AU_DO stand
+    creature servant: at 20.1 5.6, 0°, ScriptHeartbeat au_life, Tag SERVANT_1
+      VarTable: AU_DO stand
+    creature servant: at 23.1 5.6, 0°, Appearance_Head 16, ScriptHeartbeat au_life, Tag SERVANT_3
+      VarTable: AU_DO stand
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
+  servant.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 5, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: brown_commoners
+    FeatList: 0
+    SkillList

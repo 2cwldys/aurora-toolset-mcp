@@ -155,6 +155,16 @@ A new sentence about the same thing takes the place of the old one: "guards wear
 It is a plain text file that you may change by hand: `workspace\worlds\NAME.txt`.
 What is built already stays as it is.
 
+## It remembers your module
+Come back next week and say "go on with the harbor". The agent knows what you wished, what was made for it, and what you decided, also when you had Claude the last time and the local agent now.
+
+- **"Where were we?"** tells the newest, and what is still open: people who say nothing, doors that lead nowhere yet.
+- **"What did we do about the cellar?"** finds it, however long ago.
+- **"The cellar comes later"**, "no, never at night": what you decide is kept in your words, until you say "forget the cellar".
+
+You need not ask for any of it: what is made writes itself down. What was only shown doesn't.
+It is a text file for each module, `workspace\projects\NAME.md`. It never leaves your computer, and you may read, change or delete it. Your own notes in it stay, and the agent finds them, too.
+
 ## Spells, races and classes of your own
 Say it in a sentence, and look at it before it is made:
 
@@ -264,6 +274,7 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 - **What you leave out,** the agent chooses to fit, also portrait and voice. It tells you what it chose, and which of your words it could not use.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
 - **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
+- **A crowd has many faces:** "four servants" are four different people. What you said about them is the same on each: red beards are red on every guard.
 - **Change somebody:** "give Old Marta long red hair and a blue dress". Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
 
 ### Where things and people stand
