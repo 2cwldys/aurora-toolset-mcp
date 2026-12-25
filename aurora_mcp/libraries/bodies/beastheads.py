@@ -31,17 +31,20 @@ class Head(NamedTuple):
     eye: tuple  # (along, around: 0.5 is the top), its size
     size: float
     nose: tuple  # (along, around) of a nostril
-    brow: float = 0.012  # how far it stands out over the eyes
+    brow: float = 0.021  # how far it stands out over the eyes
     teeth: int = 7  # on each side
     scales: tuple = (13, 30)  # around, along
     crest: str = ""  # a key of CRESTS
 
 
 def spikes(head, put):
-    """Down the middle of the skull"""
-    for n in range(6):
-        t = 0.08 + n * 0.062
-        put(t, 0.5, 0.03 + 0.013 * math.sin(math.pi * (n + 0.5) / 6), 0.0085, (0, -0.8, 0.9), 0.45)
+    """Down the middle of the skull, and two small ones over each eye, which show from the front, too"""
+    for n in range(7):
+        t = 0.07 + n * 0.058
+        put(t, 0.5, 0.036 + 0.03 * math.sin(math.pi * (n + 0.5) / 7), 0.0105, (0, -0.65, 1.0), 0.45)
+    for side in (-1, 1):
+        put(0.415, 0.5 + side * 0.105, 0.034, 0.0075, (0.35 * side, -0.7, 0.8), 0.7)
+        put(0.36, 0.5 + side * 0.13, 0.026, 0.0065, (0.55 * side, -0.8, 0.6), 0.7)
 
 
 def horns(head, put):
@@ -62,12 +65,12 @@ def fan(head, put):
 
 CRESTS = {"spikes": spikes, "horns": horns, "fan": fan}
 
-SNOUT = (Ring(-0.03, -0.075, 0.062, 0.062, 0.062, lean=80), Ring(-0.028, -0.03, 0.064, 0.068, 0.062, lean=66), Ring(-0.012, 0.022, 0.071, 0.078, 0.066, 2.2, 38), Ring(0.018, 0.05, 0.079, 0.066, 0.07, 2.4, 14),
-         Ring(0.052, 0.054, 0.079, 0.06, 0.066, 2.6, 4), Ring(0.084, 0.05, 0.069, 0.052, 0.058, 2.7), Ring(0.112, 0.042, 0.055, 0.041, 0.049, 2.7, -3), Ring(0.142, 0.034, 0.045, 0.034, 0.041, 2.7, -4),
-         Ring(0.172, 0.028, 0.038, 0.03, 0.034, 2.6, -4), Ring(0.198, 0.024, 0.031, 0.027, 0.028, 2.5, -4), Ring(0.215, 0.021, 0.02, 0.018, 0.019, 2.2, -4))
+SNOUT = (Ring(-0.03, -0.075, 0.062, 0.062, 0.062, lean=80), Ring(-0.028, -0.03, 0.058, 0.066, 0.058, lean=66), Ring(-0.012, 0.022, 0.07, 0.08, 0.062, 2.0, 38), Ring(0.018, 0.05, 0.085, 0.07, 0.066, 2.0, 14),
+         Ring(0.054, 0.053, 0.083, 0.064, 0.062, 2.0, 4), Ring(0.09, 0.045, 0.064, 0.049, 0.054, 2.2), Ring(0.124, 0.034, 0.05, 0.037, 0.045, 2.4, -4), Ring(0.16, 0.024, 0.042, 0.031, 0.037, 2.5, -6),
+         Ring(0.196, 0.016, 0.037, 0.029, 0.031, 2.5, -6), Ring(0.228, 0.011, 0.033, 0.028, 0.026, 2.4, -6), Ring(0.25, 0.008, 0.021, 0.019, 0.018, 2.2, -6))
 HEADS = {
     "lizard": Head("the head of a lizard", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), crest="spikes"),
-    "horned lizard": Head("the head of a lizard with horns", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), brow=0.016, crest="horns"),
+    "horned lizard": Head("the head of a lizard with horns", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), brow=0.024, crest="horns"),
     "frilled lizard": Head("the head of a lizard with a frill", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), crest="fan"),
     "smooth lizard": Head("the head of a lizard without spikes", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43)),
 }
@@ -108,13 +111,13 @@ def hide(head, seed=4):
 
     def paint(u, v):
         side, belly = min(u, 1 - u), max(0.0, 1 - min(u, 1 - u) / 0.2)
-        light = 136 + 30 * belly + 14 * soft(u, v) + 7 * fine(u, v) - 20 * near(side, 0.5, 0.1)
+        light = 136 + 30 * belly + 14 * soft(u, v) + 7 * fine(u, v) - 40 * near(side, 0.5, 0.1)
         light += 17 * max(-0.75, scale(u, v, around * 2, along * 1.6) if v > 0.45 else scale(u, v, around * 1.5, along * 1.25)) * (1 - 0.6 * belly)
         light += 12 * belly * scale(0.25, v, 1, along * 0.9)
         light -= 78 * near(side, head.lip, 0.011) * min(1, max(0, (v - head.mouth[0]) / 0.02))
         light += 16 * near(side, head.lip + 0.035, 0.016) * min(1, max(0, (v - head.mouth[0]) / 0.03))
         light -= 105 * near(v, head.nose[0], 0.009) * near(side, head.nose[1], 0.017)
-        light -= 48 * near(v, head.eye[0], 0.032) * near(side, head.eye[1], 0.034)
+        light -= 72 * near(v, head.eye[0], 0.036) * near(side, head.eye[1], 0.036)
         return light, "skin"
     return paint
 
