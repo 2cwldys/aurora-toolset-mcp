@@ -161,7 +161,7 @@ def fitting(name, rooms="", mood=""):
 
 
 INDOORS = re.compile(r"\b(?:kitchen|bed ?(?:room|chamber)|living ?room|dining ?(?:room|hall)|study|pantry|hallway|corridor|bath ?room|guest ?room|store ?room|storage room|common ?room|library|attic|throne ?room|great hall"
-                     r"|cellar|parlou?r|nursery|dormitory|vestry|nave)s?\b", re.I)  # nobody plans these under the open sky
+                     r"|cellar|parlou?r|nursery|dormitory|vestry|nave|spiral stair(?:case|way)?|staircase|lantern room|(?:upper|top) floor)s?\b", re.I)  # nobody plans these under the open sky
 
 
 def under_roof(name, rooms, mood=""):
