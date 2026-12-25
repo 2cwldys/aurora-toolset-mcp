@@ -1528,18 +1528,23 @@ def over_middle(desk, drv, size):
         desk.panic.sleep(0.05 + 0.1 * again)
         drv.act("camera", {"move": "reset"})
         desk.panic.sleep(0.1)
-    if not at:
+    # For a few areas the toolset takes the corner for the middle. Right on the corner it often names no ground, as if the area were still loading. But then there is some up and right of it
+    if not at and not desk.ground_beside():
         return None
-    # For a few areas the toolset takes the corner for the middle.
-    where = list(at)
-    for axis, (more, less) in enumerate((("right", "left"), ("up", "down"))):
-        presses = round((middle[axis] - at[axis]) / CAMERA_STEP)
-        if presses:
-            drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses), "fine": True})
-            where[axis] += presses * CAMERA_STEP
-    desk.panic.sleep(0.1)
-    now_at = desk.camera_above()
-    return tuple(where) if now_at and math.dist(now_at, where) < 3 else None
+    where = list(at or (0, 0))
+    for _ in range(3):  # from the corner it isn't exact, so what it says on the way counts
+        for axis, (more, less) in enumerate((("right", "left"), ("up", "down"))):
+            presses = round((middle[axis] - where[axis]) / CAMERA_STEP)
+            if presses:
+                drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses), "fine": True})
+                where[axis] += presses * CAMERA_STEP
+        desk.panic.sleep(0.1)
+        if not (now_at := desk.camera_above()):
+            return None
+        if math.dist(now_at, where) < 3:
+            return tuple(where)
+        where = list(now_at)
+    return None
 
 
 def far_enough(desk, drv, size, land, above):
