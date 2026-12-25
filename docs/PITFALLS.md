@@ -58,6 +58,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   pose.
 - **Shoulders of an own model are as large as a door, or as small as a coin** (`modelbox.py`, `modelbook.py`): the model wasn't built at the figure's scale. `make_armor` asks when a piece is far off what the
   game has, `test_a_shoulder_as_large_as_a_door_is_asked_about`.
+- **A sword from Blender is 3 m long** (`modelbox.py`): nothing had said how long the game's are, 1.1 m for a longsword. `make_item` asks, `test_a_sword_as_long_as_a_house_is_asked_about`.
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 - **The golden head of a staff stays gray, though the answer says golden** (`smithy.py`): the color went to the material "main", and the head of many a staff and club is only fittings. Whatever is
   there takes the color; `test_the_head_of_a_staff_looks_as_it_was_said`.

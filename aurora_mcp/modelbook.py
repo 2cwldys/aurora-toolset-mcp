@@ -409,6 +409,23 @@ def unlike(pieces_made):
     return [f"LOOK: {'; '.join(out)}. Wanted? It stays so."] if out else []
 
 
+def held(kind):
+    """(shortest, longest) of the game's own weapons of an item class such as "wswls" in meters, or None"""
+    every = [tuple(f"{kind}_{part}_{shape:02}1" for part in "bmt") for shape in range(1, 26)]
+    some = [whole(models) for models in every if all(f"{model}.mdl" in modelbox.game() for model in models)]
+    book.close()
+    long = [max(row["size"]) for row in some if row]
+    return (min(long), max(long)) if long else None
+
+
+def too_long(kind, what, made):
+    """What to say of a new weapon, [glb.Part], that is far longer or shorter than all of its kind in the game: a question, for it may be wanted so"""
+    if not (usual_ones := held(kind)):
+        return []
+    long, (least, most) = max(b - a for a, b in zip(*glb.box(made))), usual_ones
+    return [f"LOOK: it is {long:.2f} m long, and the game's own ({what}) are {least:.2f} to {most:.2f}. Wanted? It stays so; height sets another size."] if not 0.6 * least < long < 1.5 * most else []
+
+
 def walls(tileset, most=12):
     """{"triangles": of a usual tile, "height", "thick": of its walls in meters, or 0 without any} of a Tileset, by up to so many of its tiles that are half one ground and half another. A wall is what
     runs through the whole tile and is taller than a person: furniture and pillars before it, or a second row of stones above, are none"""

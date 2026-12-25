@@ -111,6 +111,14 @@ class Books(base.WithToolset):
             self.assertEqual(modelbook.unlike({"shor": part(0.3), "neck": part(3)}), [])
             self.assertIn("shor is 0.90 m wide, the game's are 0.22 to 0.27. Wanted?", modelbook.unlike({"shor": part(0.9)})[0])
 
+    def test_a_sword_as_long_as_a_house_is_asked_about(self):
+        """The three parts of the game's swords together say what is usual. A kind that the game has no model of says nothing"""
+        part = lambda long: [glb.Part(None, [(0, 0, 0), (0.1, 0.05, long)], [], [], [])]
+        with mock.patch.object(modelbook.modelbox, "game", lambda: dict(FILES)):
+            self.assertEqual([round(v, 2) for v in modelbook.held("wswls")], [1.1, 1.1])
+            self.assertEqual((modelbook.too_long("wswls", "longsword", part(1.4)), modelbook.too_long("wspsc", "scythe", part(9))), ([], []))
+            self.assertIn("it is 3.00 m long, and the game's own (longsword) are 1.10 to 1.10. Wanted?", modelbook.too_long("wswls", "longsword", part(3))[0])
+
     def test_the_walls_of_a_tileset(self):
         """A shelf before the wall and a beam above it are no walls, and a bridge between two grounds is no usual tile"""
         tile = lambda *boxes: model("t", *(node(f"b{n}", "t", box) for n, box in enumerate(boxes)))
