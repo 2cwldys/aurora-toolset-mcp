@@ -85,10 +85,10 @@ class Ollama:
 
 class Toolset:
     def __init__(self, during=None, says=()):
-        self.did, self.during, self.says = [], during, dict(says)  # says: {tool: its answer}
+        self.did, self.asked, self.during, self.says = [], [], during, dict(says)  # asked: what the program itself wants to know before a wish, says: {tool: its answer}
 
     async def call_tool(self, name, args):
-        self.did.append((name, args))
+        (self.asked if str(args.get("topic", "")).startswith("pitfalls ") else self.did).append((name, args))
         if self.during:
             await self.during(name)
         return SimpleNamespace(is_error=name == "bad", content=[SimpleNamespace(type="text", text=self.says.get(name, f"{name} done")),
@@ -664,6 +664,15 @@ class Tests(unittest.TestCase):
             setattr(it if hasattr(it, name) else it.model, name, value)
         asyncio.run(it.work(wish))
         return it, [args["area"] for name, args in self.tools.did if name == "preview"]
+
+    def test_what_went_wrong_here_before_is_told_once_in_a_talk(self):
+        it = self.make([[words("Done.")], [words("Done.")]], more=("guide", "place"), says={"guide": "- place: It needs a place. 4 times. What helped: with things.x."})
+        for wish in ("a chair", "a table"):
+            asyncio.run(it.work(wish))
+        asked = [args["topic"] for name, args in self.tools.asked]
+        self.assertEqual((len(asked), asked[0].startswith("pitfalls "), "place" in asked[0]), (1, True, True))
+        said = [one["content"] for one in it.messages if one["role"] == "user"]
+        self.assertEqual([("What helped: with things.x." in one, one.split("\n")[0]) for one in said], [(True, "a chair"), (False, "a table")])
 
     def test_it_looks_at_what_it_built(self):
         """A 9B said "the hall is ready" and nobody had seen it"""
