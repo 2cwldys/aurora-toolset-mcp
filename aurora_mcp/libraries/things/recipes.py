@@ -878,6 +878,42 @@ def anvil(b, w, d, h):
              (-0.1 * w, 0.52 * t), (-0.1 * w, 0.32 * t), (-0.2 * w, 0.18 * t)], d * 0.42, b.plain, (0.06 * w, 0, low))
 
 
+@shape("pickaxe", "pick ?ax(?:e|es)?|(?:mining|miner'?s?|dwarven|iron|old|rusty) picks?|(?<=\\ba )pick|picks", (1.0, 0.62, 0.09), "oak", "iron", "", "tools", top=None, solid=False)
+def pickaxe(b, w, d, h):
+    """It lies on the ground, its head across"""
+    iron, z, at = b.trim if b.trim is not b.main else b.look("iron"), 0.5 * h, 0.4 * w
+    b.rod([(-0.5 * w, 0, 0.3 * h), (0, 0.01 * w, 0.4 * h), (0.5 * w, 0, z)], 0.038 * w, b.plain, sides=8)
+    reach = [n / 6 for n in range(-6, 7)]
+    bow = lambda t, side: (at - 0.13 * w * t * t + side * (0.03 * (1 - abs(t)) + 0.005) * w, t * d / 2)
+    b.plate([*(bow(t, 1) for t in reach), *(bow(t, -1) for t in reversed(reach))], 0.4 * h, iron, (0, 0, z), (-90, 0, 0))
+    b.block(0.075 * w, 0.075 * w, 0.75 * h, iron, (at, 0, z - 0.375 * h), edge=0.006)
+
+
+@shape("shovel", "shovels?|spades?", (1.2, 0.27, 0.1), "oak", "iron", "", "tools", top=None, solid=False)
+def shovel(b, w, d, h):
+    """It lies on the ground, its blade a little raised at the neck"""
+    iron, neck = b.trim if b.trim is not b.main else b.look("iron"), 0.2 * w
+    b.rod([(-0.46 * w, 0, 0.35 * h), (neck, 0, 0.6 * h)], 0.03 * w, b.plain, sides=8)
+    b.rod([(-0.47 * w, -0.24 * d, 0.35 * h), (-0.47 * w, 0.24 * d, 0.35 * h)], 0.03 * w, b.plain, sides=8)
+    b.rod([(neck - 0.09 * w, 0, 0.5 * h), (neck + 0.04 * w, 0, 0.6 * h)], 0.042 * w, iron, sides=8)
+    b.plate([(0, -0.42 * d), (0.17 * w, -0.5 * d), (0.25 * w, -0.32 * d), (0.3 * w, 0), (0.25 * w, 0.32 * d), (0.17 * w, 0.5 * d), (0, 0.42 * d), (-0.02 * w, 0)], 0.012, iron, (neck, 0, 0.6 * h), (-90, 8, 0))
+
+
+@shape("ore", "ores?|(?:ore|gold|silver|iron|copper|mithral|adamantine) (?:veins?|deposits?|nuggets?)|veins? of (?:ore|gold|silver|iron|copper)", (1.3, 1.1, 0.95), "dark stone", "copper", "", "nature", top=None)
+def ore(b, w, d, h):
+    """A rock with metal in it: "gold ore" names the metal, and the rock stays one"""
+    metal = b.main.stuff.kind == "metal"
+    rock, shine, chance = b.look("dark stone") if metal else b.main, b.plain if metal else b.trim, random.Random(5)
+    side = [(w * 0.43, -0.3 * h), (w * 0.47, -0.03), (w * 0.46, 0.25 * h), (w * 0.39, 0.55 * h), (w * 0.26, 0.82 * h), (0, 0.97 * h)]
+    with b.rough(0.08 * w, 0.5 * w, b.seed, floor=-0.03):
+        b.turned(side, rock, sides=12, squash=d / w)
+    for n in range(15):
+        a, up, size = 2.4 * n, (0.1 + 0.7 * ((n * 7) % 15) / 15) * h, chance.uniform(0.12, 0.17) * w
+        out = radius(side, up) / w - 0.05  # they stick in the rock, however rough it is
+        with b.put((math.cos(a) * out * w, math.sin(a) * out * d, up - size / 2), (chance.uniform(-40, 40), chance.uniform(-40, 40), math.degrees(a))), b.rough(size * 0.25, size, n):
+            b.block(size, size * 1.4, size, shine, edge=0.01)
+
+
 @shape("log pile", "log ?piles?|wood ?piles?|fire ?wood|logs?|lumber", (1.8, 1.2, 0.95), "bark", "pine", "", "nature", top=None, free=True)
 def log_pile(b, w, d, h):
     r, many = h / 5.0, 4
