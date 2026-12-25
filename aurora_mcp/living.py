@@ -1,0 +1,637 @@
+"""Brings an area to life: people get the places that belong to them (company.py) and do what was said or what their trade does (doing.py). All of it is written into the files of the area at
+once: variables, scripts, waypoints, seats. And doors that lead nowhere are locked and say so, until they are linked.
+Part of the library "life" (company, doing, living, scripts), which needs the library of rooms (furniture, interiors). The engine doesn't know it: it registers itself at the end of this file."""
+import collections
+import io
+import math
+import re
+from typing import NamedTuple
+
+from nwn import gff
+
+import company
+import doing
+import furniture
+import interiors
+import jobs
+import scenes
+import walk
+import whereto
+import whole
+from jobs import names_of, spot_of
+from module_check import load_gff
+from terrain import TILE, found_file
+
+SEAT, SPOT = "au_seat", "au_spot"  # how the tags of seats and spots begin that were made here
+SIT = "x2_plc_used_sit"  # the game's own script for a player who clicks on a chair
+BARRED = "Barred from the other side."
+USUAL = "as usual"  # the title of a wish that says nothing about what they do
+PLAYERS = "players"  # the title of a wish that players can sit on the chairs, too
+MOST_SEATS = 60  # of a room that players can use, too: each thing that isn't static costs the game a little
+MANNERED = r"\b(?:nobles?\w*|lords?|lad(?:y|ies)|courtiers?|dukes?|duchess\w*|barons?|baroness\w*|counts?|countess\w*|advis[oe]rs?|ministers?|ambassadors?|royal|king'?s|queen'?s)\b"
+
+
+class Wish(NamedTuple):
+    """Somebody who shall live there"""
+    who: str  # the sentence, with what it does
+    code: str = ""  # its blueprint, to put it there. Without one it is somebody who is there already
+    many: int = 1
+    title: str = ""
+    spots: tuple = ()  # ((x, y), ...) if the user said where
+    entries: tuple = ()  # numbers in the Creature List, if they stand there already
+
+
+class Part(NamedTuple):
+    """One line of the wish, understood"""
+    wish: Wish
+    rest: str
+    does: doing.Doing
+    trade: str
+    title: str
+
+
+# ---- the fields of a file --------------------------------------------------------------------------
+def with_variables(entry, values, gone=lambda name: False):
+    """Sets local variables of an object. gone: which of the old ones go"""
+    kept = [one for one in entry.get("VarTable") or () if str(one["Name"]) not in values and not gone(str(one["Name"]))]
+    made = [gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(1 if isinstance(value, int) else 2 if isinstance(value, float) else 3),
+                       Value=gff.Int(value) if isinstance(value, int) else gff.Float(value) if isinstance(value, float) else gff.CExoString(value)) for name, value in values.items()]
+    if kept or made:
+        entry["VarTable"] = gff.List([*kept, *made])
+    else:
+        entry.pop("VarTable", None)
+
+
+def variables_of(entry):
+    return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+
+
+def packed(root, kind):
+    out = io.BytesIO()
+    gff.write(out, root, kind)
+    return out.getvalue()
+
+
+def stood(entry, x, y, z, turn):
+    """Puts somebody or a waypoint there, turned so many degrees counterclockwise from north"""
+    for name, value in zip(("XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation"), (x, y, z, -math.sin(math.radians(turn)), math.cos(math.radians(turn)))):
+        entry[name] = gff.Float(value)
+    return entry
+
+
+def waypoint(tag, x, y, z, turn, variables, name=""):
+    entry = gff.Struct(5, Appearance=gff.Byte(1), LinkedTo=gff.CExoString(""), TemplateResRef=gff.ResRef("nw_waypoint001"), Tag=gff.CExoString(tag), LocalizedName=whole.words(name or tag), Description=whole.words(),
+                       HasMapNote=gff.Byte(0), MapNote=whole.words(), MapNoteEnabled=gff.Byte(0))
+    with_variables(entry, variables | {"AU_MADE": 1})
+    return stood(entry, x, y, z, turn)
+
+
+def as_placed(fields, files, haks=()):
+    """The fields of somebody who was placed, from those of the blueprint. What it wears and carries is whole in there: with names alone, as a blueprint has them, the toolset breaks when it
+    opens the area. files: those of the module"""
+    out = gff.Struct(4, **{name: value for name, value in fields.items() if name not in ("Comment", "PaletteID", "Equip_ItemList", "ItemList")})
+    for old in ("Wings", "Tail"):  # an older file
+        if old in out and f"{old}_New" not in out:
+            out[f"{old}_New"] = gff.Dword(int(out.pop(old)))
+    for key in ("Equip_ItemList", "ItemList"):
+        every = []
+        for one in fields.get(key, ()):
+            if "BaseItem" not in one:
+                code = str(one.get("EquippedRes") or one.get("InventoryRes") or "").lower()
+                try:
+                    item = load_gff(files.get(f"{code}.uti") or found_file(f"{code}.uti", haks)[0])[0]
+                except ValueError:  # the toolset leaves such a thing out, too
+                    continue
+                more = {name: value for name, value in one.items() if name not in ("EquippedRes", "InventoryRes")}
+                one = gff.Struct(one.struct_id, **{name: value for name, value in item.items() if name not in ("Comment", "PaletteID")} | more)
+                for name, value in (("XPosition", -1), ("YPosition", -1), ("ZPosition", -1), ("XOrientation", 0), ("YOrientation", 1)):
+                    one[name] = gff.Float(value)
+            every.append(one)
+        out[key] = gff.List(every)
+    return out
+
+
+def can_be_sat_on(entry):
+    """A chair that its sitter and a click of a player can use"""
+    entry["Static"], entry["Useable"] = gff.Byte(0), gff.Byte(1)
+    if not str(entry.get("OnUsed") or ""):
+        entry["OnUsed"] = gff.ResRef(SIT)
+
+
+def unseen_seat(tag, seat, z, haks):
+    """An invisible thing on a bench, for the game lets only one sit on each thing"""
+    entry = gff.Struct(9, **load_gff(found_file("plc_invisobj.utp", haks)[0])[0])
+    entry["Tag"], entry["LocName"], entry["TemplateResRef"], entry["Plot"] = gff.CExoString(tag), whole.words("Seat"), gff.ResRef("plc_invisobj"), gff.Byte(1)
+    entry["X"], entry["Y"], entry["Z"], entry["Bearing"] = (gff.Float(value) for value in (seat.x, seat.y, z, math.radians((seat.turn + 180) % 360)))
+    can_be_sat_on(entry)
+    return entry
+
+
+# ---- which room ---------------------------------------------------------------------------------------
+def roles_for(part, act):
+    """The furniture that this one needs, the best first"""
+    if act and act.what:
+        said = re.sub(r"(?<=[^s])s$", "", act.what)
+        return company.SAME.get(said) or next(((role,) for role, known in furniture.CALLED.items() if re.fullmatch(known, act.what)), ())
+    do = act.do if act else ""
+    if do == "sleep":
+        return company.NIGHTLY["sleep"]
+    if part.trade in ("ruler", "consort"):
+        return ("throne", "armchair")
+    if do == "sit":
+        return ("long table", "round table", "table", "bench", "chair", "couch")
+    return company.AT.get(part.trade, ())
+
+
+def where(plan, area, ground, parts, acts, things):
+    """The tiles for each of them: [(tiles, a spot near which it is or None)]. Inside it is the room that has what they need, first of all the one that suits most of them"""
+    goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2]
+    if goal.set.interior and (every := {n: tiles for n, (tiles, _) in plan.rooms_in(area, things).items()}):
+        seen = {n: collections.Counter(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) for n, tiles in every.items()}
+
+        def worth(n, part, act):
+            wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
+            best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0)
+            return best + 3 * any(whereto.fits(called, name) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
+        most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in zip(parts, acts)), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
+        out = []
+        for part, act in zip(parts, acts):
+            spot = part.wish.spots[0] if part.wish.spots else None
+            own = next((n for n in every if spot and (int(spot[0] // TILE), int(spot[1] // TILE)) in every[n]), None)
+            better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
+            out.append(every[own if own is not None else better if worth(better, part, act) > worth(most, part, act) + 0.9 else most])
+        return out
+    out = []
+    for part, act in zip(parts, acts):  # outside: around what was named, or what they need
+        spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words for name, *spot in named if whereto.fits(words, name)]
+        roles = [role for words in (act.stations if act else ()) for role in company.SAME.get(words, ())] + list(roles_for(part, act))
+        spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
+        if not spots and any(re.search(company.DOOR, words) for words in (*(act.stations if act else ()), act.what if act else "")):
+            spots = [door[1:] for door in named if door[1:] in [spot_of(one) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Door List", ())]][:1]
+        spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple)][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [plan.entry(area)[1:3]]
+        out.append(tuple(spots[0]) if len(spots) == 1 or not (act and act.stations) else tuple(map(tuple, spots)))
+    tiles = []
+    for spots in out:
+        spots = spots if isinstance(spots[0], tuple) else (spots,)
+        cols, rows = ([int(spot[i] // TILE) for spot in spots] for i in (0, 1))
+        tiles.append({(x, y) for x in range(min(cols) - 1, max(cols) + 2) for y in range(min(rows) - 1, max(rows) + 2) if goal.inside(x, y)})
+    joined = []  # those whose parts overlap share one, so that nobody stands in somebody else
+    for some in tiles:
+        near = [other for other in joined if other & some and len(other | some) <= 49]
+        for other in near:
+            joined.remove(other)
+        joined.append(set().union(some, *near))
+    return [next(whole_ for whole_ in joined if some <= whole_) for some in tiles]
+
+
+def located(plan, area, parts, acts, apart=(), taken=()):
+    """-> ([[company.Place]] for each of them, notes)"""
+    kept, store = plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
+    root = load_gff(kept[f"{area}.git"])[0]
+    ground = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks())
+    doors = [spot_of(door) for door in root.get("Door List", ())]
+    things = company.as_used(interiors.standing(kept[f"{area}.git"], ground, store)[0])
+    out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things)
+    for tiles in {frozenset(tiles): None for tiles in rooms}:
+        those = [n for n, one in enumerate(rooms) if one == tiles]
+        crowd = []
+        for n in those:
+            part, act = parts[n], acts[n]
+            talks = part.does.talks or act is not None and act.do == "talk"
+            for spot in part.wish.spots or (None,):
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot))
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, plan.land(area).set.interior)
+        notes += said
+        for n in those:
+            some = max(1, len(parts[n].wish.spots))
+            out[n], found = [place for places in found[:some] for place in places], found[some:]
+    return out, notes
+
+
+# ---- everybody -------------------------------------------------------------------------------------------
+def understood(wishes, names=(), ruled=False):
+    """-> [Part]. ruled: a king is there already"""
+    out = []
+    for wish in wishes:
+        rest, does = doing.understood(wish.who, names)
+        trade = doing.trade_of(rest) or doing.trade_of(wish.title)
+        out.append((wish, rest, does, trade))
+    ruled = ruled or sum(trade == "ruler" for *_, trade in out) > 1
+    kings = [n for n, (_, rest, _, trade) in enumerate(out) if trade == "ruler" and doing.trade_of(rest, True) == "ruler"]
+    done = []
+    for n, (wish, rest, does, trade) in enumerate(out):
+        if trade == "ruler" and ruled and n not in kings[:1]:
+            trade = "consort" if doing.trade_of(rest, True) == "consort" or kings else trade
+        usual, day = doing.usual(trade), does.day
+        if usual and (day is None or not day.do or day.do in doing.BESIDES and usual.do == "sit" and not does.huddle):  # nothing was said, or only where, or only that they talk
+            also = does.also if day is None or not day.do else tuple(dict.fromkeys((day.do, *does.also)))
+            does = does._replace(day=(usual if day is None or wish.spots and usual.do == "sit" and not day.what else usual._replace(how=day.how, what=day.what, to=day.to)), also=also)
+            if day is not None and day.what and usual.do == "sit" and not sittable(day.what):
+                does = does._replace(day=day._replace(do=day.do or "stand"))
+            elif wish.spots and usual.do == "sit":
+                does = does._replace(day=doing.Act("stand"))
+        elif day is not None and not day.do:
+            does = does._replace(day=day._replace(do="stand"))
+        done.append(Part(wish, rest, does, trade, wish.title or rest))
+    return done
+
+
+def sittable(words):
+    said = re.sub(r"(?<=[^s])s$", "", words)
+    return said in ("table", "bar", "head", "end", "fire", "fireplace") or bool(set(company.SAME.get(said, ())) & {*company.SOFT, *interiors.AT_IT}) or any(re.fullmatch(furniture.CALLED[role], words) for role in (*company.SOFT, *interiors.AT_IT) if role in furniture.CALLED)
+
+
+def those_called(root, name, haks=()):
+    """The numbers in the Creature List of those who are called so: "the king", "the guards" """
+    said, one = doing.shorter(name), re.sub(r"(?<=[^s])s$", "", doing.shorter(name))
+    rows = [(n, {str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)}) for n, entry in enumerate(root.get("Creature List", ()))]
+    exact = [n for n, names in rows if said in names]
+    if exact:
+        return exact
+    found = [n for n, names in rows if any(whereto.fits(said, called) or one in whereto.plain(called).split() for called in names)]
+    return found if len(found) < 2 or one != said or len({min(names) for n, names in rows if n in found}) == 1 else []
+
+
+def known_in(files, area):
+    """The names of what stands in an area"""
+    return [name for name, *_ in names_in(load_gff(files[f"{area}.git"])[0])]
+
+
+def there_already(files, area, sentences):
+    """[Wish] if each of these sentences is about somebody who stands in the area, and what they shall do: "the king sits on the throne". Else None"""
+    root, out = load_gff(files[f"{area}.git"])[0], []
+    names = [name for name, *_ in names_in(root)]
+    for sentence in sentences:
+        rest, does = doing.understood(sentence, names)
+        who = rest.strip(" .:")
+        if not (does.day or does.says) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who)):
+            return None
+        out.append(Wish(sentence, "", len(entries), who, (), tuple(entries)))
+    return out or None
+
+
+def names_in(root):
+    return [(name, *spot_of(entry)) for key in ("Placeable List", "Creature List", "Door List", "StoreList", "WaypointList") for entry in root.get(key, ()) for name in dict.fromkeys((str(entry.get("Tag", "")), *names_of(entry))) if name]
+
+
+def groups_of(spots, far=7.0):
+    """{number of a spot: the number of its group}: those who are close enough to talk with each other. spots: {number: (area, x, y)}"""
+    out = {}
+    for n in spots:
+        todo = [n] if n not in out else []
+        for one in todo:  # it grows meanwhile
+            out[one] = out.get(n, n)
+            todo += [other for other in spots if other not in out and other not in todo and spots[other][0] == spots[one][0] and math.dist(spots[other][1:], spots[one][1:]) < far]
+    return out
+
+
+def chatty(part):
+    """Whether somebody talks with those who are near, without being told what to say"""
+    return part.does.talks or part.trade in doing.TALKERS and part.does.day is not None and part.does.day.do in ("sit", "stand", "dance", *doing.BESIDES)
+
+
+def elsewhere(plan, area, act):
+    """Another area that is meant with "in the inn", or None"""
+    if not act or not act.what or act.how not in ("in", "at", "inside", "outside") or not re.fullmatch(doing.FAR, act.what):
+        return None
+    words = re.sub(r"(?<=[^s])s$", "", act.what)
+    hits = [other for other in plan.drv.areas() if other != area and re.search(rf"\b{re.escape(words)}s?\b", str(plan.shown(other)).lower())]
+    return hits[0] if hits else None
+
+
+def for_players(line):
+    """Whether a sentence says that players can sit there"""
+    return bool(re.match(r"\W*(?:the |all )?players?\b.*\bsit\b", line, re.I))
+
+
+def settle(plan, area, wishes):
+    """Puts people into an area and lets them live there. plan: a plans.Plan, its files are changed. -> [what is told], and the module needs the scripts that are in its files then"""
+    if len(people := [wish for wish in wishes if wish.title != PLAYERS]) < len(wishes):
+        told = settle(plan, area, people) if people else []
+        many = seats_for_players(plan, area)
+        return told + [f"Players can sit on {many} chairs, with a click" if many else "NOT as said: no chair, stool or throne stands there on which a player could sit"]
+    kept = plan.drv.check.kept
+    root, kind = load_gff(kept[f"{area}.git"])
+    creatures = list(root.get("Creature List", ()))
+    seated = {str(value) for entry in creatures for name, value in variables_of(entry).items() if name in ("AU_AT", "AU_AT_N")}
+    moved = {n for wish in wishes for n in wish.entries}
+    ruled = any(doing.trade_of(" ".join(name for name, *_ in names_in({"Creature List": [entry]}))) == "ruler" for n, entry in enumerate(creatures) if n not in moved)
+    parts = understood(wishes, [name for name, *_ in names_in(root)], ruled)
+    old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name in ("AU_AT", "AU_AT_N")}
+    taken = [spot_of(thing) for thing in root.get("Placeable List", ()) if str(thing.get("Tag", "")) in seated - old]
+    days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
+    nights, away = [None] * len(parts), {}
+    for n, part in enumerate(parts):  # the night may be in another area
+        if part.does.night:
+            away.setdefault(elsewhere(plan, area, part.does.night) or area, []).append(n)
+            if re.fullmatch(doing.FAR, part.does.night.what or "") and not elsewhere(plan, area, part.does.night) and part.does.night.what not in ("room", "hall", "bedroom", "kitchen"):
+                notes.append(f"no area here is called {part.does.night.what!r}: {part.title} stays in this one at night")
+    for other, those in away.items():
+        inside = [part.does.night._replace(what="") if other != area or re.fullmatch(doing.FAR, part.does.night.what or "") else part.does.night for part in (parts[n] for n in those)]
+        found, more = located(plan, other, [parts[n]._replace(wish=parts[n].wish._replace(spots=())) for n in those], inside, moved if other == area else (), taken if other == area else ())
+        notes += more
+        for n, places in zip(those, found):
+            nights[n] = (other, places)
+    writer, told, talkers, lives = Writer(plan, area), [], {}, []
+    used, ruler = set(), any(part.trade == "ruler" for part in parts) or ruled
+    for n, part in enumerate(parts):
+        fields = load_gff(kept.get(f"{part.wish.code}.utc") or found_file(f"{part.wish.code}.utc", plan.haks())[0])[0] if part.wish.code else None
+        entries = list(part.wish.entries)
+        for k, place in enumerate(days[n]):
+            if place is None:
+                continue
+            lives.append((n, k, place, writer.somebody(fields) if fields else writer.known(entries[k]) if k < len(entries) else None))
+    lives = [life for life in lives if life[3] is not None]
+    for m, (n, k, place, entry) in enumerate(lives):
+        if chatty(parts[n]):
+            talkers[m] = (area, *(place.seat[:2] if place.seat else place[:2]))
+    groups = groups_of(talkers)
+    sizes = collections.Counter(groups.values())
+    for m, (n, k, place, entry) in enumerate(lives):
+        part = parts[n]
+        says = list(part.does.says)
+        together = sizes[groups[m]] > 1 if m in groups else False
+        if not says and chatty(part):
+            common = not ruler and not re.search(MANNERED, part.wish.who, re.I)
+            says = doing.lines_for(part.trade or "guest", 4, f"{part.title}{k}", used, common)
+        says += [line for word, line in (("laugh", "*laughs*"), ("drink", "*raises a cup*"), ("cheer", "*cheers*")) if (word in part.does.also or part.does.day and part.does.day.do == word and says) and line not in says]
+        night = nights[n] and (nights[n][0], nights[n][1][k % len(nights[n][1])]) if nights[n] and nights[n][1] else None
+        writer.live(entry, part, place, night if night and night[1] else None, says, f"talk{groups[m]}" if together else "", 12 if together else 30)
+    writer.done()
+    for n, part in enumerate(parts):
+        its = [place for place in days[n] if place]
+        if not its:
+            continue
+        ways = collections.Counter(place.at for place in its)
+        do = part.does.day.do if part.does.day else ""
+        do = do if do != "sit" or any(place.seat for place in its) else "stand"
+        spots = ", ".join(f"({x:.1f}, {y:.1f})" for x, y, *_ in ((place.seat or place) for place in its[:12]))
+        line = f"{part.title}: {f'{len(its)}, ' if len(its) > 1 else ''}{SAYS.get(do, do or 'stand')} {', '.join(f'{many} {at}' if len(ways) > 1 else at for at, many in ways.items())}, {spots}"
+        line += "".join(f", {word}" for word in part.does.also) + (f", says {len(part.does.says)} lines" if part.does.says else "")
+        if do == "patrol" and its[0].stations:
+            line += f", by {len(its[0].stations)} waypoints"
+        if nights[n]:
+            line += f"; at night {SAYS.get(part.does.night.do, part.does.night.do)}{f' in {plan.shown(nights[n][0])}' if nights[n][0] != area else ''} {next((place.at for place in nights[n][1] if place), '')}".rstrip()
+        told.append(line)
+    return told + [f"NOT as said: {note}" for note in dict.fromkeys(notes)] + writer.notes
+
+
+SAYS = {"sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep"}
+
+
+class Writer:
+    """Writes people, their seats, waypoints and scripts into the files of a plan"""
+    def __init__(self, plan, area):
+        self.plan, self.area, self.open, self.notes, self.needs, self.seats = plan, area, {}, [], set(), {}
+        self.tags = collections.Counter()  # of all creatures of the module
+        self.marks = set()  # of all waypoints and things
+        for name, data in plan.drv.check.kept.items():
+            if name.endswith(".git"):
+                root = load_gff(data)[0]
+                self.tags.update(str(entry.get("Tag", "")) for entry in root.get("Creature List", ()))
+                self.marks |= {str(entry.get("Tag", "")) for key in ("Placeable List", "WaypointList") for entry in root.get(key, ())}
+
+    def git(self, area):
+        if area not in self.open:
+            self.open[area] = load_gff(self.plan.drv.check.kept[f"{area}.git"])
+            for key in ("Creature List", "Placeable List", "WaypointList"):
+                self.open[area][0][key] = gff.List(self.open[area][0].get(key, ()))
+        return self.open[area][0]
+
+    def mark(self, start):
+        n = next(n for n in range(1, 10 ** 6) if f"{start}_{n}" not in self.marks)
+        self.marks.add(f"{start}_{n}")
+        return f"{start}_{n}"
+
+    def somebody(self, fields):
+        entry = as_placed(fields, self.plan.drv.check.kept, self.plan.haks())
+        self.git(self.area)["Creature List"].append(entry)
+        self.tags[str(entry.get("Tag", ""))] += 1
+        return entry
+
+    def known(self, number):
+        return self.git(self.area)["Creature List"][number]
+
+    def own_tag(self, entry):
+        """The game finds the waypoints of somebody by the tag, so two with one tag would share them"""
+        tag = str(entry.get("Tag", ""))
+        if self.tags[tag] > 1 or not tag:
+            self.tags[tag] -= 1
+            base = re.sub(r"\W", "_", tag or "Somebody")[:24]
+            tag = next(f"{base}_{n}" for n in range(1, 10 ** 6) if not self.tags[f"{base}_{n}"])
+            self.tags[tag] += 1
+            entry["Tag"] = gff.CExoString(tag)
+        return tag
+
+    def cleared(self, entry):
+        """Takes away what an earlier call made for somebody: seats that nobody sees, spots, and waypoints under this tag"""
+        tag, had = str(entry.get("Tag", "")), variables_of(entry)
+        marks = {str(had[name]) for name in ("AU_AT", "AU_AT_N") if name in had}
+        its = re.compile(rf"(?:(?:WP|WN)_{re.escape(tag)}_\d\d|(?:POST|NIGHT)_{re.escape(tag)})")
+        for area in [self.area] if self.tags[tag] > 1 else self.plan.drv.areas() if marks or f"POST_{tag}" in self.marks or f"WP_{tag}_01" in self.marks else ():
+            root = self.git(area)
+            root["WaypointList"] = gff.List([one for one in root["WaypointList"] if not (str(one["Tag"]) in marks or self.tags[tag] == 1 and its.fullmatch(str(one["Tag"])))])
+            root["Placeable List"] = gff.List([one for one in root["Placeable List"] if not (str(one["Tag"]) in marks and str(one.get("TemplateResRef", "")).lower() == "plc_invisobj")])
+
+    def seat(self, area, place):
+        """The tag of the seat, which is made fit for it"""
+        root, seat = self.git(area), place.seat
+        key = area, round(seat.x, 2), round(seat.y, 2)
+        if key in self.seats:
+            return self.seats[key]
+        if seat.whole and seat.number is not None:
+            entry = min(root["Placeable List"], key=lambda one: math.dist(spot_of(one), self.spot_as_saved(seat)))
+            store = furniture.Store(self.plan.haks(), self.plan.drv.check.kept)
+            if interiors.plain(entry, store) or str(entry.get("OnUsed") or "").lower() == SIT:
+                tag = str(entry.get("Tag", ""))
+                if not tag.startswith(SEAT):
+                    tag = self.mark(SEAT)
+                    entry["Tag"] = gff.CExoString(tag)
+                can_be_sat_on(entry)
+                self.seats[key] = tag
+                return tag
+        tag, thing = self.mark(SEAT), seat.thing
+        ground = self.ground(area).up(seat.x, seat.y)
+        root["Placeable List"].append(unseen_seat(tag, seat, thing.floor if thing is not None else ground or 0.0, self.plan.haks()))
+        self.seats[key] = tag
+        return tag
+
+    @staticmethod
+    def spot_as_saved(seat):
+        told = seat.thing.told()  # its spot in the file, which isn't always its middle
+        return told["x"], told["y"]
+
+    def ground(self, area):
+        return walk.Walk(self.plan.drv.check.kept[f"{area}.are"], self.plan.tileset(area), self.plan.haks())
+
+    def goal(self, area, place, entry, act, home):
+        """(the tag of where it is done, meters above the floor). home: it stands there already"""
+        if place.seat:
+            return self.seat(area, place), 0.0
+        if place.bed:
+            x, y, turn, up = place.bed
+        elif home or act.do in doing.WALKS:
+            return "", 0.0
+        else:
+            (x, y, turn), up = place[:3], 0.0
+        tag = self.mark(SPOT)
+        self.git(area)["WaypointList"].append(waypoint(tag, x, y, self.ground(area).up(x, y) or 0.0, turn, {}, "Bed" if place.bed else "Spot"))
+        return tag, up
+
+    def live(self, entry, part, place, night, says, group, every):
+        """All that one of them needs. night: (area, Place) or None"""
+        ground = self.ground(self.area)
+        self.cleared(entry)
+        stood(entry, place.x, place.y, ground.up(place.x, place.y) or 0.0, place.turn)
+        if not part.does.day and not says and not night:
+            return
+        act = part.does.day or doing.Act("stand")
+        if act.do == "sit" and not place.seat:
+            act = act._replace(do="talk" if says else "stand")
+        tag, high = self.own_tag(entry), lambda area, x, y: self.ground(area).up(x, y) or 0.0
+        spot = lambda area, one: {"x": one[0], "y": one[1], "z": high(area, *one[:2]), "turn": one[2]}
+        at, up = self.goal(self.area, place, entry, act, True)
+        later, at_night = part.does.night, ""
+        if night:
+            if later.do == "sit" and not night[1].seat:
+                later = later._replace(do="stand")
+            at_night, up_night = self.goal(night[0], night[1], entry, later, False)
+            up = up_night or up
+            if not at and act.do not in doing.WALKS:  # to come back in the morning, maybe from another area
+                at = self.goal(self.area, place, entry, act, False)[0]
+        life = doing.applied(tag, act.do, later.do if night else None, at, at_night, post=spot(self.area, place), post_night=night and spot(night[0], night[1]), route=[spot(self.area, one) for one in place.stations],
+                             route_night=[spot(night[0], one) for one in night[1].stations] if night else (), says=says, group=group, trade=part.trade, every=every, before=entry, up=up)
+        with_variables(entry, life.variables, lambda name: name.startswith("AU_") and name != "AU_MADE" or name == "NW_GENERIC_MASTER" and life.variables == {})
+        for field in ("ScriptHeartbeat", "ScriptDialogue"):
+            if field in life.scripts:
+                entry[field] = gff.ResRef(life.scripts[field])
+            elif str(entry.get(field) or "").startswith("au_"):  # it no longer needs that one
+                entry[field] = gff.ResRef({"ScriptHeartbeat": "nw_c2_default1", "ScriptDialogue": "nw_c2_default4"}[field])
+        for one in life.waypoints:
+            in_area = night[0] if night and one["tag"].startswith(("WN_", "NIGHT_")) or night and act.do not in doing.WALKS else self.area
+            self.git(in_area)["WaypointList"].append(waypoint(one["tag"], one["x"], one["y"], one["z"], one["turn"], one["variables"]))
+        self.needs |= set(life.needs)
+
+    def done(self):
+        for area, (root, kind) in self.open.items():
+            self.plan.drv.check.kept[f"{area}.git"] = packed(root, kind)
+        if self.needs:
+            self.plan.drv.check.kept |= doing.script_files(sorted(self.needs))
+
+
+def seats_for_players(plan, area, most=MOST_SEATS):
+    """Lets players sit on the chairs of an area, too -> how many of them there are, with those on which they could already"""
+    kept, store, many = plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept), 0
+    root, kind = load_gff(kept[f"{area}.git"])
+    for entry in root.get("Placeable List", ()):
+        code = str(entry.get("TemplateResRef", "")).lower()
+        if str(entry.get("OnUsed") or "").lower() == SIT and code != "plc_invisobj":
+            many += 1
+        elif many < most and furniture.ROLE_OF.get(code) in ("chair", "stool", "armchair", "throne") and code not in furniture.BACK and interiors.plain(entry, store):
+            can_be_sat_on(entry)
+            many += 1
+    if many:
+        kept[f"{area}.git"] = packed(root, kind)
+    return many
+
+
+# ---- doors that lead nowhere --------------------------------------------------------------------------------
+def leads_on(ground, door, room=40.0):
+    """Whether there is a room on both sides of a door, so many m2 at least. Many a tile has some steps of floor behind its way out, too"""
+    (x, y), way = spot_of(door), float(door.get("Bearing", 0)) - math.pi / 2
+    ahead = math.cos(way), math.sin(way)
+
+    def beyond(sign):
+        cell = next(((round((x + sign * far * ahead[0]) * 2), round((y + sign * far * ahead[1]) * 2)) for far in (1.0, 1.5, 2.0) if ground.up(x + sign * far * ahead[0], y + sign * far * ahead[1], free=True) is not None), None)
+        todo, seen = [cell] if cell else [], {cell}
+        for a, b in todo:  # it grows meanwhile
+            if len(todo) >= room * 4:
+                return True
+            for near in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                dx, dy = near[0] / 2 - x, near[1] / 2 - y
+                on, off = dx * ahead[0] + dy * ahead[1], abs(dy * ahead[0] - dx * ahead[1])
+                if near not in seen and not (off < 2.5 and on * sign < 0.3) and ground.up(near[0] / 2, near[1] / 2, free=True) is not None:
+                    seen.add(near)
+                    todo.append(near)
+        return False
+    return beyond(1) and beyond(-1)
+
+
+def doors(plan, area, before=None):
+    """Locks the doors of an area that lead nowhere, and opens those again that were locked for that and are linked now -> ([the barred ones: (tag, x, y)], [those that are open again]).
+    before: the files of the module as they were. A door that hung there already stays as its owner has it"""
+    kept = plan.drv.check.kept
+    root, kind = load_gff(kept[f"{area}.git"])
+    if not root.get("Door List"):
+        return [], []
+    goals = collections.Counter(str(one.get("LinkedTo") or "") for name, data in kept.items() if name.endswith(".git") for key in ("Door List", "TriggerList") for one in load_gff(data)[0].get(key, ()) if int(one.get("LinkedToFlags", 0)) == 1)
+    old = [spot_of(door) for door in load_gff(before[f"{area}.git"])[0].get("Door List", ())] if before and f"{area}.git" in before else []
+    ground, barred, free = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks()), [], []
+    for door in root["Door List"]:
+        tag, had = str(door.get("Tag", "")), variables_of(door)
+        linked = bool(str(door.get("LinkedTo") or "")) or goals[tag] > 0 and sum(str(other.get("Tag", "")) == tag for other in root["Door List"]) == 1
+        if "AU_BARRED" in had:
+            if linked:
+                door["Locked"], door["KeyRequired"], door["Plot"] = (gff.Byte(int(value)) for value in str(had.get("AU_WAS") or "0,0,0").split(","))
+                door["OnFailToOpen"] = gff.ResRef("")
+                with_variables(door, {}, lambda name: name in ("AU_BARRED", "AU_WAS", "AU_TEXT"))
+                free.append((tag, *spot_of(door)))
+            continue
+        own = any(str(door.get(name) or "") for name in ("Conversation", "OnClick", "OnOpen", "OnFailToOpen", "OnUnlock", "KeyName"))
+        if linked or own or int(door.get("Locked", 0)) or any(math.dist(spot_of(door), spot) < 0.3 for spot in old) or leads_on(ground, door):
+            continue
+        with_variables(door, {"AU_BARRED": 1, "AU_WAS": ",".join(str(int(door.get(name, 0))) for name in ("Locked", "KeyRequired", "Plot")), "AU_TEXT": BARRED})
+        door["Locked"] = door["KeyRequired"] = door["Plot"] = gff.Byte(1)
+        door["OnFailToOpen"] = gff.ResRef("au_barred")
+        barred.append((tag, *spot_of(door)))
+    if barred or free:
+        kept[f"{area}.git"] = packed(root, kind)
+    if barred:
+        kept |= doing.script_files(["au_barred"])
+    return barred, free
+
+
+def barred_in(files, area):
+    """Whether a door there is locked because it led nowhere"""
+    return b"AU_BARRED" in files.get(f"{area}.git", b"")
+
+
+def told_of_doors(barred, free, shown=""):
+    """The same in words -> [lines]"""
+    where_ = lambda some: ", ".join(f"{tag} at ({x:.1f}, {y:.1f})" for tag, x, y in some[:8]) + (f" and {len(some) - 8} more" if len(some) > 8 else "")
+    here = f" in {shown}" if shown else ""
+    return ([f"{len(barred)} door{'s' * (len(barred) > 1)}{here} lead{'s' * (len(barred) == 1)} nowhere yet, so {'they are' if len(barred) > 1 else 'it is'} locked and say{'s' * (len(barred) == 1)} \"{BARRED}\": {where_(barred)}. "
+             "new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them."] if barred else []) + ([f"Unlocked again, for it leads somewhere now: {where_(free)}"] if free else [])
+
+
+# ---- what the engine calls and hands over ------------------------------------------------------------------
+POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "rest": "sitcrossps",
+         "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr"}  # the movement in the models that shows what doing.py lets somebody do
+
+
+def pose_of(entry, things=()):
+    """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on or None). things: the placeables of the area"""
+    has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
+    seat = next((thing for thing in things if str(thing.get("Tag", "")) == has["AU_AT"]), None) if has.get("AU_DO") == "sit" and has.get("AU_AT") else None
+    return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
+
+
+def lived(work, area, wishes):
+    """People of an area of the open module get their places and what they do. work: a jobs.Jobs -> [what is told]"""
+    plan = work.plan()
+    said = settle(plan, area, wishes)
+    return said + work.brought(plan, area)
+
+
+def unbarred(work, *areas):
+    """Opens doors of the open module that were locked because they led nowhere, once they are linked -> [what is told]"""
+    those, before = {work.area(area) for area in areas}, work.drv.check.files()
+    if not any(barred_in(before, area) for area in those):
+        return []
+    plan = work.plan()
+    said = [line for area in those for line in told_of_doors([], doors(plan, area, before)[1])]
+    return said + work.brought(plan) if said else []
+
+
+jobs.FINISHES.append(lambda plan, area, before: told_of_doors(*doors(plan, area, before), plan.shown(area)))
+scenes.POSERS.append(pose_of)

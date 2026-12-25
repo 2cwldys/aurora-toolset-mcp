@@ -235,7 +235,11 @@ NO_NAMES = set("""old young elderly ancient aged big large huge small little tin
 @functools.cache
 def beings(haks=()):
     """What people and creatures are called: races, kinds, trades, titles, classes"""
-    return "|".join((*RACES.values(), *(kind.words for kind in KINDS.values()), *(job.words for job in JOBS), TITLES, WOMAN, MAN, CHILD, *(name.lower() + "s?" for name in class_names(haks))))
+    try:
+        classes = class_names(haks)
+    except ValueError:  # no table of classes: then the other words have to do
+        classes = ()
+    return "|".join((*RACES.values(), *(kind.words for kind in KINDS.values()), *(job.words for job in JOBS), TITLES, WOMAN, MAN, CHILD, *(name.lower() + "s?" for name in classes)))
 
 
 def name_first(text, haks=()):

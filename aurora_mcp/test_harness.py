@@ -385,7 +385,8 @@ class Tests(unittest.TestCase):
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
-        self.assertEqual(set(aurora_mcp.GUIDES), {p.stem for p in (Path(aurora_mcp.__file__).parent / "guides").glob("*.md")})
+        home = Path(aurora_mcp.__file__).parent
+        self.assertEqual(sorted(aurora_mcp.GUIDES), sorted(p.stem for p in [*home.glob("guides/*.md"), *home.glob("libraries/*/guides/*.md")]))
 
     def test_tables_are_changed_in_a_hak_of_our_own(self):
         table = '2DA V2.0\r\n\r\n   LABEL Cost\r\n0  Barrel 5\r\n1  "Big Barrel" ****\r\n'
@@ -2087,7 +2088,8 @@ class Tests(unittest.TestCase):
 
     def test_blueprints_say_what_is_wrong_before_anything_opens(self):
         work = jobs.Jobs(self.drv, None, None)
-        with self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
+        sword = {"resref": "nw_wswls001", "path": ["Weapons", "Longsword"], "tab": "Standard"}
+        with mock.patch.object(work, "blueprints", lambda kind: [sword]), self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
             work.blueprint("item", "nw_wswls001", {})
         with self.assertRaisesRegex(ValueError, "Only items"):
             work.blueprint("creature", "x", {}, effects=[{"effect": "Keen"}])
@@ -2407,6 +2409,13 @@ class Tests(unittest.TestCase):
         self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
+        for compiled, result in ((True, "PASSED"), (False, "FAILED")):  # only a comment is new, so the compiler makes the same again. It is stale only if it was never compiled
+            new += "// said\n"
+            self.call("write_script", name="hello", code=new)
+            if compiled:
+                self.drv.check.fresh.add("hello")  # as compile_script does
+            self.call("save_module")
+            self.assertTrue(self.call("verify_script", name="hello")[1].startswith(result))
 
     def test_scripts_are_read_and_changed_in_parts(self):
         long = "// the hak's own\nvoid main()\n{\n" + "".join(f"    int n{n} = {n};\n" for n in range(2000)) + "}\n"
@@ -3216,6 +3225,12 @@ class Tests(unittest.TestCase):
             pages[:] = [{"title": "NWN"}]
             with self.assertRaisesRegex(RuntimeError, "Not in the saved module as wanted: sword.uti"):
                 work.imported({"sword.uti": item}, folder)
+            with mock.patch.object(self.drv.check, "files", lambda: {"greet.nss": b"/// @add"}):  # a script has no fields to compare
+                pages[:] = [{"title": "NWN"}]
+                work.imported({"greet.nss": b"/// @add"}, folder)
+                pages[:] = [{"title": "NWN"}]
+                with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
+                    work.imported({"other.nss": b"/// @add"}, folder)
 
     def class_tables(self):
         text = {

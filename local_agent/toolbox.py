@@ -61,7 +61,8 @@ GROUPS = {
                   r"from now on|(?:always|never|don'?t) (?:open|show|ask|use|make|do|play)|any ?more|prefer\w*|my settings|replay|the same steps)\b"),
 }
 # These the program does itself, so no model has to decide them
-PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request"}
+PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request",
+           "mobile_mode": "it is heard in the user's words, too, and its pictures go into the chat window"}
 # And these are left out of a description: {tool: {parameter: why}}
 LESS = {"find_sounds": {"wait": "the program hears the page by itself"}, "make_it": {"user_said": "the program knows what the user typed, or asks"},
         "preview": {"wait": "the program hears the page by itself", "tool": "comes with the groups that need it", "values": "comes with the groups that need it"}}
@@ -121,6 +122,7 @@ def with_sheets(tools):
 
 class Toolbox:
     def __init__(self, tools):
+        self.known_names = {tool.name for tool in tools}  # also those the program calls itself
         self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM}
         self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
         self.names, self.open, self.made = set(self.every), [], {}

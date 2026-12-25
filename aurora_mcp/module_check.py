@@ -107,6 +107,7 @@ class ModuleCheck:
         self.path = path
         self.ahead = {}  # files the toolset has taken in and not saved yet
         self.stale = {}  # script -> .ncs hash that didn't change when its source did
+        self.fresh = set()  # scripts that the compiler has just taken: if their .ncs is the same as before, only comments changed
         self.baseline = digest(self.files()) if path.exists() else {}
 
     def files(self):
@@ -119,13 +120,13 @@ class ModuleCheck:
         self.baseline = digest(self.files()) if self.path.exists() else {}
 
     def after_save(self):
-        self.ahead = {}
+        self.ahead, fresh, self.fresh = {}, self.fresh, set()
         now = digest(self.files())
         for name, new in now.items():
             if name.endswith(".nss"):
                 ncs = name[:-4] + ".ncs"
                 old = self.baseline.get(name)
-                if old and old != new and ncs in now and self.baseline.get(ncs) == now[ncs]:
+                if old and old != new and ncs in now and self.baseline.get(ncs) == now[ncs] and name[:-4] not in fresh:
                     self.stale[name[:-4]] = now[ncs]
 
     def fields(self, name, path=None):

@@ -1,0 +1,333 @@
+"""Mobile mode: the user is away from the PC and looks at their phone. After each save that changed something there is one small picture of it, and a preview also becomes a page that holds only
+pictures: a finger turns the thing, by day and by night, its movements play, and one walks through an area. A hidden page of the browser takes them all, and nothing opens on the PC.
+Whoever serves the agent sends them on: nothing here goes to the internet."""
+import contextlib
+import functools
+import itertools
+import json
+import math
+import queue
+import re
+import threading
+import time
+from collections import deque
+from pathlib import Path
+
+import allowed
+import browser
+import changes
+import flags
+import scenes
+import stage
+import tryout
+from module_check import load_gff
+
+PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
+TITLE = "Aurora preview"
+WAIT = 2  # seconds that the answer to a save waits for its picture. A later one comes with the next answer
+ALBUM = 60  # seconds for all sheets of a preview
+PREVIEWS, BUILT, MOST = 3, 6, 5 * 2**20  # what the page holds: previews, pictures of what was built, bytes. All of it goes over mobile data
+KEPT = 30  # pictures that stay in the folder, for one may just be on its way
+STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
+SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
+NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
+SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
+- An answer has a line "PHONE: file | words"? Send that file at once: SendUserFile with status proactive, display render, and those words. No such tool? Write the file and the words.
+- preview also names the files of a page for the phone. Put them up as ONE private artifact with publish_files, each "as" its bare name, and send its address. After that update the same one: its slug and
+  base_version, shared by nobody. In a new talk list_artifacts finds it by its title, {TITLE!r}. No such tool? The picture is enough.
+- Write one or two short sentences. Ask one short question at a time that yes or no answers, and go on with all that doesn't need the answer. Small things you decide yourself, and tell it.
+- "#3" is a number on these pictures: say "tag 3" to the tools.
+- They are back: mobile_mode(false)."""
+
+
+def tied(process):
+    """It ends with this program, whatever happens to that. Keep what this returns"""
+    with contextlib.suppress(Exception):  # not on Windows
+        import win32api
+        import win32job
+        job = win32job.CreateJobObject(None, "")
+        limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+        limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
+        win32job.AssignProcessToJobObject(job, win32api.OpenProcess(0x0101, False, process.pid))
+        return job
+
+
+def way_through(walker, begin=None):
+    """[[x, y, height, degrees counterclockwise from north]] of a walk from the way in to the far end of an area, and a look around there. walker: walk.Walk, begin: (x, y), else the edge or a door.
+    [] if nobody can walk there"""
+    wide, high = walker.width * 10, walker.height * 10
+    grid = max(1.0, math.sqrt(wide * high / 2500))  # so many steps at most: each has to be looked up
+    known = functools.cache(lambda x, y: walker.free(x, y, 0.4) and walker.up(x, y, free=True) is not None)
+    begin = walker.nearest(*(begin or (wide / 2, 2)), reach=40)
+    if not begin:
+        return []
+    spot = lambda cell: (begin[0] + cell[0] * grid, begin[1] + cell[1] * grid)
+    came, line = {(0, 0): None}, deque([(0, 0)])
+    while line:
+        cell = line.popleft()
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            there = cell[0] + a, cell[1] + b
+            (x, y), (p, q) = spot(cell), spot(there)
+            if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
+                came[there] = cell
+                line.append(there)
+    round_it = lambda x, y, far: all(known(round(x + far * a, 2), round(y + far * b, 2)) for a, b in ((1, 0), (0.7, 0.7), (0, 1), (-0.7, 0.7), (-1, 0), (-0.7, -0.7), (0, -1), (0.7, -0.7)))
+    roomy = next((some for far in (2, 1) if (some := [cell for cell in came if round_it(*spot(cell), far)])), [*came])  # not into a corner between barrels: there one only sees the wall
+    cell, path = max(roomy, key=lambda one: (math.dist((0, 0), one), one)), []
+    while cell is not None:
+        path.append(spot(cell))
+        cell = came[cell]
+    path = path[::-1]
+    smooth = [path[0], *((sum(p[0] for p in path[n - 1:n + 2]) / 3, sum(p[1] for p in path[n - 1:n + 2]) / 3) for n in range(1, len(path) - 1)), path[-1]]
+    path = [new if known(round(new[0], 2), round(new[1], 2)) else old for new, old in zip(smooth, path)]
+    ends = list(itertools.accumulate((math.dist(a, b) for a, b in zip(path, path[1:])), initial=0.0))
+    many = min(STEPS, int(ends[-1] / STEP) + 1)
+    out = []
+
+    def at(far):
+        n = next((n for n in range(1, len(ends)) if ends[n] >= far), len(ends) - 1)
+        if not n:
+            return path[0]
+        part = min(1, (far - ends[n - 1]) / ((ends[n] - ends[n - 1]) or 1))
+        return tuple(a + (b - a) * part for a, b in zip(path[n - 1], path[n]))
+
+    def clear(a, b):
+        parts = int(math.dist(a, b) / 0.5) + 1
+        return all(known(round(a[0] + (b[0] - a[0]) * n / parts, 2), round(a[1] + (b[1] - a[1]) * n / parts, 2)) for n in range(1, parts))
+    for n in range(many):
+        far = ends[-1] * n / max(1, many - 1)
+        here = at(far)
+        ahead = next((there for more in (4, 3, 2, 1) if clear(here, there := at(min(ends[-1], far + more)))), here)  # round a corner one doesn't look at the wall
+        turn = math.degrees(math.atan2(here[0] - ahead[0], ahead[1] - here[1])) if math.dist(here, ahead) > 0.5 else out[-1][3] if out else 0
+        out.append([round(here[0], 2), round(here[1], 2), round(walker.up(*here) or 0, 2), round(turn, 1) % 360])
+    return out + [[*out[-1][:3], round(out[-1][3] + n * 360 / ROUND, 1) % 360] for n in range(1, ROUND)]
+
+
+def names_of(scene):
+    """[{"n": 3, "what": "House Guard"}] of all that has a number"""
+    out = []
+    for flag in flags.of(scene):
+        part, (x, y, _) = flags.part_of(flag.part).removeprefix("the "), flag.at
+        house = next((place[4] for place in scene.get("places") or () if place[0] <= x <= place[2] and place[1] <= y <= place[3]), "")
+        thing = (flag.thing or {}).get("name", "").strip()
+        what = part if part and not scene.get("area") else thing or house or "this spot"
+        out.append({"n": flag.number, "what": what[:1].upper() + what[1:], **({"words": flag.words} if flag.words else {})})
+    return out
+
+
+def together(names):
+    """The names of files as short as one can write them: a-{day.webp, night.webp}"""
+    groups = {}
+    for name in names:
+        groups.setdefault(name.rpartition("-")[0], []).append(name.rpartition("-")[2])
+    return ", ".join([*groups.pop("", ()), *(f"{first}-{{{', '.join(ends)}}}" if len(ends) > 1 else f"{first}-{ends[0]}" for first, ends in groups.items())])
+
+
+def of_blueprints(files):
+    """{(its code, the kind of its file): its bytes} of all in the palette that one can look at"""
+    return {(name[:-4], name[-3:]): data for name, data in files.items() if name[-3:] in SHAPES}
+
+
+class Phone:
+    """page: a browser.Browser, follower: following.Follower, which tells what was saved"""
+    def __init__(self, page, follower):
+        self.page, self.follower = page, follower
+        self.on, self.camera, self.job = False, None, None
+        self.numbers, self.waiting = itertools.count(1), {}
+        self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
+        self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
+        page.captured, follower.then = self.heard, self.saved
+
+    @property
+    def folder(self):
+        return allowed.WORKSPACE / "phone"
+
+    # ---- the hidden page ---------------------------------------------------------------------------------------------
+    def start(self):
+        """-> what is in the way of taking pictures, or "" """
+        if self.camera and self.camera.poll() is None and self.page.runs:
+            return ""
+        self.stop()
+        self.page.start()
+        before = self.page.pages
+        self.camera = browser.hidden(f"{self.page.url}?camera", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
+        if not self.camera:
+            return "No browser on this computer can draw without a window (Edge or Chrome does), so there are no pictures"
+        self.job = tied(self.camera)
+        until = time.time() + 15
+        while self.page.pages <= before:
+            if time.time() > until or self.camera.poll() is not None:
+                self.stop()
+                return "The hidden browser that takes the pictures did not start"
+            time.sleep(0.05)
+        return ""
+
+    def stop(self):
+        if not self.camera:
+            return
+        before = self.page.pages
+        with contextlib.suppress(OSError):
+            self.camera.kill()
+        self.camera = self.job = None
+        until = time.time() + 1
+        while self.page.runs and self.page.pages >= before > 0 and time.time() < until:
+            time.sleep(0.02)
+        if self.page.pages >= before > 0:
+            self.page.pages = before - 1  # else the next preview would think that somebody looks
+
+    def switch(self, on):
+        """-> what to tell the agent"""
+        if on and self.on and (rest := self.news()):
+            return f"Mobile mode is on.{rest}"
+        self.on = flags.numbering = on
+        if not on:
+            self.stop()
+            self.lines, self.known = [], {}
+            return "They are at the PC again: previews open there as usual, and no pictures are sent any more."
+        trouble = self.start()
+        return SAYS + (f"\n{trouble}." if trouble else "")
+
+    def heard(self, told):
+        """What the hidden page has taken"""
+        if isinstance(told, dict) and (box := self.waiting.get(told.get("id"))):
+            box.put(told)
+
+    def take(self, scene, photo="", album=False, seconds=20):
+        """-> {"photo": its name, "sheets": [{"file" ...}]}, all in the folder for the phone. scene: its id"""
+        if trouble := self.start():
+            raise RuntimeError(trouble)
+        number, box = next(self.numbers), queue.Queue()
+        self.waiting[number] = box
+        try:
+            with self.page.turn:
+                self.page.tell(capture={"scene": scene, "id": number, "photo": photo, "album": album, "number": True})
+            told = box.get(timeout=seconds)
+        except queue.Empty:
+            raise RuntimeError("it took too long to draw") from None
+        finally:
+            del self.waiting[number]
+        if told.get("trouble"):
+            raise RuntimeError(str(told["trouble"]))
+        self.folder.mkdir(parents=True, exist_ok=True)
+        if isinstance(told.get("flags"), list):
+            flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
+        sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
+        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
+
+    def moved(self, name):
+        """Takes a picture out of the folder of the page -> its new name, or "". A short one, for the agent reads all of them: the end of a scene's id is enough"""
+        try:
+            (self.page.folder / "albums" / name).replace(self.folder / (short := "-".join(name.split("-")[-2:])))
+            return short
+        except OSError:
+            return ""
+
+    # ---- after a save ------------------------------------------------------------------------------------------------------
+    def saved(self, module, files, haks, scene):
+        """Is told by the follower, in its thread. scene: of the area where something is new, or "" """
+        if not self.on:
+            return
+        now, before = of_blueprints(files), self.known.get(module)
+        self.known[module] = now
+        try:
+            if not scene and before is not None:
+                scene = self.palette(files, haks, [key for key, data in now.items() if before.get(key) != data], before)
+            if not scene:
+                return
+            about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))
+            words = f"{about['title']}: {about['said']}" if about.get("area") else about["said"]
+            if photo := self.take(scene, "news" if about.get("area") else "view")["photo"]:
+                with self.turn:
+                    self.lines.append(f"PHONE: {self.folder / photo} | {words}")
+                    self.write(built={"file": photo, "words": words, "time": int(time.time())})
+        except Exception as err:  # what was built is there, with or without a picture
+            with self.turn:
+                self.lines += [f"PHONE: no picture of this step, {str(err)[:200]}"] * self.on  # not if they came back meanwhile
+
+    def palette(self, files, haks, codes, before):
+        """The scene of blueprints that are new or look different, or "" """
+        fresh = []
+        for code, kind in codes:
+            fields = load_gff(files[f"{code}.{kind}"])[0]
+            if (old := before.get((code, kind))) is None or changes.look_of(load_gff(old)[0]) != changes.look_of(fields):
+                fresh.append((old is None, kind, fields))
+        if not fresh:
+            return ""
+        on, pieces, words = scenes.Stage(self.page.folder, haks, None, files), [], []
+        for word, some in (("New in the palette", [one for one in fresh if one[0]]), ("Changed", [one for one in fresh if not one[0]])):
+            names = [scenes.palette_name(fields) for _, _, fields in some]
+            words += [f"{word}: {', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''}"] if names else []
+        for _, kind, fields in fresh[:6]:
+            with contextlib.suppress(ValueError, KeyError, IndexError):  # one without a look
+                pieces += tryout.pieces(on, kind, fields)
+        return on.together("palette", "Palette", pieces, ". ".join(words), "saved") if pieces else ""
+
+    def news(self, hurry=False):
+        """What to add to the answer of a tool: the pictures of what it saved. hurry: in fast mode there is only one, at the end"""
+        if not self.on or hurry:
+            return ""
+        until = time.time() + WAIT
+        while (busy := self.follower.busy or self.follower.wanted) and time.time() < until:
+            time.sleep(0.02)
+        with self.turn:
+            lines, self.lines = self.lines[-3:], []
+        if self.follower.trouble:
+            lines.append(f"PHONE: no picture of this step, {self.follower.trouble[:200]}")
+        if busy and not lines:
+            lines.append("PHONE: the picture is still being drawn. Your next call gives it, or mobile_mode(true).")
+        return "".join(f"\n{line}" for line in lines)
+
+    # ---- the page for the phone --------------------------------------------------------------------------------------------------
+    def preview(self, scene, words=""):
+        """Takes all sheets of a preview, and writes the page -> [what to tell the agent]"""
+        try:
+            got = self.take(scene, "view", album=True, seconds=ALBUM)
+            about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))
+        except (RuntimeError, OSError, ValueError) as err:
+            return [f"PHONE: no picture, {err}"]
+        said = f"Preview {about['number']}: {about['title']}. Shall I make it like this?" if about.get("state") == "preview" else about["title"]
+        out = [f"PHONE: {self.folder / got['photo']} | {said}"] if got["photo"] else []
+        if not got["sheets"]:
+            return out
+        with self.turn:
+            names = self.write(preview={"scene": scene, "title": about["title"], "said": words or about.get("said", ""), "number": about.get("number"), "state": about.get("state", ""), "time": int(time.time()),
+                                        "photo": got["photo"], "sheets": got["sheets"], "tags": names_of(about), "facts": [fact[:2] for fact in about.get("facts") or ()][:8], "notes": (about.get("notes") or [])[:5]})
+            new, gone = [name for name in names if name not in self.sent or name == "index.html"], sorted(self.sent - {*names})
+            first, self.sent = not self.sent, {*names}
+        size = sum((self.folder / name).stat().st_size for name in names) / 2**20
+        text = f"PHONE PAGE in {self.folder} ({size:.1f} MB), title {TITLE!r}: {together(names)}."
+        return [*out, text if first else f"{text} Is it up already? Then update the same artifact with only {together(new)}{', and remove ' + together(gone) if gone else ''}."]
+
+    @property
+    def shelf(self):
+        return self.page.folder / "phone.json"
+
+    def write(self, preview=None, built=None):
+        """Puts something new on the page, takes away what is old -> the names of its files"""
+        try:
+            has = json.loads(self.shelf.read_text("utf-8"))
+        except (OSError, ValueError):
+            has = {"previews": [], "built": []}
+        there = lambda name: bool(name) and (self.folder / name).is_file()
+        previews = [preview] * bool(preview) + [one for one in has["previews"] if not preview or one["scene"] != preview["scene"]]
+        rows = [built] * bool(built) + has["built"]
+        previews = [{**one, "state": self.state_of(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
+        rows = [one for one in rows if there(one["file"])][:KEPT]
+        files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT])]
+        while len(previews) > 1 and sum((self.folder / name).stat().st_size for name in files()) > MOST:
+            previews.pop()
+        kept = {*files(), *(one["file"] for one in rows)}
+        for path in self.folder.iterdir():
+            if path.suffix in (".jpg", ".webp") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
+                path.unlink(missing_ok=True)
+        stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
+        data = json.dumps({"previews": previews, "built": rows[:BUILT]}, ensure_ascii=False).replace("<", "\\u003c")
+        stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
+        return ["index.html", *files()]
+
+    def state_of(self, one):
+        """A preview may be made by now"""
+        with contextlib.suppress(OSError, ValueError):
+            return json.loads(flags.file_of(self.page.folder, one["scene"]).read_text("utf-8")).get("state", "")
+        return one["state"]

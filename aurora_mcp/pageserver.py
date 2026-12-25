@@ -19,6 +19,7 @@ KINDS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 LASTING = {"models", "pictures", "three", "sounds"}  # their names change with what is in them
 MOST = 6 * 2**20
 SCENE = re.compile(r"[\w-]{1,60}")
+SHEET = re.compile(r"\w{1,20}", re.A)
 speaking = threading.Lock()
 
 
@@ -35,7 +36,7 @@ class Page(http.server.ThreadingHTTPServer):
         """word: every address begins with it, and only who was told it gets in"""
         super().__init__(("127.0.0.1", port), Handler)
         self.word, self.open, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), None, threading.Lock()
-        self.places = {name: os.path.realpath(path) for name, path in (("page", HERE / "page"), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "shots")))}
+        self.places = {name: os.path.realpath(path) for name, path in (("page", HERE / "page"), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
     def tell(self, what):
@@ -77,7 +78,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.front()
         if way[0] == "news":
             return self.news()
-        if way[0] == "shots" or way[0] not in self.server.places or any("\0" in part for part in way):
+        if way[0] in ("shots", "albums") or way[0] not in self.server.places or any("\0" in part for part in way):
             return self.answer(404)
         root = self.server.places[way[0]]
         path = os.path.realpath(os.path.join(root, *way[1:]))
@@ -139,6 +140,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with open(path, "wb") as file:
                 file.write(data)
             say(picture=path, scene=scene)
+        elif way[0] == "album" and scene and len(way) > 2 and SHEET.fullmatch(way[2]):  # pictures for the phone, until Python takes them
+            kind = "webp" if data[:4] == b"RIFF" else "jpg" if data[:2] == b"\xff\xd8" else ""
+            albums = self.server.places["albums"]
+            path = os.path.realpath(os.path.join(albums, f"{scene}-{way[2]}.{kind}"))
+            if not kind or not path.startswith(albums + os.sep):
+                return self.answer(400, b"no picture")
+            os.makedirs(albums, exist_ok=True)
+            with open(path, "wb") as file:
+                file.write(data)
+        elif way[0] == "captured" and scene:
+            try:
+                say(captured=json.loads(data), scene=scene)
+            except ValueError:
+                return self.answer(400, b"not understood")
         elif way[0] == "said":
             try:
                 what = json.loads(data)

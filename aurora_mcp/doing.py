@@ -1,0 +1,321 @@
+"""What somebody does, from the words of a sentence or by their trade: "sits at the table", "patrols between the well and the gate", "works at the forge by day and drinks in the inn at
+night", "*does a cartwheel*". It becomes local variables, the scripts in scripts/ and waypoints, by the rules of the game's own walk (x0_i0_walkway)."""
+import functools
+import hashlib
+import random
+import re
+import zlib
+from pathlib import Path
+from typing import NamedTuple
+
+import furniture
+
+SCRIPTS = Path(__file__).with_name("scripts")
+NIGHT_WALK = 0x00400000  # in NW_GENERIC_MASTER: NW_FLAG_DAY_NIGHT_POSTING, without which the game never looks at WN_ and NIGHT_ waypoints
+WALKS = ("guard", "patrol")  # what the game's own script does, with its waypoints
+LONG = ("sit", "sleep", "pray", "rest")
+
+
+class Act(NamedTuple):
+    do: str
+    how: str = ""  # "at", "on", "behind", "around" ..., as it was said
+    what: str = ""  # the place or thing, in the words of the sentence
+    to: str = ""  # with whom
+    stations: tuple = ()  # of a patrol
+
+
+class Doing(NamedTuple):
+    day: Act | None = None
+    night: Act | None = None  # if it is something else from dusk to dawn
+    says: tuple = ()  # its lines, "*...*" is shown
+    also: tuple = ()  # what it does besides: "talk", "laugh", "drink", "cheer"
+    huddle: bool = False  # close together was wanted
+
+    @property
+    def talks(self):
+        return "talk" in self.also or any(act and act.do == "talk" for act in (self.day, self.night))
+
+
+class Life(NamedTuple):
+    """What has to be written so that somebody does it"""
+    variables: dict  # {name: int, float or str}
+    scripts: dict  # {field of the creature: script}
+    waypoints: list  # [{"tag", "x", "y", "z", "turn", "variables"}]
+    needs: list  # scripts of scripts/ that the module has to have
+
+
+ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "stand")  # what counts most if several are said
+BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
+VERBS = {
+    "sleep": r"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)",
+    "sit": r"sits?(?: down)?|sitting(?: down)?|seated|enthroned",
+    "guard": r"(?:guards?|guarding|protects?|protecting|watch(?:es|ing)? over)(?=\s+(?:the|an?|his|her|its|their|this|that|each|every)\b)|(?:stand(?:s|ing)?|on|keep(?:s|ing)?) (?:guard|watch)|stand(?:s|ing)? sentry",
+    "patrol": r"patrol(?:s|l?ing)?|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)",
+    "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
+    "work": r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|hammer(?:s|ing)|forg(?:es|ing)|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|serv(?:es|ing)(?= )|tend(?:s|ing)(?= )|chop(?:s|ping)",
+    "sweep": r"sweep(?:s|ing)?|scrub(?:s|bing)?|mop(?:s|ping)",
+    "worship": r"worship(?:s|p?ing)?|chant(?:s|ing)",
+    "pray": r"pray(?:s|ing)?|kneel(?:s|ing)?|meditat(?:es?|ing)",
+    "read": r"read(?:s|ing)?(?= (?:an?|the|his|her|in|from|at|some|by|old)\b|\s*(?:[,.]|$|and\b))|stud(?:ies|ying)",
+    "play": r"play(?:s|ing) (?:(?:the|an?|his|her|some|on|for|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing(?:s|ing)|mak(?:es|ing) music",
+    "beg": r"beg(?:s|ging)(?: for (?:coins?|money|food|alms))?",
+    "rest": r"rest(?:s|ing)?(?= )|sit(?:s|ting)? on the (?:floor|ground)|lounges?|lounging",
+    "talk": r"talk(?:s|ing)?|chat(?:s|ting)?|gossip(?:s|ing)?|convers(?:es?|ing)|speak(?:s|ing)?(?= (?:with|to)\b)|argu(?:es?|ing)|discuss(?:es|ing)?|whisper(?:s|ing)?(?= (?:with|to)\b)|debat(?:es?|ing)",
+    "drink": r"drink(?:s|ing)|toast(?:s|ing)|feast(?:s|ing)|eat(?:s|ing)|din(?:es|ing)",
+    "cheer": r"cheer(?:s|ing)?|applaud(?:s|ing)?|celebrat(?:es?|ing)",
+    "laugh": r"laugh(?:s|ing)?|giggl(?:es?|ing)|chuckl(?:es?|ing)",
+    "stand": r"stand(?:s|ing)?|wait(?:s|ing)?",
+}
+BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|kneeling|reading|singing|begging|talking|chatting|gossiping|arguing|drinking|cheering|laughing|resting|sweeping|working|standing|waiting"  # "a dancing jester"
+WHERE = r"at|on|in|by|near|beside|before|behind|around|round|next to|close to|in front of|inside|along|against|all around|on both sides of|outside|over"
+ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
+         "stages?|cells?|cages?|dance floor|floor|ground|crowd")  # what is there without being furniture, or has a shorter name
+FAR = r"inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?"
+SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)\s+)*"
+DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
+OFTEN = r"happily|quietly|loudly|merrily|slowly|together|there|always|peacefully|lazily|proudly|back and forth|up and down|to and fro|wildly|for the (?:king|queen|guests|crowd|lord|lady|court)|all day|heartily|drunkenly|(?:about|around)(?=\s*(?:[,.;]|$|and\b|with\b))"
+LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|were|also|both|all|always|just|shall|should|will|must|to|busy|(?:have|let|make|makes) (?:him|her|them|it)|busy)\b)*[\s,;]*"
+TOGETHER = r"\b(?:in a (?:tight |small |dense |close )?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
+QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
+
+
+@functools.cache
+def places():
+    """The words for places and furniture, the long ones first"""
+    known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
+    return rf"(?:{known}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
+
+
+def named(names):
+    """The same with what stands in the area, by name"""
+    own = [re.escape(name) for name in sorted({str(name).lower() for name in names}, key=len, reverse=True) if len(name) > 2 and not re.fullmatch(r"\W*", name)]
+    return f"(?:{'|'.join([*own, places()])})"
+
+
+def covered(text):
+    """The text with spaces instead of all that somebody says, at the same length"""
+    return re.sub(rf"{QUOTE}|\*[^*]+\*", lambda hit: "\0" * len(hit[0]), text)
+
+
+def understood(sentence, names=(), speech=True):
+    """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars"""
+    text, says, huddle = str(sentence), [], False
+    if speech:
+        says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
+        text = re.sub(rf"{LINK}\*[^*]+\*", " ", text)
+        heard = rf"{LINK}\b(?:says?|saying|mutters?|muttering|shouts?|shouting|calls? out|calling out|whispers?|yells?|yelling|cries|sings?|singing|tells? (?:them|him|her|everybody|everyone))\b[\s:,]*({QUOTE}(?:(?:\s*(?:,|and|or|then)\s*)+{QUOTE})*)"
+        for hit in re.finditer(heard, text, re.I):
+            says += [one.strip('"“” ') for one in re.findall(QUOTE, hit[1])]
+        text = re.sub(heard, " ", text, flags=re.I)
+    if hit := re.search(TOGETHER, covered(text), re.I):
+        huddle, text = True, text[:hit.start()].rstrip(" ,") + " " + text[hit.end():]
+    place, acts = named(names), []  # [(do, how, what, to, stations, time)]
+    adjective = re.match(rf"((?:[^:]*:)?\W*(?:(?:an?|the|some|\w+)\s+){{0,3}}?)({BEFORE_NOUN})\s+(?!(?:{WHERE}|with|to|and|for|the|an?|his|her|from|between|about|together|there)\b)(?=[a-z])", covered(text), re.I)
+    if adjective and not re.search(r"\b(?:is|are|who|and|with|in)\s+$", adjective[1], re.I):
+        acts.append((next(do for do, said in VERBS.items() if re.fullmatch(said, adjective[2], re.I)) if adjective[2].lower() not in ("working", "reading") else adjective[2].lower().removesuffix("ing"), "", "", "", (), ""))
+        text = text[:adjective.start(2)] + text[adjective.end():]
+    noun = rf"{SMALL}(?:(?!(?:{WHERE}|between|from|with|to|about|and|then|via|of|for)\b)[\w'-]+\s+){{0,2}}?{place}\b"
+    whom = rf"(?:each ?other|one another|{SMALL}(?!(?:an?|the)\b)[\w'-]+)"
+    verb = re.compile(rf"(?:(?P<first>{DAY}|{NIGHT})[\s,]*)?{LINK}(?:(?P<early>{DAY}|{NIGHT})[\s,]*)?\b(?:(?:{OFTEN})\s+)?(?:{'|'.join(f'(?P<{do}>{said})' for do, said in VERBS.items())})(?!\w)", re.I)
+    more = re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{noun})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{noun}(?:(?:\s*(?:,|and|to|via|then)\s*)+{noun})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
+                      rf"|(?P<how>{WHERE})\s+(?P<what>{noun})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I)
+    direct = re.compile(rf"\s+(?P<what>{noun})(?!\w)|\s+(?P<to>(?:the|his|her|their)\s+[\w'-]+)(?!\w)", re.I)
+    start = 0
+    while hit := verb.search(covered(text), start):
+        do, end, how, what, to, stations = hit.lastgroup, hit.end(), "", "", "", ()
+        do = next(name for name in VERBS if hit[name])
+        if re.search(r"\b(?:an?|his|her|its|their|with|for|of)\s+$", text[:hit.start(do)], re.I):  # "a sleeping cat on her lap", "a drinking horn"
+            start = end
+            continue
+        time = "night" if re.fullmatch(NIGHT, hit["first"] or hit["early"] or "", re.I) else "day" if hit["first"] or hit["early"] else ""
+        if do == "read" and (goal := re.compile(rf"\s+{SMALL}(?:(?!in\b|at\b)[\w'-]+\s+){{0,2}}?(?:books?|scrolls?|letters?|maps?|tomes?|poems?)\b", re.I).match(covered(text), end)):
+            end = goal.end()
+        if do in ("guard", "patrol", "sweep", "work", "drink", "read", "play") and (goal := direct.match(covered(text), end)) and not (do in ("patrol", "drink", "read", "play") and not goal["what"]):
+            what, to, end = shorter(goal["what"]), shorter(goal["to"]), goal.end()
+            how = "at" if what else ""
+        while tail := more.match(covered(text), end):
+            if tail["to"] and do not in (*BESIDES, "dance", "guard", "patrol", "sit", "stand", "play") or tail["topic"] and do != "talk":
+                break
+            if tail["time"]:
+                if time and hit["first"]:  # "by day ..., at night ...": that begins the next one
+                    break
+                if re.match(rf"\s*,?\s*(?:{DAY}|{NIGHT}){LINK}(?:{'|'.join(VERBS.values())})\b", covered(text)[end:], re.I) and "," in text[end:tail.start("time")]:
+                    break
+                time = "night" if re.fullmatch(NIGHT, tail["time"], re.I) else "day"
+            elif tail["route"]:
+                stations = tuple(shorter(one) for one in re.split(r"\s*(?:,|\b(?:and|to|via|then)\b)\s*", tail["route"].partition(" ")[2]) if one.strip())
+            elif tail["what"]:
+                if what:
+                    break
+                how, what = tail["how"].lower(), shorter(tail["what"])
+            elif tail["to"]:
+                to = shorter(tail["to"])
+            end = tail.end()
+        acts.append((do, how, what, to, stations, time))
+        before, after = text[:hit.start()], text[end:]
+        joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
+        text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
+    if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))}|{ROOMS}))(?!\w)", covered(text), re.I):
+            if hit["how"].lower() not in ("next to", "close to", "over") and not re.search(r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|belt|robe|cloak|shield|hammer|dress|tattoo|picture)s?$", text[:hit.start()], re.I):
+                acts.append(("", hit["how"].lower(), shorter(hit["what"]), "", (), ""))
+                text = text[:hit.start()] + " " + text[hit.end():]
+    text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
+    text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
+    return text, settled(acts, says, huddle)
+
+
+def shorter(words):
+    if re.fullmatch(r"\s*(?:each ?other|one another)\s*", str(words or ""), re.I):
+        return "each other"
+    return re.sub(rf"^\s*{SMALL}", "", str(words or ""), flags=re.I).strip().lower()
+
+
+def settled(acts, says=(), huddle=False):
+    """One act for the day and one for the night out of all that was said"""
+    rank = lambda act: ORDER.index(act[0]) if act[0] in ORDER else 99
+    def first(those):
+        if not those:
+            return None
+        do, how, what, to, stations, _ = min(those, key=rank)
+        for other in those:  # "stands behind the bar and talks", "talks with the guests at the table"
+            how, what = (how, what) if what or stations else other[1:3]
+        to = to or next((other[3] for other in those if other[3]), "")
+        return Act(do, how, what, to, stations)
+    night = [act for act in acts if act[5] == "night"]
+    day = [act for act in acts if act[5] != "night"]
+    if not day:
+        day, night = night, []
+    main = first(day)
+    besides = tuple(dict.fromkeys(act[0] for act in acts if act[0] in BESIDES and not (main and act[0] == main.do)))
+    return Doing(main, first(night), tuple(dict.fromkeys(says)), besides, huddle)
+
+
+# ---- by trade --------------------------------------------------------------------------------------
+# The first one whose word comes first in the sentence, before "with", "of", "in" and the like, is it
+TRADES = {
+    "consort": r"queens?(?= consort)|consorts?|princess(?:es)?|princes?|(?:king|lord|emperor)'?s (?:wife|son|daughter)|heirs?|crown prince(?:ss)?",
+    "ruler": r"kings?|queens?|emperors?|empress(?:es)?|monarchs?|sultans?|warlords?|overlords?|high lords?|regents?|chieftains?",
+    "guard": r"(?:[\w]+ )?guards?(?:m[ae]n|wom[ae]n)?|knights?|soldiers?|sentr(?:y|ies)|sentinels?|watchm[ae]n|gatekeepers?|bodyguards?|jailers?|paladins?|militia(?:m[ae]n)?|captains?|commanders?|lieutenants?|sergeants?|men[- ]at[- ]arms|mercenar(?:y|ies)",
+    "cook": r"cooks?|chefs?|bakers?|kitchen (?:maids?|boys?)",
+    "servant": r"servants?|butlers?|maids?|maidens?|stewards?|pages?|squires?|waiters?|waitress(?:es)?|barmaids?|footm[ae]n|slaves?|chamberlains?|handmaids?|attendants?|cupbearers?",
+    "jester": r"(?:court )?jesters?|fools?|clowns?|acrobats?|dancers?|jugglers?|performers?|entertainers?|tumblers?",
+    "bard": r"bards?|minstrels?|musicians?|singers?|troubadours?|harpists?|lutenists?|flutists?|drummers?",
+    "innkeeper": r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|landlords?",
+    "smith": r"(?:black|gold|silver|weapon|sword)?smiths?|armou?rers?",
+    "priest": r"(?:high )?priest(?:ess(?:es)?|s)?|clerics?|bishops?|preachers?|acolytes?|druids?|shamans?",
+    "worshipper": r"worshipp?ers?|pilgrims?|nuns?|monks?|cultists?|believers?|faithful",
+    "prisoner": r"prisoners?|captives?|inmates?|convicts?",
+    "beggar": r"beggars?|vagrants?|vagabonds?|lepers?|urchins?",
+    "merchant": r"merchants?|traders?|shopkeepers?|vendors?|peddlers?|sellers?|fishmongers?|grocers?",
+    "scholar": r"scholars?|scribes?|librarians?|sages?|clerks?|wizards?|mages?|students?|teachers?|alchemists?",
+    "child": r"child(?:ren)?|kids?|(?:little |small |young )?(?:boys?|girls?)|orphans?",
+    "pet": r"dogs?|hounds?|cats?|pupp(?:y|ies)|kittens?|mastiffs?",
+    "farmer": r"farmers?|peasants?|gardeners?|shepherds?|stable ?(?:hands?|boys?)|workers?|labou?rers?|miners?|lumberjacks?|woodcutters?|carpenters?|sailors?|fisherm[ae]n",
+    "guest": r"guests?|nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|patrons?|courtiers?|dukes?|duchess(?:es)?|barons?|baroness(?:es)?|counts?|countess(?:es)?|advis[oe]rs?|counsell?ors?|ministers?|ambassadors?|diners?|drinkers?|drunk(?:ard)?s?|customers?|"
+             r"travell?ers?|aristocrats?|merrymakers?|villagers?|commoners?|townsfolk|townspeople|citizens?|locals?|friends?|adventurers?",
+}
+
+
+def trade_of(sentence, ruled=False):
+    """Which trade, or "" for everybody else. ruled: there is a ruler already, so a queen sits beside him"""
+    text = re.sub(rf"^[^:\"“]{{0,40}}:\s*", "", str(sentence)).lower()
+    head = re.split(r"[.;]|\b(?:with|in|on|at|by|near|next|who|that|wearing|holding|whose|from|around|behind|beside|before)\b", text)[0]
+    found = [(hit.start(), -len(hit[0]), trade) for trade, said in TRADES.items() if (hit := re.search(rf"\b(?:{said})(?![\w'])", head))]
+    trade = min(found)[2] if found else ""
+    return "consort" if ruled and trade == "ruler" and re.search(r"\b(?:queens?|empress(?:es)?)\b", head) else trade
+
+
+USUAL = {"ruler": Act("sit"), "consort": Act("sit"), "guest": Act("sit"), "guard": Act("guard"), "servant": Act("stand"), "cook": Act("work"), "jester": Act("dance"), "bard": Act("play"), "innkeeper": Act("stand"), "smith": Act("work"),
+         "priest": Act("stand"), "worshipper": Act("pray"), "prisoner": Act("rest"), "beggar": Act("beg"), "merchant": Act("stand"), "scholar": Act("read"), "child": Act("cheer"), "farmer": Act("work")}
+TALKERS = ("ruler", "consort", "guest", "innkeeper", "merchant", "jester")  # who says something without being told to
+SOUNDS = {"smith": ("as_cv_smithhamr", 3), "bard": ("as_cv_lute1", 0), "farmer": ("", 0)}
+LINES = {
+    "ruler": ("Drink, my friends! Tonight nobody speaks of war.", "Tell me, how does the harvest look?", "*raises a cup*", "I have heard worse counsel from better men.", "*laughs*", "The roads must be safe before winter."),
+    "consort": ("You have hardly touched your plate, my dear.", "*smiles at the guests*", "The musicians were better last year.", "*sips the wine*", "Be kind to them. They rode for three days."),
+    "guest": ("Have you tried the roast? Magnificent.", "*laughs*", "They say the northern pass is closed again.", "To the health of our host!", "*raises a cup*", "My cousin swears he saw a dragon. He swears a lot.", "And then the horse sat down. In the river!", "*chuckles*",
+              "No, no, it was the other brother who inherited.", "More wine, if you please!", "Is it true what they say about the old tower?", "*leans over and whispers*"),
+    "common": ("Did you hear? Another wagon was robbed.", "*laughs*", "My back says that rain is coming.", "One more, then I really go home.", "*raises a mug*", "You still owe me for the last round!", "He sold the cow and kept the bell. The bell!", "*scratches the head*", "Prices like these? Robbery."),
+    "guard": ("Move along.", "Keep your weapons sheathed.", "*salutes*", "All quiet here."),
+    "servant": ("*bows*", "Is there anything else, my lord?", "Mind the step.", "*curtsies*"),
+    "jester": ("*does a cartwheel*", "Why do kings never lose at cards? Nobody tells them!", "*juggles three apples*", "A song, a dance, a coin, perchance?", "*bows*", "I would tell the one about the dragon, but it drags on!"),
+    "bard": ("*tunes the lute*", "This one is about a girl from the coast.", "*hums*"),
+    "innkeeper": ("What will it be?", "*wipes a mug*", "Rooms are upstairs, trouble is outside.", "The stew is fresh. Fresh enough."),
+    "merchant": ("Fresh wares, fair prices!", "Look, touch, buy! In that order, please.", "*counts coins*", "For you? A special price."),
+    "cook": ("More salt. Always more salt.", "*tastes the soup*", "Out of my kitchen!"),
+    "smith": ("*wipes the brow*", "Good steel needs time.", "Mind the sparks."),
+    "priest": ("Peace be with you.", "*murmurs a prayer*", "The light finds everyone."),
+    "beggar": ("A coin, kind stranger?", "*coughs*", "Just a crust of bread..."),
+    "prisoner": ("I did nothing! Almost nothing.", "*sighs*", "Is it day or night out there?"),
+    "scholar": ("*turns a page*", "Fascinating. And quite wrong.", "Now where did I read that?"),
+    "child": ("*giggles*", "You can't catch me!", "When I grow up, I will be a knight!"),
+    "farmer": ("*wipes the brow*", "The work doesn't do itself."),
+}
+
+
+def usual(trade):
+    """What somebody of a trade does if nobody says anything"""
+    return USUAL.get(trade)
+
+
+def lines_for(trade, many, seed="", used=None, common=False):
+    """Some lines that suit a trade, others for each. used: a set of those that somebody has already"""
+    pool = list(LINES.get("common" if common and trade in ("guest", "") else trade) or LINES["common"])
+    random.Random(zlib.crc32(str(seed).encode())).shuffle(pool)
+    used = used if used is not None else set()
+    out = sorted(pool, key=lambda line: line in used)[:many]
+    used.update(out)
+    return out
+
+
+# ---- what has to be written ------------------------------------------------------------------------
+def applied(tag, day, night=None, at="", at_night="", post=None, post_night=None, route=(), route_night=(), says=(), group="", trade="", every=15, before=None, up=0.0):
+    """-> Life. tag: of the creature; it must be its own, for the game finds its waypoints by it. day, night: what it does, a word of ORDER each. at, at_night: the tag of the seat, thing or
+    waypoint for it, "" for where it stands. post, route: {"x", "y", "z", "turn"} of its post or of the stations of its patrol. before: its fields now, whose own scripts still run"""
+    before, variables, waypoints = before or {}, {"AU_DO": day}, []
+    own = {str(one.get("Name")): one.get("Value") for one in before.get("VarTable") or ()}
+
+    def walk(do, spot, stations, first, alone):
+        if do == "patrol" and len(stations) > 1:
+            waypoints.extend({**one, "tag": f"{first}_{tag}_{n:02}", "variables": {}} for n, one in enumerate(stations, 1))
+        elif do in WALKS and (spot or stations):
+            waypoints.append({**(spot or stations[0]), "tag": f"{alone}_{tag}", "variables": {"X2_L_WAYPOINT_SETFACING": 1}})
+    walk(day, post, route, "WP", "POST")
+    if night:
+        variables |= {"AU_DO_N": night}
+        if night in WALKS and day in WALKS:
+            walk(night, post_night, route_night, "WN", "NIGHT")
+            variables["NW_GENERIC_MASTER"] = int(own.get("NW_GENERIC_MASTER") or 0) | NIGHT_WALK
+        else:
+            walk(night, post_night, route_night, "WP", "POST")
+    variables |= {name: value for name, value in (("AU_AT", at), ("AU_AT_N", at_night), ("AU_GROUP", group), ("AU_UP", round(float(up), 2))) if value}
+    if says:
+        variables |= {"AU_SAYS": len(says), "AU_EVERY": every, **{f"AU_SAY_{n}": line for n, line in enumerate(says, 1)}}
+    sound, many = SOUNDS.get("bard" if "play" in (day, night) else trade, ("", 0))
+    if sound and {"work", "play"} & {day, night}:
+        variables |= {"AU_SOUND": sound} | ({"AU_SOUNDS": many} if many else {})
+    scripts, sits = {}, "sit" in (day, night)
+    if set(filter(None, (day, night))) <= set(WALKS) and not says and day == (night or day) or night and {day, night} <= set(WALKS) and not says:
+        variables = {name: value for name, value in variables.items() if not name.startswith("AU_")}  # the game's own script does all of it
+    else:
+        scripts["ScriptHeartbeat"] = "au_life"
+        if sits:
+            scripts["ScriptDialogue"] = "au_talk"
+    for field, kept, usual_ones in (("ScriptHeartbeat", "AU_NEXT", ("nw_c2_default1", "x2_def_heartbeat")), ("ScriptDialogue", "AU_TALK_NEXT", ("nw_c2_default4", "x2_def_onconv"))):
+        had = str(before.get(field) or "").lower()
+        if field in scripts and had and not had.startswith("au_") and had not in usual_ones:
+            variables[kept] = had
+        elif field in scripts and had.startswith("au_") and own.get(kept):
+            variables[kept] = str(own[kept])
+    return Life(variables, scripts, waypoints, sorted(set(scripts.values())))
+
+
+# ---- the scripts --------------------------------------------------------------------------------------
+def script_files(names):
+    """{file name: bytes} of these scripts, as they were written and as they were compiled"""
+    return {file: data.replace(b"\r\n", b"\n") if file.endswith(".nss") else data for file in (f"{name}.{ending}" for name in names for ending in ("nss", "ncs")) for data in [(SCRIPTS / file).read_bytes()]}
+
+
+def print_of(name):
+    """The fingerprint of a source, for scripts/compiled.txt: it says from which one the .ncs was made"""
+    return hashlib.sha256((SCRIPTS / f"{name}.nss").read_bytes().replace(b"\r\n", b"\n")).hexdigest()

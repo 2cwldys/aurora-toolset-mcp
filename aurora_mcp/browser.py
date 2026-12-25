@@ -14,6 +14,7 @@ import webbrowser
 from pathlib import Path
 
 import flags
+import outside
 import stage
 
 HERE = Path(__file__).resolve().parent
@@ -26,7 +27,7 @@ BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a g
 
 
 def server(folder):
-    """What to start: Node.js, or without it the same page through our own Python"""
+    """What to start: Node.js, or without it, and through Wine, the same page through our own Python"""
     path = shutil.which("node")
     try:
         number = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL).stdout.strip() if path else ""
@@ -71,29 +72,41 @@ def tidy(folder, old=OLD, most=MOST):
     for path in (folder / "models").glob("*.glb"):
         if path.name not in used and age(path) <= FRESH:
             used |= stage.named_in(path) or set()
-    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things") for p in (folder / name).glob("*") if p.is_file())]:
+    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things", "albums") for p in (folder / name).glob("*") if p.is_file())]:
         if path.name not in used and age(path) > FRESH:
             path.unlink(missing_ok=True)
+
+
+def opened(url):
+    """Shows a page in the user's own browser. On Linux xdg-open knows which one that is"""
+    if outside.here() and (path := outside.which("xdg-open")):
+        outside.begin([path, url])
+        return True
+    return webbrowser.open(url)
 
 
 def hidden(url, folder, gently=False):
     """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere"""
     places = [os.path.expandvars(rf"%{root}%\{path}") for path in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe") for root in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
     path = next((p for p in places if os.path.isfile(p)), None) or next(filter(None, map(shutil.which, ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"))), None)
-    if not path:
+    linux = None if path or not outside.here() else outside.which(*outside.BROWSERS)
+    if not path and not linux:
         return None
-    return subprocess.Popen([path, "--headless=new", "--mute-audio", "--no-first-run", "--disable-extensions", "--window-size=1280,860", f"--user-data-dir={folder / 'hidden'}",
-                             *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url],
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    call = [path or linux, "--headless=new", "--mute-audio", "--no-first-run", "--disable-extensions", "--window-size=1280,860",
+            f"--user-data-dir={outside.name_of(folder / 'hidden') if linux else folder / 'hidden'}", *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url]
+    if linux:
+        return outside.Program(call, most=120)
+    return subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
 
 
 class Browser:
     """heard: is called with what the user writes on the page, and whether they said yes to what is shown"""
-    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=webbrowser.open):
+    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened):
         self.folder, self.heard, self.opens = Path(folder), heard, opens
         self.server, self.url, self.pages, self.opened, self.scene = None, "", 0, 0.0, ""
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
+        self.captured = lambda what: None  # what a hidden page took for the phone
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -137,6 +150,9 @@ class Browser:
                 ready.set()
             elif "pages" in what:
                 self.pages = what["pages"]
+            elif "captured" in what:
+                self.captured(what["captured"])
+                continue
             elif "said" in what:
                 self.answered.add(what.get("scene", ""))
                 self.heard(what["said"], what.get("yes", False), what.get("scene", ""))

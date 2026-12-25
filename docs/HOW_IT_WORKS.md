@@ -19,6 +19,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | File | Job |
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
+| `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
@@ -38,6 +39,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
 | `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
+| `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
+| `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
@@ -48,6 +51,10 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `interiors.py` | What belongs into which kind of room, and wishes for a room that is there |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
+| `company.py` | Where people belong in a room or outside: seats, both sides of a door, behind the bar, natural distances |
+| `doing.py` | What they do, from words or by their trade: the variables, scripts and waypoints for it |
+| `living.py` | Writes both into an area at once, and locks doors that lead nowhere until they are linked |
+| `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
@@ -72,6 +79,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
 | `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
 | `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
+| `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
@@ -83,6 +92,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
+| `phone.py` | Mobile mode: a picture after each save, and the page of pictures for the phone |
 | `settings.py` | What the user likes, kept in `settings.txt` |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
@@ -104,15 +114,18 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `content.py` | Haks, tlks and the CEP |
 | `inbox.py` | What the user says with `local_agent\tell.cmd` while the agent works |
 | `skills.py` | Notes and replayable steps, in `agent_data` |
-| `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, or by asking |
+| `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
-| `test_harness.py`, `test_preview.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of the sounds with a pretend internet, and of releases with a pretend game folder |
+| `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
+| `test_linux.py` | Tests of all that runs on Linux |
+| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
-`previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
+`previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
 
 `local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
-keeps and cleans up its talks. `linux\aurora.sh` runs everything through Wine.
+keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
+`trials.py` measures how well a model builds. `linux\aurora.sh` runs everything through Wine, `linux\outside.sh` starts programs of Linux for it, and `linux\server.sh` goes into the folder of each server.
 
 ## Clicks without a mouse
 The toolset is a 32-bit Delphi program. Its controls accept posted window messages, so nothing goes through the real mouse or
@@ -215,6 +228,17 @@ After each step the server looks at the time stamp of the module's file. Is it a
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
 saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
+
+## Mobile mode
+The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
+so a picture takes a fraction of a second. It ends with the server, whatever happens to that.
+
+After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
+seconds for it at most; a later picture comes with the next one.
+
+For a preview `album.js` draws sheets: 24 to 30 small pictures all around on one large one, the same by night, up to 20 of each movement, and a walk that `phone.py` finds on the walk maps, from the way in to the
+far end. The page for the phone only moves these sheets behind a window, so it needs no 3D, no library and no other server. The numbers on it are ordinary tags, set by the page itself, so all
+tools know them; those of the user go first. The page never holds more than three previews or 5 MB.
 
 ## When the toolset stumbles
 The toolset shows its own faults in a box, and waits. Behind that box it may be whole, or its memory may be broken. `pitfalls.py` reads the words: at which address of the program, and what it

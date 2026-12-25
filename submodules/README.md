@@ -8,6 +8,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) by Finaldeath | Ready NWScript functions | MIT |
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) by Edward T. Smith (Torlack) and the Open Knights Consortium, kept up to date by virusman | Source code of NWN Explorer and NWN Tools: shows how the game's files are built | BSD style: see below |
 | [rust-blender-mcp](#the-blender-tools), [baku](#the-blender-tools) | Let an agent model in Blender | Apache 2.0, GPLv3 |
+| [nwnx](https://github.com/nwnxee/unified): NWNX:EE, by the NWNX:EE team | Gives a Linux server of the game more script functions and events. The agent reads its functions, events and include files | GPLv3 |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
 
 ## The game's scripts and tables
@@ -19,6 +20,15 @@ git submodule update --init --depth 1 submodules/NWNEEGameData submodules/nwscri
 NWNEEGameData is about 170 MB. Without git, download it from its own page and put its content into its folder here.<br>
 After that, ask for example: *"How do the original scripts make a creature surrender? Do the same for my bandit."*
 
+## NWNX, for servers
+
+```text
+git submodule update --init --depth 1 submodules/nwnx
+```
+
+About 65 MB. It is the release for build 8193.37-17 of the game: a server of that build needs an NWNX of that build, and scripts its include files.<br>
+Ask for example: *"Run my module on a server with NWNX"* or *"Which NWNX function renames players?"* The programs of NWNX are not in it: the server gets them itself.
+
 ## What the licenses ask
 
 **NWNEEGameData has no license.** The files belong to the makers of Neverwinter Nights, BioWare and Beamdog. Finaldeath offers them
@@ -26,6 +36,10 @@ After that, ask for example: *"How do the original scripts make a creature surre
 its GPLv3, and not to be reused outside the game.
 
 **nwscript_utility_scripts: MIT License, Copyright (c) 2020 Finaldeath.** Use it for anything. A copy of a substantial part keeps the copyright line and the license text.
+
+**nwnx: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. The agent puts its include files into your module only when you ask for that.
+If you pass on NWNX itself, changed or not, pass on its source and this license with it. For what its license means for your own scripts, ask its makers.
+Parts it brings along have licenses of their own, among them MIT and BSD: see the license file in each folder.
 
 **nwnexplorer: Copyright (c) 2002-2003, Edward T. Smith. Copyright (c) 2003, The Open Knights Consortium. All rights reserved.** Its `COPYING` allows use, change
 and redistribution if you:
