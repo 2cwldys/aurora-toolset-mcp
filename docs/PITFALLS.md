@@ -34,6 +34,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A tool of a library works, but with the preview on it is only "TypeError: seen() got multiple values for argument" ...** (`tilesets/library.py`): what draws it took a parameter `name` of its own,
   and the tool has one, too, whose values all come by name. A function that gets the values of a tool has its own parameters before a `/`. Nobody had called `build_into` with the preview on since the
   tilesets became a library (test_a_building_is_shown_before_it_is_made).
+- **Two swords of one wish look the same after the yes, or a loop plays the growl of another sound** (`hakbox.py`, `modelbox.py`): who looked for a free number asked the hak on the disk, and before
+  the yes nothing of the wish is in it. Each change of own armor also left its 478 files behind for good. Makers ask `hakbox.all_names` and `all_files`, which know both;
+  `test_nobody_who_makes_something_asks_the_disk_alone`, `test_two_of_a_kind_stay_two_and_a_change_leaves_nothing_behind`.
 
 ## On paper, kept results and tests
 - **A test is green alone and red after another one** (`test_*.py`): something that belongs to all, such as `world.names`, was set and never put back. Use `mock.patch.object` or `addCleanup`.

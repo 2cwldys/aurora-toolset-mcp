@@ -2364,7 +2364,7 @@ def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
     kinds = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}
     for ending, code in kinds.items():  # the pictures of both would have the same names
-        if other := [n for n in hakbox.files_of(hakbox.hak_path(hak), missing=()) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
+        if other := [n for n in hakbox.all_names(hak) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
     if dry is not None:
         dry.update(files | (blueprints or {}))

@@ -567,11 +567,14 @@ FACING = lambda p: (-p[0], -p[1], p[2])  # on the body: people look to +y
 
 
 def taken(hak, haks):
-    """The names of all files the module has: the game's, those of its haks and of ours"""
-    names = set(game())
-    for one in {hak, *haks}:
-        names |= set(hakbox.files_of(hakbox.hak_path(one), missing=()))
-    return names
+    """The names of all files the module has: the game's, those of its haks and of ours, and of what the open wish has made so far"""
+    return hakbox.all_names(hak, *haks).union(game())
+
+
+def made_before(hak, code):
+    """The blueprint with this name in our hak, or None"""
+    data = hakbox.all_files(hak, like=rf"{re.escape(code)}\.uti$").get(f"{code}.uti")
+    return load_gff(data)[0] if data else None
 
 
 def field(data, name):
@@ -721,9 +724,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     parts, said = opened(path, height, repair=repair, below=True, others=under_a_helmet() if on_body and repair and not height else ())
     held = weapon or kind.startswith("ashi") or kind in ("ashsw", "ashlw", "ashto") or kind.startswith("it_torch")
     names, exists = {*taken(hak, haks), *also}, None
-    mine = hakbox.hak_path(hak)
-    if was or f"{code}.uti" in hakbox.files_of(mine, missing=()):
-        before = was or load_gff(hakbox.contents(mine)[f"{code}.uti"])[0]
+    if before := was or made_before(hak, code):
         exists = before["ModelPart1"] if before["BaseItem"] == row else None
     letters = ("_b", "_m", "_t") if made_as == 2 else ("",)
     free = lambda n: not any(f"{pre}{kind}{part}_{n:03}.{end}" in names for part in letters for pre in ("", "i") for end in ("mdl", "tga", "dds", "plt"))
@@ -878,12 +879,11 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     if set(suits["m"]) != set(suits["f"]):
         raise ValueError(f"The two models have different parts: {', '.join(sorted(set(suits['m']) ^ set(suits['f'])))}")
     colors = layers_for([p for suit_ in {id(s): s for s in suits.values()}.values() for some in suit_.values() for p in some], colors, told) if not isinstance(path, dict) else colors
-    names, mine = {*taken(hak, haks), *also}, hakbox.hak_path(hak)
+    names, ours = {*taken(hak, haks), *also}, {*hakbox.all_names(hak), *also}
     read = tables or (lambda name: hakbox.read_table(name, haks)[0])
     lists = {part: read(f"parts_{BODY[part][1]}") for part in suits["m"]}
-    before = was or load_gff(hakbox.contents(mine)[f"{code}.uti"])[0] if was or f"{code}.uti" in hakbox.files_of(mine, missing=()) else {}
-    number = next((before[f"ArmorPart_{BODY[p][2]}"] for p in suits["m"] if (was or f"{code}.uti" in names) and f"pmh0_{p}{before.get('ArmorPart_' + BODY[p][2], 0):03}.mdl"
-                   in hakbox.files_of(mine, missing=())), None)
+    before = was or made_before(hak, code) or {}
+    number = next((before[f"ArmorPart_{BODY[p][2]}"] for p in suits["m"] if before and f"pmh0_{p}{before.get('ArmorPart_' + BODY[p][2], 0):03}.mdl" in ours), None)
     number = number or next((n for n in range(180, 0, -1) if not any(f"{body}_{p}{n:03}.mdl" in names for p in suits["m"] for body in BODIES)), None)
     if not number:
         raise ValueError("No number is free for all parts of this armor")
@@ -918,7 +918,7 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
         values[f"ArmorPart_{BODY[part][2]}"] = gff.Byte(number)
     if robe:
         cloths, hides = robe
-        own = before.get("ArmorPart_Robe", 0) if f"pmh0_robe{before.get('ArmorPart_Robe', 0):03}.mdl" in hakbox.files_of(mine, missing=()) else 0
+        own = before.get("ArmorPart_Robe", 0) if f"pmh0_robe{before.get('ArmorPart_Robe', 0):03}.mdl" in ours else 0
         row = own or next(n for n in (number, *range(180, 0, -1)) if not any(f"{body}_robe{n:03}.mdl" in names for body in BODIES))
         for sex in "mf":
             sheet_name = f"p{sex}h0_robe{row:03}"
@@ -996,10 +996,8 @@ def pieces(piece, woman=False, haks=(), side=112, across=10):
     from PIL import Image, ImageDraw
     if piece not in PIECES:
         raise ValueError(f"No piece {piece!r}. There are: {', '.join(PIECES)}")
-    part, body, more = PIECES[piece], "pfh0" if woman else "pmh0", {}
-    for path in reversed([hakbox.hak_path(h) for h in haks]):
-        if any(n.startswith(f"{body}_{part}") for n in hakbox.files_of(path, missing=())):
-            more |= {n: d for n, d in hakbox.contents(path).items() if n.startswith(("pmh0_", "pfh0_"))}
+    part, body = PIECES[piece], "pfh0" if woman else "pmh0"
+    more = hakbox.all_files(*(hak for hak in haks if any(n.startswith(f"{body}_{part}") for n in hakbox.all_names(hak))), like="p[mf]h0_")
     numbers = sorted({int(m[1]) for n in (*game(), *more) if (m := re.fullmatch(rf"{body}_{part}(\d{{3}})\.mdl", n))})
     looks = [(n, parts) for n in numbers if (parts := of_game(f"{body}_{part}{n:03}", more))]
     page = Image.new("RGB", (side * min(across, len(looks)), (side + 14) * math.ceil(len(looks) / across)), "#20242e")

@@ -6,6 +6,7 @@ import os
 import re
 import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -14,10 +15,12 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 import aurora_mcp
 import browser
 import module_check
+import paper
 import plans
 import rehearsal
 import settings
 import shelf
+import test_smallgame
 from nwn import GenderedLanguage, gff
 from test_harness import as_gff, struct
 from test_preview import hills
@@ -731,6 +734,37 @@ class Wishes(Stage):
         error, text, _ = self.call("new_area", name="Hall")
         self.assertTrue(error)
         self.assertIn("open_module", text)  # nothing can be shown of a module that isn't there
+
+
+def after(calls, looks_first, world=None):
+    """What these calls leave on paper: each done at once, or all of them only shown first and made after one yes -> ({file: bytes} of the hak, {file: bytes} of the module)"""
+    with paper.opened(world, looks_first=looks_first) as module:
+        for tool, values in calls:
+            module.call(tool, **values)
+        module.yes()
+        return module.haks()["my_things"], module.files()
+
+
+class OwnLooks(unittest.TestCase):
+    """What a wish makes gets numbers and names of its own, though nothing of it is in the hak before the yes"""
+    def test_two_of_a_kind_stay_two_and_a_change_leaves_nothing_behind(self):
+        """By the hak on the disk the number of the first one was still free: two swords of one wish had the look of the second, and a loop played the growl of another sound"""
+        calls = [("new_area", dict(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")),
+                 *(("make_thing", dict(what=what)) for what in ("a black longsword with gold trim", "a dark red longsword with silver trim", "a wooden stool", "a wooden stool with a green seat")),
+                 *(("make_sound", dict(what=what)) for what in ("a growl now and then", "a deep growl on and on")),
+                 ("make_thing", dict(what="a green blade", name="Black Longsword")), ("make_thing", dict(what="a red iron pillar", name="Wooden Stool")), ("make_sound", dict(what="a roar now and then", name="Growl"))]
+        (at_once, _), (hak, files) = (after(calls, first, test_smallgame.world()) for first in (False, True))
+        self.assertEqual(sorted(hak), sorted(at_once))
+        self.assertEqual([name for name, data in hak.items() if data != at_once[name]], [])
+        self.assertEqual({int(module_check.load_gff(files[f"{code}.uti"])[0]["ModelPart3"]) for code in ("black_longswo", "red_longsword")}, {15, 16})
+        self.assertEqual(sum(bool(re.fullmatch(r"wswls_t_\d+\.mdl", name)) for name in hak), 2)
+        self.assertEqual([name for name in sorted(hak) if name.endswith((".utp", ".wav"))], ["growl_1.wav", "growl_2.wav", "growl_22.wav", "growl_3.wav", "stool_2.utp", "wooden_stool.utp"])
+
+    def test_nobody_who_makes_something_asks_the_disk_alone(self):
+        """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""
+        here = Path(aurora_mcp.__file__).parent
+        asks = [path.name for path in (here / "modelbox.py", *sorted((here / "libraries").rglob("*.py"))) if not path.name.startswith("test_") and re.search(r"hakbox\.(?:files_of|contents)\(", path.read_text("utf-8"))]
+        self.assertEqual(asks, ["sharper.py", "tilemix.py"])  # they only read what somebody named: the pictures of a hak, and a tileset that lies ready in one
 
 
 if __name__ == "__main__":

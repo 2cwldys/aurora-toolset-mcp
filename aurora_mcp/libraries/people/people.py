@@ -1032,7 +1032,7 @@ class Sentence:
 def heads_there(body, haks=()):
     """The numbers of the heads that this body has, also those of the haks"""
     from tilebook import base as game
-    names = [*game(), *(n for hak in haks for n in hakbox.files_of(hakbox.hak_path(hak), missing=()))]
+    names = hakbox.all_names(*haks).union(game())
     return frozenset(int(m[1]) for n in names if (m := re.fullmatch(rf"{body}_head(\d{{3}})\.mdl", n)))
 
 
