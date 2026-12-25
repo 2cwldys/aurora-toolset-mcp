@@ -97,7 +97,7 @@ def on_the_same(row, before, now):
     at = lambda one: one.get("at") or [0, 0, 0]
     near = sorted((math.dist(at(one), at(before[n])), m) for m, one in enumerate(now) if own(one) == own(before[n]))
     if not near:
-        return {key: value for key, value in row.items() if key not in ("thing", "on", "part")}
+        return {key: value for key, value in row.items() if key not in ("thing", "on")} | {"part": []}
     return row | {"thing": near[0][1], "at": [round(a + b - c, 3) for a, b, c in zip(row["at"], at(now[near[0][1]]), at(before[n]))]}
 
 
@@ -133,7 +133,8 @@ def scenes_with(folder):
 def of(scene):
     """[Flag] of a scene"""
     things = scene.get("things") or []
-    return [Flag(row["n"], row["words"], tuple(row["at"]), tuple(row["up"]), things[row["thing"]] if row.get("thing", len(things)) < len(things) else None, row["part"], row["look"], row["seen"], row.get("shot", ""))
+    return [Flag(row["n"], row["words"], tuple(row["at"]), tuple(row["up"]), things[row["thing"]] if row.get("thing", len(things)) < len(things) else None,
+                 row.get("part") or [], row.get("look") or "", row.get("seen") or [], row.get("shot", ""))
             for row in scene.get("flags") or ()]
 
 
