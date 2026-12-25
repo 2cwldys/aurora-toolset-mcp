@@ -256,6 +256,13 @@ class Server(unittest.TestCase):
                 taken[f"{tools.code(title, taken)}.uti"] = b""
         self.assertEqual([*taken], ["ice_plate.uti", "ice_boots2.uti", "ice_plate2.uti", "plate.uti"])
 
+    def test_no_picture_is_drawn_that_nobody_sees(self):
+        """A wish is shown as a whole, on the page. What each of its steps would have beside its answer is not wanted then, and not once more after the yes"""
+        with mock.patch.object(aurora_mcp, "module_haks", list):
+            self.assertEqual([shelf.bench.made_for("no_such_hak", {}, trying=trying).pictures for trying in (False, True)], [True, False])
+            with mock.patch.object(aurora_mcp, "calm", True):
+                self.assertFalse(shelf.bench.made_for("no_such_hak", {}).pictures)
+
     def test_words_of_a_library_hide_nobody(self):
         giver = shelf.Giver(lambda line, haks: (line.replace(" with a scar on the nose", ""), None), None, None, lambda line, names: ("Bob", "a scar") if line == "give Bob a scar" else None)
         with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp.palette, "rows", lambda *_: []):
