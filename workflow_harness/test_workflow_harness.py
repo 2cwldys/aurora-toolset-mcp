@@ -119,13 +119,19 @@ class Here(unittest.TestCase):
     def test_checks_run_side_by_side_and_the_red_ones_come_back(self):
         one = lambda name, code: harness.Check(name, [sys.executable, "-c", code], self.dir)
         said = []
-        with mock.patch.object(harness, "MOST", 6):
+        with mock.patch.object(harness, "MOST", 6), mock.patch.object(harness.turns, "limited", lambda: 0):
             bad = harness.run_all([one("good", "print('fine')"), one("bad", "print('oh'); raise SystemExit(3)"), one("slow", "import time; time.sleep(60)")], 3, said.append)
         self.assertEqual(sorted(check.name for check, _ in bad), ["bad", "slow"])
         texts = {check.name: text for check, text in bad}
         self.assertIn("oh", texts["bad"])
         self.assertIn("longer than it may", causes.explained(texts["slow"]))
         self.assertEqual(sorted(line.split()[0] for line in said), ["RED", "RED", "green"])
+
+    def test_beside_a_game_a_check_may_take_longer(self):
+        """With 5 % of the processor three sound tests were stopped after 300 seconds, and nothing could go out"""
+        for percent, seconds in ((0, harness.MOST), (25, harness.MOST), (5, 4 * harness.MOST)):
+            with mock.patch.object(harness.turns, "limited", lambda: percent):
+                self.assertEqual(harness.patience(), seconds, percent)
 
     def test_all_kept_results_that_need_the_game_are_made_here(self):
         """GitHub has no game. Two share the work, and none is left out"""

@@ -36,6 +36,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   tilesets became a library (test_a_building_is_shown_before_it_is_made).
 
 ## On paper, kept results and tests
+- **"Timed out after 300 seconds", and the test is sound** (`harness.py`): beside a game the checks get 5 % of the processor, and what takes one minute takes ten. How long something may take depends
+  on how much of the computer it gets: `patience()` asks for that.
 - **All tests are green on Windows, and the job for Linux is red: "[WinError 2] File not found"** (`test_workflow_harness.py`): the test began git, and under Wine there is none. A test that starts a
   program asks first whether it is there, with `skipUnless(shutil.which("git"), ...)`. `harness.unasked` finds those that don't, before the push.
 - **A test is green alone and red after another one** (`test_*.py`): something that belongs to all, such as `world.names`, was set and never put back. Use `mock.patch.object` or `addCleanup`.
