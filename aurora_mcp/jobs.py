@@ -2594,14 +2594,15 @@ class Jobs:
             said.append(f"There is no compiled script {', '.join(sorted({repr(script) for _, script in gone}))}, so the line{'s' if sum(map(len, gone.values())) > 1 else ''} {', '.join(repr(text) for texts in gone.values() for text in texts)} "
                         f"stay{'' if sum(map(len, gone.values())) > 1 else 's'} without \"if\" and \"do\". A line needs none. Only if something shall happen there: first make_script, then this conversation with its name")
         asked, name = name, meant.file_name(name)
+        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
+        grows = code and dialogs.writable(lines) and self.greets_only(name, code, files)  # what make_person let them say becomes the talk, and is no second one that nobody has
         if f"{name}.dlg" in files and not dialogs.differs(lines, dialogs.lines_in(files[f"{name}.dlg"])):
             said.append(f"{name} says exactly that already")
-        elif f"{name}.dlg" in files:
+        elif f"{name}.dlg" in files and not grows:
             name = meant.file_name(name, {n[:-4] for n in files if n.endswith(".dlg")})
             said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
-        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
         more, before = {}, None
-        if f"{name}.dlg" not in files and dialogs.writable(lines):
+        if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
         if code:
             fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
@@ -2629,6 +2630,16 @@ class Jobs:
         else:
             said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
+
+    def greets_only(self, name, code, files):
+        """Whether a conversation is one line without an answer, and belongs to this blueprint alone"""
+        if f"{name}.dlg" not in files or len([*dialogs.every(dialogs.lines_in(files[f"{name}.dlg"]))]) != 1:
+            return False
+        whose = {n[:-4] for n, data in files.items() if n[-4:] in (".utc", ".utp", ".utd") and str(load_gff(data)[0].get("Conversation") or "").lower() == name}
+        for data in (data for n, data in files.items() if n.endswith(".git")):
+            root = load_gff(data)[0]
+            whose |= {str(one.get("TemplateResRef") or "").lower() for part in ("Creature List", "Placeable List", "Door List") for one in root.get(part, ()) if str(one.get("Conversation") or "").lower() == name}
+        return whose == {code}
 
     def speaks(self, who, sure=True):
         """-> (kind, file name of the blueprint, "AREA > TAG at x, y" if it has none in the module) of who is meant. sure: they were named, else it is the name of the conversation, and

@@ -259,6 +259,8 @@ class Meant(unittest.TestCase):
         self.assertIn("This one is called the_kings_great2", said)
         self.assertEqual(work.set_there, [("hall > NW_GUARD at 9, 5", {"Conversation": "the_kings_great2"})])
         self.assertIn("It belongs to King Harald now", "\n".join(work.conversation("his_talk", ["Kneel at once!"], "Old King Harald the Bold")))  # nobody else can be meant
+        self.assertNotIn("There is another", "\n".join(work.conversation("his_talk", [{"text": "Kneel at once!", "replies": ["Never!"]}], "King Harald")))  # his one line grows into a talk
+        self.assertIn("There is another", "\n".join(work.conversation("his_talk", ["Rise."], "King Harald")))  # which nobody writes over
         said = "\n".join(work.conversation("marta", ["Hello."], "Marta"))
         self.assertIn("NOBODY HAS IT YET: nobody is called 'Marta'. There are: King Harald (tag KING) hall at 5, 5, House Guard (tag NW_GUARD) hall at 9, 5", said)
 
