@@ -3,6 +3,7 @@
 The tilesets and sizes are mostly those that the makers of the game linked to the same buildings, so that what one walks into belongs to what one saw from outside."""
 import re
 
+import naming
 from rooms import KINDS
 
 # (words in the name of a building or feature, [(tileset inside, width, height, its rooms in words or "= NAME" for a whole building of that tileset, its mood)]).
@@ -92,10 +93,10 @@ def choices(name, tileset=None):
 # a place that is only described: whether it lies under a roof, and which tileset it needs then. What is special stands first
 ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cellars?|attic|corridors?|caves?|caverns?|grottos?|mines?|crypts?|tombs?|catacombs?|mausoleums?|sewers?|dungeons?|"
                   r"prisons?|jails?|lairs?|dens?|tunnels?|underdark|temples?|church|chapel|cathedral|shrine|inns?|taverns?|pubs?|taproom|house|home|cottage|hut|shop|store|smithy|forge|"
-                  r"library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery|\w+rooms?|study|offices?|armou?ry|arsenal|treasury|vaults?|archives?|observatory|"
+                  r"cabin|lodge|shack|hovel|villa|mansion|farm ?house|library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery|\w+rooms?|study|offices?|armou?ry|arsenal|treasury|vaults?|archives?|observatory|"
                   r"infirmary|dormitory|museum|gallery|parlou?r|workshop|stables?|barn|warehouse|pantry|larder|foyer|lobby|refectory|sanctum|sanctuary)\b", re.I)
 OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|palace|keep|fortress)(?:'s)? (?:exterior|grounds|gates?|walls?|yard)", "tno01"), (r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
-        (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza", "tcn01"),
+        (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza|(?<!village )market ?(?:squares?|places?)", "tcn01"),
         (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
 SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
 WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
@@ -131,6 +132,38 @@ def said_last(words):
     return next((those for *_, those in hits if those is not HOUSE and those[0][0] == HOUSE[0][0]), last) if last is HOUSE else last  # a blacksmith's house has a smithy
 
 
+ONE = re.compile(r"[,;:.]| (?:with|and|where|that|which|for|of|in|on|at|by|near|beside|around|next to)\b", re.I)
+
+
+def one_place(rooms):
+    """What is described, if it is one building with whatever is in it, else "". "A harbor tavern with a bar" is a tavern, and nobody wants the harbor; "a village inn, a smithy and a well" is a village"""
+    first = ONE.split(rooms, maxsplit=1)[0].strip()
+    more = rooms[len(first) + (len(rooms) - len(rooms.lstrip())):]
+    return first if first and not SKY.search(more) and (more.lower().startswith(" with") or not choices(more)) else ""
+
+
+# buildings that stand side by side, and not in one another
+HOUSES = re.compile(r"\b(?:(?:farm|town|guild|mad|light|boat|wood|tree|round)? ?(?:houses?|homes?|halls?)|cottages?|huts?|shacks?|hovels?|lodges?|inns?|taverns?|pubs?|(?:wind|water)?mills?|smith(?:y|ies)|forges?|barns?|stables?|farms?|"
+                    r"baker(?:y|ies)|shops?|temples?|church(?:es)?|towers?|mansions?|villas?)$")
+
+
+def side_by_side(rooms):
+    """Whether several buildings are wanted, which then stand under the open sky: "three cottages around a well", "a mill, a barn and fields". "A smithy and a bedroom" are rooms of one"""
+    parts = [naming.how_many(part.strip()) for part in re.split(r"[,;]|\band\b", rooms.lower()) if part.strip()]
+    heads = [(count, ONE.split(words, maxsplit=1)[0].strip()) for count, words in parts]
+    if not heads or not (first := HOUSES.search(heads[0][1])):
+        return False
+    if any(count > 1 and HOUSES.search(head) for count, head in heads):
+        return True
+    others = [hit[0] if (hit := HOUSES.search(head)) else "" if SKY.search(head) else None for _, head in heads[1:] if hit_or_room(head)]
+    return bool(others) and None not in others and {*others} != {first[0]}
+
+
+def hit_or_room(head):
+    """Whether this says something about where it is: a building, a room or open land. A well or a king doesn't"""
+    return bool(HOUSES.search(head) or SKY.search(head) or KINDS.search(head) or INDOORS.search(head))
+
+
 def fitting(name, rooms="", mood=""):
     """(tileset, width, height, rooms, mood) for a new place that is only described, or None. 0 and "" are left open.
     What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
@@ -138,7 +171,8 @@ def fitting(name, rooms="", mood=""):
     name = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name)
     said = lambda words, there: re.search(rf"\b(?:{words})\b", there, re.I)
     where = [(hit[1], False) for part in (rooms, mood) for hit in WITHIN.finditer(part)]
-    for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), *where, (rooms, False), (mood, False)):
+    beside = "outside" if side_by_side(rooms) else ""
+    for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), *where, (beside, False), (one_place(rooms), True), (rooms, False), (mood, False)):
         if hits := [(hit.end() if last else hit.start(), roof) for roof, kind in ((False, SKY), (True, ROOF), *([(True, TRADE)] if last else [])) for hit in kind.finditer(part)]:
             roof = (max if last else min)(hits)[1] or bool(re.search(r"\b(?:interior|inside|indoors)\b", text))
             break
@@ -147,7 +181,7 @@ def fitting(name, rooms="", mood=""):
         if roof is False:
             return None
     if not roof:
-        file = next(file for those in (OPEN, ELSE) for part in (name, rooms, mood) for words, file in those if said(words, part))
+        file = next((file for those in (OPEN, ELSE) for part in (name, rooms, mood) for words, file in those if said(words, part)), "ttr01")
         if file in ("ttr01", "tcn01"):  # what the weather and the trees are like may be said later than the village
             file = next((cold for words, cold in OPEN[1:4] if said(words, text)), file)
         if file == "ttr01" and said(r"forests?|woods|woodlands?", text) and not said(r"village|hamlet|farms?|farmland|fields?|meadows?|graveyard|cemetery", name):
