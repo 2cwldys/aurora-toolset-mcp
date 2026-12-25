@@ -532,11 +532,10 @@ class InTheWords(unittest.TestCase):
     def test_a_sound_that_the_engine_cannot_use_is_made_here(self):
         import paper
         import test_smallgame
-        game = test_smallgame.world()
         kinds = {gff.Byte: "Active Continuous Looping Random Positional RandomPosition Times Volume PaletteID Priority", gff.Dword: "Interval IntervalVrtn Hours",
                  gff.Float: "PitchVariation RandomRangeX RandomRangeY MaxDistance MinDistance", gff.CExoString: "Tag Comment"}
         like = {field: kind("" if kind is gff.CExoString else 0) for kind, fields in kinds.items() for field in fields.split()}
-        game.files.update({"tic01.set": game.files["tkeep.set"], "visualeffects.2da": b"2DA V2.0\n\n  Label SoundImpact SoundDuration SoundCessastion\n0 X **** **** ****\n",
+        game = test_smallgame.with_castles().with_files({"visualeffects.2da": b"2DA V2.0\n\n  Label SoundImpact SoundDuration SoundCessastion\n0 X **** **** ****\n",
                        "animalcriesday.uts": written(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("animalcriesday"), LocName=said("a"), Sounds=gff.List([]), **like), b"UTS ")})
         soundbook.of_the_game.cache_clear()
         soundbook.vocabulary.cache_clear()

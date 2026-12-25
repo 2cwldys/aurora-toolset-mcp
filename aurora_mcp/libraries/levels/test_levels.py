@@ -524,8 +524,7 @@ class TooEarly(unittest.TestCase):
     """A tool of this library, called before the area is there, and its words in the hands of the engine"""
     def small(self, looks_first=True):
         """The small made-up game, which has a tileset for a castle, too"""
-        game = test_smallgame.world()
-        game.files.update({"tic01.set": game.files["tkeep.set"]} | {name: data for name, data in GAME.items() if name.startswith(("traps", "t_", "itemvalue"))})
+        game = test_smallgame.with_castles().with_files({name: data for name, data in GAME.items() if name.startswith(("traps", "t_", "itemvalue"))})
         return paper.opened(game, looks_first=looks_first)
 
     def test_an_area_that_is_not_there_is_made_by_the_engine_first(self):

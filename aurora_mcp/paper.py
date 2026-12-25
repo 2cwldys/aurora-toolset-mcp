@@ -58,6 +58,10 @@ class World(NamedTuple):
     module: dict = {}  # {name: bytes}, besides what an empty module has
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
 
+    def with_files(self, more):
+        """Another game, like this one but for these files. Never write into files: the next test gets the same World"""
+        return self._replace(files={**self.files, **more})
+
 
 def prints(kind, named, **fields):
     """For a World: blueprints {code: name} of one kind, each with these fields, and the palette that lists them -> {name of the file: bytes}"""

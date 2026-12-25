@@ -261,8 +261,7 @@ class Server(unittest.TestCase):
             self.assertEqual(shelving.too_early([grade]), [])
 
     def test_the_engine_makes_the_place_for_its_own_tools_too(self):
-        game = test_smallgame.world()
-        game.files["tic01.set"] = game.files["tkeep.set"]
+        game = test_smallgame.with_castles()
         for name, given in (("make_person", {"who": "an old king"}), ("place", {"things": [{"what": "Mushroom", "x": 15, "y": 15}]})):
             for looks_first in (True, False):
                 with self.subTest(name, looks_first=looks_first), paper.opened(game, looks_first=looks_first) as module:

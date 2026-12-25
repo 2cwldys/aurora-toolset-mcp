@@ -215,8 +215,7 @@ def too_early(tools):
     import aurora_mcp  # the whole server: only who asks for this waits for that
     import paper
     import test_smallgame
-    game, out = test_smallgame.world(), []
-    game.files["tic01.set"] = game.files["tkeep.set"]  # so that "Castle Hall" says what kind of place it is
+    game, out = test_smallgame.with_castles(), []  # so that "Castle Hall" says what kind of place it is
     for fn in tools:
         name, takes = fn.__name__, inspect.signature(fn, eval_str=True).parameters
         for how, words in (("while no module is open", "an old king in a castle hall"), ("before its area is there", "an old king in a castle hall"), ("with the name of an area", "Castle Hall")):
