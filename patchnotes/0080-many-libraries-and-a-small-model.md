@@ -15,7 +15,7 @@ New libraries can come by the dozen without making the local agent slower or mor
 ## Good to know
 
 - The limits stand at the top of `local_agent/toolbox.py`, each with its reason. Tests hold them.
-- **Local agents:** this update is about them.
+- **Local agents** are what this update is about.
 
 ## Commits in it
 

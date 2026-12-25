@@ -15,7 +15,7 @@ Less waiting for an agent that goes in circles, and more truth in what it says a
 ## Good to know
 
 - The program does this, not the model, so it works with every size of model.
-- **Local agents:** this update is about them.
+- **Local agents** are what this update is about.
 
 ## Commits in it
 
