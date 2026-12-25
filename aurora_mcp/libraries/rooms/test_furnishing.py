@@ -323,6 +323,7 @@ class Furnishing(unittest.TestCase):
         self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])
         things = [SimpleNamespace(role=role) for role in ("dummy", "dummy", "torch=wall", "torch=wall", "bed", "plate")]
         self.assertEqual(placed.in_words(things), "2 dummies, 2 torches, 1 bed")
+        self.assertRegex(self.hall("a tavern with 60 tables")[3], r"NO ROOM was left for \d\d tables\. Spots")
 
     def test_the_tables_of_the_tileset_get_seats(self):
         flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]
