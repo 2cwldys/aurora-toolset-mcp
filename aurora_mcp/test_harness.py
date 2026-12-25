@@ -302,6 +302,7 @@ class WithToolset(unittest.TestCase):
         self.desk = FakeDesktop()
         aurora_mcp.DATA, tilesense.NOTES = self.dir / "data", self.dir / "data" / "tile_notes"
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
+        self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=lambda: False, wish=None, agreed_until=0.0, stopped=0))  # that something new is only shown at first is tested in test_rehearsal.py
         aurora_mcp.eyes.__init__()
 
     def call(self, name, /, **args):

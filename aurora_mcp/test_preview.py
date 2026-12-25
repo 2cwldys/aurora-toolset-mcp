@@ -1303,7 +1303,7 @@ class Tools(Tried):
             self.recipes.add(n, f"s-{n}", f"Box {n}", [["make_thing", {"what": f"box {n}"}]])
         aurora_mcp.on_page("", True, "s-1")  # the button of the page
         aurora_mcp.heard()
-        with mock.patch.object(aurora_mcp, "make_thing", lambda **what: made.append(what["what"]) or "Made"):
+        with mock.patch.object(aurora_mcp, "make_thing", lambda what, area="": made.append(what) or "Made"):
             self.assertEqual(self.call("make_it", number=1)[0], False)
             error, text, _ = self.call("make_it")
             self.assertEqual((error, "NOTHING WAS MADE YET. Preview 3 shows 'Box 3', and the user has not said yes to it" in text), (True, True), text)
@@ -1312,8 +1312,9 @@ class Tools(Tried):
             settings.FILE.write_text("preview: off\n", "utf-8")  # who wants no page isn't asked either
             self.assertFalse(self.call("make_it", number=3)[0])
             settings.FILE.unlink()
+            self.assertIn("Preview 3 is made already, all of it.", self.call("make_it", number=3, user_said="yes")[1])  # said twice by mistake
             with mock.patch.object(aurora_mcp, "fast_until", time.time() + 60):  # fast mode asks nothing
-                self.assertFalse(self.call("make_it", number=3)[0])
+                self.assertFalse(self.call("make_it", number=3, area="area1")[0])  # the same once more, in another place
         self.assertEqual(made, ["box 1", "box 2", "box 3", "box 3"])
 
     def test_the_page_says_in_which_file_it_is(self):
