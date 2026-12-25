@@ -117,6 +117,13 @@ class Sentences(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Levels go from 1 to 40, not 99"):
             grading.understood("level 99")
 
+    def test_a_local_model_gets_the_tool_for_such_wishes(self):
+        words = re.compile(base.aurora_mcp.shelf.SHELF["levels"].words, re.I)
+        for said in ("make the loot fit for a level 5 party, and the chest at the back is the best one", "three traps in the passages and one on a chest, for level 5, but no gas", "is this too hard for us?"):
+            self.assertTrue(words.search(said), said)
+            self.assertEqual(grading.understood(said).asks, said.endswith("?"))
+        self.assertFalse(words.search("a red cloak for the king"))
+
     def test_an_area_by_its_name(self):
         files = {f"{code}.are": base.as_gff(gff.Struct(nothing, Name=text(name)), b"ARE ") for code, name in (("mine", "Old Mine"), ("mine2", "Deep Mine"))}
         self.assertEqual([grading.area_called(name, files) for name in ("old mine", "mine2", "deep")], [("mine", "Old Mine"), ("mine2", "Deep Mine"), ("mine2", "Deep Mine")])

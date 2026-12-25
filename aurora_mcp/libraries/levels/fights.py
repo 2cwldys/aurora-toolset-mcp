@@ -10,7 +10,7 @@ import yardstick
 from module_check import load_gff
 
 MARK = "AU_FOES"
-MANY = 4  # different ones in a list
+FEW, MANY = 2, 4  # different ones in a list: with fewer than two it gets others, up to four
 LOW, HIGH = 5, 1  # so far below and above a fair fight of one: several come at once, and the game takes the weaker ones for a weak party
 
 
@@ -59,7 +59,7 @@ def fitted(root, level, party, kind, yard, sure=()):
             rows.append((name, at, f"stays, though it doesn't fit ({', '.join(bad)}): nobody of that kind has a challenge of {low:g} to {high:g}. find_blueprints shows others"))
             continue
         middle = (low + high) / 2 + 1
-        chosen = sorted(sorted(new, key=lambda row: (abs(row["cr"] - middle), row["resref"]))[:max(0, MANY - len(good))], key=lambda row: row["cr"])
+        chosen = sorted(sorted(new, key=lambda row: (abs(row["cr"] - middle), row["resref"]))[:MANY - len(good) if len(good) < FEW else 0], key=lambda row: row["cr"])
         told = f"{', '.join(bad)} out" + (f", {', '.join(f'{row['path'][-1]} {row['cr']:g}' for row in chosen)} in" if chosen else "")
         if not mine and at not in sure:
             rows.append((name, at, f"stays. With sure=true: {told}"))

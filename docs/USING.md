@@ -280,6 +280,16 @@ Say "make it taller" or "with gold instead" to change it. Every place where it s
 Name several things at once: that is much quicker, since the module opens again only once. "Four chairs around the table" and "a dozen barrels" work, too.
 The agent answers with a picture and names the words it could not use. Whoever plays the module needs that hak.
 
+## Areas for a level
+Ask "how hard is the old mine?", and the agent measures it: the fights, what lies in the chests, the traps and the locks, by the game's own tables and scripts.
+- **A level:** "make this fit for a level 10 party of four", or "for one player of level 3". Without a level it takes the one that the monsters there are for.
+- **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
+  them in the toolset: right click on the area, Properties, Variables.
+- **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
+- **What you made yourself stays.** You see it in a table first, and it is only changed if you say so. Who stands somewhere is never changed.
+
+The numbers say what is likely. Whether it is fun, you see when you play it.
+
 ## Sounds
 Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".
 
