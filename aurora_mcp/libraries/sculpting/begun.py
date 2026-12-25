@@ -1,0 +1,194 @@
+"""What a sculpture begins with. A wish for a thing that the game has is begun with the game's own one, and nobody has to choose that: steps that build a body give it their size and material instead, and what they add is put
+on the original. The original is a start and no mold: every step changes it, and "from scratch" or begin="nothing" does without it."""
+import re
+
+import furniture
+import hakbox
+import modelbook
+import modelbox
+import paintbox
+import palette
+import skeletons
+import steps as words
+from shelf import bench
+
+PIECES = "lid", "door", "roof", "wheel", "handle", "head", "blade", "chimney"  # what a step may speak of although it isn't there
+NOTHING = "nothing", "new", "anew", "empty", "none", "scratch", "from scratch", "from nothing", "from the ground up"
+SCRATCH = r"[,;:(]?\s*\b(?:built |made |all )?from (?:scratch|nothing|the ground up)\b\)?"
+STATUE = r"\b(?:statue|statuette|figurine|figure|sculpture|idol)s?\b"
+# what steps call the parts of which they build a thing. The original has them already. A new such word is one more here
+FRAME = set("base bottom body shaft column core main side wall leg foot feet front back top frame post pole trunk neck seat backrest armrest torso arm panel board plank stand pedestal plinth hull shell capital floor "
+            "tabletop slab stem support beam rail hinge lock latch box chest cylinder block plate cube disc disk rod bed axle spoke tray barrel stave".split())
+SIMPLE = {"box", "cylinder", "plate", "tube", "cone", "wedge", "outline", "profile", "path"}  # shapes of which a body is put together. A dome or a horn is meant
+SMOOTHED = {"hollow", "round", "smooth", "simpler"}  # what makes a body out of a plain box, and only spoils one that has its shape
+
+
+class Pieces(list):
+    """[glb.Part] whose names are the pieces already"""
+    named = True
+
+
+def like_of(text):
+    """What of the game or the module is called so (by its name, its blueprint or its model), as modelbook.Like, or None"""
+    own, haks, name = bench.own_files(), tuple(bench.module_haks()), re.sub(r"^(?:the|an?|my) ", "", str(text).lower().strip())
+    for kind in ("placeable", "item"):
+        if row := next((r for r in palette.rows(kind, own, haks) if name == r["resref"].lower()), None):
+            return modelbook.Like(str(row["path"][-1]), row["resref"], kind, modelbook.models_of(kind, row["resref"], own, haks))
+    if re.fullmatch(r"\w{3,16}", name) and f"{name}.mdl" in modelbox.game():
+        return modelbook.Like(name, name, "model", (name,))
+    return next((like for like in modelbook.closest(name, own, haks, 1) if like.name.lower() == name), None)
+
+
+def of_thing(text):
+    """What is called so in the game or the module, each piece with its name, or None"""
+    like = like_of(text)
+    parts = Pieces(modelbook.parts(like.models, tuple(bench.module_haks()))) if like else None
+    if parts and like.kind == "item" and (low := min(p[2] for part in parts for p in part.spots)):  # a hand holds it at 0, and here it lies on the ground
+        for part in parts:
+            part.spots = [(x, y, z - low) for x, y, z in part.spots]
+    return parts or None
+
+
+# ---- which one ---------------------------------------------------------------------------------------------------------------------
+def beasts(wish):
+    """[Like] of the creatures of the game that are nearest to a wish, for "Stone Wolf" and "statue of a wolf" """
+    try:
+        looks = skeletons.looks(hakbox.read_table("appearance", tuple(bench.module_haks()))[0])
+    except (ValueError, KeyError, TypeError):
+        return []
+    out = {}
+    for _, label, model in modelbook.creature(wish, looks):
+        out.setdefault(model, modelbook.Like(label.replace("_", " "), model, "model", (model,)))
+    return [*out.values()][:4]
+
+
+def figure_in(title):
+    """What a statue shows, or "": of "statue of a wolf" and "Marble Wolf Statue" the wolf"""
+    low = title.lower()
+    if m := re.search(rf"{STATUE} (?:of|with|showing) (?:an? |the |two )?([a-z ]+)", low):
+        return m[1]
+    found = re.search(STATUE, low)
+    return re.sub(r"\b(?:an?|the|my|broken|old|small|large|big|ruined)\b", " ", low[:found.start()]).strip() if found else ""
+
+
+def nearest(title, lines=()):
+    """The things of the game that are nearest to a wish, first the one that has the pieces of which the steps speak: a statue with a head of its own, if that is to come off"""
+    if (figure := figure_in(title)) and (some := beasts(figure)):
+        return some
+    haks = tuple(bench.module_haks())
+    likes = modelbook.closest(title, bench.own_files(), haks, 8)
+    said = " ".join(lines).lower()
+    has = lambda like: sum(bool(re.search(rf"\b{re.escape(piece[0])}\b", said)) for piece in modelbook.whole(like.models, haks)["pieces"] if piece[0] != "body")
+    return sorted(likes, key=lambda like: -has(like)) or beasts(title)
+
+
+# ---- from steps that build to steps that change ----------------------------------------------------------------------------------------
+def builds(lines):
+    """Whether the first step stands something new on empty ground. If not, the steps are about something that is there, and that has to come from somewhere"""
+    if not lines:
+        return False
+    try:
+        step, _ = words.understood(lines[0], [])
+    except ValueError:
+        return False
+    return step["do"] == "add" and not step.get("to") and (step["name"] == "body" or bool(re.search(r"\d", lines[0]))) and not re.search(r"\b(?:on|onto|into|in|to|around|over|across|through) (?:the|its|top)\b", lines[0].lower())
+
+
+def all_painted(lines):
+    return any(re.match(r"(?:paint|colou?r|cover|make) (?:everything|all|it|the whole)\b", line.lower()) and not re.search(r"\d", line) for line in lines)
+
+
+def made_of(title, lines):
+    """The step that gives what was begun with the material of the wish: "Black Iron Chest" is of black iron, if no step paints all of it"""
+    if all_painted(lines):
+        return []
+    said = paintbox.materials_in(" ".join(modelbook.head_of(title).split()[:-1]))
+    look = said[-1][2] if said else "grey stone" if figure_in(title) and beasts(figure_in(title)) else ""
+    return [f"paint everything {look}"] if look else []
+
+
+def spoken(line, names, own):
+    """A step of a body that was built, about the original: its names for that body become the piece of the original that is meant"""
+    called = rf"(?:the |its |my )*\b(?:{'|'.join(sorted(map(re.escape, names), key=len, reverse=True))})\b"
+    body = "body" if "body" in own else "everything"
+    line = re.sub(rf"(?i)\b(on top of|onto|upon|on|over|across) {called}(?!['\w])", lambda m: f"{m[1]} the lid" if "lid" in own else f"{m[1]} everything", line)
+    if re.match(r"(?i)(?:bend|curve|twist|taper|swell|turn|tilt|lean|move|paint|make|scale|resize|stretch)\b", line):
+        body = "everything"
+    return re.sub(rf"(?i){called}(?!['\w])", "everything" if body == "everything" else "the body", line)
+
+
+def taken_over(title, lines, like):
+    """The steps that build a body, as steps that change the original -> (the steps, [what became of the others]). Size and material of the body stay, and so does all that is no part of a plain one"""
+    haks = tuple(bench.module_haks())
+    row = modelbook.whole(like.models, haks)
+    own, nouns = [piece[0] for piece in row["pieces"]], {furniture.one_of(w) for w in re.findall(r"[a-z]+", title.lower())}
+    names, built, wide, high, out, left, look = {"body"}, [], [0.0, 0.0], 0.0, [], [], ""
+    for n, line in enumerate(lines):
+        now = spoken(line, names, own) if n else line
+        try:
+            step, _ = words.understood(now, [*own, *built])
+        except ValueError:
+            out.append(now)
+            continue
+        name = re.sub(r"\d+$", "", step.get("name") or "")
+        noun = furniture.one_of(name.split()[-1]) if name else ""
+        has = next((piece for piece in own if noun and piece != "body" and furniture.one_of(piece) == noun), None)
+        if step["do"] == "add" and step["shape"] in SIMPLE and (not n or has or noun in FRAME | nouns):
+            size = [v or 0 for v in step["size"]]
+            wide, high = [max(a, b) for a, b in zip(wide, size)], high + size[2] * (not n or step.get("rel") == "top")
+            if has:
+                out += [f"paint the {has} {step['look']}"] if step["look"] else []
+            elif not n:
+                look = step["look"]
+            if n:
+                left.append(name)
+            names |= {name} - {*own}
+        elif step["do"] in SMOOTHED:
+            left.append(step["do"])
+        else:
+            if step["do"] == "add":
+                built.append(step["name"])
+            out.append(now)
+    paint = [] if all_painted(out) else [f"paint everything {look}"] if look else made_of(title, out)
+    much = max(*wide, high) / max(max(row["size"]), 0.01) if re.search(r"\d", lines[0]) else 1.0
+    whole = re.search(r"\b(?:called|named) (?:the )?body\b", lines[0], re.I) or any(furniture.one_of(w) in nouns for w in re.findall(r"[a-z]+", lines[0].lower()))
+    sized = [f"make everything {much:.2f} times larger"] if abs(much - 1) > 0.1 and (whole or 0.5 < much < 2) else []
+    did = ", ".join(filter(None, [f"it is of {look}" if look else "", f"it is {much:.2f} times as large as in the game" if sized else ""]))
+    said = [f"Your body became that one: {did}." if did else "Your body became that one."]
+    if left:
+        said.append(f"Left out, for the original has its own: {', '.join(dict.fromkeys(left))}. What is missed can be added with a new step.")
+    return [*paint, *sized, *out], said
+
+
+def begun_with(title, lines):
+    """-> (what a sculpture begins with that nobody named, the steps, [what to say]): the nearest thing of the game with the material of the wish, or "" if the game has nothing like it"""
+    likes = nearest(title, lines)
+    if not likes:
+        return "", lines, []
+    haks, best, more = tuple(bench.module_haks()), likes[0], []
+    if builds(lines):
+        lines, more = taken_over(title, lines, best)
+    else:
+        lines = [*made_of(title, lines), *lines]
+    row, tall = modelbook.whole(best.models, haks), []
+    if "lid" in [piece[0] for piece in row["pieces"]] and not any(re.search(r"\bopens?\b", line.lower()) for line in lines):
+        lines = [*lines, "the lid opens at the back"]
+    others = [f"{like.name} ({like.code})" for like in likes[1:4]]
+    for name, many, low, high, *_ in row["pieces"] if re.search(r"\b(?:cart|wagon|carriage|chariot|coach)s?\b", title.lower()) else ():
+        if name.startswith("post") and many == 2 and name not in " ".join(lines).lower() and high[2] > row["low"] + row["size"][2] - 0.1:
+            tall.append(f"Its two shafts ({name}) stand upright, {high[2] - low[2]:.1f} m high, as in the original. To lay them down: \"tilt the {name} 80 degrees to the front\".")
+    return best.code, lines, [f"Begun with {best.name} of the game ({best.code}), the nearest to it, as a start: change of it what the wish wants otherwise."
+                              + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.', *more, *tall]
+
+
+def compared(title, pieces):
+    """What is odd about its size beside such things of the game, as a question, or "": the wish decides"""
+    if not (likes := nearest(title)):
+        return ""
+    long = max(max(p["high"][i] for p in pieces) - min(p["low"][i] for p in pieces) for i in range(3))
+    usual = modelbook.usual(likes[0], bench.own_files(), haks := tuple(bench.module_haks())) if likes[0].kind != "model" else None
+    least, most = usual[0] if usual else [max(modelbook.whole(likes[0].models, haks)["size"])] * 2
+    if 0.6 * least <= long <= 1.6 * most:
+        return ""
+    noun = modelbook.head_of(title).split()[-1]
+    return f"Its longest side is {long:.2f} m, and that of a {noun} in the game {f'{least:.1f} to {most:.1f}' if most - least > 0.1 else f'about {most:.1f}'} m. If that isn't meant: \"make everything {(least if long < least else most) / long:.1f} times larger\"."
