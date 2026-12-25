@@ -143,6 +143,7 @@ def cloth(frame, cape):
                 back.append(frame.spot(turn, down, -0.005 + fold, cut.wide))
             rows.append(row)
             inner.append(back[::-1])
+        inner = [row for n, row in enumerate(inner) if n in (0, len(inner) - 1) or n % 2]  # nobody looks at it from near: half as many rows, for 24 bodies
         out.append((start, end, shells.Grid(rows, False), shells.Grid(inner, False)))
     return out
 
@@ -309,7 +310,8 @@ def built(name, cape):
     """The cloak around one body as a glb.Part whose corners follow the bones"""
     frame = frame_of(name)
     whole, _ = shells.packed(layers(frame, cape), 1024)
-    whole.links = skeletons.bound(whole.spots, frame.lines(), 4, 0.42 * frame.big)
+    kept = [{bone: much for bone, much in links.items() if much >= 0.03} for links in skeletons.bound(whole.spots, frame.lines(), 4, 0.42 * frame.big)]  # less than that nobody sees, and it makes the file larger
+    whole.links = [{bone: much / sum(links.values()) for bone, much in links.items()} for links in kept]
     return whole
 
 
