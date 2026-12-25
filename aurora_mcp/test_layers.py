@@ -7,17 +7,10 @@ from shelving import check, imported, twice, unknown
 
 HERE = Path(__file__).resolve().parent
 shelf.load()
-# A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). These don't yet: they still lie among the files of the engine. Each other file there is engine
-LIBRARIES = {
-    "people": "faces people",
-}
-# Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
-# aurora_mcp.py isn't in it: it holds the tools of all libraries until each brings its own
-STILL = {
-    "creatures": "faces",
-    "jobs": "faces",
-    "meant": "people",
-}
+# A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). Its files that still lie among those of the engine would stand here: {"lanterns": "wicks oil"}. None does
+LIBRARIES = {}
+# Where the engine still imports from a library: {"jobs": "wicks"}. It is empty, also for aurora_mcp.py, and nothing new goes in
+STILL = {}
 
 
 class Layers(unittest.TestCase):

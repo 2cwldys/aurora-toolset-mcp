@@ -1,0 +1,125 @@
+"""Tests of the library people: who is meant by a sentence, and what fits to them. The game's items, creatures and tables are made up"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from nwn import gff
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
+
+import aurora_mcp  # noqa: E402
+import creatures  # noqa: E402
+import module_check  # noqa: E402
+import people  # noqa: E402
+import plans  # noqa: E402
+import shelf  # noqa: E402
+from test_harness import as_gff, struct  # noqa: E402
+
+
+class People(base.WithToolset):
+    def test_red_eyes_are_no_beholder(self):
+        read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
+        for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
+            read.text = text
+            self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
+
+    def test_people_go_by_their_sentence(self):
+        who = self.society()
+        one = who("make a red skinned human subrace tiefling blackguard in black armor with a purplish red glowing battleaxe")
+        self.assertEqual((one.title, one.base, one.wears, one.unused, one.ready), ("Tiefling Blackguard", "nw_commale", ["black Full Plate", "purplish red glowing battleaxe"], [], False))
+        self.assertLessEqual({"Race": "Human", "Subrace": "Tiefling", "Skin": "red", "Tail": "Devil", "Gender": "Male", "Classes": "Fighter 6, Blackguard 4"}.items(), one.values.items())
+        self.assertTrue(one.values["Comment"].endswith("purplish red glowing battleaxe"))
+        marta = who("Old Marta: a fat innkeeper, gray hair, in a brown dress")
+        self.assertEqual(who("Old Marta: an innkeeper").values["Hair"], "gray")  # her name tells her age
+        for said, name in (("Tom the miller, fat, gray beard, brown clothes", "Tom the Miller"), ("Make Tom, a fat miller with a gray beard", "Tom"), ("Captain Vesper, an elven ranger", "Captain Vesper"),
+                           ("Guard, a tall one", None), ("Two Wolves, the big ones", None), ("The miller, the fat one", None), ("Old Miller, a fat one", None)):
+            self.assertEqual((people.name_first(said) or [None])[0], name, said)
+        tom = who("Tom the miller, fat, gray beard, brown clothes")
+        self.assertLessEqual({"First Name": "Tom the Miller", "Phenotype": "Large", "Hair": "gray", "Classes": "Commoner 1"}.items(), tom.values.items())
+        self.assertNotIn("tom", tom.unused)
+        self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown Conjurer's Robe"]))
+        self.assertLessEqual({"First Name": "Old Marta", "Phenotype": "Large", "Hair": "gray", "Gender": "Female", "Classes": "Commoner 1", "Faction": "Commoner"}.items(), marta.values.items())
+        guards = who("two dwarf guards with red beards, level 5, in chainmail and red cloaks with gold trim")
+        self.assertEqual((guards.title, guards.many, guards.values["Classes"], guards.values["Faction"], guards.wears[:2]), ("Dwarf Guard", 2, "Fighter 5", "Defender", ["chainmail", "red cloak with gold trim"]))
+        listed = who("Name: Grim, Race: Dwarf, Class: Fighter 5, Hair: long, black, Armor: black full plate, Weapon: greatsword, Cloak: none")
+        self.assertEqual((listed.title, listed.values["Race"], listed.values["Hair"], listed.wears), ("Grim", "Dwarf", "black", ["black full plate", "greatsword"]))
+        goblin = who("a goblin with a red glowing dagger")
+        self.assertEqual((goblin.base, goblin.wears, goblin.values.get("Race")), ("nw_goblina", ["red glowing dagger"], None))
+        both = who("a warrior with a greatsword and a large shield")
+        self.assertEqual((both.wears, both.told), (["chainmail", "greatsword"], ["no large shield: the greatsword takes both hands"]))
+        self.assertEqual(who("an archer")[5:7], (1, []))
+        self.assertEqual(who("an archer").wears, ["leather armor", "longbow", "Arrow"])
+        self.assertEqual(who("a halfling with a ruby and a beard").unused, ["ruby"])  # nobody can wear a gem
+        self.assertEqual(who("a black half-dragon fighter").values["Template"], "Half-Dragon, Black")
+        self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
+        self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
+
+    def test_who_has_no_trade_is_called_what_was_said(self):
+        who = self.society()
+        for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old dockmaster in dark robes", "Old Wise Dockmaster", 1), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+            one = who(sentence)
+            self.assertEqual((one.title, one.many), (title, many), sentence)
+        self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
+        self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
+        for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
+            self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
+
+    def test_a_king_gets_his_crown(self):
+        who = self.society()
+        for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
+            king = who(sentence)
+            self.assertIn("golden circlet", king.wears, sentence)
+            self.assertNotIn("crown", " ".join(king.unused), sentence)
+
+    def test_a_name_after_a_title(self):
+        who = self.society()
+        for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
+            one = who(sentence)
+            self.assertEqual((one.title, one.unused), (title, unused), sentence)
+        for words, is_one in (("King Aldric", True), ("Jester Pip with a dagger", True), ("king aldric", False), ("Stone Statue", False), ("Wolf Cloak", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
+    def test_people_are_changed_by_their_name(self):
+        who = self.society()
+        files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
+        more = who("long red hair and a blue dress", files, given="Old Marta")
+        self.assertEqual((more.code, more.base, more.wears, more.values["Hair"], more.values["Comment"]), ("old_marta", "", ["blue Conjurer's Robe"], "red", "make_person: an old cook | long red hair and a blue dress"))
+        self.assertFalse(more.values.keys() & {"First Name", "Classes", "Portrait", "Faction", "Race", "Gender"})  # nobody spoke of these
+        cloak = who("cloak: dark blue", files, given="old marta")
+        self.assertEqual((cloak.wears, cloak.values.keys(), cloak.unused), (["dark blue cloak"], {"Comment"}, []))
+        self.assertEqual(who("no cloak, no weapon", files, given="Old Marta").wears, ["no cloak", "no weapon"])
+        self.assertEqual(who("Old Marta: level 5", files).values["Classes"], "5")
+        for again in ("Old Marta", "old_marta", "an old cook"):
+            self.assertEqual(who(again, files)[:4] + (who(again, files).ready,), ("old_marta", "Old Marta", "", {}, True), again)
+        self.assertEqual(who("another old cook", files).title, "Cook")
+        self.assertEqual(who("called Martha, with gray hair", files, given="Old Marta").values["First Name"], "Martha")
+        self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
+        self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
+
+    def tool(self, who, **more):
+        """make_person as the server has it, with every library on the shelf. The module is a plan"""
+        self.society()
+        plan = plans.Plan({}, ())
+        with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
+                mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(base.palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings if kind == "creature" else []):
+            said = aurora_mcp.make_person(who, **more)
+        return "\n".join(str(getattr(one, "text", one)) for one in said), {name: module_check.load_gff(data)[0] for name, data in plan.drv.check.files().items()}
+
+    def test_make_person_makes_two(self):
+        said, files = self.tool("Grim: an old dwarf guard with a red beard, level 5\na woman in a blue robe")
+        self.assertIn("Made 'Grim', blueprint grim", said)
+        self.assertEqual((int(files["grim.utc"]["Race"]), int(files["grim.utc"]["ClassList"][0]["ClassLevel"])), (0, 5))
+        self.assertEqual(sorted(int(one["Gender"]) for name, one in files.items() if name.endswith(".utc")), [0, 1])
+
+    def test_without_the_library_the_tool_says_so(self):
+        with mock.patch.object(shelf, "FOLK", []):
+            with self.assertRaisesRegex(ValueError, "No library that is here makes people"):
+                self.tool("an old guard")
+            self.assertFalse(aurora_mcp.are_people({}, ())("an old guard"))  # and the engine goes on: then it is a thing
+
+
+if __name__ == "__main__":
+    unittest.main()

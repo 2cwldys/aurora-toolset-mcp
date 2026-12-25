@@ -11,10 +11,11 @@ import levels
 import paintbox
 import shelf
 import wardrobe
-from creatures import called, text
+from creatures import called, of_module, text
 from module_check import load_gff
 from terrain import found_file
 from naming import each_of, singular
+from shelf import Person
 
 # ---- the words ----------------------------------------------------------------------------------------------
 RACES = {"Half-Elf": r"half[- ]?el(?:f|ves|ven|fin|vish)", "Half-Orc": r"half[- ]?orc(?:s|ish)?", "Human": r"humans?", "Elf": r"el(?:f|ves|ven|vish|fin)", "Dwarf": r"dwar(?:f|fs|ves|ven|vish)", "Gnome": r"gnom(?:e|es|ish)",
@@ -165,19 +166,6 @@ GODS = ("Lolth|Tyr|Torm|Helm|Lathander|Mystra|Selune|Shar|Bane|Cyric|Bhaal|Myrku
 MARK = "make_person: "  # stands in the comment of somebody made here, before the sentence
 WHOLE = 3  # the level somebody gets who has a class and of whom nobody says one
 DEVOUT = 10  # the same for a class that needs others before it
-
-
-class Person(NamedTuple):
-    code: str  # its file name
-    title: str
-    base: str  # the blueprint it starts from, "" to change the one that is there
-    values: dict  # as edit_blueprint takes them
-    wears: list[str]
-    many: int
-    told: list[str]  # what was chosen for it
-    unused: list[str]  # words that say nothing the toolset could do
-    ready: bool = False  # it is there already, just like that
-    named: bool = False  # for only its name was said
 
 
 class Thing:
@@ -962,11 +950,6 @@ def heads_there(body, haks=()):
     from tilebook import base as game
     names = [*game(), *(n for hak in haks for n in hakbox.files_of(hakbox.hak_path(hak), missing=()))]
     return frozenset(int(m[1]) for n in names if (m := re.fullmatch(rf"{body}_head(\d{{3}})\.mdl", n)))
-
-
-def of_module(files):
-    """{file name: its fields} of the creatures of a module"""
-    return {name[:-4]: load_gff(data)[0] for name, data in files.items() if name.endswith(".utc")}
 
 
 LABELS = {"name": "called", "race|species|kind|type|class(?:es)?|gender|sex|job|trade|role|occupation|profession|alignment|faction|side|age|build|look|appearance|description": "", "level|levels?|lvl": "level", "deity|god": "worships",

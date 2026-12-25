@@ -427,7 +427,7 @@ class Calls(World):
         patch = mock.patch.object(shelf, "LIVES", [shelf.life()._replace(lived=lived)])
         patch.start()
         self.addCleanup(patch.stop)
-        patch = mock.patch.object(people, "told_of", lambda one, *_: f"Made {one.title!r}")
+        patch = mock.patch.object(shelf, "FOLK", [shelf.folk()._replace(told_of=lambda one, *_: f"Made {one.title!r}")])
         patch.start()
         self.addCleanup(patch.stop)
 
