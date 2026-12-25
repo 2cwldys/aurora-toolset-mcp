@@ -3,6 +3,7 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
@@ -51,6 +52,19 @@ class Spoils(unittest.TestCase):
         self.assertEqual(self.states("six traps", area(traps=2)), [(MISSING, "2 of 6")])
         self.assertEqual(self.states("no traps", area(traps=2))[0][0], WRONG)
         self.assertEqual(self.states("two fire traps", area(traps=2)), [None])  # which kind they are, nobody can tell from here
+
+    def test_an_item_of_their_own(self):
+        """It has to be in the module, to have magic, and somebody has to have it"""
+        self.assertEqual(self.heard("the best one with the ogre: a magic hammer of our own called Deepsong"), [("the best one", "loot", 1), ("a magic hammer of our own", "loot", 1)])
+        self.assertEqual(self.heard("a smith with a hammer, a ring of candles"), [])
+        def uti(*magic):
+            out = io.BytesIO()
+            gff.write(out, gff.Struct(0xFFFFFFFF, LocalizedName=creatures.text("Hammer Deepsong"), BaseItem=gff.Int(5), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(one)) for one in magic])), b"UTI ")
+            return {"deepsong.uti": out.getvalue()}
+        filled = area(gff.Struct(9, LocName=creatures.text("Chest"), ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("deepsong"))])))
+        with mock.patch.object(spoils.wardrobe, "base_items", lambda haks: {5: {"label": "warhammer"}}):
+            for files, state in ((filled | uti(6), THERE), (filled | uti(), MISSING), (area(chest()) | uti(6), MISSING)):
+                self.assertEqual(self.states("a magic hammer of our own", files)[0][0], state)
 
     def test_loot_and_its_level(self):
         good = area(chest(AU_LOOT="good", AU_LEVEL=5), chest(AU_LOOT="best", AU_LEVEL=5))

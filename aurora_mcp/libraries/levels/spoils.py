@@ -2,23 +2,34 @@
 .git files of the module or of a preview"""
 import re
 
+import creatures
 import demands
 import hoard
 import snares
+import wardrobe
 import yardstick
 from demands import MISSING, THERE, WRONG, Demand
+from shelf import bench
 
 TRAPS = re.compile(r"\b(?:(?!and\b|with\b)[\w-]+\s+)?traps?\b(?! ?doors?)", re.I)
 LEVEL = re.compile(r"\b(?:for\s+)?(?:(?:an?|the)\s+)?(?:(?:party|group|team|heroes|players?|characters?|adventurers?)\s+(?:of|at|on)\s+)?(?:levels?|lvl)\s*(?P<low>\d+)(?:\s*(?:to|-|or|and)\s*(?P<high>\d+))?", re.I)
 BEST = re.compile(r"\bthe best(?:\s+(?:one|loot|chest|things?|treasures?|of (?:it|them|all)))?\b", re.I)
 LOOT = re.compile(r"\b(?:loot|treasures?|riches)\b(?:\s+that\s+(?:fits|suits)(?:\s+(?:them|it|the level))?)?", re.I)
+NOUN = r"(?:(?:war|great|battle|long|short|throwing |light )?(?:hammer|sword|axe|bow)|dagger|mace|spear|staff|flail|scimitar|rapier|crossbow|halberd|shield|helmet|helm|crown|ring|amulet|necklace|cloak|boots|gloves|gauntlets|belt|armou?r|robe|wand|rod|book|tome|scroll|potion|gem)"
+ITEM = re.compile(rf"\b(?P<magic>(?:magic(?:al)?|enchanted|cursed|legendary)\s+)(?:(?!of\b)[\w-]+\s+)?(?P<noun>{NOUN})s?\b(?P<own>\s+of\s+(?:our|my|its|his|her|their)\s+own)?|\b(?P<noun2>{NOUN})\s+of\s+(?:our|my)\s+own\b", re.I)
+MAKES = 'make_thing(what="{0}", name="its name") makes its shape; edit_blueprint("its code", kind="item", effects=[...]) gives it magic; edit_blueprint("who has it", kind="creature", wears=["its code"]) hands it to somebody'
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 
 
 def hears(wish, so_far=()):
     taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk")]
     hits = sorted((hit.start(), hit.end(), kind, hit) for kind, said in (("trap", TRAPS), ("level", LEVEL), ("best", BEST), ("loot", LOOT)) for hit in said.finditer(wish))
-    kept = []
+    kept, things = [], []
+    for hit in ITEM.finditer(wish):  # a find that has to be made: "a magic hammer of our own"
+        start = demands.whole(wish, hit.start())
+        if all(hit.end() <= a or start >= b for a, b in taken):
+            taken.append((start, hit.end()))
+            things.append(Demand(wish[start:hit.end()], "loot", start=start, how=MAKES.format(re.sub(r"\b(?:magic(?:al)?|enchanted|cursed|legendary)\s+|\s+of\s+\w+\s+own$", "", wish[start:hit.end()], flags=re.I))))
     for start, end, kind, hit in hits:
         if kind == "trap":
             start = demands.whole(wish, end - len(hit[0].split()[-1]))
@@ -28,7 +39,36 @@ def hears(wish, so_far=()):
     said = [part.strip() for part in re.split(r"(?<=[.;!?])\s+|\n", wish)]
     about = " ".join(part for part in said if any(wish[a:b] in part for a, b, *_ in kept)).replace('"', "'")  # one call for all of it: how deep, how hard and where not stand in the same sentences
     how = f'grade(area="AREA", what="{about}")'
-    return [Demand(wish[a:b], "trap" if kind == "trap" else "loot", 0 if no else demands.number(wish[a:b], hit[0].split()[-1].lower()) if kind == "trap" else 1, start=a, how=how) for a, b, kind, hit, no in kept]
+    return [Demand(wish[a:b], "trap" if kind == "trap" else "loot", 0 if no else demands.number(wish[a:b], hit[0].split()[-1].lower()) if kind == "trap" else 1, start=a, how=how) for a, b, kind, hit, no in kept] + things
+
+
+def items_of(entry):
+    """The codes of all that somebody wears or carries and that lies in a chest"""
+    return {str(one.get("EquippedRes") or one.get("InventoryRes") or one.get("TemplateResRef") or "").lower(): one for part in ("Equip_ItemList", "ItemList") for one in entry.get(part) or ()}
+
+
+def item_checked(hit, files, roots):
+    """Whether somebody has it or a chest holds it. "Of our own" is what stands in the module as a blueprint, and magic what has properties"""
+    noun, why = (hit["noun"] or hit["noun2"]).lower(), "nobody has one, and no chest holds one"
+    haks = tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
+    for root in roots:
+        lying = {str(one.get("TemplateResRef", "")).lower(): one for one in root.get("List") or ()}
+        for code, one in [*lying.items(), *(row for part in ("Creature List", "Placeable List") for who in root.get(part) or () for row in items_of(who).items())]:
+            fields = one if "BaseItem" in one else None
+            try:
+                fields = fields or (demands.opened(files[f"{code}.uti"]) if f"{code}.uti" in files else wardrobe.blueprint(code, files, haks))
+                label = str(wardrobe.base_items(haks).get(int(fields.get("BaseItem", -1)), {}).get("label") or "")
+            except ValueError:  # its blueprint or the table of the game is gone
+                label = ""
+            if not fields or noun not in f"{creatures.called(fields)} {label}".lower():
+                continue
+            if hit["magic"] and not fields.get("PropertiesList"):
+                why = f"{creatures.called(fields)} has no magic"
+            elif (hit["own"] or hit["noun2"]) and f"{code}.uti" not in files:
+                why = f"{creatures.called(fields)} is one of the game"
+            else:
+                return THERE, ""
+    return MISSING, why
 
 
 def checks(demand, files, areas):
@@ -45,6 +85,8 @@ def checks(demand, files, areas):
         if have < demand.many:
             return MISSING, f"{have} of {demand.many}"
         return None if any(re.search(rf"\b(?:{said})\b", demand.words, re.I) for said in snares.KINDS.values()) else (THERE, "")  # which kind it is, only the tables of the game tell
+    if hit := ITEM.search(demand.words):
+        return item_checked(hit, files, roots)
     chests = [one for one in of("Placeable List") if yardstick.opened(one)]
     if hit := LEVEL.fullmatch(demand.words):
         low, high = int(hit["low"]), int(hit["high"] or hit["low"])
