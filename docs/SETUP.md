@@ -61,7 +61,7 @@ Nothing to do. If [Node.js](https://nodejs.org) 18 or later is there, the page r
 Any browser of the last years shows it.
 
 ## Sharper textures
-Optional: run `upscaler\setup.cmd` once. It downloads about 90 MB into its own folder. More: [upscaler](../upscaler).
+Optional: run `upscaler\setup.cmd` once. It downloads about 90 MB into its own folder. On Linux: `upscaler/setup.sh`. More: [upscaler](../upscaler).
 
 ## The original game's scripts, to search
 Optional, for scripters: `git submodule update --init --depth 1 submodules/NWNEEGameData submodules/nwscript_utility_scripts`.

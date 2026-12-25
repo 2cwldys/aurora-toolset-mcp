@@ -54,6 +54,11 @@ The agent goes online for two things only: free sounds, if you want one that the
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
 - **Never at all?** Say "never go online", or write `sounds: offline` into `settings.txt`. "Always" is the line `online free sounds` or `online toolset faults` in `permissions.txt`: delete it to be asked again.
 
+## A server for your module
+- **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.
+- **On Linux it asks before it starts one:** that downloads the server, about 300 MB from Docker Hub, and opens a port for players. "Always" is the line `start game server` in `permissions.txt`.
+- **It isn't in the public list** of servers, unless you ask for that. Passwords stand only in `passwords.env`, which git ignores. Without one, whoever knows the address can enter, and the agent says so.
+
 ## Where it may go
 
 | Place | Opens files | Saves files |
