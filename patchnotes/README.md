@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 232 | 2026-12-25 | [Set tags on your phone](0232-set-tags-on-your-phone.md) |
 | 231 | 2026-12-25 | [Sounds, monsters, courts and scripts are tried with each change, too](0231-sounds-monsters-courts-and-scripts-are-tried-with.md) |
 | 230 | 2026-12-25 | [Change a sound, and all of it that lies in your areas follows, also in a preview](0230-change-a-sound-and-all-of-it-that-lies-in-your-are.md) |
 | 229 | 2026-12-25 | [A weapon shines however you say it, and a golden head is golden](0229-a-weapon-shines-however-you-say-it-and-a-golden-he.md) |
