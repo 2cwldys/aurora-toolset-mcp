@@ -15,7 +15,7 @@ import hakbox
 import meanings
 import palette
 import walk
-from gamepictures import ICONS
+from gamepictures import ICONS, odd_sides
 from hakbox import Table, spans, table_name
 from module_check import load_gff
 from tilebook import base, shipped
@@ -432,6 +432,18 @@ def check(shelf, hak, seconds=50):
                     if f"{cell.lower()}.mdl" in names and not name.endswith("snds.2da"):
                         rows_with[cell.lower()].append(f"{name[:-4]} {number}")
         wrong += [f"{name}: {note}" for note in table.notes]
+        if name == "phenotype.2da":
+            wrong += [f"{name}, row {n} {label(table, n) or ''}: it has no Name, so the toolset takes this body from everybody it saves. change_2da gives it one, such as {hakbox.NORMAL}" for n in hakbox.nameless(table)]
+    # pictures that are fine in a preview and like silver on a body
+    odd = {}
+    for name in sorted(n for n in names if n.endswith(".dds")):
+        if time.time() - begun > seconds:
+            break
+        if size_ := odd_sides(archive[names[name]]):
+            odd[name] = size_
+    if odd:
+        wrong.append(f"{', '.join(f'{name} ({wide} x {high})' for name, (wide, high) in [*odd.items()][:4])}{f' and {len(odd) - 4} more' if len(odd) > 4 else ''}: the sides of a .dds must be powers "
+                     "of two, or the toolset shows it like silver on a part of a body. make_hak with this file mends it in a hak of your own")
     # blueprints: do their rows and scripts exist
     for name in sorted(n for n in names if n[-3:] in ROW_OF):
         try:

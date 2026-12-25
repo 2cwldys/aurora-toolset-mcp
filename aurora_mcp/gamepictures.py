@@ -60,8 +60,22 @@ def read_picture(data, name):
     return Image.open(io.BytesIO(data)).convert("RGBA")
 
 
+def even(size):
+    """The next sides that are powers of two. With any other the toolset shows a .dds on a part of a body like silver"""
+    return tuple(1 << (max(1, side) - 1).bit_length() for side in size)
+
+
+def odd_sides(data):
+    """(wide, high) of a .dds whose sides are no powers of two, else None"""
+    if len(data) < 20:
+        return None
+    size = struct.unpack_from("<2I", data) if data[:4] != b"DDS " else struct.unpack_from("<2I", data, 12)[::-1]
+    return size if 0 < min(size) and max(size) < 65536 and even(size) != size else None
+
+
 def dds(picture):
-    """A picture as the game's own .dds, with its smaller versions for the distance"""
+    """A picture as the game's own .dds, with its smaller versions for the distance. Its sides become powers of two"""
+    picture = picture if even(picture.size) == picture.size else picture.resize(even(picture.size), Image.Resampling.LANCZOS)
     solid, picture = picture.getextrema()[3][0] == 255, picture.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     out, size = [], picture.size
     while True:

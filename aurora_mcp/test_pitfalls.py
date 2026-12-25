@@ -529,6 +529,36 @@ class Haks(unittest.TestCase):
             with self.subTest(new=new):
                 self.assertRegex("; ".join(look(GOOD.replace(old, new, 1))), said)
 
+    def test_bodies_without_a_name_and_pictures_with_odd_sides(self):
+        """Both look right in every preview: then the toolset takes the body from everybody it saves, and a crowned head is silver"""
+        from PIL import Image
+        import gamepictures
+        rows = b"2DA V2.0\n\n Label Name DefaultPhenoType\n0 Normal 2223 0\n1 Skinny **** 0\n" + b"".join(b"%d **** **** 0\n" % n for n in range(2, 9)) + b"9 Own_cat **** 0\n10 **** **** 0\n"
+        picture = Image.new("RGBA", (24, 12), (200, 40, 40, 255))
+        usual = io.BytesIO()
+        picture.save(usual, "DDS", pixel_format="DXT1")
+        game = struct.pack("<4If", 24, 12, 3, 144, 1.0) + usual.getvalue()[128:]
+        self.assertEqual([gamepictures.odd_sides(one) for one in (game, usual.getvalue(), gamepictures.dds(picture), b"")], [(24, 12), (24, 12), None, None])
+        files = {"phenotype.2da": rows, "a_game.dds": game, "a_usual.dds": usual.getvalue()}
+        with mock.patch.object(rulebook, "base", lambda: {}):
+            with mock.patch.object(hakbox, "mended", dict):  # as somebody else made it
+                hakbox.write("zz_odd", files)
+            said = rulebook.check(rulebook.Shelf(["zz_odd"]), "zz_odd")
+            self.assertIn("BROKEN: phenotype.2da, row 9 Own_cat: it has no Name", said)
+            self.assertNotIn("Skinny", said)
+            self.assertIn("BROKEN: a_game.dds (24 x 12), a_usual.dds (24 x 12): the sides of a .dds must be powers of two", said)
+            hakbox.hak_path("zz_odd").unlink()
+            hakbox.write("zz_odd", files)  # whatever goes into a hak of ours is mended
+            self.assertNotIn("BROKEN", rulebook.check(rulebook.Shelf(["zz_odd"]), "zz_odd"))
+            there = hakbox.contents(hakbox.hak_path("zz_odd"))
+            hakbox.hak_path("zz_odd").unlink()
+        self.assertEqual([row[1] for row in hakbox.Table(there["phenotype.2da"]).rows][8:], [None, "2223", None])
+        for name in ("a_game.dds", "a_usual.dds"):
+            seen = gamepictures.read_picture(there[name], name)
+            self.assertEqual((seen.size, seen.getpixel((5, 5))[0] > 150), ((32, 16), True))
+        with self.assertRaisesRegex(ValueError, "bad.dds is 24 x 12.*Nothing was changed"):
+            hakbox.write("zz_odd", {"bad.dds": struct.pack("<4If", 24, 12, 3, 144, 1.0)})
+
     def test_a_hak_is_checked_for_it(self):
         rows = lambda many: ("2DA V2.0\n\n LABEL RED\n" + "".join(f"{n} Color{n} 1\n" for n in range(many))).encode()
         flat = lambda far: f"node aabb x\n verts 3\n  -5 -5 0\n  5 -5 0\n  0 {5 + far} 0\n faces 1\n  0 1 2 1 0 0 0 4\nendnode\n".encode()
