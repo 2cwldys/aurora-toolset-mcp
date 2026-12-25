@@ -101,3 +101,5 @@ Give the file in `files`: `{"art/tower.glb": "tower.glb"}`. A name alone is a fi
 - At most 20000 triangles, better under 3000. Leave out faces nobody sees.
 - Nobody walks where it stands. For arches, L-shapes or porches: `"solid": false`, and a `{"shape": "blocker", "x", "y", "width", "depth"}` per wall.
   A door can sit on a blocker: `"part"` is the blocker's number.
+- **How large is usual?** Walls in the game's own rooms are 3 m high, in houses 1 m thick, in castles and caves 2 to 3 m; most of its tiles have 150 to 350 triangles.
+  The answer of `make_tileset` names the nearest tileset of the game with its measures. What the person wants decides.

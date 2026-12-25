@@ -82,6 +82,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two guards walk to one post, and a door stands without one** (`living.py`): the game finds the posts and rounds of somebody by the tag. The last of several had kept the one that the palette gives,
   and the next one from the palette has it, too. Each of several gets a tag of their own; `test_whoever_comes_later_gets_nobody_elses_post`.
 - **Four guards are four times the same man** (`people.py`): copies are as their blueprint. `Folk.another` gives each a head of their own.
+- **Rooms of a new tileset have walls of 6 m, or 90 triangles a tile where the game has 200** (`tilesets.py`): nobody had said what is usual. `compared` names the game's nearest tileset with its
+  measures and asks; it changes nothing, `test_a_new_tileset_is_told_beside_one_of_the_game`.
 - **A new monster wasn't made because nobody had said what it moves like** (`monsters.py`): one had to know the game's own label, `Dog_Wolf`. The nearest creature is now taken from its name and told;
   adjectives choose none, `test_the_nearest_creature_lends_its_bones`.
 - **Who shall be naked wears the outfit of a commoner** (`people.py`): nothing said and nothing wanted are two things.

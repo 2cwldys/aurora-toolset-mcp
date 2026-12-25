@@ -21,6 +21,7 @@ import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import hakbox  # noqa: E402
 import hardplaces  # noqa: E402
+import modelbook  # noqa: E402
 import modelbox  # noqa: E402
 import modeltext  # noqa: E402
 import rulebook  # noqa: E402
@@ -258,6 +259,19 @@ class Tilesets(base.WithToolset):
         self.assertFalse(tilesets.indoors({"interior": False, "prefix": "ztf01"}))
         self.assertFalse(tilesets.indoors({"prefix": "ztf10"}))
         self.assertTrue(path.is_file())
+
+    def test_a_new_tileset_is_told_beside_one_of_the_game(self):
+        """The nearest by its words, inside for inside. Walls of twice the height are asked about and stay as they are"""
+        game = {code: types.SimpleNamespace(title=code, interior=rooms) for code, rooms in (("tde01", True), ("tin01", True), ("ttr01", False), ("ttd01", False))}
+        walls = lambda found: {"triangles": 200, "height": 3 * found.interior, "thick": 1.2}
+        with tempfile.TemporaryDirectory(dir=HOME) as folder, mock.patch.object(tilebook, "load", game.__getitem__), mock.patch.object(modelbook, "walls", walls):
+            self.assertEqual(tilesets.compared(Path(folder)), "")
+            for design, code, asked in (({"name": "Old Dungeons", "interior": True, "geometry": {"wallHeight": 6}}, "tde01", True), ({"name": "The Halls", "geometry": {"wallHeight": 3.5}}, "tin01", False),
+                                        ({"name": "Red Desert", "interior": False}, "ttd01", False), ({"name": "Dungeon", "interior": False}, "ttr01", False)):
+                (Path(folder) / "tileset.json").write_text(json.dumps(design), "utf-8")
+                said = tilesets.compared(Path(folder))
+                self.assertIn(f"({code}): a usual tile has 200 triangles", said)
+                self.assertEqual(("wanted?" in said, "3 m high and 1.2 m thick" in said), (asked, design.get("interior", True)), said)
 
     def test_the_games_pictures_are_read_and_repainted(self):
         grass = Image.new("RGBA", (16, 8), (100, 100, 100, 255))
