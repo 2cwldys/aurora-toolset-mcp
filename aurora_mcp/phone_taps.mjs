@@ -79,6 +79,8 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
     await touch('touchEnd');
     await sleep(120);
   };
+  /** A tap that sets tag n. The page reads the grid of the picture first, which takes a slow computer longer than any fixed time */
+  const set = async (n, x, y) => { await finger(x, y); await until(`[...document.querySelectorAll(".tag.own")].some((one) => one.n === ${n})`); };
   const press = (words) => run(`[...document.querySelectorAll('#views button')].find((one) => one.textContent === '${words}').click()`);
   const open = (name) => go(name, 'document.querySelector(".tag")');
   const write = async (words) => { await run('$("about").focus(); $("about").select()'); await call('Input.insertText', { text: words }); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await sleep(80); };
@@ -89,11 +91,11 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   await finger(0.5, 0.45);
   out.untouched = await run('return $("mine").hidden'); // nothing without the button
   await press('Tag');
-  await finger(0.5, 0.45);
+  await set(4, 0.5, 0.45);
   out.named = await run('return $("one").querySelector("p").textContent');
   await write('make it {gold}, "please"');
-  await finger(0.5, 0.9); // the floor
-  await finger(0.12, 0.35); // the wall
+  await set(5, 0.5, 0.9); // the floor
+  await set(6, 0.12, 0.35); // the wall
   out.before = await flags();
   await finger(0.8, 0.5, 0.525); // turns by a quarter, and sets none
   out.turned = [await run('return $("turn").getAttribute("aria-valuenow")'), await flags()];
@@ -104,10 +106,10 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   await until('$("views").querySelector("[data-name=night]").getAttribute("aria-pressed") === "true"');
   out.night = await flags();
   await press('move1');
-  await sleep(200);
+  await until('$("turn").getAttribute("aria-label") === "move1"');
   out.moving = await flags();
   await run('$("far").value = 0; $("far").dispatchEvent(new Event("input"))'); // else a slow computer taps another picture of it
-  await finger(0.5, 0.45);
+  await set(7, 0.5, 0.45);
   await run('[...document.querySelectorAll("#mine li button")].find((one) => one.textContent.startsWith("#5")).click()');
   await sleep(200);
   await run('$("gone").click(); [...document.querySelectorAll(".tag")].find((one) => one.n === 1).click()');
@@ -126,7 +128,7 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
 
   await open('store.html');
   await press('Tag');
-  await finger(0.5, 0.45); // sooner than the store is there
+  await set(4, 0.5, 0.45); // sooner than the store is there
   await write('silver');
   await until('docs.size === 1 && JSON.parse([...docs.values()][0]).words === "silver"');
   out.stored = await run('return [[...docs.keys()], JSON.parse([...docs.values()][0]), $("way").textContent]');
@@ -139,5 +141,20 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   await run('$("gone").click()');
   await until('JSON.parse(docs.get("hall-1-4")).gone');
   out.gone = await run('return JSON.parse(docs.get("hall-1-4")).line');
+  // a tap right after a swipe has no click, one with the mouse has, and the right button means something else: each time one tag, and it is the chosen one
+  const newest = () => run('return [[...document.querySelectorAll(".tag.own")].map((one) => one.n).filter((n) => n > 8), $("one").hidden, $("about").dataset.n]');
+  out.quick = [];
+  await press('Tag');
+  for (const wait of [0, 60, 120]) {
+    await finger(0.8, 0.5, 0.525);
+    await sleep(wait);
+    await set(9 + out.quick.length, 0.2 + out.quick.length * 0.3, 0.9);
+    out.quick.push(await newest());
+  }
+  const [left, top, wide, high] = await run('const box = $("turn").getBoundingClientRect(); return [box.left, box.top, box.width, box.height]');
+  for (const button of ['right', 'left']) for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, button, clickCount: 1, x: left + wide * 0.35, y: top + high * 0.8 });
+  await until('[...document.querySelectorAll(".tag.own")].some((one) => one.n === 12)');
+  await sleep(200);
+  out.mouse = await newest();
   return out;
 });

@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
+from nwn.types import FileMagic
 from PIL import Image
 
 import furniture
@@ -32,7 +33,7 @@ import skeletons
 import walk
 import wavebox
 import whole
-from module_check import load_gff
+from module_check import load_gff, packed
 from terrain import Tileset
 
 CORNERS, SIDES, HIGH = ("TopLeft", "TopRight", "BottomRight", "BottomLeft"), ("Top", "Right", "Bottom", "Left"), 3.4  # of the walls, in meters
@@ -107,9 +108,12 @@ def tileset():
             for x, y in sorted(some):
                 faces += [f"  {len(spots)} {len(spots) + 1} {len(spots) + 2} 1 0 0 0 {kind}", f"  {len(spots)} {len(spots) + 2} {len(spots) + 3} 1 0 0 0 {kind}"]
                 spots += [(x - 5, y - 5), (x - 4, y - 5), (x - 4, y - 4), (x - 5, y - 4)]
-        files[f"tkeep_{n}.wok"] = "\n".join([f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots), f"  faces {len(faces)}", *faces, ""]).encode()
+        files[f"tkeep_{n}.wok"] = "\n".join([f"beginwalkmeshgeom tkeep_{n}", "node aabb walk", f"  parent tkeep_{n}", "  position 0 0 0", "  orientation 0 0 0 0", f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots),
+                                              f"  faces {len(faces)}", *faces, "endnode", f"endwalkmeshgeom tkeep_{n}", ""]).encode()
     text += [f"[GROUPS]\nCount={len(groups)}", *(f"[GROUP{k}]\nName={name}\nRows=1\nColumns=1\nTile0={n}" for k, (name, n) in enumerate(groups))]
-    return files | {"tkeep.set": "\n".join(text).encode()}
+    folder = lambda code, name, its: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(code), LIST=gff.List([gff.Struct(0, NAME=gff.CExoString(said), RESREF=gff.ResRef(one)) for one, said in its]))
+    shelves = [folder(1, "Features", [(f"tkeep_{n}", name) for name, n in groups]), folder(2, "Groups", []), folder(3, "Terrain", [(name.lower(), name) for name in ("Wall", "Floor", "Water", "Corridor")])]
+    return files | {"tkeep.set": "\n".join(text).encode(), "tkeeppalstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(shelves)), FileMagic(b"ITP "))}
 
 
 # ---- its furniture --------------------------------------------------------------------------------
