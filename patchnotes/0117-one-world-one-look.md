@@ -28,3 +28,4 @@ What you say in a wish always counts more: *"a guard in red"* is red.
 ## Commits in it
 
 - The user's world has a palette: what they said about all of it is kept for each module, and what a wish leaves open comes from there
+- The tests of the palette are in both lists, and its guide has a page in the wiki

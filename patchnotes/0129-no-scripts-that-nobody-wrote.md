@@ -19,3 +19,4 @@ Conversations come out right the first time, and nothing waits for a script that
 ## Commits in it
 
 - Conversations no longer lead a small model to name scripts that nobody wrote
+- Conversations no longer lead a small model to name scripts that nobody wrote: the text about it is shorter
