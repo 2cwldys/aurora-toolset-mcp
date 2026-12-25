@@ -56,6 +56,8 @@ GUIDE_GROUPS = {
     },
     "Things to find": {
         "items": Page("", "💎", "Items and shops", "Magic items, armor and merchants", "item.gif"),
+        "spells": Page("", "✨", "Spells of your own", "From a sentence: light, sound, rules, script and scroll"),
+        "rules": Page("", "👑", "Own races, classes and feats", "Every level planned, compared with the game's own"),
         "loot": Page("", "🗝️", "Loot", "Chests, locks and random treasure"),
     },
     "Stories and scripts": {

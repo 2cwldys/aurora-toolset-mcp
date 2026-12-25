@@ -47,6 +47,12 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
+| `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
+| `spellbook.py`, `spellfx.py` | A spell from a sentence: its rows, text and script; its light, icon and sound in any color |
+| `callings.py`, `ancestry.py` | Classes and feats, and races from a sentence: every level planned, all their tables, and the script for what works all the time |
+| `spellparts.py`, `ruleparts.py` | Lists only: what a spell, feat, class or race can do, in words, numbers and pieces of script. Something new is one more entry |
+| `rulebench.py` | Rows, texts and scripts of own rules; knows nothing of the lists |
+| `parcel.py` | Parts of a module as an .erf, with all that belongs to them |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `rooms.py` | Plans caves, crypts, castles and houses from words: rooms, passages, water, bridges, ledges, stairs and doors |
