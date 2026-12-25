@@ -64,6 +64,16 @@ class Here(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, "utf-8")
 
+    def test_a_test_asks_whether_git_is_there(self):
+        """Under Wine there is none, and only the job for Linux noticed it"""
+        begin = "import shutil, subprocess, unittest\n"
+        for name, code in (("bare", "class A(unittest.TestCase):\n    def test_it(self):\n        subprocess.run(['git', 'init'])\n"), ("own", "class A(unittest.TestCase):\n    def test_it(self):\n        subprocess.run([PYTHON, 'x.py'])\n"),
+                           ("asks", "class A(unittest.TestCase):\n    @unittest.skipUnless(shutil.which('git'), 'needs git')\n    def test_it(self):\n        subprocess.run(['git', 'init'])\n"),
+                           ("group", "@unittest.skipUnless(shutil.which('git'), 'needs git')\nclass A(unittest.TestCase):\n    def test_it(self):\n        subprocess.run(['git', 'init'])\n")):
+            self.write(f"aurora_mcp/test_{name}.py", begin + code)
+        self.assertEqual(harness.unasked(self.dir), ["aurora_mcp/test_bare.py starts git in A.test_it, and doesn't ask before whether it is there"])
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_tests_that_nobody_runs(self):
         for name in ("aurora_mcp/test_a.py", "aurora_mcp/libraries/lamps/test_lamps.py", "aurora_mcp/agent_data/test_none.py", "local_agent/test_c.py", "tools/lamps/test_oil.py"):
             self.write(name)
