@@ -9,7 +9,7 @@ import secrets
 import sys
 
 # job, question, and what is said when nothing of it changed. The answer itself comes from the job
-QUESTIONS = (("rule", "Does it keep the rule?", "Nothing of the engine or a library changed."),)
+QUESTIONS = (("rule", "Does it keep the rule?", "Nothing of the engine or a library changed."), ("speed", "Is anything slower?", "Nothing that takes time changed."))
 
 
 def clean(text):

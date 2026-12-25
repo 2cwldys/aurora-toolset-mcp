@@ -162,6 +162,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'workflow_harness\test_leaks.py' || failed=1
 		"$WINE" "$python" 'workflow_harness\test_what_changed.py' || failed=1
 		"$WINE" "$python" 'workflow_harness\test_engine_rule.py' || failed=1
+		"$WINE" "$python" 'workflow_harness\test_speed.py' || failed=1
 		[ -n "${GITHUB_ACTIONS:-}" ] || "$WINE" "$python" 'workflow_harness\test_docs.py' || failed=1  # GitHub has a job of its own for the docs
 		for test in aurora_mcp/libraries/*/test_*.py; do "$WINE" "$python" "$test" || failed=1; done
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1

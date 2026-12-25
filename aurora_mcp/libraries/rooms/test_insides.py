@@ -469,7 +469,8 @@ class Insides(unittest.TestCase):
         for rooms, file in (("a harbor tavern with a bar", "tin01"), ("a village church", "tic01"), ("a snowy forest cabin with a stove", "tin01"), ("a dock warehouse with crates", "tin01"), ("a smithy, a living room, a bedroom", "tin01"),
                             ("a tavern and its cellar", "tin01"), ("a captain's cabin, two cabins, a galley", "tin01"), ("a cave with three chambers, a lake", "tdm01"), ("a church with two towers", "tic01"), ("a camp in a cave", "tdm01"),
                             ("a harbor with a tavern", "tcn01"), ("a market square with an inn", "tcn01"), ("a village market place", "ttr01"), ("a village inn, a smithy and a well", "ttr01"), ("three cottages around a well", "ttr01"),
-                            ("a mill, a barn, fields", "ttr01"), ("a forest hut, a well, a camp", "ttf01"), ("a farm with a barn and a mill", "ttr01"), ("a haunted house, a graveyard", "ttr01"), ("a house in the woods", "ttf01")):
+                            ("a mill, a barn, fields", "ttr01"), ("a forest hut, a well, a camp", "ttf01"), ("a farm with a barn and a mill", "ttr01"), ("a haunted house, a graveyard", "ttr01"), ("a house in the woods", "ttf01"),
+                            ("the street before the tavern", "tcn01"), ("a tavern outside", "ttr01"), ("a hut and a well", "ttr01"), ("a tavern with a bar, a fireplace and a well", "tin01"), ("three cottages, inside", "tin01")):
             self.assertEqual(insides.fitting("The Rusty Anchor", rooms)[0], file, rooms)
         self.assertEqual(insides.fitting("Old Keep", "a mill, a barn")[0], "tic01")  # what its name says comes first
 

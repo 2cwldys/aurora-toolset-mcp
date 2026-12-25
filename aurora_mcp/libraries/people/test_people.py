@@ -235,6 +235,27 @@ class People(base.WithToolset):
         files = self.tool('Tom: a sailor in a blue robe who says "Good night."', there=self.tool_files)[1]  # a name means the one who has it
         self.assertEqual(talks(files), {"tom": ["Good night."]})
 
+    def test_each_of_a_crowd_has_a_face_of_its_own(self):
+        """Four guards of one sentence were four times the same man"""
+        files = self.tool("four guards in a blue robe\nthree old dwarf guards with red beards\nKing Aldric in a red robe")[1]
+        guard, king = files["guard.utc"], files["king_aldric.utc"]
+        dwarf = next(one for name, one in files.items() if name.endswith(".utc") and int(one["Race"]) == 0)
+        look = lambda one: tuple(int(one[field]) for field in ("Appearance_Head", "Color_Hair", "Color_Skin"))
+        crowd = [look(guard), *(look({**guard, **people.another(guard, n)}) for n in (1, 2, 3))]
+        self.assertEqual(len({head for head, *_ in crowd}), 4)
+        self.assertGreater(len({hair for _, hair, _ in crowd}), 2)
+        self.assertEqual(people.another(guard, 0), {})  # the first one is as the blueprint
+        same = [people.another(dwarf, n) for n in (1, 2)]
+        self.assertFalse(any("Color_Hair" in one for one in same))  # their beards were said to be red
+        beards = [people.faces.words_of("pmd0", int(one.get("Appearance_Head", dwarf["Appearance_Head"]))) & {"beard", "old"} for one in ({}, *same)]
+        self.assertEqual(beards[1:], beards[:1] * 2)
+        self.assertEqual([people.another(king, n) for n in (1, 2)], [{}, {}])  # who has a name is the same one everywhere
+        self.assertEqual(people.another({**guard, "Comment": gff.CExoString("by hand")}, 1), {})  # who was not made from a sentence stays as they are
+        there = [{"TemplateResRef": "guard"}, {"TemplateResRef": "somebody"}, {"TemplateResRef": "Guard"}]
+        self.assertEqual(shelf.own_face(there, guard), people.another(guard, 2))
+        self.assertEqual((shelf.own_face([], guard), shelf.face_given({**guard, **people.another(guard, 3)}, guard)), ({}, 3))
+        self.assertEqual((shelf.face_given(guard, guard), shelf.face_given({**guard, **people.another(guard, 3), "Appearance_Head": gff.Byte(77)}, guard)), (0, 0))  # a face that somebody chose stays
+
     def test_a_garment_that_nobody_knows_leaves_the_person(self):
         who = self.society()
         with mock.patch.object(people.Sentence, "fits", lambda self, phrase: "robe" not in phrase.lower()):

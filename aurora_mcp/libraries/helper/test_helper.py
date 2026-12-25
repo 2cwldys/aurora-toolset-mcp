@@ -27,14 +27,13 @@ from test_agent import Ollama, use, words  # noqa: E402
 BARREL = [{"what": "Barrel", "x": 5, "y": 35}]
 
 
-def world():
+def world(*says):
     """For kept results: a meadow, a well in the palette, and a local model that always says the same, in no time"""
     import test_kept
-    spent = {"eval_count": 40, "prompt_eval_count": 3000}
     well, dragon = ({"what": "Well", "x": 15, "y": 10}, {"what": "Dragon", "x": 5, "y": 5})
-    ollama = Ollama([[use("place", area="Green", things=[well, dragon]) | spent], [words("A well and a dragon stand in the middle.") | spent]] if not world.names else
-                    [[words("Miller's Rest\nThe Old Wheel\nmiller's rest\nFlour and Bones") | spent]])
+    ollama = Ollama([[one | {"eval_count": 40, "prompt_eval_count": 3000}] for one in says or (use("place", area="Green", things=[well, dragon]), words("A well and a dragon stand in the middle."))])
     os.environ.update(AURORA_OLLAMA=ollama.host, AURORA_MODEL="m:1")
+    lending.loan.given_back()  # the model of the case before, which has nothing more to say
     errands.jobs.clear()
     errands.clock = thinktank.clock = lambda: 0.0
     return test_kept.world()
@@ -42,11 +41,7 @@ def world():
 
 def names():
     """The same, for who asks it for names"""
-    world.names = True
-    return world()
-
-
-world.names = False
+    return world(words("Miller's Rest\nThe Old Wheel\nmiller's rest\nFlour and Bones"))
 
 
 class Lent(test_rehearsal.Stage):

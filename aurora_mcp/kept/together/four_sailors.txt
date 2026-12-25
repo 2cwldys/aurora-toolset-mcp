@@ -1,0 +1,228 @@
+# Four sailors who look alike in a tavern, each with a line of his own, said in one call or one after the other: they stay four men with four faces, at one table
+world: test_smallgame.world
+call: new_area(name="Harbor Tavern", tileset="tkeep", width=8, height=8, rooms="a tavern room with many tables")
+call: make_person(who="a sailor in a blue robe who says \"One more!\", sits at a table\na sailor in a blue robe who says \"The sea calls.\", sits at a table", area="Harbor Tavern")
+call: make_person(who="a sailor in a blue robe who says \"Never trust a calm night.\", sits at a table", area="Harbor Tavern")
+call: make_person(who="a sailor in a blue robe who says \"Who took my hat?\", sits at a table", area="Harbor Tavern")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 231, 2026-12-25, 4e90dedf: the first one
+---
+said 1
+  - Made and saved: harbortavern (Harbor Tavern), Keep, 8 x 8 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 45, to 2
+  - 2: Tavern, about 3 x 2 tiles, middle at x 15, y 20, to 1
+  - Exit 1 at tile (0, 4)
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a tavern, plain: 6 tables, 24 chairs, 1 bar, 5 stools, 3 kegs, 1 sideboard, 1 fireplace, 4 barrels, 1 lute, 5 trophies, 1 dartboard, 6 torches. NO ROOM was left for 3 tables. Spots: bar 22.4, 20; fireplace 15, 14.8; open floor 16 x 3 m around 13.4, 16.8
+  - Every room can be reached on foot.
+  - Players begin in Harbor Tavern at 5.0, 45.0, looking north
+  - 1 door in Harbor Tavern leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 41.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Sailor', blueprint sailor: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin tan; hair blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Blue Conjurer's Robe. Spoken to, in the conversation sailor, it says 'One more!'.
+  - Made 'Sailor', blueprint sailor2: Human man, Commoner 1, True Neutral. Chosen or said: head 9; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Blue Conjurer's Robe. Spoken to, in the conversation sailor2, it says 'The sea calls.'.
+  - In harbortavern and saved, nothing more to do:
+  - Sailor: sit at the table, (17.8, 19.0)
+  - Sailor: sit at the table, (17.8, 21.0)
+  - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+said 3
+  - Made 'Sailor', blueprint sailor3: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Blue Conjurer's Robe. Spoken to, in the conversation sailor3, it says 'Never trust a calm night.'.
+  - In harbortavern and saved, nothing more to do:
+  - Sailor: sit at the table, (16.7, 19.0)
+said 4
+  - Made 'Sailor', blueprint sailor4: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Blue Conjurer's Robe. Spoken to, in the conversation sailor4, it says 'Who took my hat?'.
+  - In harbortavern and saved, nothing more to do:
+  - Sailor: sit at the table, (16.7, 21.0)
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, talk
+  blue_conjurers.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  harbortavern.are: "Harbor Tavern", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 4, turned 0
+    tiles, north on top: number/turns^height
+      | 0/1 0/0 0/3 0/1 0/3 0/2 0/2 0/0
+      | 0/2 0/3 0/3 0/0 0/2 0/2 0/3 0/3
+      | 2/3 2/2 0/1 0/2 0/3 0/3 0/2 0/2
+      | 39/0 3/2 0/3 0/0 0/0 0/0 0/1 0/0
+      | 0/3 3/0 0/2 0/3 0/2 0/3 0/0 0/1
+      | 6/1 15/0 6/0 0/2 0/0 0/1 0/2 0/3
+      | 6/2 14/2 6/3 0/3 0/1 0/1 0/3 0/1
+      | 0/2 0/1 0/1 0/2 0/1 0/1 0/1 0/2
+    lights: a is 4 14 3 3
+  harbortavern.git
+    creature sailor: at 17.7 18.1, 354°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_1, AU_DO sit
+    creature sailor2: at 17.8 22.0, 180°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_2, AU_DO sit
+    creature sailor3: at 16.8 18.1, 7°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_3, AU_DO sit
+    creature sailor4: at 16.8 21.9, 172°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_4, AU_DO sit
+    door nw_door_normal: at 5.0 41.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_barrel: at 14.7 26.6, 260°
+    placeable plc_cabinet: at 24.5 20.5, 270°
+    placeable plc_chair: at 7.7 19.0, 174°
+    placeable plc_chair: at 7.7 21.0, 6°
+    placeable plc_chair: at 8.8 19.0, 189°
+    placeable plc_chair: at 8.8 21.0, 8°
+    placeable plc_chair: at 9.9 19.0, 173°
+    placeable plc_chair: at 9.9 21.0, 4°
+    placeable plc_chair: at 11.1 19.0, 176°
+    placeable plc_chair: at 11.1 21.0, 1°
+    placeable plc_chair: at 12.2 19.0, 174°
+    placeable plc_chair: at 12.2 21.0, 352°
+    placeable plc_chair: at 13.3 19.0, 186°
+    placeable plc_chair: at 13.3 21.0, 4°
+    placeable plc_chair: at 14.4 19.0, 174°
+    placeable plc_chair: at 14.4 21.0, 354°
+    placeable plc_chair: at 15.6 19.0, 172°
+    placeable plc_chair: at 15.6 21.0, 1°
+    placeable plc_chair: at 16.7 19.0, 187°, OnUsed x2_plc_used_sit, Tag au_seat_3, Useable 1
+    placeable plc_chair: at 16.7 21.0, 352°, OnUsed x2_plc_used_sit, Tag au_seat_4, Useable 1
+    placeable plc_chair: at 17.8 19.0, 174°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
+    placeable plc_chair: at 17.8 21.0, 0°, OnUsed x2_plc_used_sit, Tag au_seat_2, Useable 1
+    placeable plc_chair: at 19.0 19.0, 184°
+    placeable plc_chair: at 19.0 21.0, 8°
+    placeable plc_chair: at 20.0 19.0, 178°
+    placeable plc_chair: at 20.0 21.0, 6°
+    placeable plc_keg: at 24.3 16.8, 270°
+    placeable plc_keg: at 24.3 23.2, 270°
+    placeable plc_keg: at 24.3 24.2, 270°
+    placeable plc_stool: at 21.2 18.7, 90°
+    placeable plc_stool: at 21.2 20.4, 90°
+    placeable plc_stool: at 21.2 19.6, 90°
+    placeable plc_stool: at 21.2 21.3, 90°
+    placeable plc_table: at 8.2 20.0, 0°
+    placeable plc_table: at 10.5 20.0, 0°
+    placeable plc_table: at 12.8 20.0, 0°
+    placeable plc_table: at 15.0 20.0, 0°
+    placeable plc_table: at 17.2 20.0, 0°
+    placeable plc_table: at 19.5 20.0, 0°
+    placeable tm_pl_btlclear: at 22.6 20.5, 0.9 up, 299°
+    placeable tm_pl_candle05: at 7.6 19.9, 0.9 up, 80°
+    placeable tm_pl_candle05: at 8.9 19.9, 0.9 up, 217°
+    placeable tm_pl_candle05: at 9.8 19.9, 0.9 up, 103°
+    placeable tm_pl_candle05: at 11.2 20.0, 0.9 up, 349°
+    placeable tm_pl_candle05: at 12.1 19.9, 0.9 up, 123°
+    placeable tm_pl_candle05: at 13.4 19.9, 0.9 up, 172°
+    placeable tm_pl_candle05: at 14.3 19.9, 0.9 up, 243°
+    placeable tm_pl_candle05: at 15.7 20.0, 0.9 up, 98°
+    placeable tm_pl_candle05: at 16.5 19.9, 0.9 up, 297°
+    placeable tm_pl_candle05: at 18.0 20.0, 0.9 up, 140°
+    placeable tm_pl_candle05: at 18.8 20.1, 0.9 up, 298°
+    placeable tm_pl_candle05: at 20.2 19.9, 0.9 up, 31°
+    placeable tm_pl_candle05: at 22.6 18.5, 0.9 up, 327°
+    placeable tm_pl_fireplace2: at 15.0 14.8, 180°, 0.62 times as large
+    placeable tm_pl_lutesunb: at 14.4 23.6, 40°
+    placeable tm_pl_mugbrnfl: at 8.0 20.2, 0.9 up, 220°
+    placeable tm_pl_mugbrnfl: at 8.0 19.8, 0.9 up, 288°
+    placeable tm_pl_mugbrnfl: at 10.2 20.2, 0.9 up, 115°
+    placeable tm_pl_mugbrnfl: at 10.2 19.8, 0.9 up, 330°
+    placeable tm_pl_mugbrnfl: at 12.5 20.2, 0.9 up, 248°
+    placeable tm_pl_mugbrnfl: at 12.5 19.8, 0.9 up, 209°
+    placeable tm_pl_mugbrnfl: at 14.7 20.2, 0.9 up, 152°
+    placeable tm_pl_mugbrnfl: at 14.7 19.8, 0.9 up, 180°
+    placeable tm_pl_mugbrnfl: at 17.0 20.2, 0.9 up, 58°
+    placeable tm_pl_mugbrnfl: at 17.0 19.8, 0.9 up, 12°
+    placeable tm_pl_mugbrnfl: at 19.2 20.2, 0.9 up, 190°
+    placeable tm_pl_mugbrnfl: at 19.2 19.8, 0.9 up, 283°
+    placeable tm_pl_mugbrnfl: at 22.6 19.5, 0.9 up, 353°
+    placeable tm_pl_platesteak: at 8.8 20.3, 0.9 up, 258°
+    placeable tm_pl_platesteak: at 11.1 20.3, 0.9 up, 348°
+    placeable tm_pl_platesteak: at 13.3 20.3, 0.9 up, 295°
+    placeable tm_pl_platesteak: at 15.6 20.3, 0.9 up, 33°
+    placeable tm_pl_platesteak: at 17.8 20.3, 0.9 up, 355°
+    placeable tm_pl_platesteak: at 20.0 20.3, 0.9 up, 33°
+    placeable tm_pl_platestew: at 7.7 20.3, 0.9 up, 320°
+    placeable tm_pl_platestew: at 8.8 19.7, 0.9 up, 276°
+    placeable tm_pl_platestew: at 9.9 20.3, 0.9 up, 200°
+    placeable tm_pl_platestew: at 11.1 19.7, 0.9 up, 77°
+    placeable tm_pl_platestew: at 12.2 20.3, 0.9 up, 258°
+    placeable tm_pl_platestew: at 13.3 19.7, 0.9 up, 96°
+    placeable tm_pl_platestew: at 14.4 20.3, 0.9 up, 16°
+    placeable tm_pl_platestew: at 15.6 19.7, 0.9 up, 55°
+    placeable tm_pl_platestew: at 16.7 20.3, 0.9 up, 151°
+    placeable tm_pl_platestew: at 17.8 19.7, 0.9 up, 198°
+    placeable tm_pl_platestew: at 19.0 20.3, 0.9 up, 159°
+    placeable tm_pl_platestew: at 20.0 19.7, 0.9 up, 296°
+    placeable tm_pl_stool01: at 14.4 24.5, 0°
+    placeable tm_pl_tnkrdpwtfl: at 9.1 20.2, 0.9 up, 131°
+    placeable tm_pl_tnkrdpwtfl: at 9.1 19.8, 0.9 up, 89°
+    placeable tm_pl_tnkrdpwtfl: at 11.3 20.2, 0.9 up, 356°
+    placeable tm_pl_tnkrdpwtfl: at 11.3 19.8, 0.9 up, 195°
+    placeable tm_pl_tnkrdpwtfl: at 13.6 20.2, 0.9 up, 290°
+    placeable tm_pl_tnkrdpwtfl: at 13.6 19.8, 0.9 up, 324°
+    placeable tm_pl_tnkrdpwtfl: at 15.8 20.2, 0.9 up, 346°
+    placeable tm_pl_tnkrdpwtfl: at 15.8 19.8, 0.9 up, 193°
+    placeable tm_pl_tnkrdpwtfl: at 18.1 20.2, 0.9 up, 13°
+    placeable tm_pl_tnkrdpwtfl: at 18.1 19.8, 0.9 up, 327°
+    placeable tm_pl_tnkrdpwtfl: at 20.3 20.2, 0.9 up, 277°
+    placeable tm_pl_tnkrdpwtfl: at 20.3 19.8, 0.9 up, 298°
+    placeable tm_pl_tnkrdpwtfl: at 22.6 21.5, 0.9 up, 269°
+    placeable tm_pl_trophybear: at 9.5 24.6, 180°
+    placeable tm_pl_trophybear: at 15.2 15.4, 0°
+    placeable tm_pl_trophybear: at 15.6 27.5, 90°
+    placeable tm_pl_trophyboar: at 20.8 24.6, 180°
+    placeable x0_hangshield: at 5.3 20.5, 90°
+    placeable x0_plate: at 7.7 19.7, 0.9 up, 266°
+    placeable x0_plate: at 9.9 19.7, 0.9 up, 341°
+    placeable x0_plate: at 12.2 19.7, 0.9 up, 181°
+    placeable x0_plate: at 14.4 19.7, 0.9 up, 332°
+    placeable x0_plate: at 16.7 19.7, 0.9 up, 347°
+    placeable x0_plate: at 19.0 19.7, 0.9 up, 246°
+    placeable x3_plc_barrel1: at 15.4 24.5, 0°
+    placeable x3_plc_barrel1: at 15.6 26.8, 270°
+    placeable x3_plc_barrel1: at 24.4 15.5, 0°
+    placeable x3_plc_dartbrd: at 5.4 19.5, 90°
+    placeable x3_plc_table002: at 22.4 20.0, 270°
+      VarTable: AU_GOES_FOR bar
+    placeable x3_plc_torch003: at 5.4 19.0, 90°
+    placeable x3_plc_torch003: at 8.5 24.6, 0°
+    placeable x3_plc_torch003: at 14.4 27.2, 90°
+    placeable x3_plc_torch003: at 16.2 15.4, 180°
+    placeable x3_plc_torch003: at 19.8 24.6, 0°
+    placeable x3_plc_torch003: at 24.6 19.0, 270°
+  module.ifo: Mod_Entry_Area harbortavern, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 5.00, Mod_Entry_Y 45.00
+  sailor.dlg
+    | One more!
+  sailor.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation sailor, Dex 10, FactionID 2, FirstName "Sailor", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: blue_conjurers
+    FeatList: 0
+    SkillList
+  sailor2.dlg
+    | The sea calls.
+  sailor2.utc
+    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation sailor2, Dex 10, FactionID 2, FirstName "Sailor", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: blue_conjurers
+    FeatList: 0
+    SkillList
+  sailor3.dlg
+    | Never trust a calm night.
+  sailor3.utc
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation sailor3, Dex 10, FactionID 2, FirstName "Sailor", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: blue_conjurers
+    FeatList: 0
+    SkillList
+  sailor4.dlg
+    | Who took my hat?
+  sailor4.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation sailor4, Dex 10, FactionID 2, FirstName "Sailor", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: blue_conjurers
+    FeatList: 0
+    SkillList
