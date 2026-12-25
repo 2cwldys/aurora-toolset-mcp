@@ -996,6 +996,7 @@ def write_script(name: str, code: str):
     will be saved as. After saving, verify_script compares the saved script with this text."""
     drv = now()
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
+    drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     return act("write_script", script=name, code=code)
 
 
@@ -1184,6 +1185,7 @@ def compile_script(name: str):
             details = [] if good else details
             if good:
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
+                drv.check.fresh.add(script)
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
                                    + ([] if good or told or messages else ["Read the error in the picture."])), 0)

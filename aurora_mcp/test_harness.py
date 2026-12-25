@@ -2407,6 +2407,13 @@ class Tests(unittest.TestCase):
         self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
+        for compiled, result in ((True, "PASSED"), (False, "FAILED")):  # only a comment is new, so the compiler makes the same again. It is stale only if it was never compiled
+            new += "// said\n"
+            self.call("write_script", name="hello", code=new)
+            if compiled:
+                self.drv.check.fresh.add("hello")  # as compile_script does
+            self.call("save_module")
+            self.assertTrue(self.call("verify_script", name="hello")[1].startswith(result))
 
     def test_scripts_are_read_and_changed_in_parts(self):
         long = "// the hak's own\nvoid main()\n{\n" + "".join(f"    int n{n} = {n};\n" for n in range(2000)) + "}\n"
