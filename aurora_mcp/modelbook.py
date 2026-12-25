@@ -382,6 +382,33 @@ def usual(like, own=None, haks=()):
     return tuple(out)
 
 
+def worn(part, body="pmh0"):
+    """The game's own pieces of armor for a part of a body, such as "shor": [(smallest, usual, largest) of wide, deep and high] in meters, without the odd ones, or None"""
+    sizes = [row["size"] for name in modelbox.game() if re.fullmatch(rf"{body}_{part}\d{{3}}\.mdl", name) and (row := measured(name[:-4]))]
+    book.close()
+    if len(sizes) < 3:
+        return None
+    out = []
+    for i in range(3):
+        some = sorted(size[i] for size in sizes)
+        cut = len(some) // 8
+        out.append((some[cut], some[len(some) // 2], some[-1 - cut]))
+    return out
+
+
+def unlike(pieces_made):
+    """What to say of new pieces of armor, {part: glb.Part}, that are far larger or smaller than all of the game: a question, for they may be wanted so"""
+    out = []
+    for part, one in pieces_made.items():
+        if usual_ones := worn(part):
+            size = [b - a for a, b in zip(*glb.box([one]))]
+            for way, now, (least, _, most) in zip(("wide", "deep", "high"), size, usual_ones):
+                if now > 1.5 * most or now < 0.5 * least:
+                    out.append(f"{part} is {now:.2f} m {way}, the game's are {least:.2f} to {most:.2f}")
+                    break
+    return [f"LOOK: {'; '.join(out)}. Wanted? It stays so."] if out else []
+
+
 def walls(tileset, most=12):
     """{"triangles": of a usual tile, "height", "thick": of its walls in meters, or 0 without any} of a Tileset, by up to so many of its tiles that are half one ground and half another. A wall is what
     runs through the whole tile and is taller than a person: furniture and pillars before it, or a second row of stones above, are none"""

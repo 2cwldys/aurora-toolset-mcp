@@ -42,6 +42,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A face stands on its head** (`easel.py`): one reader counts a picture from above, the other from below. In a `Surface` that is settled.
 - **Clothes stay where they were when somebody moves** (`easel.py`): what hangs on bones moves by how far each bone went from where it stood when the model was made, not from where it stands in the
   pose.
+- **Shoulders of an own model are as large as a door, or as small as a coin** (`modelbox.py`, `modelbook.py`): the model wasn't built at the figure's scale. `make_armor` asks when a piece is far off what the
+  game has, `test_a_shoulder_as_large_as_a_door_is_asked_about`.
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 
 ## Models from Blender

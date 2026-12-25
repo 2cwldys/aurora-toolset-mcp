@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
 import allowed  # noqa: E402
+import glb  # noqa: E402
 import modelbook  # noqa: E402
 from shelf import bench  # noqa: E402
 
@@ -100,6 +101,15 @@ class Books(base.WithToolset):
         first = lambda wish, builds=None: next((label for _, label, _ in modelbook.creature(wish, looks, builds)), None)
         self.assertEqual([first(wish) for wish in ("Frost Wolf", "a dire wolf", "Giant Spiders", "Fire Giant", "Giant Scorpion", "Black Terror", "Dragon")], ["Dog_Wolf", "Dog_Dire_Wolf", "Spider_Giant", "Giant_Hill", None, None, None])
         self.assertEqual([first(wish, {"golem": "Golem_Stone"}) for wish in ("Crystal Golem", "Iron Golem")], ["Golem_Stone", "Golem_Iron"])
+
+    def test_a_shoulder_as_large_as_a_door_is_asked_about(self):
+        """Three of the game say what is usual, less say nothing. It is a question, and the piece stays as it is"""
+        sizes = {f"pmh0_shor{n:03}": {"size": [0.2 + n / 100, 0.2, 0.3]} for n in range(1, 9)} | {"pmh0_neck001": {"size": [0.1, 0.1, 0.1]}}
+        part = lambda wide: glb.Part(None, [(0, 0, 0), (wide, 0.2, 0.3)], [], [], [])
+        with mock.patch.object(modelbook, "measured", sizes.get), mock.patch.object(modelbook.modelbox, "game", lambda: {f"{name}.mdl": b"" for name in sizes}):
+            self.assertEqual(modelbook.worn("shor")[0], (0.22, 0.25, 0.27))
+            self.assertEqual(modelbook.unlike({"shor": part(0.3), "neck": part(3)}), [])
+            self.assertIn("shor is 0.90 m wide, the game's are 0.22 to 0.27. Wanted?", modelbook.unlike({"shor": part(0.9)})[0])
 
     def test_the_walls_of_a_tileset(self):
         """A shelf before the wall and a beam above it are no walls, and a bridge between two grounds is no usual tile"""
