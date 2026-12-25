@@ -249,6 +249,14 @@ class Server(unittest.TestCase):
             self.assertEqual([aurora_mcp.called_in([line], name, {}) for line, name in (("give Bob a scar", ""), ("give Bob a scar", "Ann"), ("a cook", ""))],
                              [("Bob", ["a scar"]), ("Ann", ["give Bob a scar"]), ("", ["a cook"])])
 
+    def test_a_preview_counts_with_the_new_row_of_a_table(self):
+        """Somebody shall have number 9 of a table that so far only the preview knows"""
+        before = aurora_mcp.terrain.over
+        with aurora_mcp.tables_seen({"builds.2da": b"2DA V2.0\n\nLABEL\n0 none\n1 lizard\n", "x.mdl": b"m"}):
+            self.assertEqual(aurora_mcp.creatures.row_of("builds", "LABEL", "1"), 1)
+            self.assertNotIn("x.mdl", aurora_mcp.terrain.over)
+        self.assertIs(aurora_mcp.terrain.over, before)
+
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""
         one, seen = shelf.Person("bob", "Bob", "base", {}, [], 1, [], []), []

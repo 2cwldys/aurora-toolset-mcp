@@ -2867,6 +2867,17 @@ def gifted(crowd, given, haks):
     return said
 
 
+@contextlib.contextmanager
+def tables_seen(files):
+    """Meanwhile the tables among files count, though no hak has them yet: a new row of one is a number that somebody can get"""
+    before = terrain.over
+    terrain.over = before | {file: data for file, data in files.items() if file.endswith(".2da")}
+    try:
+        yield
+    finally:
+        terrain.over = before
+
+
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
@@ -2878,7 +2889,8 @@ def seen_people(who, name, hak):
         todo, made = [one for one in crowd if not one.ready], {name[:-4]: data for name, data in prints.items()}
         phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made, *([more] if more else []))
     plan.made, phrases = made, iter(phrases)
-    plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
+    with tables_seen(more):
+        plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
     on, fields = stage_for(files, there), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
