@@ -109,7 +109,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
 
-`local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
+`local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
 keeps and cleans up its talks. `linux\aurora.sh` runs everything through Wine.
 
 ## Clicks without a mouse

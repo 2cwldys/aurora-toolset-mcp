@@ -15,6 +15,7 @@ The model runs in Ollama on this computer. Nothing is sent anywhere else.
 import argparse
 import asyncio
 import contextlib
+import http.client
 import json
 import os
 import re
@@ -27,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import engine
+from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import Problem
 from talks import Talks
 from terminal import DIM, GOLD, PLAIN, Terminal
@@ -45,6 +47,7 @@ SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "cali
         "make_placeable", "make_item", "make_armor", "armor_pieces", "make_monster", "study_movements", "model_for_blender", "sharpen_textures",
         "study_2da", "check_haks", "merge_2da", "study_places", "build_into", "repair_model", "find_textures"}  # not useful to a small model, or not its decision
 SLOW = 4               # seconds for one answer: a model slower than this waits while the user types
+TRIES = 6              # for one step the model writes so that nobody can read it, each time a little more freely
 WHOLE_JOBS = {"new_area", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script", "make_thing", "make_person", "make_sound", "make_it"}
 LESS = {"preview": ("tool", "values", "wait"), "find_sounds": ("wait",)}  # what a small model gets on without
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
@@ -107,10 +110,15 @@ class Stopped(Exception):
     pass
 
 
+class Garbled(Problem):
+    """An answer that broke off or that nobody can read. The model may simply try again."""
+
+
 class Model:
     def __init__(self, name, host):
         self.name, self.host, self.sees = name, host.rstrip("/"), True
         self.can_think, self.think, self.stay = False, False, "30m"  # stay: how long it remains loaded without questions
+        self.tags = False  # its calls are written with <function=NAME>, see calls.py
         self.holds = next((tokens for _, known, _, tokens, _ in SIZES if known == name), 32768)
         self.room = (self.holds - 11500) * 3  # characters of talk, beside the tools, one picture and the answer
 
@@ -131,17 +139,22 @@ class Model:
     def parts(self, path, data):
         """The pieces of an answer that comes bit by bit."""
         with self.open(path, data) as answer:
-            for line in answer:
-                piece = json.loads(line)
-                if piece.get("error"):
-                    raise Problem(f"Ollama says: {piece['error']}")
-                yield piece
+            try:
+                for line in answer:
+                    piece = json.loads(line)
+                    if piece.get("error"):
+                        raise Problem(f"Ollama says: {piece['error']}")
+                    yield piece
+            except (OSError, ValueError, http.client.HTTPException) as err:
+                raise Problem(f"Ollama broke off in the middle of its answer ({err or type(err).__name__}).") from err
 
     def check(self):
         names = [m["name"] for m in self.ask("/api/tags", timeout=10).get("models", [])]
         if self.name not in names and f"{self.name}:latest" not in names:
             raise Problem(f"The model {self.name} isn't installed. Run install_agent to choose and download one.")
-        able = self.ask("/api/show", {"model": self.name}, 30).get("capabilities") or []
+        known = self.ask("/api/show", {"model": self.name}, 30)
+        able = known.get("capabilities") or []
+        self.tags = str(known.get("parser")).startswith(("qwen3.", "qwen3-coder"))
         if able and "tools" not in able:
             raise Problem(f"{self.name} can't use tools. Choose a model with 'tools' on ollama.com.")
         self.sees = not able or "vision" in able
@@ -159,18 +172,33 @@ class Model:
             for _ in self.parts("/api/chat", self.question([*messages, {"role": "user", "content": "Hello", **picture}], tools, num_predict=1)):
                 pass
 
-    def reply(self, messages, tools, stop, line):
-        """The model's next message. line gets each finished line of text at once. Ends early when stop is set."""
-        text, shown, calls = "", 0, []
-        for piece in self.parts("/api/chat", self.question(messages, tools)):
-            if stop.is_set():
-                raise Stopped  # closing the connection makes Ollama stop as well
-            message = piece.get("message") or {}
-            text += message.get("content") or ""
-            calls += message.get("tool_calls") or []
-            while (end := text.find("\n", shown)) >= 0:
-                line(text[shown:end])
-                shown = end + 1
+    def reply(self, messages, tools, stop, line, tries=0):
+        """The model's next message. line gets each finished line of text at once. Ends early when stop is set.
+        A call with a slip in it is read from the model's own words, which "logprobs" brings along even when Ollama refuses the answer.
+        tries: how often this step was unreadable already. A model that is sure of its slip repeats it, so it gets more freedom each time."""
+        text, shown, calls, own, trouble = "", 0, [], b"", None
+        asked = self.question(messages, tools, **({"temperature": min(0.2 + 0.2 * tries, 1)} if tries else {}))
+        try:
+            for piece in self.parts("/api/chat", {**asked, "logprobs": True}):
+                if stop.is_set():
+                    raise Stopped  # closing the connection makes Ollama stop as well
+                message = piece.get("message") or {}
+                text += message.get("content") or ""
+                calls += message.get("tool_calls") or []
+                own += b"".join(bytes(one.get("bytes") or one.get("token", "").encode()) for one in piece.get("logprobs") or [])
+                while (end := text.find("\n", shown)) >= 0 and not MARK.search(text, 0, end):
+                    line(text[shown:end])
+                    shown = end + 1
+        except Problem as err:
+            if not own and not REFUSED.search(str(err)):
+                raise  # it never began: that is no slip of the model
+            trouble = err
+        if trouble or not calls:
+            calls = read(own.decode("utf-8", "replace") if trouble else text, tools) or calls
+        mark = MARK.search(text)
+        if not calls and (trouble or mark):
+            raise Garbled(str(trouble or "a call in its words that can't be read"))
+        text = text[:mark.start()] if mark else "" if calls and text.strip()[:1] == "{" else text  # the user sees words, not calls
         if text[shown:].strip():
             line(text[shown:])
         return {"role": "assistant", "content": text.strip(), **({"tool_calls": calls} if calls else {})}
@@ -256,7 +284,7 @@ class Agent:
         self.new()
 
     def new(self, messages=()):
-        self.messages = [{"role": "system", "content": RULES}, *messages]
+        self.messages = [{"role": "system", "content": RULES + (REMINDER if self.model.tags else "")}, *messages]
 
     async def shorten(self):
         """A long talk never ends the work: its older half becomes a summary."""
@@ -414,15 +442,19 @@ class Agent:
                 first = False
             self.screen.status("Thinking")
             began = time.time()
-            try:
-                answer = await self.until_stopped(asyncio.to_thread(self.model.reply, trimmed(self.messages, self.model.room), self.tools, self.stop, line))
-            except Problem as err:  # some models write a call that isn't valid, and Ollama refuses the whole answer
+            hint = [{"role": "user", "content": "(Your last call could not be read. Call it again, " + (
+                f"in exactly this form: {FORM})" if self.model.tags else "with valid JSON: every name and text needs double quotes.)")}] if garbled else []
+            try:  # the hint is only for this question, it doesn't stay in the talk
+                answer = await self.until_stopped(asyncio.to_thread(
+                    self.model.reply, trimmed(self.messages + hint, self.model.room), self.tools, self.stop, line, garbled))
+            except Garbled as err:
                 garbled += 1
-                if "call to tool" not in str(err) or garbled > 3:
-                    raise
-                self.messages.append({"role": "user", "content": "(Your last call could not be read: its arguments were not valid JSON. "
-                                                                 "Every name and text needs double quotes. Call it again.)"})
+                if garbled >= TRIES:
+                    raise Problem(f"The model wrote its next step so that nobody can read it, {TRIES} times in a row. What you asked for is kept: "
+                                  f"type \"go on\" and it tries again from here. ({str(err)[:200]})") from err
+                self.screen.status("That step was unreadable. It writes it again")
                 continue
+            garbled = 0
             self.messages.append(answer)
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
             for call in calls:

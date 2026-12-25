@@ -64,6 +64,9 @@ Type what you want, as you would to Claude. It shows each step while it works.
 not begun, and plans anew with what you said. When it thinks it is finished, the program compares your wishes with the steps that
 really ran, and sends it back for what is missing.
 
+**If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
+words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
+
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
 A quick one, under 4 seconds an answer, just keeps working.
 

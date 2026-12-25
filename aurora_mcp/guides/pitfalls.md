@@ -6,6 +6,9 @@ The toolset is an old 32-bit program with faults of its own. Most of what is bel
 - **The toolset is damaged, or gone:** it is stopped, started again with the module as it was saved last, and the step you were at is done once more. If something from
   before is missing, the answer names it. Never try to save with a damaged toolset: it isn't possible, and that is good so.
 - **A save that came out broken** is noticed, and replaced by the last whole one.
+- **A call with a slip in it.** Local models now and then write `<=new_area>` or `<new_area>` where `<function=new_area>` belongs, and Ollama refuses the whole answer
+  ("expected element type <function> but have <parameter>", "XML syntax error", "invalid character"). The local agent reads what was meant from the model's own words and goes on.
+  If nobody can read it, the model writes it again, up to six times. The user's wish is never dropped.
 - **Backups:** at each opening, before an area is replaced, and every five minutes of work. "Go back to how it was half an hour ago": `open_module("NAME", back_to="30 minutes")`,
   also "14:30" or "last". How it is now is kept, too. A moment that isn't there lists all backups.
 

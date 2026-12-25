@@ -75,6 +75,8 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Start location | Moved by placing it |
 | Item wizard | A magical sword, start to finish |
 | Creature wizard | A human fighter, start to finish |
+| New module | Made without any window and compared with one from the toolset's own wizard: the same, field by field. Opened, and its first area made in it |
+| Local models | The call with a word missing that Ollama refuses: 32 of 32 read right, or avoided |
 | Area size | New areas of 10x7 and 6x3. Finished ones made larger in all directions, with doors, creatures, triggers and the start location, and compared with what was there: nothing lost. A module with a single area as well. The plan alone over 500 areas of the original campaigns |
 | Start location | Placed beside a well, in the middle of an area and by meters, looking to any side; it stays at its place when its area grows |
 | Faults of the toolset | Broken on purpose in the middle of a job: started anew from the last save and the step repeated, in ten seconds. A save cut off in the middle: put back to the last whole one. Boxes closed and explained. The way to break it with the start location found, avoided and reported by others, too |

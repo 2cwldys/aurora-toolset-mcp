@@ -17,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent
+import calls
 import engine
 from talks import MOST, Talks
 from terminal import Terminal, safe, wrapped
@@ -91,6 +92,50 @@ class Toolset:
 
 TOOLS = [SimpleNamespace(name=n, description=n, input_schema={"type": "object", "properties": {"use_real_mouse": {}, "a": {}}})
          for n in ("look", "bad", "open_module", "close_toolset", "resume", "update_original", "show_in_game")]
+
+
+def tool(called, need=(), /, **takes):
+    return {"function": {"name": called, "parameters": {"required": list(need), "properties": {
+        key: {"type": kind} if isinstance(kind, str) else kind for key, kind in takes.items()}}}}
+
+
+class Slips(unittest.TestCase):
+    """What a small model writes, and what it means."""
+    TOOLS = [tool("new_area", ["name"], name="string", width="integer", mood="string"), tool("place", ["area", "things"], area="string", things="array"),
+             tool("make_person", ["who"], who="string", place="string", hostile="boolean"), tool("look"),
+             tool("set_field", ["id"], id={"anyOf": [{"type": "integer"}, {"type": "string"}]}, value="string"), tool("make_script", ["name", "code"], name="string", code="string")]
+
+    def read(self, text):
+        return [(call["function"]["name"], call["function"]["arguments"]) for call in calls.read(text, self.TOOLS)]
+
+    def test_every_head_that_was_seen_or_may_come(self):
+        body = "\n<parameter=name>\nDining Hall\n</parameter>\n<parameter=width>\n24\n</parameter>\n</function>\n"
+        for head in ("<function=new_area>", "<=new_area>", "<new_area>", "function=new_area>", "<function new_area>", "<function=new_area", "<function>new_area>", "<functionnew_area>",
+                     '<function name="new_area">', '<invoke name="new_area">', "<tool=new_area>", "< function = new_area >", "<function=new_area>\n<function=new_area>", ""):
+            for frame in ("<tool_call>\n%s</tool_call>", "<tool_call>\n%s", "I start with the hall.\n\n<tool_call>\n%s</tool_call>", "%s", "<think>\n<tool_call>?\n</think>\n<tool_call>\n%s"):
+                self.assertEqual(self.read(frame % (head + body)), [("new_area", {"name": "Dining Hall", "width": 24})], (head, frame))
+
+    def test_values(self):
+        call = "<tool_call>\n<=%s>\n%s\n</function>\n</tool_call>\n"
+        value = "<parameter=%s>\n%s\n</parameter>\n"
+        code = "void main()\n{\n    if (a <name) b(); // <name> says <look>, </b>\n}"
+        for text, wanted in (
+                (call % ("look", "") + call % ("make_person", "<=who>\na king\n</parameter>\n<=place>\nHall\n</parameter>"), [("look", {}), ("make_person", {"who": "a king", "place": "Hall"})]),
+                (call % ("make_person", "<parameter=who>\na rat\n<parameter=hostile>\nTrue"), [("make_person", {"who": "a rat", "hostile": True})]),
+                (call % ("place", value % ("area", "Hall") + value % ("things", "[{'what': 'throne', 'x': 5}]")), [("place", {"area": "Hall", "things": [{"what": "throne", "x": 5}]})]),
+                (call % ("place", value % ("area", "Hall") + value % ("things", "a throne")), [("place", {"area": "Hall", "things": "a throne"})]),
+                (call % ("set_field", value % ("id", "12") + value % ("value", "12")), [("set_field", {"id": 12, "value": "12"})]),
+                (call % ("set_field", value % ("id", "Name") + value % ("value", "None")), [("set_field", {"id": "Name", "value": "None"})]),
+                (call % ("make_script", value % ("name", "x") + value % ("code", code)), [("make_script", {"name": "x", "code": code})]),
+                ('<tool_call>\n{"name": "look", "arguments": {}}\n</tool_call>', [("look", {})]),
+                ('```json\n{"name": "make_person", "arguments": "{\\"who\\": \\"a king\\"}"}\n```', [("make_person", {"who": "a king"})]),
+                (call.replace("<=", "<function=") % ("build_castle", value % ("name", "x")), [("build_castle", {"name": "x"})])):  # it is told that there is none
+            self.assertEqual(self.read(text), wanted, text)
+
+    def test_nothing_is_guessed(self):
+        for text in ("", "I'll place the king.", "The hall is ready. Shall I add a <name>? I can look at it.", '{"name": "Mill", "size": 3}', "{oh}", "<tool_call>\n</tool_call>", "<tool_call>\n{oh",
+                     "<tool_call>\n<parameter=name>\nHall\n</parameter>\n</function>\n</tool_call>", "<tool_call>\n<oh>\n<parameter=name>\nHall\n</parameter>\n</tool_call>"):
+            self.assertEqual(self.read(text), [], text)
 
 
 class Tests(unittest.TestCase):
@@ -231,16 +276,60 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.tools.did, [("look", {"a": 1})])
         self.assertEqual(self.screen.lines, ["/quit"])  # after the work it leaves
 
-    def test_a_garbled_call_is_tried_again(self):
-        bad = 'invalid arguments in call to tool "look": invalid character'
-        it = self.make([bad, [use("look", a=1)], [words("Ok.")]])
+    def test_a_call_with_a_slip_is_read(self):
+        """The model left out a word, Ollama refuses the answer, and the work goes on all the same."""
+        own = "I look.\n<tool_call>\n<=look>\n<parameter=a>\nThe Kö"
+        broken = [words("I look.\n"), *({"message": {"content": ""}, "logprobs": [{"token": "?", "bytes": [byte]}]} for byte in own.encode()),
+                  {"message": {"content": ""}, "logprobs": [{"token": "nig\n</parameter>\n</function>\n"}]},
+                  {"error": "expected element type <function> but have <parameter>"}]
+        it = self.make([broken, [words("Ok.")]])
         asyncio.run(it.work("a pond"))
+        self.assertEqual((self.tools.did, len(self.ollama.asked)), ([("look", {"a": "The König"})], 2))
+        self.assertTrue(self.ollama.asked[0]["logprobs"])
+        call = next(m for m in it.messages if m.get("tool_calls"))
+        self.assertEqual((call["content"], call["tool_calls"]), ("I look.", [{"function": {"name": "look", "arguments": {"a": "The König"}}}]))
+        said = self.out.getvalue()
+        self.assertNotIn("<", said.replace("\x1b", ""))
+        self.assertNotIn("Ollama", said)
+
+    def test_a_call_that_ollama_took_for_words_is_done(self):
+        it = self.make([[words("I look.\n<function=look>\n<parameter=a>\n1\n"), words("</parameter>\n</function>")], [words('{"name": "look", "arguments": {"a": 2}}')],
+                        [words("All is there.")]])
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(self.tools.did, [("look", {"a": "1"}), ("look", {"a": 2})])
+        self.assertIn("I look.", self.out.getvalue())
+        for hidden in ("function", "parameter", "arguments"):
+            self.assertNotIn(hidden, self.out.getvalue())
+
+    def test_a_garbled_call_is_tried_again(self):
+        for bad in ('invalid arguments in call to tool "look": invalid character', "expected element type <function> but have <parameter>", "XML syntax error on line 9: unexpected EOF",
+                    [{"message": {"content": ""}, "logprobs": [{"token": "<tool_call>\n<oh"}]}, {"error": "model runner has unexpectedly stopped"}],
+                    [words("<tool_call> me what?")]):
+            it = self.make([bad, bad, [use("look", a=1)], [words("Ok.")]])
+            asyncio.run(it.work("a pond"))
+            self.assertEqual(self.tools.did, [("look", {"a": 1})])
+            first, second, third, _ = self.ollama.asked
+            self.assertNotIn("could not be read", first["messages"][-1]["content"])
+            self.assertIn("could not be read", third["messages"][-1]["content"])
+            self.assertLess(first["options"]["temperature"], second["options"]["temperature"])  # or it writes the same again
+            self.assertNotIn("could not be read", json.dumps(it.messages))  # the talk itself stays clean
+        it = self.make([bad] * agent.TRIES + [[use("look", a=1)], [words("Ok.")]])  # not for ever, but the wish is kept
+        with self.assertRaisesRegex(agent.Problem, "What you asked for is kept"):
+            asyncio.run(it.work("a pond"))
+        asyncio.run(it.work("go on"))
         self.assertEqual(self.tools.did, [("look", {"a": 1})])
-        self.assertIn("could not be read", self.ollama.asked[1]["messages"][-1]["content"])
-        for replies in ([bad] * 5, ["out of memory"]):  # but not for ever, and nothing else is hidden
-            it = self.make(replies)
-            with self.assertRaises(agent.Problem):
-                asyncio.run(it.work("a pond"))
+        self.assertIn("a pond", json.dumps(self.ollama.asked[-1]["messages"]))
+        it = self.make(["out of memory"])  # nothing else is hidden
+        with self.assertRaisesRegex(agent.Problem, "out of memory"):
+            asyncio.run(it.work("a pond"))
+        self.assertEqual(len(self.ollama.asked), 1)
+
+    def test_the_form_of_a_call_is_told_to_those_who_write_it(self):
+        it = self.make([])
+        self.assertNotIn("<function=NAME>", it.messages[0]["content"])
+        it.model.tags = True
+        it.new()
+        self.assertTrue(it.messages[0]["content"].endswith("</function> </tool_call>"))
 
     def test_slow_model_waits_while_the_user_types(self):
         for slow, waits in ((0, True), (99, False)):
