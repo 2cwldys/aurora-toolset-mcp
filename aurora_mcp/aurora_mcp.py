@@ -2296,7 +2296,7 @@ def put(work, wheres, wanted):
         wishes.append((where, want.many, want.room, want.kind == "creature") if want and where else (None, 0, 0, False))
     for (where, *_), want, spots in zip(wishes, wanted, work.spots_for(wishes)):
         for a, b, facing in spots:
-            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "x": a, "y": b} | ({"facing": facing} if facing else {}) | ({"tag": want.tag} if want.tag else {}) | (
+            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "made": True, "x": a, "y": b} | ({"facing": facing} if facing else {}) | ({"tag": want.tag} if want.tag else {}) | (
                 {"z": where.up} if where.up and want.kind != "creature" else {}))
     for area, things in plan.items():
         placed, spots, others = work.place(area, things), {}, []

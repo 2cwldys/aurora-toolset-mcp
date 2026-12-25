@@ -88,6 +88,10 @@ class News(unittest.TestCase):
         files.kept["red.utp"] = blueprint("red", "Blue Barrel", b"UTP ")  # it got another name
         self.assertEqual(names("placeable")[1:], [(["New", "Blue Barrel"], "red")])
         self.assertIs(own["placeablepalcus.itp"], old)
+        hak = {"goblet.utp": blueprint("goblet", "Goblet of Aldric", b"UTP "), "goblet.mdl": b"a model", "old.utp": blueprint("old", "Old Barrel", b"UTP ")}
+        files = rehearsal.Shown({"placeablepalcus.itp": old}, {"placeablepalcus.itp": old}, hak)  # the hak's old barrel is listed already, its goblet is new
+        self.assertEqual(names("placeable"), [(["Old Barrel"], "old"), (["New", "Goblet Of Aldric"], "goblet")])
+        self.assertNotIn("goblet.utp", files.kept)  # it lies in the hak, not in the module
 
 
 class Wishes(base.WithToolset):
@@ -150,6 +154,25 @@ class Wishes(base.WithToolset):
         self.untouched()
         aurora_mcp.wish = None
         self.assertNotIn("goblincamp", self.fine("inspect_module"))
+
+    def test_a_thing_for_the_hak_can_be_placed_while_it_is_only_shown(self):
+        """"A golden goblet next to the king": it lies in a hak that isn't written yet, and the king's goblet was called unknown"""
+        def crafted(lines, name, hak, *_, **__):
+            code = aurora_mcp.meant.file_name(name)
+            return aurora_mcp.Crafted({f"{code}.utp": blueprint(code, name, b"UTP "), f"{code}.mdl": b"a model"}, {}, [shelf.Thing(0, code, name, True, f"Made {name!r}, blueprint {code}.", kind="placeable")],
+                                      {0: aurora_mcp.Put("placeable", code, name, 1, 0.3, True)}, [])
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", crafted))
+        self.fine("new_area", name="Goblin Camp", tileset="thill", width=4, height=4)
+        for step, name in enumerate(("Goblet of Aldric", "Old Barrel"), 2):  # a barrel is in the palette, and it isn't meant
+            text = self.fine("make_thing", what="something of gold", name=name, area="Goblin Camp", x=5, y=5 * step)
+            self.assertIn(f"NOTHING WAS MADE YET. Preview 1, step {step}", text)
+            self.assertRegex(text, rf"(?i)OK: placeable {name} at \(5, {5 * step}\) m")
+            self.assertNotIn("took", text)
+        things = aurora_mcp.load_gff(aurora_mcp.wish.changes["goblincamp.git"])[0]["Placeable List"]
+        self.assertEqual([str(one["TemplateResRef"]) for one in things], ["goblet_of_aldric", "old_barrel"])
+        self.assertEqual(sorted(name for name in aurora_mcp.wish.files if name.endswith(".utp")), ["goblet_of_aldric.utp", "old_barrel.utp"])
+        self.assertEqual([name for name in aurora_mcp.wish.changes if name.endswith(".utp")], [])
+        self.untouched()
 
     def test_a_few_known_things_need_no_look_but_many_do(self):
         placed = []

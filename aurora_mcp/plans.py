@@ -296,10 +296,10 @@ class Plan(Jobs):
 
     def door_of(self, kind):
         import hakbox
-        table = hakbox.read_table("doortypes", self.its_haks)[0]
+        table = hakbox.read_table("doortypes", self.haks())[0]
         code = str(table.rows[kind][table.column("TemplateResRef")] or "").lower() if kind < len(table.rows) else ""
         try:
-            fields = load_gff(found_file(f"{code}.utd", self.its_haks)[0])[0]
+            fields = load_gff(found_file(f"{code}.utd", self.haks())[0])[0]
         except ValueError:
             fields = gff.Struct(NOBODY, Tag=gff.CExoString("Door"))
         fields["Appearance"] = gff.Dword(kind)
@@ -308,7 +308,7 @@ class Plan(Jobs):
     def put_down(self, area, kind, what, spots, wishes, exact, at):
         row, (x, y, z) = self.choice(kind, what), spots[0]
         file = f"{row['resref'].lower()}.{ENDINGS[kind]}"
-        fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.its_haks)[0])[0]
+        fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.haks())[0])[0]
         fields["TemplateResRef"] = gff.ResRef(row["resref"].lower())
         if "Tag" in wishes:
             fields["Tag"] = gff.CExoString(str(wishes["Tag"]))
