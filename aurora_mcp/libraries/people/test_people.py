@@ -62,6 +62,21 @@ class People(base.WithToolset):
         for said, classes in (("Merrit: a wizard, wizard 5", "Wizard 5"), ("Merrit: a wizard, wizard 5, in a red robe", "Wizard 5"), ("Merrit: a wizard", "Wizard 3"), ("Merrit: a wizard 4, a famous wizard", "Wizard 4")):
             self.assertEqual(who(said).values["Classes"], classes, said)
 
+    def test_what_is_painted_on_a_shield_is_not_who_is_meant(self):
+        """ "a noble with a dragon painted on the shield" became a red dragon"""
+        for said, rest, seen in (("a noble with a dragon painted on the shield", "a noble with the shield", ["dragon painted on the shield"]), ("a guard with a wolf's head on his shield", "a guard with his shield", ["wolf's head on his shield"]),
+                                 ("a sailor with a tattoo of a snake", "a sailor with a tattoo", ["tattoo of a snake"]), ("a lady in a blue gown embroidered with golden lions", "a lady in a blue gown", ["embroidered with golden lions"]),
+                                 ("a wizard with a raven on his shoulder", "a wizard", ["raven on his shoulder"]), ("a man in a cloak with a red dragon on it", "a man in a cloak", ["red dragon on it"]),
+                                 ("a knight, a dragon on his shield, in black plate", "a knight, his shield, in black plate", ["dragon on his shield"]), ("a knight with a lion emblem on the tabard", "a knight with a emblem on the tabard", ["lion emblem"]),
+                                 ("Dragon Tattoo: a sailor", "Dragon Tattoo: a sailor", []), ("a red dragon", "a red dragon", []), ("a wolf with a man on its back", "a wolf with a man on its back", []),
+                                 ("a druid with a wolf", "a druid with a wolf", []), ("a bear and a wolf, a bear on the bridge", "a bear and a wolf, a bear on the bridge", []), ("a cultist in a dragon mask", "a cultist in a dragon mask", [])):
+            self.assertEqual(people.without_pictures(said), (rest, seen), said)
+        beings = [{"path": ["Monsters", "Dragons", "Dragon, Adult Red Dragon"], "resref": "dragon"}, {"path": ["Monsters", "Animals", "Red Dragon"], "resref": "red"}]
+        self.society()
+        noble = people.understood("a noble with a dragon painted on the shield", self.rows, beings, {})
+        self.assertEqual((noble.title, noble.unused), ("Noble", ["dragon painted on the shield"]))
+        self.assertFalse(people.is_somebody("a red dragon on it", self.rows, beings, {}))
+
     def test_hair_that_no_head_of_the_game_has_is_named(self):
         who = self.society()
         self.assertEqual((who("an elf man with a topknot").unused, who("an elf man with a ponytail").unused), (["topknot"], []))

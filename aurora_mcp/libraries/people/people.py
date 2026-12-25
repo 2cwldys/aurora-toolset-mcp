@@ -531,6 +531,34 @@ def spoken(sentence):
     return re.sub(r"[ ,]*\bplease\b", "", text, flags=re.I)
 
 
+BEAST = (r"(?:(?!(?:with|in|on|of|and|an?|the|his|her|who|is)\b)[\w-]+ ){0,2}?(?:dragons?|wyrms?|wyverns?|drakes?|lions?|lioness|wol(?:f|ves)|bears?|snakes?|serpents?|vipers?|spiders?|scorpions?|ravens?|crows?|eagles?|falcons?|hawks?|owls?|birds?|boars?|bulls?|rams?|stags?|deer|"
+         r"horses?|unicorns?|griff[io]ns?|gryphons?|phoenix(?:es)?|demons?|devils?|skeletons?|beholders?|medusas?|krakens?|panthers?|tigers?|leopards?|cats?|dogs?|hounds?|rats?|bats?|foxe?s?|fish(?:es)?|beasts?|angels?)"
+         r"(?:(?:'s|s') (?:heads?|claws?|skulls?|faces?))?")
+DRAWN = r"painted|drawn|embroidered|stitched|sewn|woven|engraved|etched|carved|printed|inked|emblazoned|depicted|burned|stamped|tattooed"
+PICTURE = r"emblems?|crests?|sigils?|symbols?|signs?|pictures?|paintings?|images?|figures?|motifs?|patterns?|badges?|brooch(?:es)?|pendants?|amulets?|masks?|tattoos?|carvings?|statuettes?"
+WORN_THERE = r"shields?|cloaks?|capes?|tabards?|surcoats?|armou?r|breastplates?|plates?|helmets?|helms?|hoods?|hats?|robes?|gowns?|dress(?:es)?|tunics?|shirts?|coats?|belts?|buckles?|banners?|flags?|staffs?|staves|blades?|hilts?|pommels?|swords?|axes?|bows?|gloves?|boots?|rings?"
+ON_THEM = r"shoulders?|arms?|hands?|fists?|chest|back|neck|cheeks?|legs?|face|forehead|wrists?|gloves?"
+PICTURED = tuple(re.compile(rf"(?:(?<![\w-])(?=\w)|(?=,)){pattern}(?![\w-])", re.I) for pattern in (  # what is drawn on something, or sits on somebody, is never the one who is meant. "keep" stays
+    rf"(?:,|and|with|bearing|showing|has|having|carrying)\s+(?P<out>(?:an?|the|two|three|his|her|its)?\s*{BEAST}(?: (?:{DRAWN}))?(?: \w+ly)? (?:on|across|over|into|onto) (?:it|them|(?:his|her|its|their|the|each|both) (?:(?:left|right|bare|upper|lower) )?(?:{ON_THEM})))",
+    rf"(?:,|and|with|bearing|showing|has|having|carrying)\s+(?P<out>(?:an?|the|two|three|his|her|its)?\s*{BEAST}(?: (?:{DRAWN}))?(?: \w+ly)? (?:on|across|over|into|onto)) (?P<keep>(?:his|her|its|their|the|an?|each|both) (?:[\w-]+ ){{0,3}}?(?:{WORN_THERE}))",
+    rf"(?P<out>(?:{DRAWN}|decorated|adorned|marked|covered) with (?:an?|the|two|three|many)?\s*{BEAST})",
+    rf"(?:{PICTURE}|heads?|skulls?|masks?) (?P<out>(?:of|like|showing|in the (?:shape|form) of) (?:an?|the|two|three)?\s*{BEAST})",
+    rf"(?P<out>{BEAST}) (?P<keep>(?:emblems?|crests?|sigils?|symbols?|motifs?|patterns?|badges?|tattoos?))"))
+
+
+def without_pictures(text):
+    """-> (the sentence without the beasts that are only drawn on something or sit on somebody, [those]). A noble "with a dragon painted on the shield" was a dragon"""
+    called, colon, text = text.rpartition(":") if text.count(":") == 1 else ("", "", text)  # "Dragon Tattoo: a sailor" is a name
+    seen, text = [], f" {text}"
+    for pattern in PICTURED:
+        while hit := pattern.search(text):
+            seen.append(re.sub(r"^(?:,|and|with|bearing|showing|has|having|carrying)?\s*(?:(?:an?|the|his|her|its) )?", "", " ".join(hit[0].split())))
+            text = text[:hit.start("out")] + text[hit.end("out"):]
+    if seen:  # a joint that joins nothing any more
+        text = re.sub(r",\s*(?=,|$)", "", re.sub(r"\s*\b(?:and|with|bearing|showing|has|having|carrying)\b\s*(?=,|$|\b(?:and|in|who|with)\b)", " ", text))
+    return " ".join(f"{called}{colon} {text}".split()), seen
+
+
 def lowered(text):
     """Small letters but for the names of things, and hints for what the cut would tear apart: "in his left hand", "red-haired" """
     text = wardrobe.fine("".join(piece if piece.startswith("«") else piece.lower() for piece in re.split(r"(«[^»]*»)", text)))
@@ -586,7 +614,9 @@ class Sentence:
     def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None, home=True):
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
-        name, text = name_in(unfolded(spoken(sentence), self.read.thing_in), self.read.thing_in, haks)
+        said, pictures = without_pictures(spoken(sentence))
+        self.read.unused += pictures
+        name, text = name_in(unfolded(said, self.read.thing_in), self.read.thing_in, haks)
         self.text = lowered(text)
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
         if given and self.many > 1 and re.search(rf"(?<!\w){re.escape(given.split()[-1])}(?!\w)", self.text, re.I):
@@ -1082,7 +1112,7 @@ def is_somebody(words, items, creatures, files, haks=()):
         return True
     head = re.split(r"\s(?:with|in|on|of|at|by|for|from|next|near|beside|around|facing|who|that|which|called|named|aged|(?:wear|hold|carry|wield|stand|sitt?|wait)\w*)\b|[,.;:\"“”]", lowered(spoken(words)))[0].strip()
     head, read = re.sub(r"\s*\b(?:level|lvl)?\s*\d+$", "", head), Reader(items, creatures, files, haks)
-    if not head or re.search(r"'s?\s", head) or read.thing_in(head) or re.search(r"\b(?:on|over|across) (?:his|her|its|their|the)\b", str(words), re.I):  # "a dragon on his robe"
+    if not head or re.search(r"'s?\s", head) or read.thing_in(head) or re.search(r"\b(?:on|over|across) (?:his|her|its|their|the|it|them)\b", str(words), re.I):  # "a dragon on his robe"
         return False
     if re.search(rf"(?<![\w-])(?:{beings(haks)})$", head):
         return True
