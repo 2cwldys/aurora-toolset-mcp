@@ -118,6 +118,7 @@ class Jobs:
         self.notes = []  # what had to be done besides
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
         self.last_at = None  # (x, y) of what was placed last
+        self.heard = ""  # the user's own words, if the client tells them: what they don't name was the model's idea
         self.new_ones, self.claimed = [], []  # what was placed by this call, and which of it was found again, see put_right
         self.somebody = []  # whom place shall put there though the palette doesn't have them: make_person makes them
 

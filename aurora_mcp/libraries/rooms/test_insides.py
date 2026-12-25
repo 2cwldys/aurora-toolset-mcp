@@ -585,6 +585,14 @@ class Insides(unittest.TestCase):
         self.assertEqual((begun("Old Forest", *north)[0], begun("Old Forest", "a desert world")[0]), ("tts01", "ttf01"))
         self.assertEqual(begun("Small Village", *north)[1:], (8, 8))
         self.assertEqual(begun("Old Cave", *north), begun("Old Cave"))
+        # "Rural" was the model's idea, and in the cold kingdom that was wished for snow fell on green grass
+        for heard, mood, lines, wanted, told in (("a village in my cold kingdom", "", north, "tts01", " instead of "), ("a rural village, but cold", "", north, "ttr01", "has no snow on its ground"), ("", "", north, "ttr01", "has no snow on its ground"),
+                                                 ("a village", "snow on the ground", (), "tts01", " instead of "), ("a village", "rain", (), "ttr01", "")):
+            work = plans.Plan({}, (), lambda file: mock.Mock(title={"ttr01": "Rural", "tts01": "Rural Winter"}[file], interior=False))
+            work.heard = heard
+            with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", [line for says in lines for line in worlds.lines_in(says)])):
+                got = housing.begun(work, "Millbrook", "ttr01", 12, 12, "", mood)
+            self.assertEqual((got[0], told in "\n".join(got[-1]), bool(got[-1])), (wanted, True, bool(told)), heard)
         plan = Pretend()
         with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", worlds.lines_in("always dusk and fog\nlight: warm candle light inside"))):
             told = "\n".join(plan.begin("Smugglers", "tcave", 10, 10, "a cave with two chambers")[1])

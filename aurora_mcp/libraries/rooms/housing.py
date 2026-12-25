@@ -44,6 +44,13 @@ def begun(work, name, tileset, width, height, rooms, mood):
     if tileset and insides.INDOORS.search(rooms) and not work.set(tileset).interior and (inner := insides.under_roof(name, rooms, mood)):
         chosen = [f"{work.set(tileset).title} is a tileset for outside and has no rooms such as {insides.INDOORS.search(rooms)[0]!r}, so this is the inside, in another tileset. The place outside is an area of its own"]
         tileset, width, height = inner, 0, 0
+    climate = worlds.now(name).climate() or worlds.climate_of(mood)
+    if tileset in insides.CLIMATED and (other := insides.in_climate(tileset, climate)) != tileset:
+        here, there = work.set(tileset).title, work.set(other).title
+        if work.heard and not re.search(rf"\b{re.escape(here)}\b", work.heard, re.I):  # a small model takes the first name it knows
+            chosen, tileset = [*chosen, f"{there} instead of {here}: that has no {climate}, and the user didn't name it"], other
+        else:
+            chosen = [*chosen, f"{here} has no {climate} on its ground. {there} has"]
     if not (tileset and width and height):
         tileset, width, height, rooms, mood, more = left_open(work, name, tileset, width, height, rooms, mood)
         chosen += more

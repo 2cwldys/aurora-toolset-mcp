@@ -1078,7 +1078,9 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
         raise ToolError(none_open(name))
     if tileset:
         tileset = tileset_by(tileset).file
-    return shown("\n".join(jobs().begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
+    work = jobs()
+    work.heard = calling[0]
+    return shown("\n".join(work.begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
 
 
 @tool
