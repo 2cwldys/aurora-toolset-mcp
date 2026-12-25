@@ -52,7 +52,7 @@ VERBS = {
     "guard": r"(?:guards?|guarding|protects?|protecting|watch(?:es|ing)? over)(?=\s+(?:the|an?|his|her|its|their|this|that|each|every)\b)|(?:stand(?:s|ing)?|on|keep(?:s|ing)?) (?:guard|watch)|stand(?:s|ing)? sentry",
     "patrol": r"patrol(?:s|l?ing)?|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)",
     "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
-    "work": r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|hammer(?:s|ing)|forg(?:es|ing)|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|serv(?:es|ing)(?= )|tend(?:s|ing)(?= )|(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)",
+    "work": r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|hammer(?:s|ing)|forg(?:es|ing)|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|(?:serv(?:es?|ing)|pour(?:s|ing)) (?:(?:the|some|more|hot|fresh|red|white) )*(?:food|drinks?|wine|ale|beer|mead|water|tea|meals?|dishes|dinner|supper)(?: (?:to|for) (?:(?:the|all|his|her) )?\w+)?|serv(?:es?|ing)(?= )|tend(?:s|ing)(?= )|(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)",
     "sweep": r"sweep(?:s|ing)?|scrub(?:s|bing)?|mop(?:s|ping)",
     "worship": r"worship(?:s|p?ing)?|chant(?:s|ing)",
     "pray": r"pray(?:s|ing)?|kneel(?:s|ing)?|meditat(?:es?|ing)",
@@ -225,6 +225,8 @@ def trade_of(sentence, ruled=False):
     text = re.sub(rf"^[^:\"“]{{0,40}}:\s*", "", str(sentence)).lower()
     head = re.split(r"[.;]|\b(?:with|in|on|at|by|near|next|who|that|wearing|holding|whose|from|around|behind|beside|before)\b", text)[0]
     found = [(hit.start(), -len(hit[0]), trade) for trade, said in TRADES.items() if (hit := re.search(rf"\b(?:{said})(?![\w'])", head))]
+    if not found and (name := re.match(r"\s*([^:\"“]{0,40}):", str(sentence))):  # "Servant Jane: a woman in blue" says it in the name
+        return trade_of(name[1], ruled)
     trade = min(found)[2] if found else ""
     return "consort" if ruled and trade == "ruler" and re.search(r"\b(?:queens?|empress(?:es)?)\b", head) else trade
 

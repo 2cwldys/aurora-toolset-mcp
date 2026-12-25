@@ -606,6 +606,13 @@ class Calls(World):
             self.call(one)
             self.assertEqual(len(self.lines), 1, one)
 
+    def test_who_serves_the_table_is_at_the_table(self):
+        """"Servant Tom: .. serves food at the table" stood in the kitchen, for only "at the table" was heard, and "Servant Jane: a woman .." had no trade and stood in the middle of nowhere"""
+        rest, does = doing.understood("Servant Tom: a young man in brown, serves food at the table")
+        self.assertEqual((does.day.do, does.day.what, "table" in rest), ("work", "table", False))
+        self.assertEqual(doing.understood("a maid, pours wine for the guests")[1].day.do, "work")
+        self.assertEqual([doing.trade_of(one) for one in ("Servant Jane: a woman in blue", "Lord Black: a burly knight", "Anna: a woman in blue", "a maid: she says 'ah'")], ["servant", "guard", "", "servant"])
+
     def test_each_with_a_number_does_what_was_said_of_it(self):
         """Three fishermen were placed, and then "Fisherman 1: .., mending a net", "Fisherman 2: ..": nobody was made anew, but nobody mended anything either"""
         self.call("two guards at the door")
