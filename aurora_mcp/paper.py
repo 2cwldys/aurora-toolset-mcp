@@ -182,7 +182,7 @@ class Module(plans.Still):
     def palettes(self):
         """The toolset lists the blueprints of the module and of its haks under Custom, each in the folder with its number"""
         every = {}
-        for hak in reversed(content.in_module(self.check)[0]):
+        for hak in reversed(content.in_module(self.check)[0]) if self.areas() else ():  # without an area the toolset has no palette
             every |= hakbox.contents(path) if (path := hakbox.hak_path(hak)).is_file() else {}
         every |= self.check.kept
         for kind, file in palette.FILES.items():
@@ -229,7 +229,12 @@ class Work(plans.Plan):
 
     def imported(self, files, folder=None, replace=True, first=None, ours=True):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
+        if not self.drv.areas():
+            return Jobs.imported(self, files, folder, replace, first, ours)
         self.drv.take(files if replace else {} if ours else {name: data for name, data in files.items() if name not in self.drv.check.kept})
+
+    def by_import(self, files, folder, replace=True, first=None):
+        raise RuntimeError("the toolset said: 'A module must have at least one area to be valid.'")
 
     def handed(self, files):
         self.drv.take(files)

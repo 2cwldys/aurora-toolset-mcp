@@ -2295,6 +2295,8 @@ class Jobs:
     def show_blueprints(self, folder):
         """The palettes show the blueprints in haks, but only since the module was last built. Importing one makes the toolset read all of them
         anew, in seconds. The module gets no copy of it. -> the names that were missing"""
+        if not self.drv.areas():  # there is no palette yet, and the first area brings them, see brought()
+            return []
         listed_now = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind) if r["tab"] == "Custom"}
         missing, kinds = {}, {f".{ending}" for ending in ENDINGS.values()}
         for hak in self.haks():
@@ -2314,6 +2316,15 @@ class Jobs:
         """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
         It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours"""
         files = footprint.marked(files) if replace and ours else files
+        if not self.drv.areas():  # the toolset saves no module without an area: what it imports there leaves a module that it can't save, and all that comes after fails, too
+            there = self.drv.check.files()
+            if files := files if replace else {} if ours else {name: data for name, data in files.items() if name not in there}:
+                self.renewed(lambda: handover.into_module(self.drv.module, files))
+            return
+        self.by_import(files, folder, replace, first)
+
+    def by_import(self, files, folder, replace=True, first=None):
+        """The toolset's part of it"""
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
         progress.say(f"{len(files)} files go into the module at once" if len(files) > 1 else f"{next(iter(files), 'A file')} goes into the module")
@@ -2496,6 +2507,9 @@ class Jobs:
             if prints := {name: data for name, data in files.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
                 self.any_area()  # nobody finds these people in its palette, and they keep their first level
                 self.imported(prints, self.drv.log_file.parent / "import")
+            if self.haks():
+                self.any_area()
+                self.show_blueprints(self.drv.log_file.parent / "import")
         else:
             if scripts:
                 if not (folder := handover.folder_of(self.drv.module, before)):

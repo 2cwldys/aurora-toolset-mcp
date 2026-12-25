@@ -2802,7 +2802,7 @@ class Tests(WithToolset):
         with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", lambda: pages[0] if len(pages) > 2 else pages.pop(0), create=True), \
                 mock.patch.object(self.desk, "fields", lambda *_: buttons[4 - len(pages)] if len(pages) > 2 else [], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
                 mock.patch.object(self.drv, "rest", lambda seconds: None), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
-                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}):
+                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv, "areas", lambda: ["hall"]), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}):
             work.imported({"axe.uti": item}, folder)
             self.assertEqual(did, [("menu", "fileimport"), ("file", "blueprints.erf"), ("button", "OK"), ("button", "Select All"), ("button", "OK"), "saved"])
             pages[:] = [{"title": "NWN"}]
