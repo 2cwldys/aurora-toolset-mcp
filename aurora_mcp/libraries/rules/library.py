@@ -7,6 +7,7 @@ import ancestry
 import callings
 import content
 import hakbox
+import owntext
 import rulebench
 import rulebook
 import rules
@@ -55,6 +56,10 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
     if trying is not None:
         trying.update(one.files)
         return "\n".join(made.told for made in one.made)
+    path = hakbox.hak_path(hak)
+    if lost := owntext.speechless((hakbox.contents(path) if path.is_file() else {}) | one.files, one.talk.texts):
+        raise ValueError(f"{path.stem}.hak was made for a module with another .tlk: nobody finds the names in {owntext.where(lost)} here, and the toolset stops at such a row. "
+                         f"Give another name in hak, such as {path.stem[:12]}_2. Nothing was made.")
 
     def meanwhile(module):
         if one.fields:
