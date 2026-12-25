@@ -8,9 +8,12 @@ from typing import NamedTuple
 from PIL import Image
 
 import colors
+import gear
 import hakbox
+import modelbox
 from module_check import load_gff
 from palette import text_of
+from shelf import Hook
 from terrain import found_file
 
 # as verify_creature calls it: (its picture in the toolset's inventory window, its number in the saved file)
@@ -51,6 +54,9 @@ NEAR = 0.122  # how far a ready-made color may be from the one that is wanted
 LAYERED, THREE, ARMOR = 1, 2, 3  # ModelType of baseitems.2da: six dyes; three parts with a color each; armor, six dyes
 
 
+FINE = Hook("wardrobe.FINE")  # what libraries take fine words for: (a compiled pattern, what stands there instead). "royal robes" may be purple ones with gold trim
+
+
 class Wear(NamedTuple):
     slot: str | None  # None: the item itself tells
     row: dict | None  # of the palette. None with dyes: what is worn now gets them; without: the slot becomes empty
@@ -58,13 +64,8 @@ class Wear(NamedTuple):
     title: str  # of the dyed copy. Without a row {} stands for the name of what is worn
 
 
-FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
-FINE = ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", re.I), r"purple \1 with gold trim"),
-        (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", re.I), r"burgundy \1 with gold trim"))
-
-
 def fine(text):
-    """What fine clothes look like: "royal robes" are purple with gold trim"""
+    """The sentence with plain colors in place of words that a library knows a look for"""
     for pattern, colors in FINE:
         text = pattern.sub(colors, text)
     return text
@@ -209,6 +210,29 @@ def code_of(title, taken, most=16):
 
 # ---- what an item is ---------------------------------------------------------------------------
 @functools.cache
+def base_names(haks=()):
+    """{name or label of a kind of weapon or shield: its number}"""
+    table, out = hakbox.read_table("baseitems", haks)[0], {}
+    for n, row in enumerate(table.rows):
+        cell = lambda name: row[table.column(name)]
+        if str(cell("ItemClass") or "").lower().startswith(("w", "ash")):
+            for name in (cell("label"), text_of(int(cell("Name"))) if str(cell("Name")).isdigit() else ""):
+                if name and name != "DELETED":
+                    out.setdefault(str(name).lower(), n)
+    return out
+
+
+def plain(words, rows):
+    """The palette's row for the plainest item of a kind of weapon: "tower shield". bare: without the magic it may have"""
+    try:
+        number = base_names().get({"wand": "magic wand", "scepter": "magic rod", "sceptre": "magic rod"}.get(words, words)) if len(words) > 2 else None
+    except ValueError:  # no table of items: then it is none that could be found
+        return None
+    file = modelbox.plain_items().get(number) if number is not None else None
+    return next(({**r, "bare": True} for r in rows if r["resref"].lower() == file), {"path": [titled(words)], "resref": file, "tab": "Standard", "bare": True} if file else None)
+
+
+@functools.cache
 def base_items(haks=()):
     table = hakbox.read_table("baseitems", haks)[0]
     names = ("label", "ItemClass", "ModelType", "EquipableSlots", "WeaponWield", "WeaponSize")
@@ -278,11 +302,10 @@ def look_of(picture):
 def variants(item_class, part, shape, haks=()):
     """{color number: (red, green, blue)} in which the game has this shape of a weapon's top, middle or bottom: as one sees it in the hand, for some
     icons show another metal than the model has"""
-    import smithy
     out = {}
     for number in range(1, 10):
         name = f"{item_class}_{part[0]}_{shape:02}{number}".lower()
-        if color := smithy.color_of(name, haks):
+        if color := gear.color_of(name, haks):
             out[number] = color
             continue
         try:

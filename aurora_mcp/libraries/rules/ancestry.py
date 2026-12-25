@@ -192,7 +192,11 @@ def body_of(rules, race):
 def own_races(haks=()):
     """{name in small letters: (row, the race of the game whose body it has, its skin)} of races that aren't the game's"""
     rules, out = Rules(haks), {}
-    for n, row in enumerate(rules.rows("racialtypes")):
+    try:
+        races = rules.rows("racialtypes")
+    except ValueError:  # no table, so no race of anybody's own
+        return out
+    for n, row in enumerate(races):
         if n >= 30 and row.get("PlayerRace") == "1" and str(row.get("Name")).isdigit():
             about = palette.text_of(int(row["Description"] or 0))
             tone = re.search(r"They have ([\w -]+) skin\.", about)

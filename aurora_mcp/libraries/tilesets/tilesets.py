@@ -9,10 +9,11 @@ from nwn import erf
 
 import allowed
 import content
+import modelbox
 import outside
 import turns
 
-HOME = Path(__file__).resolve().parent.parent / "nwntilemaker"
+HOME = Path(__file__).resolve().parents[3] / "nwntilemaker"
 EXPORT = HOME / "export"
 
 
@@ -51,7 +52,6 @@ def indoors(design):
 
 def make(design, files, repair=True):
     """-> (folder of the tileset, its .hak, what the checks said)"""
-    import modelbox  # it builds on this module
     sources, said = {name: str(allowed.opened(source)) for name, source in (files or {}).items()}, []
     for path in allowed.named_in(design):
         allowed.opened(path)

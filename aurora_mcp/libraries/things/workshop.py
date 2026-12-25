@@ -3,7 +3,6 @@ import functools
 import io
 import json
 import math
-import re
 from collections import namedtuple
 
 from PIL import Image, ImageDraw
@@ -15,42 +14,11 @@ import modelbox
 import naming
 from nwn import gff
 from mender import across
+from naming import each_of
+from shelf import Maker, Thing, bench
 
 Made = namedtuple("Made", "code title sentence parts size use told said film file fresh many", defaults=[1])
 FIRE = 6, 4  # the light the game's own braziers and candles give, in lightcolor.2da
-
-
-MANY = maker.MANY | {"seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "a dozen": 12, "a couple of": 2, "a few": 3, "a group of": 4, "a stack of": 1, "a pile of": 1}
-ONE = r"m\b|cm\b|ft\b|x\b|by\b|%|met(?:er|re)|foot|feet|inch|times\b|(?:legged|poster|handed|sided|headed|armed|stor(?:e?y|ied)|wheeled|step|seat|door|drawer|panel|part|piece|pronged|tier|level|crossed|colou?red|tone)"
-
-
-def singular(words):
-    """"guards" is a guard, "thieves" a thief, "benches" a bench, "zombies" a zombie"""
-    for many, one in ((r"(m)en$", r"\1an"), (r"(kni|wi)ves$", r"\1fe"), (r"(thie|shea|loa|[eo]l|hal|cal|dwar|scar|whar|hoo|\blea)ves$", r"\1f"), (r"(sta)ves$", r"\1ff"), (r"(ss|\wch|sh|[^a\W]x)es$", r"\1"),
-                      (r"(zomb|pix|gen|aer|brown|cook)ies$", r"\1ie"), (r"([^aeiou\W])ies$", r"\1y"), (r"([^s\W])s$", r"\1")):
-        if re.search(many, words, re.I):
-            return re.sub(many, one, words, flags=re.I)
-    return words
-
-
-def each_of(title, many):
-    """Each of several "Oak Chairs" is an Oak Chair"""
-    return " ".join([*title.split()[:-1], singular(title.split()[-1])]) if many > 1 and title.strip() else title
-
-
-def how_many(sentence):
-    """(how many copies, the words about one of them) of "two oak barrels". A "three legged stool" is one, and so are "three candles on a table" and "a pair of boots" """
-    names = "|".join(sorted(MANY, key=len, reverse=True))
-    found = re.match(rf"\s*(?:(?:please |now |then )?(?:make|build|place|put|add|create|set|give|i want|i need) (?:me |us |down |up )?)?({names}|\d{{1,2}})\s+(?!{ONE})(.+)$", sentence, re.I | re.S)
-    if not found or maker.spread(sentence):
-        return 1, sentence
-    count, rest = found[1].lower(), found[2]
-    many = int(count) if count.isdigit() else MANY[count]
-    head = re.split(r"\b(?:with|of|on|in|that|which|and|for|from|made)\b|[,.;]", rest.lower())[0]
-    if many < 2 or many > 40 or "pair" in count and re.search(r"boots|shoes|gloves|glasses|scissors|scales|tongs|bellows|trousers|pants|stocks|shears", head) \
-            or count in ("some", "several", "a few", "a couple of", "a group of") and not re.search(r"(?:[^s'\s]s|men|people|mice|sheep|oxen|geese)\s*$", head):
-        return 1, sentence
-    return many, rest
 
 
 # ---- names --------------------------------------------------------------------------------------------------
@@ -159,7 +127,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         title = name or title
         given = {"size": size, "material": material, "pattern": pattern, "trim": trim}
         try:
-            many, one = (1, sentence) if parts else how_many(sentence)
+            many, one = (1, sentence) if parts else naming.how_many(sentence, maker.spread)
             first = maker.first_of(one, parts, **given)
             title = each_of(title, many)
             code, title_ = naming.named(title or maker.title_of(first), sentence, bool(title), there, names - mine)
@@ -192,3 +160,23 @@ def told_of(made, short=False):
     if len(lines) > 6:
         lines = [*lines[:5], f"and {len(lines) - 5} more parts"]
     return " ".join([head, *(f"{line[0].upper()}{line[1:]}." for line in lines), *([] if short else made.said)])
+
+
+# ---- for the shelf -------------------------------------------------------------------------------------------
+def claims(name, sentence, own):
+    try:
+        return bool(maker.first_of(naming.how_many(sentence, maker.spread)[1]))
+    except ValueError:
+        return False
+
+
+def all_made(rows, tools):
+    """shelf.Maker.made. tools.look: size, material, pattern, trim, use, solid; tools.parts: what it is put together from"""
+    what, name = (rows[0][1], rows[0][0]) if len(rows) == 1 else ("\n".join(f"{name}: {sentence}" if name else sentence for name, sentence in rows), "")
+    files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, **tools.look)
+    short = tools.trying or len(out) > 3
+    return files, {}, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), None if n else picture_of(out), one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
+                             f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
+
+
+MAKER = Maker(claims, all_made, last=True)

@@ -50,3 +50,39 @@ def named(title, sentence, given, there, names, coded=code_of):
         n += 1
         code = f"{base[:13 - len(str(n))]}{n}"
     return code, title
+
+
+# ---- how many ------------------------------------------------------------------------------------------------
+MANY = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "some": 3, "several": 4, "pair of": 2, "a pair of": 2, "the": 1}
+MORE = MANY | {"seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "a dozen": 12, "a couple of": 2, "a few": 3, "a group of": 4, "a stack of": 1, "a pile of": 1}
+ONE = r"m\b|cm\b|ft\b|x\b|by\b|%|met(?:er|re)|foot|feet|inch|times\b|(?:legged|poster|handed|sided|headed|armed|stor(?:e?y|ied)|wheeled|step|seat|door|drawer|panel|part|piece|pronged|tier|level|crossed|colou?red|tone)"
+
+
+def singular(words):
+    """"guards" is a guard, "thieves" a thief, "benches" a bench, "zombies" a zombie"""
+    for many, one in ((r"(m)en$", r"\1an"), (r"(kni|wi)ves$", r"\1fe"), (r"(thie|shea|loa|[eo]l|hal|cal|dwar|scar|whar|hoo|\blea)ves$", r"\1f"), (r"(sta)ves$", r"\1ff"), (r"(ss|\wch|sh|[^a\W]x)es$", r"\1"),
+                      (r"(zomb|pix|gen|aer|brown|cook)ies$", r"\1ie"), (r"([^aeiou\W])ies$", r"\1y"), (r"([^s\W])s$", r"\1")):
+        if re.search(many, words, re.I):
+            return re.sub(many, one, words, flags=re.I)
+    return words
+
+
+def each_of(title, many):
+    """Each of several "Oak Chairs" is an Oak Chair"""
+    return " ".join([*title.split()[:-1], singular(title.split()[-1])]) if many > 1 and title.strip() else title
+
+
+def how_many(sentence, whole=lambda sentence: False):
+    """(how many copies, the words about one of them) of "two oak barrels". A "three legged stool" is one, and so are "three candles on a table" and "a pair of boots".
+    whole(sentence): whether it is one thing with others on it, from whoever knows such things"""
+    names = "|".join(sorted(MORE, key=len, reverse=True))
+    found = re.match(rf"\s*(?:(?:please |now |then )?(?:make|build|place|put|add|create|set|give|i want|i need) (?:me |us |down |up )?)?({names}|\d{{1,2}})\s+(?!{ONE})(.+)$", sentence, re.I | re.S)
+    if not found or whole(sentence):
+        return 1, sentence
+    count, rest = found[1].lower(), found[2]
+    many = int(count) if count.isdigit() else MORE[count]
+    head = re.split(r"\b(?:with|of|on|in|that|which|and|for|from|made)\b|[,.;]", rest.lower())[0]
+    if many < 2 or many > 40 or "pair" in count and re.search(r"boots|shoes|gloves|glasses|scissors|scales|tongs|bellows|trousers|pants|stocks|shears", head) \
+            or count in ("some", "several", "a few", "a couple of", "a group of") and not re.search(r"(?:[^s'\s]s|men|people|mice|sheep|oxen|geese)\s*$", head):
+        return 1, sentence
+    return many, rest

@@ -12,9 +12,11 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import paintbox
 import reference
 import shelf
 import shelving
+import wardrobe
 
 LANTERNS = '''from shelf import Library, Net, Place, bench
 import lanterns
@@ -84,6 +86,18 @@ class Shelf(unittest.TestCase):
         self.assertIn("needs the library nobody", shelf.BROKEN["b_lost"])
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
+
+    def test_a_library_adds_materials_and_fine_words(self):
+        """Its own words count before those of the engine, and all is as before without it"""
+        bone, before = paintbox.Material("dragon ?bone|oak", "tdt01_bone01", "polished", (10, 200, 30)), paintbox.materials_in("an old oak box of dragon bone")
+        with mock.patch.object(paintbox, "MORE", [paintbox.Paints((bone,), {"mauve": (200, 150, 220)}, {"ashen": (r"\bashen\b", (90, 90, 90))})]):
+            self.assertEqual([said for _, _, said in paintbox.materials_in("a mauve oak box of dragon bone")], ["mauve oak", "dragon bone"])
+            self.assertEqual((paintbox.color_in("mauve")[0], paintbox.known().stuff[0][2]), ((200, 150, 220), "polished"))
+            self.assertIn("ashen", paintbox.known().over)
+        self.assertEqual((paintbox.materials_in("an old oak box of dragon bone"), paintbox.color_in("mauve")[0]), (before, None))
+        with mock.patch.object(wardrobe, "FINE", []):
+            self.assertEqual(wardrobe.fine("royal robes"), "royal robes")
+        self.assertEqual(wardrobe.fine("royal robes"), "purple robes with gold trim")
 
     def test_a_fault_in_one_stops_nobody(self):
         self.library("a_syntax", "here = = 1")
@@ -165,6 +179,30 @@ class Server(unittest.TestCase):
         self.assertEqual(lost([*given(shelf.Library.__init__), *given(shelf.Library.tool), *shelf.Net._fields, *shelf.Place._fields]), [])
         table = page.split("## Hooks")[1].split("\n## ")[0]
         self.assertEqual({*re.findall(r"(?m)^\| `([\w.]+)` \|", table)}, {*shelf.HOOKS}, "A hook in that table is gone")
+    def test_a_library_makes_what_somebody_wears(self):
+        """A Maker gets its sentence, and only that one; files and blueprints go along in one step"""
+        rows, brought = [], []
+
+        def made(some, tools):
+            rows.append((some, tools.hak, tools.trying))
+            return {"x.mdl": b"m"}, {"zz_shell.uti": b"u"}, [shelf.Thing(0, "zz_shell", "Shell", True, "Made a shell.")]
+        with mock.patch.object(shelf, "MAKERS", [shelf.Maker(lambda name, text, own: "snail" in text, made)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list), \
+                mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp, "brought_in", lambda *a, **_: brought.append(a) or "In."):
+            self.assertEqual(aurora_mcp.armed(["Boots", "armor: a snail shell"], "h")[:2], (["Boots", "armor: zz_shell"], ["Made a shell.", "In."]))
+            self.assertEqual((rows, brought), ([([("", "a snail shell")], "h", False)], [("h", {"x.mdl": b"m"}, {"zz_shell.uti": b"u"})]))
+            later = {}
+            aurora_mcp.armed(["a snail shell"], "h", later, {"y.mdl": b"n"})
+            self.assertEqual((later, brought[-1]), ({"zz_shell": b"u"}, ("h", {"x.mdl": b"m", "y.mdl": b"n"}, {})))
+            crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
+            self.assertEqual(([one.code for one in crafted.things], crafted.of[0].code), (["zz_shell"], "zz_shell"))
+
+    def test_a_library_helps_before_somebody_is_made(self):
+        one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
+        there = one._replace(code="ann", base="", ready=True)
+        giver = shelf.Giver(None, None, None, None, lambda person, gift, old, tools: (person._replace(values=person.values | {"Tail": gift}, ready=False), {"t.mdl": b"t"}, {}, ["it has a tail"]))
+        with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):
+            crowd, files, prints = aurora_mcp.prepared([one, there, there._replace(named=True)], [("long",), (None,), ("short",)], {}, "h")
+        self.assertEqual(([p.values.get("Tail") for p in crowd], crowd[1].ready, crowd[0].told, files, prints), (["long", None, "short"], True, ["it has a tail"], {"t.mdl": b"t"}, {}))
 
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):

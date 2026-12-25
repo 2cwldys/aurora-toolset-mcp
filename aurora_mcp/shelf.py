@@ -43,6 +43,7 @@ class Hook(list):
         HOOKS[name] = self
 
 
+MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
 GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
@@ -65,6 +66,35 @@ class Giver(NamedTuple):
     heard: Callable  # heard(line, haks) -> (the line without it, what it gives or None: something that can be compared)
     give: Callable   # give(the fields of their blueprint, to be changed, that gift, the files of the module, haks, their name) -> [what to say]. Asked for everybody, also without a gift
     told: Callable   # told(gift) -> "will know Bless" or "", for the preview
+    named: Callable | None = None  # named(line, the names of all who are there) -> (whose name, what they get) of "give the guard a scar", or None
+    before: Callable | None = None  # before(people.Person, that gift, their fields until now or None, bench.made_for(...)) -> (the Person, {file: bytes} for the hak, {blueprint: bytes} for the module,
+    # [what to say]): what has to be there before they are made. Asked for everybody who is made or changed, also without a gift
+
+
+class Thing(NamedTuple):
+    """What a Maker made"""
+    line: int      # which of the sentences it is for
+    code: str
+    title: str
+    fresh: bool    # or it was there and got changed
+    told: str      # what to say
+    picture: object = None  # several in one: the first has it
+    many: int = 1
+    kind: str = "item"  # or "placeable"
+    room: float = 0.5   # m from its middle that it needs where it is placed
+    film: object = None  # a picture of how it moves
+    hint: str = ""      # how to change it, for the end of the answer
+
+
+class Maker(NamedTuple):
+    """What a library makes from a sentence, for make_thing, the preview, and what somebody wears. Those that are opened first are asked first"""
+    claims: Callable  # claims(name or "", sentence, the files of the module) -> whether it makes this one
+    made: Callable    # made([(name or "", sentence)], bench.made_for(...)) -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing])
+    apart: bool = False  # "a sword and a shield" are two things of it. Else a sentence that it claims stays whole
+    last: bool = False   # it gets what nobody else claims, and what is put together from parts: things that stand somewhere
+    worn: Callable | None = None   # worn(phrase, the items of the palette, the files of the module, haks) -> ("left hand: " or "", the code of what is there already or "", the sentence for made), or None if
+    # the toolset itself can do it. Without this one, claims is asked
+    asked: Callable | None = None  # asked({setting: value} for an item, what is changed or "") -> (those of them that only a new look can give, the sentence for made) or None
 
 
 class Net(NamedTuple):

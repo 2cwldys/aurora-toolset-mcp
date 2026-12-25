@@ -13,11 +13,11 @@ import json
 import math
 import os
 import re
-import shutil
 import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Annotated, Any, Literal, NotRequired, get_args
 
 from pydantic import BaseModel, Field
@@ -45,7 +45,6 @@ import doing
 import gameplay
 import hakbox
 import handover
-import hardplaces
 import flags
 import following
 import furniture
@@ -53,7 +52,6 @@ import gamesounds
 import inbox
 import ingame
 import living
-import maker
 import meant
 import modelbox
 import monsters
@@ -79,18 +77,14 @@ import scenes
 import seen
 import settings
 import skills
-import smithy
 import tailor
 import tilebook
-import tilemix
 import tilesense
-import tilesets
 import tryout
 import walk
 import wardrobe
 import whereto
 from leftovers import Leftovers
-import workshop
 from original import Original, stamp
 from copies import back_up, working_copy
 from driver import Driver
@@ -102,10 +96,10 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
+shelf.MAKERS.append(tailor.MAKER)  # until it brings itself
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
-                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
+                 "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
-tilebook.ABOUT.append(tilemix.grounds_named)  # until the tilesets are a library, too
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
     reference.PLACES.update(library.places)
@@ -893,10 +887,10 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
         done = edit_blueprint(name, kind, values, copy_of, effects, remove_effects, wears) if any((values, copy_of, effects, remove_effects, wears)) else [""]
         return ["\n".join(filter(None, [done[0] if isinstance(done, list) else done, *sounding(kind, name, heard)])), *(done[1:] if isinstance(done, list) else ())]
     wears, forged, pictures = armed(wears)
-    if kind == "item" and (look := smithy.asked(values or {})):  # {"Glow": "green"}
+    if kind == "item" and (look := new_look(values, copy_of or "")):  # {"Glow": "green"}
         title = str((values or {}).get("Item Name") or (copy_of and wardrobe.titled(name.replace("_", " "))) or name)
-        name, forged, pictures = forge([(title, smithy.in_words(look, copy_of or ""))])
-        values, copy_of = {k: v for k, v in values.items() if k not in look and k != "Item Name"}, None
+        name, forged, pictures = forge(look[0], title, look[2])
+        values, copy_of = {k: v for k, v in values.items() if k not in look[1] and k != "Item Name"}, None
         if not values and not effects and not remove_effects:
             return ["\n".join(forged), *pictures]
     work = jobs()
@@ -2226,15 +2220,21 @@ def item_rows():
     return palette.rows("item", own_files(), module_haks())
 
 
-def forge(lines, hak="my_things"):
-    """Weapons and shields for [(name, sentence)] -> (the code of the first, [what to say], [pictures])"""
-    items, own, haks = item_rows(), own_files(), tuple(module_haks())
-    wishes = [(name, *smithy.wish_of(name, sentence, items, own, haks)) for name, sentence in lines]
-    if unclear := [sentence for (_, sentence), (_, wish, _) in zip(lines, wishes) if not wish]:
-        raise ToolError(f"No weapon or shield is understood in {unclear[0]!r}. Nothing was changed. Such as 'a black battleaxe with gold trim and a purplish red glow', or for the "
-                        "name of a weapon of the module 'with a green glow'.")
-    files, blueprints, made = smithy.built([(name, said, wish) for name, wish, said in wishes], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
-    return made[0].code, [*(smithy.told_of(one) for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(smithy.picture_of(made))]
+def forge(maker, title, sentence, hak="my_things"):
+    """A new look for an item, from the library that has one -> (its code, [what to say], [pictures])"""
+    own = own_files()
+    files, blueprints, made = maker.made([(title, sentence)], made_for(hak, own, without=maker))
+    return made[0].code, [*(one.told for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(one.picture) for one in made if one.picture]
+
+
+def makers(without=None):
+    """Who makes something from a sentence, in the order in which they are asked. without: the one that asks what others make"""
+    return sorted((one for one in shelf.MAKERS if one is not without), key=lambda one: one.last)
+
+
+def new_look(values, what=""):
+    """(the library, the settings of an item that only it can give, the sentence for them) of {"Glow": "green"}, or None"""
+    return next(((one, *found) for one in makers() if one.asked and (found := one.asked(values or {}, what))), None)
 
 
 def carried_on(made, before):
@@ -2243,22 +2243,71 @@ def carried_on(made, before):
     return jobs().renew(old, "item") if old else []
 
 
-def armed(wears, hak="my_things", later=None):
+def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None):
+    """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
+    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
+    and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this"""
+    own, haks, tables = own_files() if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
+
+    def find(name):
+        with contextlib.suppress(ValueError):
+            return people.found_file(name, haks)[0]
+
+    def code(title, taken=()):
+        return naming.named(title, "", False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
+
+    def others(rows):
+        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without)
+        return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
+    return SimpleNamespace(hak=hak, haks=haks, own=own, table=tables, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+                           parts=parts, look=look or {})
+
+
+def prepared(crowd, given, before, hak):
+    """What libraries do for people before they are made, see shelf.Giver.before -> (the people, {file: bytes} for the hak, {blueprint: bytes}). before: {code: their fields until now}"""
+    files, blueprints, out, tools = {}, {}, [], None
+    for one, some in zip(crowd, given):
+        old = before.get(one.code) if not one.base else None
+        for giver, gift in zip(shelf.GIVERS, some):
+            if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
+                tools = tools or made_for(hak)
+                one, more, new, said = giver.before(one, gift, old, tools)
+                files, blueprints, one = files | more, blueprints | new, one._replace(told=[*one.told, *said])
+        out.append(one)
+    return out, files, blueprints
+
+
+def armed(wears, hak="my_things", later=None, more=None):
     """What somebody shall wear, after weapons and shields that the editor alone can't make were forged -> (the phrases, [what to say], [pictures]).
-    later: a dict that gets the blueprints instead of the module, for whoever brings them in with others"""
-    phrases = [wears] if isinstance(wears, str) else list(wears or ())
-    if not phrases:
-        return phrases, [], []
-    items, own, haks = item_rows(), own_files(), tuple(module_haks())
-    wishes = [smithy.needed(phrase, items, own, haks) for phrase in phrases]
-    phrases = [f"{wish.slot}{wish.code}" if wish and wish.code else phrase for phrase, wish in zip(phrases, wishes)]
-    if not (new := [wish for wish in wishes if wish and not wish.code]):
-        return phrases, [], []
-    files, blueprints, made = smithy.built([("", wish.sentence, wish.wish) for wish in new], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
+    later: a dict that gets the blueprints instead of the module, for whoever brings them in with others. more: files that go into the hak in the same step"""
+    phrases, more, told, pictures = [wears] if isinstance(wears, str) else list(wears or ()), dict(more or {}), [], []
+    prints, items, haks, done = {}, item_rows() if wears else [], tuple(module_haks()), set()
+    for maker in makers() if phrases else ():
+        own, mine = own_files() | prints, []
+        for n, phrase in enumerate(phrases):
+            if n in done or maker.last:
+                continue
+            if maker.worn:  # for the toolset can color much by itself
+                slot, code, sentence = maker.worn(phrase, items, own, haks) or ("", "", "")
+            else:  # "armor: spiked black plate"
+                slot, sentence = re.match(r"((?:[A-Za-z][\w ]{1,24}?\s*:\s*)?)(.*)$", str(phrase), re.S).groups()
+                code, sentence = "", sentence if maker.claims("", sentence, own) else ""
+            if code:
+                phrases[n] = slot + code
+            elif sentence:
+                mine.append((n, slot, sentence))
+            done |= {n} if code or sentence else set()
+        if mine:
+            files, blueprints, things = maker.made([("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker))
+            more, prints = more | files, prints | blueprints
+            for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
+                phrases[n] = slot + thing.code
+            told += [thing.told for thing in things]
+            pictures += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None else []
     if later is not None:
-        later |= {name[:-4]: data for name, data in blueprints.items()}
-    said, codes = [smithy.told_of(one) for one in made] + ([brought_in(hak, files, blueprints)] if later is None else [brought_in(hak, files)] if files else []), iter(made)
-    return [f"{wish.slot}{next(codes).code}" if wish and not wish.code else phrase for phrase, wish in zip(phrases, wishes)], said, [picture(smithy.picture_of(made))] if dry is None else []
+        later |= {name[:-4]: data for name, data in prints.items()}
+        prints = {}
+    return phrases, told + ([brought_in(hak, more, prints)] if more or prints else []), pictures
 
 
 def are_people(own, haks):
@@ -2273,14 +2322,14 @@ def lines_about(who):
     return people.lines_of("\n".join(dialogs.spoken(line, heard) for line in str(who).split("\n"))), heard
 
 
-def crowd_of(lines, name, own, haks, heard=(), talks=None):
+def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
     """Who is meant by each line -> ([people.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
-    files of the conversations for what they say"""
+    files of the conversations for what they say. whole: the lines as they were said, before libraries took their words out, for the same line means the same one again"""
     items, creatures, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), people.of_module(own), [], {} if talks is None else talks
     has = [str(fields.get("Conversation", "")).lower() for fields in there.values()]
-    for line in lines:
+    for n, line in enumerate(lines):
         line, says = dialogs.taken(line, heard)
-        one = people.understood(line, items, creatures, own, haks, name if len(lines) == 1 else "", there)
+        one = people.understood(line, items, creatures, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None)
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
@@ -2365,6 +2414,9 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
+    if not name and len(lines) == 1:  # "give the guard a scar"
+        names = [str(text) for fields in people.of_module(own).values() for text in plans.names_of(fields)]
+        name, lines = next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
     somebody = are_people(own, haks)
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
     lines, *lives = who_lives(lines, name, area, own, together)
@@ -2395,13 +2447,15 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     if heard is None:
         heard = []
         lines = [dialogs.spoken(line, heard) for line in lines]
-    lines, given = gifts_in(lines, haks)
+    whole, (lines, given) = lines, gifts_in(lines, haks)
     each, first = [(text, *says, some) for (text, says), some in zip((dialogs.taken(line, heard) for line in lines), given)], {}
     for n, one in enumerate(each):
         first.setdefault(one, n)  # four guards of the same sentence have one blueprint
-    crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks)
+    crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks, [whole[n] for n in first.values()])
+    crowd, more, prints = prepared(crowd, [given[n] for n in first.values()], there, hak)
+    made |= {name[:-4]: data for name, data in prints.items()}
     todo = [one for one in crowd if not one.ready]
-    phrases, forged, pictures = armed([phrase for one in todo for phrase in one.wears], hak, made)
+    phrases, forged, pictures = armed([phrase for one in todo for phrase in one.wears], hak, made, *([more] if more else []))
     work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
     if todo or talks:
         work.made = made
@@ -2429,53 +2483,41 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     return [*text, *kept, *forged], pictures
 
 
-def another_thing(items, own, words, before, joint):
+def another_thing(own, words, before, joint):
     """Whether "a chest" is a thing of its own in "a table and a chest", and no part of the one before, as in "a table with a candle and a book on it" """
-    def what_is(text):
-        if smithy.wish_of("", text, items, own, tuple(module_haks()))[0] or tailor.made(text, "", own, tuple(module_haks())):
-            return "weapon"
-        try:
-            return maker.first_of(workshop.how_many(text)[1]) and "thing"
-        except ValueError:
-            return ""
+    if any(one.claims("", before, own) for one in makers() if not (one.apart or one.last)):  # it stays together
+        return False
+    what_is = lambda text: next(("thing" if one.last else "item" for one in makers() if one.claims("", text, own)), "")
     if joint == "with" or re.search(r"\b(?:on|in|inside|over|under|above|behind|onto) (?:it|them|top|his|her|its|their)\b", words, re.I) or not (kind := what_is(words)):
         return False
     held = re.search(r"\b(?:with|on|under|over|holding|carrying|bearing|showing|like|says?|saying|called|named|reading)\b|\b(?:of|for) (?:an?|the|two|three)\b|[\"“”:]", before, re.I)
-    return what_is(before) in (("weapon",) if held and kind == "weapon" else () if held else ("weapon", "thing"))
+    return what_is(before) in (("item",) if held and kind == "item" else () if held else ("item", "thing"))
 
 
-Crafted = namedtuple("Crafted", "files blueprints arms clothes things of")  # {file: bytes} for the hak and for the module, smithy.Forged, tailor.Sewn, workshop.Made, a Put for each line
+Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file: bytes} for the hak and for the module, [shelf.Thing], {line: Put}
 
 
-def crafted(lines, name, hak, parts=None, **look):
-    """What sentences about weapons, shields, clothes and things would become. Nothing is written yet"""
-    items, own, haks, tables = item_rows(), own_files(), tuple(module_haks()), functools.cache(functools.partial(table_for, hak))
-    files, blueprints, arms, clothes, made, of, forge_these, rest = {}, {}, [], [], [], {}, [], []
-    if not parts:
-        rows = naming.lines_of("\n".join(lines))
-        extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
-        for n, (title, sentence) in enumerate(rows):
-            title = name if len(rows) == 1 and name else title
-            wish, said = smithy.wish_of(title, sentence + extra, items, own, haks)  # said: with all that was said about it before
-            many, one = workshop.how_many(sentence)
-            if wish:
-                forge_these.append((n, many, (workshop.each_of(title, many), said, wish)))
-            elif sewn := tailor.made(one + extra, title, own | blueprints, haks):
-                clothes.append(sewn[0])
-                blueprints |= sewn[1]
-                of[n] = Put("item", sewn[0].code, sewn[0].title, many, 0.5, True)
-            else:
-                rest.append((n, title, sentence))
-    if forge_these:
-        files, more, arms = smithy.built([wanted for *_, wanted in forge_these], hak, tables, own, haks)
-        blueprints |= more
-        of |= {n: Put("item", one.code, one.title, many, 0.5, True) for (n, many, _), one in zip(forge_these, arms)}
-    if rest or not (arms or clothes):
-        what, title = (lines[0], name) if parts else (rest[0][2], rest[0][1]) if len(rest) == 1 else ("\n".join(f"{title}: {sentence}" if title else sentence for _, title, sentence in rest), "")
-        more, made = workshop.built(what, title, hak, haks, tables, DATA / "for_blender" / "things", parts=parts, **look)
-        files |= more
-        of |= {n: Put("placeable", one.code, one.title, one.many, max(one.size[:2]) / 2 + 0.1, one.fresh) for n, one in zip([n for n, *_ in rest] or [0], made)}
-    return Crafted(files, blueprints, arms, clothes, made, of)
+def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, **look):
+    """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
+    own, tables, asked = own_files(), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
+    rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
+    extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
+    out, todo = Crafted({}, {}, [], {}, []), {}
+    for n, (title, sentence) in enumerate(rows):
+        title = name if len(rows) == 1 and name else title
+        whose = next((n for n, one in enumerate(asked) if one.last or not parts and one.claims(title, sentence + extra, own)), None)
+        if whose is None:
+            raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
+        todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
+    for whose, some in sorted(todo.items()):
+        files, blueprints, things = asked[whose].made([row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look))
+        out.files.update(files)
+        out.blueprints.update(blueprints)
+        out.things.extend(things)
+        out.pictures.extend([one.picture for one in things if one.picture][:3])
+        out.of.update({some[one.line][0]: Put(one.kind, one.code, one.title, one.many, one.room, one.kind == "item" or one.fresh) for one in reversed(things) if one.line >= 0})
+    out.pictures.extend([one.film for one in out.things if one.film][:2])
+    return out
 
 
 @tool
@@ -2492,31 +2534,29 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     parts: a larger thing of your own from several ones, read guide('things') first.
     For example also "an oak table with two candles and a book on it".
     Look at the picture: is it what was wanted?"""
-    items, own = item_rows(), own_files()
+    own = own_files()
     lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
-    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, items, own), "" if parts else name)
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
-        files, blueprints, held, clothes, made, puts = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
+        files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
     except ValueError as err:
         if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
             raise
         raise ToolError(f"Nothing was made, make_thing has no shape for this. The game has such a thing ready: furnish(area=\"{area or 'ITS NAME'}\", what=\"{', '.join(has)}\", "
                         "where=\"a room, a thing that is there or 'x, y'\"). Only for a look of its own: put it together with parts, see guide('things').") from err
-    text = [smithy.told_of(one) for one in held] + [tailor.told_of(one) for one in clothes] + [workshop.told_of(one, short=len(made) > 3) for one in made]
-    answer = ([picture(smithy.picture_of(held))] if held else []) + ([picture(workshop.picture_of(made))] if made else []) + [picture(one.film) for one in made if one.film][:2]
+    text, items, made = [one.told for one in things], [one for one in things if one.kind == "item"], [one for one in things if one.kind != "item"]
     if files or blueprints:
-        text += [brought_in(hak, files, blueprints), *carried_on([*held, *(one for one in clothes if not one.fresh and one.said)], own if held or clothes else {})]
+        text += [brought_in(hak, files, blueprints), *carried_on(items, own)]
     if any(wheres):
         text = put(jobs(), wheres, [puts.get(n) for n in range(len(wheres))]) + text
     elif made:
         text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost
-    for one in [*held, *clothes][:1]:
-        text.append(f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}]." + (f" To change it: make_thing again with name={one.title!r}." if held else ""))
-    if made:
-        text.append(f"To change it: make_thing again with name={made[0].title!r}. To go on by hand in Blender: {made[0].file}, then make_placeable.")
-    return ["\n".join(text), *answer]
+    for one in items[:1]:
+        text.append(" ".join(filter(None, [f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}].", one.hint])))
+    text += [one.hint for one in made[:1] if one.hint]
+    return ["\n".join(text), *(picture(one) for one in pictures)]
 
 
 @tool
@@ -2654,7 +2694,7 @@ page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 phone = phones.Phone(page, follower)
-FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
+FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
 
@@ -2705,11 +2745,13 @@ def gifted(crowd, given, haks):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
-    lines, given = gifts_in(lines, haks)
-    crowd, _ = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard)
-    todo, made, plan = [one for one in crowd if not one.ready], {}, plans.Plan(own, haks)
+    whole, (lines, given) = lines, gifts_in(lines, haks)
+    crowd, there = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard, None, whole)
+    plan = plans.Plan(own, haks)
     with only_tried() as files:
-        phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made)
+        crowd, more, prints = prepared(crowd, given, there, hak)
+        todo, made = [one for one in crowd if not one.ready], {name[:-4]: data for name, data in prints.items()}
+        phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made, *([more] if more else []))
     plan.made, phrases = made, iter(phrases)
     plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
@@ -2718,16 +2760,14 @@ def seen_people(who, name, hak):
 
 
 def seen_things(lines, name, hak, **more):
-    """The same for things, weapons and clothes"""
-    files, blueprints, arms, clothes, made, _ = crafted(lines, name, hak, **more)
+    """The same for what is made from a sentence"""
+    files, blueprints, things, *_ = crafted(lines, name, hak, trying=True, **more)
     on, own = stage_for(files, own_files() | blueprints), blueprints | files
-    codes = [(one.code, one.title) for one in [*arms, *clothes, *made]]
     shown_now = []
-    for code, title in codes:
-        file = next((f"{code}.{ending}" for ending in ("uti", "utp") if f"{code}.{ending}" in own), f"{code}.uti")
-        shown_now += tryout.pieces(on, file[-3:], on.fields(file), title, both=len(codes) < 3)
-    said = [smithy.told_of(one) for one in arms] + [tailor.told_of(one) for one in clothes] + [workshop.told_of(one, short=True) for one in made]
-    return shown_now, [as_shown(text) for text in said]
+    for one in things:
+        file = next((f"{one.code}.{ending}" for ending in ("uti", "utp") if f"{one.code}.{ending}" in own), f"{one.code}.uti")
+        shown_now += tryout.pieces(on, file[-3:], on.fields(file), one.title, both=len(things) < 3)
+    return shown_now, [as_shown(one.told) for one in things]
 
 
 def as_shown(text):
@@ -2822,9 +2862,6 @@ def seen_tool(name, values):
         with only_tried() as files:
             answer = globals()[name](**values)
         text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), stage_for(files)
-        if name in ("change_tileset", "build_into"):
-            made, some = tryout.new_places(on, files, tileset_by(values["base"]), values.get("name", ""))
-            return on.buildings(made.file, made.title, made, some, state="preview", number=recipes.next()), made.title, text
         pieces = [piece for kind, _, fields in tryout.blueprints(files) for piece in tryout.pieces(on, kind, fields, values.get("name", ""), both=True)]
         return on.together(values["code"], values["name"], pieces, number=recipes.next()), values["name"], text
     plan = plans.Plan(own_files(), module_haks())
@@ -2839,14 +2876,15 @@ def seen_tool(name, values):
         plan.people([(new, wishes, code if values.get("copy_of") else "", wears)])
         file = f"{new}.utc"
     elif kind == "item":
-        row, look = plan.choice("item", code), smithy.asked(wishes)
-        dyes = {key: value for key, value in wishes.items() if key not in look and (colors.layers_of(key) or key.strip().capitalize() in wardrobe.HAFT or key.startswith("cbWeapon"))}
+        row, look = plan.choice("item", code), new_look(wishes)
+        dyes = {key: value for key, value in wishes.items() if key not in (look[1] if look else ()) and (colors.layers_of(key) or key.strip().capitalize() in wardrobe.HAFT or key.startswith("cbWeapon"))}
         if look:
             same = [r for r in item_rows() if r["path"][-1].lower() == row["path"][-1].lower()]
-            made = crafted([smithy.in_words(look, row["path"][-1] if len(same) == 1 else code)], str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " "))), "my_things")
-            files, row = made.files, {"resref": made.arms[0].code}
+            _, _, sentence = new_look(wishes, row["path"][-1] if len(same) == 1 else code)
+            made = crafted([sentence], str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " "))), "my_things", trying=True)
+            files, row = made.files, {"resref": made.things[0].code}
             plan.drv.check.kept.update(made.blueprints)
-            plan.notes += [as_shown(smithy.told_of(one)) for one in made.arms]
+            plan.notes += [as_shown(one.told) for one in made.things]
         file = f"{row['resref'].lower()}.uti"
         if dyes and look:  # the new one gets its colors as well
             changed, file_kind = load_gff(plan.drv.check.files()[file])
@@ -3073,121 +3111,6 @@ def model_for_blender(what: str):
     return [f"Written: {path}. In Blender: file import. Its objects: {', '.join(dict.fromkeys(p.name for p in parts))}", picture(modelbox.sheet(parts))]
 
 
-# from: the tileset to take buildings from: one made with make_tileset (its hak name), an installed hak, or one of the game (its code).
-# what: names as describe_tileset gives them, all if left out. ground: {ground there: ground here}, if the base lacks that kind.
-# blend: false keeps the building's own pictures, {picture: other picture or null} decides for single ones.
-Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground": NotRequired[dict[str, str]],
-                          "blend": NotRequired[bool | dict[str, str | None]]})
-
-
-@tool
-def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: list[str] | None = None, code: str | None = None,
-                   title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
-    """Make a new tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first. add:
-    buildings from other tilesets. hide: buildings to take out of the palette. pictures: a new look for the ground. With code (3 to 8 letters and digits) and title
-    it becomes a new tileset, else the base gets the change, in this module only. Then add_haks([hak], on_top=True).
-
-    add: [{"from": "village_green", "what": ["Cottage"], "ground": {"Floor": "Grass"}}]. pictures: {"ttr01_grass02": [1.3, 0.8, 0.4]} to tint it red, green, blue, or a
-    picture file. code: such as "myr01". from is a hak made with make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground.
-    Buildings from the tile maker get the ground around them and the base's own roofs, plaster, brick, stone and wood, so that they look like its houses;
-    "blend": false keeps their own look, and "blend": {"ztf10_m5": "ttr01_roof02", "ztf10_m1": null} decides for single pictures (the answer names them).
-    If the base itself gets the change, its areas stay as they are and can use the new buildings."""
-    found, own = tileset_by(base), hakbox.hak_path(hak)
-    haks = module_haks()
-    if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
-        haks = [own.stem, *haks]  # go on with what was made before
-    files, notes, code = tilemix.mix(found.file, add or [], hide or [], code, title, haks, pictures)
-    if dry is not None:
-        dry.update(files)
-        return "\n".join(notes)
-    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
-    made = tilebook.load(code, [own.stem, *module_haks()])
-    new = [e for e in made.entries if e["group"] >= len(found.groups)] if len(made.groups) > len(found.groups) else []
-    text = (f"{'Made' if fresh else 'Changed'} {path} with tileset {code}, {made.title}: {len(made.tiles)} tiles, {len(made.entries)} buildings.\n"
-            + "\n".join(notes) + after_hak(path))
-    return [text, picture(tilesense.building_sheet(made, new))] if new else text
-
-
-@tool
-def study_places(tileset: str, place: str | None = None, wide: int = 1, front: int = 0, behind: int = 0):
-    """The difficult places of a tileset, to set a building into with build_into: in a cliff, against a castle or city wall, at or in the water, over a road or bridge.
-    Without place: every kind it has. With place, such as "cliff", "Goodcastle", "Water beside Grass" or the number of a tile: its heights, its steep face or wall,
-    and a .glb of it to model the building around in Blender.
-
-    It also names the pictures there and of the tileset's houses, and shows how it looks. wide: so many tiles side by side; front, behind: rows of open ground
-    before and after it."""
-    found = tileset_by(tileset)
-    if not place:
-        every = hardplaces.places(found)
-        single = {p.name: p for p in reversed(every)}
-        return [f"{found.title} ({found.file}): kinds of places, with a tile of each:\n" + "; ".join(f"{p.name} ({p.tiles[0][0]})" for p in every if single[p.name] is p),
-                picture(tilesense.tile_sheet(found, [p.tiles[0][0] for p in every if single[p.name] is p][:36]))]
-    ground = hardplaces.Ground(found, place, wide, front, behind)
-    (DATA / "for_blender").mkdir(parents=True, exist_ok=True)
-    path, parts = DATA / "for_blender" / f"{found.file}_place_{ground.tiles[0][2]}.glb", ground.parts()
-    hardplaces.glb.write(path, parts)
-    others = f" Other tiles of this kind: {', '.join(str(n) for n, _ in ground.place.tiles[1:9])}." if len(ground.place.tiles) > 1 else ""
-    houses = ", ".join(f"game:{name}" for _, name in hardplaces.worn(found)[:14])
-    return [f"{ground.place.name} in {found.title}, tile {ground.place.tiles[0][0] if not place.strip().isdigit() else place}.{others}\n{hardplaces.measured(ground)}\n"
-            + (f"The houses of this tileset are made of: {houses}\n" if houses else "") +
-            f"Written: {path}. In Blender: file import, then model around it, and leave its objects place_... as they are.",
-            picture(hardplaces.stacked([hardplaces.views(parts, ground.floor()), hardplaces.swatches(found)]))]
-
-
-# x, y, z: the middle of its sill, in meters from the middle of the place. looks: front, back, left, right, or degrees
-Doorway = TypedDict("Doorway", {"x": float, "y": float, "z": NotRequired[float], "looks": NotRequired[str | float]})
-
-
-@tool
-def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int = 1, front: int = 0, behind: int = 0, doors: list[Doorway] | None = None,
-               at: tuple[float, float, float] = (0, 0, 0), turn: float = 0, foundation: bool | str = True, keep_all: bool = False, code: str | None = None,
-               title: str | None = None, repair: bool = True):
-    """Set a building into a difficult place of a tileset (cliff, castle wall, water) as a new building of it in your hak; first
-    study_places, guide('tilesets') and guide('build_into'). model: a .glb modeled around the place, or a model of the game; at and turn (degrees) move it.
-    place, wide, front, behind as in study_places. Then add_haks([hak], on_top=True), and
-    where_fits and place like any building.
-
-    Objects of the .glb with these names are help and not seen: "door..." a thin box where the game's door stands; "cut..." a box in which the rock, wall or
-    ground is taken away; "walk_wood...", "walk_stone..." a floor, ramp or steps people walk on; "block..." where nobody gets through.
-    Where the ground falls away under the walls a foundation goes down to it (foundation: false, or a picture's name). Faults of the model are repaired. The
-    answer checks doors and paths. The same name again renews it. code and title: a new tileset, else the base gets it in this module only.
-    The picture in the answer shows green where people can walk."""
-    found, own, haks = tileset_by(base), hakbox.hak_path(hak), module_haks()
-    if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
-        haks = [own.stem, *haks]
-    files, notes, code, sheet = hardplaces.build(found.file, name, place, model, wide, front, behind, at, turn, doors, foundation, keep_all, code, title, haks, repair)
-    if dry is not None:
-        dry.update(files)
-        return "\n".join(notes)
-    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
-    return [f"{'Made' if fresh else 'Changed'} {path}, tileset {code}.\n" + "\n".join(notes) + after_hak(path), picture(sheet)]
-
-
-@tool
-def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, repair: bool = True):
-    """Make a new tileset from nothing with the tile maker, check it, and show it. Read guide('tilesets') and guide('make_tileset') first. design is its
-    tileset.json; files: models and pictures to use, {"art/house.glb": "house.glb"}. Then use_tileset.
-
-    What you leave out of design comes from a neutral starter, or from the tileset with the same prefix if you change one. Example: {"name": "Red Desert",
-    "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1], "parts":
-    [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and materials called game:NAME
-    work here, too."""
-    folder, hak, checks = tilesets.make(design, files, repair)
-    return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\nLook at the pictures, then use_tileset({hak.stem!r}).",
-            *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))]
-
-
-@tool
-def use_tileset(name: str) -> str:
-    """Put a finished tileset into the open module: copies its .hak to the game's hak folder, adds it to the module, saves and checks. The
-    toolset then builds the whole module again, which can take minutes. After that new_area can use it."""
-    hak, prefix, new = tilesets.install(name)
-    added = jobs().add_haks([hak])
-    if new and not added:
-        return f"{hak}.hak was renewed, but the open module still shows the old one. close_toolset, then open_module, to see the new one."
-    return f"{hak} is in the module and saved. Make an area with it: new_area(.., tileset={prefix!r}, ..)" if added else "The module uses it already"
-
-
 @tool
 def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
@@ -3243,7 +3166,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried)
+LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session

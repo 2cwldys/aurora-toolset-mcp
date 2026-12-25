@@ -280,6 +280,10 @@ class Watched(agent.Agent):
     """The agent as it is, with a note of each call. It can't touch what isn't of this run: other modules, the user's hak, their settings and their running game"""
     typist = None
 
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.typist.server = self.client
+
     async def call(self, name, args):
         began, typist = time.time(), self.typist
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
@@ -312,7 +316,7 @@ class Typist(agent.Terminal):
     """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done"""
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
         self.wishes, self.own, self.log, self.seconds, self.until = list(wishes), own, log, seconds, until or time.time() + 86400
-        self.began, self.steps, self.rows, self.timer, self.before, self.path = time.time(), 0, [], None, Built(), None
+        self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
     def write(self, **said):
@@ -356,12 +360,29 @@ class Typist(agent.Terminal):
         self.write(right=right)
         self.before = now
 
+    async def close_toolset(self, wait=5):
+        """It stays open between the wishes of a user, but nobody comes back to a trial. Left open it is ended from outside, and the next one asks whether it shall recover the module, and
+        waits. After a stop a last call may still run, so it is asked again"""
+        said = ""
+        for _ in range(4 if self.server else 0):
+            try:
+                answer = await asyncio.wait_for(self.server.call_tool("close_toolset", {"keep_changes": True}), 90)
+                said = " ".join(one.text for one in answer.content if one.type == "text")
+                if not answer.is_error or "No module is open" in said:
+                    break
+            except Exception as err:  # the results count all the same
+                said = f"{type(err).__name__} {err}"
+            await asyncio.sleep(wait)
+        self.write(closed=said)
+        return said
+
     async def next(self):
         if self.timer:
             self.timer.cancel()
             await asyncio.to_thread(self.look)
         if not self.wishes or time.time() > self.until - 20:
             self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks in self.wishes]
+            await self.close_toolset()
             return "/quit"
         self.began, self.steps = time.time(), 0
         self.write(wish=self.wishes[0][0])

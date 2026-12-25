@@ -3,7 +3,6 @@ of it with the shadows of its corners. The materials and patterns are painted by
 import contextlib
 import math
 import random
-import re
 from collections import defaultdict
 from typing import NamedTuple
 

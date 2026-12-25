@@ -6,11 +6,16 @@ from collections import namedtuple
 from nwn import gff
 
 import creatures
+import naming
 import plans
 import wardrobe
 from module_check import load_gff
+from shelf import Maker, Thing, bench
 
 Sewn = namedtuple("Sewn", "code title said fresh")  # fresh: it is new
+FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
+wardrobe.FINE += ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", re.I), r"purple \1 with gold trim"),
+        (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", re.I), r"burgundy \1 with gold trim"))
 SOMEBODY = {"Appearance_Type": 6}  # a human: anything can be tried on
 DISH = re.compile(r"(?<!full )(?<!half )(?<!full-)(?<!half-)\bplates?\b(?![ -]?(?:armou?r|mail))", re.I)  # "a gold plate" is for the table
 
@@ -47,3 +52,22 @@ def told_of(one):
     if not one.said and not one.fresh:
         return f"{one.title!r} is in the palette already, blueprint {one.code}."
     return f"{'Made' if one.fresh else 'Changed'} {one.title!r}, blueprint {one.code}: {one.said}."
+
+
+def claims(name, sentence, own):
+    return bool(made(naming.how_many(sentence)[1], name, own, tuple(bench.module_haks())))
+
+
+def all_made(rows, tools):
+    """shelf.Maker.made: blueprints alone, for they need no file in a hak"""
+    blueprints, out = {}, []
+    for n, (name, sentence) in enumerate(rows):
+        many, one = naming.how_many(sentence)
+        if not (sewn := made(one, name, tools.own | blueprints, tools.haks)):
+            raise ValueError(f"No clothes or armor of the game are understood in {sentence!r}")
+        blueprints |= sewn[1]
+        out.append(Thing(n, sewn[0].code, sewn[0].title, sewn[0].fresh or not sewn[0].said, told_of(sewn[0]), many=many))  # one that is there already isn't changed
+    return {}, blueprints, out
+
+
+MAKER = Maker(claims, all_made, apart=True, worn=lambda *_: None)  # what somebody wears is colored in the toolset, by itself
