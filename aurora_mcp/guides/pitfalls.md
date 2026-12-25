@@ -41,7 +41,8 @@ there, any other one a thing that was there once. At an address below 00010000 t
 
 **One call for the whole job**
 - People: `make_person`, never `place` with "King" or "servant": that only finds the few that the game has, such as a lich king. All people in one call, one line each.
-- Not the same call again after "that didn't work": the answer says what is different now, and part of it may be done already.
+- Not the same call again after "that didn't work": the answer says what is different now, and part of it may be done already. The same answer twice: that way is closed. Do it another way, or
+  tell the user in one sentence what stands in the way. Never a third time.
 - Windows by hand (menus, fields, buttons) are the last way, for what no other tool does. Each one takes ten steps instead of one.
 - The feats that come with levels are the toolset's choice, not always the same, and now and then epic ones for a guard of level 3. If they matter, name them: `{"Cleave": true}`.
 

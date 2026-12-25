@@ -99,6 +99,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   post hangs on it; `test_a_second_one_from_the_palette_gets_no_post_of_the_first`.
 
 ## Local models and other clients
+- **"make_it(1) goes on with step 1" is followed for ever** (`make_it`): advice that names the next call must name the end as well. A step that the rest needs is never left out, so after the second
+  time the answer says that nobody shall call it again, and a third call touches nothing in the toolset, until something has changed or the user says so.
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
 - **An answer sends a small model the wrong way** (`jobs.py`): it does the first thing that an answer names. Say what comes next, and never what could be done if all else fails.
 

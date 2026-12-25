@@ -3945,6 +3945,8 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     if at_it := next((helper for helper in drafts.busy if wish and wish.number == one["number"] and helper.module == wish.module), None):
         raise ToolError(f"{at_it.name} is still at work on preview {one['number']}. {at_it.ways}")
+    if one.get("failed") and one["failed"][1:] == [digest(own_files()), str(one.get("yes") or user_said).strip()]:  # nothing is different, and nobody said anything new
+        raise ToolError(f"Not tried again, for nothing has changed since then. {one['failed'][0]}")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
     page.answered.add(one["scene"])
     WRITTEN.clear()
@@ -3986,10 +3988,15 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                 if n == tried and name != "new_area":  # for the second time: the rest shall not wait for it
                     text.append(f"LEFT OUT: step {n}, {rehearsal.in_short(name, values)}. {brief_of(err)}")
                     continue
+                there = [f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []
+                stops = f"STOPPED at step {n} of {len(steps)}, {rehearsal.in_short(name, values)}: {brief_of(err)}"
+                if n == tried:  # all the rest needs this area. Going on would only do the same again
+                    failed = "\n".join([*text, stops, *there, f"That went wrong twice, and the rest needs this area. Don't call make_it({number}) again: tell the user in one sentence what stands in the way."])
+                    recipes.note(number, done=n - 1, failed=[failed, digest(own_files()), their_yes])
+                    raise ToolError(failed) from err
                 recipes.note(number, done=n - 1, tried=0 if somebody_waits() else n)
-                raise ToolError("\n".join([*text, f"STOPPED at step {n} of {len(steps)}, {rehearsal.in_short(name, values)}: {brief_of(err)}",
-                                            *([f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []),
-                                            f"make_it({number}) goes on with step {n}, and leaves it out if it fails again. Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
+                raise ToolError("\n".join([*text, stops, *there, f"make_it({number}) goes on with step {n}" + (
+                    ". If it fails again, don't call it a third time." if name == "new_area" else ", and leaves it out if it fails again.") + " Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
     finally:
         calm = False
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
