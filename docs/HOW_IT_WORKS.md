@@ -129,6 +129,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
+| `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
+| `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |

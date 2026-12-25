@@ -76,6 +76,9 @@ for each fault you fix.
 Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`. For an earlier commit: `Tests: none for 1a2b3c4, because ...`.
 A test may move to another file. `runtime\python.exe workflow_harness\tests_stay.py count` says how many there are.
 
+**Results are kept.** `runtime\python.exe aurora_mcp\kept.py check` makes the results of fixed wishes anew and says in words what is different now, such as *"House 2 at tile", was "House 1 at tile"*. Nobody wanted that?
+Then mend it. It is wanted? `kept.py accept NAME "why"`. Whatever you add to a library, a tool or something it hangs up in the engine, needs a kept result that shows it: `kept.py new`. [Quality](QUALITY.md) tells how, and why.
+
 **Nothing secret gets out.** The secret scan looks through the files, and through every commit that is new, also for what was taken out again: it would be public all the same.
 It finds keys and passwords, e-mail and network addresses, folders with somebody's name, files that never belong into a project, and data hidden in pictures.
 Before a push it also knows your user name, your computer's name and your own list, `.git\private_words.txt`, one word on each line. Git can't publish that file.
