@@ -26,3 +26,4 @@ Less trying around. A smaller local model above all does better with three lines
 ## Commits in it
 
 - Stuck? look_up finds it in all that is known here, and on the web only after the user's yes
+- The jobs that test look_up name the page it reads
