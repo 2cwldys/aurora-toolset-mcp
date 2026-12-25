@@ -42,9 +42,11 @@ def shaded(light, tint):
     return Image.merge("RGBA", (*(light.point([min(255, v) for v in ramp(c)]) for c in tint), Image.new("L", light.size, 255)))
 
 
-def picture_files(name, light, numbers, tint=None):
-    """{file: bytes}: a .plt in the colors of the wearer, or a .dds in one of its own"""
-    return {f"{name}.dds": dds(shaded(light, tint))} if tint else {f"{name}.plt": modelbox.plt(light, numbers)}
+def picture_files(name, light, numbers, tint=None, colors=None):
+    """{file: bytes}: a .plt that takes the colors of the wearer, or a .dds: in one color of its own (tint), or in just these of the wearer (colors: {dye: number}), from the same palettes as the body"""
+    if tint or colors is not None:
+        return {f"{name}.dds": dds(shaded(light, tint) if tint else modelbox.dyed(light, numbers, colors))}
+    return {f"{name}.plt": modelbox.plt(light, numbers)}
 
 
 class Sheet:
@@ -71,8 +73,8 @@ class Sheet:
         left, low, wide, high = self.fields[name]
         return (left + 1.5 + u * (wide - 3)) / self.size[0], (low + 1.5 + v * (high - 3)) / self.size[1]
 
-    def files(self, name):
-        return picture_files(name, self.light, self.numbers, self.tint)
+    def files(self, name, colors=None):
+        return picture_files(name, self.light, self.numbers, self.tint, colors)
 
     def material(self, colors=None):
         """For a drawing. colors: {dye: number}"""
@@ -280,18 +282,24 @@ def surface(model):
     return [tuple(ways[node](tuple(float(v) for v in node.tables["verts"][int(c)][:3])) for c in face[:3]) for node in model.nodes if stage.is_seen(node) for face in node.tables["faces"]]
 
 
-def with_more(model, name, limb, note=""):
-    """{file: bytes} of a model under a new name, with stiff surfaces added to it. note: a line that stands in the file"""
-    old, files, more = model.nodes[0].name, {}, []
+def with_more(model, name, limb, note="", colors=None, find=None):
+    """{file: bytes} of a model under a new name, with stiff surfaces added to it. note: a line that stands in the file. colors: {dye: number}, then all its pictures are painted in these;
+    find: gives the bytes of a file, for the .plt it has"""
+    old, files, more, own = model.nodes[0].name, {}, [], {}
     for node in model.nodes:
+        picture = str((node.values.get("bitmap") or ["null"])[0]).lower()
+        if colors is not None and (paint := find(f"{picture}.plt")):
+            new = own.setdefault(picture, f"{name}{'pqrs'[min(3, len(own))]}")
+            node.values["bitmap"] = [new]
+            files |= picture_files(new, *modelbox.painted("", paint), colors=colors) if f"{new}.dds" not in files else {}
         node.name = name if node.name == old else node.name
         node.parent = name if (node.parent or "").lower() == old.lower() else node.parent
     for n, (sheet, part, picture) in enumerate(limb):
-        files |= sheet.files(picture)
+        files |= sheet.files(picture, colors)
         stiff = glb.Part(glb.Material(picture, (1, 1, 1, 1), None, False), part.spots, part.normals, part.laid, part.faces)
         more.append(modelbox.mesh(stiff, f"{name}_m{n}", name, picture))
     model.name, model.more = name, [*model.more, *more]
-    return files | {f"{name}.mdl": (f"# {note}\n".encode() if note else b"") + modeltext.write(model)}
+    return files | {f"{name}.mdl": noted(note, modeltext.write(model))}
 
 
 # ---- how it sways -------------------------------------------------------------------------------------------------
@@ -452,15 +460,19 @@ def sway_model(name, path, names, above, moves):
     return modelbox.model(name, [modelbox.dummy(above, name, (0, 0, 0)), *bones], moves=moves_text(moves, name, name, names, above))
 
 
-def limb_files(name, limb, above, over="NULL"):
-    """{file: bytes} of a model that hangs on a joint of that name. over: the model whose movements it borrows"""
+def limb_files(name, limb, above, over="NULL", colors=None, note=""):
+    """{file: bytes} of a model that hangs on a joint of that name. over: the model whose movements it borrows; colors: {dye: number}, see picture_files; note: a line that stands in the file"""
     skins, files = [], {}
     for n, (sheet, part) in enumerate(limb.layers):
         picture = name + "ab"[n]
-        files |= sheet.files(picture)
+        files |= sheet.files(picture, colors)
         part.material = glb.Material(picture, (1, 1, 1, 1), None, False)
         skins.append(modelbox.mesh(part, f"{name}_s{n}", name, picture))
-    return files | {f"{name}.mdl": modelbox.model(name, [modelbox.dummy(above, name, (0, 0, 0)), *limb.bones(above), *skins], over=over)}
+    return files | {f"{name}.mdl": noted(note, modelbox.model(name, [modelbox.dummy(above, name, (0, 0, 0)), *limb.bones(above), *skins], over=over))}
+
+
+def noted(note, data):
+    return (f"# {note}\n".encode() if note else b"") + data
 
 
 # ---- a model of the game in other colors -----------------------------------------------------------------------------
@@ -480,9 +492,9 @@ def gray_of(picture, area, size, middle, wide):
     return part.point([round(min(235, max(14, middle + (v - mean) * wide / spread))) for v in range(256)])
 
 
-def recolored(source, name, find, dye=None, tint=None, middle=132, wide=48):
+def recolored(source, name, find, dye=None, tint=None, middle=132, wide=48, colors=None, note=""):
     """{file: bytes} of a copy of a model of the game that takes a color of the wearer (dye) or has one of its own (tint). It borrows the movements of the source.
-    find: gives the bytes of a file, or None"""
+    find: gives the bytes of a file, or None; colors: {dye: number}, see picture_files; note: a line that stands in the file"""
     model, files, pictures = modeltext.read(find(f"{source}.mdl")), {}, {}
     old = model.nodes[0].name.lower()
     for node in model.nodes:
@@ -501,7 +513,7 @@ def recolored(source, name, find, dye=None, tint=None, middle=132, wide=48):
         area = [f(float(row[k]) for row in laid) for k in (0, 1) for f in (min, max)]
         light = gray_of(read_picture(find(f"{picture}.{ending}"), f".{ending}"), area, (256, 256), middle, wide)
         new = name + "ab"[n]
-        files |= picture_files(new, light, light.point([DYE[dye or "skin"]] * 256), tint)
+        files |= picture_files(new, light, light.point([DYE[dye or "skin"]] * 256), tint, colors)
         for node in nodes:
             node.values["bitmap"] = [new]
             node.tables["tverts"] = [[(float(u) - area[0]) / max(1e-6, area[1] - area[0]), (float(v) - area[2]) / max(1e-6, area[3] - area[2]), 0] for u, v, *_ in node.tables["tverts"]]
@@ -510,7 +522,7 @@ def recolored(source, name, find, dye=None, tint=None, middle=132, wide=48):
         node.parent = name if (node.parent or "").lower() == old else node.parent
     model.over = source if model.moves else model.over
     model.name, model.moves = name, []
-    return files | {f"{name}.mdl": modeltext.write(model)}
+    return files | {f"{name}.mdl": noted(note, modeltext.write(model))}
 
 
 def kept_file(folder, key, make):

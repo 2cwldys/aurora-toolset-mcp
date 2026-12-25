@@ -1,4 +1,5 @@
-"""LIBRARY clothes. Tails, wings and horns from words: "a long forked tail with a black tip", "feathered black wings", "ram horns". Understands which of bodyforms.py is meant, makes what the
+"""LIBRARY clothes. The toolset colors only the parts of a body with the wearer's dyes, not what hangs on it: a .plt on a tail or on wings stays white. So their pictures are painted in the
+numbers of this person's colors, from the same palettes. Tails, wings and horns from words: "a long forked tail with a black tip", "feathered black wings", "ram horns". Understands which of bodyforms.py is meant, makes what the
 user's hak doesn't have yet, and tells a person which one to take. Uses the engine files limbs, modelbox, modeltext and hakbox."""
 import hashlib
 import re
@@ -23,7 +24,6 @@ FILLS = r"(?:an?|the|one|two|pair|pairs|of|with|and|or|his|her|its|their|very|ow
 SHADE = "|".join(sorted({*colors.NAMED, *colors.ISH, *OWN, "dark", "light", "deep", "pale", "bright", "vivid", "grey"}, key=len, reverse=True))
 TIP = r"tip(?:s|ped)?|spades?|points?|spikes?|spiked|thorns?|ridges?|plates?|prongs?|end"
 GAMES = r"(?:the )?(?:game'?s?|original|standard|vanilla|default|usual|stock)(?: own)?"
-ENDS = {"skin": "", "hair": "h", "tattoo1": "t", "tattoo2": "u"}
 
 
 class Wish(NamedTuple):
@@ -141,11 +141,14 @@ class Shelf:
                 out[kind] = str(labels.index(out[kind])) if out[kind] in labels else out[kind]
         return out
 
+    def table(self, name):
+        if name not in self.rows:
+            self.rows[name] = self.tables(name)
+        return self.rows[name]
+
     def row(self, table, model, label):
         """The label of the row for a model: the one that is there, or a new one"""
-        if table not in self.rows:
-            self.rows[table] = self.tables(table)
-        now = self.rows[table]
+        now = self.table(table)
         at, name = now.column("MODEL"), now.column("LABEL")
         if old := next((row[name] for row in now.rows if (row[at] or "").lower() == model), None):
             return old
@@ -157,21 +160,55 @@ class Shelf:
 
 
 def mark(*parts):
-    """Three letters for what makes it different from others of its form"""
-    return hashlib.sha1(repr(parts).encode()).hexdigest()[:3]
+    """Four letters for what makes it different from others of its form"""
+    n = int(hashlib.sha1(repr(parts).encode()).hexdigest(), 16)
+    return "".join("0123456789abcdefghijklmnopqrstuvwxyz"[n // 36 ** k % 36] for k in range(4))
 
 
-def made_tail(shelf, wish, small, close):
+def dyes_of(values, before):
+    """{dye: number} of somebody: what is said now, else what it has"""
+    said = colors.numbers({name: values[name] for name in ("Skin", "Hair", "Tattoo", "Tattoo 1", "Tattoo 2") if str(values.get(name) or "").strip()})[0]
+    return {dye: int(said.get(layer, before.get(field, 0)) or 0) for dye, layer, field in (
+        ("skin", "Skin", "Color_Skin"), ("hair", "Hair", "Color_Hair"), ("tattoo1", "Tattoo 1", "Color_Tattoo1"), ("tattoo2", "Tattoo 2", "Color_Tattoo2"))}
+
+
+def note_of(what, form, wish):
+    return f"{what} {form}|{wish.color}|{wish.tip}|{wish.much}"
+
+
+NOTE = re.compile(rb"# (tail|wings|horns) ([a-z]*)\|([^|\n]*)\|([^|\n]*)\|([\d.]+)(?: on (\d+))?")
+
+
+def made_before(before, shelf, body):
+    """{"tail": Wish} of what somebody has from here already, for new colors need new pictures"""
+    out = {}
+    for what, table, field in (("tail", "tailmodel", "Tail_New"), ("wings", "wingmodel", "Wings_New")):
+        now, n = shelf.table(table), int(before.get(field) or 0)
+        model = (now.rows[n][now.column("MODEL")] or "").lower() if n < len(now.rows) else ""
+        if model.startswith(("tl_", "wg_")) and (hit := NOTE.match((shelf.get(f"{model}.mdl") or b"")[:200])):
+            out[what] = wish_in(hit)
+    head = int(before.get("xAppearance_Head") or before.get("Appearance_Head") or 0)
+    if head >= 200 and (hit := NOTE.match((shelf.get(head_file(body, head)) or b"")[:200])):
+        out["horns"] = wish_in(hit)
+    return out
+
+
+def wish_in(hit):
+    return Wish(hit[2].decode(), hit[3].decode(), hit[4].decode(), float(hit[5]))
+
+
+def made_tail(shelf, wish, small, close, dyes):
     form = wish.form or PLAIN["tail"]
     kind, size = bodyforms.TAILS[form], (0.66 if small else 1.0) * wish.much
     (skin, own), (tip, tint) = paint_of("" if wish.color in ("skin", "") and kind.tip or wish.color == "hair" and not kind.tip else wish.color, "skin"), paint_of(wish.tip, "hair")
     if wish.color in DYES.values():
         own, skin = None, wish.color
-    ends = f"{ENDS[tip] or 's'}" if not own and not tint and wish.much == 1 and skin in ("skin", "") else mark(skin, own, tip, tint, wish.much)
+    used = {dye: dyes[dye] for dye, no in ((skin or "skin", own), (tip, tint)) if not no and (dye != tip or kind.tip or kind.end)}
+    ends = mark(own, tint, skin, tip, sorted(used.items()), wish.much)
     where = f"{'s' if small else ''}{'c' if close else ''}"
-    name, sway = f"tl_{form}_{ends}{where}", f"tw_{form}{mark(wish.much) if wish.much != 1 else ''}{where}"
+    name, sway = f"tl_{form[:5]}_{ends}{where}", f"tw_{form}{mark(wish.much) if wish.much != 1 else ''}{where}"
     said = " ".join(filter(None, (f"Tail, {form}", f"{wish.color} all over" if own else "", f"{wish.tip} tip" if wish.tip else "", {1.0: ""}.get(wish.much, "long" if wish.much > 1 else "small"),
-                                  "small folk" if small else "", "under a cloak" if close else "")))
+                                  "small folk" if small else "", "under a cloak" if close else "", *(f"{dye.rstrip('12')} {n}" for dye, n in used.items()))))
     if not shelf.has(f"{name}.mdl"):
         if not shelf.has(f"{sway}.mdl"):
             path = bodyforms.path_of(form, size, close)
@@ -181,30 +218,29 @@ def made_tail(shelf, wish, small, close):
             shelf.files[f"{sway}.mdl"] = limbs.kept_file(shelf.folder, (2, form, path, thick, kind.stiff, kind.alive, body, close), lambda: limbs.sway_model(sway, path, joints, "tail", limbs.swung(
                 limbs.Gait(body, shelf, "tail"), path, thick, stiff=kind.stiff, alive=kind.alive * (0.4 if close else 1), cloak=close)))
         grown = bodyforms.tail(form, size, tip, tint, own, close, skin)
-        shelf.files |= limbs.limb_files(name, grown, "tail", sway)
+        shelf.files |= limbs.limb_files(name, grown, "tail", sway, dyes, note_of("tail", form, wish))
     return shelf.row("tailmodel", name, said)
 
 
-def made_wings(shelf, wish, form):
+def made_wings(shelf, wish, form, dyes):
     kind = bodyforms.WINGS[form]
     dye, tint = paint_of(wish.color, kind.dye or "hair")
-    name = f"wg_{form[:9]}_{mark(tint) if tint else ENDS[dye] or 's'}"
+    name = f"wg_{form[:7]}_{mark(tint or (dye, dyes[dye]))}"
     if not shelf.has(f"{name}.mdl"):
-        shelf.files |= limbs.recolored(kind.model, name, shelf.get, dye, tint, kind.middle, kind.wide)
-    of = {"skin": "color of the skin", "hair": "color of the hair", "tattoo1": "color of the tattoos"}
-    return shelf.row("wingmodel", name, f"Wings, {form}, {wish.color if tint else of[dye]}")
+        shelf.files |= limbs.recolored(kind.model, name, shelf.get, dye, tint, kind.middle, kind.wide, dyes, note_of("wings", form, wish))
+    return shelf.row("wingmodel", name, f"Wings, {form}, {wish.color if tint else f'{dye.rstrip(chr(49) + chr(50))} {dyes[dye]}'}")
 
 
 def head_file(body, number):
     return f"{body}_head{number:03}.mdl"
 
 
-def made_horns(shelf, wish, body, base):
+def made_horns(shelf, wish, body, base, dyes):
     """-> the number of the head. base: the head they grow on"""
     form = wish.form or PLAIN["horns"]
     dye, tint = paint_of(wish.color, ("skin", OWN["bone"]))
-    key, bodies = f"horns {form} {tint or dye} {wish.much}", [f"{body[:3]}{build}" for build in (0, 2)]
-    note = re.compile(rb"# (horns .+) on (\d+)\n")
+    key, bodies = f"{note_of('horns', form, wish)}|{','.join(map(str, dyes.values()))}", [f"{body[:3]}{build}" for build in (0, 2)]
+    note = re.compile(rb"# (horns .+) on (\d+)\r?\n")
     mine = {name: found for name, data in {**shelf.contents, **shelf.files}.items() if name.startswith(f"{body[:3]}0_head") and name.endswith(".mdl") and (found := note.match(data[:200]))}
     if old := mine.get(head_file(f"{body[:3]}0", base)):  # it has horns of ours: the new ones grow on the head it had before
         base = int(old[2])
@@ -215,13 +251,13 @@ def made_horns(shelf, wish, body, base):
     number = next((n for n in range(200, 255) if not any(shelf.get(head_file(b, n)) for b in bodies)), None)
     if number is None:
         raise ValueError("No number is free for another head with horns. Nothing was changed.")
-    picture = f"hn_{form}_{mark(tint) if tint else ENDS[dye] or 's'}"
+    picture = f"hn_{form}_{mark(tint or (dye, dyes[dye]))}"
     for one in bodies:
         if data := shelf.get(head_file(one, base)):
             model = modeltext.read(data)
             model.more = []
             parts = [(sheet, part, picture) for sheet, part in bodyforms.horns(form, limbs.surface(model), dye, tint, wish.much)]
-            shelf.files |= limbs.with_more(model, head_file(one, number)[:-4], parts, f"{key} on {base}")
+            shelf.files |= limbs.with_more(model, head_file(one, number)[:-4], parts, f"{key} on {base}", dyes, shelf.get)
     return number
 
 
@@ -232,11 +268,21 @@ NUMBERS = {0: "d", 1: "e", 2: "g", 3: "a", 4: "h", 5: "o", 6: "h"}  # of appeara
 CLOAKED = r"\b(?:cloak|cape|mantle)\b"
 
 
+def concerns(wishes, values, before, wears):
+    """Whether dressed() has anything to do: something was wished, its race has it, or it has some from here and gets other colors or clothes"""
+    ours = before and (int(before.get("Tail_New") or 0) > 14 or int(before.get("Wings_New") or 0) > 6 or int(before.get("Appearance_Head") or 0) >= 200)
+    return bool(wishes or values.get("Tail") == "Devil" or values.get("Wings") == "Demon" or ours and (wears or any(name.startswith(("Skin", "Hair", "Tattoo")) for name in values)))
+
+
 def dressed(wishes, values, before, wears, shelf):
     """What somebody gets -> ({"Tail": label, "Wings": label, "Head": number}, [what to say]). wishes: of taken_out; values: as edit_blueprint takes them, with the game's names for what is usual
     for its race; before: the fields of who is there already, or None; wears: phrases"""
     out, told, before = {}, [], before or {}
     letter = LETTERS.get(values.get("Appearance")) or NUMBERS.get(int(before.get("Appearance_Type", 6)), "")
+    dyes, female = dyes_of(values, before), str(values.get("Gender") or ("Female" if int(before.get("Gender", 0) or 0) == 1 else "Male")) == "Female"
+    body = f"p{'f' if female else 'm'}{letter}0"
+    if before:
+        wishes = {what: wish for what, wish in made_before(before, shelf, body).items() if {"horns": "Head"}.get(what, what.title()) not in values} | wishes
     if not letter:
         return out, ["it has a body in one piece, on which no tail, wings or horns can be put"] if wishes else []
     small, close = letter in SMALL.values(), any(re.search(CLOAKED, w, re.I) for w in wears) or any(getattr(i, "struct_id", 0) == 64 for i in before.get("Equip_ItemList", []))
@@ -245,10 +291,10 @@ def dressed(wishes, values, before, wears, shelf):
         wish = tail or Wish()
         form = wish.form or PLAIN["tail"]
         kind = bodyforms.TAILS[form]
-        out["Tail"] = made_tail(shelf, wish, small, close)
-        body = f"{wish.color} all over" if wish.color and wish.color not in DYES.values() else f"in the color of its {({'hair': 'hair', 'tattoo1': 'tattoos'}.get(wish.color) or ('skin' if kind.tip else 'hair'))}"
+        out["Tail"] = made_tail(shelf, wish, small, close, dyes)
+        colored = f"{wish.color} all over" if wish.color and wish.color not in DYES.values() else f"in the color of its {({'hair': 'hair', 'tattoo1': 'tattoos'}.get(wish.color) or ('skin' if kind.tip else 'hair'))}"
         sits = {"spade": "spade", "forked": "points", "spiked": "spikes", "ridged": "ridge"}.get(form)
-        told.append(f"its tail is {kind.title}, {body}" + (f", the {sits} {'in the color of its ' + {'hair': 'hair', 'tattoo1': 'tattoos', 'skin': 'skin'}[wish.tip or 'hair'] if not wish.tip or wish.tip in DYES.values() else wish.tip}"
+        told.append(f"its tail is {kind.title}, {colored}" + (f", the {sits} {'in the color of its ' + {'hair': 'hair', 'tattoo1': 'tattoos', 'skin': 'skin'}[wish.tip or 'hair'] if not wish.tip or wish.tip in DYES.values() else wish.tip}"
                                                                  if sits else "") + (", hanging close under the cloak" if close else ""))
         if not tail:
             told.append(f"other tails: {', '.join(name for name in bodyforms.TAILS if name != form)}, or \"the game's devil tail\", which is brown on everybody")
@@ -260,12 +306,11 @@ def dressed(wishes, values, before, wears, shelf):
         if not wish.color and (not kind.dye or str(values.get("Wings", "")).startswith("Dragon Wing,")) or form == "angel" and wish.color == "white":
             out["Wings"] = values["Wings"] if str(values.get("Wings", "")).startswith("Dragon Wing,") and form == "dragon" else kind.label  # the game has just that
         else:
-            out["Wings"] = made_wings(shelf, wish, form)
+            out["Wings"] = made_wings(shelf, wish, form, dyes)
             told.append(f"it has {kind.title}, " + (wish.color if wish.color and wish.color not in DYES.values() else f"in the color of its {({'hair': 'hair', 'tattoo1': 'tattoos'}.get(wish.color) or 'skin')}"))
     if horns and not horns.games:
-        female = str(values.get("Gender") or ("Female" if int(before.get("Gender", 0) or 0) == 1 else "Male")) == "Female"
         base = int(values.get("Head") or before.get("xAppearance_Head") or before.get("Appearance_Head") or 1)
-        out["Head"] = made_horns(shelf, horns, f"p{'f' if female else 'm'}{letter}0", base)
+        out["Head"] = made_horns(shelf, horns, body, base, dyes)
         kind = bodyforms.HORNS[horns.form or PLAIN["horns"]]
         told.append(f"it has {kind.title}, {horns.color if horns.color and horns.color not in DYES.values() else 'of bone' if not horns.color else 'in the color of its ' + {'tattoo1': 'tattoos'}.get(horns.color, horns.color)}, "
                     f"which made the new head {out['Head']}")

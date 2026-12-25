@@ -15,7 +15,9 @@ import limbs
 import modelbox
 import modeltext
 import stage
+import tilemix
 from moves import product
+from PIL import Image
 from tilemix import rotated
 
 
@@ -54,7 +56,6 @@ def body(name):
 def picture(light=90):
     import io
 
-    from PIL import Image
     out = io.BytesIO()
     page = Image.new("RGBA", (16, 16), (light, light // 2, 20, 255))
     page.paste((light // 2, light // 3, 10, 255), (0, 0, 8, 16))
@@ -209,11 +210,12 @@ class Making(unittest.TestCase):
         self.tables = {"tailmodel": f"2DA V2.0\n\n LABEL MODEL ENVMAP\n0 (None) **** ****\n1 Lizard c_tailliz ****\n2 Bone c_tailbone ****\n3 Devil c_taildevil ****\n{rows}",
                        "wingmodel": f"2DA V2.0\n\n LABEL MODEL ENVMAP\n0 (None) **** ****\n1 Demon c_wingsdm ****\n2 Angel c_wingsan ****\n3 Bat c_wingbat ****\n{rows}"}
         wing = modeltext.Move("pause1", 1.0, 0.25, "c_wingsan", [], [modeltext.Node("dummy", "c_wingsan", None)])
-        self.game = {"pmh0.mdl": body("pmh0"), "pmd0.mdl": body("pmd0"), "feathers.tga": picture(), "pmh0_head001.mdl": model("pmh0_head001", box("face", "pmh0_head001", (-0.1, -0.1, 0), (0.1, 0.1, 0.25), "pmh0_head001"))}
+        self.game = {"pmh0.mdl": body("pmh0"), "pmd0.mdl": body("pmd0"), "feathers.tga": picture(), "pmh0_head001.mdl": model("pmh0_head001", box("face", "pmh0_head001", (-0.1, -0.1, 0), (0.1, 0.1, 0.25), "pmh0_head001")), "pmh0_head001.plt": modelbox.plt(Image.new("L", (16, 16), 90), Image.new("L", (16, 16), 0))}
         for name in ("c_wingsan", "c_wingsdm", "c_wingbat"):
             self.game[f"{name}.mdl"] = model(name, dummy("wings", name), box("wing", "wings", (0, -0.5, 0), (0.1, 0, 0.5), "feathers"), moves=[wing])
         for what, value in (("hak_folder", lambda: self.folder), ("games_own", lambda name: self.folder / "none")):
             self.enterContext(mock.patch.object(hakbox, what, value))
+        self.enterContext(mock.patch.object(modelbox, "palette_row", lambda number, color: [(v, 20 * number, color) for v in range(256)]))
 
     def shelf(self):
         return growths.Shelf("mine", lambda name: hakbox.Table(self.tables[name].encode()), self.game.get, self.folder / "kept")
@@ -223,16 +225,17 @@ class Making(unittest.TestCase):
         for piece in pieces:
             _, found = growths.taken_out(f" {piece} ", found)
         self.one = self.shelf()
-        return growths.dressed(found, {"Appearance": "Human", "Gender": "Male", "Head": 1} | values, before, wears, self.one)
+        return growths.dressed(found, ({"Appearance": "Human", "Gender": "Male", "Head": 1} if before is None else {}) | {"Skin": "104", "Hair": "15"} | values, before, wears, self.one)
 
     def test_a_plain_tiefling_gets_one_in_the_color_of_the_skin(self):
         out, told = self.dressed(Tail="Devil")
-        self.assertEqual(out, {"Tail": "Tail, spade"})
+        self.assertEqual(out, {"Tail": "Tail, spade skin 104 hair 15"})
         self.assertIn("in the color of its skin", told[0])
         self.assertIn("the game's devil tail", told[1])
-        self.assertEqual(sorted(self.one.files), ["tailmodel.2da", "tl_spade_h.mdl", "tl_spade_ha.plt", "tl_spade_hb.plt", "tw_spade.mdl"])
+        name = next(name[:-4] for name in self.one.files if name.startswith("tl_") and name.endswith(".mdl"))
+        self.assertEqual(sorted(self.one.files), ["tailmodel.2da", f"{name}.mdl", f"{name}a.dds", f"{name}b.dds", "tw_spade.mdl"])
         self.assertEqual(self.one.numbered(out)["Tail"], "4")
-        self.assertEqual(modeltext.read(self.one.files["tl_spade_h.mdl"]).over, "tw_spade")
+        self.assertEqual(modeltext.read(self.one.files[f"{name}.mdl"]).over, "tw_spade")
         self.assertTrue(all(len(name.rsplit(".", 1)[0]) <= 16 for name in self.one.files))
 
     def test_the_games_own_stays_if_it_is_wanted(self):
@@ -244,36 +247,58 @@ class Making(unittest.TestCase):
         hakbox.write("mine", self.one.files)
         self.tables["tailmodel"] = self.one.files["tailmodel.2da"].decode()
         out, _ = self.dressed("a forked tail", "a black tip")
-        self.assertEqual((out["Tail"], self.one.files), ("Tail, forked black tip", {}))
+        self.assertEqual((out["Tail"], self.one.files), ("Tail, forked black tip skin 104", {}))
         self.dressed("a forked tail")
         self.assertNotIn("tw_forked.mdl", self.one.files)  # it moves like the other one
 
     def test_small_folk_and_cloaks_have_their_own(self):
         out, told = self.dressed("a spiked tail", wears=["red cloak"], Appearance="Dwarf")
-        self.assertEqual(out["Tail"], "Tail, spiked small folk under a cloak")
-        self.assertIn("tl_spiked_hsc.mdl", self.one.files)
+        self.assertEqual(out["Tail"], "Tail, spiked small folk under a cloak skin 104 hair 15")
+        self.assertTrue(any(re.fullmatch(r"tl_spike_\w{4}sc\.mdl", name) for name in self.one.files))
         self.assertIn("close under the cloak", told[0])
 
     def test_wings_take_the_skin_or_a_color(self):
         out, told = self.dressed(Wings="Demon")
-        self.assertEqual((out["Wings"], sorted(self.one.files)), ("Wings, demon, color of the skin", ["wg_demon_s.mdl", "wg_demon_sa.plt", "wingmodel.2da"]))
-        made = modeltext.read(self.one.files["wg_demon_s.mdl"])
-        self.assertEqual((made.over, made.moves, made.node("wing").values["bitmap"], made.node("wing").parent), ("c_wingsdm", [], ["wg_demon_sa"], "wings"))
+        name = f"wg_demon_{growths.mark(('skin', 104))}"
+        self.assertEqual((out["Wings"], sorted(self.one.files)), ("Wings, demon, skin 104", [f"{name}.mdl", f"{name}a.dds", "wingmodel.2da"]))
+        made = modeltext.read(self.one.files[f"{name}.mdl"])
+        self.assertEqual((made.over, made.moves, made.node("wing").values["bitmap"], made.node("wing").parent), ("c_wingsdm", [], [f"{name}a"], "wings"))
         self.assertEqual(self.dressed("angel wings", Wings="Angel")[0], {"Wings": "Angel"})  # the game has these
         out, _ = self.dressed("black angel wings", Wings="Angel")
-        self.assertTrue(any(re.fullmatch(r"wg_angel_\w{3}a\.dds", name) for name in self.one.files))
+        self.assertTrue(any(re.fullmatch(r"wg_angel_\w{4}a\.dds", name) for name in self.one.files))
 
     def test_horns_make_a_new_head_and_change_later(self):
         out, told = self.dressed("ram horns")
         self.assertEqual(out, {"Head": 200})
         made = modeltext.read(self.one.files["pmh0_head200.mdl"])
-        self.assertEqual([node.values.get("bitmap") for node in made.nodes if stage.is_seen(node)], [["pmh0_head001"], [f"hn_ram_{growths.mark(growths.OWN['bone'])}"]])
+        self.assertEqual([node.values.get("bitmap") for node in made.nodes if stage.is_seen(node)], [["pmh0_head200p"], [f"hn_ram_{growths.mark(growths.OWN['bone'])}"]])
         hakbox.write("mine", self.one.files)
         self.assertEqual(self.dressed("ram horns")[0], {"Head": 200})
         self.assertEqual(self.one.files, {})
         out, _ = self.dressed("black straight horns", Head=200)  # not on top of the ones it has
         self.assertEqual(out, {"Head": 201})
         self.assertEqual(sum(stage.is_seen(node) for node in modeltext.read(self.one.files["pmh0_head201.mdl"]).nodes), 2)
+
+    def test_no_picture_waits_for_dyes_and_the_colors_are_those_of_the_body(self):
+        """The toolset leaves a .plt on a tail, on wings and beside other pictures of a head white"""
+        for skin in (104, 48, 60, 8, 40):
+            self.dressed("a spiked tail", "bat wings", "ram horns in the color of his skin", Skin=str(skin))
+            files = {name: data for name, data in self.one.files.items() if name.endswith((".plt", ".dds"))}
+            self.assertFalse([name for name in files if name.endswith(".plt")])
+            for start in ("tl_spike", "wg_bat", "hn_ram", "pmh0_head200p"):
+                seen = tilemix.read_picture(next(data for name, data in files.items() if name.startswith(start) and not name.endswith("b.dds")), ".dds").convert("RGB")
+                blues = sorted(b for _, _, b in seen.get_flattened_data())
+                self.assertAlmostEqual(blues[len(blues) // 2], skin, delta=9, msg=f"{start} {skin}")  # .dds rounds colors
+
+    def test_new_colors_bring_a_new_tail(self):
+        out, _ = self.dressed("a forked tail", "bat wings", "ram horns", Skin="104")
+        hakbox.write("mine", self.one.files)
+        numbers = self.one.numbered(out)
+        self.tables |= {name: self.one.files[f"{name}.2da"].decode() for name in self.tables}
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": out["Head"], "Tail_New": int(numbers["Tail"]), "Wings_New": int(numbers["Wings"]), "Color_Skin": 104, "Color_Hair": 15}
+        new, _ = self.dressed(before=who, Skin="60")
+        self.assertEqual((new["Tail"], new["Wings"], new["Head"]), ("Tail, forked skin 60 hair 15", "Wings, bat, skin 60", 201))
+        self.assertEqual({k: v for k, v in self.dressed(before=who)[0].items()}, out)  # nothing new: the same ones
 
     def test_a_body_in_one_piece_is_told(self):
         out, told = growths.dressed({"tail": growths.Wish("cat")}, {}, {"Appearance_Type": 300}, (), self.shelf())
