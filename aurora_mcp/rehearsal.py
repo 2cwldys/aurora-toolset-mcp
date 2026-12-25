@@ -254,6 +254,7 @@ class OnStage(plans.Still):
         self.alone = False  # a tool sets it that has to be called once more in earnest, for more than what it leaves on the stage
         self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), SimpleNamespace(mark_verified=lambda: None), []
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
+        self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
 
     def added(self, files, blueprints=None):
         """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew"""

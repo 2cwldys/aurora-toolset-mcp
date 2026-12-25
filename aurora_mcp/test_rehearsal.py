@@ -270,6 +270,14 @@ class Wishes(Stage):
         self.assertEqual((aurora_mcp.wish.unseen, len(aurora_mcp.wish.steps)), ({4}, 4))
         self.untouched()
 
+    def test_later_steps_know_where_players_begin(self):
+        """Traps lay across another way than the one that was shown, for only the first step knew the way in"""
+        self.camp()
+        began = ("goblincamp", 7.0, 8.0, 0.0, 1.0, 0.0)
+        aurora_mcp.wish.starts["goblincamp"] = began
+        with aurora_mcp.on_stage(aurora_mcp.wish) as stage:
+            self.assertEqual(stage.plan.entry("goblincamp"), began)
+
     def test_all_steps_are_made_after_one_yes_and_only_once(self):
         self.camp()
         done, meanwhile = self.made()
