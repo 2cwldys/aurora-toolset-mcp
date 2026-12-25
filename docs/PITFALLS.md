@@ -41,6 +41,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two swords of one wish look the same after the yes, or a loop plays the growl of another sound** (`hakbox.py`, `modelbox.py`): who looked for a free number asked the hak on the disk, and before
   the yes nothing of the wish is in it. Each change of own armor also left its 478 files behind for good. Makers ask `hakbox.all_names` and `all_files`, which know both;
   `test_nobody_who_makes_something_asks_the_disk_alone`, `test_two_of_a_kind_stay_two_and_a_change_leaves_nothing_behind`.
+- **An own sword that comes before the first area of a module is made twice, and its hak keeps the files of the first** (`jobs.py`): after the yes the hak was written, then `brought` asked where
+  players begin in the new area, and there was none ("list index out of range"). Then each step was made once more, with the next free numbers. Taking somebody from another module into an empty one
+  failed the same way. Without any area `brought` writes into the closed module now. Tests: class `Empty` in `test_whole.py`.
 
 ## On paper, kept results and tests
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the

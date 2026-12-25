@@ -2638,7 +2638,7 @@ class Jobs:
 
     def brought(self, plan, show="", signed=False):
         """Brings what was made and changed in a plan into the open module, and looks whether it is there: new areas and blueprints by the toolset's import, areas that are
-        there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then, signed: each file has the line of the library that
+        there already through its working folder, and the first area, or what comes before it, with the file of the module. show: the area that is to be seen then, signed: each file has the line of the library that
         made it already, see footprint.py -> [what is to be told]"""
         before, said, locked = self.drv.check.files(), [], []
         for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
@@ -2654,7 +2654,10 @@ class Jobs:
         with footprint.by_the_last():
             those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
-        if not self.drv.areas():
+        if not (areas or self.drv.areas()):  # own things before the first area: nobody can begin anywhere yet, and what the palette lacks comes into it with that area
+            if files or scripts:
+                self.imported({**files, **scripts}, self.drv.log_file.parent / "import")
+        elif not self.drv.areas():
             start = plan.entry(areas[0])
             self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]

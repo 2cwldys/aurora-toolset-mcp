@@ -4151,6 +4151,8 @@ def at_once(number, steps, seen=None):
             seen = more
     if not seen.changes:
         return 0, []
+    if not (session.areas() or any(file.endswith(".are") for file in seen.changes)) and any(one.left or one.climb for one in seen.undone.values()):
+        return 0, []  # nobody gets levels in a module without an area. One by one it says so
     if seen.files:
         try:
             in_hak = brought_in(*seen.into, {**seen.files})

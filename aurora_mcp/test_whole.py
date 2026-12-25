@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
@@ -12,6 +13,7 @@ from nwn.types import FileMagic  # noqa: E402
 import aurora_mcp  # noqa: E402
 import copies  # noqa: E402
 import footprint  # noqa: E402
+import hakbox  # noqa: E402
 import paper  # noqa: E402
 import whole  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
@@ -128,6 +130,41 @@ class Empty(unittest.TestCase):
             self.assertEqual((module.areas(), module.haks().keys(), "rings" in str(aurora_mcp.module_haks())), (["chapel"], {"rings"}, True), said)
             self.assertIn("Made as shown: 1. new area Chapel; 2.", said)  # all at once, and not one by one because the import failed
             self.assertEqual(len(load_gff(module.files()["chapel.git"])[0]["Placeable List"]), 1)
+
+    def test_own_things_alone_are_made_once(self):
+        """A sword as the only wish: its hak was written, then nobody could begin in an area that isn't there, and the sword was made once more, beside the files of the first"""
+        import test_smallgame
+        made = []
+        for first in (False, True):
+            with paper.opened(test_smallgame.world(), looks_first=first) as module, mock.patch.object(hakbox, "write", wraps=hakbox.write) as write:
+                module.call("make_thing", what="a black longsword with gold trim")
+                said = str(module.yes()[0]) if first else "Made as shown: 1. thing a black longsword"
+                self.assertIn("Made as shown: 1. thing a black longsword", said)
+                made.append((module.haks(), {name: data for name, data in module.files().items() if name.endswith(".uti")}, write.call_count, module.areas()))
+                module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+                module.yes()
+                self.assertIn("Black Longsword", str(load_gff(module.files()["itempalcus.itp"])[0]))  # with the first area the palette lists it
+        self.assertEqual(made[0], made[1])
+        self.assertEqual((len(made[1][1]), made[1][2:]), (1, (1, [])))
+
+    def test_somebody_of_another_module_comes_before_the_first_area(self):
+        import test_store
+        town = test_store.world()
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(town._replace(module={}, others={"mills": town.module}), looks_first=first) as module:
+                module.call("store", do="add", what="mills")
+                module.call("store", do="take", what="mills > The Miller")
+                module.yes()
+                self.assertEqual(("miller.utc" in module.files(), module.areas()), (True, []))
+
+    def test_who_needs_an_area_for_the_levels_is_refused_before_anything_is_written(self):
+        """The window for levels opens only in an area. That is said, and no file of what they carry lies in a hak for nothing"""
+        import test_smallgame
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("make_person", who="Hild: a guard with a black longsword with gold trim")
+            with mock.patch.object(aurora_mcp, "made_so", return_value=["one by one"]) as alone, mock.patch.object(hakbox, "write", wraps=hakbox.write) as write:
+                self.assertIn("one by one", str(module.yes()[0]))
+            self.assertEqual((alone.call_count, write.call_count), (1, 0))
 
     def test_blueprints_come_into_its_file_while_it_is_closed(self):
         import test_smallgame
