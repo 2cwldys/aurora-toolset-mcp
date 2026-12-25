@@ -15,6 +15,7 @@ import browser
 import find_game
 import outside
 import shelf
+import turns
 import wavebox
 
 HOME = outside.HOME
@@ -222,6 +223,7 @@ class Using(WithFolder):
     """Who asks for programs of Linux, with a made-up one"""
     def setUp(self):
         super().setUp()
+        self.enterContext(mock.patch.dict(os.environ, turns.inside({})))  # nothing heavy runs here, so no test waits in the line for it
         self.calls, self.programs = [], {"node": "/usr/bin/node", "ffmpeg": "/usr/bin/ffmpeg", "xdg-open": "/usr/bin/xdg-open", "chromium": "/usr/bin/chromium"}
         for name, value in (("here", lambda: True), ("which", lambda *names: next((self.programs[n] for n in names if n in self.programs), None)), ("name_of", lambda path: f"/linux/{Path(path).name}"),
                             ("run", self.run_it), ("begin", self.calls.append)):

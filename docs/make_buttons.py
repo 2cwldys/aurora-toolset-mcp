@@ -22,6 +22,10 @@ HIGH = 44
 HEAD = "Palatino Linotype,Palatino,Book Antiqua,Georgia,serif"
 SIGNS = "Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif"
 SIGN = re.compile("[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF]\ufe0f?")
+# Signs that are too thin on a button as the letters of a computer draw them. These are pictures of their own, around the middle of the sign
+DRAWN = {"\U0001F58C": '<path d="M-10 10.5q5-3.5 9.5 .5t10-1.5" fill="none" stroke="#1f7f86" stroke-width="3" stroke-linecap="round"/>'
+                       '<g transform="translate(1.5 -2) rotate(42)" stroke="#2a1a06" stroke-linejoin="round"><path d="M-1.3-13q1.3-1.8 2.6 0L2.7 0h-5.4z" fill="#a3242f"/>'
+                       '<path d="M-3 0h6v4h-6z" fill="#eef2fa"/><path d="M-3.2 4h6.4c1.2 3.8-.7 6.2-3.2 9c-2.5-2.8-4.4-5.2-3.2-9z" fill="#1f7f86"/></g>'}
 # How wide each letter of the bold Palatino is, in thousandths of its size. Each text is told its width, so a button fits on computers without that font, too
 WIDTHS = {letter: width for width, letters in {
     227: "'", 250: " .,:;", 278: "!", 296: "/", 333: "ijlt-()", 389: "frIJ", 444: "cs?", 500: "aexz0123456789+", 556: "ogvyF", 611: "bdhknpquELPS", 667: "BTXYZ", 714: "RC", 770: "KAUV",
@@ -95,6 +99,7 @@ def long(text, size):
 def drawn(button, first=False):
     """The picture: a key with a light upper edge and a shadow below, in the colors of the banner. The first one is golden"""
     sign, words = button.sign or sign_of(button.leads) or "\U0001F517", long(button.title, 18)
+    own = DRAWN.get(sign.rstrip("\ufe0f"))
     wide = 44 + words + 18
     top, bottom, text, edge = ("#ffe9b0", "#c9943a", "#2a1a06", "#fff4d2") if first else ("#33407a", "#161d40", "#f8e3ac", "#c99a3b")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{wide}" height="{HIGH}" viewBox="0 0 {wide} {HIGH}" role="img" aria-label="{escape(button.title)}"><title>{escape(button.title)}</title>'
@@ -102,7 +107,7 @@ def drawn(button, first=False):
             f'<rect x="1" y="5" width="{wide - 2}" height="38" rx="10" fill="{"#6d4a12" if first else "#070a1a"}"/>'
             f'<rect x="1.75" y="1.75" width="{wide - 3.5}" height="37" rx="9.5" fill="url(#f)" stroke="{edge}" stroke-width="1.5"/>'
             f'<path d="M12 4H{wide - 12}" stroke="#fff" stroke-opacity="{".7" if first else ".28"}" stroke-width="1.5" stroke-linecap="round"/>'
-            f'<text x="13" y="26.5" font-family="{SIGNS}" font-size="17">{sign}</text>'
+            + (f'<g transform="translate(24 20.5)">{own}</g>' if own else f'<text x="13" y="26.5" font-family="{SIGNS}" font-size="17">{sign}</text>') +
             f'<text x="42" y="26.5" font-family="{HEAD}" font-size="18" font-weight="700" fill="{text}" textLength="{words}" lengthAdjust="spacingAndGlyphs">{escape(button.title)}</text></svg>\n')
 
 

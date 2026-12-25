@@ -22,3 +22,4 @@ The agent can look up how others solved something before it builds its own.
 ## Commits in it
 
 - Engine: the store finds what other modules, haks, tables and texts hold by words, and follows a door to its script and its variables
+- The tests of the store run with all others
