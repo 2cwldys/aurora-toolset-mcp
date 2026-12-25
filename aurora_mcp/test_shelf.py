@@ -1,6 +1,8 @@
 """Tests of the shelf: a library that stands on it brings its tools, guides, permissions and places along, and one with a fault stops nobody"""
 import asyncio
+import contextlib
 import inspect
+import io
 import re
 import sys
 import tempfile
@@ -13,6 +15,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 import allowed
 import aurora_mcp
 import footprint
+import kept
 import paintbox
 import reference
 import shelf
@@ -156,6 +159,17 @@ class Shelf(unittest.TestCase):
                 shelving.new(name, self.dir)
         self.assertEqual((there / "library.py").read_bytes(), before)
         self.assertEqual([path.name for path in self.dir.iterdir()], ["night_lamps"])
+
+    def test_who_makes_one_hears_of_kept_results(self):
+        with mock.patch.object(shelving, "new", lambda name: shelf.FOLDER / name), contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(shelving.main(["new", "night_lamps"]), 0)
+        call = re.search(r"kept\.py new night_lamps/first \"a night lamp from a sentence\" '(.+)'", said.getvalue())[1]
+        self.assertEqual(kept.meant(call), ("make_night_lamps", {"what": "a large red one"}))
+        shelf.load()
+        with mock.patch.object(kept, "cases", lambda *_: []):
+            self.assertIn("no kept result shows its make_rule, so nobody", "\n".join(shelving.check("rules")))
+            with mock.patch.object(kept, "STILL", {"rules"}):
+                self.assertNotIn("no kept result", "\n".join(shelving.check("rules")))
 
     def test_the_check_says_what_is_missing(self):
         shelving.new("lamps", self.dir)
