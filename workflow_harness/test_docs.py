@@ -64,6 +64,16 @@ class Pages(unittest.TestCase):
     def test_the_real_chain(self):
         self.assertEqual(notes.chain(), [])
 
+    def test_each_pitfall_says_what_one_sees_and_names_files_that_are_there(self):
+        text = notes.PITFALLS.read_text("utf-8")
+        entries, there = re.findall(r"(?m)^- .+(?:\n  .+)*", text), {path.name for ending in ("py", "js") for path in ROOT.rglob(f"*.{ending}")}
+        self.assertGreater(len(entries), 40)
+        for entry in entries:
+            self.assertEqual([name for name in re.findall(r"`([\w-]+\.(?:py|js))`", entry) if name not in there], [], entry)
+        for part in text.partition("## The toolset's windows")[0].split("\n## ")[1:]:
+            self.assertTrue(all(re.match(r"- \*\*.+?\*\*", entry) for entry in re.findall(r"(?m)^- .+", part)), part[:40])
+        self.assertTrue(notes.pitfalls(["aurora_mcp/hakbox.py"]))  # who is about to change that file reads them first
+
     def test_the_page_about_quality_has_a_place_for_the_numbers(self):
         """tests_stay.py count --write puts them there"""
         page = (ROOT / tests_stay.PAGE).read_text("utf-8")

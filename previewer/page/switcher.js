@@ -6,6 +6,7 @@ const PAUSE = 260; // milliseconds: who holds an arrow key passes by, and only w
 const ICONS = {
   area: 'M3 20l5-9 4 6 3-5 6 8zM16 5.5a1.6 1.6 0 1 0 .1 0', person: 'M12 4a3 3 0 1 0 .1 0M5.5 20c0-4.5 2.8-7 6.5-7s6.5 2.5 6.5 7', thing: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
   sound: 'M4 10v4h3l5 4V6L7 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10', spell: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
+  talk: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5', quest: 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3', script: 'M9 7l-5 5 5 5M15 7l5 5-5 5', shop: 'M4 10l2-6h12l2 6M5 10v10h14V10M4 10h16M10 20v-5h4v5', encounter: 'M5 19L17 5l2-1-1 2L6 18M19 19L7 5 5 4l1 2 12 12',
   scene: 'M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 .1 0' };
 const FEW = 40; // keys that Python hears of at once
 const store = { get: (name) => { try { return sessionStorage.getItem(name); } catch { return null; } }, set: (name, value) => { try { sessionStorage.setItem(name, value); } catch { /* then a reload begins anew */ } } };
@@ -213,6 +214,25 @@ export class Switcher {
     this.draw();
     if (row.key.startsWith('scene:')) this.see(row.key.slice(6), row.key);
     else this.ask({ draw: row.key, ask: this.me });
+  }
+
+  has(key) {
+    return this.rows.some((row) => row.key === key);
+  }
+
+  /** From a page of text to another row: its tab opens, for one may want what stands beside it */
+  choose(key) {
+    const row = this.rows.find((one) => one.key === key);
+    if (!row) return;
+    if (!this.panel.hidden) {
+      this.search.value = '';
+      store.set('looks', '');
+      this.tab = row.tab;
+      store.set('tab', row.tab);
+      this.sift(key);
+      if (this.at >= 0) this.box.scrollTop = this.found[this.at].top - HEAD - HIGH;
+    }
+    this.pick(row, false);
   }
 
   /** The next or the one before, also from the picture */

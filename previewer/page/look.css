@@ -94,6 +94,10 @@ header p { margin: 6px 0 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; }
 dt { color: var(--soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
+dd .portrait { display: block; width: 128px; aspect-ratio: 16 / 25; margin: 0 0 4px; border: 1px solid rgb(255 255 255 / 22%); border-radius: 6px; object-fit: cover; object-position: top; }
+dd .portrait.small { display: inline-block; width: 40px; margin: 0 0 0 10px; border-radius: 4px; vertical-align: middle; }
+dd:first-child:has(.portrait) { grid-column: 1 / -1; }
+dl:has(.small) { align-items: center; }
 dd i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; border: 1px solid rgb(255 255 255 / 35%); vertical-align: -1px; }
 #notes ul { margin: 0; padding-left: 17px; color: #d3d0c7; }
 #notes li + li { margin-top: 4px; }
@@ -136,6 +140,25 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .take { padding: 7px 14px; border-color: rgb(220 183 103 / 45%); color: #f5d995; white-space: nowrap; }
 .listening #tools, .listening #about, .listening #tags { display: none; }
 
+#read { position: fixed; left: 50%; top: 128px; bottom: 96px; transform: translateX(-50%); width: min(860px, calc(100vw - 44px)); padding: 14px 18px; overflow: auto; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+#read .part { padding: 7px 10px; border-radius: 9px; border-left: 3px solid transparent; }
+#read .part + .part, #read details { margin-top: 5px; }
+#read p { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+#read strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--soft); }
+#read .npc { border-color: var(--gold); background: rgb(220 183 103 / 7%); }
+#read .npc strong { color: var(--gold); }
+#read .you { border-color: #7fa6d8; background: rgb(127 166 216 / 8%); }
+#read .you strong { color: #a9c6ec; }
+#read .no { float: right; min-width: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 99px; text-align: center; font-size: 12px; font-weight: 400; color: var(--soft); }
+#read .marks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+#read .marks > * { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; color: var(--soft); overflow-wrap: anywhere; text-align: left; }
+#read .marks button { color: #f5d995; border-color: rgb(220 183 103 / 45%); }
+#read summary { display: block; cursor: pointer; }
+#read .below { margin: 5px 0 8px 12px; padding-left: 12px; border-left: 1px solid var(--line); }
+#read pre { margin: 4px 0 0; padding: 12px; overflow: auto; background: rgb(0 0 0 / 28%); border-radius: 9px; font: 13px/1.55 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; }
+#read .found { outline: 2px solid var(--gold); }
+
+@media (pointer: coarse) { #read .marks button { min-height: 44px; } }
 @media (pointer: coarse) { #tools button { min-width: 46px; min-height: 46px; } #note button, #untag { min-height: 44px; } #note input, #say input { font-size: 16px; } }
 
 #say { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 6px; width: min(680px, calc(100vw - 44px)); padding: 6px; }
@@ -160,9 +183,10 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .hand #earlier { display: none; }
 @media (min-width: 1101px) {
   .hand header { left: 380px; top: 22px; max-width: min(34vw, 620px); }
-  .hand :is(#tools, #say, #notice, #sounds) { left: calc(50% + 177px); }
+  .hand :is(#tools, #say, #notice, #sounds, #read) { left: calc(50% + 177px); }
   .hand #say { width: min(680px, calc(100vw - 398px)); }
   .hand #sounds { width: min(900px, calc(100vw - 398px)); }
+  .hand #read { width: min(860px, calc(100vw - 398px)); }
 }
 @media (max-width: 1080px) { #earlier { display: none; } }
 @media (pointer: coarse) { #all, #hand .tabs button, #hand .close { min-height: 44px; } #hand .close { width: 44px; } #hand input { font-size: 16px; } }
@@ -179,7 +203,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 /* in a frame of the agent's window, which has its own title and its own line to write in */
 .framed :is(#say, #title, #said) { display: none; }
 .framed :is(#tools, #earlier) { bottom: 16px; }
-.framed #sounds { bottom: 24px; }
+.framed :is(#sounds, #read) { bottom: 24px; }
 #fold { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 4px 0; color: #cfd2da; }
 #fold svg { width: 16px; height: 16px; }
 #fold[aria-expanded=true] svg { transform: rotate(180deg); }

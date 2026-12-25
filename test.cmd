@@ -24,10 +24,12 @@ runtime\python.exe aurora_mcp\test_toolroom.py || exit /b 1
 runtime\python.exe aurora_mcp\test_ownscripts.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1
 runtime\python.exe aurora_mcp\test_slips.py || exit /b 1
+runtime\python.exe aurora_mcp\test_lookup.py || exit /b 1
 runtime\python.exe aurora_mcp\test_worlds.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_dyelayers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_bending.py || exit /b 1
+runtime\python.exe aurora_mcp\test_easel.py || exit /b 1
 runtime\python.exe aurora_mcp\test_footprint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1

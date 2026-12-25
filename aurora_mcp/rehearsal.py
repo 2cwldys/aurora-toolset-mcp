@@ -27,7 +27,7 @@ NAMES = itertools.count(1)
 strict = False  # whether a fault in a tool's own code ends its call, instead of being told: in paper.py
 PAUSE = 240  # seconds without a call, after which a yes no longer counts: whatever comes then is another wish
 # What of a blueprint is seen: the beginnings of its fields
-SEEN = {".utc": ("Appearance_Type", "Phenotype", "Gender", "BodyPart_", "xBodyPart", "ArmorPart_", "Color_", "Wings", "Tail", "Equip_ItemList", "VisTransform"),
+SEEN = {".utc": ("Appearance_Type", "Phenotype", "Gender", "Portrait", "BodyPart_", "xBodyPart", "ArmorPart_", "Color_", "Wings", "Tail", "Equip_ItemList", "VisTransform"),
         ".uti": ("BaseItem", "ModelPart", "xModelPart", "ArmorPart_", "xArmorPart", "Cloth", "Leather", "Metal"), ".utp": ("Appearance", "VisTransform"), ".utd": ("Appearance", "GenericType", "VisTransform")}
 HEED = "Tell the user: "  # so begins a line of an answer that the user has to know before they say yes, such as whose work it is. The page shows it, too
 # How the answers of tools are said while nothing is made

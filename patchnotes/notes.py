@@ -29,6 +29,9 @@ ROOT = HERE.parent
 NAME = re.compile(r"(\d{4})-[a-z0-9-]+\.md")
 PARTS = ("## What changed", "## What it does for you")
 LOCAL, SINCE = "- **Local agents** ", 56  # each note says how local agents use what is new. The older ones were written before that rule
+MENDED, WRITTEN = "- **Pitfalls** ", 215  # from this note on each one says which mended fault was written down, so that nobody falls into it again, or "none: " and why
+PITFALLS = ROOT / "docs" / "PITFALLS.md"
+LISTS = re.compile(r"docs/PITFALLS\.md$|aurora_mcp/(pitfalls\.py|guides/pitfalls\.md)$|workflow_harness/causes\.py$|aurora_mcp/libraries/[^/]+/(library\.py|guides/[^/]+\.md)$")  # where that is
 # A change to one of these needs a note, unless it only touches tests
 CODE = re.compile(r"(aurora_mcp|local_agent|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
 TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cjs|cmd)$|/submodules/README")
@@ -79,6 +82,8 @@ def chain():
                 wrong.append(f"{path.name}: nothing is under '{part}'")
         if number >= SINCE and not re.search(rf"^{re.escape(LOCAL)}\S", text, re.M):
             wrong.append(f"{path.name}: no line begins with '{LOCAL}'. Say how they use what is new, or why it doesn't concern them")
+        if number >= WRITTEN and not re.search(rf"^{re.escape(MENDED)}(?!none[\s.:]*$)\S", text, re.M):
+            wrong.append(f"{path.name}: no line begins with '{MENDED}'. Say which mended fault is written down now, in docs/PITFALLS.md or where agents read it, or 'none: ' and why")
         if before and f"]({before.name})" not in text:
             wrong.append(f"{path.name}: it doesn't link to the update before it, {before.name}")
         before = path
@@ -189,6 +194,9 @@ def ledger(commits, texts):
         wrong += [f"Update {number} names a commit that isn't there: '{title}'. Was its title changed?" for title in gone]
         if not there and not rows[number]:
             wrong.append(f"Update {number} names no commit under '{COMMITS}'. What was made for it?")
+        mended = re.search(rf"^{re.escape(MENDED)}(.*)", texts[number], re.M) if number >= WRITTEN else None
+        if mended and rows[number] and not mended[1].lower().startswith("none") and not any(LISTS.match(name) for one in rows[number] for name in one.files):
+            wrong.append(f"Update {number} tells of a pitfall, but none of its commits writes one down: a line in docs/PITFALLS.md, in the same commit as the mend, says what one sees, where, why, and what keeps it away")
         about = sorted({library(one) for one in rows[number]} - {""})
         if len(about) > 1 and not TOGETHER.search(texts[number]):
             wrong.append(f"Update {number} tells about {len(about)} libraries at once: {', '.join(about)}. Each gets a note of its own. If they belong together, add the line <!-- together: the reason -->")
@@ -223,6 +231,12 @@ def texts():
     return {number: path.read_text("utf-8") for number, path in notes()}
 
 
+def pitfalls(files):
+    """What went wrong before in one of these files: those entries of docs/PITFALLS.md that name it"""
+    names = {name.replace("\\", "/").rsplit("/", 1)[-1] for name in files}
+    return [entry for entry in re.findall(r"(?m)^- .+(?:\n  .+)*", PITFALLS.read_text("utf-8")) if names & set(re.findall(r"`([\w-]+\.\w+)`", entry))]
+
+
 def look():
     rows, missing, wrong = ledger(history(), texts())
     for number, commits in rows.items():
@@ -237,15 +251,15 @@ def look():
 def new(title, commits=()):
     last, slug = notes()[-1], re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].strip("-")
     path = HERE / f"{last[0] + 1:04}-{slug}.md"
-    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n\n## Good to know\n\n{LOCAL}\n", "utf-8", newline="\n")
+    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n\n## Good to know\n\n{LOCAL}\n{MENDED}\n", "utf-8", newline="\n")
     readme(write=True)
     return add(last[0] + 1, commits)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("new", "add", "look", "index", "check"))
-    parser.add_argument("what", nargs="*", help="new: the title, then commits. add: the number, then commits")
+    parser.add_argument("do", choices=("new", "add", "look", "index", "check", "pitfalls"))
+    parser.add_argument("what", nargs="*", help="new: the title, then commits. add: the number, then commits. pitfalls: files, without any those that you have changed")
     parser.add_argument("--base", help="check the changes since this commit")
     args = parser.parse_args()
     if args.do == "new":
@@ -257,6 +271,10 @@ def main():
         if not args.what or not args.what[0].isdigit() or int(args.what[0]) not in dict(notes()):
             parser.error("give the number of a note that is there: add 61")
         print(f"Look at {add(int(args.what[0]), chosen(ledger(history(), texts())[1], args.what[1:]))}")
+        return 0
+    if args.do == "pitfalls":
+        base = since("origin/main") if not args.what else None
+        print("\n".join(pitfalls(args.what or (git("diff", "--name-only", base) if base else "").split())) or "Nothing is known about these files")
         return 0
     if args.do == "look":
         return 1 if look() else 0

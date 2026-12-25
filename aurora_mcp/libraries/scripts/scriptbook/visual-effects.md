@@ -9,7 +9,7 @@ sources: nwscript.nss
 A visual effect is an effect: VFX_FNF_* and VFX_IMP_* flash once, VFX_DUR_* stay as long as they are applied.
 
 ## Use
-search_scripts('VFX_IMP_', where='functions') lists them. Flashes instant, lasting ones temporary or permanent.
+look_up('VFX_IMP_', where='functions') lists them. Flashes instant, lasting ones temporary or permanent.
 
 ## Pitfalls
 - A VFX_DUR_* applied instantly shows nothing.

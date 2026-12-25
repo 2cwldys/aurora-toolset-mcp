@@ -174,7 +174,7 @@ class Compiling(unittest.TestCase):
 
 
 class Tool(unittest.TestCase):
-    def test_search_scripts_answers_both_ways(self):
+    def test_look_up_answers_both_ways(self):
         with tempfile.TemporaryDirectory() as folder:
             game = Path(folder) / "NWNEEGameData" / "nwscript" / "game"
             game.mkdir(parents=True)
@@ -182,19 +182,19 @@ class Tool(unittest.TestCase):
             with mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(scriptdocs, "load", lambda haks=(): Index.library), \
                     mock.patch.object(aurora_mcp, "DATA", Path(folder) / "data"), mock.patch.object(aurora_mcp, "session", None):
                 Memory(Path(folder) / "data").add_note("ActionSit: the chair must be useable")  # as save_note does
-                told = aurora_mcp.search_scripts("ActionSit", "functions")
+                told = aurora_mcp.look_up("ActionSit", "functions")
                 self.assertIn("void ActionSit(object oChair)", told)
                 self.assertIn("the chair must be useable", told)
-                self.assertEqual(aurora_mcp.search_scripts("ActionSit").split("\n"), ["void ActionSit(object oChair)", "nw_seat:3  ActionSit(oSeat);"])
+                self.assertEqual(aurora_mcp.look_up("ActionSit", "game").split("\n"), ["void ActionSit(object oChair)", "nw_seat:3  ActionSit(oSeat);"])
                 with mock.patch.object(entries, "books", []):
-                    self.assertIn("As a function:\nFunctions for 'open a door'", aurora_mcp.search_scripts("open a door"))
+                    self.assertIn("As a function:\nFunctions for 'open a door'", aurora_mcp.look_up("open a door", "game"))
                 self.assertIn("Kept", aurora_mcp.save_note("script chairs: a seat must be useable"))
-                self.assertIn("a seat must be useable", aurora_mcp.search_scripts("chairs", "functions"))
+                self.assertIn("a seat must be useable", aurora_mcp.look_up("chairs", "functions"))
             missing = mock.Mock(side_effect=ValueError("nwscript.nss wasn't found"))
             with mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(scriptdocs, "load", missing):
-                self.assertEqual(aurora_mcp.search_scripts("actionsit"), "nw_seat:3  ActionSit(oSeat);")  # the search stands without the function file
+                self.assertEqual(aurora_mcp.look_up("actionsit", "game"), "nw_seat:3  ActionSit(oSeat);")  # the search stands without the function file
                 with self.assertRaisesRegex(aurora_mcp.ToolError, "wasn't found"):
-                    aurora_mcp.search_scripts("ActionSit", "functions")
+                    aurora_mcp.look_up("ActionSit", "functions")
 
 
 class Pages(unittest.TestCase):

@@ -3,7 +3,7 @@
 The page asks (browser.Browser.wants), a thread of its own answers. It reads the files that were saved last, and what is only shown so far, never the toolset. The small pictures come from the pages
 themselves, and from a hidden one that takes them one after the other while nothing else is in work. All of it is kept in the folder of the page, so it is there again tomorrow.
 
-What there is to list comes from Kinds. The engine has areas, people and things; libraries bring theirs with the hook SHOWS."""
+What there is to list comes from Kinds. The engine has areas, people, things, and what is read (reading.py); libraries bring theirs with the hook SHOWS, or show one of the engine's with DRAWS."""
 import hashlib
 import itertools
 import json
@@ -17,9 +17,11 @@ from PIL import Image
 
 import browser
 import content
+import filenames
 import flags
 import following
 import plans
+import reading
 import scenes
 import stage
 import tilebook
@@ -31,6 +33,7 @@ from shelf import Hook
 SMALL = 240, 160  # dots of a small picture
 CALM = 3  # seconds after a tool, before a small picture is taken
 IDLE = 20  # seconds without a small picture to take, after which the hidden page is closed
+AT_ONCE = 1.5  # seconds of reading files that nobody has read yet, before a click has its turn again
 RESTS = 1.0  # after each piece of work for a small picture, as long as that took
 LOOKED_AT = {"utc": "person", "uti": "thing", "utp": "thing", "utd": "thing"}  # blueprints that one can look at
 PLACED = {"creature": "utc", "placeable": "utp", "door": "utd"}  # what is listed as well if only the game has its blueprint
@@ -38,7 +41,7 @@ ENDINGS = {**PLACED, "item": "uti", "sound": "uts", "store": "utm", "trigger": "
 GROUPS = "Newest", "Placed", "Only in the palette", "All the others"
 NEWEST, IN_USE, UNUSED, OTHERS = range(4)
 FRESH = 20  # rows of a tab that stand above the alphabet, because they are new or look different
-FORM = 2  # of what About keeps: another number, and all is read anew
+FORM = 3  # of what About keeps: another number, and all is read anew
 
 
 class Row(NamedTuple):
@@ -60,7 +63,14 @@ class Kind(NamedTuple):
     drawable: bool = True  # whether it has a small picture
 
 
+class Draw(NamedTuple):
+    """A library's own way to show what the engine lists"""
+    name: str  # the kind: "area", "person", "thing", "talk", "script", "quest", "shop", "encounter"
+    drawn: Callable  # as in Kind. None: this one is shown as usual
+
+
 SHOWS = Hook("switcher.SHOWS", tools=False)  # Kinds of libraries
+DRAWS = Hook("switcher.DRAWS", tools=False)  # Draws of libraries. The last one that shows it counts
 
 
 class Halted(Exception):
@@ -118,12 +128,19 @@ class About:
         return self.known[key]
 
     def read(self, name, data):
+        if name[-3:] not in reading.ENDINGS:
+            return {}
         try:
-            fields = load_gff(data)[0]
+            fields = filenames.code_of(data) if name.endswith(".nss") else load_gff(data)[0]
+            title = "" if name.endswith(".nss") else plain(fields.get("Name", "")) or name[:-4] if name.endswith(".are") else scenes.palette_name(fields)
+            return self.shown(name, fields, title) | reading.facts(name, fields, title)
         except Exception:  # a broken one is no reason to list nothing
             return {}
+
+    @staticmethod
+    def shown(name, fields, title):
         if name.endswith(".are"):
-            return {"title": plain(fields.get("Name", "")) or name[:-4], "size": [int(fields.get("Width", 0)), int(fields.get("Height", 0))]}
+            return {"title": title, "size": [int(fields.get("Width", 0)), int(fields.get("Height", 0))]}
         if name.endswith(".git"):
             stands, bears = Counter(), Counter()
             for field in LISTS:
@@ -133,7 +150,15 @@ class About:
                     bears.update((code, title) for code in borne(entry))
             return {"stands": [[*key, many] for key, many in stands.items()], "bears": [[*key, many] for key, many in bears.items()]}
         level = sum(int(one.get("ClassLevel", 0)) for one in fields.get("ClassList", ())) if name.endswith(".utc") else 0
-        return {"title": scenes.palette_name(fields), **({"level": level} if level else {})}
+        return {**({"title": title} if title else {}), **({"level": level} if level else {})}
+
+    def knows(self, files, until):
+        """Reads what nobody has read yet -> whether that is all. A large module takes longer than somebody waits for a click"""
+        for name in sorted(files):
+            if name[-3:] in reading.ENDINGS and digest(FORM, name[-3:], files[name]) not in self.known and time.time() > until:
+                return False
+            self.of(name, files[name])
+        return True
 
     def keep(self):
         """Forgets what nothing used, so that it doesn't grow for ever"""
@@ -170,7 +195,7 @@ class Places:
 
     def of(self, row):
         """The same row with where it stands, if that is a question"""
-        if row.where is not None or "." not in row.code:
+        if row.where is not None or row.code.rpartition(".")[2] not in ENDINGS.values():
             return row
         most = 1 if row.said else 2  # it is one line
         areas, who = self.stand.get(row.code, {}), self.who.get(row.code, {})
@@ -189,6 +214,13 @@ def blueprints(files, about, places):
             yield LOOKED_AT[name[-3:]], Row(name, places.names[name] or name[:-4], "From the game", f"game {name}")
 
 
+def shown_by(draws, usual):
+    """The way of the last library that shows it, else the usual one"""
+    def drawn(on, code, title, **more):
+        return next((scene for draw in reversed(draws) if (scene := draw(on, code, title, **more))), None) or usual(on, code, title, **more)
+    return drawn
+
+
 class Switcher:
     """page: a browser.Browser, camera: a phone.Phone, whose hidden page takes the small pictures, busy: whether a tool works, recipes: a browser.Recipes"""
     def __init__(self, page, camera, recipes, busy=lambda: False):
@@ -199,7 +231,7 @@ class Switcher:
         self.rows, self.there = {}, set()  # {key: (Kind, Row, look, whether it is only shown so far)}, and the looks that have a small picture
         self.made, self.shows = {}, {}  # {what it was drawn from: the id of its scene}, {the id of a scene: (key, look)}
         self.numbers, self.trouble, self.skipped, self.drawing = itertools.count(1), "", set(), ""  # drawing: the key of the row whose small picture is in work
-        self.about = None
+        self.about, self.ties = None, None
         page.wants, page.pictured = self.wanted, self.pictured
 
     @property
@@ -276,7 +308,16 @@ class Switcher:
     def kinds(self):
         own = [Kind("area", "Areas", "No area yet. Say to your agent: \"a small fishing village\".", None, self.area_drawn),
                Kind("person", "People and creatures", "Nobody yet. Say to your agent: \"an old dwarf guard with a red beard\".", None, self.blueprint_drawn),
-               Kind("thing", "Items and things", "Nothing of your own yet. Say to your agent: \"a rusty sword with a green glow\".", None, self.blueprint_drawn)]
+               Kind("thing", "Items and things", "Nothing of your own yet. Say to your agent: \"a rusty sword with a green glow\".", None, self.blueprint_drawn),
+               *(Kind(name, tab, none, None, self.page_drawn(name), drawable=False) for name, tab, none in (
+                   ("talk", "Conversations", "Nobody says anything yet. Say to your agent: \"the innkeeper offers a bed for the night\"."),
+                   ("quest", "Quests", "No quest yet. Say to your agent: \"the miller asks for help against the rats\"."),
+                   ("script", "Scripts", "No script of your own yet. Your agent writes one when something shall happen."),
+                   ("shop", "Shops", "No shop yet. Say to your agent: \"the smith sells swords and shields\"."),
+                   ("encounter", "Encounters", "No encounter yet. Say to your agent: \"wolves come out of the wood\".")))]
+        for n, kind in enumerate(own):
+            if draws := [one.drawn for one in DRAWS if one.name == kind.name]:
+                own[n] = kind._replace(drawn=shown_by(draws, kind.drawn))
         return [*own, *SHOWS]
 
     def list(self):
@@ -285,17 +326,22 @@ class Switcher:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.about = self.about or About(self.folder / "about.json")
         files, on = self.files(state), self.on(state)
-        kinds, found, places = self.kinds(), [], Places(files, self.about)
-        engine = {kind.name: kind for kind in kinds[:3]}
+        kinds, found, all_read = self.kinds(), [], self.about.knows(files, time.time() + AT_ONCE)
+        places = Places(files, self.about)
+        engine = {kind.name: kind for kind in kinds if kind.rows is None}
         found += [(engine["area"], row) for row in areas(files, self.about)]
         found += [(engine[kind], row) for kind, row in blueprints(files, self.about, places)]
-        for kind in kinds[3:]:
+        if all_read:
+            self.ties = reading.Ties(files, self.about.of)
+            found += [(engine[kind], Row(code, title or places.names[code] or code[:-4], said, look))
+                      for kind, code, title, said, look in reading.rows(files, self.ties, places.stand)]
+        for kind in kinds[len(engine):]:
             try:
                 found += [(kind, row) for row in kind.rows(files, on.haks, on.pictures.find)]
             except (ValueError, KeyError, IndexError, OSError):  # a table or hak that is missing: the rest is listed
                 pass
         self.about.keep()
-        since = self.since(state["module"], {f"{kind.name}:{row.code}": digest(kind.name, row.look) for kind, row in found})
+        since = self.since(state["module"], {kind.name for kind in kinds if all_read or kind.name not in reading.PAGE}, {f"{kind.name}:{row.code}": digest(kind.name, row.look) for kind, row in found})
         rows, tabs = {}, list(dict.fromkeys(kind.tab for kind in kinds))
         for kind, row in found:
             rows[f"{kind.name}:{row.code}"] = kind, places.of(row), digest(kind.name, row.look), self.only_shown(kind, row, state)
@@ -308,16 +354,18 @@ class Switcher:
             out.append([key, tabs.index(kind.tab), row.title, row.said, group, look if look in there else "", 1 if shown else 0, "" if kind.drawable else kind.name, row.code.partition(".")[0] if same[kind.tab, row.title.lower()] > 1 else ""])
         out.sort(key=lambda row: (row[4], -since[row[0]] if row[4] == NEWEST else 0, row[2].lower(), row[0]))
         self.rows = {row[0]: rows[row[0]] for row in out}
-        nones = {kind.tab: kind.none for kind in reversed(kinds)}
+        nones = {kind.tab: kind.none if all_read or kind.name not in reading.PAGE else "Your module is being read for the first time." for kind in reversed(kinds)}
         stage.keep(self.folder / "list.json", json.dumps({
             "module": Path(state["module"]).name, "open": state["open"], "groups": GROUPS, "tabs": [*([tab, nones[tab]] for tab in tabs), ["Previews", "Nothing waits for your yes."]],
             "rows": [*out, *([key, len(tabs), *more] for key, *more in self.previews(state))]}, ensure_ascii=False), same=False)
         self.page.tell(list=next(self.numbers))
+        if not all_read:
+            self.ask({"list": True})  # behind whatever was clicked meanwhile
 
     def only_shown(self, kind, row, state):
         if not state["changes"]:
             return False
-        names = (row.code,) if "." in row.code else (f"{row.code}.are", f"{row.code}.git") if kind.name == "area" else ()
+        names = (row.code,) if "." in row.code else (f"{row.code}.are", f"{row.code}.git") if kind.name == "area" else ("module.jrl",) if kind.name == "quest" else ()
         return any(name in state["changes"] for name in names)
 
     def previews(self, state):
@@ -335,8 +383,8 @@ class Switcher:
                     out.append([f"scene:{scene}", about["title"], f"Preview {one['number']}" + (", asked just now" if one["number"] == state["number"] else ""), OTHERS, scene if self.shrunk(self.page.folder / "shots" / f"{scene}.jpg", scene) else "", 1, "", ""])
         return out
 
-    def since(self, module, looks):
-        """{key: when it began to look like that}, 0 for what was there when the list saw this module first"""
+    def since(self, module, kinds, looks):
+        """{key: when it began to look like that}, 0 for what was there when the list saw this module, or this kind of thing in it, first"""
         path = self.folder / "since.json"
         try:
             has = json.loads(path.read_text("utf-8"))
@@ -344,11 +392,13 @@ class Switcher:
             has = {}
         before, now = has.get("modules", {}).get(module), int(time.time())
         old = before or {}
-        new = {key: old[key] if old.get(key, [""])[0] == look else [look, now if before is not None else 0] for key, look in looks.items()}
+        knew = {*old.get("kinds", {"area", "person", "thing", *(kind.name for kind in SHOWS)})} if before is not None else set()
+        new = {"kinds": sorted(knew | kinds)} | {key: old[key] if old.get(key, [""])[0] == look else [look, now if key.partition(":")[0] in knew else 0] for key, look in looks.items()}
+        new |= {key: value for key, value in old.items() if key != "kinds" and key.partition(":")[0] not in kinds}  # not read yet this time
         if module and (new != before or has.get("last") != module):
             others = [*(name for name in has.get("modules", {}) if name != module)][-9:]
             stage.keep(path, json.dumps({"last": module, "modules": {**{name: has["modules"][name] for name in others}, module: new}}), same=False)
-        return {key: when for key, (_, when) in new.items()}
+        return {key: new[key][1] for key in looks}
 
     def last_time(self):
         """The module of the last time, as it was saved, while none is open"""
@@ -396,6 +446,10 @@ class Switcher:
             raise ValueError(f"{code} is nowhere")
         return on.together(code[:-4], title, tryout.pieces(on, code[-3:], fields, title, both=True), **more)
 
+    def page_drawn(self, name):
+        """What is read has a page of text"""
+        return lambda on, code, title, **more: on.written(title, {"title": title, "read": reading.PAGE[name](on, code, self.ties), **more})
+
     def draw(self, key, ask):
         """The page that asked shows it, the others stay as they are"""
         try:
@@ -435,6 +489,8 @@ class Switcher:
             if about.get("state") not in ("live", "saved") or key not in self.rows:
                 return
             look = self.rows[key][2]
+        if key in self.rows and self.rows[key][0].name in reading.PAGE:
+            return  # nobody can read that small
         self.folder.mkdir(parents=True, exist_ok=True)
         if self.shrunk(path, look, anew=True):
             self.page.tell(small={key: look})

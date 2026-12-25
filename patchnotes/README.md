@@ -11,9 +11,17 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
-| 220 | 2026-12-25 | [A second Sir Roland leaves the post to the first](0220-a-second-sir-roland-leaves-the-post-to-the-first.md) |
-| 219 | 2026-12-25 | [Your own monsters lie among your blueprints, and Wolf is called Wolf](0219-your-own-monsters-lie-among-your-blueprints-and-wo.md) |
-| 218 | 2026-12-25 | [A maid sweeps where you say, and a queen stays beside her king](0218-a-maid-sweeps-where-you-say-and-a-queen-stays-besi.md) |
+| 228 | 2026-12-25 | [A second Sir Roland leaves the post to the first](0228-a-second-sir-roland-leaves-the-post-to-the-first.md) |
+| 227 | 2026-12-25 | [Your own monsters lie among your blueprints, and Wolf is called Wolf](0227-your-own-monsters-lie-among-your-blueprints-and-wo.md) |
+| 226 | 2026-12-25 | [A maid sweeps where you say, and a queen stays beside her king](0226-a-maid-sweeps-where-you-say-and-a-queen-stays-besi.md) |
+| 225 | 2026-12-25 | [Stuck? It looks everywhere it knows, and on the web only after your yes](0225-stuck-it-looks-everywhere-it-knows-and-on-the-web.md) |
+| 224 | 2026-12-25 | [Everybody has a portrait of their own face](0224-everybody-has-a-portrait-of-their-own-face.md) |
+| 223 | 2026-12-25 | [What goes into your hak is always shown first](0223-what-goes-into-your-hak-is-always-shown-first.md) |
+| 222 | 2026-12-25 | [King Aldric is one person again](0222-king-aldric-is-one-person-again.md) |
+| 221 | 2026-12-25 | [What was mended once stays mended: a list of all pitfalls](0221-what-was-mended-once-stays-mended-a-list-of-all-pi.md) |
+| 220 | 2026-12-25 | [A tool no longer gets the wrong file of the game](0220-a-tool-no-longer-gets-the-wrong-file-of-the-game.md) |
+| 219 | 2026-12-25 | [The preview page lists everything: conversations, quests, scripts, shops and encounters](0219-the-preview-page-lists-everything-conversations-qu.md) |
+| 218 | 2026-12-25 | [A hall with its guards is made a good deal faster](0218-a-hall-with-its-guards-is-made-a-good-deal-faster.md) |
 | 217 | 2026-12-25 | [Whoever comes later gets nobody else's post](0217-whoever-comes-later-gets-nobody-else-s-post.md) |
 | 216 | 2026-12-25 | [Does everything old still come out as it did? A pull request gets the answer in words](0216-does-everything-old-still-come-out-as-it-did-a-pul.md) |
 | 215 | 2026-12-25 | [A knight with a sword of his own is tried with each change](0215-a-knight-with-a-sword-of-his-own-is-tried-with-eac.md) |

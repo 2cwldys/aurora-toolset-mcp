@@ -28,6 +28,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **What:** a trade (guard, smith, innkeeper, priest, pirate, witch, beggar, king ...) or classes ("a level 5 wizard", "fighter 6, blackguard 4"). It brings clothes, weapons, faction,
   portrait and voice that fit. What the sentence says counts before that.
 - **Or a creature of the game:** "a wolf", "an orc shaman", "a red dragon", also with other weapons. Its skin has no colors: `make_monster` repaints it.
+- **Portrait:** one of the game's that fits, or "with a portrait of his own": painted from how he really looks, see `guide("portraits")`.
 - **Looks:** hair in any color, long, short, ponytail, braids, bald; beard, moustache, eyepatch, scar, horns, hood, hat. Skin, tattoos, wings and tail by color or kind.
 - **Clothes and weapons:** "in chainmail and a red cloak with gold trim, with a flaming sword and a wooden shield". More about that in the next part.
 - **Also:** "hostile", "lawful good", "a priest of Torm", "called Old Marta".

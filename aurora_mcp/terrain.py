@@ -3,15 +3,31 @@ import configparser
 import functools
 import math
 import re
+import threading
 from pathlib import Path
 
-from nwn import erf, environ, resman
+from nwn import erf, environ, key, resman
 
 from module_check import load_gff
 
 TILE = 10.0  # meters
 CORNERS = ("topleft", "topright", "bottomright", "bottomleft")  # clockwise
 EDGES = ("top", "right", "bottom", "left")  # clockwise too
+
+
+def in_turn(read, turn=threading.RLock()):
+    """A reader of the library nwn goes to a place in its open file, then reads. The page's list reads in a thread of its own, and between the two steps it would move the place: classes.2da came back as
+    the table of spells"""
+    @functools.wraps(read)
+    def alone(self, name):
+        with turn:
+            return read(self, name)
+    return alone
+
+
+for reader in (key.Reader, erf.Reader):
+    if not hasattr(reader.read_file, "__wrapped__"):
+        reader.read_file = in_turn(reader.read_file)
 
 
 # ---- world position <-> screen pixel ----------------------------------

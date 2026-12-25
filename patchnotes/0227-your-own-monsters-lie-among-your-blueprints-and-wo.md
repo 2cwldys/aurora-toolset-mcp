@@ -1,6 +1,6 @@
-# Update 219: Your own monsters lie among your blueprints, and Wolf is called Wolf
+# Update 227: Your own monsters lie among your blueprints, and Wolf is called Wolf
 
-2026-12-25 · follows [update 218](0218-a-maid-sweeps-where-you-say-and-a-queen-stays-besi.md)
+2026-12-25 · follows [update 226](0226-a-maid-sweeps-where-you-say-and-a-queen-stays-besi.md)
 
 ## What changed
 

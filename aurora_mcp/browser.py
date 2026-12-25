@@ -58,6 +58,9 @@ def tidy(folder, old=OLD, most=MOST):
             scene.unlink(missing_ok=True)
             continue
         used |= {f"{scene.stem}.jpg", *(f"{shot.decode()}.jpg" for shot in re.findall(rb'"shot": "([\w-]+)"', scene.read_bytes()))}
+        for picture in {name.decode() for name in re.findall(rb'(?:pictures/|"card": ")(\w+\.\w+)', scene.read_bytes())} - used:  # a portrait, or something that has only a picture
+            used.add(picture)
+            size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
         for sound in {name.decode() for name in re.findall(rb"sounds/(\w+\.\w+)", scene.read_bytes())} - used:
             used.add(sound)
             size += (folder / "sounds" / sound).stat().st_size if (folder / "sounds" / sound).is_file() else 0

@@ -42,6 +42,7 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - People: `make_person`, never `place` with "King" or "servant": that only finds the few that the game has, such as a lich king. All people in one call, one line each.
 - Not the same call again after "that didn't work": the answer says what is different now, and part of it may be done already.
 - Windows by hand (menus, fields, buttons) are the last way, for what no other tool does. Each one takes ten steps instead of one.
+- The feats that come with levels are the toolset's choice, not always the same, and now and then epic ones for a guard of level 3. If they matter, name them: `{"Cleave": true}`.
 
 **Areas**
 - The start location, once placed, belongs to its open area. If that area is closed, the toolset breaks (known to its makers, issue 709, in 8193.37-17 and before).

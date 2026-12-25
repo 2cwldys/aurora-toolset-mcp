@@ -156,10 +156,10 @@ class Knowing(WithNWNX):
 
     def test_the_other_tools_find_it_too(self):
         with mock.patch.dict(reference.PLACES, nwnx=shelf.Place(str(self.source), ".", ".nss", "")):
-            self.assertRegex(aurora_mcp.search_scripts("SetPCNameOverride", "nwnx"), r"nwnx_rename:\d+  void NWNX_Rename_SetPCNameOverride")
+            self.assertRegex(aurora_mcp.look_up("SetPCNameOverride", "nwnx"), r"nwnx_rename:\d+  void NWNX_Rename_SetPCNameOverride")
             self.assertIn("GPLv3", aurora_mcp.read_script("nwnx_rename"))
         with mock.patch.dict(reference.PLACES, nwnx=shelf.Place("nwnx", "nothing", ".nss", "")), self.assertRaisesRegex(Exception, "submodules/nwnx"):
-            aurora_mcp.search_scripts("SetPCNameOverride", "nwnx")
+            aurora_mcp.look_up("SetPCNameOverride", "nwnx")
 
 
 class Using(WithNWNX):

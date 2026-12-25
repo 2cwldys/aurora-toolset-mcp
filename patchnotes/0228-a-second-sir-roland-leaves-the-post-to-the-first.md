@@ -1,6 +1,6 @@
-# Update 220: A second Sir Roland leaves the post to the first
+# Update 228: A second Sir Roland leaves the post to the first
 
-2026-12-25 · follows [update 219](0219-your-own-monsters-lie-among-your-blueprints-and-wo.md)
+2026-12-25 · follows [update 227](0227-your-own-monsters-lie-among-your-blueprints-and-wo.md)
 
 ## What changed
 

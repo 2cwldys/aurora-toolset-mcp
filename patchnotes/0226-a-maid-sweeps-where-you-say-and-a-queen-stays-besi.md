@@ -1,6 +1,6 @@
-# Update 218: A maid sweeps where you say, and a queen stays beside her king
+# Update 226: A maid sweeps where you say, and a queen stays beside her king
 
-2026-12-25 · follows [update 217](0217-whoever-comes-later-gets-nobody-else-s-post.md)
+2026-12-25 · follows [update 225](0225-stuck-it-looks-everywhere-it-knows-and-on-the-web.md)
 
 ## What changed
 

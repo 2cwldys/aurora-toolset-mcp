@@ -1,7 +1,7 @@
 # The script notes
 
 Our own notes on writing scripts for Neverwinter Nights: Enhanced Edition, one file for each topic or function. Claude and the local agent find them with
-`search_scripts(text, where="functions")`, together with the signature from the game's own `nwscript.nss`. After a script compiles, their checks give short hints about it.
+`look_up(text, where="functions")`, together with the signature from the game's own `nwscript.nss`. After a script compiles, their checks give short hints about it.
 
 ## The form
 

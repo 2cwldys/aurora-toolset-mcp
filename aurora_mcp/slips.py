@@ -12,6 +12,7 @@ import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ASKED = "look_up"
 SIGN = "calls"  # the entry of the logbook that holds them. It looks like one of a fault, for a server from before knows no others
 MOST, DAYS, SURE, LONG = 120, 90, 3, 160  # entries kept, days until one that didn't come back goes, how often a name was mixed up until the server takes the right one itself, characters
 VAIN = re.compile(r"\s*(?:Nothing (?:was|is|were)\b|FAILED\b|NOT (?:DONE|MADE)\b)")
@@ -106,11 +107,14 @@ def helped(before, after, between):
         return ", ".join(filter(None, said))
     if other := [one for one in new if new[one] != old[one] and not any(deeper.startswith(f"{one}.") for deeper in new)]:
         return f"another value for {', '.join(other[:4])}"
-    return f"{between[-1]} first, then the same call again" if between else ""
+    did = [one for one in between if one != ASKED]  # to read about it changes nothing yet
+    return f"{did[-1]} first, then the same call again" if did else ""
 
 
 class Slips:
-    def __init__(self, path):
+    def __init__(self, path, known=lambda tool, text: "", freed=lambda: None):
+        """known(tool, what it said) -> what stands about that somewhere here, for who is stuck. freed(): something that was refused works now, after look_up"""
+        self.known, self.freed = known, freed
         self.path, self.open, self.told = Path(path), {}, set()  # open: {tool: (entry, what it was given, [tools that worked since])}, told: what this talk has heard already
         self.rows = [row for row in self.stored().get(SIGN, {}).get("calls", []) if self.counts(row)]
 
@@ -142,14 +146,18 @@ class Slips:
         row = next((one for one in self.rows if (one["tool"], one["what"], one["function"]) == (tool, what, function)), None)
         if not row:
             self.rows.append(row := {"tool": tool, "what": what, "file": file, "function": function, "version": version, "times": 0, "helped": {}, "swaps": {}, "last": 0})
+        stuck = (before := self.open.get(tool)) and (before[0] is row or before[1] == given)  # the same refusal twice, or the same call again
         row["times"], row["last"] = row["times"] + 1, time.time()
         self.open[tool] = row, given, []
         self.write()
         way = self.way(row)
-        if not way or (tool, what) in self.told:
-            return ""
-        self.told.add((tool, what))
-        return f"\n(This went wrong {row['times'] - 1} time{'s' * (row['times'] != 2)} before on this computer. What helped then: {way}.)"
+        if way and (tool, what) not in self.told:
+            self.told.add((tool, what))
+            return f"\n(This went wrong {row['times'] - 1} time{'s' * (row['times'] != 2)} before on this computer. What helped then: {way}.)"
+        if stuck and (tool, what, "known") not in self.told and (said := self.known(tool, str(text or err))):
+            self.told.add((tool, what, "known"))
+            return f"\n{said}"
+        return ""
 
     def went(self, tool, given, answer=""):
         """A call went through. What it answers may still say that nothing came of it -> the same line, or ''"""
@@ -159,6 +167,8 @@ class Slips:
         failed = self.open.pop(tool, None)
         for *_, since in self.open.values():
             since.append(tool)
+        if failed and ASKED in failed[2]:
+            self.freed()
         if failed and (way := helped(failed[1], given, failed[2])):
             row = failed[0]
             row["helped"][way] = row["helped"].get(way, 0) + 1
