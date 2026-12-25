@@ -1,0 +1,27 @@
+# Update 235: The tests run side by side, and a server that never answers holds up nothing
+
+2026-12-25 · follows [update 234](0234-a-module-without-an-area-no-longer-brings-the-same.md)
+
+## What changed
+
+All tests ran one after the other, and that had nearly used up the time of their jobs on GitHub: 13 of 15 minutes on Windows, 18 of 25 under Linux.
+
+- **Several at the same time:** `test.cmd` and `linux/aurora.sh test` run as many files of tests at once as there is room for. On your own computer they count as one of the big tasks in `limits.ini`, with the share of the processor that stands there.
+- **A new test is found by itself.** The two lists that had to be alike are gone. A test that lies where nobody looks for one is named.
+- **A server that never answers no longer stops a check.** The packages of Wine once didn't come for 25 minutes. Now each try has a limit, and there are three of them.
+- **The harness names the step** at which a job was stopped, and says whether anything of yours is wrong.
+
+## What it does for you
+
+If you send a change, you hear sooner whether it is all right, and you don't have to write your test into any list.
+
+## Good to know
+
+- `test.cmd Tests.test_transitions` still runs only that one.
+- A test may lean on no fixed port and on no file in the project's folder, for others run beside it.
+- **Local agents** that build a library have one step less, too: their test runs as soon as it lies beside the library.
+- **Pitfalls** two new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, and a job that waits for somebody else's server.
+
+## Commits in it
+
+- All tests run side by side, a new test file is found by itself, and a job no longer waits for a server that never answers
