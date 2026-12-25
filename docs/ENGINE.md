@@ -96,7 +96,7 @@ helper.steps(wish)          # [4, 5, 6]: which steps of the open preview are its
 
 ## Heavy programs wait for their turn
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
-Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it.
+Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it. For models step by step take `blender.at_work`, which stands in the same line.
 
 ## What the server lends: bench
 `from shelf import bench`. Call them inside your functions, not at the top of a file: the server fills them after the libraries are open.
@@ -218,6 +218,8 @@ Import these files by their name, as any other.
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
 | `settings.py` | `of(name)`: what the user chose |
 | `worlds.py` | The palette of the user's world, for what a wish leaves open. See below |
+| `blender.py` | A Blender of our own without a window, for models that no sentence makes: `with blender.at_work("sculpts a chest") as own: own.python(code)`, `own.call("file", action="export", path=...)`. It starts by itself in its turn, stays open for the next step, and ends afterwards and as soon as a game runs. The user's own Blender is never touched. Without Blender or its bridge it says in plain words what to install |
+| `modelbook.py` | The game's own models as a reference: `closest("a black iron chest", own_files, haks)` gives the nearest things as `Like`, `whole(like.models)` their size and pieces with place, thickness and color, `told(like)` the same in one line, `usual(like)` how large such things are in the game, `parts(like.models)` the thing as `glb.Part` with a name for each piece, `page(likes)` a picture. `creature("Frost Wolf", skeletons.looks(table), builds)` gives the nearest creatures of appearance.2da, `builds` being a library's own words for them. `worn("shor")` gives the sizes of the game's pieces of armor, `unlike(pieces)` asks about new ones that are far off, `too_long(kind, what, parts)` the same for weapons. `walls(tileset)` says how high and thick the walls of a tileset are, and how many triangles its tiles have. Each model is measured once and kept in agent_data/modelbook.json. It tells what is usual; what the user wants decides |
 | `progress.py` | `say(words, done, total)`: how far a long step is, see above |
 | `drafts.py` | `Helper(...)`: others who work on a wish beside the agent, see above. `in_words([4, 5, 6])` gives "4-6" |
 | `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself |

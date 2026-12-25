@@ -65,6 +65,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
+| `blender.py` | A Blender of its own, without a window, for libraries that make models: started when one is needed, in the line of `turns.py`, ended after two idle minutes or when a game starts |
+| `modelbook.py` | The game's own models as a reference for new ones: which come nearest to a wish, how large they are, their pieces, colors and what opens, measured once |
 | `easel.py` | Paints somebody or something of the game as a picture, with all they wear, for pictures that become files of the game |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
@@ -100,6 +102,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `libraries/levels` | Areas fit for a level. `grading.py` reads what is wanted, `yardstick.py` measures it with the game's own tables, `hoard.py` fills chests, `snares.py` sets traps, `fights.py` looks after encounters |
 | `libraries/helper` | The local model as a helper for Claude. `errands.py` holds the jobs and says what came of them, `hand.py` is the local agent at work on one, `thinktank.py` asks it for ideas, `lending.py` loads the model and gives it back |
+| `libraries/sculpting` | Models made in Blender by plain steps. `steps.py` understands a sentence, `chisel.py` does it inside Blender (a shape or a verb more is one more entry in both), `studio.py` keeps the steps, paints what comes out, says what is wrong with it, and hands it to `make_thing` |
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |

@@ -447,7 +447,7 @@ def tried(name, model, keep=False, minutes=0):
         for file in old.glob("*"):
             if file.name != "talk.jsonl":
                 file.unlink(missing_ok=True)
-    own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
+    own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=hak_of(name, stamp))
     os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
     typist.packs, typist.apart, typist.saves, before, scripts = name == "project", name in hardones.APART, name == "recipe" and not SAVED.exists(), {*releases()}, {*SAVED.parent.glob("*.json")}  # a script of the user with this name stays as it is
@@ -491,6 +491,11 @@ def count(name, module):
     missed = [words for words, fine in right if not fine]
     print(f"{hardones.counted(right)}." + (f" Missing: {', '.join(missed)}" if missed and name not in hardones.APART else ""))
     return 0
+
+
+def hak_of(name, stamp):
+    """The hak of a run: its name has only letters, digits and _, and 16 of them are the most"""
+    return f"zz_{re.sub('[^a-z0-9]', '', name.removeprefix('lib-').lower())[:4]}_{stamp:%m%d%H%M}"
 
 
 def of_library(name):

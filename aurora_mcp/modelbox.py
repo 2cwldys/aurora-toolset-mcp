@@ -745,6 +745,9 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     low, high = glb.box(parts)
     if held and not low[2] <= 0.05 <= high[2]:
         said.append(f"The hand holds it at the origin, but the model goes from {low[2]:.2f} to {high[2]:.2f} m: move the grip to 0 in Blender.")
+    if weapon and made_as == 2:
+        import modelbook  # which needs this file
+        said += modelbook.too_long(kind, cell("label"), parts)
     if not held and not on_body and abs(low[2]) > 0.01:
         turned = [p.moved(lambda q: (q[0], q[1], q[2] - low[2])) for p in turned]  # it lies on the ground
     look = view or ((0, 0) if held else (25, 15))
@@ -946,6 +949,9 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
                                                           "Identified": gff.Byte(1)}, like, "LocalizedName", about)
     missing = [p for p in BODY if p not in suits["m"]]
     said = [f"Armor class {ac}, {many} triangles, look {number}, fitted to {len(BODIES)} bodies: both sexes of six races, slim and heavy. Blueprint {code}.", *told, *more]
+    if not ready:
+        import modelbook  # which needs this file
+        said += modelbook.unlike({part: whole for part, whole, _ in seen})
     if missing:
         said.append(f"Not modeled, so as on {like}: {', '.join(f"{p} {kept.get('ArmorPart_' + BODY[p][2], 0)}" for p in missing)}.")
     if dyes:

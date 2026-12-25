@@ -9,12 +9,18 @@ from nwn import erf
 
 import allowed
 import content
+import modelbook
 import modelbox
 import outside
+import tilebook
 import turns
 
 HOME = Path(__file__).resolve().parents[3] / "nwntilemaker"
 EXPORT = HOME / "export"
+# {what a new tileset may be about: the game's own to compare it with}, the first word that fits. One more is one more entry
+NEAR = {"crypt": "tdc01", "tomb": "tdc01", "grave": "tdc01", "dungeon": "tde01", "prison": "tde01", "cave": "tdm01", "cavern": "tdm01", "mine": "tdm01", "sewer": "tds01", "castle": "tic01", "palace": "tic01", "keep": "tic01",
+        "drow": "tid01", "steam": "tsw01", "machine": "tsw01", "ruin": "tdr01", "house": "tin01", "inn": "tin01", "tavern": "tin01", "city": "tcn01", "town": "tcn01", "desert": "ttd01", "sand": "ttd01", "forest": "ttf01",
+        "wood": "ttf01", "snow": "tts01", "winter": "tts01", "ice": "tti01", "frozen": "tti01", "underdark": "ttu01", "jungle": "ttz01", "island": "ttz01", "beach": "ttz01"}
 
 
 def node_there():
@@ -69,7 +75,32 @@ def make(design, files, repair=True):
         path.write_text(json.dumps({"design": design, "files": {key: name(source) for key, source in sources.items()}}), encoding="utf-8")
         saved = json.loads(run("save", name(path)).splitlines()[-1])
     run("build", saved["prefix"], "--fast")
-    return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", "\n".join([*said, run("verify", saved["prefix"])])
+    return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", "\n".join([*said, run("verify", saved["prefix"]), *filter(None, [compared(HOME / "tilesets" / saved["id"])])])
+
+
+def compared(folder):
+    """How the walls and tiles of the game's nearest tileset are, beside those of a design: a line to judge the new one by, or "" without the game's files"""
+    try:
+        design = json.loads((folder / "tileset.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    rooms = bool(design.get("interior", True))
+    words = re.findall(r"[a-z]+", f"{design.get('name', '')} {design.get('description', '')}".lower())
+    for code in [*(code for word in words for name, code in NEAR.items() if word in (name, name + "s")), "tin01" if rooms else "ttr01"]:
+        try:
+            near = tilebook.load(code)
+            if near.interior == rooms and (its := modelbook.walls(near)):
+                break
+        except (ValueError, OSError):
+            continue
+    else:
+        return ""
+    said, high = f"To compare, the nearest of the game, {near.title} ({code}): a usual tile has {its['triangles']} triangles", design.get("geometry", {}).get("wallHeight")
+    if its["height"]:
+        said += f", its walls are {its['height']:g} m high and {its['thick']:g} m thick"
+        if high and not 0.6 < high / its["height"] < 1.7:
+            said += f". Yours are {high:g} m high: wanted? If not, geometry wallHeight"
+    return said + ". It is a measure and no rule."
 
 
 def pictures(folder):

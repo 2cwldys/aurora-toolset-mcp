@@ -110,6 +110,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
 3. A part takes the place of the body there: make it closed and a little larger than the figure (1 to 2 cm), and let neighbors overlap at the joints, so
    that no gap opens when they bend. What moves with the shoulder belongs to sho, not to chest. A way that works: cut the figure's part at 5 to 8
    heights, and put a ring around each cut.
+   Shoulders of the game are 0.2 to 0.3 m wide, deep and high, a chest 0.47 x 0.34 x 0.55, forearms and shins 0.15 to 0.24 thick. Yours may be larger; the answer asks when one is far off.
 4. `make_armor(hak, code, name, model, armor_class, colors)`. It fits the suit to 24 bodies in seconds. Together 1500 to 3000 triangles.
 - Paint in gray and name the materials metal1, cloth1 and so on: then it works in every color, as the game's own does. `colors` chooses the first ones. Without such names it goes by their words
   ("steel", "gold trim", "strap") or by their look, and the answer says which part became which. Clear parts of a picture stay clear.

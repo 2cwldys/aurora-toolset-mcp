@@ -24,6 +24,19 @@ from test_harness import HOME, glb_of, template  # noqa: E402
 
 
 class Monsters(base.WithToolset):
+    def test_the_nearest_creature_lends_its_bones(self):
+        """Nobody has to know what the game calls it. A creature that is named wins, for then nothing is chosen"""
+        rows = ["Bear_Black", "Dog_Dire_Wolf", "Dog_Wolf", "Goblin_Chief_A", "Goblin_A", "Spider_Giant", "Giant_Fire", "Golem_Stone", "Golem_Iron", "Snake_Cobra", "Troll_Chieftain", "Troll"]
+        table = hakbox.Table(("2DA V2.0\n\n LABEL RACE MODELTYPE\n" + "".join(f"{n} {label} c_{n} S\n" for n, label in enumerate(rows))).encode())
+        self.enterContext(mock.patch.object(skeletons, "game", lambda: {f"c_{n}.mdl": b"" for n in range(len(rows))}))
+        for name, about, label in (("Frost Wolf", "", "Dog_Wolf"), ("Old Dire Wolf", "", "Dog_Dire_Wolf"), ("Goblin King", "", "Goblin_A"), ("Fire Giant", "", "Giant_Fire"), ("Giant Spiders", "", "Spider_Giant"), ("Iron Golem with horns", "", "Golem_Iron"),
+                                   ("Sea Serpent", "", "Snake_Cobra"), ("Grumbak", "A troll that lost an arm.", "Troll"), ("Black Statue", "", "Golem_Stone")):
+            row, said = monsters.alike(name, about, table)
+            self.assertEqual(rows[int(row)], label, name)
+            self.assertIn(f"{label} is the creature", said)
+        with self.assertRaisesRegex(ValueError, "nothing was made. Say which one it is built like: moves_like="):  # black alone makes no bear
+            monsters.alike("Black Terror", "It is evil.", table)
+
     def test_a_monster_gets_bones(self):
         """A creature with a trunk and an arm that is turned by 90 degrees; the new one is a box around each, and an eye that names its bone"""
         box = lambda x, y, z: modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(a * x, b * y, c * z) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)],

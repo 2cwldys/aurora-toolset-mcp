@@ -13,7 +13,7 @@ here = Library(__file__, "1.0", "a new monster, animal or person with a body, co
 
 
 @here.tool(sees=lambda **values: bench.seen_in_hak(make_monster, **values), in_hak=True, whole=True)
-def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
+def make_monster(hak: str, code: str, name: str, moves_like: str = "", model: str | None = None, size: float = 1.0, description: str | None = None,
                  textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
                  sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
     """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('new_monsters') first
@@ -27,6 +27,7 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
     nodding forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model.
     sounds: {"attack": ["growl", "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan,
     squeal, rumble, chitter), or another creature's.
+    Without moves_like it is the creature that comes nearest to its name.
     cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
     says which; repair=false leaves them."""
     files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(bench.table_for, hak), None, textures,

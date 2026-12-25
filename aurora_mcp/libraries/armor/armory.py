@@ -3,7 +3,7 @@ heavy ice blue plate with runes, for a paladin". Understands the words, takes th
 import copy
 import math
 import re
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 from nwn import gff
 from PIL import Image
@@ -364,7 +364,7 @@ class Made(NamedTuple):
     files: dict  # for the hak
     blueprint: dict  # {file: bytes}
     slot: str
-    look: object = None  # a picture for the answer
+    look: Callable | None = None  # look() -> a picture for the answer. It is only drawn if somebody sees it
 
 
 def shown(parts, icon, size=(230, 400)):
@@ -393,7 +393,7 @@ def armor(order, code, title, hak, haks=(), tables=None, over=None, was=None, al
     base = over or ("nw_aarcl004" if order.ac > 3 else "nw_cloth022")
     files, said, seen, icon = modelbox.armor(code, title, suits["man"], hak, haks, 0 if parts and "chest" not in parts else order.ac, suits["woman"], numbers_of(order), base, about, tables, False, was, also, robe)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else ""), files, blueprint, "chest", shown(seen, icon))
+    return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else ""), files, blueprint, "chest", lambda: shown(seen, icon))
 
 
 def told(order, layers=None):
@@ -421,7 +421,7 @@ def helmet(order, code, title, hak, haks=(), table=None, was=None, also=(), abou
     whole, _ = shells.packed(forms.helmet(order.look, order.helm, order.helm_more))
     files, said, seen, icon = modelbox.item(code, title, [whole.moved(modelbox.FACING, modelbox.FACING)], "helmet", hak, haks, None, None, about, numbers_of(order), table, False, was, also)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, f"a closed helmet, {order.helm}{''.join(' with ' + m for m in order.helm_more)}", files, blueprint, "head", shown(seen, icon, (170, 200)))
+    return Made(code, title, f"a closed helmet, {order.helm}{''.join(' with ' + m for m in order.helm_more)}", files, blueprint, "head", lambda: shown(seen, icon, (170, 200)))
 
 
 def small(order, what, code, title, hak, haks=(), table=None, was=None, also=(), about=None):
@@ -603,7 +603,7 @@ def made(rows, tools):
                 fields.update(look | dyed)
             fields["Comment"] = note
             blueprints[name] = tools.packed(fields, b"UTI ")
-        things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {done.said}.{unused}", done.look, hint=again(title)))
+        things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {done.said}.{unused}", done.look() if done.look and getattr(tools, "pictures", True) else None, hint=again(title)))
 
     for n, (name, sentence) in enumerate(rows):
         name, clean = " ".join(name.split()), " ".join(sentence.split()).replace(" | ", ", ")

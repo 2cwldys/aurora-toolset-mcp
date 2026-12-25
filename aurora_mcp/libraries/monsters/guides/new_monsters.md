@@ -5,6 +5,7 @@ How to model in Blender, export and preview: guide `models`.
 ## A new body
 1. Choose a creature of the game with a similar build, the donor: its bones and movements become those of the new one. Two legs and long arms: Troll, Ogre,
    Golem_Stone, Umberhulk. Four legs: Wolf, Bear_Dire, Boar. More: Spider_Giant, Dragon_Red, Bat.
+   Without `moves_like` the nearest one is taken from its name, "Frost Wolf" from the wolf, and the answer says which.
 2. `model_for_blender("Troll")` writes it with its bones. Import it: base_... is its body, the empties bone_... are where each bone begins.
 3. Model the new one around it: same pose, same height, shoulders, elbows, hips and knees in the same places. Everything else is free: horns, a
    belly, fur, armor. Leave base_ and bone_ in the file or not, they are ignored.

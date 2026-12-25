@@ -16,7 +16,9 @@ import armorforms as forms
 import armory
 import aurora_mcp
 import dyelayers
+import glb
 import hakbox
+import modelbook
 import modelbox
 import people
 import plans
@@ -204,6 +206,8 @@ class Pieces(unittest.TestCase):
                         self.assertLessEqual(max(map(max, whole.faces)), len(whole.spots) - 1)
                         self.assertTrue(all(-0.001 <= v <= 1.001 for spot in whole.laid for v in spot), part)
                     self.assertLess(sum(len(whole.faces) for whole, _ in suit.values()), 6000)
+                    if body == "pmh0":  # as large as the game's own, or somewhat larger. A part without anything is a dot
+                        self.assertEqual(modelbook.unlike({part: whole for part, (whole, _) in suit.items() if max(b - a for a, b in zip(*glb.box([whole]))) > 0.05}), [])
 
     def test_glowing_runes_lie_on_the_surface_and_need_no_picture_of_their_own(self):
         suit = forms.suit(shells.Body("pmh0"), armory.understood("spiked plate with glowing green runes").look)
@@ -291,7 +295,9 @@ class Pieces(unittest.TestCase):
         fields = bench.opened(bench.own["thorn.uti"])
         fields["Cost"] = gff.Dword(777)
         bench.own["thorn.uti"] = packed(fields)
-        bench.make(("Thorn", "no spikes"))
+        bench.pictures = False
+        with mock.patch.object(armory, "shown", side_effect=AssertionError("nobody sees it")):  # a wish is shown as a whole
+            bench.make(("Thorn", "no spikes"))
         self.assertEqual(bench.opened(bench.own["thorn.uti"])["Cost"], 777)
 
     def test_a_change_of_colors_only_changes_numbers(self):

@@ -1,0 +1,55 @@
+<!-- wiki: 🗿 | Sculpting | Models made in Blender by plain steps, for what no ready shape is there | The world -->
+# Sculpting: a model of your own, step by step
+
+`make_thing` is quicker: use it for a chest, a table, an altar, also with patterns and writing. `sculpt` is for what it has no shape for: something bent, twisted, cut open, rounded, or a thing of the game that shall
+look different. Blender works on this computer without a window. Nothing of the module changes until `make_thing` brings it in.
+
+## The way
+1. `sculpt(name="Black Iron Chest", steps=["add an x lattice on top of the lid, rusty iron"])`: its material in the name, and as steps only what is special. It begins by itself with the nearest thing of the game and says
+   with which. That gives the right size, the right pieces and what opens. It is a start, not a rule: change of it whatever the wish wants otherwise.
+2. Look at the picture and read the lines that begin with NOT DONE and LOOK. Mend with new steps only: `sculpt(name="Iron Chest", steps=["move the lock 0.05 m up"])`. `"undo"` takes the last step back.
+3. `make_thing("sculpted Iron Chest", next_to="the well")` shows it in the area, and makes it after the user's yes.
+
+From the ground up, for what the game has nothing like (or with `begin="nothing"`): the largest piece first, then the others, each by the name of the piece it touches.
+
+```
+sculpt(name="Iron Chest", begin="nothing", steps=[
+  "add a box called body, 1 x 0.6 x 0.45 m, black iron",
+  "add a box called lid on top of the body, 1.04 x 0.64 x 0.12 m, black iron",
+  "round the edges of the lid by 2 cm",
+  "add an x lattice on top of the lid, rusty iron, 3 cm high",
+  "the lid opens at the back"])
+```
+
+## What a step can say
+- **Size:** `1 x 0.6 x 0.45 m` is wide x deep x high. Or `0.4 m wide, 2 m high`, `0.3 m across`, `4 cm thick`. A person is 1.9 m high, a door 2.2 m, a chest 1 m wide.
+- **Place:** `on top of`, `under`, `inside`, `around`, `behind`, `in front of`, `left of`, `right of` a piece; `on the front of`, `on the left side of` it; `under the corners of` it. Then `0.1 m up` or `0.2 m to the left` to
+  correct. Or `at 0, -0.3, 1.2`: x to the right, y to the back, z up, for the middle of its foot. Without a place it stands on the ground in the middle.
+- **Material:** any that `make_thing` knows: black iron, old oak, white marble, bricks, dark red leather, glowing blue light. `with studs`, `with runes` adds a pattern.
+- **Several:** `four legs under the corners of`, `6 studs in a row across the front of`, `8 spikes in a circle around`.
+
+| Step | Example |
+|---|---|
+| add | box, plate, cylinder, disc, cone, ball, dome, bowl, egg, vase, ring, tube, x lattice, grid, bars, frame, spike, roof, wedge, arch, stairs, star, heart, crescent, gem, crystal, horn, spiral, rock, wheel |
+| a shape of your own | `a rod from 0,0,0 to 0,0,1.6 to 0,-0.4,2, 6 cm thick, brass`; `an outline 0,0 1,0 0.5,0.8, 10 cm thick` seen from the front; `a profile 0.3,0 0.1,0.2 0.4,0.6` (radius, height), turned around |
+| cut | `cut a hole 0.2 m across through the front of the body`, `cut a doorway 0.8 m wide and 1.8 m high into the front of the wall`, `cut the ball out of the body` (another piece as the knife), `cut off the top 0.1 m of the vase` |
+| hollow | `hollow out the vase, walls 3 cm, open on top` |
+| form | `bend the horn 40 degrees to the left`, `twist the shaft 180 degrees`, `taper the top of the shaft to 60%`, `swell the shaft to 130%`, `round the edges of the lid by 2 cm`, `smooth the rock`, `make the rock rough by 3 cm` |
+| place and size | `move the lid 0.1 m up`, `put the lid on top of the body`, `turn the lid 45 degrees`, `tilt the lid 20 degrees to the back`, `make the lid 0.8 m wide`, `make the lid 1.2 times larger` |
+| more of it | `repeat the post 5 times to the right, 0.4 m apart`, `mirror the horn from left to right` |
+| the rest | `paint the lid old oak`, `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
+| movement | `the lid opens at the back`, `the door opens at the left`, `the wheel turns around y` |
+
+## Change a thing that is there
+`sculpt(name="Broken Statue", steps=["cut off the head"])` takes a statue of the game that has a head of its own. `begin="?"` shows the three nearest things of the game with their measures and changes nothing. To choose
+yourself, `begin` is a placeable by its name or blueprint, a model such as `plc_a02`, a .glb file in the folder workspace, or a sentence for `make_thing` ("an oak barrel"). It keeps its own pictures, and the answer names its pieces. A changed model of the game belongs to its makers: it is for your own module, not to be given on as your work.
+
+## Pitfalls
+- **One sentence, one step.** "add a box and round it" is two.
+- **Round last:** cut first, then round, then make it rough. A rounded edge can't be cut as cleanly.
+- **Floats:** a piece that touches nothing hangs in the air. LOOK names it. Put it on something, or move it 1 cm into it.
+- **Thin things vanish:** less than 2 cm is not seen in the game.
+- **Triangles:** 300 to 2000 are good, 5000 the most. Rough and smooth make many: use them on one piece.
+- **A lid that opens** takes along what was put on it. Say it after everything lies on it.
+- **NOT DONE** means only that step and those after it. Give them again, said another way. All before it stays.
+- **No Blender here?** The answer says what the user can install. Until then `make_thing` with `parts` does much of it, see guide('things').

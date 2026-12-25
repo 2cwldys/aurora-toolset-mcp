@@ -1,6 +1,7 @@
 """Tests the local agent with a pretend model and a pretend toolset."""
 import asyncio
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -1322,6 +1323,7 @@ class Trials(unittest.TestCase):
 
     def test_only_what_a_run_made_is_deleted(self):
         self.trials.newmodule.ours(self.folder / "earlier.mod", self.data, add=True)  # made by an earlier run, and since then the user has another one of this name
+        self.assertEqual(self.trials.hak_of("lib-sculpting", datetime.datetime(2026, 12, 25, 14, 4)), "zz_scul_12251404")
         own = self.trials.Own(self.folder, self.data)
         own.asks("Hall")
         self.trials.newmodule.make(self.folder / "Hall.mod", self.data)
