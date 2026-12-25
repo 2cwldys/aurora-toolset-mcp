@@ -37,6 +37,7 @@ import scenes
 import settings
 import shelf
 import soundbook
+import switcher
 import voices
 import wavebox
 from module_check import load_gff
@@ -499,6 +500,22 @@ class Sounds(unittest.TestCase):
         browser.tidy(folder)
         self.assertFalse(old.exists())
         self.assertTrue(all((folder / one["file"]).is_file() for one in scene["sounds"]))
+
+    def test_the_page_lists_the_sounds_of_the_module(self):
+        kind = next(one for one in switcher.SHOWS if one.name == "sound")
+        entry = lambda name: gff.Struct(0, Sound=gff.ResRef(name))
+        crows = written(gff.Struct(0xFFFFFFFF, LocName=said("Crows"), Tag=gff.CExoString("Crows"), Continuous=gff.Byte(0), Sounds=gff.List([entry("as_an_crow1"), entry("as_an_crow2"), entry("nowhere")])), b"UTS ")
+        silent = written(gff.Struct(0xFFFFFFFF, LocName=said("Silent"), Tag=gff.CExoString("Silent"), Continuous=gff.Byte(1), Sounds=gff.List([entry("nowhere")])), b"UTS ")
+        files = {"crows.uts": crows, "silent.uts": silent, "guard.utc": b"no sound"}
+        rows = kind.rows(files, (), {}.get)
+        self.assertEqual([(row.code, row.title, row.said) for row in rows], [("crows.uts", "Crows", "Now and then, 3 sounds"), ("silent.uts", "Silent", "On and on, 1 sound")])
+        self.assertFalse(kind.drawable)
+        folder = Path(tempfile.mkdtemp())
+        on = scenes.Stage(folder, own=files)
+        scene = json.loads((folder / "scenes" / f"{kind.drawn(on, 'crows.uts', 'Crows', state='saved')}.json").read_text("utf-8"))
+        self.assertEqual([one["name"] for one in scene["sounds"]], ["Crows 1", "Crows 2"])
+        with self.assertRaisesRegex(ValueError, "none of its files"):
+            kind.drawn(on, "silent.uts", "Silent")
 
     def test_the_list_waits_for_no_picture(self):
         page = browser.Browser(Path(tempfile.mkdtemp()), mock.Mock(), opens=mock.Mock())

@@ -115,8 +115,15 @@ class Stage:
 
     def fields(self, file):
         """Of a blueprint, or None"""
-        data = self.files.get(file) or self.own.get(file) or self.pictures.find(file)
+        data = self.data_of(file)
         return load_gff(data)[0] if data else None
+
+    def data_of(self, file):
+        """The bytes of any file, as the module, the haks or the game have it, or None"""
+        return self.files.get(file) or self.own.get(file) or self.pictures.find(file)
+
+    def sound_file(self, name):
+        return self.pictures.find(f"{name}.wav") or gamesounds.data_of(name, self.haks)
 
     def item(self, code):
         return self.fields(f"{code.lower()}.uti") if code else None
@@ -345,14 +352,14 @@ class Stage:
         except (ValueError, struct.error):
             return []
 
-    def listen(self, title, rows):
+    def listen(self, title, rows, **more):
         """A list to listen to. rows: take: what a tool gets, name, from, like, data: the file, wave, loop, parts, variants: names of others of the game like it"""
         shown = []
         for row in rows:
             files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := gamesounds.data_of(name, self.haks))]
             one = {**row, "data": None, "near": None, "file": self.sound(row["data"]), "variants": [pair for pair in files if pair[1]]}
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
-        return self.written(title, {"title": title, "state": "sounds", "sounds": shown})
+        return self.written(title, {"title": title, "state": "sounds", "sounds": shown} | more)
 
     def written(self, name, scene):
         """-> its id. The page reads the file"""

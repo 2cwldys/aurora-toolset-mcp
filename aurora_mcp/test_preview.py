@@ -718,6 +718,10 @@ class Pages(Tried):
         page = HERE / "page"
         self.assertRegex((page / "index.html").read_text("utf-8"), r"""<script nonce="\{nonce\}">if \(window\.top !== window\) document\.documentElement\.classList\.add\('framed'\);""")
         self.assertIn(".framed :is(#say, #title, #said) { display: none; }", (page / "look.css").read_text("utf-8"))
+        script = (page / "page.js").read_text("utf-8")  # what covers a third of the picture there waits behind a button, and nowhere else
+        self.assertEqual(re.findall(r"^if \((.*?)\) fold\(true\);$", script, re.M), ["document.documentElement.classList.contains('framed')"])
+        self.assertIn('id="fold" aria-expanded="true" hidden', (page / "index.html").read_text("utf-8"))
+        self.assertIn("#about.folded section { display: none; }", (page / "look.css").read_text("utf-8"))
 
     def test_it_takes_only_what_its_own_page_sends(self):
         for command in self.servers():
@@ -1277,7 +1281,7 @@ class Tools(Tried):
         self.shot = self.dir / "shot.jpg"
         Image.new("RGB", (64, 48), "#446688").save(self.shot)
         self.shown = []
-        self.page = mock.Mock(show=lambda scene, how="browser": self.shown.append((scene, how)) or (self.shot, ""))
+        self.page = mock.Mock(show=lambda scene, how="browser": self.shown.append((scene, how)) or (self.shot, ""), about=lambda scene: {})
         self.recipes = browser.Recipes(self.dir / "stage" / "shown.json")
         self.enterContext(mock.patch.multiple(aurora_mcp, page=self.page, recipes=self.recipes))
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))

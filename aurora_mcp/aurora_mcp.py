@@ -83,6 +83,7 @@ import settings
 import skills
 import slips
 import store as storage
+import switcher
 import terrain
 import tilebook
 import toolroom
@@ -282,6 +283,7 @@ def tool(fn, library=None):
                     remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
                 follow_along(given)
             said += phone.news(hurry=bool(fast_until))
+            at_hand()
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
@@ -2789,8 +2791,10 @@ PAGE_SAID = Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_
 
 def on_page(words, yes, scene):
     """What the user says on the preview page, for the next answer to the agent, with what they tagged there"""
-    one = recipes.get(scene=scene) or {}
+    shown = page.about(scene)  # what the user took from the list themselves
+    one = recipes.get(scene=scene) or (recipes.get(shown["number"]) if shown.get("picked") and shown.get("number") and shown.get("state") == "preview" else None) or {}
     about = f", about {one['title']!r} (preview {one['number']})" if one else ""
+    about += f", looking at {shown['picked']}" if shown.get("picked") else ""
     if yes and one:
         recipes.agree(one["number"], words)
     try:
@@ -2820,6 +2824,20 @@ page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 phone = phones.Phone(page, follower)
+hand = switcher.Switcher(page, phone, recipes, lock.locked)
+
+
+def at_hand():
+    """The list of all there is on the page gets the newest state: after each step, and when the page is about to show something"""
+    if not page.runs or isinstance(session, rehearsal.OnStage):
+        return
+    try:
+        hand.after(session, module_haks, open_wish())
+    except Exception:  # it is being saved just now, or can't be read: the next step has it, and no answer of a tool is lost for a list
+        pass
+
+
+page.showing = at_hand
 FOR_HAK = ("make_placeable", "make_item", "make_armor")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"

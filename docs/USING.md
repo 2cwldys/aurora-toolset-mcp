@@ -77,7 +77,8 @@ Say yes, or what should be different. Then only that changes, and you are asked 
 - **Watch:** leave the page open, and it shows what the agent builds, see below.
 - **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
   on empty ground anew; ground, roads, buildings and everything placed are as you saw them.
-- **Keys:** 1 to 4 for the light, G tags, F follows, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
+- **Everything at hand:** the button at the top left opens a list of all that your module has, see below.
+- **Keys:** / opens that list, the arrows go on in it, 1 to 4 for the light, G tags, F follows, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
 
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
 to have no page and no question at all: then everything is made at once. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
@@ -97,6 +98,18 @@ Then say what you want, in the chat or on the page:
 | "Do what my tags say" | It reads what you wrote on each flag |
 
 For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
+
+### Everything in your module, one click away
+**Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, your own spells and sounds, and the previews
+that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
+
+- **The newest stands first.** Below it comes what is placed somewhere, then what lies only in the palette. Each says where it stands or who wears it, and "Not made yet" marks what was only shown so far.
+- **Search** finds names, places and file names, in all tabs at once. The arrows go to the next one, also when you look at the picture.
+- **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
+- **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
+- **On the phone** the page has the same list with its small pictures. It has no way back to your PC, so a tap tells you what to say in the chat.
+
+It shows the module as it was saved last, not what is still open in the toolset.
 
 ### Watch it being built
 Leave the page open while the agent works. Whenever something was saved, it shows the area as it is now, without a reload. The badge says "Live from `hall_agent.mod`".

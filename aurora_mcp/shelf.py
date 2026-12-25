@@ -42,10 +42,11 @@ HOOKS = {}   # name -> Hook
 
 class Hook(list):
     """A list in the engine to which libraries append a function or a tuple of them. What it is called with stands beside each, and all of them in docs/ENGINE.md"""
-    def __init__(self, name, signs=()):
-        """signs: which functions of such a tuple make something, True: the function itself does. They leave the line of their library, see footprint.py; the others only answer"""
+    def __init__(self, name, signs=(), tools=True):
+        """signs: which functions of such a tuple make something, True: the function itself does. They leave the line of their library, see footprint.py; the others only answer.
+        tools: whether tools call it. Else only the page does, so no kept result of a wish can show it, and a test of the library has to"""
         super().__init__()
-        HOOKS[name], self.signs = self, signs
+        HOOKS[name], self.signs, self.tools = self, signs, tools
 
     def append(self, one):
         super().append(one if not self.signs else signed(one) if self.signs is True else one._replace(**{name: signed(do) for name in self.signs if (do := getattr(one, name))}))

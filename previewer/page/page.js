@@ -5,6 +5,7 @@ import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
 import { buttons, cover, list, stop } from './sounds.js';
+import { Switcher } from './switcher.js';
 import { World } from './world.js';
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +39,10 @@ function notice(words, long = 3200, act = null) {
   quiet = setTimeout(() => $('notice').classList.remove('on'), long);
 }
 
+const keep = (name, value) => { try { sessionStorage.setItem(name, value); } catch { /* then a reload begins with the newest */ } };
+let before = '';
+try { before = sessionStorage.getItem('seen') ?? ''; } catch { /* the same */ }
+
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
   if (text !== undefined) made.textContent = text;
@@ -45,10 +50,16 @@ function element(kind, text, more = {}) {
 }
 
 let newest = ''; // the last one the agent showed, for the user may look at an earlier one
-const later = (id) => notice('Your agent goes on building.', 12000, ['Show it', () => show(id).catch(trouble)]);
+/** Who looks at something else stays there, and hears in a line what was built */
+async function later(id) {
+  const built = await fetch(`scenes/${id}.json`, { cache: 'no-store' }).then((got) => got.json(), () => null);
+  const words = built?.news?.words ?? '';
+  const told = !built?.area ? 'Your agent goes on building.' : words === 'A new area' ? `New area: ${built.title}` : words.startsWith('New: ') ? `New in ${built.title}: ${words.slice(5)}` : words ? `${built.title}: ${words}` : `${built.title} was changed.`;
+  notice(told, 12000, ['Show it', () => show(id).catch(trouble)]);
+}
 
-/** again: the user took it from the earlier ones. live: what was just built, which must not take away what the user is busy with */
-async function show(id, again = false, live = false) {
+/** again: the user took it from the earlier ones, or from the list, where key is its row. live: what was just built, which must not take away what the user is busy with */
+async function show(id, again = false, live = false, key = '') {
   if (live && (scene && scene.id !== newest || !$('note').hidden)) return later(id);
   last = id;
   const read = await fetch(`scenes/${id}.json`, { cache: 'no-store' });
@@ -64,6 +75,8 @@ async function show(id, again = false, live = false) {
   }
   scene = wanted;
   if (!again) newest = id;
+  hand?.shows(key || (scene.area && scene.state !== 'preview' ? `area:${scene.area}` : `scene:${id}`));
+  keep('seen', again ? JSON.stringify([id, key]) : '');
   about();
   if (!same) world.view();
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
@@ -72,8 +85,8 @@ async function show(id, again = false, live = false) {
   if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
+  if (!again || key) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
   if (!again) {
-    page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
   }
@@ -140,7 +153,7 @@ function tagged() {
     return row;
   }));
   $('words').placeholder = flags.all.length ? `Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.` : hint;
-  $('about').hidden = [...$('about').children].every((part) => part.hidden);
+  $('about').hidden = [...$('about').children].every((part) => part.hidden || part.id === 'fold');
 }
 
 /** Python keeps them, and gets a picture of each new one from where the user stood */
@@ -158,10 +171,13 @@ const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   send('flags', JSON.stringify(flags.rows));
 }, () => {
   const about = $('about').getBoundingClientRect();
-  return [about.width && about.left > innerWidth / 2 ? about.left - 10 : innerWidth - 8, $('tools').getBoundingClientRect().top];
+  return [about.width && !$('about').classList.contains('folded') && about.left > innerWidth / 2 ? about.left - 10 : innerWidth - 8, $('tools').getBoundingClientRect().top];
 });
 const hint = $('words').placeholder;
 const news = new News(world);
+
+const hand = new URLSearchParams(location.search).has('camera') ? null : new Switcher($('hand'), $('all'), (what) => fetch('wants', { method: 'POST', body: JSON.stringify(what) }).catch(() => {}),
+  (id, key) => show(id, true, false, key).then(marked, trouble));
 
 const mover = () => (scene?.tiles ? null : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
 
@@ -256,16 +272,20 @@ const act = {
     else flags.choose(null);
   },
   untag: () => flags.remove(null),
+  fold: () => fold(!$('about').classList.contains('folded')),
 };
 for (const [id, what] of Object.entries(act)) $(id).addEventListener('click', what);
 for (const button of document.querySelectorAll('[data-light]')) button.addEventListener('click', () => light(button.dataset.light));
 
 addEventListener('keydown', (event) => {
-  if (event.target.matches('input') || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === '/' && !event.target.matches('input:not([type=range])')) { event.preventDefault(); hand?.open(true); return; }
+  if (event.target.matches('input, #hand *') || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && $('view').classList.contains('flagging')) act.flag();
   const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, f: act.follow, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
   const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];
   if (lights) light(lights);
+  const way = { arrowright: 1, arrowdown: 1, arrowleft: -1, arrowup: -1 }[event.key.toLowerCase()];
+  if (way) { event.preventDefault(); hand?.step(way); }
   if (what && !(event.key === ' ' && event.target.matches('button'))) { event.preventDefault(); what(); }
 });
 
@@ -362,18 +382,35 @@ function trouble(err) {
 addEventListener('error', (event) => trouble(event.error ?? event.message));
 addEventListener('unhandledrejection', (event) => trouble(event.reason));
 
+/** In a frame there is less room, so what it is and what it can do waits behind a button */
+function fold(on) {
+  $('about').classList.toggle('folded', on);
+  $('fold').setAttribute('aria-expanded', !on);
+  $('fold').hidden = false;
+}
+if (document.documentElement.classList.contains('framed')) fold(true);
+
 light('day');
-const heard = new EventSource('news');
-if (new URLSearchParams(location.search).has('camera')) camera();
-else heard.addEventListener('message', (event) => {
+const search = new URLSearchParams(location.search);
+const heard = new EventSource(search.has('camera') ? 'news?camera' : 'news');
+if (search.has('camera')) camera(search.has('small'));
+else heard.addEventListener('open', () => hand.hears());
+if (hand) heard.addEventListener('message', (event) => {
   const what = JSON.parse(event.data);
-  if (what.show) show(what.show, false, what.live).catch(trouble);
+  hand.heard(what);
+  if (what.lost && what.ask === hand.me) notice(what.lost, 6000);
+  if (what.show && before) { // after a reload the user is where they were
+    const [id, key] = JSON.parse(before);
+    before = '';
+    newest = what.show;
+    show(id, true, false, key).catch(() => show(what.show).catch(trouble));
+  } else if (what.show) show(what.show, false, what.live).catch(trouble);
   if (what.news) later(what.news); // a question that is not answered yet stays
   if (what.notice) notice(what.notice, 5000);
 });
 
-/** Nobody looks at this page: it only takes pictures for the phone, one order after the other, and draws nothing in between */
-function camera() {
+/** Nobody looks at this page: it only takes pictures for the phone, one order after the other, and draws nothing in between. small: only those for the list */
+function camera(small) {
   world.renderer.setAnimationLoop(null);
   const post = (place, name, what) => fetch(`${place}/${scene.id}/${name}`, { method: 'POST', body: what }).then((got) => { if (!got.ok) throw new Error(`${name} could not be kept`); });
   const album = new Album(world, flags, news, post);
@@ -390,7 +427,7 @@ function camera() {
   let work = Promise.resolve();
   heard.addEventListener('message', (event) => {
     const what = JSON.parse(event.data);
-    if (what.show && !what.live) work = work.then(() => show(what.show)).catch(trouble);
+    if (what.show && !what.live && !small) work = work.then(() => show(what.show)).catch(trouble);
     if (what.capture) work = work.then(() => take(what.capture));
   });
   let lost = 0; // without its server nobody needs it any more
