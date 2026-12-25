@@ -61,6 +61,29 @@ class Demands(unittest.TestCase):
     def test_an_empty_wish_asks_for_nothing(self):
         self.assertEqual([self.of(wish) for wish in ("", "please make it", "...")], [[]] * 3)
 
+    def test_what_the_files_show(self):
+        """Only what a library has seen counts as met. A check that breaks, or that says something else than a state, has seen nothing"""
+        some = [Demand("two lamps", "thing", 2), Demand("a keeper", "person"), Demand("red", "looks"), Demand("sings"), Demand("scary", state=EYES), Demand("a dog", "person", state=demands.CROSSED), Demand("a bell", "thing")]
+        def broken(one, files, areas):
+            raise ValueError("no such table")
+        def lamp(one, files, areas):
+            self.assertEqual((files, areas), ({"a.git": b""}, ("a",)))
+            return {"two lamps": (demands.THERE, ""), "a keeper": (demands.MISSING, "nobody there"), "red": (demands.WRONG, "it is blue"), "a dog": (demands.THERE, ""), "a bell": ("fine", "")}.get(one.words)
+        with mock.patch.object(demands, "CHECKS", (broken, lamp)):
+            seen = demands.checked(some, {"a.git": b""}, ("a",))
+        self.assertEqual([one.state for one in seen], [demands.THERE, demands.MISSING, demands.WRONG, demands.OPEN, EYES, demands.CROSSED, demands.OPEN])
+        self.assertEqual(demands.counted(seen), (1, 5))
+        said = demands.told(seen)
+        for line in ("1 of 5 demands of the user were found in the files (20 %).", "Missing: 'a keeper': nobody there.", "Not as they said: 'red': it is blue.", "look yourself: 'sings'; 'a bell'.", "For the user's own eyes: scary."):
+            self.assertIn(line, said)
+        self.assertIn("'sings'; and 1 more.", demands.told(seen, 1))
+        with mock.patch.object(demands, "CHECKS", ()):
+            self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
+
+    def test_the_share_is_never_rounded_up(self):
+        self.assertEqual([demands.share(*one) for one in ((19, 20), (948, 1000), (949, 1000), (0, 3), (0, 0))], [95, 94, 94, 0, 100])
+        self.assertEqual(demands.told([]), "")
+
 
 if __name__ == "__main__":
     unittest.main()

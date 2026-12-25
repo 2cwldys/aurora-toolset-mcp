@@ -7,6 +7,7 @@ from typing import NamedTuple
 from shelf import Hook
 
 HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, the demands so far) -> [Demand]: what a library knows of in it
+CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "way", "quest")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
@@ -69,6 +70,47 @@ def unheard(wish, some):
             out.append(Demand(wish[first:last], start=first, why=UNHEARD))
         start = end[1]
     return out
+
+
+def checked(some, files, areas):
+    """The same demands, each with its state as the files show it. What nobody can check stays open, and so does what a faulty check says"""
+    out = []
+    for one in some:
+        if one.state in (CROSSED, EYES):
+            out.append(one)
+            continue
+        state, why = OPEN, UNHEARD
+        for check in CHECKS if one.kind else ():
+            try:
+                its = check(one, files, areas)
+            except Exception:  # a table or picture of the game that isn't there: then nobody has seen it, and it doesn't count
+                continue
+            if its and its[0] in (THERE, WRONG, MISSING):
+                state, why = its
+                break
+        out.append(one._replace(state=state, why=why))
+    return out
+
+
+def counted(some):
+    """(how many are met, of how many). What the user crossed out and what only their eyes can judge don't count; what nobody can check counts as not met"""
+    of = [one for one in some if one.state not in (CROSSED, EYES)]
+    return sum(one.state == THERE for one in of), len(of)
+
+
+def share(met, of):
+    """In percent, never rounded up: 94.9 are 94"""
+    return met * 100 // of if of else 100
+
+
+def told(some, most=8):
+    """The count in a few lines, for an answer"""
+    met, of = counted(some)
+    with_whom = lambda one: f"{one.words!r}" + (f" ({one.about})" if one.about else "") + (f": {one.why}" if one.why and one.why != UNHEARD else "")
+    group = lambda title, those: [f"{title}: {'; '.join(map(with_whom, those[:most]))}{f'; and {len(those) - most} more' if len(those) > most else ''}."] if those else []
+    lines = [f"{met} of {of} demands of the user were found in the files ({share(met, of)} %)."] if of else []
+    lines += group("Missing", [one for one in some if one.state == MISSING]) + group("Not as they said", [one for one in some if one.state == WRONG]) + group("No library can check, so look yourself", [one for one in some if one.state == OPEN])
+    return "\n".join(lines + ([f"For the user's own eyes: {', '.join(one.words for one in some if one.state == EYES)}."] if any(one.state == EYES for one in some) else []))
 
 
 def in_order(some):

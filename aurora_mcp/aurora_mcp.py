@@ -46,6 +46,7 @@ import changes
 import content
 import copies
 import creatures
+import demands
 import dialogs
 import drafts
 import gameplay
@@ -2006,7 +2007,8 @@ def review_area(area: str, wish: str = ""):
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
     if wish:
-        said = "\n".join((*lacking(wish, name[:-4], jobs()), *filter(None, [said])))
+        asked = demands.checked(demands.heard(wish), files, (name[:-4],))
+        said = "\n".join((*filter(None, [demands.told(asked, 6)]), *lacking(wish, name[:-4], jobs()), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 

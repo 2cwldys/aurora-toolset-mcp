@@ -1,0 +1,174 @@
+"""Whether those who are asked for stand there, for demands.CHECKS: their number, race and sex, and whether what they wear, hold and look like is what was said. It reads the files of the module or
+of a preview, never what somebody says about them. Where the files can't tell, such as whether somebody is loyal, it says so and doesn't count it as seen"""
+import re
+
+import asked, colors, creatures, faces, furniture, people, wardrobe
+from demands import MISSING, THERE, WRONG
+from module_check import load_gff
+from shelf import bench
+
+NUMBERS = {"Dwarf": 0, "Elf": 1, "Gnome": 2, "Halfling": 3, "Half-Elf": 4, "Half-Orc": 5, "Human": 6}  # as racialtypes.2da counts them
+ANYBODY = re.compile(r"(?:people|folk|towns\w+|villagers?|locals?|citizens?|crowds?|person)$", re.I)
+WOMAN = re.compile(r"(?:\w*wom[ae]n|\w*ess(?:es)?|queens?|lad(?:y|ies)|maids?|girls?|mothers?|daughters?|sisters?|wi(?:fe|ves)|widows?|brides?|nuns?|barmaids?)$", re.I)
+MAN = re.compile(r"(?:m[ae]n|kings?|lords?|boys?|fathers?|sons?|brothers?|husbands?|grooms?)$", re.I)
+ONLY_ONE = re.compile(r"(?:king|queen|emperor|empress|bride|groom)$", re.I)
+# Who else is meant by a word. What stands here has another name in the module and is no less asked for
+MEANS = {"guard": "guard(?:sman|swoman)?|watch(?:man|woman)|sentry|sentinel", "guest": "guest|noble(?:man|woman)?|lord|lady|patron|visitor|duke|duchess|baron(?:ess)?|count(?:ess)?|ambassador", "soldier": "soldier|guard|knight|pikeman|footman",
+         "servant": "servant|maid|butler|waiter|waitress|cook|steward|page|footman|cupbearer|chamberlain", "child": "child|boy|girl|kid|orphan", "smith": r"\w*smith", "blacksmith": r"\w*smith", "priest": "priest(?:ess)?|cleric",
+         "priestess": "priest(?:ess)?|cleric", "fisherman": "fisher(?:man|woman)?", "merchant": r"merchant|trader|\w*monger|peddler|seller|vendor", "innkeeper": "innkeeper|barkeep(?:er)?|landlord|landlady|tavern ?keeper"}
+FAMILY = {"red": "red|dark orange", "crimson": "red", "scarlet": "red", "blue": "blue|turquoise", "green": "green|olive", "white": "white|light gray|beige", "black": "black|dark gray", "brown": "brown|tan|olive|orange",
+          "gold": "gold|yellow|orange", "golden": "gold|yellow|orange", "silver": "gray|white", "purple": "purple|magenta", "violet": "purple|magenta", "yellow": "yellow|gold", "gray": "gray", "grey": "gray", "orange": "orange",
+          "pink": "pink|magenta"}
+DYES = (("Cloth1Color", "Cloth 1"), ("Leather1Color", "Leather 1"), ("Metal1Color", "Metal 1"))
+# where something is worn: (the words of the wish, the numbers of the slots, how the thing is called there, or "" if any one will do)
+PLACES = (("crowns?|circlets?", (1,), "crown|circlet|diadem|tiara"), ("helmets?|helms?|hats?|caps?|masks?", (1,), ""), ("cloaks?|capes?", (64,), ""), ("boots|shoes", (4,), ""), ("gloves|gauntlets|bracers", (8,), ""), ("belts?", (1024,), ""),
+          ("amulets?|necklaces?", (512,), ""), ("rings?", (128, 256), ""), ("(?:chain ?mail|plate(?: mail)?|armou?r)", (2,), "plate|mail|armou?r|chain|half plate|breastplate|cuirass"),
+          ("clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|leathers?|furs?|silks?", (2,), ""))
+METAL = re.compile("plate|mail|steel|armou?r|chain|helm", re.I)
+_last = [None, None]
+
+
+def folk(files, areas):
+    """[(their names and what they were made from, their fields, {slot: (the name of what they wear there, its fields)}, the area)]"""
+    haks = tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
+    key = areas, haks, [files.get(f"{area}.git") for area in areas], {name: data for name, data in files.items() if name.endswith((".utc", ".uti"))}
+    if _last[0] == key:
+        return _last[1]
+    out = []
+    for area in areas:
+        for one in load_gff(files[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in files else ():
+            code = str(one.get("TemplateResRef", "")).lower()
+            own = load_gff(files[f"{code}.utc"])[0] if f"{code}.utc" in files else {}
+            remark = re.sub(r"^make_\w+: ", "", str(own.get("Comment", "")))
+            name, _, rest = remark.partition(": ") if re.match(r"[^,.;]{1,40}: ", remark) else ("", "", remark)
+            made_from = asked.STOP.split(rest)[0]  # "a maid who serves the king" is no king
+            out.append((" . ".join((creatures.called(one), str(one.get("Tag", "")), name, made_from)).lower().replace("_", " "), one, worn(one, files, haks), area))
+    _last[:] = key, out
+    return out
+
+
+def worn(one, files, haks):
+    out = {}
+    for item in one.get("Equip_ItemList", ()):
+        try:
+            fields = item if "BaseItem" in item else wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef") or ""), files, haks)
+        except ValueError:
+            fields = item  # its file is gone: something is worn there all the same
+        out[int(item.struct_id)] = creatures.called(fields).lower(), fields
+    return out
+
+
+def meant(words):
+    """What must be true of somebody who is asked for: ([patterns for the name], race or None, sex or None, fat, [what no file can tell])"""
+    words = asked.NONE.sub("", words)  # "no guards" speaks of guards
+    spots = asked.somebodies(words, asked.rows())
+    noun = " ".join(what for _, what in spots) or words
+    names, race, sex = [], None, None
+    for word in noun.lower().split():
+        one = furniture.one_of(word)
+        if its := next((name for name, pattern in people.RACES.items() if re.fullmatch(pattern, word, re.I)), None):
+            race = its
+        elif re.fullmatch(r"wom[ae]n|m[ae]n", word):
+            pass  # only the sex
+        elif not ANYBODY.match(one) and not ANYBODY.match(word):
+            names.append(MEANS.get(one, re.escape(one)))
+        sex = 1 if WOMAN.match(word) else 0 if MAN.match(word) else sex
+    before = words[:spots[0][0]] if spots else ""
+    left = [word for word in re.findall(r"[a-z'’-]+", asked.NUMBER.sub(" ", before.lower())) if not re.fullmatch(asked.FIRST + r"|fat|stout|groups?|bands?|gangs?|of", word)]
+    return names, race, sex, bool(re.search(r"\b(?:fat|stout)\b", before, re.I)), left
+
+
+def those(words, files, areas):
+    """(who is called so, [who of them is also as it was said], [what is wrong with the others], [what no file can tell])"""
+    names, race, sex, fat, left = meant(words)
+    there = folk(files, areas)
+    called = [one for one in there if all(re.search(rf"\b(?:{name})(?:s|es)?\b(?!['’]s)", one[0]) for name in names) and (names or int(one[1].get("Race", 6)) <= 6)]
+    good, wrong = [], []
+    for one in called:
+        its, why = one[1], []
+        if race and int(its.get("Race", 6)) != NUMBERS[race] and not (int(its.get("Race", 6)) > 6 and race.lower() in one[0]):
+            why.append(f"no {race.lower()}")
+        if sex is not None and int(its.get("Gender", 0)) != sex and int(its.get("Race", 6)) <= 6:
+            why.append("a man" if sex else "a woman")
+        if fat and int(its.get("Phenotype", 0)) != 2:
+            why.append("not fat")
+        (wrong if why else good).append(f"{creatures.called(its) or its.get('Tag')} is {' and '.join(why)}" if why else one)
+    return called, good, wrong, left
+
+
+def person(demand, files, areas):
+    called, good, wrong, left = those(demand.words, files, areas)
+    if demand.many == 0:
+        return (WRONG, f"{len(good)} still there") if good else (THERE, "")
+    if not called:
+        return MISSING, "nobody there is called so"
+    if len(good) < demand.many:
+        return (WRONG, "; ".join(wrong[:3])) if wrong else (MISSING, f"only {len(good)} of {demand.many}")
+    if demand.many == 1 and len(good) > 1 and ONLY_ONE.search(demand.words):
+        return WRONG, f"{len(good)} of them are there"
+    return THERE, f"no file tells whether they are {' and '.join(left)}" if left else ""
+
+
+def in_color(fields, name, color, haks):
+    """Whether a thing has this color, by its name or by its main dyes. None if it has neither"""
+    if re.search(rf"\b{color}", name):
+        return True
+    dyes = [(field, layer) for field, layer in DYES if field in fields and (layer != "Metal 1" or METAL.search(name))]
+    return any(re.search(FAMILY[color], colors.called(colors.seen(layer, haks)[int(fields[field])])) for field, layer in dyes) if dyes else None
+
+
+def looks_so(words, one, haks):
+    """Whether somebody looks as it was said: "a white beard", "red robes", "halberds" -> (True, False or None if nobody can tell, what they have instead)"""
+    low, fields, wears = words.lower(), one[1], one[2]
+    shades = re.findall(rf"\b{asked.SHADES}\b", low)
+    if hit := re.search(rf"\b{asked.BODY}\b", low):
+        what = hit[0]
+        if re.match("wing|tail", what):
+            return bool(int(fields.get("Wings_New" if what.startswith("wing") else "Tail_New", 0))), f"no {what}"
+        if re.match("skin|hair|beard|m", what) and shades:
+            layer = "Skin" if what == "skin" else "Hair"
+            its = colors.called(colors.seen(layer, haks)[min(int(fields.get(f"Color_{layer}", 0)), colors.MOST)])
+            if not re.search("|".join(FAMILY[shade] for shade in shades), its):
+                return False, f"{layer.lower()} is {its}"
+        if re.match("beard|m|bald", what):
+            race = next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)
+            has = faces.words_of(f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{people.LETTER[race]}0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)) if race else ()
+            return (bool(has & (faces.BEARDS if what != "bald" else {"bald"})), f"a head without {what}" if what != "bald" else "not bald") if has else (None, "")
+        return (True, "") if what in ("skin", "hair") and shades else (None, "")
+    if hit := re.search(rf"\b{asked.HELD}\b", low):
+        kind, held = furniture.one_of(hit[0].split()[-1]), [wears[slot] for slot in (16, 32) if slot in wears]
+        base = lambda its: str(wardrobe.base_items(haks).get(int(its.get("BaseItem", -1)), {}).get("label") or "").lower()
+        has = [f"{name} {base(its)}" for name, its in held]
+        return bool(held) if kind == "weapon" else any(kind in text for text in has), f"holds {', '.join(name or 'something' for name, _ in held) or 'nothing'}"
+    pattern, slots, called = next((place for place in PLACES if re.search(rf"\b(?:{place[0]})\b", low)), ("", (2, 64), ""))
+    has = [wears[slot] for slot in slots if slot in wears]
+    if not has:
+        return False, "wears none" if pattern else "wears nothing of that color"
+    if called and not any(re.search(called, name) for name, _ in has):
+        return False, f"wears {has[0][0]}"
+    if pattern == PLACES[-1][0] and METAL.search(has[0][0]) and not re.search("clothe?s|clothing|outfit|uniform|leather", low):
+        return False, f"wears {has[0][0]}"
+    seen = [in_color(its, name, shade, haks) for shade in shades for name, its in has]
+    if shades and True not in seen:
+        return (None, "") if None in seen else (False, f"{has[0][0]} isn't {' and '.join(shades)}")
+    return True, ""
+
+
+def looks(demand, files, areas):
+    haks = tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
+    everybody = demand.about == "everybody"
+    who = [one for one in folk(files, areas) if int(one[1].get("Race", 6)) <= 6] if everybody else those(demand.about, files, areas)[0]
+    if not who:
+        return MISSING, "nobody is there who could have it"
+    spots = asked.somebodies(demand.about, asked.rows())
+    many = len(who) if everybody else asked.number(demand.about, spots[-1][1].lower()) if spots else 1
+    seen = [(looks_so(demand.words, one, haks), creatures.called(one[1])) for one in who]
+    if sum(its is True for (its, _), _ in seen) >= min(many, len(who)):  # that somebody is missing altogether is told once, with them
+        return THERE, ""
+    wrong = [f"{name}: {why}" for (its, why), name in seen if its is False]
+    return (WRONG, "; ".join(wrong[:3])) if wrong else None
+
+
+def checks(demand, files, areas):
+    """(state, why), or None for what isn't about people or can't be told from files"""
+    return person(demand, files, areas) if demand.kind == "person" else looks(demand, files, areas) if demand.kind == "looks" and demand.about else None

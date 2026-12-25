@@ -1531,7 +1531,9 @@ class Trials(unittest.TestCase):
         with mock.patch.object(self.trials, "Built", lambda path: self.saved.Built()), contextlib.redirect_stdout(said):
             self.trials.count("court", module)
             self.trials.count("manor", module)
-        first, second = said.getvalue().splitlines()
+        first, *_, second, theirs = said.getvalue().splitlines()
+        self.assertRegex(theirs, r"^What the libraries hear and find: 0 of \d+\.$")  # no words of the wish that is kept apart
+        self.assertIn("What the libraries hear and find: 0 of", said.getvalue().split(second)[0])
         self.assertRegex(first, r"^0 of 32, 0 %\. Missing: a castle inside, a long table, ")
         self.assertEqual(second, "0 of 36, 0 %.")
         for wrong in (("palace", module), ("court", self.folder / "no.mod")):
