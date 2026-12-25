@@ -1,0 +1,166 @@
+# Somebody of a race and a class that were made after the hak had been in use already
+world: installed
+call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin")
+call: make_person(who="a frost dwarf smith")
+call: make_rule(what="Hexer: a class like a sorcerer, d6, 4 skill points, skills lore and hide, middle attack, good fortitude and will saves")
+call: make_person(who="a frost dwarf hexer, level 4")
+shows: people hakbox.after, people shelf.FOLK, rules make_rule, rules shelf.GIVERS
+accepted: after update 115, 2026-12-25, d7226d2f: the first one
+---
+said 1
+  - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
+  - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
+  - Racial Traits:
+  - - Ability Adjustments: +2 Constitution, -2 Charisma
+  - - Favored Class: Fighter
+  - - Darkvision
+  - - Stonecunning
+  - - Hardiness vs. Poisons
+  - - Hardiness vs. Spells
+  - - Battle Training vs. Orcs
+  - - Battle Training vs. Goblins
+  - - Battle Training vs. Giants
+  - - Skill Affinity (Lore)
+  - - Resist Cold Energy
+  - - Compared with the game's dwarves: abilities +0 in sum (theirs +0), 1 gifts more. about as strong
+  - - Players choose the color of their skin themselves; "a frost dwarf smith" of make_person gets bluish skin
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+said 2
+  - Made 'Dwarf Smith', blueprint dwarf_smith: Frost Dwarf man, Commoner 1, True Neutral. Chosen or said: head 10; skin bluish; hair dark brown; faction Commoner; portrait dw_m_08_; sound set Dwarf, Male, Veteran. Wears: Commoner's Outfit, Light Hammer.
+  - To place: make_person('Dwarf Smith', area=..., next_to=...).
+said 3
+  - Made the class Hexer: row 43 of classes.2da, begun as Sorcerer.
+  - Hexers follow a calling of their own.
+  - Hit Die: d6
+  - Base Attack Bonus: Medium
+  - High Saves: Fortitude, Will
+  - Skill Points: 4 + Int Modifier
+  - Class Skills: Concentration, Craft Armor, Craft Trap, Craft Weapon, Heal, Hide, Lore, Spellcraft
+  - Alignment: any
+  - Spells: as Sorcerer
+  - Level by level:
+  - 1: attack +0, saves +2/+0/+2
+  - 2: attack +1, saves +3/+0/+3
+  - 3: attack +2, saves +3/+1/+3
+  - 4: attack +3, saves +4/+1/+4
+  - 5: attack +3, saves +4/+1/+4
+  - 6: attack +4, saves +5/+2/+5
+  - 7: attack +5, saves +5/+2/+5
+  - 8: attack +6, saves +6/+2/+6
+  - 9: attack +6, saves +6/+3/+6
+  - 10: attack +7, saves +7/+3/+7
+  - 11: attack +8, saves +7/+3/+7
+  - 12: attack +9, saves +8/+4/+8
+  - 13: attack +9, saves +8/+4/+8
+  - 14: attack +10, saves +9/+4/+9
+  - 15: attack +11, saves +9/+5/+9
+  - 16: attack +12, saves +10/+5/+10
+  - 17: attack +12, saves +10/+5/+10
+  - 18: attack +13, saves +11/+6/+11
+  - 19: attack +14, saves +11/+6/+11
+  - 20: attack +15, saves +12/+6/+12
+  - 23: attack +17, saves +13/+7/+13 | a feat of its choice
+  - 26: attack +18, saves +15/+9/+15 | a feat of its choice
+  - 29: attack +20, saves +16/+10/+16 | a feat of its choice
+  - 32: attack +21, saves +18/+12/+18 | a feat of its choice
+  - 35: attack +23, saves +19/+13/+19 | a feat of its choice
+  - 38: attack +24, saves +21/+15/+21 | a feat of its choice
+  - - It has no powers of its own yet: say "with lightning powers", or "at level 5 a cone of fire, 5d6 fire damage, twice a day"
+  - - Compared with the game's Sorcerer over 20 levels: STRONGER (+7 on a scale where a feat is 1): take a power away, or give it a smaller hit die (d6 instead of d4)
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 4
+  - Made 'Dwarf Hexer', blueprint dwarf_hexer: Frost Dwarf man, Hexer 4, True Neutral. Chosen or said: head 5; skin bluish; hair brown; faction Commoner; portrait dw_m_07_; sound set Dwarf, Male, Veteran. Wears: Commoner's Outfit.
+  - To place: make_person('Dwarf Hexer', area=..., next_to=...).
+module
+  dwarf_hexer.utc
+    fields: Appearance_Head 5, ArmorPart_RFoot 1, Cha 16, ChallengeRating 0.25, Con 14, CurrentHitPoints 6, Dex 14, Disarmable 1, FactionID 2, FirstName "Dwarf Hexer", GoodEvil 50, HitPoints 6, Int 12, Interruptable 1, LawfulChaotic 50, MaxHitPoints 6, PaletteID 44, PerceptionRange 11, PortraitId 15, Race 30, SoundSetFile 130, Str 10, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Skin 136, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 43, ClassLevel 4
+    Equip_ItemList: nw_cloth022
+    FeatList: 40, 228, 227, 229, 230, 231, 232, 233, 234, 46, 303, 427
+    SkillList: 7 is 2, 18 is 2
+  dwarf_smith.utc
+    fields: Appearance_Head 10, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 8, Disarmable 1, FactionID 2, FirstName "Dwarf Smith", GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 3, PaletteID 44, PerceptionRange 11, PortraitId 16, Race 30, SoundSetFile 130, Str 10, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 136, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 20, ClassLevel 1
+    Equip_ItemList: nw_cloth022, nw_wblhl001
+    FeatList: 40, 228, 227, 229, 230, 231, 232, 233, 234, 45, 427
+    SkillList: 7 is 2, 18 is 2
+  module.ifo: Mod_CustomTlk my_things
+    Mod_HakList: my_things
+hak my_things
+  classes.2da: 44 rows
+    row 43, new
+      fields: Label Hexer, Short "Hex", Name "Hexer", Plural "Hexers", Lower "hexer", Description "Hexers follow a calling of their own.\n\nH ...", Icon ir_hexer, HitDie 6, AttackBonusTable CLS_ATK_2, FeatsTable CLS_FEAT_HEXER, SavingThrowTable CLS_SAVTHR_CLER, SkillsTable CLS_SKILL_HEXER, BonusFeatsTable CLS_BFEAT_SORC, SkillPointBase 4, PlayerClass 1, Str 10, Dex 14, Con 14, Wis 10, Int 12, Cha 16, PrimaryAbil CHA, AlignRestrict 0x00, AlignRstrctType 0x0, InvertRestrict 0, Constant CLASS_TYPE_HEXER, MaxLevel 0, XPPenalty 1, ArcSpellLvlMod 0, DivSpellLvlMod 0, EpicLevel -1, Package 132, MemorizesSpells 0, SpellbookRestricted 1, PickDomains 0, PickSchool 0, LearnScroll 0, Arcane 1, ASF 1, SpellcastingAbil CHA, CLMultiplier 1.0, MinCastingLevel 1, MinAssociateLevel 1, CanCastSpontaneously 0, SkipSpellSelection 0
+      Eff: CRLvl01 1, CRLvl02 1, CRLvl03 1, CRLvl04 2, CRLvl05 2, CRLvl06 4, CRLvl07 6, CRLvl08 8, CRLvl09 9, CRLvl10 10, CRLvl11 11, CRLvl12 12, CRLvl13 13, CRLvl14 14, CRLvl15 15, CRLvl16 16, CRLvl17 17, CRLvl18 18, CRLvl19 19, CRLvl20 20
+      Spell: GainTable CLS_SPGN_SORC, KnownTable CLS_SPKN_SORC, Caster 1, TableColumn Wiz_Sorc
+  cls_feat_harper.2da: 90 rows
+    row 89, new: FeatLabel FE_Frost_Dwarf, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  cls_feat_hexer.2da: 117 rows, a new table, 117 of them as in cls_feat_sorc.2da
+  cls_feat_rang.2da: 132 rows
+    row 131, new: FeatLabel FE_Frost_Dwarf, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  cls_skill_hexer.2da: 25 rows, a new table
+    SkillLabel
+      | Concentration DisableTrap Discipline Heal Hide Listen Lore MoveSilently OpenLock Parry Persuade PickPocket Search SetTrap Spellcraft Spot Taunt Appraise Tumble CraftTrap
+      | Bluff Intimidate CraftWeapon CraftArmor Ride
+    SkillIndex
+      | 1 2 3 4 5 6 7 8 9 10 12 13 14 15 16 17 18 20 21 22
+      | 23 24 26 25 27
+    ClassSkill
+      | 1 0 0 1 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 1
+      | 0 0 1 1 0
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL FavEn_Frost_Dwarf, FEAT "Favored Enemy: Frost Dwarves", DESCRIPTION 6079, ICON ife_racehate, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, MASTERFEAT 5, Constant FEAT_FAVORED_ENEMY_FROST_DWARF, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+  ir_hexer.tga: 32 x 32
+    | #000000 #000000 #110a1f #140e22
+    | #000001 #180e2e #7e63b7 #120c22
+    | #05020d #6e4cb7 #1b1033 #000000
+    | #06030d #06020f #000001 #000000
+  packages.2da: 133 rows
+    row 132, new
+      fields: Label Hexer, Name "Hexer", Description "Hexers follow a calling of their own.", ClassID 43, Attribute CHA, Gold 75, School 0, Associate 0, SpellPref2DA PackSPWiz1, FeatPref2DA PackFTSor1, SkillPref2DA PackSKWiz1, Equip2DA PackEQSor1, Soundset 0, PlayerClass 1
+  portraits.2da: 16001 rows
+    row 1318, changed: BaseResRef dw_m_01_, Sex 0, Race 30, Plot 0
+    row 1319, changed: BaseResRef dw_m_02_, Sex 0, Race 30, Plot 0
+    row 1320, changed: BaseResRef dw_m_03_, Sex 0, Race 30, Plot 0
+    row 1321, changed: BaseResRef dw_m_04_, Sex 0, Race 30, Plot 0
+    row 1322, changed: BaseResRef dw_m_05_, Sex 0, Race 30, Plot 0
+    row 1323, changed: BaseResRef dw_m_06_, Sex 0, Race 30, Plot 0
+    row 1324, changed: BaseResRef dw_m_07_, Sex 0, Race 30, Plot 0
+    row 1325, changed: BaseResRef dw_m_08_, Sex 0, Race 30, Plot 0
+    row 1326, changed: BaseResRef dw_f_01_, Sex 1, Race 30, Plot 0
+    row 1327, changed: BaseResRef dw_f_02_, Sex 1, Race 30, Plot 0
+    row 1328, changed: BaseResRef dw_f_03_, Sex 1, Race 30, Plot 0
+    row 1329, changed: BaseResRef dw_f_04_, Sex 1, Race 30, Plot 0
+    row 1330, changed: BaseResRef dw_f_05_, Sex 1, Race 30, Plot 0
+    row 1331, changed: BaseResRef dw_f_06_, Sex 1, Race 30, Plot 0
+    row 1332, changed: BaseResRef dw_f_07_, Sex 1, Race 30, Plot 0
+    row 1333, changed: BaseResRef dw_f_08_, Sex 1, Race 30, Plot 0
+  race_feat_frostd.2da: 9 rows, a new table, 8 of them as in race_feat_dwarf.2da
+    row 8: FeatLabel ResistEnergyCold, FeatIndex 427
+  racialtypes.2da: 31 rows
+    row 30, new
+      fields: Label Frost_Dwarf, Abrev Fr, Name "Frost Dwarf", ConverName "Frost Dwarven", ConverNameLower "frost dwarven", Description "Frost Dwarves are kin of the dwarves, bu ...", Appearance 0, StrAdjust 0, DexAdjust 0, IntAdjust 0, ChaAdjust -2, WisAdjust 0, ConAdjust 2, Endurance 20, Favored 4, FeatsTable RACE_FEAT_FROSTD, Biography "Frost Dwarves rarely tell strangers wher ...", PlayerRace 1, Constant RACIAL_TYPE_FROST_DWARF, AGE 50, ToolsetDefaultClass 4, CRModifier 1, FirstLevelSkillPointsMultiplier 4, AbilitiesPointBuyNumber 30, NormalFeatEveryNthLevel 3, NumberNormalFeatsEveryNthLevel 1, SkillPointModifierAbility INT, FavoredEnemyFeat 1116
+      Name: Plural "Frost Dwarves", GenTableA dwarf
+texts my_things.tlk
+  my_things.tlk: 15 texts
+    1: "Favored Enemy: Frost Dwarves"
+    2: "Frost Dwarf"
+    3: "Frost Dwarven"
+    4: "frost dwarven"
+    5: "Frost Dwarves"
+    6: "Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.\n\nRacial Traits:\n- Ability Adjustments: +2 Constitution, -2 Charisma\n- Favored Class: Fighter\n- Darkvision\n- Stonecunning\n- Hardiness vs. Poisons\n- Hardiness vs. Spells\n- Battle Training vs. Orcs\n- Battle Training vs. Goblins\n- Battle Training vs. Giants\n- Skill Affinity (Lore)\n- Resist Cold Energy"
+    7: "Frost Dwarves rarely tell strangers where they come from."
+    8: "Hex"
+    9: "Hexer"
+    10: "Hexers"
+    11: "hexer"
+    12: "Hexers follow a calling of their own.\n\nHit Die: d6\nBase Attack Bonus: Medium\nHigh Saves: Fortitude, Will\nSkill Points: 4 + Int Modifier\nClass Skills: Concentration, Craft Armor, Craft Trap, Craft Weapon, Heal, Hide, Lore, Spellcraft\nAlignment: any\nSpells: as Sorcerer"
+    13: "Hexer"
+    14: "Hexers follow a calling of their own."

@@ -504,25 +504,37 @@ def seats_for_players(plan, area, most=MOST_SEATS):
 
 
 # ---- doors that lead nowhere --------------------------------------------------------------------------------
-def leads_on(ground, door, room=40.0):
-    """Whether there is a room on both sides of a door, so many m2 at least. Many a tile has some steps of floor behind its way out, too"""
+def leads_on(ground, door, room=24.0, around=12.0):
+    """Whether there is a room on both sides of a door, so many m2 at least: up to 20 lie behind many a way out and at the foot of stairs, and a bedroom of one tile has 36. A nook is none either: behind the
+    door of many a house one can't go straight on, and gets out beside it, so many meters on foot from the front of the door"""
     (x, y), way = spot_of(door), float(door.get("Bearing", 0)) - math.pi / 2
     ahead = math.cos(way), math.sin(way)
+    before = lambda far: (x + far * ahead[0], y + far * ahead[1])
+    free = lambda a, b: ground.up(a, b, free=True) is not None
+    middle = lambda cell: (cell[0] / 2 + 0.25, cell[1] / 2 + 0.25)  # of half a meter. Never on the seam of two tiles, where many a floor has a gap
+    begin = {sign: next((cell for far in (1.0, 1.5, 2.0) if free(*middle(cell := tuple(math.floor(v * 2) for v in before(sign * far))))), None) for sign in (1, -1)}
+
+    def side(cell):
+        """(on which side of the door a cell lies, how far beside it)"""
+        dx, dy = (a - b for a, b in zip(middle(cell), (x, y)))
+        return dx * ahead[0] + dy * ahead[1] > 0, abs(dy * ahead[0] - dx * ahead[1])
 
     def beyond(sign):
-        cell = next(((round((x + sign * far * ahead[0]) * 2), round((y + sign * far * ahead[1]) * 2)) for far in (1.0, 1.5, 2.0) if ground.up(x + sign * far * ahead[0], y + sign * far * ahead[1], free=True) is not None), None)
-        todo, seen = [cell] if cell else [], {cell}
+        nook = not all(free(*before(sign * far)) for far in (2.5, 3.0, 3.5, 4.0))
+        todo, steps = [begin[sign]], {begin[sign]: 0}
         for a, b in todo:  # it grows meanwhile
-            if len(todo) >= room * 4:
-                return True
+            if nook and (a, b) == begin[-sign]:
+                return False
+            if len(todo) >= room * 4 and not (nook and steps[a, b] < around * 2):
+                break
+            here, beside = side((a, b))
             for near in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
-                dx, dy = near[0] / 2 - x, near[1] / 2 - y
-                on, off = dx * ahead[0] + dy * ahead[1], abs(dy * ahead[0] - dx * ahead[1])
-                if near not in seen and not (off < 2.5 and on * sign < 0.3) and ground.up(near[0] / 2, near[1] / 2, free=True) is not None:
-                    seen.add(near)
+                there, off = side(near)
+                if near not in steps and not (here != there and min(off, beside) < 2.5) and free(*middle(near)):  # nobody goes through the door itself
+                    steps[near] = steps[a, b] + 1
                     todo.append(near)
-        return False
-    return beyond(1) and beyond(-1)
+        return len(todo) >= room * 4
+    return None not in begin.values() and beyond(1) and beyond(-1)
 
 
 def doors(plan, area, before=None):

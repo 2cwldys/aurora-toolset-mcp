@@ -21,6 +21,8 @@ class Part:
     def __init__(self, material, spots, normals, laid, faces, name=""):
         self.material, self.spots, self.normals, self.laid, self.faces, self.name = material, spots, normals, laid, faces, name  # name: of the object
         self.links = None  # on a creature: for each corner {bone: how much it moves along}
+        self.soft = None  # what swings by itself: a number for each corner, 0 stays where it is, 1 swings most
+        self.sway = (8, 3, 0.03)  # how it swings: period, tightness, and how far in meters
         self.origin = None  # (number of the object, number of its piece) in the file
         self.paint = None  # the colors of its corners, 0 to 1, if they are painted themselves
         self.bare = False  # whether the file says nothing about how its picture is laid
@@ -34,7 +36,7 @@ class Part:
     def moved(self, change, turn=None):
         """The same with every spot changed; turn does it for directions"""
         new = self.like([change(p) for p in self.spots], [turn(n) for n in self.normals] if turn else self.normals, self.laid, self.faces, self.links)
-        new.paint = self.paint
+        new.paint, new.soft, new.sway = self.paint, self.soft, self.sway
         return new
 
 

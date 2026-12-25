@@ -3,15 +3,17 @@ limbs.py builds them"""
 import re
 
 import growths
+import heads
 import shelf
 from shelf import Giver, Library
 
-here = Library(__file__, "1.0", "tails, wings and horns for people, in the colors of their skin and hair, with movements of their own",
+here = Library(__file__, "1.0", "tails, wings, horns and crowns for people, in the colors of their skin and hair, with movements of their own",
                tries=[("a small cave with a red skinned sorceress who has a dragon's tail and wings", {
                        "the sorceress": lambda old, new: bool(new.who(".*sorceress")),
                        "a tail": lambda old, new: any(int(one["fields"].get("Tail_New", 0)) for one in new.who(".*sorceress")),
                        "wings": lambda old, new: any(int(one["fields"].get("Wings_New", 0)) for one in new.who(".*sorceress"))})])
 NO = r"\b(?:no|not|without(?: an?| any| the)?|remove (?:the|his|her|its)|the game'?s|original|standard)\s+(?:[\w-]+\s+){0,2}?(?:tails?|wings?|horns?)\b"
+BARE = r"\b(?:no|not|without(?: an?| any| the| his| her)?|remove (?:the|his|her|its)|takes? off (?:the|his|her|its))\s+(?:[\w-]+\s+){0,2}?(?:crown|circlet|tiara|diadem|coronet)s?\b"
 
 OURS = "|".join(growths.NOUNS.values())
 SAME = re.compile(r"\b(?:two |a pair of )?horns (?:in|of) (?:the )?(?:same )?colou?r of (?:his|her|its|their|the) (skin|hair|tattoos?)\b")
@@ -35,21 +37,27 @@ def heard(line, haks=()):
     if len(text) != len(line) - start:  # a letter that is two when it is small
         return line, None
     kept = re.sub(NO, lambda hit: "#" * len(hit[0]) if not re.search(r"game|original|standard", hit[0]) else hit[0], text)
-    kept = only_ours(kept)
+    bare = re.search(BARE, kept)
+    kept = only_ours(growths.pictures_hidden(re.sub(BARE, lambda hit: "#" * len(hit[0]), kept)))
     left, found = growths.taken_out(kept)
     if "horns" not in found and (hit := SAME.search(left)):
         found["horns"] = growths.Wish(color=growths.DYES[hit[1]])
         left = left[:hit.start()] + " " * len(hit[0]) + left[hit.end():]
     if "tail" in found and not found["tail"].games:
         left, found = growths.taken_out(left, found)  # "with a black tip" stands behind it
+    if bare and "crown" not in found:
+        found["crown"] = growths.Wish("none")
+        left = left[:bare.start()] + " " * len(bare[0]) + left[bare.end():]
+        kept = kept[:bare.start()] + "x" * len(bare[0]) + kept[bare.end():]
+    more = heads.heard(line[start:], growths.SIZES, growths.wanted_color)
     if not found:
-        return line, None
+        return line, more or None  # a Folk reads the same words, and looks for a head of the game first
     out = [" " if new == " " and old != " " else said for said, old, new in zip(line[start:], re.sub(r"(\w)'s\b", r"\1  ", kept), left)]
     out = re.sub(r"(?<=\s)['’]s\b", "  ", "".join(out))
-    out = re.sub(r"(?:,|\b(?:with|and|has|have|having|also)\b(?:\s+(?:an?|the|his|her|its)\b)?)(?=[\s,]*(?:[,.;]|\b(?:with|and|in|who|at|next)\b|$))", lambda hit: " " * len(hit[0]), out, flags=re.I)
+    out = re.sub(r"(?:,|\b(?:with|and|has|have|having|also|who wears|who is wearing|wears|wearing)\b(?:\s+(?:an?|the|his|her|its)\b)?)(?=[\s,]*(?:[,.;]|\b(?:with|and|in|who|at|next)\b|$))", lambda hit: " " * len(hit[0]), out, flags=re.I)
     if "horns" in found and not found["horns"].games:
         out = out.rstrip(" .,") + ", without horns"  # they grow on a head that has none. A piece of its own, or it would take away what stands before it
-    return line[:start] + re.sub(r"  +", " ", out).strip(), found
+    return line[:start] + re.sub(r"  +", " ", out).strip(), found | more
 
 
 def before(person, wishes, old, tools):
@@ -61,8 +69,10 @@ def before(person, wishes, old, tools):
     if not growths.concerns(wishes, values, old, person.wears):
         return person, {}, {}, []
     one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway", tools.also)
-    more, told = growths.dressed(wishes, values, old, person.wears, one)
+    more, told = growths.dressed(wishes, values, old, person.wears, one, person.unused)
     values = values | more
+    if "said" in wishes:
+        person = person._replace(unused=heads.left_of(person.unused, wishes, "Head" in more))
     return person._replace(values=one.numbered(values) if tools.trying else values, ready=False, named=False), one.files, {}, told
 
 

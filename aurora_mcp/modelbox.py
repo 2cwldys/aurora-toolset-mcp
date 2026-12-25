@@ -17,6 +17,7 @@ import gamesounds
 import glb
 import hakbox
 import mender
+import modeltext
 from module_check import load_gff
 from terrain import found_file
 from tilebook import base as game
@@ -210,32 +211,45 @@ def smooth(part):
     return [1 << chosen[top(n)] for n in range(len(part.faces))]
 
 
+def brief(v, digits=5):
+    """A number as short as it can be: a cloak or a suit has a model for each of 24 bodies"""
+    return f"{v:.{digits}f}".rstrip("0").rstrip(".")
+
+
 def rows(table):
     """-> its different rows, and for each old number the new one"""
     kept, at = {}, []
     for row in table:
-        at.append(kept.setdefault(" ".join(f"{v:.5f}".rstrip("0").rstrip(".") for v in row), len(kept)))
+        at.append(kept.setdefault(" ".join(brief(v) for v in row), len(kept)))
     return list(kept), at
 
 
 def mesh(part, name, parent, bitmap, more=(), seen=True):
-    """One node of a model as text. seen false: only its shadow is there"""
-    keys, corner, moves = {}, [], {}
+    """One node of a model as text, after bones if the part has links, swinging by itself if it is soft. seen false: only its shadow is there"""
+    keys, corner, moves, swings = {}, [], {}, {}
+    if part.soft is not None:
+        if part.links:
+            raise ValueError(f"{name} follows bones and swings by itself: the game knows only one of both for a mesh. Make two parts of it, or leave out links or soft.")
+        if len(part.soft) != len(part.spots) or not all(0 <= v <= 1 for v in part.soft):
+            raise ValueError(f"{name}: soft takes a number from 0 to 1 for each of its {len(part.spots)} corners.")
     for spot, normal in zip(part.spots, part.normals):  # corners stay apart where the surface has an edge
         corner.append(keys.setdefault((tuple(round(v, 5) for v in spot), tuple(round(v, 1) for v in normal)), len(keys)))
     for n, links in zip(corner, part.links or ()):
-        moves.setdefault(n, "    " + " ".join(f"{bone} {much:.4f}" for bone, much in links.items()))
+        moves.setdefault(n, " " + " ".join(f"{bone} {brief(much, 4)}" for bone, much in links.items()))
+    for n, much in zip(corner, part.soft or ()):
+        swings[n] = min(much, swings.get(n, 1))  # what is held in one face is held in all
     laid, picture = rows(part.laid)
-    light = "1 1 1" if part.material.shines else "0 0 0"
     tint = " ".join(f"{v:.4g}" for v in part.material.tint or (1, 1, 1))
+    light = "0 0 0" if not part.material.shines else tint if part.material.picture is None else "1 1 1"  # without a picture of its own it shines in its color
     clear = part.material.image().getchannel("A").getextrema()[0] < 250
-    out = [f"node {'skin' if moves else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
+    out = [f"node {'skin' if moves else 'danglymesh' if swings else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
            "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", f"  render {int(seen)}", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
-           f"  bitmap {bitmap}", *more, f"  verts {len(keys)}", *("    " + " ".join(f"{v:.5f}" for v in spot) for spot, _ in keys),
-           f"  tverts {len(laid)}", *(f"    {row} 0" for row in laid),
-           *([f"  weights {len(moves)}", *(moves[n] for n in range(len(moves)))] if moves else [])]
+           f"  bitmap {bitmap}", *(f"  {word} {v:g}" for word, v in zip(("period", "tightness", "displacement"), part.sway if swings else ())), *more, f"  verts {len(keys)}", *(" " + " ".join(brief(v) for v in spot) for spot, _ in keys),
+           f"  tverts {len(laid)}", *(f" {row} 0" for row in laid),
+           *([f"  weights {len(moves)}", *(moves[n] for n in range(len(moves)))] if moves else []),
+           *([f"  constraints {len(swings)}", *(f" {swings[n] * 255:.0f}" for n in range(len(swings)))] if swings else [])]
     faces = [(tuple(corner[c] for c in f), g, tuple(picture[c] for c in f)) for f, g in zip(part.faces, smooth(part)) if len({corner[c] for c in f}) == 3]
-    return "\n".join([*out, f"  faces {len(faces)}", *("    {} {} {}  {}  {} {} {}  1".format(*a, g, *t) for a, g, t in faces), "endnode"])
+    return "\n".join([*out, f"  faces {len(faces)}", *(" {} {} {} {} {} {} {} 1".format(*a, g, *t) for a, g, t in faces), "endnode"])
 
 
 def dummy(name, parent, spot):
@@ -821,7 +835,7 @@ def part_of(name):
 
 def suit(path, repair=True):
     """-> ({part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure, what to say).
-    path: a .glb, or {part of the body: (Part with a picture and its numbers, Part that shines or None)} in just these directions"""
+    path: a .glb, or {part of the body: (Part with a picture and its numbers, Part that shines, laid on the same picture, or None)} in just these directions"""
     if isinstance(path, dict):
         return path, []
     model_body, out = "pfh0" if "female" in str(path).lower() else "pmh0", {}
@@ -839,8 +853,23 @@ def suit(path, repair=True):
     return out, said
 
 
-def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True, was=None, also=()):
-    """-> ({file: bytes}, [what to say], [parts], its icon). was: the blueprint of the armor that this changes, also: names of files that the same step brings"""
+SKELETON = ("rootdummy", "torso_g", "lbicep_g", "lforearm_g", "rbicep_g", "rforearm_g", "pelvis_g", "lthigh_g", "lshin_g", "rthigh_g", "rshin_g")  # the bones that the robes of the game follow
+
+
+def draped(name, body, whole, sheet):
+    """The .mdl of a robe: a mesh around the whole body `body`, whose links name bones of SKELETON"""
+    top, nodes = body.lower(), []
+    row = lambda words, usual: " ".join(f"{float(v):.6g}" for v in (words or usual))
+    for n in modeltext.read(game()[f"{body}.mdl"]).nodes:
+        if n.name.lower() in SKELETON:
+            nodes.append(f"node dummy {n.name}\n  parent {name if n.parent.lower() == top else n.parent}\n  position {row(n.values.get('position'), (0, 0, 0))}\n  orientation {row(n.values.get('orientation'), (0, 0, 0, 0))}\nendnode")
+    if missing := {bone.lower() for links in whole.links for bone in links} - {*SKELETON}:
+        raise ValueError(f"A robe can't follow {', '.join(sorted(missing))}. Its bones are {', '.join(SKELETON)}")
+    return model(name, [*nodes, mesh(whole, "Robe_Skin", name, sheet)], over=f"{body[:3]}0")
+
+
+def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True, was=None, also=(), robe=None):
+    """-> ({file: bytes}, [what to say], [parts], its icon). robe: ({body: Part around all of it, with links to bones of SKELETON}, which parts it hides, as the columns of parts_robe.2da), was: the blueprint of the armor that this changes, also: names of files that the same step brings"""
     code, colors = short(code), checked_colors(colors, haks)
     if not 0 <= ac <= 8:
         raise ValueError("ac is 0 (clothes) to 8 (full plate): it also decides the weight, the penalties and the most dexterity that counts")
@@ -872,12 +901,10 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
             sheet_name = kept(sheet_name, picture)
             files |= {f"{sheet_name}{next(iter(picture))[-4:]}": next(iter(picture.values()))}  # every race takes the human one
             dyes |= numbers is not None
-            light = kept(f"p{sex}h0_{part}{number:03}g", {"g.dds": dds(shine.material.picture)}) if shine else ""
-            files |= {f"{light}.dds": dds(shine.material.picture)} if shine else {}
             for body in (b for b in BODIES if b[1] == sex):
                 name = f"{body}_{part}{number:03}"
                 files[f"{name}.mdl"] = model(name, [mesh(fitted([whole], body, part, own)[0], f"{name}g", name, sheet_name),
-                                                    *([mesh(fitted([shine], body, part, own)[0], f"{name}s", name, light)] if shine else [])])
+                                                    *([mesh(fitted([shine], body, part, own)[0], f"{name}s", name, sheet_name)] if shine else [])])
             if sex == "m":
                 many += len(whole.faces)
                 joint = joints("pmh0")[BODY[part][0]]
@@ -889,7 +916,26 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
         hakbox.change_table(table, [{"row": number, "set": {"COSTMODIFIER": 0, "ACBONUS": f"{ac if part == 'chest' else 0.01:.2f}"}}])
         files[f"parts_{BODY[part][1]}.2da"] = table.data()
         values[f"ArmorPart_{BODY[part][2]}"] = gff.Byte(number)
-    look, icon_page = armor_icons(seen, colors, number)
+    if robe:
+        cloths, hides = robe
+        own = before.get("ArmorPart_Robe", 0) if f"pmh0_robe{before.get('ArmorPart_Robe', 0):03}.mdl" in hakbox.files_of(mine, missing=()) else 0
+        row = own or next(n for n in (number, *range(180, 0, -1)) if not any(f"{body}_robe{n:03}.mdl" in names for body in BODIES))
+        for sex in "mf":
+            sheet_name = f"p{sex}h0_robe{row:03}"
+            whole, picture, numbers = worn([cloths[f"p{sex}h0"]], sheet_name)
+            files |= picture
+            dyes |= numbers is not None
+            files |= {f"{body}_robe{row:03}.mdl": draped(f"{body}_robe{row:03}", body, cloths[body], sheet_name) for body in BODIES if body[1] == sex}
+            if sex == "m":
+                many += len(whole.faces)
+                seen.append(("robe", whole.moved(FACING, FACING), numbers))
+        table = read("parts_robe")
+        while row >= len(table.rows):
+            hakbox.change_table(table, [{"row": "new", "set": {"COSTMODIFIER": 0}}])
+        hakbox.change_table(table, [{"row": row, "set": {"COSTMODIFIER": 0, "ACBONUS": "0.01", **{column: int(column in hides) for column in table.columns if column.startswith("HIDE")}}}])
+        files["parts_robe.2da"] = table.data()
+        values["ArmorPart_Robe"] = gff.Byte(row)
+    look, icon_page = armor_icons(seen, colors, number, {"robe": values.get("ArmorPart_Robe", number)})
     files |= look
     like = over or ("nw_aarcl004" if ac > 3 else "nw_cloth022")
     kept = gff.read(io.BytesIO(original_blueprint(f"{like}.uti")))[0]
@@ -903,7 +949,7 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
         said.append(f"Not modeled, so as on {like}: {', '.join(f"{p} {kept.get('ArmorPart_' + BODY[p][2], 0)}" for p in missing)}.")
     if dyes:
         said.append("It takes the colors of the item: they are chosen in its properties in the toolset, or with colors here.")
-    return files, said, [in_colors(w, n, colors) for _, w, n in seen], icon_page
+    return files, said, [in_colors(w, n, colors) for p, w, n in seen if not robe or f"HIDE{p.upper()}" not in robe[1]], icon_page
 
 
 PIECES = {"neck": "neck", "torso": "chest", "belt": "belt", "pelvis": "pelvis", "shoulder": "shor", "bicep": "bicepr", "forearm": "forer", "hand": "handr",
@@ -969,14 +1015,14 @@ def pieces(piece, woman=False, haks=(), side=112, across=10):
     return page, [n for n, _ in looks], protects
 
 
-def armor_icons(seen, colors, number):
+def armor_icons(seen, colors, number, own=None):
     """The icon is put together from those of the parts, for men and women: -> ({file: bytes}, how all of it looks)"""
     from PIL import Image
-    order = ("pelvis", "chest", "belt", "shol", "shor")
+    order = ("pelvis", "robe", "chest", "belt", "shol", "shor")
     shown, files, whole = sorted((s for s in seen if s[0] in order), key=lambda s: order.index(s[0])), {}, Image.new("RGBA", (64, 128))
     frame = [w for _, w, _ in shown]
     for part, w, numbers in shown:
-        name = f"_{part}{number:03}"
+        name = f"_{part}{(own or {}).get(part, number):03}"
         if numbers is None:
             piece = icon([w], (56, 80), (0, 0), frame)
             page = Image.new("RGBA", (64, 128))

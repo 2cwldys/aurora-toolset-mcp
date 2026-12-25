@@ -272,6 +272,30 @@ class Furnishing(unittest.TestCase):
         moved = blocked.key("bar", layout.frame.long - 2.6, 0, blocked.facing("back"))
         self.assertTrue(0.5 < math.dist((moved.x, moved.y), spot) < 8)
 
+    def test_somebody_can_stand_behind_a_bar(self):
+        """And the file says that this table is one, for the game has no bar and no counter"""
+        for words, role in (("a tavern", "bar"), ("a shop", "counter")):
+            plan, area, layout, _ = self.hall(words)
+            thing, way = next((one, math.radians(one.turn)) for one in layout.things if one.role == role)
+            far = thing.piece.deep / 2 + 0.6
+            back = arrange.cells(thing.x - far * math.sin(way), thing.y + far * math.cos(way), 0.7, 0.7, thing.turn)
+            others = set().union(*(arrange.cells(one.x, one.y, one.piece.wide, one.piece.deep, one.turn) for one in layout.things if one is not thing and not one.piece.flat and one.low < 1.2))
+            self.assertLessEqual(back, layout.room.high.keys() - others, words)
+            placed = load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"]
+            self.assertEqual([layout.store.standing(one)[1] for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02], [role], words)
+
+    def test_a_bar_without_room_behind_it_comes_all_the_same(self):
+        _, _, layout, _ = self.hall("a tavern")
+        narrow = arrange.Layout(layout.room, "plain", random.Random(1), layout.store)
+        narrow.free = lambda those, at_wall=False: len(those) > 80  # the bar itself, but nothing as small as what is behind it
+        self.assertEqual(narrow.key("bar", layout.frame.long - 2.6, 0, narrow.facing("back")).role, "bar")
+
+    def test_several_of_a_thing_are_named_right(self):
+        """An answer had told of "2 dummys" and "5 trophys" """
+        self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])
+        things = [SimpleNamespace(role=role) for role in ("dummy", "dummy", "torch=wall", "torch=wall", "bed", "plate")]
+        self.assertEqual(placed.in_words(things), "2 dummies, 2 torches, 1 bed")
+
     def test_the_tables_of_the_tileset_get_seats(self):
         flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]
         table = [(0.9, 1.0, (2.0, 2.0, 3.0, 3.0), (2.5, 2.5))]
@@ -285,6 +309,23 @@ class Furnishing(unittest.TestCase):
         self.assertTrue({"stool", "candle"} <= {one.role for one in empty.things})
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
+
+    def test_what_comes_later_leaves_the_way_to_the_altar_free(self):
+        """A dining table stood across the aisle of a chapel, for that was the largest open floor"""
+        plan, area, _ = self.planned("a great chapel")  # all of it is altar, pews and aisle
+        with self.assertRaisesRegex(ValueError, "No room is left in room 2 of Test for long table, for the ways to the doors, an altar.*Take another room"):
+            plan.fitted_out(area, "a long table")
+        for words, goal in (("an altar at the head", "altar"), ("a throne at the head", "throne")):
+            plan, area, _ = self.planned("one large chamber, empty")
+            plan.fitted_out(area, words)
+            said = "\n".join(plan.fitted_out(area, "a long table"))
+            self.assertIn("1 long table", said)
+            layout = plan.layouts[max(plan.layouts)]
+            its, (x, y, way) = next(one for one in layout.things if one.role == goal), layout.room.doors[0]
+            blocked = set().union(*(arrange.cells(one.x, one.y, one.piece.wide, one.piece.deep, one.turn) for one in layout.things if one.low < 1.2 and not one.piece.flat and one is not its))
+            path = layout.path(layout.room.cell(x + 2 * way[0], y + 2 * way[1]), layout.room.cell(its.x, its.y), blocked)
+            near = arrange.cells(its.x, its.y, its.piece.wide + 2, its.piece.deep + 2, its.turn)
+            self.assertFalse(layout.broad([cell for cell in path if cell not in near]) & blocked - near, (words, said))
 
     def test_furniture_for_a_room_that_is_there(self):
         plan, area, _ = self.planned("one large chamber, empty")

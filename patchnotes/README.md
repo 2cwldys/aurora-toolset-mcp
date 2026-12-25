@@ -11,6 +11,25 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 160 | 2026-12-25 | [The doors of small bedrooms open](0160-the-doors-of-small-bedrooms-open.md) |
+| 159 | 2026-12-25 | [Old wishes are tried again before each update](0159-old-wishes-are-tried-again-before-each-update.md) |
+| 158 | 2026-12-25 | [A black tip on a tail is black](0158-a-black-tip-on-a-tail-is-black.md) |
+| 157 | 2026-12-25 | [An innkeeper stands behind the bar](0157-an-innkeeper-stands-behind-the-bar.md) |
+| 156 | 2026-12-25 | [Every room you name is built](0156-every-room-you-name-is-built.md) |
+| 155 | 2026-12-25 | [A skull on the chest is no person](0155-a-skull-on-the-chest-is-no-person.md) |
+| 154 | 2026-12-25 | [Smaller models](0154-smaller-models.md) |
+| 153 | 2026-12-25 | [Runes glow in their color](0153-runes-glow-in-their-color.md) |
+| 152 | 2026-12-25 | [Armor keeps its colors apart](0152-armor-keeps-its-colors-apart.md) |
+| 151 | 2026-12-25 | [Crowns sit on the head](0151-crowns-sit-on-the-head.md) |
+| 150 | 2026-12-25 | [Hair, beards and faces from words](0150-hair-beards-and-faces-from-words.md) |
+| 149 | 2026-12-25 | [Robes, gowns and long coats](0149-robes-gowns-and-long-coats.md) |
+| 148 | 2026-12-25 | [Cloaks of your own cut](0148-cloaks-of-your-own-cut.md) |
+| 147 | 2026-12-25 | [Whose work it was](0147-whose-work-it-was.md) |
+| 146 | 2026-12-25 | [The way to the altar stays free](0146-the-way-to-the-altar-stays-free.md) |
+| 145 | 2026-12-25 | [Guard 1 and Guard 2 are those two](0145-guard-1-and-guard-2-are-those-two.md) |
+| 144 | 2026-12-25 | [A look past the door](0144-a-look-past-the-door.md) |
+| 143 | 2026-12-25 | [Save it as a script while it is only shown](0143-save-it-as-a-script-while-it-is-only-shown.md) |
+| 142 | 2026-12-25 | [One import after your yes](0142-one-import-after-your-yes.md) |
 | 141 | 2026-12-25 | [A release takes your music along](0141-a-release-takes-your-music-along.md) |
 | 140 | 2026-12-25 | [Trials for a world and a recipe](0140-trials-for-a-world-and-a-recipe.md) |
 | 139 | 2026-12-25 | [All that is in the way, at once](0139-all-that-is-in-the-way-at-once.md) |

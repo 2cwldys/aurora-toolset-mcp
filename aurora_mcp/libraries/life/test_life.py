@@ -259,6 +259,16 @@ class Places(World):
                     self.assertLess(min(company.Company.gap_to(thing, *spot_of(entry)) for thing in things), 2.2)
                 self.well(layout)
 
+    def test_who_serves_stands_behind_it(self):
+        for words, sentence, role in (("a tavern", "an innkeeper", "bar"), ("a tavern", "an innkeeper behind the bar", "bar"), ("a shop", "a merchant behind the counter", "counter")):
+            with self.subTest(sentence):
+                plan, area, layout, _ = self.hall(words)
+                said = self.settle(plan, area, (sentence, "commoner", 1, "Somebody"))
+                self.assertNotIn("NOT as said", said)
+                (x, y), thing = next(spot_of(entry) for entry, _ in self.people()), next(one for one in layout.things if one.role == role)
+                way = math.radians(thing.turn)
+                self.assertGreater((y - thing.y) * math.cos(way) - (x - thing.x) * math.sin(way), thing.piece.deep / 2)
+
     def test_who_gets_married_stands_before_the_altar(self):
         """Bride and groom stood 20 m apart in a chapel, for nobody knew where they belong"""
         plan, area, layout, _ = self.hall("a chapel")
@@ -376,6 +386,24 @@ class Doors(World):
         steps = mock.Mock(up=lambda x, y, free=False: 0.0 if -10 < x < 2 and abs(y) < (10 if x < 0 else 2) else None)
         self.assertFalse(living.leads_on(steps, door))  # a few steps behind a way out are no room
 
+    @staticmethod
+    def drawn(*rows):
+        """The floor of a drawing, one meter for each sign, # is none. The door is D and looks to the right"""
+        at = next((line.index("D"), n) for n, line in enumerate(rows) if "D" in line)
+
+        def up(x, y, free=False):
+            a, b = math.floor(at[0] + x + 0.5), math.floor(at[1] - y + 0.5)
+            return 0.0 if 0 <= b < len(rows) and 0 <= a < len(rows[b]) and rows[b][a] != "#" else None
+        return mock.Mock(up=up)
+
+    def test_a_small_bedroom_is_a_room_and_a_nook_is_none(self):
+        for title, somewhere, ground in (("a bedroom of one tile with a table in it", True, ("########......", "#......#......", "#......#......", "#..#...D......", "#......#......", "#......#......", "#......#......", "########......")),
+                                         ("the foot of stairs", False, ("########......", "########......", "###....#......", "###....D......", "###....#......", "###....#......", "########......", "########......")),
+                                         ("a house whose nook is open to its side", False, ("...............", "..#####..#.....", "..#####..#.....", "..#####..D.....", "..########.....", "..########.....", "...............")),
+                                         ("a gate in a fence that ends there", True, ("...............", ".......#.......", ".......D.......", ".......#.......", "...............")),
+                                         ("a gate between two yards", True, (".......#.......", ".......#.......", ".......D.......", ".......#.......", ".......#......."))):
+            self.assertEqual(living.leads_on(self.drawn(*ground), {"X": 0.0, "Y": 0.0, "Bearing": math.pi / 2}), somewhere, title)
+
     def test_only_new_doors_are_locked_in_an_area_that_is_there(self):
         plan, area, _, _ = self.hall()
         self.assertEqual(living.doors(plan, area, dict(plan.drv.check.kept)), ([], []))
@@ -452,19 +480,34 @@ class Calls(World):
     def test_without_the_library_people_are_still_made(self):
         """What they do then stays in their sentence, and nobody gets a place"""
         with mock.patch.object(shelf, "LIVES", []):
-            self.call("a king with a crown who sits on the throne")
-        self.assertEqual((self.lines, self.lived), (["a king with a crown who sits on the throne"], []))
+            self.call("a king with a scepter who sits on the throne")
+        self.assertEqual((self.lines, self.lived), (["a king with a scepter who sits on the throne"], []))
         self.assertIn("king.utc", self.plan.drv.check.kept)
 
     def test_one_call_fills_a_hall(self):
-        there = self.call("a king with a crown who sits on the throne\ntwo guards at the door\na jester who dances")
-        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a crown", "two guards", "a jester"], [(self.area, 3)], []))
+        there = self.call("a king with a scepter who sits on the throne\ntwo guards at the door\na jester who dances")
+        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a scepter", "two guards", "a jester"], [(self.area, 3)], []))
         self.assertEqual((str(there["king"]["AU_DO"]), str(there["jester"]["AU_DO"]), len(self.root["Creature List"])), ("sit", "dance", 4))
         self.assertIn("King: sit on the throne", self.text)
 
+    def test_numbers_behind_a_name_mean_those_who_stand_there(self):
+        """"Guard 1: ..", "Guard 2: .." after two guards were made: a model that looked at its work made both once more"""
+        self.call("a king who dances\ntwo guards at the door")
+        self.lines = None
+        self.call("Guard 1: a man in armor, standing at x 6, y 5\nGuard 2: a man in armor, standing at x 8, y 5")
+        self.assertIsNone(self.lines)
+        self.assertEqual(len(self.root["Creature List"]), 3)
+        self.assertRegex(self.text, r'2 Guard stand there already, so no others were made.*name=.Guard.\).*set_properties\("\w+ > \w+ at [\d.]+, [\d.]+"')
+        self.call("Guard 2: a man in armor\na jester who dances")
+        self.assertEqual((self.lines, len(self.root["Creature List"])), (["a jester"], 4))
+        self.assertIn("no others were made", self.text)
+        for one in ("Guard 3: a guard who dances", "King 1: a king who dances"):  # there are only two, and only one: somebody else
+            self.call(one)
+            self.assertEqual(len(self.lines), 1, one)
+
     def test_people_and_life_are_named_for_what_they_did(self):
         with footprint.by(None):
-            self.call("a king with a crown who sits on the throne")
+            self.call("a king with a scepter who sits on the throne")
             self.assertEqual([one.split()[0] for one in footprint.worked], ["people", "life"])
         with footprint.by(None):
             self.call("a maid", x=15, y=15)  # she does nothing

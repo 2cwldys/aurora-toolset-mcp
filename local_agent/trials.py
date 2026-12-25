@@ -40,6 +40,7 @@ import palette
 import plans
 import popup
 import proven
+import walk
 import wardrobe
 import worlds
 from engine import Problem
@@ -63,6 +64,10 @@ SERVES = r"servant|maid|butler|guard|cook|chef|steward|page|attendant|footman|kn
 def games():
     """The things that the game has. Any other one was made for the user: its blueprint is in a hak, so the module itself doesn't tell"""
     return {row["resref"].lower() for row in palette.rows("placeable", {})}
+
+
+def head_of(fields):
+    return int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)
 
 
 class Built:
@@ -116,6 +121,26 @@ class Built:
             has = {str(v["Name"]): str(v["Value"]) for v in one["fields"].get("VarTable") or ()}
             return seats.get((one["area"], has.get("AU_AT")), one["at"]) if has.get("AU_DO") == "sit" else one["at"]
         return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(at(a), at(b)) < near]
+
+    def way_to(self, goals, broad=1.0, near=3.5):
+        """Whether one of these things can be reached from a door, or from where players begin, on a way that is so broad all along. People step aside, furniture doesn't"""
+        for area in {one["area"] for one in goals}:
+            info, git = load_gff(self.files["module.ifo"])[0], load_gff(self.files[f"{area}.git"])[0]
+            ground = walk.Walk(self.files[f"{area}.are"], self.plan.tileset(area), self.haks, self.files[f"{area}.git"])
+            ground.things = [one for one in ground.things if one[:2] not in ground.people]
+            starts = [(float(one["X"]), float(one["Y"])) for one in git.get("Door List", [])]
+            starts += [(float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"]))] if str(info.get("Mod_Entry_Area", "")).lower() == area else []
+            free = functools.cache(lambda x, y: ground.free(x / 2 + 0.2, y / 2 + 0.2, broad / 2))  # not on the seams of the tiles, where neither of two walk maps has a spot
+            todo = [(x, y) for x, y in itertools.product(range(2 * ground.width * 10), range(2 * ground.height * 10)) if any(math.dist((x / 2, y / 2), one) < 3 for one in starts) and free(x, y)]
+            seen = {*todo}
+            while todo:
+                x, y = todo.pop()
+                if any(one["area"] == area and math.dist((x / 2, y / 2), one["at"]) <= near for one in goals):
+                    return True
+                new = [one for one in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if one not in seen and free(*one)]
+                seen |= {*new}
+                todo += new
+        return False
 
 
 def apart(a, b):
@@ -220,6 +245,27 @@ TRIALS = {
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
             ("red skin", lambda old, new: any(int(one["fields"].get("Color_Skin", 0)) for one in new.who(".*tiefling"))),
             ("in a cave", lambda old, new: any(new.inside(area) or "cave" in words_for(new.areas[area]).lower() for area in new.areas))])],
+    "wardrobe": [
+        ("a small camp in the woods with a knight in spiked black plate with a red skull on the chest, with a ragged red cloak with a gold dragon on the back", [
+            ("the knight", lambda old, new: bool(new.who("knight"))),
+            ("in armor made for him", lambda old, new: any("spiked" in one["worn"].get(CHEST, "") for one in new.who("knight"))),
+            ("in a cloak made for him", lambda old, new: any("ragged" in one["worn"].get(CLOAK, "") for one in new.who("knight")))]),
+        ("beside him a wizard in a long red coat, open in front, with gold trim", [
+            ("the wizard", lambda old, new: bool(new.who("wizard"))),
+            ("in a coat", lambda old, new: any("coat" in one["worn"].get(CHEST, "") for one in new.who("wizard"))),
+            ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    "faces": [
+        ("a small tavern with a dwarf with a braided red beard and a mohawk behind the counter, and a guard at the door", [
+            ("the dwarf", lambda old, new: bool(new.who("dwarf|innkeeper|barkeep"))),
+            ("a head made for him", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("dwarf|innkeeper|barkeep"))),
+            ("the guard", lambda old, new: bool(new.who("guard")))]),
+        ("give the guard a long black ponytail and a scar over the left eye", [
+            ("a new head for the guard", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("guard"))),
+            ("everybody else as before", lambda old, new: bool(new.people) and len(new.people) >= len(old.people))]),
+        ("beside the dwarf an old king with a white beard in a crimson robe and a crown", [
+            ("the king", lambda old, new: bool(new.who("king"))),
+            ("a crown on his head", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("king"))),
+            ("in a robe", lambda old, new: any("robe" in one["worn"].get(CHEST, "") for one in new.who("king")))])],
     # One call of grade is enough for each of these two
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
@@ -244,6 +290,7 @@ TRIALS = {
     "wedding": [("a wedding in a chapel", [
         ("a chapel with an altar", lambda old, new: any(map(new.inside, new.areas)) and bool(new.what(".*altar|.*shrine"))),
         ("benches or chairs for the guests", lambda old, new: len(new.what(".*bench|.*pew|.*chair")) >= 3),
+        ("a free way from the door to the altar", lambda old, new: new.way_to(new.what(".*altar|.*shrine"))),
         ("bride and groom", lambda old, new: bool(new.who(BRIDE) and new.who(GROOM))),
         ("side by side", lambda old, new: beside(new.who(BRIDE), new.who(GROOM), 4)),
         ("a priest", lambda old, new: bool(new.who(PRIEST))),

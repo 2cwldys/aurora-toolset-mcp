@@ -1,0 +1,321 @@
+# A class with powers of its own over all levels, from the sentence in docs/USING.md
+world: test_callings.world
+call: make_rule(what="a storm knight: a class like a fighter with lightning powers, d10, only lawful")
+also: shown first, and made after a yes
+shows: rules make_rule
+accepted: after update 115, 2026-12-25, 17505f4d: the first one
+---
+said 1
+  - Made the class Storm Knight: row 43 of classes.2da, begun as Fighter.
+  - Storm Knights follow a calling of their own, with powers such as Storm Touch, Storm Skin, Storm Weapon.
+  - Hit Die: d10
+  - Base Attack Bonus: High
+  - High Saves: Fortitude
+  - Skill Points: 2 + Int Modifier
+  - Class Skills: Concentration
+  - Alignment: lawful
+  - Class Features: Storm Touch (1), Storm Skin (3), Storm Weapon (6), Storm Burst (9), Storm Shield (12), Storm Stride (15), Tempest (18), Storm Heart (23), Storm Fury (28)
+  - Level by level:
+  - 1: attack +1, saves +2/+0/+0 | Storm Touch (3/day), a feat of its choice
+  - 2: attack +2, saves +3/+0/+0
+  - 3: attack +3, saves +3/+1/+1 | Storm Skin
+  - 4: attack +4, saves +4/+1/+1 | a feat of its choice
+  - 5: attack +5, saves +4/+1/+1
+  - 6: attack +6, saves +5/+2/+2 | Storm Weapon
+  - 7: attack +7, saves +5/+2/+2
+  - 8: attack +8, saves +6/+2/+2 | a feat of its choice
+  - 9: attack +9, saves +6/+3/+3 | Storm Burst (1/day)
+  - 10: attack +10, saves +7/+3/+3
+  - 11: attack +11, saves +7/+3/+3
+  - 12: attack +12, saves +8/+4/+4 | Storm Shield (2/day), a feat of its choice
+  - 13: attack +13, saves +8/+4/+4
+  - 14: attack +14, saves +9/+4/+4
+  - 15: attack +15, saves +9/+5/+5 | Storm Stride (1/day)
+  - 16: attack +16, saves +10/+5/+5 | a feat of its choice
+  - 17: attack +17, saves +10/+5/+5
+  - 18: attack +18, saves +11/+6/+6 | Tempest (1/day)
+  - 19: attack +19, saves +11/+6/+6
+  - 20: attack +20, saves +12/+6/+6 | a feat of its choice
+  - 23: attack +23, saves +13/+7/+7 | Storm Heart
+  - 24: attack +24, saves +14/+8/+8 | a feat of its choice
+  - 28: attack +28, saves +16/+9/+9 | Storm Fury, a feat of its choice
+  - 32: attack +32, saves +18/+10/+10 | a feat of its choice
+  - 36: attack +36, saves +20/+12/+12 | a feat of its choice
+  - 40: attack +40, saves +22/+13/+13 | a feat of its choice
+  - Its powers:
+  - Storm Touch (level 1, 3/day): A lance of lightning runs through all that stand in its way. Everyone in the area takes 1d6 per level of Storm Knight, to a maximum of 5d6 points of electricity damage; a successful Reflex save halves this.
+  - Storm Skin (level 3): takes 10 points less from every hit of electricity damage, all the time
+  - Storm Weapon (level 6): deals 2 more points of electricity damage with every hit, all the time
+  - Storm Burst (level 9, 1/day): A wave of lightning spreads from the user. Every enemy in the area takes 1d6 per level of Storm Knight, to a maximum of 10d6 points of electricity damage; a successful Reflex save halves this.
+  - Storm Shield (level 12, 2/day): The user is wreathed in magic. The user hurts everyone who strikes it in melee for 1d6+2 points and gains +2 to armor class. This lasts 1 turn.
+  - Storm Stride (level 15, 1/day): The user is wreathed in magic. The user is hasted: it moves faster, with an additional action each round and +4 to armor class. This lasts 1 turn.
+  - Tempest (level 18, 1/day): Lightning comes down from above. Every enemy in the area takes 1d6 per level of Storm Knight, to a maximum of 20d6 points of electricity damage; a successful Reflex save halves this.
+  - Storm Heart (level 23): takes 30 points less from every hit of electricity damage, all the time
+  - Storm Fury (level 28): deals 4 more points of electricity damage with every hit, all the time
+  - - Storm Skin, Storm Weapon, Storm Heart, Storm Fury: a feat, and the script rule_passive gives what it does; Storm Touch, Storm Burst, Storm Shield, Storm Stride, Tempest: a feat with a script of its own
+  - - Compared with the game's Fighter over 20 levels: STRONGER (+6 on a scale where a feat is 1): take a power away, or give it a smaller hit die (6 feats to choose instead of 10, 7 powers more)
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 11 scripts are compiled and saved.
+module
+  ft_stormburst.nss: 41 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 5;
+    | int Dice(int nDice, int nSides, int nMeta)
+    | {
+    |     int nSum = 0;
+    |     int n;
+    |     for (n = 0; n < nDice; n++)
+    |         nSum += nMeta == METAMAGIC_MAXIMIZE ? nSides : Random(nSides) + 1;
+    |     return nMeta == METAMAGIC_EMPOWER ? nSum + nSum / 2 : nSum;
+    | }
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, TRUE));
+    |     int nDamage = Dice(nLevel > 10 ? 10 : nLevel, 6, nMeta);
+    |     nDamage = GetReflexAdjustedDamage(nDamage, oTarget, nDC, SAVING_THROW_TYPE_ELECTRICITY, oCaster);
+    |     if (nDamage > 0)
+    |     {
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_ELECTRICAL), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(74), oTarget));
+    |     }
+    | }
+    | void main()
+    | {
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetLevelByClass(43, oCaster);
+    |     int nMeta = METAMAGIC_NONE;
+    |     int nDC = 10 + nLevel / 2 + GetAbilityModifier(ABILITY_CHARISMA, oCaster);
+    |     location lTarget = GetLocation(oCaster);
+    |     ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(560), lTarget);
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPHERE, 5.00, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     while (GetIsObjectValid(oTarget))
+    |     {
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_SELECTIVEHOSTILE, oCaster) && oTarget != oCaster)
+    |         {
+    |             float fDelay = GetDistanceBetweenLocations(lTarget, GetLocation(oTarget)) / 20.0;
+    |             Strike(oCaster, oTarget, nLevel, nMeta, nDC, fDelay);
+    |         }
+    |         oTarget = GetNextObjectInShape(SHAPE_SPHERE, 5.00, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     }
+    | }
+  ft_stormshield.nss: 26 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 6;
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, FALSE));
+    |     effect eLasting = EffectDamageShield(2, DAMAGE_BONUS_1d6, DAMAGE_TYPE_MAGICAL);
+    |     eLasting = EffectLinkEffects(eLasting, EffectACIncrease(2, AC_DEFLECTION_BONUS));
+    |     eLasting = EffectLinkEffects(eLasting, EffectVisualEffect(147));
+    |     eLasting = EffectLinkEffects(eLasting, EffectVisualEffect(206));
+    |     float fSeconds = TurnsToSeconds(1);
+    |     if (nMeta == METAMAGIC_EXTEND)
+    |         fSeconds = fSeconds * 2.0;
+    |     RemoveSpellEffects(THIS_SPELL, oCaster, oTarget);
+    |     DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_TEMPORARY, eLasting, oTarget, fSeconds));
+    |     DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(42), oTarget));
+    | }
+    | void main()
+    | {
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetLevelByClass(43, oCaster);
+    |     int nMeta = METAMAGIC_NONE;
+    |     int nDC = 10 + nLevel / 2 + GetAbilityModifier(ABILITY_CHARISMA, oCaster);
+    |     object oTarget = oCaster;
+    |     Strike(oCaster, oTarget, nLevel, nMeta, nDC, 0.0);
+    | }
+  ft_stormstride.nss: 24 lines, like ft_stormshield.nss, without 5 of its 26 lines, and with
+    | const int THIS_SPELL = 7;
+    |     effect eLasting = EffectHaste();
+    |     DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(65), oTarget));
+  ft_stormtouch.nss: 41 lines, like ft_stormburst.nss, without 9 of its 41 lines, and with
+    | const int THIS_SPELL = 4;
+    |     int nDamage = Dice(nLevel > 5 ? 5 : nLevel, 6, nMeta);
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(75), oTarget));
+    |     location lTarget = GetSpellTargetLocation();
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPELLCYLINDER, 30.0, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE, GetPosition(oCaster));
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster) && oTarget != oCaster)
+    |             float fDelay = GetDistanceBetweenLocations(GetLocation(oCaster), GetLocation(oTarget)) / 20.0;
+    |             ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectBeam(73, oCaster, BODY_NODE_HAND), oTarget, 1.0);
+    |         oTarget = GetNextObjectInShape(SHAPE_SPELLCYLINDER, 30.0, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE, GetPosition(oCaster));
+  ft_tempest.nss: 41 lines, like ft_stormburst.nss, without 7 of its 41 lines, and with
+    | const int THIS_SPELL = 8;
+    |     int nDamage = Dice(nLevel > 20 ? 20 : nLevel, 6, nMeta);
+    |     location lTarget = GetSpellTargetLocation();
+    |     ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(561), lTarget);
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPHERE, 6.67, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_SELECTIVEHOSTILE, oCaster))
+    |         oTarget = GetNextObjectInShape(SHAPE_SPHERE, 6.67, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+  module.ifo: Mod_CustomTlk my_things, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
+    Mod_HakList: my_things
+  rule_on_enter.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x3_mod_def_enter", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetEnteringObject()));
+    | }
+  rule_on_level.nss: 4 lines
+    | void main()
+    | {
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetPCLevellingUp()));
+    | }
+  rule_on_respawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_o0_respawn", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetLastRespawnButtonPresser()));
+    | }
+  rule_on_rest.nss: 6 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_rest", OBJECT_SELF);
+    |     if (GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED)
+    |         DelayCommand(1.0, ExecuteScript("rule_passive", GetLastPCRested()));
+    | }
+  rule_on_spawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_c2_default9", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", OBJECT_SELF));
+    | }
+  rule_passive.nss: 25 lines
+    | void Give(int nFeat, effect eWhat, int nBetter = -1)
+    | {
+    |     string sTag = "RULE_" + IntToString(nFeat);
+    |     effect eOld = GetFirstEffect(OBJECT_SELF);
+    |     while (GetIsEffectValid(eOld))
+    |     {
+    |         if (GetEffectTag(eOld) == sTag)
+    |             RemoveEffect(OBJECT_SELF, eOld);
+    |         eOld = GetNextEffect(OBJECT_SELF);
+    |     }
+    |     if (GetHasFeat(nFeat) && (nBetter < 0 || !GetHasFeat(nBetter)))
+    |         ApplyEffectToObject(DURATION_TYPE_PERMANENT, TagEffect(SupernaturalEffect(eWhat), sTag), OBJECT_SELF);
+    | }
+    | void Scale(int nFeat, float fSize)
+    | {
+    |     if (GetHasFeat(nFeat))
+    |         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_SCALE, fSize);
+    | }
+    | void main()
+    | {
+    |     Give(1117, EffectDamageResistance(DAMAGE_TYPE_ELECTRICAL, 10));
+    |     Give(1118, EffectDamageIncrease(DAMAGE_BONUS_2, DAMAGE_TYPE_ELECTRICAL));
+    |     Give(1123, EffectDamageResistance(DAMAGE_TYPE_ELECTRICAL, 30));
+    |     Give(1124, EffectDamageIncrease(DAMAGE_BONUS_4, DAMAGE_TYPE_ELECTRICAL));
+    | }
+hak my_things
+  classes.2da: 44 rows
+    row 43, new
+      fields: Label Storm_Knight, Short "Sto", Name "Storm Knight", Plural "Storm Knights", Lower "storm knight", Description "Storm Knights follow a calling of their  ...", Icon ir_stormk, HitDie 10, AttackBonusTable CLS_ATK_1, FeatsTable CLS_FEAT_STORMK, SavingThrowTable CLS_SAVTHR_FIGHT, SkillsTable cls_skill_all, BonusFeatsTable CLS_BFEAT_STORMK, SkillPointBase 2, PlayerClass 1, AlignRestrict 0x05, AlignRstrctType 0x1, InvertRestrict 0, Constant CLASS_TYPE_STORM_KNIGHT, MaxLevel 0, XPPenalty 1, ArcSpellLvlMod 0, DivSpellLvlMod 0, EpicLevel -1, Package 132
+  cls_bfeat_stormk.2da: 60 rows, a new table
+    Bonus
+      | 1 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1
+      | 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1
+      | 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1
+  cls_feat_stormk.2da: 11 rows, a new table
+    row 0: FeatLabel Toughness, FeatIndex 0, List 0, GrantedOnLevel -1, OnMenu 0
+    row 1: FeatLabel FavoredEnemyDwarf, FeatIndex 3, List 2, GrantedOnLevel -1, OnMenu 0
+    row 2: FeatLabel Storm_Touch, FeatIndex 1116, List 3, GrantedOnLevel 1, OnMenu 1
+    row 3: FeatLabel Storm_Skin, FeatIndex 1117, List 3, GrantedOnLevel 3, OnMenu 0
+    row 4: FeatLabel Storm_Weapon, FeatIndex 1118, List 3, GrantedOnLevel 6, OnMenu 0
+    row 5: FeatLabel Storm_Burst, FeatIndex 1119, List 3, GrantedOnLevel 9, OnMenu 1
+    row 6: FeatLabel Storm_Shield, FeatIndex 1120, List 3, GrantedOnLevel 12, OnMenu 1
+    row 7: FeatLabel Storm_Stride, FeatIndex 1121, List 3, GrantedOnLevel 15, OnMenu 1
+    row 8: FeatLabel Tempest, FeatIndex 1122, List 3, GrantedOnLevel 18, OnMenu 1
+    row 9: FeatLabel Storm_Heart, FeatIndex 1123, List 3, GrantedOnLevel 23, OnMenu 0
+    row 10: FeatLabel Storm_Fury, FeatIndex 1124, List 3, GrantedOnLevel 28, OnMenu 0
+  feat.2da: 1125 rows
+    row 1116, new
+      fields: LABEL Storm_Touch, FEAT "Storm Touch", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormtouch, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CATEGORY 11, MAXCR 1, SPELLID 4, CRValue 0.5, USESPERDAY 3, TARGETSELF 0, Constant FEAT_STORM_TOUCH, TOOLSCATEGORIES 6, HostileFeat 1, PreReqEpic 0, ReqAction 1
+    row 1117, new: LABEL Storm_Skin, FEAT "Storm Skin", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormskin, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, Constant FEAT_STORM_SKIN, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+    row 1118, new: LABEL Storm_Weapon, FEAT "Storm Weapon", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormweapon, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, Constant FEAT_STORM_WEAPON, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+    row 1119, new
+      fields: LABEL Storm_Burst, FEAT "Storm Burst", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormburst, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CATEGORY 1, MAXCR 1, SPELLID 5, CRValue 0.5, USESPERDAY 1, TARGETSELF 1, Constant FEAT_STORM_BURST, TOOLSCATEGORIES 6, HostileFeat 1, PreReqEpic 0, ReqAction 1
+    row 1120, new
+      fields: LABEL Storm_Shield, FEAT "Storm Shield", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormshield, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CATEGORY 12, MAXCR 1, SPELLID 6, CRValue 0.5, USESPERDAY 2, TARGETSELF 1, Constant FEAT_STORM_SHIELD, TOOLSCATEGORIES 6, HostileFeat 0, PreReqEpic 0, ReqAction 1
+    row 1121, new
+      fields: LABEL Storm_Stride, FEAT "Storm Stride", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormstride, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CATEGORY 10, MAXCR 1, SPELLID 7, CRValue 0.5, USESPERDAY 1, TARGETSELF 1, Constant FEAT_STORM_STRIDE, TOOLSCATEGORIES 6, HostileFeat 0, PreReqEpic 0, ReqAction 1
+    row 1122, new
+      fields: LABEL Tempest, FEAT "Tempest", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_tempest, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CATEGORY 1, MAXCR 1, SPELLID 8, CRValue 0.5, USESPERDAY 1, TARGETSELF 0, Constant FEAT_TEMPEST, TOOLSCATEGORIES 6, HostileFeat 1, PreReqEpic 0, ReqAction 1
+    row 1123, new: LABEL Storm_Heart, FEAT "Storm Heart", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormheart, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, Constant FEAT_STORM_HEART, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+    row 1124, new: LABEL Storm_Fury, FEAT "Storm Fury", DESCRIPTION "Type of Feat: Class\nPrerequisite: Storm  ...", ICON ife_stormfury, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, Constant FEAT_STORM_FURY, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+  fx35f_rupwp2.mdl: 0 triangles
+    besides: 1 emitters
+    movements: impact 1.00 s
+  ife_stormburst.tga and its like: 4 files, 32 x 32
+    | #000000 #02030b #282d4e #000001
+    | #000001 #484e7b #58619c #000102
+    | #000001 #383f72 #32375e #000001
+    | #000000 #070918 #010103 #000000
+    each: ife_stormburst, ife_stormtouch, ife_tempest, ir_stormk
+  ife_stormfury.tga: 32 x 32
+    | #000000 #000000 #180a1f #1b0e22
+    | #010001 #230e2e #9b63b7 #1a0c22
+    | #09020d #934cb7 #271033 #000000
+    | #09030d #0a020f #010001 #000000
+  ife_stormheart.tga and its like: 3 files, 32 x 32
+    | #020004 #291c45 #2a1d46 #020104
+    | #0a0419 #885fde #885fde #0c041c
+    | #040109 #6845b2 #6945b3 #04010a
+    | #000000 #100a1e #110b20 #000000
+    each: stormheart, stormshield, stormskin
+  ife_stormstride.tga: 32 x 32
+    | #000000 #100a1d #100a1e #000000
+    | #020105 #5b3e99 #5c3f9b #020106
+    | #020005 #48278e #492790 #020005
+    | #010003 #1a0b3a #1a0b3a #010003
+  ife_stormweapon.tga: 32 x 32
+    | #000000 #000000 #180a1f #1b0e22
+    | #010001 #230e2e #9b63b7 #1a0c22
+    | #09020d #934cb7 #271033 #000000
+    | #09030d #0a020f #010001 #000000
+  packages.2da: 133 rows
+    row 132, new: Label Storm_Knight, Name "Storm Knight", Description "Storm Knights follow a calling of their  ...", ClassID 43, PlayerClass 1
+  spells.2da: 9 rows
+    row 4, new
+      fields: Label Storm_Touch, Name "Storm Touch", IconResRef ife_stormtouch, School V, Range M, MetaMagic 0x00, ImpactScript ft_stormtouch, Innate 1, ConjTime 0, ConjAnim hand, CastAnim out, CastTime 1700, Proj 0, ImmunityType Electricity, ItemImmunity 0, Category 11, UserType 3, SpellDesc "Type of Feat: Class\nPrerequisite: Storm  ...", UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, FeatID 1116, HasProjectile 0
+      Target: Type 0x3E, Shape rectangle, SizeX 30, SizeY 3, Flags 19
+    row 5, new
+      fields: Label Storm_Burst, Name "Storm Burst", IconResRef ife_stormburst, School V, Range P, MetaMagic 0x00, ImpactScript ft_stormburst, Innate 5, ConjTime 0, ConjAnim head, CastAnim up, CastTime 1000, Proj 0, ImmunityType Electricity, ItemImmunity 0, Category 1, UserType 3, SpellDesc "Type of Feat: Class\nPrerequisite: Storm  ...", UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, FeatID 1119, HasProjectile 0
+      Target: Type 0x09, Shape sphere, SizeX 5, Flags 17
+    row 6, new
+      fields: Label Storm_Shield, Name "Storm Shield", IconResRef ife_stormshield, School V, Range P, MetaMagic 0x00, TargetType 0x09, ImpactScript ft_stormshield, Innate 6, ConjTime 0, ConjAnim hand, CastAnim self, CastTime 1000, Proj 0, ItemImmunity 0, Category 12, UserType 3, SpellDesc "Type of Feat: Class\nPrerequisite: Storm  ...", UseConcentration 0, SpontaneouslyCast 0, HostileSetting 0, FeatID 1120, HasProjectile 0
+    row 7, new
+      fields: Label Storm_Stride, Name "Storm Stride", IconResRef ife_stormstride, School T, Range P, MetaMagic 0x00, TargetType 0x09, ImpactScript ft_stormstride, Innate 8, ConjTime 0, ConjAnim hand, CastAnim self, CastTime 1000, Proj 0, ItemImmunity 0, Category 10, UserType 3, SpellDesc "Type of Feat: Class\nPrerequisite: Storm  ...", UseConcentration 0, SpontaneouslyCast 0, HostileSetting 0, FeatID 1121, HasProjectile 0
+    row 8, new
+      fields: Label Tempest, Name "Tempest", IconResRef ife_tempest, School V, Range L, MetaMagic 0x00, ImpactScript ft_tempest, Innate 9, ConjTime 0, ConjAnim head, CastAnim up, CastTime 1000, Proj 0, ImmunityType Electricity, ItemImmunity 0, Category 1, UserType 3, SpellDesc "Type of Feat: Class\nPrerequisite: Storm  ...", UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, FeatID 1122, HasProjectile 0
+      Target: Type 0x3E, Shape sphere, SizeX 6.67, Flags 1
+  visualeffects.2da: 562 rows
+    row 560, new: Label OWN_IMP_88_35f, Type_FD F, Imp_Impact_Node fx35f_rupwp2, ProgFX_Duration 0
+    row 561, new: Label OWN_IMP_231_35f, Type_FD F, Imp_Impact_Node fx35f_rupwp2, ProgFX_Duration 0
+texts my_things.tlk
+  my_things.tlk: 26 texts
+    1: "Storm Touch"
+    2: "Type of Feat: Class\nPrerequisite: Storm Knight level 1\nSpecifics: A lance of lightning runs through all that stand in its way. Everyone in the area takes 1d6 per level of Storm Knight, to a maximum of 5d6 points of electricity damage; a successful Reflex save halves this. The save is against 10 + half of the levels of Storm Knight + the charisma modifier.\nUse: Selected. 3 times per day."
+    3: "Storm Skin"
+    4: "Type of Feat: Class\nPrerequisite: Storm Knight level 3\nSpecifics: Takes 10 points less from every hit of electricity damage, all the time.\nUse: Always at work."
+    5: "Storm Weapon"
+    6: "Type of Feat: Class\nPrerequisite: Storm Knight level 6\nSpecifics: Deals 2 more points of electricity damage with every hit, all the time.\nUse: Always at work."
+    7: "Storm Burst"
+    8: "Type of Feat: Class\nPrerequisite: Storm Knight level 9\nSpecifics: A wave of lightning spreads from the user. Every enemy in the area takes 1d6 per level of Storm Knight, to a maximum of 10d6 points of electricity damage; a successful Reflex save halves this. The save is against 10 + half of the levels of Storm Knight + the charisma modifier.\nUse: Selected. 1 time per day."
+    9: "Storm Shield"
+    10: "Type of Feat: Class\nPrerequisite: Storm Knight level 12\nSpecifics: The user is wreathed in magic. The user hurts everyone who strikes it in melee for 1d6+2 points and gains +2 to armor class. This lasts 1 turn.\nUse: Selected. 2 times per day."
+    11: "Storm Stride"
+    12: "Type of Feat: Class\nPrerequisite: Storm Knight level 15\nSpecifics: The user is wreathed in magic. The user is hasted: it moves faster, with an additional action each round and +4 to armor class. This lasts 1 turn.\nUse: Selected. 1 time per day."
+    13: "Tempest"
+    14: "Type of Feat: Class\nPrerequisite: Storm Knight level 18\nSpecifics: Lightning comes down from above. Every enemy in the area takes 1d6 per level of Storm Knight, to a maximum of 20d6 points of electricity damage; a successful Reflex save halves this. The save is against 10 + half of the levels of Storm Knight + the charisma modifier.\nUse: Selected. 1 time per day."
+    15: "Storm Heart"
+    16: "Type of Feat: Class\nPrerequisite: Storm Knight level 23\nSpecifics: Takes 30 points less from every hit of electricity damage, all the time.\nUse: Always at work."
+    17: "Storm Fury"
+    18: "Type of Feat: Class\nPrerequisite: Storm Knight level 28\nSpecifics: Deals 4 more points of electricity damage with every hit, all the time.\nUse: Always at work."
+    19: "Sto"
+    20: "Storm Knight"
+    21: "Storm Knights"
+    22: "storm knight"
+    23: "Storm Knights follow a calling of their own, with powers such as Storm Touch, Storm Skin, Storm Weapon.\n\nHit Die: d10\nBase Attack Bonus: High\nHigh Saves: Fortitude\nSkill Points: 2 + Int Modifier\nClass Skills: Concentration\nAlignment: lawful\nClass Features: Storm Touch (1), Storm Skin (3), Storm Weapon (6), Storm Burst (9), Storm Shield (12), Storm Stride (15), Tempest (18), Storm Heart (23), Storm Fury (28)"
+    24: "Storm Knight"
+    25: "Storm Knights follow a calling of their own, with powers such as Storm Touch, Storm Skin, Storm Weapon."

@@ -12,6 +12,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import footprint
 import paintbox
 import reference
 import shelf
@@ -86,6 +87,22 @@ class Shelf(unittest.TestCase):
         self.assertIn("needs the library nobody", shelf.BROKEN["b_lost"])
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
+
+    def test_whose_an_entry_is_stands_with_its_library_however_it_got_there(self):
+        hook = shelf.Hook("test.HOOK", True)
+        self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
+        words = shelf.Hook("test.WORDS")
+        self.addCleanup(shelf.HOOKS.pop, "test.WORDS")
+        self.library("a_lamps", "import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x')\ndef lit():\n    return ['lit']\n"
+                     "shelf.HOOKS['test.HOOK'] += [lit, lit]\nshelf.HOOKS['test.WORDS'].append(('dusk', 'dark'))\nshelf.HOOKS['test.WORDS'].append(shelf.names_of)\n")
+        self.library("b_wicks", "import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x')\nshelf.HOOKS['test.WORDS'] += ['wick']\n")
+        there = shelf.load(self.dir)
+        self.assertEqual(there["a_lamps"].hung, {"test.HOOK": [*hook], "test.WORDS": [("dusk", "dark")]})  # what the engine hung up meanwhile is not its own
+        self.assertEqual((there["b_wicks"].hung, len(words)), ({"test.WORDS": ["wick"]}, 3))
+        footprint.worked.clear()
+        self.addCleanup(footprint.worked.clear)
+        hook[1]()
+        self.assertEqual([one.split()[0] for one in footprint.worked], ["a_lamps"])  # += signs as append does. What wishes hung up like that left no trace
 
     def test_a_library_adds_materials_and_fine_words(self):
         """Its own words count before those of the engine, and all is as before without it"""
@@ -223,6 +240,14 @@ class Server(unittest.TestCase):
             for title in ("Ice Plate", "Ice Boots", "Ice Plate", "Frostguard Plate"):
                 taken[f"{tools.code(title, taken)}.uti"] = b""
         self.assertEqual([*taken], ["ice_plate.uti", "ice_boots2.uti", "ice_plate2.uti", "plate.uti"])
+
+    def test_words_of_a_library_hide_nobody(self):
+        giver = shelf.Giver(lambda line, haks: (line.replace(" with a scar on the nose", ""), None), None, None, lambda line, names: ("Bob", "a scar") if line == "give Bob a scar" else None)
+        with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp.palette, "rows", lambda *_: []):
+            who = aurora_mcp.are_people({}, ())
+            self.assertEqual([bool(who(words)) for words in ("a dwarf with a scar on the nose", "a table with a scar on the nose", "a dwarf on the lid")], [True, False, False])
+            self.assertEqual([aurora_mcp.called_in([line], name, {}) for line, name in (("give Bob a scar", ""), ("give Bob a scar", "Ann"), ("a cook", ""))],
+                             [("Bob", ["a scar"]), ("Ann", ["give Bob a scar"]), ("", ["a cook"])])
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""

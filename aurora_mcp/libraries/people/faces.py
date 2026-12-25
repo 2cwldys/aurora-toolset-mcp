@@ -34,6 +34,7 @@ HEADS = {
 STRIKING = {"hood", "hat", "turban", "headband", "tiara", "helmet", "veil", "glasses", "eyepatch", "feathers", "horns", "ears", "fangs", "scar", "tattoo", "piercings", "old", "undead", "orcish", "mohawk", "brutish", "evil",
             "beggar", "gladiator", "drow", "duergar", "dark", "mask", "child"}
 BEARDS = {"beard", "moustache", "goatee", "sideburns", "stubble"}
+SHAPES = {"long", "ponytail", "topknot", "bun", "braids", "dreadlocks", "curly"}  # hair that one misses if the head has none of it
 STYLES = {"short", "medium", "long", "ponytail", "topknot", "bun", "braids", "dreadlocks", "curly", "spiky", "messy", "bob", "slicked", "receding", "bowl", "straight", "mohawk"}
 
 # {race and sex: "name in portraits.2da without them: words|..."}; roles first, then how they look

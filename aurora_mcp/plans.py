@@ -1,4 +1,5 @@
 """Areas and people as they would be: the same jobs as in the toolset, with the same rules, but on files that only exist in here. Nothing is opened, clicked or saved."""
+import collections
 import io
 import math
 import random
@@ -23,6 +24,7 @@ from module_check import ModuleCheck, load_gff
 from scenes import sized
 from terrain import TILE, door_slots, found_file
 
+Undone = collections.namedtuple("Undone", "classes left climb puts dyes")  # what the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted
 LISTS = {"creature": "Creature List", "placeable": "Placeable List", "door": "Door List", "item": "List", "waypoint": "WaypointList", "sound": "SoundList", "merchant": "StoreList"}
 LIGHTS = (4, 14, 3, 3)  # rows of lightcolor.2da for the two main and the two source lights of a new tile inside
 NOBODY = 0xFFFFFFFF
@@ -64,6 +66,7 @@ class Plan(Jobs):
         self.its_haks, self.set = tuple(haks), tileset or (lambda name: tilebook.load(name, self.its_haks))
         super().__init__(driver or Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
         self.shaped, self.layouts = None, {}  # the last ground that was planned, {(area, number of a room): how it was furnished}
+        self.undone = {}  # {file name: Undone} of who was made in here
 
     def haks(self):
         return self.its_haks
@@ -75,12 +78,15 @@ class Plan(Jobs):
 
     # ---- people ----------------------------------------------------------------------------
     def people(self, wanted, look=False, more=None):
-        """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them"""
+        """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone"""
         ready, later = self.drafted(wanted)
         self.bring_in(ready)
-        for code, _, climb, *_ in later:
+        for code, left, climb, puts, dyes in later:
+            if left is None:
+                continue
+            fields, kind = load_gff(ready[f"{code}.utc"])
+            self.undone[code] = Undone(fields.get("ClassList"), left, climb, puts, dyes)
             if climb:
-                fields, kind = load_gff(ready[f"{code}.utc"])
                 fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
                 self.kept(f"{code}.utc", fields, kind)
         return [(None if left is None else [], None) for _, left, *_ in later]

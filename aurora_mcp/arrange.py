@@ -10,6 +10,7 @@ from space import STEP, WAYS, degrees
 DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorway, and before it, that stay free
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
+SERVED = {"bar": 1.1, "counter": 1.1}  # meters at the back of it that stay free, for whoever serves there
 MOST = 240  # things in a room, so that the game runs well, and for each of its tiles
 EACH = 24
 SIDES = ("left", "right", "head", "entry")
@@ -101,13 +102,25 @@ class Layout:
         for x, y, way in self.room.doors:
             out |= cells(x + way[0] * DOOR_DEEP / 2, y + way[1] * DOOR_DEEP / 2, *((DOOR_DEEP, 2 * DOOR_WIDE) if way[0] else (2 * DOOR_WIDE, DOOR_DEEP)))
         starts = [self.room.cell(x + 2 * way[0], y + 2 * way[1]) for x, y, way in self.room.doors]
-        far = round(WAY_WIDE / STEP)
         for start in starts[1:]:
-            out |= {(x + dx, y + dy) for x, y in self.path(starts[0], start) for dx in range(-far, far + 1) for dy in range(-far, far + 1)}
+            out |= self.broad(self.path(starts[0], start))
         return out & self.room.high.keys()
 
-    def path(self, start, end):
-        """The cells of a way that keeps away from the walls a little"""
+    @staticmethod
+    def broad(path):
+        """The cells of a way, so wide that people can pass there"""
+        far = round(WAY_WIDE / STEP)
+        return {(x + dx, y + dy) for x, y in path for dx in range(-far, far + 1) for dy in range(-far, far + 1)}
+
+    def ways_to(self, roles):
+        """What comes from now on doesn't stand in the way from the door to these: a dining table filled the aisle of a chapel"""
+        for x, y, way in self.room.doors[:1]:
+            for goal in [thing for thing in self.things if thing.role in roles]:
+                path = self.path(self.room.cell(x + 2 * way[0], y + 2 * way[1]), self.room.cell(goal.x, goal.y), self.taken)
+                self.ways |= self.broad(path) - cells(goal.x, goal.y, goal.piece.wide + 2, goal.piece.deep + 2, goal.turn)
+
+    def path(self, start, end, around=()):
+        """The cells of a way that keeps away from the walls a little. around: cells that it only crosses if there is no other"""
         todo, came = [(0, start, None)], {}
         while todo and end not in came:
             cost, cell, before = heapq.heappop(todo)
@@ -117,7 +130,7 @@ class Layout:
             for dx, dy in WAYS.values():
                 near = cell[0] + dx, cell[1] + dy
                 if near in self.room.high and near not in came:
-                    heapq.heappush(todo, (cost + 1 + 3 * max(0, 1.2 - self.room.away[near]), near, cell))
+                    heapq.heappush(todo, (cost + 1 + 3 * max(0, 1.2 - self.room.away[near]) + 40 * (near in around), near, cell))
         out, cell = [], end if end in came else None
         while cell:
             out.append(cell)
@@ -223,10 +236,13 @@ class Layout:
             self.taken |= cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)
         return thing
 
-    def stand(self, role, x, y, turn=0.0, more=0.0, number=None):
-        """Puts a piece there if there is room -> it or None"""
-        piece = self.piece(role, number)
-        if len(self.things) < self.most and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)):
+    def stand(self, role, x, y, turn=0.0, more=0.0, number=None, behind=0.0):
+        """Puts a piece there if there is room -> it or None. behind: so many meters at its back are free, too, and stay so"""
+        piece, way = self.piece(role, number), math.radians(turn)
+        far = (piece.deep + behind) / 2
+        back = cells(x - far * math.sin(way), y + far * math.cos(way), piece.wide, behind, turn) if behind else set()
+        if len(self.things) < self.most and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)) and (not back or self.free(back)):
+            self.ways |= back
             return self.put(piece, x, y, turn, role)
 
     def facing(self, way):
@@ -410,11 +426,13 @@ class Layout:
                     if len(out) < many and (thing := self.stand(role, beside.x + a * cos - b * sin, beside.y + a * sin + b * cos, beside.turn, number=0)):
                         out.append(thing)
                         break
-        for spot in self.around(u, v, far=far) if len(out) < many else ():
-            if len(out) >= many:
-                break
-            if thing := self.stand(role, *self.frame.at(*spot), self.deal.uniform(0, 360) if turn is None else turn, more):
-                out.append(thing)
+        spots = self.around(u, v, far=far) if len(out) < many else ()
+        for behind in dict.fromkeys((SERVED.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
+            for spot in spots:
+                if len(out) >= many:
+                    break
+                if thing := self.stand(role, *self.frame.at(*spot), self.deal.uniform(0, 360) if turn is None else turn, more, behind=behind):
+                    out.append(thing)
         return out
 
     def seat(self, thing, role="chair", side=-1, out=0.0):
