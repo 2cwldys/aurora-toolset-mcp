@@ -758,6 +758,7 @@ class Pages(Tried):
         page = self.browser(opens=lambda url: self.reader(url) or True)
         (self.folder / "scenes").mkdir(parents=True, exist_ok=True)
         page.follow("a-0")  # nobody looks
+        self.assertFalse(page.runs or page.is_open)
         with mock.patch.object(browser, "in_the_way", lambda: ""):
             page.show("a-1")
         told = []
@@ -780,6 +781,10 @@ class Pages(Tried):
         with mock.patch.object(page, "tell", lambda **what: told.append(what)):
             page.follow("a-4")
         self.assertEqual(told, [{"show": "a-4", "live": True}])
+        page.pages = 0
+        self.assertTrue(page.runs and page.is_open)  # it is just opening, and begins with the newest
+        page.opened -= browser.OPENING
+        self.assertEqual((page.runs, page.is_open), (True, False))
 
     def test_a_file_is_never_read_half_written(self):
         path = self.dir / "one.json"
@@ -851,7 +856,7 @@ class Follows(Planned):
         self.enterContext(mock.patch.object(following, "PAUSE", 0))
         self.area = self.plan.new_area("Old Mill", self.set, 5, 5)
         self.shown, self.on_page = [], {}
-        self.page = types.SimpleNamespace(folder=self.folder, is_open=True, on_page=self.on_page, follow=self.shown.append, says=lambda words: self.shown.append(f"TROUBLE {words}"))
+        self.page = types.SimpleNamespace(folder=self.folder, runs=True, is_open=True, on_page=self.on_page, follow=self.shown.append, says=lambda words: self.shown.append(f"TROUBLE {words}"))
         self.follower, self.saves = following.Follower(self.page), 0
         self.module = self.dir / "mill_agent.mod"
         self.module.write_bytes(b"")
@@ -881,7 +886,9 @@ class Follows(Planned):
         self.plan.kept(f"{self.area}.git", git, kind)
 
     def test_what_is_new_is_shown_and_marked(self):
-        self.assertEqual(self.saved(scenes_=0), {})  # the first look: from now on it is known what is new
+        self.page.is_open = False
+        self.assertEqual(self.saved(scenes_=0), {})  # the preview was shown, and the page is not there yet: from now on it is known what is new
+        self.page.is_open = True
         self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 12, "y": 14}, {"kind": "placeable", "what": "Barrel", "x": 17, "y": 14}])
         scene = self.saved("Old Mill")
         self.assertEqual([scene[key] for key in ("state", "where", "area", "title", "said")], ["live", "mill_agent.mod", self.area, "Old Mill", "New: 2 × Barrel"])
@@ -914,10 +921,10 @@ class Follows(Planned):
         self.assertEqual((scene["area"], scene["news"]), (third, {"words": "A new area", "marks": [], "tiles": []}))
 
     def test_nothing_is_done_for_a_closed_page_and_trouble_stays_there(self):
-        self.page.is_open = False
+        self.page.runs = self.page.is_open = False  # there was no preview at all
         self.driver.check.files = lambda: self.fail("it was read for nobody")
         self.follower.after(self.driver)
-        self.page.is_open, self.driver.check.files = True, lambda: {f"{self.area}.are": b"broken", f"{self.area}.git": b"broken"}
+        self.page.runs, self.page.is_open, self.driver.check.files = True, True, lambda: {f"{self.area}.are": b"broken", f"{self.area}.git": b"broken"}
         self.saved(scenes_=0)
         self.driver.check.files = lambda: {f"{self.area}.are": b"broken, too"}
         self.follower.after(types.SimpleNamespace(**vars(self.driver) | {"stamp": lambda: "another"}))

@@ -32,10 +32,13 @@ class Follower:
         self.written = {}  # (module, area): the scenes made for it, the newest last
 
     def after(self, driver, area="", haks=lambda: ()):
-        """After a step. driver: the session, area: where the step was, if it said so, haks: gives those of the module. Costs nothing if no page is open or nothing was saved"""
-        if not self.page.is_open or not driver or not driver.module.exists() or (stamp := (str(driver.module), driver.stamp())) == self.stamp:
+        """After a step. driver: the session, area: where the step was, if it said so, haks: gives those of the module. Costs nothing if there was no preview or nothing was saved"""
+        if not self.page.runs or not driver or not driver.module.exists() or (stamp := (str(driver.module), driver.stamp())) == self.stamp:
             return
         files, self.stamp = driver.check.files(), stamp  # read here and not in the thread: the toolset must never find its file in use
+        if not self.page.is_open:  # nobody looks yet. What comes after this is new
+            self.known[stamp[0]] = areas_in(files)
+            return
         with self.turn:
             before = self.wanted
             self.wanted = str(driver.module), files, tuple(haks()), area or (before[3] if before and before[0] == str(driver.module) else "")

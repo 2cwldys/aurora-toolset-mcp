@@ -19,6 +19,7 @@ import stage
 HERE = Path(__file__).resolve().parent
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEEDED = 18  # the oldest Node that will do
+OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
@@ -96,8 +97,13 @@ class Browser:
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
+    def runs(self):
+        return bool(self.server and self.server.poll() is None)
+
+    @property
     def is_open(self):
-        return bool(self.pages and self.server and self.server.poll() is None)
+        """Also while the browser is still opening it: then it begins with the newest"""
+        return self.runs and (self.pages > 0 or time.time() - self.opened < OPENING)
 
     @property
     def on_page(self):
@@ -159,7 +165,7 @@ class Browser:
         if not self.pages:
             why = in_the_way() if how == "browser" else ""
             if how == "browser" and not why:
-                if time.time() - self.opened > 20:  # else it is just opening
+                if time.time() - self.opened > OPENING:  # else it is just opening
                     self.opened = time.time()
                     if not self.opens(self.url):
                         why = "no browser is set as the usual one"
