@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 124 | 2026-12-25 | [A clear no from the preview](0124-a-clear-no-from-the-preview.md) |
 | 123 | 2026-12-25 | [Mistakes are made only once](0123-mistakes-are-made-only-once.md) |
 | 122 | 2026-12-25 | [What local models have proven](0122-what-local-models-have-proven.md) |
 | 121 | 2026-12-25 | [Everything says which library made it](0121-everything-says-which-library-made-it.md) |
