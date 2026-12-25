@@ -63,6 +63,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A method is gone, or gone after the first plan** (`jobs.py`): a new one had the name of an old one of its class, `called`, or of a value that is set later, `self.planned`. The check of the files
   finds both now, and also a test that never runs because a second one is called the same. Look for a name in all files before you take it.
 - **"The kitchen" takes as long as "the last chamber"** (`roomsense.py`): the way through all rooms was worked out, though there is only one kitchen. Ask for what is slow only when the answer depends on it.
+- **"Timed out after 300 seconds", and the test is sound** (`harness.py`): beside a game the checks get 5 % of the processor, and what takes one minute takes ten. How long something may take depends
+  on how much of the computer it gets: `patience()` asks for that.
 - **All tests are green on Windows, and the job for Linux is red: "[WinError 2] File not found"** (`test_workflow_harness.py`): the test began git, and under Wine there is none. A test that starts a
   program asks first whether it is there, with `skipUnless(shutil.which("git"), ...)`. `harness.unasked` finds those that don't, before the push.
 - **A test is green alone and red after another one** (`test_*.py`): something that belongs to all, such as `world.names`, was set and never put back. Use `mock.patch.object` or `addCleanup`.

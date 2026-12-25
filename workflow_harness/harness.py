@@ -43,6 +43,7 @@ API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # it is run in parts
 PARTS = 5
 MOST = 300  # seconds for one check
+LITTLE = 10  # percent of the processor. With so little, beside a game, a check may take four times as long
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 FAILED = re.compile(r"^(?:FAIL|ERROR): .+", re.M)
 
@@ -162,9 +163,14 @@ def left_out(folder):
     return out + [f"{path.name} isn't in requirements.lock" for path in sorted((folder / "vendor/wheels").glob("*.whl")) if not path.name.startswith("pip-") and hashlib.sha256(path.read_bytes()).hexdigest() not in known]
 
 
+def patience():
+    """Seconds that one check may take here"""
+    return MOST * (4 if 0 < turns.limited() <= LITTLE else 1)
+
+
 def run_all(every, most, say=print, longest=0):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them"""
-    longest = longest or MOST
+    longest = longest or patience()
     waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, [], itertools.count()
     env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
