@@ -8,6 +8,7 @@ appears in the user's folder meanwhile. What was said, called and answered stays
 """
 import argparse
 import asyncio
+import base64
 import contextlib
 import datetime
 import functools
@@ -293,6 +294,15 @@ class Watched(agent.Agent):
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
         typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
         return text, pictures, fine
+
+    async def shown_it(self, job):
+        """What the model sees of its own scene is kept beside the talk: whether it mended the right thing can't be told without"""
+        pictures, there = await super().shown_it(job)
+        for picture in pictures if self.typist.log else ():
+            (self.typist.log / f"seen_{len(list(self.typist.log.glob('seen_*'))) + 1}.jpg").write_bytes(base64.b64decode(picture))
+        if pictures:
+            self.typist.write(seen=len(pictures), there=there)
+        return pictures, there
 
     def kept_out(self, name, args):
         own = self.typist.own
