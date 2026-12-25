@@ -21,7 +21,10 @@ KINDS = {"fire": r"fire|flame|burning", "electrical": r"electric\w*|lightning|sh
 WAY = re.compile(r"\b(?:corridors?|passages?|passageways?|hall(?:way)?s?|floor|ground|path|way|road|tunnels?|stairs|doorways?|entry|bridge)\b", re.I)
 BEFORE = re.compile(r"\b(?:before|in front of|next to|near|around|by)\b", re.I)
 DOOR = re.compile(r"\b(?:doors?|gates?|portcullis)\b", re.I)
-NEAREST, APART, DEEP = 7.0, 4.0, 2.0  # meters: from the entrance, from one to the next, and how long one is on the way
+APART, DEEP = 4.0, 2.0  # meters: from one to the next, and how long one is on the way
+WORSE = r"(?:harder|stronger|worse|deadlier|nastier|(?:more )?dangerous)"
+DEEPER = re.compile(rf"\b(?:deeper|farther|further)\b[^.;]*\b{WORSE}\b|\b{WORSE}\b[^.;]*\b(?:deeper|farther|further)\b", re.I)
+WAY_IN = re.compile(r"\b(?:but )?(?:never|not|no|none|nothing)(?: traps?)?(?: (?:right|directly|near|close to|at|on|in|by|around|the))+ (?:way in|entrance|entry|entryway)\b", re.I)
 
 
 class Order(NamedTuple):
@@ -30,13 +33,16 @@ class Order(NamedTuple):
     where: str   # "way", "before", "door", "chest"
     what: str    # the words for the place
     more: bool   # besides those that are there
+    deeper: bool = False  # the deeper, the harder
+    apart: float = 7.0    # meters from the entrance that stay free
 
 
 def read(what):
     """-> ([Order], {kinds that nobody wants}, whether all shall go, the sentence without what was about traps)"""
     orders, never, rest, about = [], set(), [], False
+    deeper, apart = bool(DEEPER.search(what)), 15.0 if WAY_IN.search(what) else 7.0
     gone = bool(re.search(r"\b(?:remove|take away|get rid of|clear|delete)\b[^,;]*\btraps?\b|\b(?:no|without)(?: any)?(?: more)? traps?\b(?! (?:with|of))", what, re.I))
-    for clause in re.split(r"\s*(?:[,;.]|\band\b|\bbut\b)\s*", what):
+    for clause in re.split(r"\s*(?:[,;.]|\band\b|\bbut\b)\s*", WAY_IN.sub(" ", what)):
         kinds = {kind for kind, words in KINDS.items() if re.search(rf"\b(?:{words})\b", clause, re.I)}
         if re.search(r"\b(?:no|not|without|never)\b", clause, re.I) and kinds:
             never |= kinds
@@ -55,7 +61,7 @@ def read(what):
         many = int(number) if number.isdigit() else NUMBERS.get(number, 0)
         every = re.search(r"\b(?:all|every|each)\b", clause, re.I)
         plural = re.search(r"\btraps\b", clause, re.I) or where in ("chest", "door") and re.search(r"\b(?:chests|doors|gates|barrels|crates|containers)\b", place, re.I)
-        orders.append(Order(99 if every else many or (3 if plural else 1), next(iter(sorted(kinds)), ""), where, " ".join(place.split()).lower(), bool(re.search(r"\b(?:more|another|also|too)\b", clause, re.I))))
+        orders.append(Order(99 if every else many or (3 if plural else 1), next(iter(sorted(kinds)), ""), where, " ".join(place.split()).lower(), bool(re.search(r"\b(?:more|another|also|too)\b", clause, re.I)), deeper, apart))
     return orders, never, gone, ", ".join(rest)
 
 
@@ -195,11 +201,15 @@ def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks):
         those = hoard.ranked(those, ways) if order.where == "chest" else sorted(those, key=lambda one: -ways.meters(*yardstick.spot(one)))
         if order.where == "chest" and re.search(r"\b(?:front|first|nearest)\b", order.what):
             those.reverse()
-        those = those[:order.many]
-        for one, trap in zip(those, chosen(yard, level, len(those), seed, order.kind, never)):
+        far = lambda one: ways.meters(*yardstick.spot(one))
+        those = [one for one in those if order.apart <= 7 or far(one) >= order.apart][:order.many]
+        traps = chosen(yard, level, len(those), seed, order.kind, never)
+        if order.deeper:
+            those, traps = sorted(those, key=far), by_harm(yard, traps)
+        for one, trap in zip(those, traps):
             arm(one, trap, level)
         lost = order.many - len(those) if order.many < 99 else 0
-        lacks += [f"NOT POSSIBLE: {lost} more on a {order.where}, for there is no other one without a trap"] if lost else []
+        lacks += [f"NOT POSSIBLE: {lost} more on a {order.where}, for there is no other one without a trap{' that far from the entrance' if order.apart > 7 else ''}"] if lost else []
         return [(yardstick.name_of(one), yardstick.spot(one), told(yard.traps[int(one["TrapType"])])) for one in those]
     goals = named(chests, order.what) if order.where == "before" and not DOOR.search(order.what) else [one for one in root.get("Door List") or () if not str(one.get("LinkedTo", ""))] if order.where == "before" else chests
     goals = [yardstick.spot(one) for one in (hoard.ranked(goals, ways) if goals else [])] or farthest(ways)
@@ -208,7 +218,7 @@ def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks):
         way = ways.way(*goal)
         for n, spot in enumerate(way):
             left = math.dist(spot, way[-1])
-            if ways.meters(*spot) >= NEAREST and (left >= 2 if order.where == "way" else 1 <= left <= 5):
+            if ways.meters(*spot) >= order.apart and (left >= 2 if order.where == "way" else 1 <= left <= 5):
                 spots.append((ways.wide(*spot) if order.where == "way" else abs(left - 2.5), goals.index(goal), n, spot, way))
     many, out = min(order.many, 12), []
     for tight, _, n, spot, way in sorted(spots, key=lambda one: one[:3]):
@@ -217,14 +227,21 @@ def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks):
         if all(math.dist(spot, other) >= APART for other in taken):
             taken.append(spot)
             out.append((spot, outline(way, n, ways.wide(*spot))))
-    rows, new = [], []
-    for (spot, corners), trap in zip(out, chosen(yard, level, len(out), seed, order.kind, never)):
+    rows, new, traps = [], [], chosen(yard, level, len(out), seed, order.kind, never)
+    if order.deeper:
+        out, traps = sorted(out, key=lambda one: ways.meters(*one[0])), by_harm(yard, traps)
+    for (spot, corners), trap in zip(out, traps):
         new.append(trigger(trap, level, *spot, up(*spot) or 0.0, corners, given.get(trap.row)))
         rows.append(("The ground", (round(spot[0], 1), round(spot[1], 1)), told(trap)))
     root["TriggerList"] = gff.List([*(root.get("TriggerList") or ()), *new])
     if len(out) < many:
         lacks.append(f"NOT POSSIBLE: {many - len(out)} more on the ground, for no other place on the way is far enough from the entrance and from the others")
     return rows
+
+
+def by_harm(yard, traps):
+    """The harmless ones first"""
+    return sorted(traps, key=lambda trap: (yard.level_of_trap(trap), trap.harm, trap.row))
 
 
 def farthest(ways):

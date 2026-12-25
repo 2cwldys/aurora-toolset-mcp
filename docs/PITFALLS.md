@@ -103,6 +103,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Words of the user swallow what comes after them** (`phonetags.py`): quotes come bent from a phone and masked from JSON, and the next quote of the JSON looks like one of theirs. Words in a line for a program stand
   in braces, and braces are taken out of them. Test: `test_a_line_is_understood_however_it_comes`.
 - **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
+- **"The deeper the harder" gave traps in any order** (`snares.py`): a part of a sentence that a reader does not know was passed over without a word. Now they are sorted by harm along the way, and
+  "never on the way in" keeps more ground free. (Test: test_the_deeper_the_harder.)
 
 ## People and their things
 - **"Fifteen soldiers" became a single one** (`naming.py`, `people.py`): numbers in words ended at ten or twelve, and an unknown one was taken for a part of the name. They go to twenty now; people of one
