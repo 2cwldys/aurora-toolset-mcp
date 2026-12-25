@@ -3557,8 +3557,8 @@ node trimesh box_wg
 endnode
 """
         tables = {"placeables.2da": b"2DA V2.0\n\n   Label ModelName\n0  Box   BOX\n1  Rug   RUG\n", "appearance.2da": b"2DA V2.0\n\n   LABEL CREPERSPACE\n0  Man   0.5\n1  Giant 2\n"}
-        walk.footprint.cache_clear()
-        self.addCleanup(walk.footprint.cache_clear)
+        walk.forget()
+        self.addCleanup(walk.forget)
         def found(name, haks=()):
             if name not in (files := {"box.pwk": text, **tables}):
                 raise ValueError(name)
@@ -3572,6 +3572,11 @@ endnode
             are = as_gff(struct(Width=gff.Int(2), Height=gff.Int(1), Tile_List=gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0))] * 2)), b"ARE ")
             area = walk.Walk(are, Tileset(b"[GENERAL]\nName=X\n"), (), git)
             self.assertEqual([(x, y, turn) for x, y, turn, _ in area.things], [(9, 5, 0), (5, 5, 0)])
+            tables["placeables.2da"] = tables["placeables.2da"].replace(b"BOX", b"RUG")
+            self.assertEqual(walk.model_of({"Appearance": 0}, ()).lower(), "box")
+            for call in walk.hakbox.after:
+                call(Path("nothing.hak"))
+            self.assertEqual(walk.model_of({"Appearance": 0}, ()).lower(), "rug")  # a hak was written: it is read anew
             self.assertEqual([area.free(*spot) for spot in ((5, 5), (6, 5), (6, 7.3), (6, 7.7), (9.9, 5), (10.2, 5), (0.5, 5))], [False, False, False, True, False, True, False])
         self.assertAlmostEqual(walk.away((0, 0, walk.math.pi / 2, (-2, -0.5, 2, 0.5)), 1.5, 0), 1)  # it lies along y now
         self.assertEqual(walk.away((0, 0, 0, (-2, -2, 2, 2)), 1, 1), 0)

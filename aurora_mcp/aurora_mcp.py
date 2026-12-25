@@ -1976,6 +1976,7 @@ def follow_up(path):
 
 hakbox.after.append(follow_up)
 hakbox.after.append(lambda path: (people.class_names.cache_clear(), people.beings.cache_clear()))  # a hak may have brought a class
+hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size and place in the table nobody has read yet
 
 
 def after_hak(path):
