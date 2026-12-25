@@ -314,7 +314,7 @@ class Tests(unittest.TestCase):
     def test_how_far_a_long_call_is(self):
         """The server tells it while the call runs, and it stands beside the step until the next one"""
         class Slow(Toolset):
-            async def call_tool(self, name, args, progress_callback=None):
+            async def call_tool(self, name, args, progress_callback=None, meta=None):
                 if progress_callback and name == "look":
                     await progress_callback(3.001, 12.0, "two guards at the gate")
                     seen.append(screen.part)
@@ -829,6 +829,22 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a hall"))
         self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 2, 7))  # the preview is kept
         self.assertIn("it failed 2 times: hall didn't come to the front", " ".join(self.out.getvalue().split()))
+
+    def test_the_wish_goes_along_with_every_call(self):
+        """The server writes the story of a module with it, and no model has to repeat it. A yes is no wish"""
+        seen, _ = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [use("look", a=1)], [words("It is dark.")]], ["make it darker", "yes"])
+        for it, talk, wished in ((seen, ["a hall"], ["a hall", "a hall. make it darker", "a hall. make it darker"]),
+                                 (self.make([[words("Which dog?")], [use("look", a=1)], [words("Done.")], [use("look", a=2)], [words("Done.")]]), ["a dog", "the brown one", "a cat"], ["a dog. the brown one", "a cat"])):
+            sent = []
+
+            async def noted(name, args, meta=None, call=it.client.call_tool, sent=sent, **more):
+                sent.append((name, (meta or {}).get("wish")))
+                return await call(name, args, **more)
+            it.client.call_tool = noted
+            for said in talk:
+                asyncio.run(it.work(said))
+            self.assertEqual([wish for name, wish in sent if name in ("new_area", "look", "make_it")], wished)
+            self.assertNotIn(None, [wish for _, wish in sent])
 
     def test_a_step_that_stops_the_same_way_twice_ends_there(self):
         """The first area couldn't be saved, and nothing goes on without it: make_it was called sixty times"""

@@ -6,7 +6,7 @@ What is made writes itself down: each wish, in the user's words if they are know
 - `story(ask="cellar")`: only what is about these words. Ask before you make something that may be there already, or that they may have spoken of before.
 - `story(keep="the cellar comes later")`: when they decide something for this module: what comes later, what they don't want, how a story goes on. In their words, one thing in a call.
   `story(keep="forget the cellar")` takes it out again.
-- `story(keep="wish: a dining hall with the king and his loyal servants")`: once for each larger wish, with what the user wrote: then the next talk knows why all of it is there.
+- `story(keep="wish: a dining hall with the king and his loyal servants")`: once for each larger wish, with what the user wrote: then the next talk knows why all of it is there. The local agent does this by itself.
 
 What belongs elsewhere: how all of their world looks and who lives there into `world`; what they like in each module into `prefer`; what you learned about the toolset into `save_note`.
 

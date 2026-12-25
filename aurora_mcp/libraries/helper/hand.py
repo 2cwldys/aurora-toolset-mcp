@@ -126,7 +126,7 @@ class Hand(agent.Agent):
 
     async def asked(self, name, /, **given):
         """One call of the program itself -> its text, or "" """
-        answer = await self.client.call_tool(name, given)
+        answer = await self.server(name, given)
         return "" if answer.is_error else "\n".join(one.text for one in answer.content if one.type == "text")
 
     async def looks_around(self):

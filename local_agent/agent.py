@@ -476,6 +476,7 @@ class Agent:
         self.names = self.box.names
         self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
+        self.wished = ""  # the wish that is worked on, in the user's words: the server writes the story of a module with it
         self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
@@ -691,11 +692,11 @@ class Agent:
                 return GO_ON.strip(), [], True
         written = lambda: "\n".join(c.text for c in answer.content if c.type == "text")
         try:
-            answer = await self.client.call_tool(name, args, progress_callback=self.goes_on)
+            answer = await self.server(name, args, progress_callback=self.goes_on)
             if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
                 if not await self.confirm(SHALL_I):
                     return "The user said no, so nothing was made. Ask what should be different, and preview again.", [], False
-                answer = await self.client.call_tool(name, {**args, "user_said": "yes"}, progress_callback=self.goes_on)
+                answer = await self.server(name, {**args, "user_said": "yes"}, progress_callback=self.goes_on)
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
             self.screen.trouble(f"The call failed: {err}"[:300])
             return f"The call failed: {err}", [], False
@@ -770,7 +771,7 @@ class Agent:
     async def nothing_asked(self):
         """At the end of a wish, also after a stop, no question of the toolset stays open: nothing else could be done behind it"""
         async def call(name, args):
-            answer = await self.client.call_tool(name, args)
+            answer = await self.server(name, args)
             return "\n".join(c.text for c in answer.content if c.type == "text")
         seconds, self.asks = 1 if self.asks is True else 15, None  # after a stop nobody waits for a tool that is still at work: the next call meets the question, and it is answered then
         with contextlib.suppress(Exception):  # the panic key halts the server, too
@@ -788,7 +789,7 @@ class Agent:
         wish = " ".join(" ".join(wish for wish in job.wishes if not ASKS.search(wish)).split())[:300].replace(">", " ")
         for where in ("way in", f"heart: {wish}") if not job.looked and self.model.holds >= SMALL else (f"heart: {wish}",):
             with contextlib.suppress(Exception):  # the scene is done without a picture as well
-                answer = await self.until_stopped(self.client.call_tool("preview", {"area": f"{job.area} > {where}"}))
+                answer = await self.until_stopped(self.server("preview", {"area": f"{job.area} > {where}"}))
                 pictures += [] if answer.is_error else [c.data for c in answer.content if c.type == "image"][:1]
                 there = next((line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("People there")), there)
         if self.stop.is_set():
@@ -803,7 +804,7 @@ class Agent:
         if self.fast or self.mobile or not self.screen.real or "preview" not in self.box.known_names or settings.of("preview") != "browser":
             return
         with contextlib.suppress(Exception):
-            answer = await self.client.call_tool("preview", {"area": area})
+            answer = await self.server("preview", {"area": area})
             if not answer.is_error:
                 self.screen.note(self.screen.beside)
 
@@ -818,7 +819,7 @@ class Agent:
     async def explained(self, name):
         """All that the server knows about a tool, for a model that fails with it again and again"""
         with contextlib.suppress(Exception):
-            answer = await self.client.call_tool("guide", {"topic": name})
+            answer = await self.server("guide", {"topic": name})
             if not answer.is_error:
                 return f"\n\nAbout {name}:\n" + "\n".join(c.text for c in answer.content if c.type == "text")[:2500]
         return ""
@@ -833,24 +834,36 @@ class Agent:
         self.screen.status(f"Looks over {job.area}")
         with contextlib.suppress(Exception):  # a small model forgot whom it had made, and made them all again
             if "inspect_module" in self.box.known_names:
-                answer = await self.client.call_tool("inspect_module", {"name": job.area})
+                answer = await self.server("inspect_module", {"name": job.area})
                 job.there = "" if answer.is_error else next((line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("People there")), "")[:600]
         with contextlib.suppress(Exception):
-            answer = await self.client.call_tool("review_area", {"area": job.area} | ({"wish": wish} if wish else {}))
+            answer = await self.server("review_area", {"area": job.area} | ({"wish": wish} if wish else {}))
             if not answer.is_error:
                 return " ".join(line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("IMPORTANT")
                                 and ("new_area" in job.did and "review_area" not in job.did or "the wish names" in line or "the wish says" in line))[:1600]  # an area that was there before keeps its old faults
         return ""
 
-    async def heard(self, words):
+    async def server(self, name, args, **more):
+        """Calls a tool of the server. The user's own wish goes along, so no model has to repeat it"""
+        return await self.client.call_tool(name, args, **more, **({"meta": {"wish": self.wished}} if self.wished else {}))
+
+    def wishes(self, words, more=False):
+        """What was wished, from what they say now. A mere yes or no is no wish. more: it belongs to the one before, as do the answer to a question and what they say to a preview"""
+        if AGREED.match(words) or ON_THE_PAGE.search(words) or FORGET.match(words) or A_NO.match(words):
+            return
+        last = next((one["content"] for one in reversed(self.messages) if one["role"] in ("assistant", "user")), "") if self.wished else ""
+        self.wished = f"{self.wished.rstrip(' .')}. {words}" if self.wished and (more or self.waiting or closing.question(last)) else words
+
+    async def heard(self, words, more=False):
         """A wish goes into the talk. If it speaks of "my 3rd tag", what that is goes along: then no model has to think of looking it up"""
         self.since.append(words)
+        self.wishes(words, more)
         self.box.heard(words)
         about, pictures = "", []
         if TAGS.search(words) and "look_at_tags" in self.names:
             numbers = set(re.findall(r"\d+", words))
             with contextlib.suppress(Exception):
-                answer = await self.client.call_tool("look_at_tags", {"number": int(numbers.pop())} if len(numbers) == 1 else {})
+                answer = await self.server("look_at_tags", {"number": int(numbers.pop())} if len(numbers) == 1 else {})
                 if not answer.is_error:
                     about = "" if "\nTag " in words else "\n(" + "\n".join(c.text for c in answer.content if c.type == "text") + ")"  # what comes from the page says it already
                     pictures = [c.data for c in answer.content if c.type == "image"]
@@ -871,7 +884,7 @@ class Agent:
             return ""
         self.warned = True
         with contextlib.suppress(Exception):
-            answer = await self.client.call_tool("guide", {"topic": " ".join(["pitfalls", *sorted(tool["function"]["name"] for tool in self.tools)])})
+            answer = await self.server("guide", {"topic": " ".join(["pitfalls", *sorted(tool["function"]["name"] for tool in self.tools)])})
             said = "\n".join(c.text for c in answer.content if c.type == "text")
             if not answer.is_error and said.startswith("- "):
                 return f"\n(No wish, only a warning. This went wrong here before:\n{said[:WARNED]})"
@@ -882,7 +895,7 @@ class Agent:
         self.busy = True
         if self.stop.is_set() or self.agreed:  # they stopped it before and now say how to go on, or their last yes counts no longer
             self.stop.clear()
-            await self.client.call_tool("resume", {})
+            await self.server("resume", {})
         decides = self.waiting and not self.paused and (AGREED.match(wish) or ON_THE_PAGE.search(wish) or FORGET.match(wish))  # about what is only shown so far
         self.agreed = self.paused = False
         try:
@@ -921,7 +934,7 @@ class Agent:
         if on == self.mobile or "mobile_mode" not in self.box.known_names:
             return False
         with contextlib.suppress(Exception):
-            answer = await self.client.call_tool("mobile_mode", {"on": on})
+            answer = await self.server("mobile_mode", {"on": on})
             self.mobile = on
             self.screen.note("Mobile mode: a picture after each change, and nothing opens here." if on else "Mobile mode is off.")
             if on and (trouble := "\n".join(c.text for c in answer.content if c.type == "text").partition("mobile_mode(false).")[2].strip()):
@@ -950,7 +963,7 @@ class Agent:
             return
         try:
             self.fast = on
-            answer = await self.client.call_tool("fast_mode", {"on": on})
+            answer = await self.server("fast_mode", {"on": on})
             self.for_phone("\n".join(c.text for c in getattr(answer, "content", ()) if c.type == "text"))
             self.screen.now("fast", on=on)
             self.screen.note("Fast mode, for this request." if on else "Normal pace again.")
@@ -1050,7 +1063,7 @@ class Agent:
                     job.wishes.append(words)
                     job.checked = False
                     job.in_vain.clear()  # what they say may be what was missing
-                    await self.heard(words)
+                    await self.heard(words, more=True)
                     await self.pace(words)
                     self.screen.note("Noted, for the next step.")
                 else:
@@ -1108,6 +1121,7 @@ async def talk(model, screen=None, kind=None):
     """screen, kind: others than the terminal and Agent, see trials.py. -> "/model" if the user wants another one, for a screen where that can be chosen"""
     from mcp import Client, StdioServerParameters
     from mcp.client.stdio import stdio_client
+    from mcp.types import Implementation
     screen, stop = screen or Terminal(), threading.Event()
     if sys.platform == "win32":
         from panic import PanicKey
@@ -1129,7 +1143,7 @@ async def talk(model, screen=None, kind=None):
 
         async def permit(context, asked):
             return await agent.permit(context, asked)
-        async with Client(stdio_client(server, errlog=errors), elicitation_callback=permit) as client:
+        async with Client(stdio_client(server, errlog=errors), elicitation_callback=permit, client_info=Implementation(name="local agent", version="1")) as client:
             agent = (kind or Agent)(model, client, (await client.list_tools()).tools, screen, talks, stop)
             screen.start()
             if talks.files() and (before := Talks(talks.folder).last()):
