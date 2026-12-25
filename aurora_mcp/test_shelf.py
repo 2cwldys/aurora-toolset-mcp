@@ -14,6 +14,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import dialogs
 import footprint
 import kept
 import paintbox
@@ -262,6 +263,21 @@ class Server(unittest.TestCase):
             self.assertEqual([bool(who(words)) for words in ("a dwarf with a scar on the nose", "a table with a scar on the nose", "a dwarf on the lid")], [True, False, False])
             self.assertEqual([aurora_mcp.called_in([line], name, {}) for line, name in (("give Bob a scar", ""), ("give Bob a scar", "Ann"), ("a cook", ""))],
                              [("Bob", ["a scar"]), ("Ann", ["give Bob a scar"]), ("", ["a cook"])])
+
+    def test_no_library_sees_the_mark_of_what_somebody_says(self):
+        """It would write the mark down with its words, and no file can hold one: nine steps of a hall failed over that"""
+        said, seen = [], []
+        line = dialogs.spoken("a noblewoman in crimson gown, says 'What a lovely feast!' and carries a fan", said)
+        self.assertRegex(line, dialogs.MARK)
+
+        def heard(words, haks):
+            seen.append(words)
+            return words.replace(" in crimson gown", ""), "crimson" in words
+        with mock.patch.object(shelf, "GIVERS", [shelf.Giver(heard, None, None)] * 2):
+            (left,), given = aurora_mcp.gifts_in([line], ())
+            self.assertEqual(aurora_mcp.gifts_in(["a dwarf , with a beard"], ())[0], ["a dwarf , with a beard"])  # without a mark nothing is touched
+        self.assertEqual(seen[:2], ["a noblewoman in crimson gown and carries a fan", "a noblewoman and carries a fan"])
+        self.assertEqual((dialogs.taken(left, said), given), (("a noblewoman and carries a fan", ["What a lovely feast!"]), [(True, False)]))
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""

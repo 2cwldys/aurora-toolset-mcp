@@ -193,6 +193,7 @@ GREETS = r"(?:hello|hi|hey|welcome|greetings|good (?:day|morning|evening|night|a
 BARE = re.compile(rf"[\s,]*(?:\b(?:and|who|that|which|he|she|it|they|always|often|only|just)\s+)*\b(?:(?:say(?:s|ing)?|shout(?:s|ing)?|yell(?:s|ing)?|whisper(?:s|ing)?|mutter(?:s|ing)?)\s+({GREETS}\b(?:\s+(?:there|friends?|strangers?|travell?ers?|sir|my \w+"
                   rf"|everybody|everyone|all|again|and welcome))*)(?:\s+{HEAR})?|say(?:s|ing)?\s+(?:that\s+)?((?!nothing\b|something\b|a word\b|no\b|so\b|it\b|(?:to|at|for|in|on|with|about|by|of|from)\b)[^,;.\"“”]+))", re.I)
 FIRST = 0xE000  # these stand for what was said, while the rest of the sentence is read
+MARK = r"[\ue000-\uf8ff]"  # no file and no page can hold one, so whoever keeps words of a sentence gets it without them, see apart
 
 
 def spoken(sentence, said):
@@ -212,11 +213,16 @@ def whole(said, greeting=False):
     return said[:1].upper() + said[1:] + ("" if re.search(r"[.!?…*]['\")]?$", said) else "!" if greeting or re.match(rf"{GREETS}\b", said, re.I) and len(said.split()) < 4 else ".")
 
 
+def apart(sentence):
+    """-> (the sentence without the marks, the marks). f"{sentence} {marks}" puts them back: where in it something was said makes no difference"""
+    marks = "".join(re.findall(MARK, str(sentence)))
+    return re.sub(r"\s+([,.;])", r"\1", re.sub(rf"\s*{MARK}\s*", " ", str(sentence))).strip(" ,") if marks else str(sentence), marks
+
+
 def taken(sentence, said):
     """-> (the sentence without the marks, what its person says)"""
-    marks = [ord(letter) - FIRST for letter in str(sentence) if FIRST <= ord(letter) < FIRST + len(said)]
-    plain_one = re.sub(rf"\s*[{chr(FIRST)}-{chr(FIRST + max(len(said), 1) - 1)}]\s*", " ", str(sentence))
-    return re.sub(r"\s+([,.;])", r"\1", plain_one).strip(" ,"), [line for n in marks for line in said[n]]
+    rest, marks = apart(sentence)
+    return rest if marks else re.sub(r"\s+([,.;])", r"\1", rest).strip(" ,"), [line for mark in marks for line in said[ord(mark) - FIRST]]
 
 
 def of_words(texts):
