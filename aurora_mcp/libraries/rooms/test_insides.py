@@ -182,6 +182,16 @@ class Insides(unittest.TestCase):
             green = pretend("tford", looks, (), ("Trees", "Grass", "Water"), crossers, False)
             self.assertEqual(len(rooms.Wish(words, green, 100).rooms), many, (crossers, words))
 
+    def test_a_well_stays_when_furniture_comes(self):
+        """Its tile was changed for a plain one before the furniture came, and then a second well was built elsewhere"""
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)]
+        with mock.patch.dict(SETS, tspring=pretend("tspring", [*looks, (("Grass",) * 4, ("",) * 4, [])], [("Well", 16)], ("Trees", "Grass"), (), False)):
+            plan, area, _ = self.planned("two large clearings and a well", 12, 12, base="tspring")
+            tile, = {tuple(tile) for one in plan.standing(area) if one["name"] == "Well" for tile in one["covers"]}
+            with mock.patch.object(plans.placed, "bare", return_value={}) as bare:
+                plan.bared(area, plan.shaped, {tile, (0, 0)})
+            self.assertEqual({*bare.call_args[0][1]}, {(0, 0)})
+
     def test_a_well_leaves_the_way_in_free(self):
         looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)]
         with mock.patch.dict(SETS, tspring=pretend("tspring", [*looks, (("Grass",) * 4, ("",) * 4, [])], [("Well", 16)], ("Trees", "Grass"), (), False)):

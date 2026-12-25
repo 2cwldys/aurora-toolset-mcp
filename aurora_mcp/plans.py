@@ -254,8 +254,8 @@ class Plan(Jobs):
 
     def bared(self, area, land, tiles):
         """These tiles show as little furniture of their own as they can"""
-        root = load_gff(self.drv.check.kept[f"{area}.are"])[0]
-        if plainer := placed.bare(land, {(x, y): int(root["Tile_List"][y * land.width + x]["Tile_ID"]) for x, y in tiles}, self.haks()):
+        root, stands = load_gff(self.drv.check.kept[f"{area}.are"])[0], {tuple(tile) for one in self.standing(area) for tile in one["covers"]}  # a well on the market is no furniture
+        if plainer := placed.bare(land, {(x, y): int(root["Tile_List"][y * land.width + x]["Tile_ID"]) for x, y in tiles if (x, y) not in stands}, self.haks()):
             self.lay(area, land, plainer, only=plainer)
 
     def fitted_out(self, area, words, where="", anew=False):
