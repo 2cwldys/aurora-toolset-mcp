@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 123 | 2026-12-25 | [Mistakes are made only once](0123-mistakes-are-made-only-once.md) |
+| 122 | 2026-12-25 | [What local models have proven](0122-what-local-models-have-proven.md) |
+| 121 | 2026-12-25 | [Everything says which library made it](0121-everything-says-which-library-made-it.md) |
+| 120 | 2026-12-25 | [Things find their place in small areas](0120-things-find-their-place-in-small-areas.md) |
+| 119 | 2026-12-25 | [An ogre is an ogre](0119-an-ogre-is-an-ogre.md) |
+| 118 | 2026-12-25 | [Do it again, with other words](0118-do-it-again-with-other-words.md) |
 | 117 | 2026-12-25 | [One world, one look](0117-one-world-one-look.md) |
 | 116 | 2026-12-25 | [Flames and mirrors stay lit in the preview](0116-flames-and-mirrors-stay-lit-in-the-preview.md) |
 | 115 | 2026-12-25 | [Trial runs leave your files alone](0115-trial-runs-leave-your-files-alone.md) |
