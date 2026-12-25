@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 155 | 2026-12-25 | [A skull on the chest is no person](0155-a-skull-on-the-chest-is-no-person.md) |
+| 154 | 2026-12-25 | [Smaller models](0154-smaller-models.md) |
+| 153 | 2026-12-25 | [Runes glow in their color](0153-runes-glow-in-their-color.md) |
+| 152 | 2026-12-25 | [Armor keeps its colors apart](0152-armor-keeps-its-colors-apart.md) |
+| 151 | 2026-12-25 | [Crowns sit on the head](0151-crowns-sit-on-the-head.md) |
+| 150 | 2026-12-25 | [Hair, beards and faces from words](0150-hair-beards-and-faces-from-words.md) |
+| 149 | 2026-12-25 | [Robes, gowns and long coats](0149-robes-gowns-and-long-coats.md) |
+| 148 | 2026-12-25 | [Cloaks of your own cut](0148-cloaks-of-your-own-cut.md) |
 | 147 | 2026-12-25 | [Whose work it was](0147-whose-work-it-was.md) |
 | 146 | 2026-12-25 | [The way to the altar stays free](0146-the-way-to-the-altar-stays-free.md) |
 | 145 | 2026-12-25 | [Guard 1 and Guard 2 are those two](0145-guard-1-and-guard-2-are-those-two.md) |
