@@ -159,6 +159,10 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
                 name = code if len(some) == 1 else f"{code}_{n}"
                 one = gamesounds.taken(what, name, wish.large, goes == ON, haks, 30.0 if goes == ON else 15.0)
                 data = one.data
+                if data and not one.credit:  # not one of the game that becomes a loop below: that stays the game's
+                    here = str(what).lower().removesuffix(".wav") in soundbook.HERE
+                    if here or not gamesounds.of_the_game(what):
+                        soundbook.remember(data, "Made here" if here else "Your own file")
                 if not data and goes == ON and not soundbook.endless(one.name):  # one of the game that ends: its end is joined to its beginning
                     data = wavebox.written(wavebox.fitted(wavebox.read(gamesounds.data_of(one.name, haks)), 30.0, True, None))
                 if data:

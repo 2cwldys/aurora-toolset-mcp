@@ -1,11 +1,10 @@
 // The page for the phone in a real browser without a window, with a real finger: node phone_taps.mjs BROWSER FOLDER. The folder has page.html with {data} in it. Tells as JSON what was seen.
 // A made-up area: flat ground, a throne in its middle and a wall behind it. Four pictures from around it, and a second sheet by night.
-import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { NOTHING, drive, sleep } from './phone_browser.mjs';
 
-const [program, folder, pictures = ''] = process.argv.slice(2);
+const folder = process.argv[3];
 const [WIDE, HIGH, NEAR, FAR, OPEN, ASPECT] = [45, 36, 2, 40, Math.tan(16 * Math.PI / 180), 1.25];
 const BOXES = [[2, [-0.5, 0, -0.5], [0.5, 2, 0.5]], [3, [-3, 0, -2.2], [3, 3, -2]]]; // number, corners: x, up, z
 const turn = ([x, y, z], [a, b, c, w]) => { const [p, q, r] = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)]; return [x + w * p + b * r - c * q, y + w * q + c * p - a * r, z + w * r + a * q - b * p]; };
@@ -68,39 +67,9 @@ const STORE = `<script>{ const docs = new Map(JSON.parse(localStorage.getItem('s
 const tell = () => { localStorage.setItem('store', JSON.stringify([...docs])); setTimeout(() => next?.({ docs: [...docs].map(([id, body]) => ({ id, exists: true, data: () => Object.freeze(JSON.parse(body)) })), metadata: { fromCache: false } }), 40); };
 window.claude = { use: async (name) => { await new Promise((done) => { setTimeout(done, 300); }); return name === 'db' ? Object.freeze({ doc: (path) => ({ set: async (body) => { writes.push(path); await new Promise((done) => { setTimeout(done, 60); });
   docs.set(path.split('/')[1], JSON.stringify(body)); tell(); }, delete: async () => { docs.delete(path.split('/')[1]); tell(); } }), collection: () => ({ onSnapshot: (heard) => { next = heard; tell(); return () => {}; } }) }) : null; } }; }</script>`;
-const NOTHING = '<script>navigator.clipboard && (navigator.clipboard.writeText = async () => { throw new Error("no"); }); document.execCommand = () => false;</script>'; // never the clipboard of whoever runs the tests
 for (const [name, more] of [['alone.html', NOTHING], ['store.html', NOTHING + STORE]]) writeFileSync(join(folder, name), page.replace('<script type="application/json"', () => `${more}<script type="application/json"`));
 
-const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, 'browser')}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', 'about:blank'],
-  { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
-const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
-let code = 1;
-const late = setTimeout(() => { console.error('it took too long'); browser.kill(); process.exit(1); }, 100000);
-try {
-  const port = await new Promise((done, failed) => {
-    let text = '';
-    browser.on('exit', () => failed(new Error(`the browser ended: ${text.slice(-400)}`)));
-    browser.stderr.on('data', (part) => { text += part; const hit = text.match(/ws:\/\/[^:]+:(\d+)/); if (hit) done(hit[1]); });
-  });
-  let tab;
-  while (!(tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type }) => type === 'page'))) await sleep(50);
-  const line = new WebSocket(tab.webSocketDebuggerUrl);
-  await new Promise((done) => { line.onopen = done; });
-  const [waiting, errors] = [new Map(), []];
-  line.onmessage = ({ data }) => {
-    const told = JSON.parse(data);
-    waiting.get(told.id)?.(told.result ?? told);
-    if (told.method === 'Runtime.exceptionThrown') errors.push(told.params.exceptionDetails.exception?.description ?? told.params.exceptionDetails.text);
-  };
-  let number = 0;
-  const call = (method, params = {}) => new Promise((done) => { number += 1; waiting.set(number, done); line.send(JSON.stringify({ id: number, method, params })); });
-  const run = async (what) => {
-    const got = await call('Runtime.evaluate', { expression: `(async () => { const $ = (id) => document.getElementById(id); ${what} })()`, awaitPromise: true, returnByValue: true });
-    if (got.exceptionDetails) throw new Error(`${what}: ${got.exceptionDetails.exception?.description}`);
-    return got.result?.value;
-  };
-  const until = async (what) => { for (let n = 0; n < 200; n += 1) { if (await run(`return Boolean(${what})`)) return; await sleep(50); } throw new Error(`never: ${what}`); };
-  const touch = (type, x, y) => call('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+await drive(async ({ call, run, until, touch, shot, open: go }) => {
   /** A finger at a point of the picture, 0 to 1; to: it goes on to there */
   const finger = async (x, y, to) => {
     const [left, top, wide, high] = await run('scrollTo(0, 0); const box = $("turn").getBoundingClientRect(); return [box.left, box.top, box.width, box.height]');
@@ -113,18 +82,9 @@ try {
   /** A tap that sets tag n. The page reads the grid of the picture first, which takes a slow computer longer than any fixed time */
   const set = async (n, x, y) => { await finger(x, y); await until(`[...document.querySelectorAll(".tag.own")].some((one) => one.n === ${n})`); };
   const press = (words) => run(`[...document.querySelectorAll('#views button')].find((one) => one.textContent === '${words}').click()`);
-  const open = async (name) => {
-    await call('Page.navigate', { url: pathToFileURL(join(folder, name)).href });
-    await sleep(200);
-    await until('document.documentElement.dataset.ready && document.querySelector(".tag")');
-  };
+  const open = (name) => go(name, 'document.querySelector(".tag")');
   const write = async (words) => { await run('$("about").focus(); $("about").select()'); await call('Input.insertText', { text: words }); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await sleep(80); };
   const flags = () => run('return [...document.querySelectorAll(".tag.own")].map((one) => [one.n, one.hidden ? null : [one.style.left, one.style.top].map((v) => Number.parseFloat(v) / 100)])');
-  const shot = async (name) => { if (pictures) writeFileSync(join(pictures, `${name}.png`), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
-  for (const domain of ['Runtime', 'Page']) await call(`${domain}.enable`);
-  await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await call('Emulation.setTouchEmulationEnabled', { enabled: true });
-
   const out = {};
   await open('alone.html');
   out.first = await flags(); // that of the PC looks like one of the user
@@ -148,6 +108,7 @@ try {
   await press('move1');
   await until('$("turn").getAttribute("aria-label") === "move1"');
   out.moving = await flags();
+  await run('$("far").value = 0; $("far").dispatchEvent(new Event("input"))'); // else a slow computer taps another picture of it
   await set(7, 0.5, 0.45);
   await run('[...document.querySelectorAll("#mine li button")].find((one) => one.textContent.startsWith("#5")).click()');
   await sleep(200);
@@ -195,15 +156,5 @@ try {
   await until('[...document.querySelectorAll(".tag.own")].some((one) => one.n === 12)');
   await sleep(200);
   out.mouse = await newest();
-  out.errors = errors;
-  console.log(JSON.stringify(out));
-  code = 0;
-  await call('Browser.close');
-} catch (err) {
-  console.error(err);
-} finally {
-  clearTimeout(late);
-  browser.kill();
-}
-process.exitCode = code;
-setTimeout(() => process.exit(code), 500);
+  return out;
+});

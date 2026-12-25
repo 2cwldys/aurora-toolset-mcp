@@ -2,6 +2,7 @@
 internet, see freesounds.py"""
 import array
 import functools
+import hashlib
 import json
 import re
 import struct
@@ -17,6 +18,7 @@ import noises
 import online
 import palette
 import settings
+import stage
 import voices
 import wavebox
 from module_check import load_gff
@@ -433,3 +435,22 @@ def fetched(hit):
 
 
 shelf = Shelf()
+
+
+# ---- whose a sound is that needs no name in a hak: only that it is not the game's lets it go to the phone ----
+def origins():
+    try:
+        return json.loads((shelf.folder / "own.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def remember(data, by):
+    """by: "Made here" or "Your own file" """
+    rows = origins() | {hashlib.sha1(data).hexdigest()[:20]: by}
+    shelf.folder.mkdir(parents=True, exist_ok=True)
+    stage.keep(shelf.folder / "own.json", json.dumps(dict([*rows.items()][-3000:])), same=False)
+
+
+def origin(data):
+    return origins().get(hashlib.sha1(data).hexdigest()[:20], "")

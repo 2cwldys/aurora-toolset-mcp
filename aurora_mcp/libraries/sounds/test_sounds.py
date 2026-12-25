@@ -528,6 +528,29 @@ class Sounds(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "none of its files"):
             kind.drawn(on, "silent.uts", "Silent")
 
+    def test_only_what_is_own_or_free_goes_to_the_phone(self):
+        kind = next(one for one in switcher.SHOWS if one.name == "sound")
+        tone = lambda n: wavebox.written(wavebox.Sound(22050, array.array("h", (round(9000 * math.sin(k / (9 + n))) for k in range(22050)))))
+        credit = lambda name, license: f"{name}.wav | 'Door' by Ann | {license} | https://example.org | one channel, cut to length"
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(soundbook.shelf, "own", folder / "sounds"))
+        self.enterContext(mock.patch.object(hakbox, "hak_path", lambda name: folder / f"{name}.hak"))
+        files = {f"door_{n}.wav": tone(n) for n in range(1, 7)} | gamesounds.credited([credit("door_1", "CC0"), credit("door_2", "CC BY 4.0"), credit("door_3", "CC BY-NC 4.0")])
+        hakbox.write("mine", files)
+        soundbook.remember(files["door_4.wav"], "Made here")
+        soundbook.remember(files["door_5.wav"], "Your own file")  # nobody knows what the sixth is: it may be one of the game that goes on and on
+        entry = lambda name: gff.Struct(0, Sound=gff.ResRef(name))
+        doors = written(gff.Struct(0xFFFFFFFF, LocName=said("Doors"), Tag=gff.CExoString("Doors"), Sounds=gff.List([*(entry(f"door_{n}") for n in range(1, 7)), entry("as_an_crow1")])), b"UTS ")
+        on = types.SimpleNamespace(haks=("mine", "lost"), fields=lambda code: load_gff(doors)[0])
+        self.assertEqual([(name, by) for name, _, by in kind.clips(on, "doors.uts", "Doors")],
+                         [("Doors 1", "'Door' by Ann, CC0, https://example.org"), ("Doors 2", "'Door' by Ann, CC BY 4.0, https://example.org"), ("Doors 3", "Made here"), ("Doors 4", "Your own file")])
+        with mock.patch.object(hakbox, "ours", lambda path: False):  # what somebody else put into theirs, nobody here knows
+            self.assertEqual(kind.clips(on, "doors.uts", "Doors"), [])
+        soundbook.shelf.folder.joinpath("own.json").unlink()
+        with mock.patch.object(gamesounds, "of_the_game", lambda path: True):
+            self.made("a bell and nothing else", ["bell"])
+        self.assertEqual({*soundbook.origins().values()}, {"Made here"})
+
     def test_the_list_waits_for_no_picture(self):
         page = browser.Browser(Path(tempfile.mkdtemp()), mock.Mock(), opens=mock.Mock())
         page.start, page.tell, page.pages, page.url, page.drawn = mock.Mock(), mock.Mock(), 1, "http://127.0.0.1:1/x", mock.Mock()

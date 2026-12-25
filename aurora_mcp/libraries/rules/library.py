@@ -11,6 +11,7 @@ import hakbox
 import owntext
 import rulebench
 import rulebook
+import rulelist
 import rules
 import shelf
 import spellbook
@@ -103,5 +104,5 @@ def give(fields, gift, files, haks, title):
     return [f"{title} {words}." for words in spellbook.taught(fields, spells, haks)] + [note] * bool(note)
 
 
-switcher.SHOWS.append(spelllist.KIND)
+switcher.SHOWS.extend([spelllist.KIND, *rulelist.KINDS])
 shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))

@@ -231,6 +231,19 @@ class Away(pages.Follows):
             self.assertNotIn("so there are no", self.phone.switch(True))
         self.assertTrue(self.cameras[0].gently)
 
+    def test_what_a_phone_cannot_show_is_said(self):
+        self.phone.switch(True)
+        talk, sound = (self.stage().written("Ann", {"title": "Ann", **more}) for more in ({"read": [{"text": "Hello"}]}, {"sounds": [{"name": "Crow"}]}))
+        said = self.phone.preview(talk)
+        self.assertIn('Ann can be read on the page for the phone: under "Everything in your module"', said[0])
+        self.assertIn("PHONE PAGE", said[1])
+        self.assertEqual(self.phone.preview(sound), [f"PHONE: {phone.SILENT}"])
+        self.assertFalse(any(wish["album"] for camera in self.cameras for wish in camera.wishes))
+        with mock.patch.multiple(aurora_mcp, phone=self.phone, page=mock.Mock(show=lambda *_, **__: (None, "")), stage_for=mock.Mock(), dry=None):
+            self.assertEqual(aurora_mcp.played("Crows", []), [phone.SILENT])
+            self.phone.on = False
+            self.assertIn("The page plays them", aurora_mcp.played("Crows", [])[0])
+
     def test_numbers_have_names(self):
         scene = {"area": "", "things": [{"name": "Olga"}], "flags": [pages.flag(1, (0, 0, 1.7), part=["head_g"], thing=0), pages.flag(2, (0, 0, 1), thing=0, words="too dark")], "places": []}
         self.assertEqual(phone.names_of(scene), [{"n": 1, "what": "Head"}, {"n": 2, "what": "Olga", "words": "too dark"}])

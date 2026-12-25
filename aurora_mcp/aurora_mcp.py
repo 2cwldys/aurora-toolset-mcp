@@ -71,6 +71,7 @@ import ownscripts
 import palette
 import parcel
 import phone as phones
+import phonetags
 import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed, ready
@@ -3174,6 +3175,7 @@ page.showing = at_hand
 FOR_HAK = ("make_placeable", "make_item", "make_armor")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
+PREVIEWS_AGAIN = 3  # scenes that one call shows once more
 
 
 def played(title, rows, wait=0):
@@ -3182,7 +3184,7 @@ def played(title, rows, wait=0):
     if how == "off" or getattr(getattr(session, "desktop", None), "fast", False) or dry is not None:
         return []
     _, told = page.show(stage_for().listen(title, rows), how=how, picture=False)
-    said = [told or "The page plays them, and the user can take one there."]
+    said = [phones.SILENT if phone.on else told or "The page plays them, and the user can take one there."]
     if wait and not phone.on:
         answer = page.answer(min(wait, 240))
         said.append(f"THE USER SAYS: {answer[0]}" if answer else "The user has not taken one yet.")
@@ -3444,14 +3446,21 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     drop: takes steps of preview number out again: "3", "2-4" or "all".
     area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > way in", "NAME > heart": the finished scene.
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
-    placeable, item, door, model, area, tileset, building of tileset.
-    area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well. number: go on with that plan.
+    placeable, item, door, model, area, tileset, building of tileset, or what the list on the page has: "conversation Ann (mill.dlg)".
+    area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well. number: go on with that plan, or alone: shows that preview again.
     tool with values: what that tool would make. wait: at most so many seconds for the user's answer.
 
     It takes no toolset, module or hak, so a wrong idea costs seconds. tool is one of new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint,
     change_tileset or build_into. All other tools that make something show it by themselves, unless the user wants no previews or fast mode is on. What only looks (area_map, review_area, find_blueprints,
     the verify tools) sees the module as it will be."""
     lines, one = [line.strip() for line in re.split(LINES, what) if line.strip()], open_wish()
+    if len(lines) == 1 and (again := re.fullmatch(r"(?:show me )?preview (\d+)", lines[0], re.I)):
+        lines, number = [], int(again[1])
+    more = area or tool or steps or things or tileset or size or values or name
+    if number and not (drop or lines or more) and not (one and number == one.number) and (hit := shown_again(number)):
+        return hit
+    if lines and not more and (hit := shown_of_list(lines)):
+        return hit
     if drop or one and number == one.number and not (lines or area or tool or steps or things):
         return changed_wish(number, drop)
     if one and number == one.number:
@@ -3477,6 +3486,44 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
         answer = page.answer(min(wait, 240))
         text.append("The user has not answered on the page." if answer is None else heard().strip() or f"THE USER SAYS: {answer[0]}")
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
+
+
+def shown_all(shown, text):
+    """Scenes that are there already, for the user and for the agent. shown: their ids, the most important one last -> the answer of preview"""
+    shots = [page.show(scene, how="" if phone.on else settings.of("preview")) for scene in shown[-PREVIEWS_AGAIN:]]
+    said = [line for scene in shown[-PREVIEWS_AGAIN:] for line in phone.preview(scene)] if phone.on else []
+    return ["\n".join([*text, *dict.fromkeys(told for _, told in shots if told), *said]), *([Image(data=shots[-1][0].read_bytes(), format="jpeg")] if shots[-1][0] else [])]
+
+
+def shown_again(number):
+    """An earlier preview as it was then, or None: then it has a plan at most"""
+    if not (one := recipes.get(number)):
+        raise ToolError(f"There is no preview {number}. " + (f"The last one is {last['number']}." if (last := recipes.get()) else "Nothing was shown yet."))
+    shown = [scene for scene in dict.fromkeys([*one.get("scenes", ()), one["scene"]]) if flags.file_of(page.folder, scene).is_file()]
+    if not shown:
+        return None
+    return shown_all(shown, [f"Preview {number}: {one['title']}, once more as it was shown then. " + ("It is made since then." if one.get("made") else f"Nothing of it is made; after the user's yes make_it({number}) makes it.")])
+
+
+def shown_of_list(lines):
+    """What the list on the page calls so: a conversation, a script, a sound of the module ... -> the answer of preview, or None if one of them is no name there"""
+    if not any(map(hand.meant, lines)):
+        return None
+    hand.now(session, module_haks, open_wish())
+    keys = []
+    for line in lines:
+        if not (hits := hand.named(line)):
+            if re.fullmatch(r"[\w-]+\.\w{3}", line):
+                raise ToolError(f"The module has no {line}. Nothing was made. Something of the game has its name without an ending here, and inspect_module tells what the module has.")
+            return None
+        if len(hits) > 1:
+            raise ToolError(f"{line!r} can be: {', '.join(hits[:6])}. Say which one. Nothing was made.")
+        keys += hits
+    try:
+        shown = [hand.scene_of(key) for key in keys]
+    except (ValueError, KeyError, IndexError, OSError) as err:
+        raise ToolError(f"That can't be shown: {err}. Nothing was made.") from None
+    return shown_all(shown, [f"{', '.join(hand.rows[key][1].title for key in keys)}: is there already, nothing was made."])
 
 
 def changed_wish(number, drop):
@@ -4263,7 +4310,7 @@ def look_at_tags(number: int = 0, from_phone: str = ""):
     picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools.
 
     from_phone: the user can also set tags on the page for the phone. That page can't reach this computer, so hand over what its store says (db_list(slug, "tags"), all of it) or the line
-    "Phone tags ..." that the user pasted."""
+    "Phone tags ..." or "Phone wishes ..." that the user pasted."""
     from PIL import Image as Page
     said = []
     if from_phone.strip():
@@ -4276,7 +4323,7 @@ def look_at_tags(number: int = 0, from_phone: str = ""):
             said += [f"From the phone, on {scene.get('title', '')!r}:", *(flags.in_words(scene, flag) for flag in rows)]
         if fresh:
             return ["\n".join([*said, '"tag N" now works in all tools, as a place too, and stays in the next previews.']), *([picture(beside_each_other([Page.open(path) for path in shown[:2]]))] if shown else [])]
-        if not flags.found(DATA / "stage", number):
+        if not number and phonetags.wishes(from_phone) or not flags.found(DATA / "stage", number):
             return " ".join(said)
     if not (hit := flags.found(DATA / "stage", number)):
         try:

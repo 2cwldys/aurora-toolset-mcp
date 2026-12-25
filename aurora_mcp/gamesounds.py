@@ -33,6 +33,14 @@ def lying():
         return {}
 
 
+def of_the_game(path):
+    """Whether a file lies in the game's own folder"""
+    try:
+        return Path(path).resolve().is_relative_to(Path(environ.get_install_directory()).resolve())
+    except (OSError, ValueError):
+        return False
+
+
 def data_of(name, haks=()):
     """The file of a sound with this name, from the haks or the game, or None"""
     name = str(name).lower().removesuffix(".wav")

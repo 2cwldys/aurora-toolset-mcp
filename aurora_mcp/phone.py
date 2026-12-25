@@ -23,28 +23,35 @@ import flags
 import phonetags
 import scenes
 import stage
+import switcher
 import tryout
 import turns
 from module_check import load_gff
 
 PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
+READING = PAGE.parents[1] / "page" / "reading.js"  # draws what is read, here as there
 TITLE = "Aurora preview"
 WAIT = 2  # seconds that the answer to a save waits for its picture. A later one comes with the next answer
 ALBUM = 60  # seconds for all sheets of a preview
 PREVIEWS, BUILT, MOST = 3, 6, 5 * 2**20  # what the page holds: previews, pictures of what was built, bytes. All of it goes over mobile data
 KEPT = 30  # pictures that stay in the folder, for one may just be on its way
 LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
+LARGE, SIDE = switcher.SMALL, 5  # the same larger, for a tap on a row: fewer on a sheet, for only that one is loaded then
+TEXTS, SCRIPT = 600_000, 12_000  # characters of all that can be read there, and of one script. They lie in a file of their own that is loaded with the first tap
 STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
+CLIPS, HEARD = 12, 6  # sounds on that page, and seconds of one. Each is a file that loads when somebody plays it
+SILENT = "The user can't hear anything on the phone. Tell them what it is called and like, and that they hear it at their PC, or on the page if it is their own or free."
 SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 - An answer has a line "PHONE: file | words"? Send that file at once: SendUserFile with status proactive, display render, and those words. No such tool? Write the file and the words.
 - preview also names the files of a page for the phone. Put them up as ONE private artifact with publish_files, each "as" its bare name, and send its address. After that update the same one: its slug and
   base_version, shared by nobody. In a new talk list_artifacts finds it by its title, {TITLE!r}. No such tool? The picture is enough.
 - Write one or two short sentences. Ask one short question at a time that yes or no answers, and go on with all that doesn't need the answer. Small things you decide yourself, and tell it.
-- "#3" is a number on these pictures: say "tag 3" to the tools.
+- "#3" is a number on these pictures: say "tag 3" to the tools. They say it as the page does, "the conversation Ann (mill.dlg)" or "preview 47"? preview(what=these words) shows it.
 - The user can also set tags on that page. New page: after you have published it, declare_capabilities with {{"db": {{"rules": [{{"path": "", "read": "owner", "write": "owner"}}]}}}}; updates keep that. An older page
-  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ..." in a message? Hand that over the same way.
+  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ..." or "Phone wishes ..." in a message? Hand that over the same way.
+- What they want to see comes with their tags. Show it, and make nothing because of it.
 - They are back: mobile_mode(false)."""
 
 
@@ -142,6 +149,23 @@ def together(names):
     return ", ".join([*groups.pop("", ()), *(f"{first}-{{{', '.join(ends)}}}" if len(ends) > 1 else f"{first}-{ends[0]}" for first, ends in groups.items())])
 
 
+def sheets_of(folder, looks, goal, first, cell, across, down):
+    """Puts the small pictures of a folder side by side on sheets, for a phone loads one file sooner than a hundred -> the names of the sheets in goal"""
+    names = []
+    for n in range(0, len(looks), across * down):
+        some = looks[n:n + across * down]
+        names.append(name := f"{first}-{hashlib.sha1(' '.join(some).encode()).hexdigest()[:8]}.webp")
+        if (goal / name).is_file():
+            continue
+        sheet = Image.new("RGB", (cell[0] * across, cell[1] * down), "#30343d")
+        for k, look in enumerate(some):
+            with contextlib.suppress(OSError, ValueError), Image.open(folder / f"{look}.jpg") as small:
+                sheet.paste(small.convert("RGB").resize(cell, Image.Resampling.LANCZOS), (k % across * cell[0], k // across * cell[1]))
+        goal.mkdir(parents=True, exist_ok=True)
+        sheet.save(goal / name, "WEBP", quality=70)
+    return names
+
+
 def of_blueprints(files):
     """{(its code, the kind of its file): its bytes} of all in the palette that one can look at"""
     return {(name[:-4], name[-3:]): data for name, data in files.items() if name[-3:] in SHAPES}
@@ -153,6 +177,8 @@ class Phone:
         self.page, self.follower = page, follower
         self.on, self.camera, self.job, self.only_small = False, None, None, False  # only_small: the hidden page is there for the list on the page
         self.numbers, self.waiting = itertools.count(1), {}
+        self.texts = lambda room, long: {}  # the list of all there is gives what can be read, see switcher.Switcher.texts
+        self.clips = lambda most, seconds: {}  # and what can be heard
         self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
         self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
         self.sure = set()  # numbers that the agent was asked about, None: it has read what the user set on the phone, and no preview came since
@@ -239,8 +265,15 @@ class Phone:
     # ---- the tags that the user set on the phone ---------------------------------------------------------------------------
     def tags(self, text):
         """Takes them out of what the agent read in the store of the page, or the user pasted -> ([(the id of a scene, a number)] of those that are new or different, [what to tell])"""
-        if not (some := phonetags.read(text)):
+        some, asked = phonetags.read(text), phonetags.wishes(text)
+        if not some and not asked:
             return [], ["No tag of the phone page is in that. Each is a line such as: Phone tags scene-1 | #4 Throne {darker} [day.12.512.433 35.2,14.1,0.9]"]
+        new = phonetags.Kept(self.page.folder).fresh(asked)
+        wants = [f"The user would like to see: {'; '.join(new.values())}. Show each: preview(what=\"{next(iter(new.values()))}\"). They only want to look, and that is no yes to make anything."] if new else \
+            [f"Before that they asked to see: {'; '.join(asked.values())}. Did you not show it yet? Then preview(what=...) does."] if asked else []
+        if not some:
+            self.sure = None
+            return [], wants
         entries = {one["scene"]: one for one in self.shelved()["previews"]}
         try:
             there, said = phonetags.put(self.page.folder, some, entries, lambda scene, rows: self.asked(scene, "", seconds=20 + 2 * len(rows), put=rows).get("put") or [])
@@ -249,7 +282,7 @@ class Phone:
             self.rest()
         for scene in {scene for scene, _ in there} if self.page.runs else ():
             self.page.tell(tags=scene)  # a page that is open at the PC shows them too, and must not write over them
-        return there, said or ([] if there else ["The tags of the phone page are the same as before."])
+        return there, [*said, *wants] or ([] if there else ["The tags of the phone page are the same as before."])
 
     def unread(self):
         """What to add if a tag is missing: the user may have set it on the phone, and nobody has read it"""
@@ -313,7 +346,7 @@ class Phone:
             if photo := self.take(scene, "news" if about.get("area") else "view")["photo"]:
                 with self.turn:
                     self.lines.append(f"PHONE: {self.folder / photo} | {words}")
-                    self.write(built={"file": photo, "words": words, "time": int(time.time())})
+                    self.write(built={"file": photo, "words": words, "time": int(time.time()), "key": f"area:{about['area']}" if about.get("area") else ""})
         except Exception as err:  # what was built is there, with or without a picture
             with self.turn:
                 self.lines += [f"PHONE: no picture of this step, {str(err)[:200]}"] * self.on  # not if they came back meanwhile
@@ -355,24 +388,41 @@ class Phone:
     def preview(self, scene, words=""):
         """Takes all sheets of a preview, and writes the page -> [what to tell the agent]"""
         try:
+            about = self.page.about(scene)
+            if about.get("read"):
+                return [f"PHONE: {about['title']} can be read on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
+            if about.get("sounds"):
+                if any(title == about.get("title") for title, _ in self.playable().values()):
+                    return [f"PHONE: {about['title']} can be heard on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
+                return [f"PHONE: {SILENT}"]
             got = self.take(scene, "view", album=True, seconds=ALBUM)
             self.sure = set()
-            about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))
+            about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))  # the numbers are new
         except (RuntimeError, OSError, ValueError) as err:
             return [f"PHONE: no picture, {err}"]
         said = f"Preview {about['number']}: {about['title']}. Shall I make it like this?" if about.get("state") == "preview" else about["title"]
         out = [f"PHONE: {self.folder / got['photo']} | {said}"] if got["photo"] else []
         if not got["sheets"]:
             return out
-        with self.turn:
-            names = self.write(preview={"scene": scene, "title": about["title"], "said": words or about.get("said", ""), "number": about.get("number"), "state": about.get("state", ""), "time": int(time.time()),
+        return out + self.put_up({"scene": scene, "title": about["title"], "said": words or about.get("said", ""), "number": about.get("number"), "state": about.get("state", ""), "time": int(time.time()),
                                         "photo": got["photo"], "sheets": got["sheets"], "tags": [{**one, **({} if row.get("auto") else {"own": True})} for one, row in zip(names_of(about), about.get("flags") or ())], "names": names_under(about, got["pieces"]), "pieces": got["pieces"],
                                         "inside": bool(about.get("inside")), "ground": about.get("ground") != "none", "places": [place[:5] for place in about.get("places") or ()], "facts": [fact[:2] for fact in about.get("facts") or ()][:8], "notes": (about.get("notes") or [])[:5]})
+
+    def playable(self):
+        try:
+            return self.clips(CLIPS, HEARD)
+        except Exception:  # a broken file in the module costs its sounds, not the page
+            return {}
+
+    def put_up(self, preview=None):
+        """-> [what the agent does with the page]"""
+        with self.turn:
+            names = self.write(preview=preview)
             new, gone = [name for name in names if name not in self.sent or name == "index.html"], sorted(self.sent - {*names})
             first, self.sent = not self.sent, {*names}
         size = sum((self.folder / name).stat().st_size for name in names) / 2**20
         text = f"PHONE PAGE in {self.folder} ({size:.1f} MB), title {TITLE!r}: {together(names)}."
-        return [*out, text if first else f"{text} Is it up already? Then update the same artifact with only {together(new)}{', and remove ' + together(gone) if gone else ''}."]
+        return [text if first else f"{text} Is it up already? Then update the same artifact with only {together(new)}{', and remove ' + together(gone) if gone else ''}."]
 
     @property
     def shelf(self):
@@ -392,44 +442,53 @@ class Phone:
         rows = [built] * bool(built) + has["built"]
         previews = [{**one, "state": self.state_of(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
         rows = [one for one in rows if there(one["file"])][:KEPT]
+        self.folder.mkdir(parents=True, exist_ok=True)
         everything, sheets = self.everything()
         files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT]), *sheets]
         while len(previews) > 1 and sum((self.folder / name).stat().st_size for name in files()) > MOST:
             previews.pop()
         kept = {*files(), *(one["file"] for one in rows)}
         for path in self.folder.iterdir():
-            if path.suffix in (".jpg", ".webp") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
+            if path.suffix in (".jpg", ".webp", ".js", ".wav") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
-        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything}, ensure_ascii=False).replace("<", "\\u003c")
+        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything, "time": int(time.time()), "heard": phonetags.Kept(self.page.folder).heard}, ensure_ascii=False).replace("<", "\\u003c")
         stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
         return ["index.html", *files()]
 
     def everything(self):
-        """({"module", "groups", "tabs", "rows": [[tab, title, words, group, whether it is only shown so far, its file if others have the same name, the number of its small picture or -1]]}, the names of the
-        sheets of small pictures). The page has no way back to this computer, so it is the list as it is now"""
-        switch = self.page.folder / "switch"
+        """({"module", "groups", "tabs", "rows": [[key, tab, title, words, group, whether it is only shown so far, its file if others have the same name, the number of its small picture or -1]], "read": the
+        file with all that can be read, "clips": {key: [[a file, its name, who made it]]} of what can be heard, "texts": kinds that are read, "calls": what a user calls each kind, "away": kinds that only the PC can show, "left": rows that had no room}, the names of its files). The page has no way back
+        to this computer, so it is the list as it is now"""
+        switch, texts = self.page.folder / "switch", {}
+        with contextlib.suppress(Exception):  # a broken file in the module costs its text, not the page
+            texts = self.texts(TEXTS, SCRIPT)
         try:
             has = json.loads((switch / "list.json").read_text("utf-8"))
         except (OSError, ValueError):
             return None, []
-        rows, places = has["rows"][:LISTED], {}
+        waits = sorted(has["rows"], key=lambda row: not row[0].startswith("scene:"))  # all previews, however large the module is
+        rows, places = waits[:LISTED], {}
         for look in [row[5] for row in rows if row[5]][:SMALLS]:
             places.setdefault(look, len(places))
-        looks, names = [*places], []
-        for n in range(0, len(looks), ACROSS * DOWN):
-            some = looks[n:n + ACROSS * DOWN]
-            name = f"all-{hashlib.sha1(' '.join(some).encode()).hexdigest()[:8]}.webp"
-            if not (self.folder / name).is_file():
-                sheet = Image.new("RGB", (CELL[0] * ACROSS, CELL[1] * DOWN), "#30343d")
-                for k, look in enumerate(some):
-                    with contextlib.suppress(OSError, ValueError), Image.open(switch / f"{look}.jpg") as small:
-                        sheet.paste(small.convert("RGB").resize(CELL, Image.Resampling.LANCZOS), (k % ACROSS * CELL[0], k // ACROSS * CELL[1]))
-                self.folder.mkdir(parents=True, exist_ok=True)
-                sheet.save(self.folder / name, "WEBP", quality=70)
-            names.append(name)
-        return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": names,
-                "rows": [[tab, title, said, group, shown, file, places.get(look, -1)] for _, tab, title, said, group, look, shown, _, file in rows]}, names
+        small, large = (sheets_of(switch, [*places], self.folder, *how) for how in (("all", CELL, ACROSS, DOWN), ("large", LARGE, SIDE, SIDE)))
+        names = [*small, *large]
+        read = ""
+        if texts:
+            code = f"window.reading = (() => {{\n{READING.read_text('utf-8').replace('export ', '')}\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
+            read = f"read-{hashlib.sha1(code.encode()).hexdigest()[:8]}.js"
+            stage.keep(self.folder / read, code)
+            names.append(read)
+        clips = {}
+        for key, (_, some) in self.playable().items():
+            for title, data, by in some:
+                name = f"heard-{hashlib.sha1(data).hexdigest()[:8]}.wav"
+                stage.keep(self.folder / name, data)
+                names.append(name)
+                clips.setdefault(key, []).append([name, title, by])
+        return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": small, "side": SIDE, "large": large,
+                "read": read, "clips": clips, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
+                "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names
 
     def state_of(self, one):
         """A preview may be made by now"""
