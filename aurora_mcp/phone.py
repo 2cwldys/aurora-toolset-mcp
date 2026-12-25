@@ -20,6 +20,7 @@ import allowed
 import browser
 import changes
 import flags
+import phonetags
 import scenes
 import stage
 import tryout
@@ -42,6 +43,8 @@ SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
   base_version, shared by nobody. In a new talk list_artifacts finds it by its title, {TITLE!r}. No such tool? The picture is enough.
 - Write one or two short sentences. Ask one short question at a time that yes or no answers, and go on with all that doesn't need the answer. Small things you decide yourself, and tell it.
 - "#3" is a number on these pictures: say "tag 3" to the tools.
+- The user can also set tags on that page. New page: after you have published it, declare_capabilities with {{"db": {{"rules": [{{"path": "", "read": "owner", "write": "owner"}}]}}}}; updates keep that. An older page
+  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ..." in a message? Hand that over the same way.
 - They are back: mobile_mode(false)."""
 
 
@@ -121,6 +124,16 @@ def names_of(scene):
     return out
 
 
+def names_under(scene, pieces):
+    """What the page calls what lies under a finger: the pieces of what stands alone, or each thing. pieces: as the hidden page told them"""
+    things = scene.get("things") or []
+    if not pieces:
+        return [one.get("name") or "" for one in things]
+    own = (things[0].get("name") or "") if things else ""
+    names = [flags.part_of([str(name) for name in piece]).removeprefix("the ") if isinstance(piece, list) else "" for piece in pieces]
+    return [name[:1].upper() + name[1:] or own for name in names]
+
+
 def together(names):
     """The names of files as short as one can write them: a-{day.webp, night.webp}"""
     groups = {}
@@ -142,6 +155,7 @@ class Phone:
         self.numbers, self.waiting = itertools.count(1), {}
         self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
         self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
+        self.sure = set()  # numbers that the agent was asked about, None: it has read what the user set on the phone, and no preview came since
         page.captured, follower.then = self.heard, self.saved
 
     @property
@@ -220,7 +234,36 @@ class Phone:
         if isinstance(told.get("flags"), list):
             flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
         sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
-        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
+        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets, "pieces": told.get("pieces")}
+
+    # ---- the tags that the user set on the phone ---------------------------------------------------------------------------
+    def tags(self, text):
+        """Takes them out of what the agent read in the store of the page, or the user pasted -> ([(the id of a scene, a number)] of those that are new or different, [what to tell])"""
+        if not (some := phonetags.read(text)):
+            return [], ["No tag of the phone page is in that. Each is a line such as: Phone tags scene-1 | #4 Throne {darker} [day.12.512.433 35.2,14.1,0.9]"]
+        entries = {one["scene"]: one for one in self.shelved()["previews"]}
+        try:
+            there, said = phonetags.put(self.page.folder, some, entries, lambda scene, rows: self.asked(scene, "", seconds=20 + 2 * len(rows), put=rows).get("put") or [])
+        finally:
+            self.sure = None
+            self.rest()
+        for scene in {scene for scene, _ in there} if self.page.runs else ():
+            self.page.tell(tags=scene)  # a page that is open at the PC shows them too, and must not write over them
+        return there, said or ([] if there else ["The tags of the phone page are the same as before."])
+
+    def unread(self):
+        """What to add if a tag is missing: the user may have set it on the phone, and nobody has read it"""
+        return " The user may have set it on the phone page: db_list(its slug, \"tags\") and look_at_tags(from_phone=all that it says). No such store? Ask them to tap \"Copy for the chat\" there, and paste it." \
+            if self.on and self.shelved()["previews"] else ""
+
+    def doubt(self, numbers):
+        """Why one of these numbers may mean another thing to the user, or "". A number that something got by itself in the newest preview may be one that the user gave on the page before that. Asked only once"""
+        if not self.on or self.sure is None or numbers <= self.sure or len(shown := self.shelved()["previews"]) < 2:
+            return ""
+        before = max((tag["n"] for one in shown[1:] for tag in one["tags"]), default=0)
+        own = {number for number in numbers - self.sure if number > before and (hit := flags.found(self.page.folder, number)) and any(row["n"] == number and row.get("auto") for row in hit[0]["flags"])}
+        self.sure |= own
+        return f"Tag {min(own)} got its number by itself, and nobody has read since then what the user tagged on the phone.{self.unread()} Or call this again if you are sure. Nothing was made." if own else ""
 
     def small(self, scene):
         """-> the file of a small picture, for the list on the page"""
@@ -313,6 +356,7 @@ class Phone:
         """Takes all sheets of a preview, and writes the page -> [what to tell the agent]"""
         try:
             got = self.take(scene, "view", album=True, seconds=ALBUM)
+            self.sure = set()
             about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))
         except (RuntimeError, OSError, ValueError) as err:
             return [f"PHONE: no picture, {err}"]
@@ -322,7 +366,8 @@ class Phone:
             return out
         with self.turn:
             names = self.write(preview={"scene": scene, "title": about["title"], "said": words or about.get("said", ""), "number": about.get("number"), "state": about.get("state", ""), "time": int(time.time()),
-                                        "photo": got["photo"], "sheets": got["sheets"], "tags": names_of(about), "facts": [fact[:2] for fact in about.get("facts") or ()][:8], "notes": (about.get("notes") or [])[:5]})
+                                        "photo": got["photo"], "sheets": got["sheets"], "tags": [{**one, **({} if row.get("auto") else {"own": True})} for one, row in zip(names_of(about), about.get("flags") or ())], "names": names_under(about, got["pieces"]), "pieces": got["pieces"],
+                                        "inside": bool(about.get("inside")), "ground": about.get("ground") != "none", "places": [place[:5] for place in about.get("places") or ()], "facts": [fact[:2] for fact in about.get("facts") or ()][:8], "notes": (about.get("notes") or [])[:5]})
             new, gone = [name for name in names if name not in self.sent or name == "index.html"], sorted(self.sent - {*names})
             first, self.sent = not self.sent, {*names}
         size = sum((self.folder / name).stat().st_size for name in names) / 2**20
@@ -333,12 +378,15 @@ class Phone:
     def shelf(self):
         return self.page.folder / "phone.json"
 
+    def shelved(self):
+        try:
+            return json.loads(self.shelf.read_text("utf-8"))
+        except (OSError, ValueError):
+            return {"previews": [], "built": []}
+
     def write(self, preview=None, built=None):
         """Puts something new on the page, takes away what is old -> the names of its files"""
-        try:
-            has = json.loads(self.shelf.read_text("utf-8"))
-        except (OSError, ValueError):
-            has = {"previews": [], "built": []}
+        has = self.shelved()
         there = lambda name: bool(name) and (self.folder / name).is_file()
         previews = [preview] * bool(preview) + [one for one in has["previews"] if not preview or one["scene"] != preview["scene"]]
         rows = [built] * bool(built) + has["built"]
@@ -353,7 +401,7 @@ class Phone:
             if path.suffix in (".jpg", ".webp") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
-        data = json.dumps({"previews": previews, "built": rows[:BUILT], "all": everything}, ensure_ascii=False).replace("<", "\\u003c")
+        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything}, ensure_ascii=False).replace("<", "\\u003c")
         stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
         return ["index.html", *files()]
 

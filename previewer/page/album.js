@@ -1,6 +1,7 @@
 // Pictures for the phone. The page of the hidden browser takes them: one of what is new or shown, and sheets of many small ones, so that a finger can turn a thing that isn't on the phone.
 import * as THREE from 'three';
 import { called, sorted } from './names.js';
+import { Scan } from './scan.js';
 import { spot } from './world.js';
 
 const PHOTO = [1080, 864]; // of what is wide
@@ -23,13 +24,15 @@ export class Album {
   /** post(place, name, body): sends something to Python */
   constructor(world, flags, news, post) { Object.assign(this, { world, flags, news, post }); }
 
-  /** photo: "news" or "view" or nothing. album: also the sheets. number: gives the things numbers -> what Python has to know */
-  async take(scene, { photo, album, number }) {
+  /** photo: "news" or "view" or nothing. album: also the sheets. number: gives the things numbers. put: tags that the user set on the phone -> what Python has to know */
+  async take(scene, { photo, album, number, put }) {
     const { world } = this;
     const told = { sheets: [] };
     this.scene = scene;
     this.eye = scene.eye;
+    this.pieces = scene.tiles || world.models.length !== 1 ? null : new Map();
     try {
+      if (put) told.put = await this.put(put);
       if (number) told.flags = this.number();
       if (photo) told.photo = await this.photo(photo);
       if (album) {
@@ -38,6 +41,7 @@ export class Album {
         for (const light of lights) told.sheets.push(await this.around(light, scene.fixed));
         if (scene.way?.length > 2) told.sheets.push(await this.walk(scene.way));
         told.sheets.push(...await this.moves());
+        if (this.pieces) told.pieces = [...this.pieces.keys()].map((names) => names.split(' '));
       }
     } finally {
       world.renderer.shadowMap.autoUpdate = true;
@@ -189,7 +193,8 @@ export class Album {
       camera.position.sub(controls.target).setLength(far).add(controls.target);
       camera.updateMatrixWorld();
     };
-    return this.sheet({ name: light, kind: 'around', word: fixed ? 'All around' : light === 'day' ? 'Day' : 'Night', light, frames, columns, size }, look, true);
+    const wide = world.box.getSize(new THREE.Vector3()).length() / 2 + (scene.tiles ? 20 : 1);
+    return this.sheet({ name: light, kind: 'around', word: fixed ? 'All around' : light === 'day' ? 'Day' : 'Night', light, frames, columns, size }, look, true, light === 'day' ? [Math.max(0.05, far - wide), far + wide] : 'day');
   }
 
   async walk(way) {
@@ -203,7 +208,7 @@ export class Album {
       world.camera.lookAt(spot(x - Math.sin(angle) * 4, y + Math.cos(angle) * 4, z + 1.35));
       world.camera.updateMatrixWorld();
     };
-    const made = await this.sheet({ name: 'walk', kind: 'walk', word: 'Walk through', frames: way.length, ...WALK }, look, true);
+    const made = await this.sheet({ name: 'walk', kind: 'walk', word: 'Walk through', frames: way.length, ...WALK }, look, true, [0.3, 80]);
     this.from(null);
     return made;
   }
@@ -228,19 +233,86 @@ export class Album {
       this.size(MOVE.size);
       const [side = -28, down = 14] = scene.view ?? [];
       this.view([side, down, 1.22]); // room for arms and blades
+      const away = world.camera.position.distanceTo(world.controls.target);
       const look = (n) => { for (const model of all) model.at(n / frames * (model.now.seconds || 1)); };
-      out.push(await this.sheet({ name: `move${out.length + 1}`, kind: 'move', word: called(name), seconds: short(seconds), frames, ...MOVE }, look, false));
+      out.push(await this.sheet({ name: `move${out.length + 1}`, kind: 'move', move: name, word: called(name), seconds: short(seconds), frames, ...MOVE }, look, false, [Math.max(0.05, away - 4), away + 4]));
     }
-    for (const model of world.models) {
+    this.stand();
+    return out;
+  }
+
+  /** Everybody is as at the beginning */
+  stand() {
+    for (const model of this.world.models) {
       model.mixer.stopAllAction();
       model.now = null;
       if (model.about.start) model.play(model.about.start);
     }
+  }
+
+  /** Real tags of what a finger touched on the phone: it looks from exactly there, at exactly that point. rows: [{n, name, pieces of that name, x and y from 0 to 1, eye, open, aspect, move, part of it, light}] -> what
+      Python has to keep of each, or null where nothing is, and where that is no picture shows it either */
+  async put(rows) {
+    const { world, flags, scene } = this;
+    const { camera } = world;
+    const out = [];
+    const open = camera.fov;
+    for (const { n, name, pieces, x, y, eye, open: wide, aspect, move, part, light } of rows) {
+      this.from(null);
+      const size = aspect > 1 ? [720, Math.round(720 / aspect)] : [Math.round(720 * aspect), 720];
+      this.size(size);
+      const all = world.models.filter((model) => move && model.moves.some((one) => one.name === move));
+      for (const model of all) {
+        model.mixer.stopAllAction();
+        model.now = null;
+        model.play(move);
+        model.at(part * (model.now.seconds || 1));
+      }
+      world.lit(light === 'night' ? 'night' : 'day');
+      camera.fov = THREE.MathUtils.radToDeg(Math.atan(wide)) * 2;
+      camera.aspect = aspect;
+      camera.position.fromArray(eye);
+      camera.quaternion.fromArray(eye, 3);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      world.scene.updateMatrixWorld(true);
+      const hit = this.touched(x * 2 - 1, 1 - y * 2, name, pieces ?? []);
+      out.push(hit && flags.of(hit, n));
+      if (hit) {
+        flags.show([...flags.rows.filter((one) => one.n !== n), out.at(-1)]);
+        const [page, pen] = this.page(...size);
+        this.draw(pen, 0, 0, size);
+        if (this.lent(pen, size)) this.draw(pen, 0, 0, size);
+        flags.draw(pen, ...size);
+        out.at(-1).seen = flags.seen(1, 1).filter(([, , , there]) => there).map(([one]) => one.n);
+        out.at(-1).shot = `${scene.id}-tag${n}`;
+        await new Promise((done, failed) => { page.toBlob((blob) => this.post('picture', `tag${n}`, blob).then(done, failed), 'image/jpeg', 0.86); });
+      }
+      if (all.length) this.stand();
+    }
+    camera.fov = open;
     return out;
   }
 
-  /** Many pictures beside each other. look(n) sets up each. still: only the camera moves, so shadows stay, and tags are told */
-  async sheet({ name, columns, frames, size, most, ...about }, look, still) {
+  /** What the finger meant. The page of the phone knows it only roughly and has said a name, so right beside the point that thing counts */
+  touched(x, y, name, pieces) {
+    const { world, scene } = this;
+    const first = world.under(x, y);
+    const named = (hit) => (pieces.length ? pieces.includes(hit?.part.join(' ')) : scene.things?.[hit?.thing]?.name === name);
+    if (named(first) || !pieces.length && !scene.things?.some((one) => one.name === name)) return first;
+    for (const far of [0.02, 0.04, 0.06]) { // a cell of its grid is so wide
+      for (let n = 0; n < 8; n += 1) {
+        const hit = world.under(x + far * Math.cos(n * Math.PI / 4), y + far * Math.sin(n * Math.PI / 4));
+        if (named(hit)) return hit;
+      }
+    }
+    return first;
+  }
+
+  /** Many pictures beside each other. look(n) sets up each. still: only the camera moves, so shadows stay, and tags are told. near, far: what lies between them can get a
+      tag of the user on the phone, see scan.js. Or the name of the sheet that knows it, for by night all stands where it did */
+  async sheet({ name, columns, frames, size, most, ...about }, look, still, reach) {
+    const scan = Array.isArray(reach) ? new Scan(this.world, size, reach, this.pieces) : null;
     const { shadowMap } = this.world.renderer;
     const rows = Math.ceil(frames / columns);
     const [page, pen] = this.page(size[0] * columns, size[1] * rows);
@@ -252,12 +324,13 @@ export class Album {
       look(n);
       this.draw(pen, x, y, size);
       if (!n && this.lent(pen, size)) this.draw(pen, x, y, size);
+      scan?.take();
       if (tags.length) this.marks().forEach((mark, k) => tags[k].at.push(this.seen(mark, about.kind === 'around')));
       if (n % 6 === 5) await new Promise((done) => { setTimeout(done); });
     }
     this.world.lit(this.world.light);
     await this.keep(page, name, 'image/webp', GOOD);
-    return { name, frames, columns, rows, size, ...about, tags: tags.filter(({ at }) => at.some(Boolean)) };
+    return { name, frames, columns, rows, size, ...about, scan: scan ? await scan.done() : reach, tags: tags.filter(({ at }) => at.some(Boolean)) };
   }
 
   top(n) {

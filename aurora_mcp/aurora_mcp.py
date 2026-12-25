@@ -280,10 +280,12 @@ def tool(fn, library=None):
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             if fn.__name__ in TAGGED and flags.mentioned(given):  # "next to my 3rd tag"
+                if doubt := phone.doubt(flags.numbers(given)):
+                    raise ToolError(doubt)
                 try:
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
-                    raise ToolError(str(err)) from None
+                    raise ToolError(f"{err}{phone.unread() if 'There is no tag' in str(err) else ''}") from None
             given, meant_so = mishaps().meant(fn.__name__, given)
             worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
@@ -3985,20 +3987,38 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
 
 
 @tool
-def look_at_tags(number: int = 0):
+def look_at_tags(number: int = 0, from_phone: str = ""):
     """What the user tagged on the preview page ("look at my 3rd tag"): for each numbered flag what it stands on, where that is in meters, what they wrote on it, and a
-    picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools."""
+    picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools.
+
+    from_phone: the user can also set tags on the page for the phone. That page can't reach this computer, so hand over what its store says (db_list(slug, "tags"), all of it) or the line
+    "Phone tags ..." that the user pasted."""
+    from PIL import Image as Page
+    said = []
+    if from_phone.strip():
+        fresh, said = phone.tags(from_phone)
+        shown = []
+        for name in dict.fromkeys(name for name, _ in fresh):  # they may lie on several previews
+            scene = json.loads(flags.file_of(DATA / "stage", name).read_text("utf-8"))
+            rows = [flag for flag in flags.of(scene) if (name, flag.number) in fresh]
+            shown += flags.shots(DATA / "stage", rows)
+            said += [f"From the phone, on {scene.get('title', '')!r}:", *(flags.in_words(scene, flag) for flag in rows)]
+        if fresh:
+            return ["\n".join([*said, '"tag N" now works in all tools, as a place too, and stays in the next previews.']), *([picture(beside_each_other([Page.open(path) for path in shown[:2]]))] if shown else [])]
+        if not flags.found(DATA / "stage", number):
+            return " ".join(said)
     if not (hit := flags.found(DATA / "stage", number)):
         try:
             flags.spot(DATA / "stage", number or 1)
         except ValueError as err:
-            raise ToolError(str(err).replace(" Nothing was made.", "")) from None
+            raise ToolError(str(err).replace(" Nothing was made.", "") + phone.unread()) from None
     scene, rows = hit
-    from PIL import Image as Page
     pictures = [Page.open(path) for path in flags.shots(DATA / "stage", rows, number)]
-    text = [f"In the {'preview' if scene.get('state') == 'preview' else 'picture'} of {scene.get('title', '')!r}:", *flags.told(scene, number)]
+    text = [*said, f"In the {'preview' if scene.get('state') == 'preview' else 'picture'} of {scene.get('title', '')!r}:", *flags.told(scene, number)]
     if scene.get("area"):
         text.append(f"\"tag {number or rows[-1].number}\" works as a place: next_to in place, make_person and make_thing, where in furnish, and what in set_properties if it is a thing.")
+    if not from_phone and phone.sure is not None:
+        text += [phone.unread().strip()] * phone.on
     return ["\n".join(text), *([picture(beside_each_other(pictures))] if pictures else [])]
 
 
