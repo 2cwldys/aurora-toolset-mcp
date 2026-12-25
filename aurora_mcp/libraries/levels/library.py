@@ -34,17 +34,16 @@ here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are
                           "no gas": lambda old, new: bool(trapped(new, "TriggerList")) and not any(24 <= int(one["TrapType"]) <= 27 for one in trapped(new, "TriggerList", "Placeable List"))})])
 
 
-@here.tool(whole=True, doing="Measures {area} and what lies in it")
-def grade(area: str, what: str = "how hard is it?", sure: bool = False) -> str:
+@here.tool(whole=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.understood(given.get("what") or "").asks)
+def grade(area: str, what: str = "how hard is it?") -> str:
     """Make an area fit a level, or tell how hard it is: "make this fit for a level 10 party of four", "better loot, for level 5, the chest at the back is the best one",
-    "fill the chests again after 20 minutes", "three traps in the corridor and one on the chest, no gas", "how hard is it?". Reads fights, chests, traps and locks as saved. What was made by hand stays, until the user has seen the
-    table and wants it changed, too: sure=true."""
+    "fill the chests again after 20 minutes", "three traps in the corridor and one on the chest, no gas", "how hard is it?". "leave the altar as it is"."""
     now = bench.now()
     if grading.understood(what).asks:
         return "\n".join(grading.measured(area, what, now.check.files(), bench.module_haks()))
     work = bench.jobs()
     plan = work.plan()  # which saves what the user has open
-    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), str(now.module), sure, ground=work.ground)
+    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground)
     if scripts and (failed := bench.scripts_made(scripts)):
         return f"NOT DONE, nothing in the area was changed: {'; '.join(failed)}"
     if changed:

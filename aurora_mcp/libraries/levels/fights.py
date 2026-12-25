@@ -43,9 +43,9 @@ class Kind:
         return [row for *place, row in some if tuple(place) == best]
 
 
-def fitted(root, level, party, kind, yard, sure=()):
-    """-> ([(name, spot, what becomes of it)], [the spots of those made by hand that stay], whether something was changed)"""
-    rows, stay, changed, fair = [], [], False, yard.fair(level, party)
+def fitted(root, level, party, kind, yard, hands):
+    """-> ([(name, spot, what becomes of it)], whether something was changed). hands: yardstick.Hands"""
+    rows, changed, fair = [], False, yard.fair(level, party)
     low, high = max(0.0, fair - LOW), max(1.0, fair + HIGH)
     for one in root.get("Encounter List") or ():
         there, name, at = [*(one.get("CreatureList") or ())], yardstick.name_of(one), yardstick.spot(one)
@@ -61,10 +61,10 @@ def fitted(root, level, party, kind, yard, sure=()):
         middle = (low + high) / 2 + 1
         chosen = sorted(sorted(new, key=lambda row: (abs(row["cr"] - middle), row["resref"]))[:MANY - len(good) if len(good) < FEW else 0], key=lambda row: row["cr"])
         told = f"{', '.join(bad)} out" + (f", {', '.join(f'{row['path'][-1]} {row['cr']:g}' for row in chosen)} in" if chosen else "")
-        if not mine and at not in sure:
-            rows.append((name, at, f"stays. With sure=true: {told}"))
-            stay.append(at)
+        if why := hands.off(one, not mine):
+            rows.append((name, at, f"stays, though it doesn't fit ({', '.join(bad)}): {why}"))
             continue
+        hands.changed += [] if mine else [one]
         one["CreatureList"] = gff.List([*good, *(gff.Struct(0, Appearance=gff.Int(int(kind.fields(row["resref"].lower()).get("Appearance_Type", 0))), CR=gff.Float(row["cr"]), ResRef=gff.ResRef(row["resref"]),
                                                              SingleSpawn=gff.Byte(0)) for row in chosen)])
         with_variables(one, {MARK: level})
@@ -74,4 +74,4 @@ def fitted(root, level, party, kind, yard, sure=()):
     placed, _ = yardstick.foes(root, kind.files)
     if wrong := sorted({f"{who.name} ({who.cr:g})" for who in placed if who.cr > fair + 4 or who.cr < fair - 6}):
         rows += [("Who stands there", placed[0].where, f"isn't changed. Out of line with level {level}: {', '.join(wrong[:8])}. edit_blueprint makes somebody stronger or weaker, together they are for level {fights}")]
-    return rows, stay, changed
+    return rows, changed

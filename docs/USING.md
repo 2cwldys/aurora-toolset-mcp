@@ -217,8 +217,8 @@ rows of all of them count. It never changes a hak that someone else made.
 "Put Chapter1 into the store. How does it open a door with a lever?" The agent reads other modules, haks, .erf exports, tables and texts without opening them, finds things by words, and
 follows them: the door, its script, the variable, and where else that is set. It keeps an index in `workspace/store`, not the files, and only reads them. "Clear the store" empties it at any time.
 
-"Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. Before that it tells you whose module it is, what would come, and what stays
-behind, such as a door into another area, and waits for your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
+"Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module it is, what would come, and what stays
+behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
 "Put my tavern into the store" keeps an area of yours at hand for the next module.
 
 ## People from a sentence
@@ -310,7 +310,8 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 - **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
   them in the toolset: right click on the area, Properties, Variables.
 - **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
-- **What you made yourself stays.** You see it in a table first, and it is only changed if you say so. Who stands somewhere is never changed.
+- **In one go:** "a cave with three chests and traps for level 5" is one preview and one yes.
+- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 

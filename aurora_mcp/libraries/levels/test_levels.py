@@ -11,6 +11,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 from nwn import gff
 
 import test_harness as base
+import test_rehearsal
+import aurora_mcp
 from creatures import text as in_words
 
 import grading
@@ -75,10 +77,10 @@ class Made(unittest.TestCase):
     def saved(self):
         return self.files | {"mine.git": base.as_gff(self.root, b"GIT ")}
 
-    def grade(self, what, sure=False):
-        """As the tool does it. What changes is saved"""
+    def grade(self, what, seen_first=True):
+        """As the tool does it, and the user says yes. What changes is saved"""
         with mock.patch.object(grading, "there", lambda *_: False):
-            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), "made-up", sure, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES)
+            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), seen_first, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES)
         if changed:
             self.root = load_gff(changed["mine.git"])[0]
         self.scripts = scripts
@@ -164,7 +166,6 @@ class Loot(Made):
         self.root["Placeable List"] = gff.List([chest("Barrel", 5.0, 5.0), chest("Crate", 20.0, 5.0, OnOpen=gff.ResRef("nw_o2_generallow")), chest("Chest", 40.0, 5.0, Locked=gff.Byte(1), OpenLockDC=gff.Byte(20)),
                                                 chest("Strongbox", 30.0, 5.0), placed("Statue", 50.0, 5.0)])
         self.root["Door List"] = gff.List([placed("Gate", 1.0, 5.0, LinkedTo=gff.CExoString("OUT"))])
-        grading.SEEN.clear()
 
     def kinds(self):
         return {yardstick.name_of(one): hoard.variable(one, "AU_LOOT") for one in self.root["Placeable List"]}
@@ -210,17 +211,32 @@ class Loot(Made):
         self.assertIn("again after 20 minutes", self.grade("fit it for level 6"))  # which nobody took back
         self.assertNotIn("again after", self.grade("fit it for level 7, only once"))
 
-    def test_what_somebody_made_by_hand_stays_until_the_user_has_seen_it(self):
+    def test_what_somebody_made_by_hand_is_named_or_stays(self):
         self.root["Placeable List"].extend([chest("Altar", 10.0, 5.0, ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("crown")), gff.Struct(1, InventoryRes=gff.ResRef("note"))])), chest("Lever box", 12.0, 5.0, OnOpen=gff.ResRef("my_own"))])
         of = lambda n: (len(self.root["Placeable List"][n].get("ItemList") or ()), str(self.root["Placeable List"][n]["OnOpen"]))
-        said = self.grade("fit it for level 5", sure=True)  # it is not in a table yet, whatever an agent says
-        self.assertIn("Altar at 10, 5: stays, it holds things put in by hand", said)
-        self.assertIn("1 made by hand stay as they are. Show the user this table", said)
-        self.assertEqual((of(5), of(6)), ((2, ""), (0, "my_own")))
-        self.assertIn("stays, it has the script my_own", self.grade("fit it for level 5"))
-        said = self.grade("fit it for level 5", sure=True)
-        self.assertIn("Altar at 10, 5: common: 1 of the common list, up to 5 gold; 1 things too dear were taken out", said)
+        for what, seen_first, why in (("fit it for level 5", False, "it holds things put in by hand"), ("fit it for level 5, but leave what I made by hand as it is", True, "it holds things put in by hand"),
+                                      ("fit it for level 5. Don't touch the altar", True, "as the user wants it")):  # who wants no preview sees no table before it is done
+            said = self.grade(what, seen_first)
+            self.assertIn(f"Altar at 10, 5: stays, {why}", said)
+            self.assertIn("Lever box at 12, 5: stays, it has the script my_own", said)
+            self.assertEqual(("Made by hand, so they stay as they are: Altar at 10, 5." in said, "Tell the user" in said), ("holds" in why, False))
+            self.assertEqual((of(5), of(6)), ((2, ""), (0, "my_own")))
+        with self.assertRaisesRegex(ValueError, "Nothing in Old Mine is called 'throne', so it can't be left alone. There are: Altar, .*Nothing was changed"):
+            self.grade("fit it for level 5, leave the throne alone")
+        said = self.grade("fit it for level 5")
+        self.assertIn("Altar at 10, 5: common: 1 of the common list, up to 5 gold; too dear, so taken out: Crown. What else is in it stays", said)
+        self.assertIn('Tell the user: made by hand, and changed by this: Altar at 10, 5. Shall one stay? Say so in what: "leave the Altar as it is".', said)
         self.assertEqual((of(5), of(6)), ((1, "au_loot"), (0, "my_own")))  # the note is still there
+        self.assertNotIn("Tell the user", self.grade("fit it for level 5"))
+
+    def test_words_for_what_shall_stay(self):
+        for said, left, hand, parts in (("fit it for level 5, but leave the altar and the lever box as they are", ("altar", "lever box"), None, 3), ("fit it for level 5 and don't touch the traps", ("traps",), None, 3),
+                                        ("better loot, also in what was made by hand", (), True, 1), ("better loot, leave everything I placed alone", (), False, 1), ("traps that keep people out", (), None, 1)):
+            wish = grading.understood(said)
+            self.assertEqual((wish.spared, wish.hand, len(wish.parts), wish.asks), (left, hand, parts, False), said)
+        self.root["TriggerList"] = gff.List([trap(2)])
+        self.assertNotIn("Traps:", self.grade("fit it for level 5 and don't touch the traps"))
+        self.assertIn("Old Trap", self.grade("fit it for level 5"))
 
     def test_without_a_level(self):
         with self.assertRaisesRegex(ValueError, "Which level.*for level 5.*Nothing was changed"):
@@ -278,7 +294,6 @@ class Traps(Made):
         self.ground = Corridor()
         self.root["Door List"] = gff.List([placed("Gate", 1.0, 15.0, LinkedTo=gff.CExoString("OUT")), placed("Inner Door", 20.0, 15.0, LinkedTo=gff.CExoString(""))])
         self.root["Placeable List"] = gff.List([chest("Barrel", 5.0, 5.0), chest("Chest", 28.0, 15.0)])
-        grading.SEEN.clear()
 
     def set(self):
         """[(where, the trap)] of all that is trapped in the saved area"""
@@ -326,13 +341,16 @@ class Traps(Made):
         with self.assertRaisesRegex(ValueError, "No fire trap is for level 5: the weakest one, minor fire, begins at level 11.*Nothing was changed"):
             self.grade("a fire trap on the chest, level 5")
 
-    def test_a_trap_that_somebody_set_by_hand_stays_until_the_user_has_seen_it(self):
+    def test_a_trap_that_somebody_set_by_hand_is_named_or_stays(self):
         self.root["TriggerList"] = gff.List([trap(2)])
-        self.assertIn("Old Trap at 20, 20: stays, though its deadly spike trap doesn't fit", self.grade("fit it for level 5", sure=True))
+        self.assertIn("Old Trap at 20, 20: stays, though its deadly spike trap doesn't fit: somebody made it by hand", self.grade("fit it for level 5", False))
+        self.assertIn("Old Trap at 20, 20: its trap stays, as the user wants it", self.grade("remove the traps, but leave the old trap as it is. Level 5"))
         self.assertEqual(int(self.root["TriggerList"][0]["TrapType"]), 2)
         self.grade("two traps in the corridor, level 5")
         self.assertEqual([one.row == 2 for _, one in self.set()], [True, False, False])
-        self.assertIn("Old Trap at 20, 20: a minor spike trap instead", self.grade("fit it for level 5", sure=True))
+        said = self.grade("fit it for level 5")
+        self.assertIn("Old Trap at 20, 20: a minor spike trap instead", said)
+        self.assertIn("Tell the user: made by hand, and changed by this: Old Trap at 20, 20", said)
         self.assertIn("its trap goes", self.grade("remove the traps, level 5"))
         self.assertEqual((self.set(), len(self.root["TriggerList"])), ([], 0))
 
@@ -349,16 +367,16 @@ class Fights(Made):
         self.root["Encounter List"] = gff.List([encounter("Giants", 16, 5)])
         for who, code in zip(self.root["Encounter List"][0]["CreatureList"], ("storm", "ogre")):
             who["ResRef"] = gff.ResRef(code)
-        grading.SEEN.clear()
 
     def there(self):
         return [str(who["ResRef"]) for who in self.root["Encounter List"][0]["CreatureList"]]
 
     def test_an_encounter_gets_others_of_its_kind(self):
-        said = self.grade("make this fit for a level 5 party", sure=True)
-        self.assertIn("Giants at 5, 5: stays. With sure=true: storm 16 out, Ogrillon 2 in", said)  # Friend fights nobody, 7 is too much, a wasp is no giant, and the king is somebody of the story
-        self.assertEqual(self.there(), ["storm", "ogre"])  # the user hasn't seen it before
-        self.grade("make this fit for a level 5 party", sure=True)
+        self.assertIn("Giants at 5, 5: stays, though it doesn't fit (storm 16): somebody made it by hand", self.grade("make this fit for a level 5 party", False))
+        self.assertEqual(self.there(), ["storm", "ogre"])  # the user doesn't see it before
+        said = self.grade("make this fit for a level 5 party")
+        self.assertIn("Giants at 5, 5: storm 16 out, Ogrillon 2 in", said)  # Friend fights nobody, 7 is too much, a wasp is no giant, and the king is somebody of the story
+        self.assertIn("changed by this: Giants at 5, 5", said)
         self.assertEqual(self.there(), ["ogre", "ogrillon"])
         self.assertIn("Nothing there is out of line", self.told("does it fit level 5?"))
         before = self.saved()["mine.git"]
@@ -401,6 +419,70 @@ class Tool(base.WithToolset):
         bad, said, _ = self.call("grade", area="area1")
         self.assertFalse(bad, said)
         self.assertRegex(said, "Say for which level|its fights suit")
+
+
+class Shown(test_rehearsal.Stage):
+    """Through the engine: what a wish for a level changes is part of one preview, and nothing is written before the user's yes"""
+    def setUp(self):
+        super().setUp()
+        made = yardstick.Yard(get=GAME.get)
+        self.enterContext(mock.patch.object(yardstick, "Yard", lambda *_, **__: made))
+        self.enterContext(mock.patch.object(hoard, "of_the_palette", lambda *_: ITEMS))
+        self.enterContext(mock.patch.object(snares, "blueprints", lambda *_: {}))
+        files = {name: data for name, data in self.drv.check.files().items() if name not in ("area1.are", "area1.git", "module.ifo")}
+        box = {"HasInventory": gff.Byte(1), "Useable": gff.Byte(1), "Static": gff.Byte(0)}
+        files["chair.utp"] = base.as_gff(gff.Struct(nothing, TemplateResRef=gff.ResRef("chair"), Tag=gff.CExoString("CHEST"), LocName=text("Chest"), **box), b"UTP ")
+        rows = gff.List([gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(code)) for name, code in (("Barrel", "barrel"), ("Chest", "chair"))])
+        files["placeablepalcus.itp"] = base.as_gff(base.struct(MAIN=rows), b"ITP ")
+        yard = load_gff(self.drv.check.files()["area1.are"])[0]
+        yard["Name"] = text("Old Yard")
+        old = gff.Struct(nothing, **{"Placeable List": gff.List([chest("Altar", 15.0, 15.0, ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("crown"))])), chest("Barrel", 5.0, 5.0)])})
+        files |= {"crown.uti": item("Crown", 900)} | {f"{code}.uti": item(name, price) for code, name, _, price, _ in ITEMS}
+        base.write_mod(self.mod, files | {"area1.are": base.as_gff(yard, b"ARE "), "area1.git": base.as_gff(old, b"GIT ")})
+        self.before = self.mod.read_bytes()
+
+    def staged(self, code):
+        with aurora_mcp.on_stage(aurora_mcp.wish) as stage:
+            return load_gff(stage.check.files()[f"{code}.git"])[0]["Placeable List"]
+
+    def test_an_area_with_chests_and_traps_is_one_preview_and_one_yes(self):
+        self.fine("new_area", name="Goblin Camp", tileset="thill", width=4, height=4)
+        self.fine("place", area="Goblin Camp", things=[{"what": "Chest", "x": 8 + 10 * n, "y": 15} for n in range(3)])
+        said = self.fine("grade", area="Goblin Camp", what="loot for a level 5 party, and two traps on the chests, but no gas")
+        self.assertIn("NOTHING WAS MADE YET. Preview 1, step 3: grade loot for a level 5 party, and two traps on the chests, but no gas (Goblin Camp).", said)
+        self.assertIn("best: 1 of the best list", said)
+        self.assertNotIn("Tell the user: made", said)  # all of it is new
+        there = self.staged("goblincamp")
+        self.assertEqual(sorted(hoard.variable(one, "AU_LOOT") for one in there), ["best", "common", "good"])
+        self.assertEqual(sum(int(one.get("TrapFlag", 0)) for one in there), 2)
+        said = self.fine("grade", area="Goblin Camp", what="does it fit level 5?")
+        self.assertTrue(said.startswith("(As preview 1 shows it."), said)
+        self.assertIn("Nothing there is out of line with that level", said)
+        self.assertEqual(len(self.recipes.get(1)["steps"]), 3)
+        self.untouched()
+        done, meanwhile = self.made()
+        with meanwhile:
+            self.fine("make_it", user_said="yes")
+        self.assertEqual(done, ["new_area", "Chest", "grade"])
+
+    def test_an_area_that_is_there_is_changed_after_the_yes(self):
+        self.assertIn("Which level", self.call("grade", area="Old Yard", what="make better loot")[1])
+        said = self.fine("grade", area="Old Yard", what="make this fit for level 5")
+        for words in ("NOTHING WAS MADE YET. Preview 1: 1. grade make this fit for level 5 (Old Yard).", "too dear, so taken out: Crown", "Tell the user: made by hand, and changed by this: Altar at 15, 15"):
+            self.assertIn(words, said)
+        self.assertIn("changed by this: Altar", self.on.area.call_args.kwargs["said"])
+        self.untouched()
+        self.fine("preview", number=1, drop="all")
+        self.assertIn("Altar at 15, 15: stays, as the user wants it", self.fine("grade", area="Old Yard", what="make this fit for level 5, but leave the altar as it is"))
+        self.untouched()
+
+    def test_who_wants_no_preview_keeps_what_they_made(self):
+        saved, files = [], self.drv.check.files()
+        work = mock.Mock(plan=lambda: mock.Mock(**{"drv.check.files": lambda: files, "drv.check.kept": files}), ground=None, brought=lambda plan, *_: saved.append(plan.drv.check.kept["area1.git"]) or [])
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: []), mock.patch.object(aurora_mcp, "jobs", lambda: work):
+            said = self.fine("grade", area="Old Yard", what="make this fit for level 5")
+        self.assertIn("Made by hand, so they stay as they are: Altar at 15, 15. Does the user want those changed, too?", said)
+        self.assertEqual([len(one.get("ItemList") or ()) for one in load_gff(saved[0])[0]["Placeable List"]], [1, 0])
 
 
 if __name__ == "__main__":

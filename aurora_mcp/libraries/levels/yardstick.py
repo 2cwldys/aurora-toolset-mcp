@@ -130,6 +130,29 @@ def made_level(entry):
     return next((int(one.get("Value", 0)) for one in entry.get("VarTable") or () if str(one.get("Name")) == OURS), 0)
 
 
+class Hands:
+    """What somebody made by hand, and whether a wish may change it. may: whether the user sees that before it is made, or spoke of it. spared: what they want left alone, in their words"""
+    def __init__(self, may=False, spared=()):
+        self.may, self.spared, self.left, self.changed = may, [[word.lower().rstrip("s") for word in re.findall(r"\w+", name)] for name in spared], [], []
+
+    def named(self, entry):
+        return any(all(re.search(rf"\b{re.escape(word)}", name_of(entry).lower()) for word in name) for name in self.spared)
+
+    def off(self, entry, by_hand=True):
+        """Why this one stays as it is, "" if it may be changed"""
+        if self.named(entry):
+            return "as the user wants it"
+        if by_hand and not self.may:
+            self.left.append(entry)
+            return "somebody made it by hand"
+        return ""
+
+    def told(self):
+        some = lambda entries: ", ".join(dict.fromkeys(f"{name_of(one)} at {spot(one)[0]:g}, {spot(one)[1]:g}" for one in entries))
+        return ([f"Tell the user: made by hand, and changed by this: {some(self.changed)}. Shall one stay? Say so in what: \"leave the {name_of(self.changed[0])} as it is\"."] if self.changed else []) + (
+            [f"Made by hand, so they stay as they are: {some(self.left)}. Does the user want those changed, too? Say so in what: \"also what was made by hand\"."] if self.left else [])
+
+
 # ---- what is there ---------------------------------------------------------------------------------
 def hostile(files):
     """whether(the number of a group) -> it fights the player"""

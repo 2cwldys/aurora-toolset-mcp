@@ -141,23 +141,24 @@ def disarm(entry):
     with_variables(entry, {MARK: None})
 
 
-def set_up(root, yard, level, orders, never, gone, ways, seed, sure=(), given=None, up=lambda x, y: 0.0):
-    """-> ([(name, spot, what becomes of it)], [the spots of those made by hand that stay], whether something was changed, [what wasn't possible])"""
-    given, rows, stay, lacks, before = given or {}, [], [], [], repr(root)
+def set_up(root, yard, level, orders, never, gone, ways, seed, hands, given=None, up=lambda x, y: 0.0):
+    """-> ([(name, spot, what becomes of it)], whether something was changed, [what wasn't possible]). hands: yardstick.Hands"""
+    given, rows, lacks, before = given or {}, [], [], repr(root)
     things = lambda key: [one for one in root.get(key) or ()]
-    mine = lambda one: ours(one) or yardstick.spot(one) in sure
     if gone or orders:
         keep = any(order.more for order in orders) and not gone
         for key in ("TriggerList", "Door List", "Placeable List"):
             left = things(key)
             for one in [*left]:
-                if is_trap(one) and not keep and (ours(one) or gone and mine(one)):
+                if not is_trap(one) or keep or not gone and not ours(one):
+                    continue
+                if not (why := hands.off(one, not ours(one))):
                     rows += [(yardstick.name_of(one), yardstick.spot(one), "its trap goes")] if gone else []
+                    hands.changed += [] if ours(one) else [one]
                     disarm(one)
                     left = [other for other in left if other is not one] if key == "TriggerList" else left
-                elif is_trap(one) and gone:
-                    rows.append((yardstick.name_of(one), yardstick.spot(one), "stays, somebody set this trap by hand"))
-                    stay.append(yardstick.spot(one))
+                elif gone:
+                    rows.append((yardstick.name_of(one), yardstick.spot(one), f"its trap stays, {why}"))
             if len(left) < len(things(key)):
                 root[key] = gff.List(left)
     if not orders and not gone:  # those that are there shall fit
@@ -170,10 +171,10 @@ def set_up(root, yard, level, orders, never, gone, ways, seed, sure=(), given=No
                 fits = least <= level and int(one.get("DisarmDC", 0)) <= yard.skill(level) and int(one.get("TrapDetectDC", 0)) <= yard.skill(level, 15) and (not ours(one) or least > level - 6)
                 if fits:
                     continue
-                if not mine(one):
-                    rows.append((name, spot, f"stays, though its {trap.strength} {trap.name} trap doesn't fit: somebody set it by hand"))
-                    stay.append(spot)
+                if why := hands.off(one, not ours(one)):
+                    rows.append((name, spot, f"stays, though its {trap.strength} {trap.name} trap doesn't fit: {why}"))
                     continue
+                hands.changed += [] if ours(one) else [one]
                 try:
                     new = fitting(yard, level, trap.name)[0]
                 except ValueError:
@@ -183,7 +184,7 @@ def set_up(root, yard, level, orders, never, gone, ways, seed, sure=(), given=No
     taken = [yardstick.spot(one) for one in things("TriggerList")]
     for number, order in enumerate(orders):
         rows += put(root, yard, level, order, never, ways, f"{seed} {number}", given, up, taken, lacks)
-    return rows, stay, repr(root) != before, lacks
+    return rows, repr(root) != before, lacks
 
 
 def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks):

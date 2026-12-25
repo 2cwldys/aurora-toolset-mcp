@@ -1,6 +1,8 @@
 <!-- wiki: ⚖️ | Areas for a level | Fights, chests and traps that fit who plays | The world -->
 # Areas that fit a level
 grade(area, "how hard is it?") reads the saved area and measures it. With a level it says what doesn't fit: grade("Old Mine", "does it fit a party of four of level 5?").
+Measuring needs no yes, and finds what is only shown so far. What changes something joins the open preview: new_area with a cave, place with three chests, grade with loot and traps for level 5, one
+preview, one yes.
 - One character: "for one player of level 3". Without a number of people it is a party of four. Without a level it takes the one that the area's own monsters are for, and says so. If nobody there
   fights, name a level.
 - Fights: a creature with a challenge as high as the level is fair for four. 4 more is a boss.
@@ -14,8 +16,8 @@ grade(area, "make this fit for a level 5 party of four") or "better loot, for le
 - The area gets three lists, common, good and best, of the game's own things: none dearer than its level allows, the best ones above what somebody two levels lower may have. Each container that
   players can open draws from one of them when it is opened or smashed (script au_loot). Behind a lock, far from the entrance, and rather a chest than a barrel: better. One best, one good one for
   two players, small things in all others. "richer", "poorer", "only once".
-- The answer is a table of all containers and what becomes of them. What holds things put in by hand, or has a script of its own, stays. Show the table to the user. If they want those with
-  things in them changed as well, call the same with sure=true: too dear things are taken out, the others stay, and the list comes on top. One with a script of its own always stays.
+- The answer is a table of all containers and what becomes of them. In one that holds things put in by hand too dear ones are taken out, by name, the others stay, and the list comes on top. One with
+  a script of its own always stays.
 - They change the lists by hand: right click on the area, Properties, Variables: AU_LOOT_GOOD and so on, blueprints with a space between two.
 - Graded once more for the same level, nothing changes.
 
@@ -23,11 +25,15 @@ grade(area, "make this fit for a level 5 party of four") or "better loot, for le
 grade(area, "three traps in the corridor and one on the chest, for level 5, no gas"), "a fire trap before the treasure", "trap every door", "another trap in the hall", "remove the traps".
 - On chests and doors they are settings, on the ground triggers across the way that people have to take, where it is narrowest. Never within 7 m of the entrance, and never on a door that leads out.
 - Said once more, a sentence replaces the traps that grade set before, unless it says "another" or "more". Those that somebody else set stay. "fit the traps for level 5" exchanges the ones that don't
-  fit, of the same kind if there is one: those of somebody else only with sure=true, after the user has seen them in the table.
+  fit, of the same kind if there is one.
 - "make this fit for level 5" sets no new ones. A kind that is too strong for the level is refused, and the answer says from which level on it fits.
 
 ## Fights
 "make this fit for level 5" and "stronger monsters, for level 8" look at the encounters, too. Whoever in a list is far too weak or too strong makes room for others of the same race who fight players, first from the same
-folder of the palette. The first answer only shows it, sure=true does it. Who stands somewhere is never changed, only named: a boss may be meant that way.
+folder of the palette. Who stands somewhere is never changed, only named: a boss may be meant that way.
+
+## What the user made by hand
+"Tell the user: made by hand, and changed by this" names all of it, before anything is made: read it to them. What they want left alone goes into the same call: "make this fit for level 5, but leave the
+altar as it is", "don't touch the traps", "leave what I made by hand as it is". Do they want no previews, it stays, unless they say "also what was made by hand".
 
 All of it counts with your own haks: another itemvalue.2da, other traps, other classes. These numbers say what is likely, not how it plays: ask the user to try the fight.

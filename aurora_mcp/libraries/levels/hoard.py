@@ -94,20 +94,18 @@ def named_best(words, entries, ways):
     return (back[-1] if re.search(r"\b(?:front|first|entrance|nearest)\b", said) else back[0]) if re.search(r"\b(?:back|end|last|farthest|front|first|entrance|nearest)\b", said) else ranked(those, ways)[0]
 
 
-def filled(root, files, yard, wish, words, ways, items, seed, sure=()):
-    """Gives each container of an area its list. sure: the spots of those made by hand that the user has seen in the table and wants changed, too
-    -> ([(name, spot, what becomes of it)], [the spots of those made by hand that stay], whether something was changed)"""
+def filled(root, files, yard, wish, words, ways, items, seed, hands):
+    """Gives each container of an area its list. hands: yardstick.Hands -> ([(name, spot, what becomes of it)], whether something was changed)"""
     every = [one for one in root.get("Placeable List") or () if yardstick.opened(one)]
-    mine, rows, stay = [], [], []
+    mine, rows, by = [], [], {id(one): by_hand(one) for one in every}
     for one in every:
-        why, at = by_hand(one), yardstick.spot(one)
-        if why and not (at in sure and why.startswith("holds")):
-            rows.append((yardstick.name_of(one), at, f"stays, it {why}"))
-            stay += [at] if why.startswith("holds") else []
+        script = by[id(one)].startswith("has")
+        if script or (why := hands.off(one, bool(by[id(one)]))):
+            rows.append((yardstick.name_of(one), yardstick.spot(one), f"stays, {f'it {by[id(one)]}' if script or by[id(one)] and not hands.named(one) else why}"))
         else:
             mine.append(one)
     if not mine:
-        return rows, stay, False
+        return rows, False
     order, level = ranked(mine, ways), wish.level
     first = named_best(words, mine, ways)
     before = next((one for one in mine if variable(one, "AU_LOOT") == "best"), None)
@@ -138,12 +136,21 @@ def filled(root, files, yard, wish, words, ways, items, seed, sure=()):
                 one[event] = gff.ResRef("")
         one["OnOpen"], one["OnDeath"] = gff.ResRef(SCRIPT), gff.ResRef(SCRIPT)
         with_variables(one, wanted)
+        if by[id(one)]:
+            hands.changed.append(one)
         if gone:
             one["ItemList"] = gff.List([thing for thing in one["ItemList"] if thing not in gone])
         rows.append((yardstick.name_of(one), yardstick.spot(one), f"{kind}: {wanted['AU_LOOT_MANY']} of the {kind} list, up to {wanted['AU_LOOT_GOLD']} gold"
-                     + (f", again after {again // 60} minutes" if again else "") + (f"; {len(gone)} things too dear were taken out" if gone else "")))
+                     + (f", again after {again // 60} minutes" if again else "") + (f"; too dear, so taken out: {', '.join(called(thing, files) for thing in gone)}" if gone else "") + (". What else is in it stays" if one.get("ItemList") else "")))
         changed = True
-    return rows, stay, changed
+    return rows, changed
+
+
+def called(thing, files):
+    """The name of something in a container, which often only says its blueprint"""
+    code = str(thing.get("InventoryRes") or thing.get("TemplateResRef") or "?").lower()
+    fields = load_gff(files[f"{code}.uti"])[0] if f"{code}.uti" in files else {}
+    return yardstick.store.spoken(thing.get("LocalizedName")) or yardstick.store.spoken(fields.get("LocalizedName")) or code
 
 
 def variable(entry, name):
