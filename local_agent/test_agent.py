@@ -992,6 +992,24 @@ class Trials(unittest.TestCase):
         self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
         self.assertEqual(len(typist.rows), 3)
 
+    def test_no_check_fails_with_an_error(self):
+        """In an empty module most is wrong, but each check has an answer: one that fails with an error would count as missing for ever"""
+        nothing = self.trials.Built()
+        right = [name for wishes in self.trials.TRIALS.values() for _, checks, *_ in wishes for name, check in checks if check(nothing, nothing)]
+        self.assertLessEqual({*right}, {"only shown", "nothing was lost"})
+        self.assertNotIn("project", [name for name in self.trials.TRIALS if name not in self.trials.LONG_ONES])
+
+    def test_only_the_trial_of_a_project_packs_something(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("make_release"), typist, Talks(self.data))
+        said = [asyncio.run(it.call("make_release", {}))[2]]
+        typist.packs = True
+        self.assertEqual([*said, asyncio.run(it.call("make_release", {}))[2]], [False, True])
+        typist.more("Shall it have a well, too?")
+        typist.wishes, typist.began = [("a village", [], True)], time.time()
+        typist.look()
+        self.assertIn("a village | 0 of 0, ended with a question", self.trials.table(typist.rows))
+
     def test_the_wishes_of_a_library_are_typed_as_all_others(self):
         import shelf
         check = lambda old, new: True
