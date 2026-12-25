@@ -1,5 +1,6 @@
 """Tests of people who are placed where they belong and do something there, of the scripts for it, and of doors that lead nowhere. The rooms and the furniture are the pretend ones of
 test_furnishing.py: neither the game nor the toolset is needed."""
+import copy
 import io
 import math
 import sys
@@ -335,6 +336,23 @@ class Places(World):
             there.seats = []
             there.place_one(company.Someone("guest", act, 1, "Villager", False, False, None), 0, [])
             self.assertEqual([note[:12] for note in there.notes if "seat" in note], told)
+
+    def test_the_gate_of_a_village_is_no_house_door(self):
+        """Two guards "at the gate" stood before the door of some house, and the villagers would have come along"""
+        doors = [(40, 30, 0), (100, 70, 90)]
+        self.assertEqual(company.way_in((97, 70, -1, 0), doors, (120, 120)), (100, 70, [-1, 0]))  # the way in has a door
+        self.assertEqual(company.way_in((110, 75, -1, 0), doors, (120, 120)), (113, 75, [-1, 0]))
+        self.assertIsNone(company.way_in((60, 60, 0, 1), [], (120, 120)))
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False)
+        with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(living, "begins", lambda *_: (x + 3, y, 1, 0)), mock.patch.object(company, "way_in", lambda *_: (x, y, (1, 0))), mock.patch.object(living, "middle", lambda *_: (x + 1, y)):
+            told = self.settle(plan, area, ("two guards at the gate", "guard", 2, "Guard"))
+            self.assertIn("at the way in", told)
+            self.assertNotIn("at the way in", self.settle(plan, area, ("a guard at the door", "guard", 1, "Guard")))
+        self.assertTrue(all(math.dist((float(one["XPosition"]), float(one["YPosition"])), (x, y)) < 5 for one in self.root["Creature List"][1:3]), told)
 
     def test_nets_are_mended_at_the_water(self):
         """Three fishermen "on the quay" mended their nets in the middle of a street, for no thing is called a quay"""

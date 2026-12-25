@@ -12,7 +12,7 @@ import whereto
 from arrange import Layout, Thing, cells
 from jobs import names_of, spot_of
 from module_check import load_gff
-from space import STEP, degrees
+from space import STEP, TILE, degrees
 
 GAP, TALK, CLOSE = 2.6, 1.5, 1.0  # meters between two people: usually, in a talk, in a crowd
 BODY = 0.3  # as far as somebody reaches to each side
@@ -109,8 +109,8 @@ def as_used(things):
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
     apart: numbers in its Creature List that don't count, for they get a new place"""
-    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=()):
-        self.ground, self.notes, self.inside, self.shore = ground, [], inside, shore
+    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None):
+        self.ground, self.notes, self.inside, self.shore, self.gate = ground, [], inside, shore, gate  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
         room = space.Room(space.Space(ground), tiles, doors, first)
         if not room.high:
@@ -210,7 +210,8 @@ class Company:
         if re.fullmatch(doing.WATER, said) and not any(whereto.fits(said, name) for name, *_ in self.named):
             return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
-            return self.door_targets()
+            out = [] if self.gate is None or re.search("door", said) else [Target(*self.gate[:2], (degrees(self.gate[2]) + 180) % 360, 2.4, 0.3, "the way in", "door")]  # the gate of a village is no house door
+            return out + self.door_targets()
         if one == "wall":
             return [Target(*f.at(f.long / 2), None, name="the wall", kind="wall")]
         if one == "corner":
@@ -543,7 +544,15 @@ class Company:
             self.notes.append(text)
 
 
-def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=()):
+def way_in(start, doors, size):
+    """-> (x, y, the way in) where one walks into a place outdoors, or None. start: (x, y, east, north) where players begin there and how they look. size: of the area in meters"""
+    x, y, *way = start
+    if near := [door for door in doors if math.dist(door[:2], (x, y)) < 8]:
+        return *min(near, key=lambda door: math.dist(door[:2], (x, y)))[:2], way
+    return (x - 3 * way[0], y - 3 * way[1], way) if min(x, y, size[0] - x, size[1] - y) < 2.5 * TILE else None  # who begins in the middle came through no gate
+
+
+def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None):
     """-> ([[a Place for each] for each Someone], [what couldn't be as wished]). See Company"""
-    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore)
+    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate)
     return room.places(crowd), room.notes

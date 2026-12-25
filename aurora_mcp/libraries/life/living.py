@@ -90,8 +90,16 @@ def roles_for(part, act):
     return company.AT.get(part.trade, ())
 
 
-def where(plan, area, ground, parts, acts, things):
-    """The tiles for each of them: [(tiles, a spot near which it is or None)]. Inside it is the room that has what they need, first of all the one that suits most of them"""
+def middle(ground, land):
+    """Where a village comes together, if nothing is said, or None if nobody can stand there"""
+    try:
+        return ground.look_out(*(side * TILE / 2 for side in land.size), None)[:2]
+    except ValueError:
+        return None
+
+
+def where(plan, area, ground, parts, acts, things, gate=None):
+    """The tiles for each of them: [(tiles, a spot near which it is or None)]. gate: see company.way_in. Inside it is the room that has what they need, first of all the one that suits most of them"""
     goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2]
     rooms = plan.rooms_in(area, things) if goal.set.interior else {}
     if every := {n: tiles for n, (tiles, _) in rooms.items()}:
@@ -116,11 +124,13 @@ def where(plan, area, ground, parts, acts, things):
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words for name, *spot in named if whereto.fits(words, name)]
         roles = [role for words in (act.stations if act else ()) for role in company.SAME.get(words, ())] + list(roles_for(part, act))
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
+        if gate is not None and not spots and any(re.fullmatch(company.DOOR, words) and "door" not in words for words in (*(act.stations if act else ()), act.what if act else "")):
+            spots = [gate[:2]]
         if not spots and any(re.search(company.DOOR, words) for words in (*(act.stations if act else ()), act.what if act else "")):
             spots = [door[1:] for door in named if door[1:] in [spot_of(one) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Door List", ())]][:1]
         if not spots and act and (re.fullmatch(doing.WATER, act.what or "") or act.do == "work" and not act.what and re.search(doing.AT_WATER, f"{part.title} {part.wish.who}", re.I)):
             spots = plan.shore(area)[:1]
-        spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple)][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [plan.entry(area)[1:3]]
+        spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple) and other[:2] != (gate or ())[:2]][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [middle(ground, goal) or plan.entry(area)[1:3]]
         out.append(tuple(spots[0]) if len(spots) == 1 or not (act and act.stations) else tuple(map(tuple, spots)))
     tiles = []
     for spots in out:
@@ -136,6 +146,16 @@ def where(plan, area, ground, parts, acts, things):
     return [next(whole_ for whole_ in joined if some <= whole_) for some in tiles]
 
 
+def begins(plan, area):
+    """-> (x, y, east, north): where players come into this area and how they look then, or None if nobody begins there"""
+    if planned := getattr(plan, "starts", {}).get(area):  # its rooms are known only while it is planned
+        return planned[1], planned[2], *planned[4:]
+    if not (start := plan.start_in(area)):
+        return None
+    way = math.radians(start[2])
+    return start[0], start[1], -math.sin(way), math.cos(way)
+
+
 def located(plan, area, parts, acts, apart=(), taken=()):
     """-> ([[company.Place]] for each of them, notes)"""
     kept, store = plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
@@ -143,7 +163,10 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     ground = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks())
     doors = [spot_of(door) for door in root.get("Door List", ())]
     things = company.as_used(placed.standing(kept[f"{area}.git"], ground, store)[0])
-    out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things)
+    land = plan.land(area)
+    start = None if land.set.interior else begins(plan, area)
+    gate = start and company.way_in(start, doors, [side * TILE for side in land.size])
+    out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things, gate)
     for tiles in {frozenset(tiles): None for tiles in rooms}:
         those = [n for n, one in enumerate(rooms) if one == tiles]
         crowd = []
@@ -152,7 +175,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
                 crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot))
-        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, plan.land(area).set.interior, plan.shore(area))
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate)
         notes += said
         for n in those:
             some = max(1, len(parts[n].wish.spots))
