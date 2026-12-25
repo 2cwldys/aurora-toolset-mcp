@@ -6,6 +6,7 @@ import copy
 import heapq
 import random
 
+import shelf
 from module_check import load_gff
 from terrain import TILE, buildings
 
@@ -355,9 +356,9 @@ class Land:
         """The tiles a step is about: single ones, those of a room, or those within the corners of a box. A room is known by its number in this plan, or by one of its tiles"""
         if step.get("room") is not None:
             if isinstance(step["room"], (list, tuple)):
-                import rooms
+                import roomsense
                 tile = tuple(int(v) for v in step["room"])
-                if not (hits := [tiles for tiles in (self.rooms or rooms.found(self)).values() if tile in tiles]):
+                if not (hits := [tiles for tiles in (self.rooms or roomsense.found(self)).values() if tile in tiles]):
                     raise ValueError(f"Tile {tile} isn't in a room")
                 return sorted(min(hits, key=len))
             if int(step["room"]) not in self.rooms:
@@ -401,9 +402,8 @@ class Land:
                 way += leg[1:]
             notes.append(f"{what} over tiles " + " ".join(f"({x},{y})" for x, y in way))
         elif do == "rooms":
-            import rooms
             self.said = str(step["what"])
-            made = rooms.plan(self, self.said, step.get("box"))
+            made = shelf.planner().rooms(self, self.said, step.get("box"))
             self.rooms, self.doors, self.way_in, self.passages, self.kinds = made.rooms, made.doors, made.way_in, made.passages, made.kinds
             notes += made.said
             self.extras += made.extras

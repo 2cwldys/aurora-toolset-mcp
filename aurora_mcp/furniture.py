@@ -309,3 +309,8 @@ def ready_made(sentence, placeables=()):
             return hit
     last = one_of(words[-1]) if words else ""  # a logbook is a book
     return next((name for name in (*ROLES, *those) if len(name) > 3 and " " not in name and one_of(name) != last and last.endswith(one_of(name))), "")
+
+
+ALIKE = {"rug": ("round rug", "runner"), "runner": ("rug",), "banner": ("great banner",), "chair": ("armchair", "throne", "stool"), "table": ("long table", "round table", "side table"), "bed": ("large bed", "bunk"), "statue": ("great statue",),
+         "barrel": ("barrels", "keg"), "bench": ("pew",), "bar": ("counter",), "counter": ("bar",), "tomb": ("coffin",), "coffin": ("tomb",)}  # these count, too
+SEATS, AT_IT = ("chair", "stool", "armchair", "bench"), ("long table", "table", "round table", "desk", "bar", "counter")  # what one sits on, and at what

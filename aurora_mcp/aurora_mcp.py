@@ -99,7 +99,7 @@ PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
 shelf.MAKERS.append(tailor.MAKER)  # until it brings itself
-Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
@@ -2335,11 +2335,12 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak, also=files)
+                tools = tools or made_for(hak, {**own_files()}, also=files)
                 with footprint.by(shelf.of(giver.before)):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
-                files.update(more)  # the next one sees them
+                files.update(more)  # the next one sees them, and the blueprints
+                tools.own.update(new)
                 blueprints, one = blueprints | new, one._replace(told=[*one.told, *said])
         out.append(one)
     return out, files, blueprints

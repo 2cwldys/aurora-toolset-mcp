@@ -7,7 +7,6 @@ from typing import NamedTuple
 
 import doing
 import furniture
-import interiors
 import space
 import whereto
 from arrange import Layout, Thing, cells
@@ -152,7 +151,7 @@ class Company:
     def table_of(self, seat):
         """The table that one looks at from a seat, or None"""
         way = space.looking(seat.turn)
-        tables = [thing for _, thing in self.things if thing.role in interiors.AT_IT and self.gap_to(thing, seat.x + 0.6 * way[0], seat.y + 0.6 * way[1]) < 0.45]
+        tables = [thing for _, thing in self.things if thing.role in furniture.AT_IT and self.gap_to(thing, seat.x + 0.6 * way[0], seat.y + 0.6 * way[1]) < 0.45]
         return min(tables, key=lambda thing: self.gap_to(thing, seat.x, seat.y), default=None)
 
     @staticmethod
@@ -218,7 +217,7 @@ class Company:
             return [Target(*self.open_spot(), None, name="the middle", kind="middle")]
         if one in ("head", "end"):
             return [Target(*f.at(f.long), None, name="the end of the room", kind="end")]
-        roles = SAME.get(one) or next(((role, *interiors.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
+        roles = SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
         if found := self.thing_targets(roles, f"the {said}"):
             return found
         for name, x, y, turn in titles:
