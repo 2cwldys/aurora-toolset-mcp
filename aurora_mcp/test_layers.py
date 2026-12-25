@@ -63,6 +63,17 @@ class Layers(unittest.TestCase):
         self.assertEqual(sorted(found - known), [], "The engine must not import a library. Let the library register itself, or hand over what is needed as an argument. Is the first one a library itself? Then add it to LIBRARIES")
         self.assertEqual(sorted(known - found), [], "Mended: take these out of STILL")
 
+    def test_no_name_at_the_top_of_a_file_is_given_twice(self):
+        """The second one would replace the first without a word, for everybody who uses it"""
+        for file, path in self.files.items():
+            names = []
+            for node in ast.parse(path.read_text("utf-8")).body:
+                if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                    names.append(node.name)
+                elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
+                    names.append(node.targets[0].id)
+            self.assertEqual(sorted({name for name in names if names.count(name) > 1}), [], file)
+
     def test_imports_are_found_wherever_they_stand(self):
         self.assertEqual(sorted(imported("import a, b.c\ndef f():\n    from d import e\n    import g as h\nfrom . import i\n")), ["a", "b", "d", "g"])
 
