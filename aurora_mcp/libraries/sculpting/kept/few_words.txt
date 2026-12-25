@@ -6,12 +6,13 @@ call: make_thing(what="sculpted Oak Chest", area="Hall")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 233, 2026-12-25, 3c31e1a7: the first one
 accepted: after update 233, 2026-12-25, b142bcf4: the first piece is never too large for what lies on it, and the played Blender knows how thick a lattice is
+accepted: after update 233, 2026-12-25, 8eba70fa: only from scratch does without the game's own thing, for a small model says nothing without meaning it
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
-  - Begun with plc_chest1 of the game (plc_chest1), the nearest to it, as a start: change of it what the wish wants otherwise. Also near: plc_chest2 (plc_chest2), plc_chest4 (plc_chest4), x3_plc_chest001 (x3_plc_chest001): begin="plc_chest2" takes that one. begin="nothing" builds it from the ground up.
+  - Begun with plc_chest1 of the game (plc_chest1), the nearest to it, as a start: change of it what the wish wants otherwise. Also near: plc_chest2 (plc_chest2), plc_chest4 (plc_chest4), x3_plc_chest001 (x3_plc_chest001): begin="plc_chest2" takes that one. begin="from scratch" builds it from the ground up.
   - Oak Chest: 1.00 x 0.60 x 0.74 m (wide, deep, high), 24 triangles. Its pieces:
   - - body: 1.00 x 0.60 x 0.70 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.70, oak
   - - lattice: 0.90 x 0.54 x 0.04 m, its middle at x 0.00, y 0.00, from z 0.70 to 0.74, rusty iron

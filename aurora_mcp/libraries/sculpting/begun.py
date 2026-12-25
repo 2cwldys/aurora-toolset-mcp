@@ -1,5 +1,5 @@
 """What a sculpture begins with. A wish for a thing that the game has is begun with the game's own one, and nobody has to choose that: steps that build a body give it their size and material instead, and what they add is put
-on the original. The original is a start and no mold: every step changes it, and "from scratch" or begin="nothing" does without it."""
+on the original. The original is a start and no mold: every step changes it, and "from scratch" or begin="from scratch" does without it."""
 import re
 
 import furniture
@@ -14,7 +14,8 @@ import steps as words
 from shelf import bench
 
 PIECES = "lid", "door", "roof", "wheel", "handle", "head", "blade", "chimney"  # what a step may speak of although it isn't there
-NOTHING = "nothing", "new", "anew", "empty", "none", "scratch", "from scratch", "from nothing", "from the ground up"
+ANEW = "nothing", "new", "anew", "empty", "none"  # a small model says so without a thought in three of five wishes. It forgets the sculpture of before and still begins with the game's own thing
+NOTHING = "scratch", "from scratch", "from nothing", "from the ground up"
 SCRATCH = r"[,;:(]?\s*\b(?:built |made |all )?from (?:scratch|nothing|the ground up)\b\)?"
 STATUE = r"\b(?:statue|statuette|figurine|figure|sculpture|idol)s?\b"
 # what steps call the parts of which they build a thing. The original has them already. A new such word is one more here
@@ -176,9 +177,9 @@ def taken_over(title, lines, like):
     return [*paint, *sized, *out], said
 
 
-def begun_with(title, lines):
-    """-> (what a sculpture begins with that nobody named, the steps, [what to say]): the nearest thing of the game with the material of the wish, or "" if the game has nothing like it"""
-    likes = nearest(title, lines)
+def begun_with(title, lines, own=None):
+    """-> (what a sculpture begins with that nobody named, the steps, [what to say]): the nearest thing of the game with the material of the wish, or "" if the game has nothing like it. own: the thing that somebody chose"""
+    likes = [own] if own else nearest(title, lines)
     if not likes:
         return "", lines, []
     haks, best, more = tuple(bench.module_haks()), likes[0], []
@@ -193,8 +194,8 @@ def begun_with(title, lines):
     for name, many, low, high, *_ in row["pieces"] if re.search(r"\b(?:cart|wagon|carriage|chariot|coach)s?\b", title.lower()) else ():
         if name.startswith("post") and many == 2 and name not in " ".join(lines).lower() and high[2] > row["low"] + row["size"][2] - 0.1:
             tall.append(f"Its two shafts ({name}) stand upright, {high[2] - low[2]:.1f} m high, as in the original. To lay them down: \"tilt the {name} 80 degrees to the front\".")
-    return best.code, lines, [f"Begun with {best.name} of the game ({best.code}), the nearest to it, as a start: change of it what the wish wants otherwise."
-                              + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.', *more, *tall]
+    return best.code, lines, [*more, *tall] if own else [f"Begun with {best.name} of the game ({best.code}), the nearest to it, as a start: change of it what the wish wants otherwise."
+                              + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="from scratch" builds it from the ground up.', *more, *tall]
 
 
 def ready(title, todo):

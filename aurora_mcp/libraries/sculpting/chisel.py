@@ -9,6 +9,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 SIDES = {"top": (0, 0, 1), "under": (0, 0, -1), "front": (0, -1, 0), "back": (0, 1, 0), "left": (-1, 0, 0), "right": (1, 0, 0)}
 A_LITTLE = 0.002  # so far a piece goes into the one it stands on
@@ -384,10 +385,22 @@ def turned(o, turn, about):
 def tip_of(others):
     """The end of a bent thing: what is farthest from its foot, on the way along it"""
     best = (-1.0, Vector())
-    for o in others:
-        spots, beside = [v.co for v in o.data.vertices], {}
-        for e in o.data.edges:
-            a, b = e.vertices
+    whole = [([v.co for v in o.data.vertices], [[*e.vertices] for e in o.data.edges]) for o in others]
+    if len(whole) > 1:  # a post of several pieces is one way from its foot to its end: each is tied to the nearest of those before it
+        whole.sort(key=lambda one: min(p.z for p in one[0]))
+        spots, edges = [*whole[0][0]], [*whole[0][1]]
+        for own, lines in whole[1:]:
+            tree = KDTree(len(spots))
+            for n, p in enumerate(spots):
+                tree.insert(p, n)
+            tree.balance()
+            links = sorted((tree.find(p)[2], tree.find(p)[1], n) for n, p in enumerate(own))[:4]
+            edges += [[a, len(spots) + n] for _, a, n in links] + [[a + len(spots), b + len(spots)] for a, b in lines]
+            spots += own
+        whole = [(spots, edges)]
+    for spots, edges in whole:
+        beside = {}
+        for a, b in edges:
             beside.setdefault(a, []).append(b)
             beside.setdefault(b, []).append(a)
         foot = min(p.z for p in spots)
@@ -602,7 +615,7 @@ def fitted(step, size):
             return new, f"The {step['name']} was {size[0]:.2f} x {size[1]:.2f} m, wider than the side it lies on, and is {new[0]:.2f} x {new[1]:.2f} m now."
         return size, ""
     flat, long = step.get("flat"), max(x, y, z)
-    most = {"corners": (0.2 * min(x, y), 0.2 * min(x, y), 0.35 * z), "tip": (0.35 * long,) * 3, "top": (0.9 * x, 0.9 * y, long), "under": (0.9 * x, 0.9 * y, long),
+    most = {"corners": (0.2 * min(x, y), 0.2 * min(x, y), 0.35 * z), "tip": (0.18 * long,) * 3, "top": (0.9 * x, 0.9 * y, long), "under": (0.9 * x, 0.9 * y, long),
             "front": (0.9 * x, 0.9 * z, long) if flat else (0.9 * x, long, 0.9 * z), "left": (0.9 * y, 0.9 * z, long) if flat else (long, 0.9 * y, 0.9 * z)}.get({"back": "front", "right": "left"}.get(rel, rel))
     if not most or not free:
         return size, ""
@@ -798,6 +811,7 @@ def by_height(step, change_, many=12):
 
 
 def twist(step):
+    shafts_ = {}
     angle, said, those = math.radians(step.get("degrees") or 180), "", piece(step.get("piece"))
     (low, high), tall = box_of(those), lambda o: box_of([o])[1].z - box_of([o])[0].z
     if len(those) > 1 and len(shafts := [o for o in those if tall(o) > 0.6 * (high.z - low.z)]) == 1:  # a pillar turns around itself on its foot, which stays
@@ -808,10 +822,24 @@ def twist(step):
     for o in piece(step.get("piece")):
         low, high = box_of([o])
         middle, size = (low + high) / 2, high - low
+        rows = sorted({round(v.co.z, 3) for v in o.data.vertices})
+        ends = max(zip(rows, rows[1:]), key=lambda two: two[1] - two[0])
+        shaft = ends if ends[1] - ends[0] > 0.45 * size.z and ends[1] - ends[0] < 0.97 * size.z else None  # the foot and the head of a pillar stay as they are, and only the long part between them turns
+        corners = {round(math.degrees(math.atan2(v.co.y - middle.y, v.co.x - middle.x)) / 9) for v in o.data.vertices if math.hypot((v.co.x - middle.x) / max(size.x, 1e-6), (v.co.y - middle.y) / max(size.y, 1e-6)) > 0.35}
+        if 6 <= len(corners) < 16 or shaft and len(corners) >= 6:  # a shaft of the game with eight sides has long triangles, and twisted it would look crumpled: so it gets more corners all around
+            def rounder(bm, spot=middle):
+                for n in range(8):
+                    bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=spot, plane_no=Vector((math.cos(math.pi * n / 8), math.sin(math.pi * n / 8), 0)))
+            edited(o, rounder)
         around = {round(math.degrees(math.atan2((v.co.y - middle.y) / max(size.y, 1e-6), (v.co.x - middle.x) / max(size.x, 1e-6))) / 9) for v in o.data.vertices if ((v.co.x - middle.x) / max(size.x, 1e-6)) ** 2 + ((v.co.y - middle.y) / max(size.y, 1e-6)) ** 2 > 0.2}
         far = [math.hypot((v.co.x - middle.x) / max(size.x, 1e-6), (v.co.y - middle.y) / max(size.y, 1e-6)) for v in o.data.vertices]
         far = [r for r in far if r > 0.8 * max(far)]
-        if len(around) >= 12 and max(far) < 1.12 * sorted(far)[len(far) // 4]:  # on what is smooth and round nobody would see a twist
+        if shaft:
+            within = [v for v in o.data.vertices if shaft[0] - 0.001 <= v.co.z <= shaft[1] + 0.001]
+            wide = {n: [math.hypot(v.co.x - middle.x, v.co.y - middle.y) for v in within if round((math.degrees(math.atan2(v.co.y - middle.y, v.co.x - middle.x)) % 90) / 45) % 2 == n] for n in (0, 1)}
+            ribs = o.name, shaft, 1 if max(wide[1] or [0]) >= max(wide[0] or [0]) else 0
+            shafts_[o.name] = ribs[1:]
+        elif len(around) >= 12 and max(far) < 1.12 * sorted(far)[len(far) // 4]:  # on what is smooth and round nobody would see a twist
             for v in o.data.vertices:
                 t = 4 * math.atan2(v.co.y - middle.y, v.co.x - middle.x)
                 for i in (0, 1):
@@ -822,7 +850,26 @@ def twist(step):
         i, j = sides
         x, y, c, t = v.co[i] - middle[i], v.co[j] - middle[j], math.cos(angle * s), math.sin(angle * s)
         v.co[i], v.co[j] = middle[i] + c * x - t * y, middle[j] + t * x + c * y
-    by_height(step, change, max(6, min(32, round(math.degrees(abs(angle)) / 12))))
+    many = max(6, min(32, round(math.degrees(abs(angle)) / 12)))
+    for o in piece(step.get("piece")):
+        if o.name not in shafts_:
+            by_height({**step, "piece": o.name}, change, many)
+            continue
+        (a, b), corner = shafts_[o.name]
+        low, high = box_of([o])
+        spot = (low + high) / 2
+
+        def turned_(bm):
+            finer(bm, 2, (0, 0, a), (0, 0, b), max(12, many))
+            for v in bm.verts:
+                s = min(1.0, max(0.0, (v.co.z - a) / (b - a)))
+                x, y = v.co.x - spot.x, v.co.y - spot.y
+                t, r = math.atan2(y, x), math.hypot(x, y)
+                if a - 0.001 <= v.co.z <= b + 0.001:  # its four ribs grow out of the foot and end in the head
+                    r *= 1 - 0.2 * min(1.0, 8 * s, 8 * (1 - s)) * (0.5 + 0.5 * math.cos(4 * t) * (1 if corner else -1))
+                v.co.x, v.co.y = spot.x + r * math.cos(t + angle * s), spot.y + r * math.sin(t + angle * s)
+        edited(o, turned_)
+        said = f"The shaft of {o.name} turns between its foot and its head, with four ribs so that it is seen."
     return said
 
 

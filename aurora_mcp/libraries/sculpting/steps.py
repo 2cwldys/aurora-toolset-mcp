@@ -181,6 +181,7 @@ def place_in(text):
     out = {}
     if m := text.take(rf"\b(?:at|to|position(?:ed)?(?: at)?|centered at) ?\(?\[?(?:x ?=? ?)?{NUMBER} ?(?:m)?,? ?(?:y ?=? ?)?{NUMBER} ?(?:m)?,? ?(?:z ?=? ?)?{NUMBER}(?: ?m\b)?\]?\)?"):
         return {"at": [float(m[1]), float(m[2]), float(m[3])]}
+    text.text = re.sub(r"\b(?:upper|lower|top|bottom)(?: (?:part|half|center|centre|middle))?(?: of the| at the| in the)? (front|back|left|right)\b", r"\1", text.text)  # "at the bottom front" is in front, and an opening begins at the ground anyway
     if found := text.take(r"\b(?:one )?(on|at|in|under|below|beneath|on top of|above)? ?(?:each of )?(?:the |all |each |every |its )*(?:four |4 )?(top |upper |bottom |lower )?corners?\b(?: of)?"):
         where = "top" if found[1] == "on top of" or (found[2] or "").strip() in ("top", "upper") else "under" if found[1] in ("under", "below", "beneath") or (found[2] or "").strip() in ("bottom", "lower") else None
         return {"rel": "corners", "where": where, "to": text.piece() or "all"}

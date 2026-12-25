@@ -11,10 +11,10 @@ look different. Blender works on this computer without a window. Nothing of the 
 2. Look at the picture and read the lines that begin with NOT DONE and LOOK. Mend with new steps only: `sculpt(name="Iron Chest", steps=["move the lock 0.05 m up"])`. `"undo"` takes the last step back.
 3. `make_thing("sculpted Iron Chest", next_to="the well")` shows it in the area, and makes it after the user's yes.
 
-From the ground up, for what the game has nothing like, with `begin="nothing"` or "from scratch" in the name: the largest piece first, then the others, each by the name of the piece it touches.
+From the ground up, for what the game has nothing like, with `begin="from scratch"` or "from scratch" in the name: the largest piece first, then the others, each by the name of the piece it touches.
 
 ```
-sculpt(name="Iron Chest", begin="nothing", steps=[
+sculpt(name="Iron Chest", begin="from scratch", steps=[
   "add a box called body, 1 x 0.6 x 0.45 m, black iron",
   "add a box called lid on top of the body, 1.04 x 0.64 x 0.12 m, black iron",
   "round the edges of the lid by 2 cm",
