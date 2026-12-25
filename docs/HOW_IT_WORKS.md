@@ -92,7 +92,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |
 | `libraries/weapons` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
-| `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
+| `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it. `asked.py` and `proof.py` hear and check people and their clothes, `air.py` light, weather and the time of day |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
 | `libraries/armor` | Armor of an own shape and whole sets from a sentence. `armorforms.py` holds kinds, shoulders, signs and helmets, a new one is one more entry; `armory.py` the words and later changes; `shells.py` lays the pieces around a body; `relief.py` paints them in gray, so that they take the toolset's colors |
