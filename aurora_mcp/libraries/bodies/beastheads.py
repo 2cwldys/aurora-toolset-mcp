@@ -31,7 +31,7 @@ class Head(NamedTuple):
     eye: tuple  # (along, around: 0.5 is the top), its size
     size: float
     nose: tuple  # (along, around) of a nostril
-    brow: float = 0.021  # how far it stands out over the eyes
+    brow: float = 0.014  # how far it stands out over the eyes
     teeth: int = 7  # on each side
     scales: tuple = (13, 30)  # around, along
     crest: str = ""  # a key of CRESTS
@@ -65,12 +65,12 @@ def fan(head, put):
 
 CRESTS = {"spikes": spikes, "horns": horns, "fan": fan}
 
-SNOUT = (Ring(-0.03, -0.075, 0.062, 0.062, 0.062, lean=80), Ring(-0.028, -0.03, 0.058, 0.066, 0.058, lean=66), Ring(-0.012, 0.022, 0.07, 0.08, 0.062, 2.0, 38), Ring(0.018, 0.05, 0.085, 0.07, 0.066, 2.0, 14),
-         Ring(0.054, 0.053, 0.083, 0.064, 0.062, 2.0, 4), Ring(0.09, 0.045, 0.064, 0.049, 0.054, 2.2), Ring(0.124, 0.034, 0.05, 0.037, 0.045, 2.4, -4), Ring(0.16, 0.024, 0.042, 0.031, 0.037, 2.5, -6),
+SNOUT = (Ring(-0.03, -0.075, 0.062, 0.062, 0.062, lean=80), Ring(-0.028, -0.03, 0.058, 0.066, 0.058, lean=66), Ring(-0.012, 0.022, 0.07, 0.086, 0.062, 2.0, 38), Ring(0.018, 0.05, 0.085, 0.083, 0.066, 2.0, 14),
+         Ring(0.054, 0.053, 0.083, 0.075, 0.062, 2.0, 4), Ring(0.09, 0.045, 0.064, 0.053, 0.054, 2.2), Ring(0.124, 0.034, 0.05, 0.037, 0.045, 2.4, -4), Ring(0.16, 0.024, 0.042, 0.031, 0.037, 2.5, -6),
          Ring(0.196, 0.016, 0.037, 0.029, 0.031, 2.5, -6), Ring(0.228, 0.011, 0.033, 0.028, 0.026, 2.4, -6), Ring(0.25, 0.008, 0.021, 0.019, 0.018, 2.2, -6))
 HEADS = {
     "lizard": Head("the head of a lizard", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), crest="spikes"),
-    "horned lizard": Head("the head of a lizard with horns", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), brow=0.024, crest="horns"),
+    "horned lizard": Head("the head of a lizard with horns", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), brow=0.018, crest="horns"),
     "frilled lizard": Head("the head of a lizard with a frill", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43), crest="fan"),
     "smooth lizard": Head("the head of a lizard without spikes", SNOUT, (0.5, 0.985), 0.245, (0.43, 0.335), 0.0155, (0.93, 0.43)),
 }

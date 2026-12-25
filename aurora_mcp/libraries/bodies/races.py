@@ -297,7 +297,7 @@ def brow_of(table, body, number):
     head = beastheads.HEADS[heads[(number - 1) % len(heads)]]
     one, size = beastheads.Built(head, KINDS[kind].slim if woman else 1.0), WOMAN if woman else 1.0
     eye = one.spot(*head.eye)
-    return tuple(v * size for v in (eye[1] - 0.004, eye[2] + head.size * 0.5, max(one.spot(t / 20, 0.5)[2] for t in range(4, 9)) + 0.012))
+    return tuple(v * size for v in (eye[1] - 0.004, eye[2] + head.size * 0.3, max(one.spot(t / 20, 0.5)[2] for t in range(4, 9)) + 0.004))
 
 
 def number_of(kind, table):

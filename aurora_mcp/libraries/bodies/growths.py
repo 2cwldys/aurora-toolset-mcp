@@ -293,13 +293,16 @@ def made_head(shelf, wishes, body, base, dyes):
         raise ValueError(f"There is no head {base} for this body")
     if on := GROWN_ON.match((shelf.get(head_file(bodies[0], base)) or b"")[:400]):  # it has something of ours: the new things grow on the head it had before
         return made_head(shelf, wishes, body, int(on[1]), dyes)
-    number = next((n for n in range(200, 255) if not any(shelf.get(head_file(b, n)) for b in bodies)), None)
+    usual = f"{body[:3]}0"  # the toolset takes a .dds for any body from the file of this one, so nobody else may have that number
+    number = next((n for n in range(200, 255) if not any(shelf.get(f"{head_file(b, n)[:-4]}.{ending}") for b in {*bodies, usual} for ending in ("mdl", "dds"))), None)
     if number is None:
         raise ValueError("No number is free for another head of an own shape. Nothing was changed.")
     styles = [(heads.style_of(what, wish), wish.much, 1 if wish.color == "right" else -1) for what, wish in wishes.items() if what not in ON_TOP]
     for one in bodies:
         if data := shelf.get(head_file(one, base)):
             shelf.files |= heads.head_with(data, shelf.get, head_file(one, number)[:-4], styles, dyes, f"{key} on {base}", lambda faces: [piece for one in more for piece in one(faces)])
+            if picture := shelf.files.get(f"{head_file(one, number)[:-4]}.dds"):
+                shelf.files.setdefault(f"{head_file(usual, number)[:-4]}.dds", picture)
     return number
 
 

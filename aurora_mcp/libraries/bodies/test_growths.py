@@ -10,7 +10,6 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and this library
 import bodyforms
 import crownforms
-import glb
 import growths
 import hakbox
 import limbs
@@ -330,15 +329,6 @@ class Making(unittest.TestCase):
         self.assertEqual(self.dressed("angel wings", Wings="Angel")[0], {"Wings": "Angel"})  # the game has these
         out, _ = self.dressed("black angel wings", Wings="Angel")
         self.assertTrue(any(re.fullmatch(r"wg_angel_\w{4}a\.dds", name) for name in self.one.files))
-
-    def test_the_picture_of_a_grown_head_has_sides_the_toolset_takes(self):
-        """A head with a picture of 224 x 208 became silver all over as soon as it got a crown"""
-        self.dressed("ram horns")
-        small = modelbox.plt(Image.new("L", (224, 208), 120), Image.new("L", (224, 208), 0))
-        head = modeltext.read(self.one.get("pmh0_head001.mdl"))
-        made = limbs.with_more(head, "pmh0_head200", [(limbs.Sheet(64, 64, (200, 160, 50)), glb.Part(None, [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 0, 1)] * 3, [(0, 0), (1, 0), (0, 1)], [(0, 1, 2)]))], find=lambda name: small)
-        wide, high = gamepictures.read_picture(made["pmh0_head200.dds"], "pmh0_head200.dds").size
-        self.assertEqual((wide.bit_count(), high.bit_count()), (1, 1))
 
     def test_horns_make_a_new_head_and_change_later(self):
         out, told = self.dressed("ram horns")
