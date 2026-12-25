@@ -20,6 +20,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parent.parent / "aurora_mcp"))
+import turns  # noqa: E402  (how much of the processor the model may use)
+
 HOME = Path(os.environ.get("AURORA_OLLAMA_HOME") or Path(__file__).resolve().parent / "ollama")  # several copies of the project can share one: its models are large
 VERSION = "0.40.25"  # with its files and checksums below; linux/aurora.sh has its own
 SITE = f"https://github.com/ollama/ollama/releases/download/v{VERSION}/"
@@ -179,6 +182,7 @@ def running():
                                    stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     job = None
     try:
+        turns.cap(process, turns.limits(turns.MODEL).percent)
         job = tied(process)
         until = time.monotonic() + 60
         while True:

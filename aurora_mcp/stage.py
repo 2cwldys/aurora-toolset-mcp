@@ -22,7 +22,8 @@ import modeltext
 from modeltext import quaternion as turn_of
 from moves import back, product
 from terrain import found_file
-from tilemix import CAPS, read_picture, rotated
+from gamemodels import CAPS, rotated
+from gamepictures import read_picture
 
 VERSION = b"6"  # of what is written here: another number, and nothing old is taken from the shelf
 UPRIGHT = [-math.sqrt(0.5), 0, 0, math.sqrt(0.5)]  # z is up in the game, y in a browser

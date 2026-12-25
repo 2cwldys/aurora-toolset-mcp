@@ -1,22 +1,22 @@
-"""The game's own pictures, found by what they show, for materials called game:NAME. textures.txt lists them all; run this file to measure them again
-after the game got new ones. Its words were written by looking at the pictures, those with a ~ come from the file's name."""
+"""The game's own pictures: reading and writing its .dds, and finding them by what they show, for materials called game:NAME. textures.txt lists them all; run this file to measure
+them again after the game got new ones. Its words were written by looking at the pictures, those with a ~ come from the file's name. Engine."""
 import colorsys
 import difflib
 import fnmatch
 import functools
 import hashlib
-import math
+import io
 import re
+import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageStat
 
-import mender
-import tilebook
-import tilemix
+import gamemodels
 from terrain import found_file
 
+ICONS = re.compile(r"(po_|iw|ia[a-z]|ip[mf]_|ihelm|ichelm|icloak|iit_|is_|ife_|ir_|isk_|gui_)")  # drawn dot by dot on the screen: larger ones don't fit
 LIST = Path(__file__).with_name("textures.txt")
 # what a word in a request also means: the kinds of the list, and words in it
 ALSO = {"iron": "metal", "steel": "metal", "bronze": "metal", "copper": "metal", "brass": "metal", "timber": "wood", "wooden": "wood", "board": "wood", "plank": "wood",
@@ -49,6 +49,39 @@ SMALL = ("a", "an", "the", "of", "with", "and", "in", "for", "on", "texture", "p
 MANY = 24
 
 
+# ---- the files ------------------------------------------------------------------------
+def read_picture(data, name):
+    """The game's .dds has a short header of its own, and its lowest line comes first; everything else is as usual."""
+    if name.endswith(".dds") and data[:4] != b"DDS ":
+        width, height, parts = struct.unpack_from("<3I", data)
+        head = struct.pack("<4s7I44x8I5I", b"DDS ", 124, 0x81007, height, width, max(1, len(data) - 20), 0, 1,
+                           32, 4, int.from_bytes(b"DXT1" if parts == 3 else b"DXT5", "little"), 0, 0, 0, 0, 0, 0x1000, 0, 0, 0, 0)
+        return Image.open(io.BytesIO(head + data[20:])).convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    return Image.open(io.BytesIO(data)).convert("RGBA")
+
+
+def dds(picture):
+    """A picture as the game's own .dds, with its smaller versions for the distance"""
+    solid, picture = picture.getextrema()[3][0] == 255, picture.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    out, size = [], picture.size
+    while True:
+        file = io.BytesIO()
+        whole = picture.resize(size, Image.Resampling.LANCZOS) if size != picture.size else picture
+        padded = whole.resize((max(4, size[0]), max(4, size[1])))
+        (padded.convert("RGB") if solid else padded).save(file, "DDS", pixel_format="DXT1" if solid else "DXT5")
+        out.append(file.getvalue()[128:])
+        if size == (1, 1):
+            break
+        size = max(1, size[0] // 2), max(1, size[1] // 2)
+    return struct.pack("<4If", *picture.size, 3 if solid else 4, len(out[0]), 1.0) + b"".join(out)
+
+
+def mean_color(data, name):
+    dots = [d for d in read_picture(data, name).resize((8, 8), Image.Resampling.BOX).getdata() if d[3] > 40] or [(120, 120, 120, 255)]
+    return tuple(sum(d[i] for d in dots) / len(dots) for i in range(3))
+
+
+# ---- by words --------------------------------------------------------------------------
 def color_words(rgb):
     """What people call a color: black, dark brown, light gray, ..."""
     hue, strong, light = colorsys.rgb_to_hsv(*(v / 255 for v in rgb))
@@ -119,62 +152,15 @@ def found(what, among=None, many=MANY):
     return [row[-1] for row in rows if row[0] <= min(rows[0][0] + 1, -1)][:1 if rows and rows[0][0] == -99 else many]
 
 
-@functools.lru_cache(maxsize=16)
-def used_by(tileset):
-    """{picture: (m2, m until it repeats)} of all tiles of a tileset, the most used first"""
-    shapes = []
-    for model in set(tileset.models.values()):
-        try:
-            shapes += tilemix.meshes(found_file(f"{model}.mdl", tileset.haks)[0])
-        except (ValueError, IndexError):
-            continue
-    rows = tilemix.measured(shapes)
-    return {name: (row["size"], row["scale"]) for name, row in sorted(rows.items(), key=lambda r: -r[1]["size"]) if name and name != "null" and "black" not in name}
-
-
-@functools.lru_cache(maxsize=16)
-def of_tileset(tileset):
-    """[Swatch] of what a tileset uses, the most used first, also of one in a hak that the list doesn't know"""
-    known, out = swatches(), []
-    for name, (_, meters) in used_by(tileset).items():
-        if name in known:
-            out.append(known[name])
-        else:
-            try:
-                picture = opened(name, tileset.haks)
-            except (ValueError, OSError):
-                continue
-            out.append(Swatch(name, kind_of(name), "~" + plain(name), round(meters, 2), "again", mean(picture), clear_part(picture), f"{picture.width} x {picture.height}", ""))
-    return out
-
-
 def opened(name, haks=()):
     """The picture itself"""
     for ending in ("dds", "tga"):
         try:
-            return tilemix.read_picture(found_file(f"{name}.{ending}", haks)[0], f".{ending}")
+            return read_picture(found_file(f"{name}.{ending}", haks)[0], f".{ending}")
         except ValueError:
             pass
     near = difflib.get_close_matches(name, swatches(), 6, 0.6)
     raise ValueError(f"The game has no picture {name!r}." + (f" Similar: {', '.join(near)}" if near else ""))
-
-
-def sheet(rows, haks=(), side=168, across=6):
-    """All of them with number and name. What is see-through shows a checkered ground"""
-    down = math.ceil(len(rows) / across)
-    page = Image.new("RGB", (across * side, down * (side + 16)), "#20242e")
-    pen, checks = ImageDraw.Draw(page), Image.new("RGB", (side - 6, side - 6), "#8a8f9c")
-    for x in range(0, side, 12):
-        for y in range(0, side, 12):
-            if (x + y) // 12 % 2:
-                checks.paste("#5b606c", (x, y, x + 12, y + 12))
-    for n, row in enumerate(rows):
-        x, y = n % across * side, n // across * (side + 16)
-        picture = opened(row.name, haks).resize((side - 6, side - 6), Image.Resampling.LANCZOS)
-        page.paste(checks, (x + 3, y + 16))
-        page.paste(picture, (x + 3, y + 16), picture)
-        pen.text((x + 4, y + 3), f"{n + 1} {row.name}", fill="white")
-    return page
 
 
 # ---- making the list ------------------------------------------------------------------
@@ -199,6 +185,8 @@ def clear_part(picture):
 def survey():
     """Measures every picture on the tiles and placeables of the game again; what was written about it stays. A minute or two"""
     import hakbox
+    import mender
+    import tilebook
     game, old, shapes, wide = tilebook.base(), swatches() if LIST.is_file() else {}, defaultdict(list), Counter()
     models = {m.lower() for name in list(game) if name.endswith(".set") for m in re.findall(r"(?mi)^Model=(\S+)", game[name].decode("cp1252", "replace"))}
     table = hakbox.read_table("placeables")[0]
@@ -208,7 +196,7 @@ def survey():
         if f"{model}.mdl" not in game:
             continue
         try:
-            found_ = tilemix.meshes(game[f"{model}.mdl"])
+            found_ = gamemodels.meshes(game[f"{model}.mdl"])
         except (ValueError, IndexError, KeyError):
             continue
         for name, corners in found_:
@@ -217,7 +205,7 @@ def survey():
                 row = [c[1][k] for c in corners]
                 wide[name] = max(wide[name], max(row) - min(row))
     for name, rows in shapes.items():
-        total[name] = tilemix.measured(rows).get(name)
+        total[name] = gamemodels.measured(rows).get(name)
     lines, alike = [], {}
     order = sorted((n for n in total if total[n]), key=lambda n: (n not in old or not old[n].seen, -total[n]["size"], n))  # described ones first, then the most used
     for name in order:
@@ -235,7 +223,7 @@ def survey():
         lines.append("\t".join((name, before.kind if described else kind_of(name), before.words if described else "~" + plain(name), f"{total[name]['scale']:.3g}",
                                 "again" if again else "once", color, clear_part(picture), f"{picture.width} x {picture.height}", same if same != name else "")))
     head = ("# The pictures on the tiles and placeables of Neverwinter Nights: name, kind, what it shows (~: only its file name), m that one covers, laid again and\n"
-            "# again or once, mean color, how much is see-through, size, the same picture under another name. Made by swatchbook.py; the words are written by hand.\n")
+            "# again or once, mean color, how much is see-through, size, the same picture under another name. Made by gamepictures.py; the words are written by hand.\n")
     LIST.write_text(head + "\n".join(sorted(lines)) + "\n", encoding="utf-8", newline="\n")
     swatches.cache_clear()
     return len(lines)

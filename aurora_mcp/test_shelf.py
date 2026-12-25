@@ -1,5 +1,7 @@
 """Tests of the shelf: a library that stands on it brings its tools, guides, permissions and places along, and one with a fault stops nobody"""
 import asyncio
+import inspect
+import re
 import sys
 import tempfile
 import unittest
@@ -12,6 +14,7 @@ import allowed
 import aurora_mcp
 import reference
 import shelf
+import shelving
 
 LANTERNS = '''from shelf import Library, Net, Place, bench
 import lanterns
@@ -23,6 +26,16 @@ def make_lantern(what: str) -> str:
     """Hang up a lantern."""
     return lanterns.lit(what, bench.data)
 '''
+
+
+WICKS = r'''from shelf import Library
+import wicks
+here = Library(__file__, "1.0", " ", words=r"\w+", parts=[["a wick", "wick", "make_it"]])
+
+@here.tool(doing="Makes {it}", asks=("oil", bool), means=print)
+def make_wicks(what: str) -> str:
+    "LONG"
+'''.replace("LONG", "long " * 200)
 
 
 class Shelf(unittest.TestCase):
@@ -89,6 +102,40 @@ class Shelf(unittest.TestCase):
         self.assertTrue(sys.modules["lanterns"].__file__.startswith(str(self.dir / "d_good")))
         self.assertFalse([path for path in sys.path if path.endswith(("a_syntax", "f_engine"))])
 
+    def test_a_new_one_works_at_once(self):
+        there = shelving.new("night_lamps", self.dir)
+        self.assertEqual(sorted(path.name for path in shelving.files_in(there)), ["library.py", "night_lamps.md", "night_lamps.py", "test_night_lamps.py"])
+        self.assertEqual(shelving.check("night_lamps", self.dir), [])
+        library = shelf.SHELF["night_lamps"]
+        self.assertIn("red, 1.5 times", library.tools[0].do("a large red one"))
+        self.assertRegex("three Night Lamps", f"(?i){library.words}")
+        before = (there / "library.py").read_bytes()
+        for name in ("night_lamps", "furniture", "thing", "Night Lamps", "../x", ""):  # there already, a file and a tool of the engine, no names
+            with self.assertRaises((ValueError, FileExistsError)):
+                shelving.new(name, self.dir)
+        self.assertEqual((there / "library.py").read_bytes(), before)
+        self.assertEqual([path.name for path in self.dir.iterdir()], ["night_lamps"])
+
+    def test_the_check_says_what_is_missing(self):
+        shelving.new("lamps", self.dir)
+        folder, home = shelving.new("wicks", self.dir), self.dir / "home"
+        home.mkdir()
+        (home / "engine.py").write_text("import wicks\n", "utf-8")
+        (folder / "library.py").write_text(WICKS, "utf-8")
+        (folder / "wicks.py").write_text("import urllib.request, lamps\nPLACE = 'C:/Us" + "ers/anna/x'\ndef f(): return lost\ndef f(): pass\n", "utf-8")
+        (folder / "guides/wicks.md").write_text("# Wicks\n", "utf-8")
+        (folder / "test_wicks.py").unlink()
+        (folder / "bang.wav").write_bytes(b"RIFF")
+        said = "\n".join(shelving.check("wicks", self.dir, home))
+        for part in ("no tests", "wicks.py uses lost", "gives the name f twice", "online by itself with urllib.request", "something private", "guides/wicks.md has to begin", "bang.wav looks like a part of a game",
+                     "what it is for", "words fits nearly everything", "'a wick' doesn't say", "make_wicks is too long", "no argument it", "has no sees", "asks for 'oil'", "engine.py imports wicks", "needs=('lamps',)"):
+            self.assertIn(part, said)
+        (folder / "LICENSE.txt").write_text("bang.wav: made by us, CC0", "utf-8")
+        self.assertNotIn("bang.wav", "\n".join(shelving.check("wicks", self.dir, home)))
+        self.assertIn("no folder nobody", shelving.check("nobody", self.dir)[0])
+        self.library("broken", "here = = 1")
+        self.assertIn("can't be opened: SyntaxError", "\n".join(shelving.check("broken", self.dir)))
+
 
 class Server(unittest.TestCase):
     """What stands in the project's own shelf is in the server"""
@@ -107,6 +154,17 @@ class Server(unittest.TestCase):
             self.assertLessEqual({*library.places}, {*reference.PLACES})
         for where in reference.PLACES:
             self.assertIn(f"{where}: ", tools["search_scripts"].description)
+
+    def test_what_the_engine_offers_stands_in_its_page(self):
+        page = (Path(shelf.__file__).resolve().parents[1] / "docs/ENGINE.md").read_text("utf-8")
+        lost = lambda names: [name for name in names if not re.search(rf"`{re.escape(name)}[`(]", page)]
+        self.assertGreater(len(shelf.HOOKS), 10)
+        self.assertEqual(lost(shelf.HOOKS), [], "A hook has a line in docs/ENGINE.md: when it is called, with what, and an example")
+        self.assertEqual(lost(f"bench.{name}" for name in vars(shelf.bench)), [], "So has everything that the server lends")
+        given = lambda call: [name for name in inspect.signature(call).parameters if name != "self"]
+        self.assertEqual(lost([*given(shelf.Library.__init__), *given(shelf.Library.tool), *shelf.Net._fields, *shelf.Place._fields]), [])
+        table = page.split("## Hooks")[1].split("\n## ")[0]
+        self.assertEqual({*re.findall(r"(?m)^\| `([\w.]+)` \|", table)}, {*shelf.HOOKS}, "A hook in that table is gone")
 
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):

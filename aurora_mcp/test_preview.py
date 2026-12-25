@@ -19,6 +19,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import gamemodels
 import test_harness as base  # first: it keeps the tests away from the user's own files
 from nwn import gff
 from PIL import Image
@@ -42,7 +43,6 @@ import settings
 import stage
 import tailor
 import terrain
-import tilemix
 import tryout
 import walk
 import wardrobe
@@ -304,7 +304,7 @@ class Models(Tried):
             self.assertEqual([node.name for node in form.nodes if stage.is_seen(node)], ["a", "b", "c", "roof"])
             self.assertEqual(stage.sized(form), ((0, 0, 0), (4, 5, 6)))
         for data in (file, modeltext.write(whole)):
-            found = tilemix.meshes(data)
+            found = gamemodels.meshes(data)
             self.assertEqual(([name for name, _ in found].count("wall"), len(found)), (36, 48))
             self.assertEqual(max(max(spot) for _, corners in found for spot, _ in corners), 6)
         self.game["tile.mdl"] = file
@@ -313,7 +313,7 @@ class Models(Tried):
     def test_what_says_that_it_is_not_drawn_is_not_drawn(self):
         file = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("shade", (0, 0, 0), (9, 9, 9), render=0), box("e", (0, 0, 0), (12, 12, 12), "null", render=0))
         self.assertEqual([node.name for node in modeltext.read(file).nodes if stage.is_seen(node)], ["a"])
-        self.assertEqual((stage.sized(modeltext.read(file))[1], len(tilemix.meshes(file))), ((5, 5, 1), 12))
+        self.assertEqual((stage.sized(modeltext.read(file))[1], len(gamemodels.meshes(file))), ((5, 5, 1), 12))
 
     def test_what_is_joined_moves_with_its_joint(self):
         body = modeltext.read(model("body", dummy("torso", None, (0, 0, 1)), dummy("rhand", "torso", (0.5, 0, 0.5))))
@@ -1165,6 +1165,8 @@ class Tools(Tried):
         self.recipes = browser.Recipes(self.dir / "stage" / "shown.json")
         self.enterContext(mock.patch.multiple(aurora_mcp, page=self.page, recipes=self.recipes))
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))
+        self.enterContext(mock.patch.dict(os.environ))
+        os.environ.pop("AURORA_PREVIEW", None)  # whoever runs the tests may have set it
 
     def test_a_preview_is_kept_and_made_without_sending_it_again(self):
         piece = scenes.Piece({"model": "models/x.glb", "name": "Black Box"}, (0, 0, 0), (1, 1, 1), [], [])

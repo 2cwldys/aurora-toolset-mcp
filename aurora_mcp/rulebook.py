@@ -15,10 +15,10 @@ import hakbox
 import meanings
 import palette
 import walk
-from sharper import ICONS
+from gamepictures import ICONS
 from hakbox import Table, spans, table_name
 from tilebook import base
-from tilemix import meshes
+from gamemodels import meshes
 
 MODELS, PICTURES, SOUNDS, SCRIPTS = ("mdl",), ("tga", "dds", "plt"), ("wav", "bmu"), ("ncs", "nss")
 KINDS = {"mdl": "model", "tga": "picture", "dds": "picture", "plt": "picture", "wav": "sound", "ncs": "script", "nss": "script", "2da": "table", "uti": "item", "utc": "creature", "utd": "door",
