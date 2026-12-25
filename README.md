@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[See it work](#-see-it-work)** · **[Fast mode](#-fast-mode)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[See it work](#-see-it-work)** · **[Fast mode](#-fast-mode)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Engine and libraries](#-one-engine-many-libraries)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -741,6 +741,33 @@ It is new: check its work. More in [The local agent](docs/LOCAL_AGENT.md).
 </picture>
 
 Its clicks and keys go to the toolset only, not through your real mouse. More in [How it works](docs/HOW_IT_WORKS.md).
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🧩 One engine, many libraries
+
+**The engine knows how to build. Libraries know what to build.**
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/images/flow_engine_tall.svg">
+  <img src="docs/images/flow_engine.svg" alt="A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows how to build: it has the toolset, files, backups, safety, preview and checks" width="100%">
+</picture>
+
+- **The engine** works the toolset and the game's files, and keeps your module safe. It has never heard of a tavern or a goblin.
+- **A library** knows one subject well: its words, its recipes, its looks. All of them use the same engine.
+
+### Want to add something?
+
+| Your idea | Where it goes |
+|---|---|
+| 📚&nbsp;**It&nbsp;fits&nbsp;one&nbsp;theme,&nbsp;world&nbsp;or&nbsp;project** | **A library.** Most pull requests belong here |
+| ⚙️&nbsp;**Every&nbsp;library&nbsp;gets&nbsp;better&nbsp;by&nbsp;it** | **The engine** |
+
+A ship with its crew is a library. A quicker way to place anything is the engine.
+
+[How to add a library](docs/DEVELOPING.md#engine-and-libraries). <sub>The code is being sorted into the two step by step.</sub>
+
+<img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔒 Safety
 

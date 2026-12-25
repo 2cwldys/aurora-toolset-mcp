@@ -22,6 +22,12 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. Some older engine files still break this rule. Don't add
 to them, and take one out where you work on it anyway.
 
+**Pull requests:** anything for one theme, world or project is a library. A change to the engine is welcome when every library gains from it. If you need something from the engine for your library, make that a
+pull request of its own, without the library in it.
+
+**To add a library today:** put it into files of its own in `aurora_mcp`, with its tests, a guide in `aurora_mcp/guides`, and a group in `local_agent/toolbox.py`. Folders of their own, which the engine finds by itself, are
+planned. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
+
 ## Patch notes
 Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
 links it to the one before. Write it for people who use the tool: what changed, and what it does for them. Commit the note together with the code, or last: GitHub's
