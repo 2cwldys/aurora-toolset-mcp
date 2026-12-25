@@ -22,12 +22,17 @@ class Views(unittest.TestCase):
             viewpoint.heart([])
 
     def test_what_a_player_sees_first(self):
-        ground = SimpleNamespace(look_out=lambda x, y, way=None: (round(x, 1), round(y, 1), 0, None if way is None else round(way) % 360))
+        ground = SimpleNamespace(look_out=lambda x, y, way=None: (round(x, 1), round(y, 1), 0, None if way is None else round(way) % 360), open_for=lambda x, y, way, most: most)
         begins = {"Mod_Entry_Area": "hall", "Mod_Entry_X": 20.0, "Mod_Entry_Y": 10.0}
         self.assertEqual(viewpoint.way_in(begins, "hall", {}, ground, (20, 40)), (20, 10, 0, 0))  # to the north
         doors = {"Door List": [{"X": 0.0, "Y": 0.0, "LinkedTo": ""}, {"X": 40.0, "Y": 40.0, "LinkedTo": "OUT"}]}
-        self.assertEqual(viewpoint.way_in(begins, "inn", doors, ground, (20, 40)), (37, 40, 0, 90))  # inside of the door that leads somewhere, to the west
+        self.assertEqual(viewpoint.way_in(begins, "inn", doors, ground, (20, 40)), (29, 40, 0, 90))  # inside of the door that leads somewhere, to the west
         self.assertIsNone(viewpoint.way_in(begins, "inn", {}, ground, (20, 40)))
+        ground.open_for = lambda x, y, way, most: min(most, int(y - 2))  # a door at y = 2 behind somebody who begins at 10: they stand so far inside that the camera is, too
+        self.assertEqual(viewpoint.way_in(begins, "hall", {}, ground, (20, 40)), (20, 2 + viewpoint.BEHIND, 0, 0))
+        self.assertEqual(viewpoint.way_in(begins, "hall", {}, ground, (20, 16)), (20, 13, 0, 0))  # but not past what they look at
+        ground.open_for = lambda x, y, way, most: most  # the ground goes on through a door
+        self.assertEqual(viewpoint.way_in(begins, "hall", {"Door List": [{"X": 21.0, "Y": 7.0}, {"X": 30.0, "Y": 9.0}]}, ground, (20, 40)), (20, 19, 0, 0))  # the second is no way behind them
 
     def test_what_stands_there(self):
         self.assertEqual(viewpoint.told(self.HALL), "People there: 2 Servant, 1 King, 1 Guard. Things: 9 Long Table.")
