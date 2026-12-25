@@ -1,0 +1,80 @@
+# A feat that everybody can choose, from the sentence in docs/USING.md
+world: test_callings.world
+call: make_rule(what="Fire Breath: a feat, once per day a cone of fire, 4d6 fire damage")
+shows: rules make_rule
+accepted: after update 115, 2026-12-25, 9cf24f45: the first one
+---
+said 1
+  - Made the feat Fire Breath: row 1116 of feat.2da, for all classes, chosen when one gains a level.
+  - Type of Feat: General
+  - Prerequisite: None
+  - Specifics: A cone of fire shoots forth from the user's hands. Everyone in the area takes 4d6 points of fire damage; a successful Reflex save halves this. The save is against 10 + half of the levels + the charisma modifier.
+  - Use: Selected. 1 time per day.
+  - - Save: Reflex halves
+  - - Fire Breath: a feat with a script of its own
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 1 scripts are compiled and saved.
+module
+  ft_firebreath.nss: 40 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 4;
+    | int Dice(int nDice, int nSides, int nMeta)
+    | {
+    |     int nSum = 0;
+    |     int n;
+    |     for (n = 0; n < nDice; n++)
+    |         nSum += nMeta == METAMAGIC_MAXIMIZE ? nSides : Random(nSides) + 1;
+    |     return nMeta == METAMAGIC_EMPOWER ? nSum + nSum / 2 : nSum;
+    | }
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, TRUE));
+    |     int nDamage = Dice(4, 6, nMeta);
+    |     nDamage = GetReflexAdjustedDamage(nDamage, oTarget, nDC, SAVING_THROW_TYPE_FIRE, oCaster);
+    |     if (nDamage > 0)
+    |     {
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_FIRE), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(61), oTarget));
+    |     }
+    | }
+    | void main()
+    | {
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetHitDice(oCaster);
+    |     int nMeta = METAMAGIC_NONE;
+    |     int nDC = 10 + nLevel / 2 + GetAbilityModifier(ABILITY_CHARISMA, oCaster);
+    |     location lTarget = GetSpellTargetLocation();
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPELLCONE, 11.0, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE, GetPosition(oCaster));
+    |     while (GetIsObjectValid(oTarget))
+    |     {
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster) && oTarget != oCaster)
+    |         {
+    |             float fDelay = GetDistanceBetweenLocations(GetLocation(oCaster), GetLocation(oTarget)) / 20.0;
+    |             Strike(oCaster, oTarget, nLevel, nMeta, nDC, fDelay);
+    |         }
+    |         oTarget = GetNextObjectInShape(SHAPE_SPELLCONE, 11.0, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE, GetPosition(oCaster));
+    |     }
+    | }
+  module.ifo: Mod_CustomTlk my_things
+    Mod_HakList: my_things
+hak my_things
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL Fire_Breath, FEAT "Fire Breath", DESCRIPTION "Type of Feat: General\nPrerequisite: None ...", ICON ife_firebreath, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 1, CATEGORY 11, MAXCR 1, SPELLID 4, CRValue 1, USESPERDAY 1, TARGETSELF 0, Constant FEAT_FIRE_BREATH, TOOLSCATEGORIES 1, HostileFeat 1, PreReqEpic 0, ReqAction 1
+  ife_firebreath.tga: 32 x 32
+    | #000000 #0e0603 #160b06 #000000
+    | #050201 #8c5138 #c67b5c #0c0501
+    | #100602 #c27453 #c17353 #140803
+    | #020100 #381b10 #381c10 #020100
+  spells.2da: 5 rows
+    row 4, new
+      fields: Label Fire_Breath, Name "Fire Breath", IconResRef ife_firebreath, School V, Range S, MetaMagic 0x00, ImpactScript ft_firebreath, Innate 3, Proj 0, ImmunityType Fire, ItemImmunity 0, Category 11, UserType 3, SpellDesc "Type of Feat: General\nPrerequisite: None ...", UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, FeatID 1116, HasProjectile 0
+      Cast: Anim out, Time 1700, HandVisual var_conefire
+      Conj: Time 0, Anim hand, HandVisual vco_mehanfire02
+      Target: Type 0x3E, Shape cone, SizeX 11, Flags 19
+texts my_things.tlk
+  my_things.tlk: 3 texts
+    1: "Fire Breath"
+    2: "Type of Feat: General\nPrerequisite: None\nSpecifics: A cone of fire shoots forth from the user's hands. Everyone in the area takes 4d6 points of fire damage; a successful Reflex save halves this. The save is against 10 + half of the levels + the charisma modifier.\nUse: Selected. 1 time per day."

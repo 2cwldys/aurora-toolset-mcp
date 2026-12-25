@@ -1,0 +1,50 @@
+# Three cottages around a well: each house another one, with a door, and a way between them
+world: test_hamlet.world
+call: new_area(name="Green", tileset="tgreen", width=12, height=12, rooms="three cottages around a well in the middle")
+shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
+accepted: after update 115, 2026-12-25, 50182250: the first one
+---
+said 1
+  - Made and saved: green (Green), tgreen, 12 x 12 tiles
+  - 7 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Way out in the south, about 3 x 2 tiles, middle at x 65, y 0, to 2, 3
+  - 2: Grass, about 4 x 4 tiles, middle at x 80, y 30, to 1, 3
+  - 3: Grass, about 4 x 4 tiles, middle at x 30, y 30, to 1, 2, 4
+  - 4: Grass, about 2 x 3 tiles, middle at x 20, y 65, to 3, 5
+  - 5: Grass, about 3 x 3 tiles, middle at x 15, y 95, to 4, 6
+  - 6: Grass, about 4 x 2 tiles, middle at x 50, y 110, to 5, 7, 8
+  - 7: Grass, about 4 x 6 tiles, middle at x 100, y 90, to 6, 8
+  - 8: Grass, about 3 x 3 tiles, middle at x 65, y 85, to 6, 7
+  - Well at tile (9, 9), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Buildings from the words: House 1 at tile (6, 9), turned 1x; Turf House at tile (8, 3), turned 2x; House 1 at tile (10, 10)
+  - Doors: in 3 doorways
+  - Players begin in Green at 60.0, 60.0, looking north
+module
+  green.are: "Green", tileset tgreen, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      House 1: at 10 10, turned 0
+      House 1: at 6 9, turned 1
+      Turf House: at 8 3, turned 2
+      Well: at 9 9, turned 1
+    tiles, north on top: number/turns^height
+      | 12/3 11/1 9/0 9/0 9/0 9/0 9/0 9/0 9/0 9/0 9/0 11/0
+      | 11/1 8/0 8/2 9/2 9/2 8/1 0/3 8/2 8/1 0/1 1/0 9/3
+      | 9/1 0/2 9/3 12/2 12/1 9/1 1/1 8/3 8/0 3/1 0/3 9/3
+      | 11/2 8/1 9/3 12/1 12/0 9/1 0/0 8/2 8/1 8/2 9/2 11/3
+      | 12/3 9/1 9/3 12/0 12/3 11/2 9/2 11/3 9/1 9/3 12/1 12/0
+      | 12/2 9/1 9/3 12/3 12/2 12/1 12/0 12/3 11/2 11/3 12/0 12/3
+      | 12/1 9/1 8/3 11/0 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2
+      | 12/0 9/1 0/0 8/3 11/0 12/3 11/1 9/0 9/0 11/0 12/2 12/1
+      | 12/3 9/1 0/2 0/1 8/3 11/0 9/1 0/1 2/2 9/3 12/1 12/0
+      | 12/2 9/1 0/3 0/1 0/2 8/3 8/0 0/0 0/3 9/3 12/0 12/3
+      | 12/1 11/2 9/2 8/1 0/1 0/0 0/1 8/2 9/2 11/3 12/3 12/2
+      | 12/0 12/3 12/2 11/2 9/2 8/1 0/2 9/3 12/0 12/3 12/2 12/1
+    lights: a is 0 0 0 0
+  green.git
+    door nw_door_normal: at 70.0 95.0, 90°
+    door nw_door_normal: at 85.0 40.0, 180°
+    door nw_door_normal: at 100.0 95.0, 90°
+    door nw_door_normal: at 105.0 100.0, 0°
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 60.00, Mod_Entry_Y 60.00

@@ -1,0 +1,137 @@
+# A ball of blue fire as a spell of wizards, from the sentence in docs/USING.md
+world: test_spellbook.world
+call: make_rule(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground")
+shows: rules make_rule
+accepted: after update 115, 2026-12-25, cdf3b239: the first one
+---
+said 1
+  - Made the spell Ice Burst: row 4 of spells.2da, script sp_ice_burst, scroll sc_ice_burst.
+  - Caster Level(s): Wizard / Sorcerer 3
+  - Innate Level: 3
+  - School: Evocation
+  - Descriptor(s): Cold
+  - Component(s): Verbal, Somatic
+  - Range: Long
+  - Area of Effect / Target: Small
+  - Duration: Instant
+  - Additional Counter Spells:
+  - Save: Reflex 1/2
+  - Spell Resistance: Yes
+  - The caster hurls a ball of blue fire that explodes where it lands. Everyone in the area takes 5d6 points of cold damage; a successful Reflex save halves this. What stays on the ground is slippery and slows by 40%, for 3 rounds.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 3 scripts are compiled and saved.
+module
+  module.ifo: Mod_CustomTlk my_things
+    Mod_HakList: my_things
+  sp_ice_burst.nss: 50 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 4;
+    | int Dice(int nDice, int nSides, int nMeta)
+    | {
+    |     int nSum = 0;
+    |     int n;
+    |     for (n = 0; n < nDice; n++)
+    |         nSum += nMeta == METAMAGIC_MAXIMIZE ? nSides : Random(nSides) + 1;
+    |     return nMeta == METAMAGIC_EMPOWER ? nSum + nSum / 2 : nSum;
+    | }
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, TRUE));
+    |     if (MyResistSpell(oCaster, oTarget, fDelay) > 0)
+    |         return;
+    |     int nDamage = Dice(5, 6, nMeta);
+    |     nDamage = GetReflexAdjustedDamage(nDamage, oTarget, nDC, SAVING_THROW_TYPE_COLD, oCaster);
+    |     if (nDamage > 0)
+    |     {
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_COLD), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(560), oTarget));
+    |     }
+    | }
+    | void main()
+    | {
+    |     if (!X2PreSpellCastCode())
+    |         return;
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetCasterLevel(oCaster);
+    |     int nMeta = GetMetaMagicFeat();
+    |     int nDC = GetSpellSaveDC();
+    |     location lTarget = GetSpellTargetLocation();
+    |     ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(561), lTarget);
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPHERE, 1.67, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     while (GetIsObjectValid(oTarget))
+    |     {
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster))
+    |         {
+    |             float fDelay = GetDistanceBetweenLocations(lTarget, GetLocation(oTarget)) / 20.0;
+    |             Strike(oCaster, oTarget, nLevel, nMeta, nDC, fDelay);
+    |         }
+    |         oTarget = GetNextObjectInShape(SHAPE_SPHERE, 1.67, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     }
+    |     effect eField = EffectAreaOfEffect(47, "sp_ice_burst_a", "sp_ice_burst_b");
+    |     float fField = RoundsToSeconds(3);
+    |     if (nMeta == METAMAGIC_EXTEND)
+    |         fField = fField * 2.0;
+    |     ApplyEffectAtLocation(DURATION_TYPE_TEMPORARY, eField, lTarget, fField);
+    | }
+  sp_ice_burst_a.nss: 20 lines, like sp_ice_burst.nss, without 38 of its 50 lines, and with
+    | void Touch(object oCaster, object oTarget, int nMeta)
+    |     if (MyResistSpell(oCaster, oTarget) > 0)
+    |     ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectMovementSpeedDecrease(40), oTarget, RoundsToSeconds(1) + 1.0);
+    |     object oCaster = GetAreaOfEffectCreator();
+    |     if (!GetIsObjectValid(oCaster))
+    |     object oTarget = GetEnteringObject();
+    |     if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster))
+    |         Touch(oCaster, oTarget, nMeta);
+  sp_ice_burst_b.nss: 27 lines, like sp_ice_burst.nss, without 34 of its 50 lines, and with
+    | void Touch(object oCaster, object oTarget, int nMeta)
+    |     if (MyResistSpell(oCaster, oTarget) > 0)
+    |     ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectMovementSpeedDecrease(40), oTarget, RoundsToSeconds(1) + 1.0);
+    |     if (!GetIsObjectValid(GetAreaOfEffectCreator()))
+    |     {
+    |         DestroyObject(OBJECT_SELF);
+    |     }
+    |     object oCaster = GetAreaOfEffectCreator();
+    |     object oTarget = GetFirstInPersistentObject();
+    |             Touch(oCaster, oTarget, nMeta);
+    |         oTarget = GetNextInPersistentObject();
+hak my_things
+  des_crft_scroll.2da: 5 rows, 3 new ones empty
+    row 4, new: Label ICE_BURST, Wiz_Sorc SC_ICE_BURST
+  fx13f_g7kfj7.mdl and its like: 4 files, 0 triangles
+    besides: 1 emitters
+    movements: impact 1.00 s
+    each: fx13f_g7kfj7, fx13f_ript9b, fx13f_rupwp2, fx18fs_rupwp2
+  iprp_spells.2da: 2 rows
+    row 1, new: Label Ice_Burst, Name "Ice Burst (5)", CasterLvl 5, InnateLvl 3, Cost 11250, SpellIndex 4, PotionUse 0, WandUse 1, GeneralUse 1, Icon iss_ice_burst
+  is_ice_burst.tga: 32 x 32
+    | #02030d #020311 #000001 #000000
+    | #040519 #242fc0 #3d4175 #02030c
+    | #000001 #3e4176 #b7bcff #1a1d3e
+    | #000000 #02020c #1a1c3e #010105
+  iss_ice_burst.tga: 32 x 32, ~7 % see-through
+    | #9f622c #9d5f29 #a56224 #a66425
+    | #9b6030 #8a7bb0 #9c7b73 #a06027
+    | #a66325 #9e7d75 #c8cbfd #9b6a49
+    | #a66325 #9d5e25 #9b6b4a #a05f23
+  sc_ice_burst.uti: BaseItem 75, Cost 375, DescIdentified "Caster Level(s): Wizard / Sorcerer 3\nInnate Level: 3\nSchool: Evocation\nDescriptor(s): Cold\nComponent(s): Verbal, Somatic\nRange: Long\nArea of Effect / Target: Small\nDuration: Instant\nAdditional Counter Spells:\nSave: Reflex 1/2\nSpell Resistance: Yes\n\nThe caster hurls a ball of blue fire that explodes where it lands. Everyone in the area takes 5d6 points of cold damage; a successful Reflex save halves this. What stays on the ground is slippery and slows by 40%, for 3 rounds.", LocalizedName "Scroll of Ice Burst"
+    PropertiesList 1: ChanceAppear 100, CostTable 3, CostValue 1, Param1 255, PropertyName 15, Subtype 1
+    PropertiesList 2: ChanceAppear 100, Param1 255, Param1Value 255, PropertyName 63, Subtype 9
+    PropertiesList 3: ChanceAppear 100, Param1 255, Param1Value 255, PropertyName 63, Subtype 10
+  spells.2da: 5 rows
+    row 4, new
+      fields: Label Ice_Burst, Name "Ice Burst", IconResRef is_ice_burst, School V, Range L, VS vs, MetaMagic 0x3f, ImpactScript sp_ice_burst, Wiz_Sorc 3, Innate 3, CastAnim area, CastTime 1000, Proj 1, ImmunityType Cold, ItemImmunity 1, Category 11, UserType 1, SpellDesc "Caster Level(s): Wizard / Sorcerer 3\nInn ...", UseConcentration 1, SpontaneouslyCast 0, HostileSetting 1, HasProjectile 1
+      Conj: Time 1500, Anim hand, HandVisual fx13f_g7kfj7, SoundMale vs_chant_evoc_lm, SoundFemale vs_chant_evoc_lf
+      Proj: Model fx13f_ript9b, Type homing, SpwnPoint hand, Orientation path
+      Target: Type 0x3E, Shape sphere, SizeX 1.67, Flags 3
+  vfx_persistent.2da: 48 rows
+    row 47, new: LABEL OWN_PER_2_18f_1_67, SHAPE C, RADIUS 1.67, NUMACT01 1, MODEL01 fx18fs_rupwp2
+  visualeffects.2da: 562 rows
+    row 560, new: Label OWN_IMP_61_13f, Type_FD F, Imp_Impact_Node fx13f_rupwp2, ProgFX_Duration 0
+    row 561, new: Label OWN_IMP_22_13f, Type_FD F, Imp_Impact_Node fx13f_rupwp2, ProgFX_Duration 0
+texts my_things.tlk
+  my_things.tlk: 4 texts
+    1: "Ice Burst"
+    2: "Caster Level(s): Wizard / Sorcerer 3\nInnate Level: 3\nSchool: Evocation\nDescriptor(s): Cold\nComponent(s): Verbal, Somatic\nRange: Long\nArea of Effect / Target: Small\nDuration: Instant\nAdditional Counter Spells:\nSave: Reflex 1/2\nSpell Resistance: Yes\n\nThe caster hurls a ball of blue fire that explodes where it lands. Everyone in the area takes 5d6 points of cold damage; a successful Reflex save halves this. What stays on the ground is slippery and slows by 40%, for 3 rounds."
+    3: "Ice Burst (5)"
