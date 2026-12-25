@@ -63,6 +63,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
+| `easel.py` | Paints somebody or something of the game as a picture, with all they wear, for pictures that become files of the game |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |

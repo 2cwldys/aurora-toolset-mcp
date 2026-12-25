@@ -32,6 +32,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Checks take four times as long** (`turns.py`): one limit for the processor lay inside of another, and both counted.
 
 ## Models and pictures
+- **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
+- **A face stands on its head** (`easel.py`): one reader counts a picture from above, the other from below. In a `Surface` that is settled.
+- **Clothes stay where they were when somebody moves** (`easel.py`): what hangs on bones moves by how far each bone went from where it stood when the model was made, not from where it stands in the
+  pose.
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 
 ## The user's words
