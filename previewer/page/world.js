@@ -122,7 +122,7 @@ export class World {
   begin() {
     for (const model of this.models) if (model.about.start) model.play(model.about.start);
     const long = this.about.magic === true ? 0.45 : this.about.magic || 0; // or so many seconds after its beginning
-    for (let n = 0; n < Math.round(long / 0.05); n += 1) for (const model of this.models) model.update(0.05);
+    for (const model of this.models) for (let n = 0; long && n < Math.round((long + (model.about.since ?? 0)) / 0.05); n += 1) model.update(0.05);
   }
 
   /** Each tile once, drawn wherever it lies */
