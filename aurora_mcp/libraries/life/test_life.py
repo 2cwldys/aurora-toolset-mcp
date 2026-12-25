@@ -600,6 +600,15 @@ class Calls(World):
             self.call(one)
             self.assertEqual(len(self.lines), 1, one)
 
+    def test_each_with_a_number_does_what_was_said_of_it(self):
+        """Three fishermen were placed, and then "Fisherman 1: .., mending a net", "Fisherman 2: ..": nobody was made anew, but nobody mended anything either"""
+        self.call("two guards at the door")
+        self.call("Guard 1: a man in armor\nGuard 2: a man in armor, dancing")
+        self.assertEqual(len(self.root["Creature List"]), 2)
+        does = [next((str(v["Value"]) for v in one.get("VarTable", ()) if str(v["Name"]) == "AU_DO"), "") for one in self.root["Creature List"]]
+        self.assertEqual((does[0] == "dance", does[1]), (False, "dance"))
+        self.assertIn("no others were made", self.text)
+
     def test_people_and_life_are_named_for_what_they_did(self):
         with footprint.by(None):
             self.call("a king with a scepter who sits on the throne")

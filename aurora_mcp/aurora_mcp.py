@@ -2582,23 +2582,28 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
 
 
 def of_them(lines, area, own):
-    """"Bridesmaid 1: a woman in white" .. "Bridesmaid 4: ...", where four of the name Bridesmaid stand: these are meant, and no four others beside them -> (the other lines, [what to say of these])"""
+    """"Bridesmaid 1: a woman in white" .. "Bridesmaid 4: ...", where four of the name Bridesmaid stand: these are meant, and no four others beside them -> (the other lines, [what to say of these],
+    [(area, shelf.Wish) of what each of them shall do])"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
     if f"{home}.git" not in own:
-        return lines, []
-    there, left, gone = {}, [], {}
-    for entry in load_gff(own[f"{home}.git"])[0].get("Creature List", ()):
+        return lines, [], []
+    there, left, gone, does, places = {}, [], {}, [], {}
+    for k, entry in enumerate(load_gff(own[f"{home}.git"])[0].get("Creature List", ())):
         for name in plans.names_of(entry):
             there.setdefault(name, []).append(entry)
+            places.setdefault(name, []).append(k)
     for line in lines:
         hit = re.match(r"\s*(\S[^:,]*?) #?(\d{1,2})\s*:", line)
         name = hit[1].lower() if hit else ""
         if hit and 1 < len(there.get(name, ())) >= int(hit[2]) > 0 and f"{name} {hit[2]}" not in there:
             gone.setdefault(hit[1], there[name])
+            its = shelf.life().heard([line], "", own, home, [])[1].get(0) if shelf.life() else None
+            if its and not its.title:  # what it does was said, and not only what its trade does anyway
+                does.append((home, its._replace(many=1, title=hit[1], entries=(places[name][int(hit[2]) - 1],))))
         else:
             left.append(line)
     return left, [f"{len(those)} {name} stand there already, so no others were made. All of them in other clothes: make_person(\"...\", name={name!r}). One of them elsewhere: "
-                  f"set_properties(\"{home} > {those[0].get('Tag', '')} at {float(those[0]['XPosition']):.1f}, {float(those[0]['YPosition']):.1f}\", {{\"X\": ..., \"Y\": ...}})." for name, those in gone.items()]
+                  f"set_properties(\"{home} > {those[0].get('Tag', '')} at {float(those[0]['XPosition']):.1f}, {float(those[0]['YPosition']):.1f}\", {{\"X\": ..., \"Y\": ...}})." for name, those in gone.items()], does
 
 
 def who_lives(lines, name, area, own, together=None):
@@ -2658,12 +2663,13 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     name, lines = called_in(lines, name, own)
-    lines, those = (lines, []) if name else of_them(lines, area, own)
-    if not lines:
+    lines, those, does = (lines, [], []) if name else of_them(lines, area, own)
+    if not lines and not does:
         return shown("\n".join(those))
     somebody = are_people(own, haks)
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
-    lines, *lives = who_lives(lines, name, area, own, together)
+    lines, wishes, known, home = who_lives(lines, name, area, own, together)
+    lives = wishes, [*known, *does], home
     if not lines:  # all of them are there already, and only what they do was said
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
