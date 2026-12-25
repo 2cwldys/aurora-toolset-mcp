@@ -27,7 +27,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `online` | `{"oil": Net(...)}`: what needs the user's permission because it leaves this computer or opens it |
 | `places` | `{"wicks": Place(...)}`: something more that `search_scripts` can search |
 | `settings` | `{"lanterns": ({"warm": "as candles", "cold": "as the moon"}, "The light of lanterns")}`: what the user may choose. The first choice counts until they do. `settings.of("lanterns")` reads it |
-| `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning. Rarely needed |
+| `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning, or a function that gives this line or `""`. Rarely needed |
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
 | `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`. `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
 | `traps` | `{"make_lantern": "It needs a wall: next_to a door is best"}`: how one goes wrong with a tool, and the way around. Told only with that tool, in its guide and to a local agent that has it in front |
@@ -102,6 +102,9 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.open_now()` | The same, or None |
 | `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py`. An area goes into the module with `brought(plan)`: in the plan the names of clothes, weapons, loot and goods are enough, on the way they become whole things. Of a bare name the toolset would make an empty one |
 | `bench.saved_one(module)` | The newest file of the module with this name, or of the open one with `""` |
+| `bench.server()` | This server itself. `Client(bench.server())` calls its tools from the same program, for a helper in a thread of its own |
+| `bench.its_module()`, `bench.open_wish()` | The open module, and what is only shown so far with its `number` and `steps`, or None |
+| `bench.for_helpers(name)` | Whether a helper may call this tool, see [Helpers](#helpers) |
 | `bench.own_files()` | `{"hall.git": bytes}`: all files of the open module, or `{}` |
 | `bench.module_haks()` | The names of its haks, the most important one first |
 | `bench.module_tlk()` | The name of its .tlk, or `""` |

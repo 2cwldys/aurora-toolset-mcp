@@ -39,6 +39,7 @@ import terrain
 import whole
 from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed, read_module
+from panic import PanicKey
 
 HOME = Path(__file__).resolve().parent.parent
 SCRIPTS_MADE = aurora_mcp.scripts_made  # as it is while something is only shown
@@ -71,6 +72,7 @@ class NoWindow(AttributeError, RuntimeError):
 class Desk:
     """Stands where the toolset's windows would be"""
     fast = takes_mouse = False
+    panic = PanicKey()  # nobody presses it here
 
     @staticmethod
     def _find_pid():  # the tools ask whether the module is open

@@ -187,6 +187,7 @@ class Model:
         self.name, self.host, self.sees = name, host.rstrip("/"), True
         self.can_think, self.think, self.stay = False, False, "30m"  # stay: how long it remains loaded without questions
         self.tags = False  # its calls are written with <function=NAME>, see calls.py
+        self.wrote = self.read = 0  # tokens, as Ollama counts them
         self.holds = next((tokens for _, known, _, tokens, _ in SIZES if known == name), 32768)
 
     def open(self, path, data=None, timeout=900):
@@ -223,6 +224,7 @@ class Model:
                     piece = json.loads(line)
                     if piece.get("error"):
                         raise Problem(f"Ollama says: {piece['error']}")
+                    self.wrote, self.read = self.wrote + (piece.get("eval_count") or 0), self.read + (piece.get("prompt_eval_count") or 0)
                     yield piece
             except (OSError, ValueError, http.client.HTTPException) as err:
                 raise Problem(f"Ollama broke off in the middle of its answer ({err or type(err).__name__}).") from err
@@ -1042,6 +1044,11 @@ class Agent:
         self.screen.answer(f"That took {STEPS} steps. Shall I go on?")
 
 
+def told_server(model, page):
+    """What the server has to know of this talk, as its environment: the folder of what the user says on the preview page, and which model thinks here, so that its own tools can ask the same one"""
+    return dict(os.environ, AURORA_PAGE_SAID=str(page), AURORA_ITS_MODEL=f"{model.name} {model.host}")
+
+
 async def talk(model, screen=None, kind=None):
     """screen, kind: others than the terminal and Agent, see trials.py. -> "/model" if the user wants another one, for a screen where that can be chosen"""
     from mcp import Client, StdioServerParameters
@@ -1058,7 +1065,7 @@ async def talk(model, screen=None, kind=None):
     screen.on_leave = stop.set
     screen.hello(model.name)
     page = inbox.FOLDER / f"page-{os.getpid()}"  # what the user says on the preview page of this talk
-    server = StdioServerParameters(command=sys.executable, args=[str(ROOT / "aurora_mcp" / "aurora_mcp.py")], env=dict(os.environ, AURORA_PAGE_SAID=str(page)))
+    server = StdioServerParameters(command=sys.executable, args=[str(ROOT / "aurora_mcp" / "aurora_mcp.py")], env=told_server(model, page))
     talks = Talks(ROOT / "aurora_mcp" / "agent_data" / "talks")
     log = ROOT / "aurora_mcp" / "agent_data" / "local_agent.log"
     log.parent.mkdir(parents=True, exist_ok=True)

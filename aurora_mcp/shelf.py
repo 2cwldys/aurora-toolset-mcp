@@ -44,7 +44,7 @@ class Hook(list):
     """A list in the engine to which libraries append a function or a tuple of them. What it is called with stands beside each, and all of them in docs/ENGINE.md"""
     def __init__(self, name, signs=(), tools=True):
         """signs: which functions of such a tuple make something, True: the function itself does. They leave the line of their library, see footprint.py; the others only answer.
-        tools: whether tools call it. Else only the page does, so no kept result of a wish can show it, and a test of the library has to"""
+        tools: whether the answer of a tool shows it each time. What only the page calls, or what goes on beside the talk, no kept result of a wish can show, and a test of the library has to"""
         super().__init__()
         HOOKS[name], self.signs, self.tools = self, signs, tools
 
@@ -77,7 +77,7 @@ GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know word
 PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
 LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library that lets people do something where they stand: see Life. The last one counts
-NEWS = Hook("shelf.NEWS")  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
+NEWS = Hook("shelf.NEWS", tools=False)  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -237,7 +237,7 @@ class Library:
         self.traps = traps or {}  # {"make_lantern": "where one goes wrong with this tool, and the way around"}: told with that tool only
         self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
         self.hung = {}  # {"wardrobe.FINE": [what it put there]}, filled in by load: a plain word or pattern can't say itself whose it is, as a function can
-        self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, and in one that a local model hears in each talk
+        self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, or a function that gives it or "", and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
         if not re.fullmatch(r"[a-z]\w{0,29}", self.name) or not re.fullmatch(r"\d+(\.\d+){1,2}", version):
             raise ValueError(f"A library has a simple name and a version such as 1.0, not {self.name!r} {version!r}")
@@ -354,7 +354,8 @@ def listed():
 
 def strongest():
     """The lines of the libraries for the tools that one should know from the beginning"""
-    return "\n".join(f"   - {library.start}" for library in SHELF.values() if library.start)
+    lines = [library.start() if callable(library.start) else library.start for library in SHELF.values()]
+    return "\n".join(f"   - {line}" for line in lines if line)
 
 
 def without_notes(text):
