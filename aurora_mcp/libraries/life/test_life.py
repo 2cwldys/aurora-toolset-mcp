@@ -30,7 +30,7 @@ import walk
 import whole
 from jobs import spot_of
 from living import Wish
-from module_check import load_gff
+from module_check import load_gff, packed
 
 PEOPLE = ("noble", "guard", "commoner", "dog")
 
@@ -292,6 +292,21 @@ class Places(World):
         self.assertEqual(living.roles_for(part, act("main throne")), living.roles_for(part, act("throne")))
         self.assertIn("throne", living.roles_for(part, act("main throne")))
         self.assertEqual(living.roles_for(part, act("unicorn")), ())
+
+    def test_servants_come_to_the_king_and_a_cook_stays_in_the_kitchen(self):
+        """The king sat in his hall alone, and all who came later sat at the table in the kitchen"""
+        hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}
+        thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y)
+        things = [thing("throne", 5, 5), thing("bench", 15, 5), thing("fireplace", 16, 5), thing("long table", 55, 55), thing("stove", 56, 55)]
+        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who, many=1, spots=()))
+        act = lambda do: SimpleNamespace(do=do, what="", to="", stations=())
+        git = lambda *spots: packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List(gff.Struct(4, XPosition=gff.Float(x), YPosition=gff.Float(y)) for x, y in spots)}), FileMagic(b"GIT "))
+        come = [(part("servant", "a servant sits"), act("sit")), (part("guest", "a guest"), None), (part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
+        for there, rooms in (([(5, 5)], [hall, hall, kitchen]), ([], [kitchen] * 3)):
+            plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), rooms_in=lambda area, things: {1: (kitchen, "kitchen"), 2: (hall, "dining hall")},
+                                   drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": git(*there)})))
+            with mock.patch.object(company, "there", lambda *_: (None, None, [])):
+                self.assertEqual(living.where(plan, "a", None, *zip(*come), things), rooms)
 
     def test_who_only_plays_makes_music(self):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):

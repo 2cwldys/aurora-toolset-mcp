@@ -91,18 +91,21 @@ def roles_for(part, act):
 def where(plan, area, ground, parts, acts, things):
     """The tiles for each of them: [(tiles, a spot near which it is or None)]. Inside it is the room that has what they need, first of all the one that suits most of them"""
     goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2]
-    if goal.set.interior and (every := {n: tiles for n, (tiles, _) in plan.rooms_in(area, things).items()}):
+    rooms = plan.rooms_in(area, things) if goal.set.interior else {}
+    if every := {n: tiles for n, (tiles, _) in rooms.items()}:
+        at = lambda x, y: next((n for n, tiles in every.items() if (int(x // TILE), int(y // TILE)) in tiles), None)
+        they = collections.Counter(at(*spot_of(one)) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Creature List", ()))  # who is there already
         seen = {n: collections.Counter(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) for n, tiles in every.items()}
 
         def worth(n, part, act):
             wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
-            best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0)
+            best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0) + (part.trade not in company.AT and they[n] > 0 and they[n] == max(they.values()))  # servants and guests come to the king, not to the table in the kitchen
             return best + 3 * any((whereto.fits(called, name) or " " in called and whereto.fits(called.partition(" ")[2], name)) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
         most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in zip(parts, acts)), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
         out = []
         for part, act in zip(parts, acts):
             spot = part.wish.spots[0] if part.wish.spots else None
-            own = next((n for n in every if spot and (int(spot[0] // TILE), int(spot[1] // TILE)) in every[n]), None)
+            own = at(*spot[:2]) if spot else next((n for n, (_, kind) in rooms.items() if kind and re.search(rf"\b(?:in|at|inside|by|behind|around|from) the {re.escape(kind)}\b", part.wish.who.lower())), None)  # "a cook, busy in the kitchen"
             better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
             out.append(every[own if own is not None else better if worth(better, part, act) > worth(most, part, act) + 0.9 else most])
         return out
