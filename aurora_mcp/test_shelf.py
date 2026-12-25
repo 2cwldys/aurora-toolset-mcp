@@ -203,6 +203,14 @@ class Server(unittest.TestCase):
                 taken[f"{tools.code(title, taken)}.uti"] = b""
         self.assertEqual([*taken], ["ice_plate.uti", "ice_boots2.uti", "ice_plate2.uti", "plate.uti"])
 
+    def test_words_of_a_library_hide_nobody(self):
+        giver = shelf.Giver(lambda line, haks: (line.replace(" with a scar on the nose", ""), None), None, None, lambda line, names: ("Bob", "a scar") if line == "give Bob a scar" else None)
+        with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp.palette, "rows", lambda *_: []):
+            who = aurora_mcp.are_people({}, ())
+            self.assertEqual([bool(who(words)) for words in ("a dwarf with a scar on the nose", "a table with a scar on the nose", "a dwarf on the lid")], [True, False, False])
+            self.assertEqual([aurora_mcp.called_in([line], name, {}) for line, name in (("give Bob a scar", ""), ("give Bob a scar", "Ann"), ("a cook", ""))],
+                             [("Bob", ["a scar"]), ("Ann", ["give Bob a scar"]), ("", ["a cook"])])
+
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""
         one, seen = aurora_mcp.people.Person("bob", "Bob", "base", {}, [], 1, [], []), []

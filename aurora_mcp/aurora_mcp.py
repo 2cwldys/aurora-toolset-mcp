@@ -2323,7 +2323,16 @@ def armed(wears, hak="my_things", later=None, more=None):
 def are_people(own, haks):
     """-> what says whether words are about somebody, and not about a thing"""
     items, creatures = item_rows(), palette.rows("creature", own, haks)
-    return lambda words: people.is_somebody(words, items, creatures, own, haks)
+    known = lambda words: people.is_somebody(words, items, creatures, own, haks)
+    return lambda words: known(words) or (rest := gifts_in([words], haks)[0][0]) != words and known(rest)  # "a dwarf in plate with a skull on the chest", as far as a library understands it
+
+
+def called_in(lines, name, own):
+    """"give the guard a scar", which a library understands -> (whose name it is, [what they get])"""
+    if name or len(lines) != 1:
+        return name, lines
+    names = [str(text) for fields in people.of_module(own).values() for text in plans.names_of(fields)]
+    return next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
 
 
 def lines_about(who):
@@ -2424,9 +2433,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
-    if not name and len(lines) == 1:  # "give the guard a scar"
-        names = [str(text) for fields in people.of_module(own).values() for text in plans.names_of(fields)]
-        name, lines = next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
+    name, lines = called_in(lines, name, own)
     somebody = are_people(own, haks)
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
     lines, *lives = who_lives(lines, name, area, own, together)
@@ -2968,6 +2975,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
 def seen_words(lines, name, tileset, more):
     """What there is of these names, or what would be made from these sentences -> (the scene, its title, [what to say], [what makes it])"""
     haks, on, own = module_haks(), stage_for(), own_files()
+    if not tileset:
+        name, lines = called_in(lines, name, own)
     if tileset or not lines or len(lines) == 1 and not name:
         one = lines[0] if lines else tileset
         plan = plans.Plan(own, haks)
