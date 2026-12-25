@@ -322,7 +322,7 @@ Leave the page open: after each step it shows the area as it is now, with everyt
 > **It saves time and tokens.** A preview takes seconds and no toolset.<br>
 > Don't want a page to open? Say *"don't open the browser"*, and your agent remembers it.
 
-<img src="docs/images/divider.svg" alt="" width="100%">
+<img src="docs/images/unify.webp" alt="Unify your passion with the machine. Build worlds unlike ever before. A white-haired spellblade in a purple robe stands below an arcane machine of gears and runes; two rays of light strike his temples, and his eyes begin to glow" width="100%">
 
 ## 🦇 Caves, castles and houses
 
