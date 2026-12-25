@@ -7,6 +7,7 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import find_game  # noqa: F401  before nwn.environ
 from nwn import environ, erf, gff, tlk
@@ -14,6 +15,7 @@ from nwn import environ, erf, gff, tlk
 import allowed
 import content
 import filenames
+import footprint
 import hakbox
 import palette
 import parcel
@@ -21,7 +23,7 @@ import takeover
 import terrain
 from filenames import code_of, ties_of
 from hakbox import Table
-from module_check import LISTS, load_gff
+from module_check import LISTS, load_gff, variables_of
 from shelf import Hook
 
 ABOUT = Hook("store.ABOUT")  # of libraries that know what a piece is about: about(file, kind, its fields, table or text) -> words by which it is found, such as "a shop", or ""
@@ -54,6 +56,7 @@ def opened(write=False):
     try:
         db.executescript("""create table if not exists source(id integer primary key, name text collate nocase unique, path text, size int, time real, about text, copy int, pieces int);
             create table if not exists piece(id integer primary key, source int, file text, at text, kind text, name text collate nocase, tag text collate nocase, title text collate nocase, place text, about text);
+            create table if not exists rights(path text primary key, about text, said text, at text);
             create table if not exists tie(piece int, line int, how text, kind text, name text collate nocase, value text);
             create index if not exists of_source on piece(source); create index if not exists by_name on piece(name); create index if not exists by_tag on piece(tag); create index if not exists by_title on piece(title);
             create index if not exists of_piece on tie(piece); create index if not exists by_tie on tie(name);
@@ -367,8 +370,9 @@ def clear(what):
         some = [row for row in rows if everything or row[1].lower() == what.strip().lower()]
         if not some:
             raise ValueError(f"{what!r} isn't in the store. There: {', '.join(row[1] for row in rows[:20])}. \"everything\" clears it all. Nothing was cleared.")
-        for source, *_ in some if not everything else ():
+        for source, _, path in some if not everything else ():
             forget(db, source)
+            db.execute("delete from rights where path = ?", (path,))
     if everything:
         for path in [*folder().glob("store.db*"), *(folder() / "copies").glob("*"), *(folder() / "own").glob("*.erf")]:
             path.unlink()
@@ -623,6 +627,45 @@ def whole(source):
     return Holder(allowed.opened(there) if there == Path(path) else there)
 
 
+class Rights(NamedTuple):
+    """What is known of the right to take something from a source. asks: the question for the user, "" if nobody has to be asked"""
+    path: str
+    about: str  # what it says of itself. Does it say something else one day, the yes to this one no longer counts
+    told: str   # a line for the answer
+    asks: str = ""
+
+
+def rights(source, info):
+    """Whose work a source is -> Rights. info: the fields of its module.ifo. What the user made needs no yes: what they gave into the store, and a module that was begun with this program. For that of
+    somebody else one yes is enough, and stays with the source"""
+    _, name, path, _, about = source
+    if of_ours(path) or str(variables_of(info).get("aurora_mcp", "")).startswith(footprint.SIGN.decode()):
+        return Rights(path, "", f"{name} is the user's own work.")
+    known = takeover.whose(name, about or "", spoken(info.get("Mod_Description")), of_the_game(path))
+    with opened() as db:
+        had = db.execute("select said, at from rights where path = ? and about = ?", (path, known)).fetchone()
+    if had:
+        return Rights(path, known, f"On {had[1]} the user said yes to taking things from {name}: {had[0]!r}.")
+    return Rights(path, known, f"Tell the user: {known}", f"May I take something over from {name}, which isn't marked as your own work ({known.rstrip('.')})?")
+
+
+def rights_of(what):
+    """The same for what take is called with"""
+    with opened() as db:
+        source, *_ = source_of(db, what)
+    held = whole(source)
+    try:
+        return rights(source, load_gff(held["module.ifo"])[0] if "module.ifo" in held.names else {})
+    finally:
+        held.close()
+
+
+def agree(one, words):
+    """The user said yes to taking things from this source"""
+    with opened(write=True) as db:
+        db.execute("insert or replace into rights values(?, ?, ?, ?)", (one.path, one.about, words, time.strftime("%Y-%m-%d")))
+
+
 def take(what, own, haks):
     """What an area, a person, a thing or a script of another module brings -> (its Plan, what to say). The user sees it before it is made, see first_in_any_case in aurora_mcp.py"""
     with opened() as db:
@@ -648,7 +691,7 @@ def take(what, own, haks):
     lacks = [hak for hak in needs if hak.lower() not in [h.lower() for h in haks]]
     if tiles:
         raise ValueError(f"The area {', '.join(tiles.values())} is built of the tileset {', '.join(tiles)}, which this module doesn't have. {f'{source[1]} has it from one of its haks: {chr(44).join(lacks)}. add_haks first' if lacks else 'Find its hak first'}. Nothing was taken.")
-    about = [f"Tell the user: {takeover.whose(source[1], source[4] or '', spoken(fields.get('Mod_Description')), of_the_game(source[2]))}", takeover.report(plan)]
+    about = [rights(source, fields).told, takeover.report(plan)]
     if tiles_in_hak & {f"{one[:-4]}.are" for one in plan.files if one.endswith(".are")}:
         about.append("The game's makers keep the tiles of these areas in a hak of their own.")
     if lacks:

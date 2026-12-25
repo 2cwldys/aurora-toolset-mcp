@@ -1980,6 +1980,13 @@ def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", k
     if do == "take":
         now()
         plan, said = storage.take(what, own_files(), module_haks())
+        if plan.files and (rights := storage.rights_of(what)).asks:  # that is no question of looks: also who wants no previews is asked, once for each source
+            if isinstance(session, rehearsal.OnStage):
+                session.alone = True  # so that it comes here again when the user has said yes
+            elif not their_yes:
+                raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")
+            else:
+                storage.agree(rights, their_yes)
         return f"{said}\n{taken_over(plan)}" if plan.files else said
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
 
@@ -3218,6 +3225,16 @@ def somebody_waits():
     return bool(on_the_page) or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)
 
 
+def of_others(steps):
+    """Whether these take over the work of somebody else, and the user hasn't said yes to that source yet: that is a question of rights, so also who wants no previews is asked"""
+    return any(name == "store" and given.get("do") == "take" and storage.rights_of(str(given.get("what", ""))).asks for name, given in steps)
+
+
+def needs_yes(steps):
+    """Whether these may only be made after the user said yes"""
+    return not free_to_make() or of_others(steps)
+
+
 def free_to_make():
     """Whether a preview needs no yes: in fast mode, and if the user wants no page"""
     return bool(fast_until) or settings.of("preview") == "off"
@@ -3230,6 +3247,7 @@ THERE = {"area_map", "where_fits", "review_area", "inspect_module", "read_fields
          "verify_terrain", "verify_field", "verify_loot"}  # they see what is only shown so far, too
 wish = None         # the rehearsal.Rehearsal of what the user has not said yes to yet
 agreed_until = 0.0  # so long their yes counts for what else belongs to it
+their_yes = ""      # what they said to the wish that is being made now
 stopped = 0         # the number of a wish that stopped halfway: the user said yes to the rest of it, so that may be done in any way
 
 
@@ -3352,7 +3370,7 @@ def shown_first(name, given, do):
     """Something new is played through and shown, but not made yet -> the answer. None: it is made at once, for nobody has to see it first, the user has said yes, or they want no previews.
     One yes counts for a whole wish: what comes after its first step joins it, and tools that only look see it as if it was there. do: does it in earnest"""
     global wish, agreed_until
-    if isinstance(session, rehearsal.OnStage) or not looks_first():
+    if isinstance(session, rehearsal.OnStage) or not looks_first() and not (name == "store" and its_module() and of_others([[name, given]])):
         return None
     one, own = open_wish(), library_tool(name)
     if one and only_looks(name, given, own):
@@ -3419,6 +3437,8 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
     with on_stage(one) as stage:
         kept, on, todo = stage.check.kept, stage_for(), []
         try:
+            if not looks_first():
+                raise ToolError("the user wants none")
             if new.looks:
                 pieces = [piece for file in new.looks[:6] for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(new.looks) < 3)]
                 title = ", ".join(dict.fromkeys(piece.thing["name"] for piece in pieces if piece.thing["name"].strip())) or new.looks[0][:-4]
@@ -3440,7 +3460,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
     text = [f"SHOWN ONLY. {UNASKED} Preview {number}{': ' + one.told() if whole or len(one.steps) == 1 else f', step {len(one.steps)}: ' + one.told(last=True)}.", *said, *told]
     if late:
         text.append(f"Did the user say no to step 1{f' to {late}' if late > 1 else ''} meanwhile ({rehearsal.in_short(*one.steps[0])}{', ...' if late > 1 else ''})? preview(number={number}, drop=\"1-{late}\") takes that out.")
-    text.append(f"Is there more to this wish? Go on with the same tools, as if it was there: all of it joins preview {number}. " + (f"Then make_it({number}) makes it." if free_to_make() else
+    text.append(f"Is there more to this wish? Go on with the same tools, as if it was there: all of it joins preview {number}. " + (f"Then make_it({number}) makes it." if not needs_yes(one.steps) else
                 f"Then ask the user once whether you shall make it like that. After their yes: make_it({number}, user_said=\"their own words\")."))
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
 
@@ -3547,20 +3567,21 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     """Make exactly what preview showed, without sending it again, in the open module and its palette; a plan is built. area with x and y in meters, or next_to,
     also places it. number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
     user_said: their own words then, never yours."""
-    global calm, wish, agreed_until, stopped
+    global calm, wish, agreed_until, stopped, their_yes
     one = recipes.get(number)
     if not one:
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.")
     if one.get("made") and not area:
         raise ToolError(f"Preview {one['number']} is made already, all of it. Do they want the same once more? Then give area and a place.")
-    if not (one.get("yes") or user_said.strip() or free_to_make()):
+    if not (one.get("yes") or user_said.strip() or not needs_yes(one["steps"][one.get("done", 0):])):
         raise ToolError(f"{UNASKED} Preview {one['number']} shows {one['title']!r}, and the user has not said yes to it. Ask them whether you shall make it like that, and wait for their answer. "
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
     page.answered.add(one["scene"])
     WRITTEN.clear()
     number, steps, tried, n = one["number"], one["steps"], one.get("tried", 0), one.get("done", 0)
-    recipes.agree(number, one.get("yes") or user_said)
+    their_yes = str(one.get("yes") or user_said).strip()
+    recipes.agree(number, their_yes)
     seen, wish, calm = (wish, None, True) if wish and wish.number == number else (None, wish, True)  # calm: it was looked at already
     try:
         while n < len(steps):
@@ -3597,7 +3618,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                                             *([f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []),
                                             f"make_it({number}) goes on with step {n}, and leaves it out if it fails again. Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
     finally:
-        calm = False
+        calm, their_yes = False, ""
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
     recipes.note(number, made=True)
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")

@@ -122,7 +122,7 @@ class Rehearsal:
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
         new = {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
-        if unseen or len(stage.files) > len(self.files) or any(stage.files[name] != data for name, data in self.files.items()) or not all(self.comes_in(name, stage.check.kept) for name in new):
+        if unseen or stage.alone or len(stage.files) > len(self.files) or any(stage.files[name] != data for name, data in self.files.items()) or not all(self.comes_in(name, stage.check.kept) for name in new):
             self.by_hand.add(len(self.steps))
         self.changes |= new
         self.base = stage.check.baseline
@@ -244,6 +244,7 @@ class OnStage(plans.Still):
         super().__init__(own)
         self.check = Shown({**own, **one.changes}, own)
         self.files, self.haks, self.over, self.module, self.front, self.log_file = {**one.files}, [*haks], one.over, one.module, one.front, folder / "log"
+        self.alone = False  # a tool sets it that has to be called once more in earnest, for more than what it leaves on the stage
         self.desktop, self.news, self.replaced, self.memory = NoWindow(), [], set(), SimpleNamespace(mark_verified=lambda: None)
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
 

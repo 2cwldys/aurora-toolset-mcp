@@ -5,7 +5,7 @@ A .hak is a box of files: tilesets, models, pictures, tables. A .2da is a table 
 do, and where each of their variables is set and read. `store("clear", "everything")` when the user wants it empty; the files themselves stay.
 **Taking over:** `store("take", "Chapter1 > Old Mill")` brings an area, somebody, a thing or a script with all it needs: blueprints, scripts and what they include, conversations. It is
 shown first, as anything new, and says whose it is, which names are taken here and get new ones, and what stays behind: doors into other areas, variables that others set, quests. Tell the user
-all of that before they say yes, whose it is above all. What you place or link next joins the same preview. A tileset that is missing is named: `add_haks` first. `store("give", "Old Mill")` keeps an area of this module in the
+all of that before they say yes, whose it is above all. What you place or link next joins the same preview. Taking from somebody else's work needs one yes for each source, also in fast mode; it is kept until that is cleared from the store. A tileset that is missing is named: `add_haks` first. `store("give", "Old Mill")` keeps an area of this module in the
 store for the next one.
 **Which version counts:** the highest hak of the module that has the file, else the game's own. A table is always taken whole: two haks that
 both have `appearance.2da` don't add up, the lower one is simply ignored. That is the usual reason for missing or wrong looking things. `merge_2da` fixes it.

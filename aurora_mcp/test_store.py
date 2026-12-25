@@ -14,6 +14,7 @@ import allowed
 import test_harness as base
 import content
 import footprint
+import newmodule
 import store
 import test_rehearsal
 from creatures import text
@@ -309,6 +310,7 @@ class Takeover(Base):
             def imported(files, folder, replace=True, first=None, ours=True):
                 brought.append((replace, ours))
                 module(played.mod, played.drv.check.files() | files)
+            store.agree(store.rights_of("Mill Town > Old Mill"), "yes, she said I may")
             with mock.patch.object(aurora_mcp, "jobs", lambda: mock.Mock(imported=imported)), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: made.append(scripts) or []):
                 error, said, _ = played.call("store", do="take", what="Mill Town > Old Mill")
                 self.assertFalse(error, said)
@@ -352,6 +354,51 @@ class Takeover(Base):
             self.assertEqual([name for name, _ in done], ["store", "place"])
             self.assertIn("NOTHING WAS MADE YET", played.fine("store", do="take", what="Mill Town > Bob"))  # that yes was for the mill
             aurora_mcp.wish = None
+
+    def test_the_work_of_somebody_else_needs_one_yes_even_without_previews(self):
+        aurora_mcp, played = base.aurora_mcp, test_rehearsal.Stage("fine")
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", aurora_mcp.DATA), mock.patch.object(aurora_mcp.tilesense, "NOTES", aurora_mcp.tilesense.NOTES):
+            self.addCleanup(played.doCleanups)
+            played.setUp()
+            taken = []
+            played.enterContext(mock.patch.object(aurora_mcp, "taken_over", lambda plan, real=aurora_mcp.taken_over: real(plan) if aurora_mcp.session is not played.drv else taken.append(sorted(plan.files)) or f"Taken: {len(plan.files)} files are in the saved module."))
+            played.enterContext(mock.patch.object(aurora_mcp, "at_once", lambda *_: (0, [])))
+            played.enterContext(mock.patch.object(aurora_mcp, "fast_until", aurora_mcp.time.time() + 600))
+            self.assertRegex(store.rights_of("Mill Town > Flour").asks, r"^May I take something over from Mill Town, which isn't marked as your own work \(Mill Town says of itself: Made by Ann\..*Credits: Ann\)\?$")
+            said = played.fine("store", do="take", what="Mill Town > Flour")
+            self.assertIn("NOTHING WAS MADE YET. Preview 1: 1. take Mill Town > Flour.\nTell the user: Mill Town says of itself: Made by Ann.", said)
+            self.assertIn("Then ask the user once", said)
+            self.assertEqual(played.pages, [])  # they are asked, but no page opens
+            taken.clear()
+            error, said, _ = played.call("make_it", number=1)
+            self.assertTrue(error)
+            self.assertIn("the user has not said yes to it", said)
+            with self.assertRaisesRegex(aurora_mcp.ToolError, "NOTHING WAS TAKEN YET. Ask the user: May I take something over from Mill Town"):  # past the preview, such as from a script
+                aurora_mcp.store("take", "Mill Town > Flour")
+            self.assertEqual(taken, [])
+            self.assertIn("Taken: 1 files", played.fine("make_it", number=1, user_said="yes, Ann said so"))
+            self.assertEqual((taken, aurora_mcp.their_yes), ([["flour.uti"]], ""))
+            said = played.fine("store", do="take", what="Mill Town > Bob")  # one yes is enough for that source
+            self.assertRegex(said, r"^On \d{4}-\d\d-\d\d the user said yes to taking things from Mill Town: 'yes, Ann said so'\.")
+            self.assertNotIn("Preview", said)
+            self.assertEqual(len(taken), 2)
+        ifo = blueprint("IFO", gff.Struct(0xFFFFFFFF, Mod_Description=text("Nobody may use this."), Mod_CustomTlk=gff.CExoString("")))
+        module(self.path, self.files | {"module.ifo": ifo})
+        self.before = self.path.read_bytes()
+        store.add("Mill Town")
+        self.assertIn("Nobody may use this", store.rights_of("Mill Town > Flour").asks)  # it says something else now
+        store.agree(store.rights_of("Mill Town > Flour"), "yes")
+        self.assertEqual(store.rights_of("Mill Town > Flour").asks, "")
+        store.clear("Mill Town")
+        store.add("Mill Town")
+        self.assertTrue(store.rights_of("Mill Town > Flour").asks)
+
+    def test_the_users_own_work_needs_no_yes(self):
+        store.give("Old Mill", self.files, [])
+        self.assertEqual((store.rights_of("old_mill > Old Mill").asks, store.rights_of("old_mill > Old Mill").told), ("", "old_mill is the user's own work."))
+        module(self.dir / "mine.mod", self.files | {"module.ifo": newmodule.files("Mine")["module.ifo"]})
+        store.add("mine")
+        self.assertEqual(store.rights_of("mine > Flour").asks, "")
 
     def test_what_is_there_already_is_no_wish(self):
         aurora_mcp, played = base.aurora_mcp, test_rehearsal.Stage("fine")

@@ -219,6 +219,7 @@ follows them: the door, its script, the variable, and where else that is set. It
 
 "Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module it is, what would come, and what stays
 behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
+For the work of somebody else you are asked once, also in fast mode and without previews. Your own modules and what you put into the store yourself need no yes.
 "Put my tavern into the store" keeps an area of yours at hand for the next module.
 
 ## People from a sentence
