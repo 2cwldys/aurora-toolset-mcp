@@ -22,6 +22,7 @@ import aurora_mcp
 import browser
 import digests
 import footprint
+import gamesounds
 import hakbox
 import kept
 import modeltext
@@ -264,6 +265,14 @@ class Digests(unittest.TestCase):
         page.save(out, "TGA")
         told = self.told("chest.tga", out.getvalue())
         self.assertEqual((told[0], told[1].split()[-1], len(told)), ("chest.tga: 8 x 8, ~50 % see-through", "#c82814", 5))
+
+    def test_fields_with_the_same_beginning_stand_together(self):
+        self.assertEqual(digests.parted({"BodyPart_Neck": "1", "BodyPart_Torso": "2", "BodyPart_Belt": "3", "Tag": "A", "RACE": "c_wolf", "RACIALTYPE": "8", "RUNDIST": "7"}),
+                         ["fields: Tag A, RACE c_wolf, RACIALTYPE 8, RUNDIST 7", "BodyPart: Neck 1, Torso 2, Belt 3"])
+
+    def test_a_sound_set_tells_what_is_heard_when(self):
+        voice = gamesounds.write_set({**{n: ("wolf_atk1", 0xFFFFFFFF) for n in gamesounds.KINDS["attack"]}, gamesounds.KINDS["hurt"][0]: ("wolf_hit1", 0xFFFFFFFF), gamesounds.KINDS["hurt"][1]: ("wolf_hit2", 0xFFFFFFFF)})
+        self.assertEqual(self.told("wolf.ssf", voice), ["wolf.ssf: attack wolf_atk1, hurt wolf_hit1, wolf_hit2"])
 
     def test_files_that_say_the_same_are_told_once(self):
         belts = {f"pf{race}0_belt9.mdl": [f"pf{race}0_belt9.mdl: 144 triangles, 0.2{n} x 0.23 x 0.06 m", "  pictures: belt 144 triangles"] for n, race in enumerate("adeg")}

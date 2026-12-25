@@ -18,12 +18,15 @@ from PIL import Image
 
 import furniture
 import gamemodels
+import gamesounds
 import gear
 import hakbox
 import modelbox
 import modeltext
+import moves
 import paintbox
 import paper
+import skeletons
 import walk
 import wavebox
 import whole
@@ -59,10 +62,10 @@ def tiles():
     return out + [(*end, ((0, -4),), "Exit 1"), (*end, ((0, -4),), "Stairs Down 1"), (*end, (), "Storage Room 1")]
 
 
-def mesh(name, faces, picture):
-    """A part of a model as text. faces: [three corners]"""
+def mesh(name, faces, picture, on="keep", at=(0, 0, 0)):
+    """A part of a model as text. faces: [three corners]. on, at: what it hangs on, and where"""
     spots = [spot for corners in faces for spot in corners]
-    return "\n".join([f"node trimesh {name}", "  parent keep", "  position 0 0 0", "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
+    return "\n".join([f"node trimesh {name}", f"  parent {on}", "  position %g %g %g" % at, "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
                       *("    %g %g %g" % spot for spot in spots), f"  tverts {len(spots)}", *("    %g %g 0" % (x / 2 + y / 7, z / 2 + y / 3) for x, y, z in spots), f"  faces {len(faces)}",
                       *(f"    {3 * n} {3 * n + 1} {3 * n + 2} 1 {3 * n} {3 * n + 1} {3 * n + 2} 1" for n in range(len(faces))), "endnode"])
 
@@ -243,7 +246,7 @@ KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3",
          "quarterstaff WDbQs 2 0x1C010 **** 4", "cloak cloak 1 0x00040 **** ****", "gem it_gem 0 0x00000 **** ****")
 GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 1), "nw_aarcl001": ("Leather Armor", 2, 1), "nw_cloth012": ("Conjurer's Robe", 2), "nw_cloth003": ("Noble Outfit", 2),
          "nw_cloth022": ("Commoner's Outfit", 2), "nw_cloth001": ("Commoner's Tunic", 2), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6)}
-VOICES = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran", 1004: "Human, Male, Noble, Older"}
+VOICES = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran", 1004: "Human, Male, Noble, Older", 1005: "Animal, Wolf"}
 
 
 def table(head, *rows):
@@ -257,11 +260,11 @@ def rules():
         "classes": table("Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict PreReqTable MaxLevel Arcane SpellcastingAbil",
                          *(f"{name} 1 {die} {hits} cls_feat cls_skill 2 **** {player} 13 12 12 10 10 10 {never} {kind} 0 **** 0 **** ****" for name, (die, hits, never, kind, player) in CLASSES.items())),
         "a1": table("BAB", *map(str, range(1, 61))), "a2": table("BAB", *(str((n + 1) * 3 // 4) for n in range(60))), "cls_feat": table("FeatLabel FeatIndex List GrantedOnLevel", "Armor 0 3 1"), "cls_skill": table("SkillLabel SkillIndex ClassSkill", "Hide 0 1", "Ride 1 0"),
-        "skills": table("Label Name", "Hide 1", "Ride 1"), "feat": table("LABEL FEAT", *(f"{name} 1" for name in feats)), "racialtypes": table("Label Name IntAdjust", *(f"{name} 1 0" for name in ("Dwarf", "Elf", "Gnome", "Halfling", "HalfElf", "HalfOrc", "Human"))),
-        "appearance": table("LABEL STRING_REF NAME RACE ENVMAP MODELTYPE SIZECATEGORY WEAPONSCALE WING_TAIL_SCALE HELMET_SCALE_M HELMET_SCALE_F CREPERSPACE", *(f"{name} **** a {letter} default P 3 1 1 1 1 0.5" for name, letter in
-                            (("Dwarf", "D"), ("Elf", "E"), ("Gnome", "G"), ("Halfling", "A"), ("Half_Elf", "H"), ("Half_Orc", "O"), ("Human", "H")))),
+        "skills": table("Label Name", "Hide 1", "Ride 1"), "feat": table("LABEL FEAT", *(f"{name} 1" for name in feats)), "racialtypes": table("Label Name IntAdjust", *(f"{name} 1 0" for name in ("Dwarf", "Elf", "Gnome", "Halfling", "HalfElf", "HalfOrc", "Human", "Aberration", "Animal"))),
+        "appearance": table("LABEL STRING_REF NAME RACE ENVMAP MODELTYPE SIZECATEGORY WEAPONSCALE WING_TAIL_SCALE HELMET_SCALE_M HELMET_SCALE_F CREPERSPACE HEIGHT PORTRAIT RACIALTYPE WALKDIST RUNDIST", *(f"{name} **** a {letter} default P 3 1 1 1 1 0.5 2 **** 6 1.6 3.2" for name, letter in
+                            (("Dwarf", "D"), ("Elf", "E"), ("Gnome", "G"), ("Halfling", "A"), ("Half_Elf", "H"), ("Half_Orc", "O"), ("Human", "H"))), "Dog_Wolf **** Wolf_Dog c_wolf **** S 3 1 1 1 1 0.4 1 po_wolf_ 8 1.2 3.6"),
         "phenotype": table("Label Name DefaultPhenoType", "Normal **** ****", "**** **** ****", "Large **** 0"), "wingmodel": table("LABEL MODEL", "(None) ****", "Demon c_wingsdm"), "tailmodel": table("LABEL MODEL", "(None) ****", "Devil c_tail"),
-        "portraits": table("BaseResRef Sex", "**** 4", "hu_m_01_ 0", "hu_m_09_ 0", "hu_f_20_ 1", "dw_m_02_ 0"), "soundset": table("LABEL RESREF STRREF GENDER TYPE", "none **** **** 0 0", "a a 1001 0 3", "b b 1002 1 3", "c c 1003 0 3", "d d 1004 0 3"),
+        "portraits": table("BaseResRef Sex", "**** 4", "hu_m_01_ 0", "hu_m_09_ 0", "hu_f_20_ 1", "dw_m_02_ 0", "wolf_ 4"), "soundset": table("LABEL RESREF STRREF GENDER TYPE", "none **** **** 0 0", "a a 1001 0 3", "b b 1002 1 3", "c c 1003 0 3", "d d 1004 0 3", "Wolf c_wolf 1005 0 4"),
         "baseitems": table("label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4 InvSlotWidth InvSlotHeight", *(f"{row.split()[0]} 1 {' '.join(row.split()[1:])} **** **** **** **** **** 1 2" for row in KINDS)),
         "iprp_visualfx": table("Label Name ModelSuffix", *(f"{name} 1 {ending}" for name, ending in GLOWS)),
         "parts_chest": table("COSTMODIFIER ACBONUS", "0 0.00", "0 2.00", "0 8.00"), "parts_robe": table("COSTMODIFIER HIDECHEST", "0 0", "0 0", "0 0", "0 1", "0 1"), "cloakmodel": table("LABEL MODEL", "None ****"), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
@@ -300,13 +303,34 @@ def people():
                 Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([]))
     for code, name, sex in (("nw_commale", "Commoner", 0), ("nw_comfemale", "Commoner", 1)):
         files |= paper.prints("creature", {code: name}, Gender=gff.Byte(sex), **look)
-    return files | {name: data for name, data in paper.prints("creature", {"nw_commale": "Commoner", "nw_comfemale": "Commoner"}).items() if name.endswith(".itp")}
+    files |= paper.prints("creature", {"nw_wolf": "Wolf"}, **look | dict(Appearance_Type=gff.Word(7), Race=gff.Byte(8), PortraitId=gff.Word(5), SoundSetFile=gff.Word(5), Gender=gff.Byte(4)))
+    return files | {name: data for name, data in paper.prints("creature", {"nw_commale": "Commoner", "nw_comfemale": "Commoner", "nw_wolf": "Wolf"}).items() if name.endswith(".itp")}
+
+
+# ---- its beast ----------------------------------------------------------------------------------
+# its bones, each a box: what it hangs on, where, how wide, deep and high, and where the box begins
+WOLF = {"body": ("c_wolf", (0, 0, 0.55), (0.3, 0.9, 0.3, -0.15)), "neck": ("body", (0, 0.45, 0.1), (0.16, 0.2, 0.25, 0)), "head": ("neck", (0, 0.15, 0.2), (0.2, 0.36, 0.2, -0.05)), "tail": ("body", (0, -0.6, 0.05), (0.08, 0.3, 0.08, -0.04)),
+        **{f"{end}{side}leg": ("body", (0.1 * way, y, -0.1), (0.1, 0.12, 0.45, -0.45)) for end, y in (("f", 0.35), ("h", -0.35)) for side, way in (("l", -1), ("r", 1))}}
+# its movements: seconds, which bone turns by how much (around the axis from left to right, in the middle of it), and when a bite hits
+MOVES = {"cpause1": (2, "head", 0.1), "cwalk": (1, "flleg", 0.4), "crun": (0.6, "flleg", 0.8), "ccloseh": (1, "neck", -0.5, "hit"), "ca1slashl": (1, "body", -0.3, "hit"), "cdamagel": (0.5, "neck", 0.4), "ckdbck": (1, "body", 1.2), "cdead": (1, "body", 1.5)}
+
+
+def beast():
+    """{name: bytes}: a wolf of boxes who stands, runs and bites, for whoever makes another one on its bones"""
+    tree = [f"  node dummy {bone}\n    parent {on}\n  endnode" for bone, (on, *_) in WOLF.items()]
+    turned = lambda bone, long, much: f"  node dummy {bone}\n    parent {WOLF[bone][0]}\n    orientationkey 3\n      0 1 0 0 0\n      {long / 2:g} 1 0 0 {much}\n      {long} 1 0 0 0\n  endnode"
+    films = ["\n".join([f"newanim {name} c_wolf", f"  length {long}", "  transtime 0.25", "  animroot c_wolf", *(f"  event {long / 2:g} {event}" for event in events), "  node dummy c_wolf\n    parent NULL\n  endnode",
+                        *(turned(bone, long, much) if one == bone else row for one, row in zip(WOLF, tree)), f"doneanim {name} c_wolf"]) for name, (long, bone, much, *events) in MOVES.items()]
+    whole_ = "\n".join(["newmodel c_wolf", "setsupermodel c_wolf NULL", "classification CHARACTER", "setanimationscale 1", "beginmodelgeom c_wolf", "node dummy c_wolf", "  parent NULL", "endnode",
+                        *(mesh(bone, box(*size), "c_wolf", on, at) for bone, (on, at, size) in WOLF.items()), "endmodelgeom c_wolf", *films, "donemodel c_wolf", ""])
+    return {"c_wolf.mdl": whole_.encode(), "c_wolf.tga": picture((120, 112, 104), 64, 7), "c_wolf.ssf": gamesounds.write_set({n: (f"c_wolf_{name}", 0xFFFFFFFF) for when, name in (("attack", "atk1"), ("battlecry", "bat1"), ("hurt", "hit1"), ("death", "dead")) for n in gamesounds.KINDS[when]}),
+            **{f"po_wolf_{letter}.tga": picture((120, 112, 104), side, 7) for letter, side in zip("hlmst", (256, 128, 64, 32, 16))}}
 
 
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | people(), VOICES)
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | people() | beast(), VOICES)
 
 
 class Small(unittest.TestCase):
@@ -337,6 +361,18 @@ class Small(unittest.TestCase):
             joints = {node.name.lower() for node in modeltext.read(world().files[f"p{sex}h0.mdl"]).nodes}
             self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, joints)
             self.assertFalse([part for part in modelbox.BODY if f"p{sex}h0_{part}001.mdl" not in world().files])
+
+    def test_the_beast_can_lend_its_bones_and_movements(self):
+        with paper.opened(world()):
+            table = hakbox.Table(world().files["appearance.2da"])
+            row = skeletons.found(table, "Wolf")
+            self.assertEqual((skeletons.looks(table)[row], skeletons.blueprints()[row]), (("Dog_Wolf", "c_wolf"), "nw_wolf"))
+            bones, _, _ = skeletons.skeleton("c_wolf")
+            self.assertEqual([bone.name for bone in bones], ["c_wolf", *WOLF])
+            spots = [spot for bone in bones for spot in bone.spots]
+            self.assertEqual([round(max(v) - min(v), 2) for v in zip(*spots)], [0.3, 1.53, 1.0])  # it stands on the ground, and is as large as a wolf
+            self.assertAlmostEqual(min(z for *_, z in spots), 0)
+            self.assertEqual({name: (move.long, [event for _, event in move.events], [*move.turns]) for name, move in moves.of_donor("c_wolf").items()}, {name: (long, events, [bone]) for name, (long, bone, _, *events) in MOVES.items()})
 
     def test_each_weapon_can_be_seen_held_and_painted(self):
         """What the engine reads of a weapon: the models and pictures of its parts, and which field of the sheet each of them shows"""

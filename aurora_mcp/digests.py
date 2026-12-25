@@ -24,6 +24,7 @@ from nwn import gff, tlk
 import dialogs
 import footprint
 import gamepictures
+import gamesounds
 import hakbox
 import modeltext
 import owntext
@@ -171,7 +172,7 @@ class Teller:
         if ending in LEFT_OUT or footprint.same(self.before.get(name), data):  # that line alone is no result
             return []
         tell = {".are": self.area, ".git": self.things, ".dlg": self.talking, ".2da": self.table, ".nss": self.code, ".mdl": self.model, ".set": self.tileset, ".tlk": self.texts, ".plt": self.layers,
-                ".wav": self.sound, **dict.fromkeys((".tga", ".dds", ".png", ".jpg", ".jpeg"), self.picture), **dict.fromkeys((".wok", ".pwk", ".dwk"), self.walk_map), **dict.fromkeys(WORDS, self.words)}.get(ending)
+                ".wav": self.sound, ".ssf": self.voice, **dict.fromkeys((".tga", ".dds", ".png", ".jpg", ".jpeg"), self.picture), **dict.fromkeys((".wok", ".pwk", ".dwk"), self.walk_map), **dict.fromkeys(WORDS, self.words)}.get(ending)
         try:
             if tell:
                 return tell(name, data)
@@ -337,6 +338,11 @@ class Teller:
         loud = wavebox.louder(heard)
         return [line(name, [f"{wavebox.seconds(heard):.2f} s", f"loudest {max(loud):.2f}", wavebox.about(heard).split(", ", 1)[-1]])]
 
+    def voice(self, name, data):
+        """What is heard of a creature, and when"""
+        there = gamesounds.read_set(data)
+        return [line(name, [f"{when} {', '.join(files)}" for when, numbers in gamesounds.KINDS.items() if (files := dict.fromkeys(there[n][0] for n in numbers if there.get(n, ("",))[0]))])]
+
     # ---- all of them ------------------------------------------------------------------------
     def files_told(self, files):
         """The lines of all these files that are new or changed since the beginning, and what is gone"""
@@ -364,7 +370,7 @@ def together(told):
 
 def parted(simple):
     """{"BodyPart_Head": "3", ..} -> ["BodyPart: Head 3, ..", "fields: .."]: names with the same beginning stand in one line"""
-    stem = lambda name: name.split("_")[0] if "_" in name else re.match(r"[A-Z]?[a-z]*|.", name)[0] or name
+    stem = lambda name: name.split("_")[0] if "_" in name else re.match(r"[A-Z]?[a-z]+|.*", name)[0]  # RACE and RUNDIST have no such beginning
     many = Counter(map(stem, simple))
     groups = {}
     for name, words in simple.items():
