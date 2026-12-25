@@ -1261,6 +1261,11 @@ class Trials(unittest.TestCase):
     def names(self):
         return sorted(path.name for path in self.folder.iterdir())
 
+    def test_a_trial_wants_the_snow_on_the_ground(self):
+        for title, there in (("Rural", False), ("Rural Winter", True), ("Frozen Wastes", True), ("Police Office", False)):
+            built = mock.Mock(areas={"village": {"ChanceSnow": 100}}, plan=mock.Mock(tileset=lambda name, title=title: mock.Mock(title=title)))
+            self.assertEqual(self.trials.snowy(built), there, title)
+
     def test_a_run_takes_nothing_from_the_agent_by_the_same_name(self):
         """Its own told() hid that of the agent: "It is made" reached neither the talk nor the model"""
         same = {name for name in vars(self.trials.Watched) if not name.startswith("__") and name in vars(agent.Agent)}

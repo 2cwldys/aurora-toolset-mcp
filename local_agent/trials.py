@@ -215,7 +215,8 @@ def court(built):
 
 
 def snowy(built):
-    return any(int(area.get("ChanceSnow", 0)) or re.search("snow|winter|frozen|ice", built.plan.tileset(name).title.lower()) for name, area in built.areas.items())
+    """Snow lies on the ground. When it only fell on green grass this said "right" once"""
+    return any(re.search(r"snow|winter|frozen|\bice\b", built.plan.tileset(name).title.lower()) for name in built.areas)
 
 
 def world_of(built):
