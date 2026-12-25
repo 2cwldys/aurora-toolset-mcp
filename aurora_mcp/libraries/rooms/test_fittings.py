@@ -1,0 +1,115 @@
+"""Tests of what a wish says of rooms, furniture and doors, and of whether that is there. The areas are made up, neither the game nor the toolset is needed"""
+import io
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+
+import creatures
+import demands
+import furniture
+import shelf
+
+shelf.load()
+import fittings  # noqa: E402  the shelf knows where it stands
+from demands import MISSING, THERE, WRONG  # noqa: E402
+
+PALETTE = [{"path": ["Misc", name]} for name in ("Stand", "Gold", "Gong", "Well, Stone", "Rowboat")]
+HALL, KITCHEN = {(0, 0), (1, 0)}, {(4, 0)}
+
+
+def thing(role, x, y, z=0.0, name="Thing"):
+    return gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("X"), TemplateResRef=gff.ResRef("x"), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(z),
+                      VarTable=gff.List([gff.Struct(0, Name=gff.CExoString(furniture.GOES_FOR), Type=gff.Dword(3), Value=gff.CExoString(role))]))
+
+
+def door(locked):
+    return gff.Struct(8, LocName=creatures.text("Door"), Tag=gff.CExoString("D"), Locked=gff.Byte(locked))
+
+
+def area(*things, doors=()):
+    root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+    root["Placeable List"], root["Door List"] = gff.List([*things]), gff.List([*doors])
+    gff.write(out, root, b"GIT ")
+    return {"hall.are": b"", "hall.git": out.getvalue()}
+
+
+DINING = [thing("long table", 5, 5), thing("throne", 2, 5), *[thing("bench", 5, 3 + 4 * n) for n in range(2)], *[thing("candle", 4 + n / 2, 5, 0.9) for n in range(5)], *[thing("banner", 1 + n, 9) for n in range(3)]]
+COOKING = [thing("stove", 42, 5), thing("barrel", 44, 5), thing("cauldron", 45, 5)]
+
+
+class Fittings(unittest.TestCase):
+    def setUp(self):
+        self.interior, self.title, self.name = True, "Castle Interior", "The Hall"
+        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=self.interior, title=self.title), shown=lambda area: self.name, land=lambda area: "land")
+        for what, name, does in ((fittings, "rows", lambda: PALETTE), (fittings.plans, "Plan", lambda *_: plan), (fittings.roomsense, "found", lambda land: {1: HALL, 2: KITCHEN}), (fittings.roomsense, "ready", lambda land, tiles: "")):
+            here = mock.patch.object(what, name, does)
+            here.start()
+            self.addCleanup(here.stop)
+
+    def heard(self, wish):
+        return [(one.words, one.kind, one.many, one.about) for one in demands.heard(wish) if one.kind in ("area", "room", "thing")]
+
+    def states(self, wish, files):
+        return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("area", "room", "thing")]
+
+    def test_rooms_and_their_things_in_the_users_words(self):
+        self.assertEqual(self.heard("Make a dining hall in a castle interior, with two long tables, many candles and food on the table"),
+                         [("a dining hall", "room", 1, ""), ("a castle interior", "area", 1, ""), ("two long tables", "thing", 2, ""), ("many candles", "thing", 5, ""), ("food", "thing", 1, ""), ("on the table", "thing", 1, "food")])
+        self.assertEqual(self.heard("a kitchen table"), [("a kitchen table", "thing", 1, "")])
+        self.assertEqual(self.heard("a gong and a locked door"), [("a gong", "thing", 1, ""), ("a locked door", "thing", 1, "")])
+
+    def test_what_is_no_furniture(self):
+        self.assertEqual(self.heard("Two guards with halberds stand at the gate"), [])
+        self.assertEqual(self.heard("banners in blue and gold"), [("banners", "thing", 2, "")])
+        self.assertEqual(self.heard("a merchant with barrels around him"), [("barrels", "thing", 2, "")])
+        self.assertEqual(self.heard("a king sits at the table"), [])
+
+    def test_how_it_is_brought(self):
+        self.assertIn('furnish(area="AREA", what="food on the table")', [one.how for one in demands.heard("food on the table")])
+
+    def test_a_room_is_what_stands_in_it(self):
+        self.assertEqual(self.states("a dining hall and a kitchen", area(*DINING, *COOKING)), [("a dining hall", THERE), ("a kitchen", THERE)])
+        self.assertEqual(self.states("a dining hall and a kitchen", area(*DINING)), [("a dining hall", THERE), ("a kitchen", MISSING)])
+
+    def test_outside_a_room_is_somebody_elses(self):
+        self.interior = False
+        demand = next(one for one in demands.heard("a smithy") if one.kind == "room")
+        self.assertIsNone(fittings.checks(demand, area(*DINING), ("hall",)))
+
+    def test_the_kind_of_area(self):
+        self.assertEqual(self.states("a castle interior", area()), [("a castle interior", THERE)])
+        self.title = "City Interior"
+        self.assertEqual(self.states("a castle interior", area()), [("a castle interior", WRONG)])
+        self.interior = False
+        self.assertEqual(self.states("a castle interior", area()), [("a castle interior", WRONG)])
+
+    def test_things_are_counted(self):
+        self.assertEqual(self.states("many candles and four banners", area(*DINING)), [("many candles", THERE), ("four banners", MISSING)])
+        self.assertEqual(self.states("a well", area(thing("", 5, 5, name="Old Well"))), [("a well", THERE)])
+        self.assertEqual(self.states("without any candles", area(*DINING)), [("without any candles", WRONG)])
+        self.assertEqual(self.states("without any candles", area()), [("without any candles", THERE)])
+
+    def test_names_that_say_it_in_another_way(self):
+        plates = [thing("plate", 5 + n / 9, 5, 0.9, "Plate, White - Stew") for n in range(3)]
+        self.assertEqual(self.states("food on the table and a crate", area(*DINING, *plates, thing("", 9, 9, name="Wooden Open Box"))), [("food", THERE), ("on the table", THERE), ("a crate", THERE)])
+        self.assertEqual(self.states("a chest", area(thing("drawers", 5, 5, name="Chest of Drawers"))), [("a chest", MISSING)])
+
+    def test_on_the_table_is_not_on_the_floor(self):
+        self.assertEqual(self.states("food on the table", area(*DINING, thing("food", 5, 5, 0.9)))[-1], ("on the table", THERE))
+        self.assertEqual(self.states("food on the table", area(*DINING, thing("food", 5, 5, 0)))[-1], ("on the table", WRONG))
+        self.assertEqual(self.states("food on the table", area(*DINING, thing("food", 15, 5, 0.9)))[-1], ("on the table", WRONG))
+        self.assertEqual(self.states("food on the table", area(*DINING))[-1], ("on the table", MISSING))
+
+    def test_doors_and_their_locks(self):
+        self.assertEqual(self.states("two doors", area(doors=[door(0), door(1)])), [("two doors", THERE)])
+        self.assertEqual(self.states("a locked door", area(doors=[door(0)])), [("a locked door", MISSING)])
+
+
+if __name__ == "__main__":
+    unittest.main()
