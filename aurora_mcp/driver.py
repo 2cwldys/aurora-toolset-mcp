@@ -14,7 +14,7 @@ import online
 import pitfalls
 from panic import KEY, PanicStop
 from popups import advice, describe
-from rooms import Known
+from roomsense import Known
 from module_check import ModuleCheck, normal_code
 from skills import Memory, anchor
 from terrain import View, meters

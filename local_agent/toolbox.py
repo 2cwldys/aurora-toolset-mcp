@@ -51,8 +51,8 @@ GROUPS = {
                       ("describe_tiles", "original_areas"), r"\btilesets?\b"),
     "looks": Group("the toolset's colors with their numbers, and single pieces of armor", ("color_chart", "armor_pieces", "change_armor"),
                    r"\b(?:shoulder\w*|pauldrons?|torso|biceps?|forearms?|shins?|thighs?|color chart|which colors?|pieces? of (?:the |his |her |their )?armor)\b", ("creatures",)),
-    "models": Group("new shapes from 3D models: things, weapons, armor, monsters; their movements and repair",
-                    ("make_placeable", "make_item", "make_armor", "make_monster", "model_for_blender", "study_movements", "repair_model"),
+    "models": Group("new shapes from 3D models: things, weapons, armor; how a model of the game moves, and repair",
+                    ("make_placeable", "make_item", "make_armor", "model_for_blender", "study_movements", "repair_model"),
                     r"\b(?:3d|models?|blender|glb|gltf|mesh\w*|textures|(?:new|better|other|own|custom|change|change the|replace|replace the|find a) texture|animations?|(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b", ("models", "monsters")),
     "haks": Group("haks and .2da tables: what they hold, changing, merging and checking them, custom content such as the CEP",
                   ("list_custom_content", "install_custom_content", "verify_custom_content", "add_haks", "make_hak", "look_in_hak", "check_haks", "read_2da", "study_2da", "change_2da", "merge_2da"),
@@ -70,7 +70,7 @@ PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "i
 # And these are left out of a description: {tool: {parameter: why}}
 LESS = {"make_it": {"user_said": "the program knows what the user typed, or asks"},
         "preview": {"wait": "the program hears the page by itself", "tool": "comes with the groups that need it", "values": "comes with the groups that need it"}}
-SHOWS = {"models", "tilesets", "looks"}  # with these groups preview has tool and values
+SHOWS = {"models", "tilesets", "looks", "monsters"}  # with these groups preview has tool and values
 META = "aurora"    # under this name a tool of a library brings its sheet
 MOST = 2           # so many groups are open at once, then the one that was opened first closes. A tool of it still works, and opens it again
 CHARS = 3.45       # a token of these descriptions has so many characters

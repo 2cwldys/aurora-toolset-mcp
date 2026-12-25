@@ -40,7 +40,6 @@ GUIDE_GROUPS = {
         "areas": Page("", "🌲", "Areas", "New and larger areas, doors, triggers and waypoints", "larger.jpg"),
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
-        "rooms": Page("", "🪑", "Rooms and furniture", "Thrones, set tables, beds and bars, each where it makes sense", "rooms.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
         "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
         "models": Page("", "🛠️", "New models", "Placeables, items, armor and monsters modeled in Blender", "models.jpg"),

@@ -10,20 +10,15 @@ shelf.load()
 # A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). These don't yet: they still lie among the files of the engine. Each other file there is engine
 LIBRARIES = {
     "life": "company doing living",
-    "rooms": "arrange furniture insides interiors moods rooms",
     "people": "faces people",
     "clothes": "cloaks tailor",
-    "monsters": "monsters",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
 # aurora_mcp.py isn't in it: it holds the tools of all libraries until each brings its own
 STILL = {
     "creatures": "faces",
-    "driver": "rooms",
-    "jobs": "cloaks faces furniture insides interiors moods rooms",
-    "land": "moods rooms",
-    "meant": "furniture people",
-    "plans": "furniture insides interiors moods rooms",
+    "jobs": "cloaks faces",
+    "meant": "people",
 }
 
 

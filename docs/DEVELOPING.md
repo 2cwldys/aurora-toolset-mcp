@@ -124,13 +124,17 @@ how local agents use what is new, on a line that begins with `- **Local agents**
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
 modules of its own.
 
-## Planned: which version made this
-Not built yet. What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
+## Which version made this
+What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
 
-- **The engine writes and reads the line,** at one place in the code, for things, areas, modules, scripts, haks and models. Its version is the number of the newest patch note.
-- **A library only says its name and version.** It never writes such a line itself.
-- **A later change replaces the line.** What people wrote in a comment stays, and comparing two versions of a thing leaves the line out.
-- **Nothing private goes in,** and it can be switched off.
+- **Only `footprint.py` writes and reads the line.** The update is the number of the newest patch note. It goes on when files leave for the module or a hak: `Jobs.imported`, `Jobs.brought`, `hakbox.write` and `write_script`.
+- **Where it stands:** in the comment of a blueprint or an area, at the end of a script, at the top of a model that is written as text, in the description of a hak, and in the variable `aurora_mcp` of a module made here, since
+  players read the description of a module.
+- **A library only says its name and version,** in its `library.py`. It never writes such a line itself.
+- **A later change replaces the line.** What people wrote in a comment stays. `module_check.load_gff` leaves the line out, so nobody who reads a comment has to think of it. `footprint.same(one, other)` compares two files without it.
+- **Files of others get none:** what came with a license in a hak, an .erf from the internet, the includes of NWNX.
+- **What has none, too:** changes made in the toolset's own windows, such as a field that is set by hand or by `set_field`, a module of the user as a whole, pictures, sounds and tables.
+- **Nothing private goes in,** and `version line: off` in `settings.txt` switches it off. `inspect_module("chest.utp")` shows it.
 
 ## Planned: a local helper for Claude
 Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:

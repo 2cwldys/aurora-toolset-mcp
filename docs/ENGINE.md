@@ -82,6 +82,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
 | `bench.after_hak(path)` | What to say after a hak was written: whether the module uses it, and what to do next |
 | `bench.only_tried()` | `with bench.only_tried() as files:` a tool that is called in it writes nothing. What it would write is in `files`. For `sees` |
+| `bench.seen_in_hak(tool, **values)` | All that `sees` needs for a tool that writes one new thing into a hak and has `code` and `name` among its values |
 | `bench.data` | The folder for what a library keeps on this computer. Make one of your own in it: `bench.data / "lanterns"` |
 
 ## Hooks: where a library hangs itself up
@@ -98,6 +99,7 @@ out, what it had hung up is taken down again.
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
 | `shelf.GIVERS` | A sentence about somebody is read, by `make_person` and `preview` | `Giver(heard, give, told)`: `heard(line, haks) -> (the line without it, the gift or None)`; `give(fields, gift, files, haks, title) -> [what to say]`, called for everybody; `told(gift) -> text`. Two more may follow: `named(line, names) -> (whose name, what they get) or None` for "give the guard a scar"; `before(person, gift, their fields until now or None, tools) -> (person, {file: bytes}, {blueprint: bytes}, [what to say])` makes what has to be there before they are, `tools` as from `bench.made_for` | rules: "who knows Ice Burst"; bodies: "a forked tail" |
 | `shelf.MAKERS` | `make_thing`, `preview`, `edit_blueprint`, and what somebody wears | `Maker(claims, made)`: `claims(name, sentence, the module's files) -> bool`; `made([(name, sentence)], tools) -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing(line, code, title, fresh, told, picture, many, kind, room, film, hint)])`, `tools` as from `bench.made_for`. `line` is the number of the sentence, -1 for what comes along with it. More may follow: `apart=True`, "a sword and a shield" are two of its things; `last=True`, it gets what nobody else claims, and `parts`; `worn(phrase, items, files, haks) -> (slot, code, sentence) or None`, for what the toolset can't color by itself; `asked({setting: value}, what) -> (those that it takes, the sentence for made) or None` | armor: "the Frostguard set"; weapons: {"Glow": "green"} |
+| `shelf.PLANNERS` | `new_area`, `shape_terrain` and `furnish` need rooms or furniture | `Planner(rooms, side, begun, behind, door, way_out, furnished, fitted_out, kind, like)`, see `shelf.py` for what each is called with. The library that is opened last counts; `shelf.PLANNERS[-1]._replace(furnished=...)` changes only a part of another one, if yours `needs` it | rooms: "a crypt with six chambers, one large" |
 | `paintbox.MORE` | A material, a color or an age is named: things, weapons | `Paints(materials, colors, over)`. A `Material(words, picture, kind, color, strong, grain, meters, busy)` has a pattern for its words, and a picture of the game by its name or a file of the library by its `Path`; `over` is what lies on it: `{"ashen": (a pattern, (red, green, blue))}` | "dragon bone", "ashen oak" |
 | `wardrobe.FINE` | What somebody wears is read from words | `(a compiled pattern, what stands there instead)` | clothes: "royal robes" are purple with gold trim |
 | `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |
@@ -125,12 +127,16 @@ Import these files by their name, as any other.
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
+| `furniture.py`, `arrange.py`, `placed.py` | Which blueprint is a throne of which style, and how large it is; a room in which each piece finds its place; what stands in a room already |
+| `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, music and sounds from words |
 | `modelbox.py` | From a .glb to a placeable, an item, an armor, repaired and with its blueprint |
+| `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
 | `settings.py` | `of(name)`: what the user chose |
+| `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself |
 
 ## Something is missing
 - Look first whether a hook above fits. There is never a second one for the same thing.

@@ -344,6 +344,8 @@ Say `Pack it for my players.` You get a folder and a .zip in `workspace\releases
 - **Haks of others,** such as the CEP: say `Leave the CEP out.` The text then tells players to get it from its makers. The agent asks you about haks that it didn't make.
 - **Private words** in scripts and texts, such as the folders of your computer or a mail address, are named, so that you can take them out.
 - **Versions** count up by themselves: 1.0, 1.1, 1.2. Or say which one it is.
+- **Where something came from:** in the comment of each thing that was made here stands which update of this tool made it, such as `Aurora toolset MCP, update 74 | weapons 1.0 | 2026-12-25`.
+  Players don't see it. If something is wrong with it, that line helps to find out why. You don't want it? Say so, or write `version line: off` into `settings.txt`.
 - Let somebody try the .zip who has none of your files. That is the best check there is.
 
 ## Your module on a server

@@ -45,6 +45,7 @@ class Hook(list):
 
 MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
 GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
+PLANNERS = Hook("shelf.PLANNERS")  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -84,6 +85,26 @@ class Thing(NamedTuple):
     room: float = 0.5   # m from its middle that it needs where it is placed
     film: object = None  # a picture of how it moves
     hint: str = ""      # how to change it, for the end of the answer
+
+
+class Planner(NamedTuple):
+    """What a library knows about places: which rooms belong into them, how they lie, and what stands there. land: a land.Land, plan: a plans.Plan, both are changed"""
+    rooms: Callable      # rooms(land, words, box or None) -> what a plan has drawn, with rooms {number: tiles}, doors {tile: blueprint}, way_in, passages, kinds {number: with .said}, said [text], extras
+    side: Callable       # side(words, tileset) -> how many tiles a side these rooms need. A ValueError if the words don't tell
+    begun: Callable      # begun(work, name, tileset, width, height, rooms, mood) -> the same five after the name, with what was left open filled in, the mood it mostly has, [what was chosen]
+    behind: Callable     # behind(work, name, area, called, tileset, rooms, mood) -> ([(tileset, width, height, rooms, mood)] of what may lie behind such a door, the tileset, [what is told])
+    door: Callable       # door(called, tileset) -> the blueprint of the door that hangs there
+    way_out: Callable    # way_out(tileset, group) -> the middle of the doorway that leads out of a building of one piece, in meters
+    furnished: Callable  # furnished(plan, area, land) -> [what is told]: all rooms that were just planned
+    fitted_out: Callable  # fitted_out(plan, area, words, where, anew) -> [what is told]: a room that is there
+    kind: Callable       # kind(roles) -> "kitchen": what a room is in which these things stand, or ""
+    like: Callable       # like(words) -> the same thing for all words that mean one kind of room, or None
+
+
+def planner():
+    if not PLANNERS:
+        raise ValueError("No library that is here plans rooms. guide() lists what there is")
+    return PLANNERS[-1]
 
 
 class Maker(NamedTuple):
@@ -139,6 +160,12 @@ class Library:
         """What a client learns about the library with each of its tools"""
         return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
                            **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule)) if value}}}
+
+
+def of(fn):
+    """The library that a function comes from, None: the engine"""
+    home = Path(getattr(getattr(fn, "__code__", None), "co_filename", "") or ".").resolve().parent
+    return next((library for library in SHELF.values() if home.is_relative_to(library.folder)), None)
 
 
 def names_of(library):

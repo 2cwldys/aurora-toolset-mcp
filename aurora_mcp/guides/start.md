@@ -22,12 +22,12 @@ You build only through the toolset's own interface. The file tools read the SAVE
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
 2. Read the guide for the task:
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
-   - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door), rooms (their furniture)
+   - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door)
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say; doors to nowhere), encounters
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
    - haks (understand, repair and merge haks and 2da tables)
-   - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
+   - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
    - pitfalls (the toolset shows a fault, breaks or closes; known traps, and the ways around them)
 {libraries}

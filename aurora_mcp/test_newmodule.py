@@ -23,7 +23,7 @@ class NewModule(unittest.TestCase):
         files = module_check.read_module(newmodule.make(self.dir / "castle_dining_hall.mod"))
         self.assertEqual(sorted(files), ["module.ifo", "repute.fac"])
         info, kind = module_check.load_gff(files["module.ifo"])
-        self.assertEqual((kind, len(info)), (b"IFO ", 55))
+        self.assertEqual((kind, len(info)), (b"IFO ", 56))  # 55 of the toolset, and the variable that says which version made it
         self.assertEqual(str(info["Mod_Name"]), "Castle Dining Hall")
         self.assertEqual([str(info[f"Mod_{one}"]) for one in ("OnModLoad", "OnClientEntr", "OnPlrRest", "OnSpawnBtnDn", "OnHeartbeat", "Entry_Area")],
                          ["x2_mod_def_load", "x3_mod_def_enter", "x2_mod_def_rest", "nw_o0_respawn", "", ""])
