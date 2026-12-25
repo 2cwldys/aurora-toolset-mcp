@@ -1,0 +1,4 @@
+# The .ncs files were compiled in the toolset from sources with these hashes, see doing.print_of. After a change of a source: compile it there again (make_script), and put both here
+au_barred 36810c2a652f692601c54dab7826aa53d08bbf390968f2910ea9521d546e8f66
+au_life 42c21efbdd854b862cf10fa3176cca05265c59cbb3c2a72855be2022428a79b2
+au_talk a6acf2b6353e1a5d0c9fe25edee5bdb309adf68ce8b350231b732f3910e1c444
