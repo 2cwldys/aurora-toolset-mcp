@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 231 | 2026-12-25 | [A whole wish is played on GitHub, too, in a small made-up game](0231-a-whole-wish-is-played-on-github-too-in-a-small-ma.md) |
 | 230 | 2026-12-25 | [Each pull request is asked: does it keep the rule of engine and libraries?](0230-each-pull-request-is-asked-does-it-keep-the-rule-o.md) |
 | 201 | 2026-12-25 | [A wish is shown sooner](0201-a-wish-is-shown-sooner.md) |
 | 200 | 2026-12-25 | [What needs the installed game is tried before each push, too](0200-what-needs-the-installed-game-is-tried-before-each.md) |

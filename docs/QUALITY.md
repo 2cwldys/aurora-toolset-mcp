@@ -15,7 +15,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 230, there were **1,379 tests** that look at 5,462 things, and **18 kept results**.
+On 2026-12-25, after update 231, there were **1,384 tests** that look at 5,475 things, and **19 kept results**.
 <!-- /counted -->
 
 On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? A fault also stands at its file, with what to do.
