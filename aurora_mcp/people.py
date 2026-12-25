@@ -639,7 +639,7 @@ class Sentence:
         read, old = self.read, self.old
         kind = KINDS.get(read.kind)
         fresh, people = not old, not read.beast and (not old or wardrobe.body(old, {}, self.haks)[1] or int(old.get("Race", 99)) <= 6)
-        self.race = kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
+        self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
         said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", self.whole))]
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.match(LADIES, self.name, re.I):
@@ -999,17 +999,18 @@ def is_somebody(words, items, creatures, files, haks=()):
     return bool(hit := read.monster()) and not read.text[hit[0].end():].strip()
 
 
-def understood(sentence, items, creatures, files, haks=(), given="", there=None):
+def understood(sentence, items, creatures, files, haks=(), given="", there=None, whole=None):
     """-> Person. items and creatures: the rows of the palettes, files: those of the module, given: its name, there: the creatures of the module.
-    The name of one of these means that one: it gets changed"""
+    The name of one of these means that one: it gets changed. whole: the sentence with what a library took out of it, which stands in their comment"""
     there = of_module(files) if there is None else there
     one = Sentence(sentence, items, creatures, files, haks, given, there)
+    one.sentence = " ".join(str(whole or sentence).split())
     person = one.again() or one.settle()
     if person.unused and person.base and not given and not one.name:  # "King Aldric the Wise, in royal robes"
         odd, sentence = " ".join(person.unused).split(), str(sentence)
         for hit in re.finditer(rf"(?=(?<![\w-])({beings(haks)})\s+(?-i:(?=[A-Z]))({NAMED}))", sentence, re.I):
             if hit[2].split()[0].lower() in odd:
-                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there)
+                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there, whole)
     return person
 
 

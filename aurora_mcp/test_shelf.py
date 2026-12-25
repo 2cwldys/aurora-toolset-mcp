@@ -108,6 +108,31 @@ class Server(unittest.TestCase):
         for where in reference.PLACES:
             self.assertIn(f"{where}: ", tools["search_scripts"].description)
 
+    def test_a_library_makes_what_somebody_wears(self):
+        """A Maker gets its sentence, and only that one; files and blueprints go along in one step"""
+        rows, brought = [], []
+
+        def made(some, tools):
+            rows.append((some, tools.hak, tools.trying))
+            return {"x.mdl": b"m"}, {"zz_shell.uti": b"u"}, [shelf.Thing(0, "zz_shell", "Shell", True, "Made a shell.")]
+        with mock.patch.object(shelf, "MAKERS", [shelf.Maker(lambda name, text, own: "snail" in text, made)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list), \
+                mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp.smithy, "needed", lambda *_: None), mock.patch.object(aurora_mcp, "brought_in", lambda *a, **_: brought.append(a) or "In."):
+            self.assertEqual(aurora_mcp.armed(["Boots", "armor: a snail shell"], "h")[:2], (["Boots", "armor: zz_shell"], ["Made a shell.", "In."]))
+            self.assertEqual((rows, brought), ([([("", "a snail shell")], "h", False)], [("h", {"x.mdl": b"m"}, {"zz_shell.uti": b"u"})]))
+            later = {}
+            aurora_mcp.armed(["a snail shell"], "h", later, {"y.mdl": b"n"})
+            self.assertEqual((later, brought[-1]), ({"zz_shell": b"u"}, ("h", {"x.mdl": b"m", "y.mdl": b"n"}, {})))
+            crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
+            self.assertEqual(([one.code for one in crafted.more], crafted.of[0].code, crafted.things), (["zz_shell"], "zz_shell", []))
+
+    def test_a_library_helps_before_somebody_is_made(self):
+        one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
+        there = one._replace(code="ann", base="", ready=True)
+        giver = shelf.Giver(None, None, None, None, lambda person, gift, old, tools: (person._replace(values=person.values | {"Tail": gift}, ready=False), {"t.mdl": b"t"}, {}, ["it has a tail"]))
+        with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):
+            crowd, files, prints = aurora_mcp.prepared([one, there, there._replace(named=True)], [("long",), (None,), ("short",)], {}, "h")
+        self.assertEqual(([p.values.get("Tail") for p in crowd], crowd[1].ready, crowd[0].told, files, prints), (["long", None, "short"], True, ["it has a tail"], {"t.mdl": b"t"}, {}))
+
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):
             allowed.started()
