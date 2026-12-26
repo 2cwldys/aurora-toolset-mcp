@@ -669,6 +669,18 @@ class Places(World):
         for trade, who, inside, low in (("guest", "three villagers", False, True), ("guest", "three villagers", True, False), ("guest", "a noble lady", False, False), ("child", "a boy", True, True), ("ruler", "a king", False, False)):
             self.assertEqual(living.sits_low(part(trade, who), inside), low, who)
 
+    def test_a_table_of_the_floor_is_known_by_its_seats(self):
+        """The tables of a tileset's inns are no things: "no table is there", and two dwarves drank in the open beside six of them"""
+        there = company.Company.__new__(company.Company)
+        seat = lambda x, y, turn: company.Seat(x, y, turn, None, None, False, "stool")
+        there.things, there.used, there.seats = [], [], [seat(4, 5, 270), seat(6, 5, 90), seat(5, 4, 0), seat(20, 5, 0), seat(14, 5, 270), seat(16, 5, 90)]
+        tables = lambda: [(round(one.x, 1), round(one.y, 1)) for one in there.tables_of_the_floor("the table")]
+        self.assertEqual(tables(), [(5, 5), (15, 5)])  # whoever looks at a wall alone has none
+        there.used = there.seats[:2]
+        self.assertEqual(tables(), [(15, 5), (5, 5)])
+        there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
+        self.assertEqual(tables(), [(5, 5)])
+
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""
         for words in ("twelve people", "some folk", "six townspeople", "old people", "four neighbors", "onlookers"):

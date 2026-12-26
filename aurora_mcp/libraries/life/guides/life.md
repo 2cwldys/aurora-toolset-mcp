@@ -9,7 +9,7 @@ two guards in plate at the door
 a jester who dances
 a maid who sweeps between the table and the fireplace, at night sleeps in the bedroom""", area="royal_hall")
 ```
-Everybody gets a place that makes sense in the room as it stands: a seat of their own, both sides of the door, behind the bar, at the forge, in a free corner. Nobody stands in a doorway or in a table.
+Everybody gets a place that makes sense in the room as it stands: a seat of their own, both sides of the door, behind the bar, at the forge, in a free corner. The tables that belong to the floor of a tileset's inns count as well: they are known by the seats around them. Nobody stands in a doorway or in a table.
 They keep a natural distance, unless you say "crowded together". The answer names each place, and with "NOT as said" what didn't work: tell the user. Then `look` or `preview`.
 
 ## What can be said

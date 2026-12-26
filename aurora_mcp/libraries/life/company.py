@@ -208,6 +208,20 @@ class Company:
         out = [Target(thing.x, thing.y, None if thing.role in AROUND else thing.turn, thing.piece.wide, thing.piece.deep, name or f"the {thing.role}", "thing", thing) for role in roles for _, thing in self.things if thing.role == role and thing.up < 0.5]
         return out
 
+    def tables_of_the_floor(self, name):
+        """The tables of the inns of a tileset belong to its floor, so no thing is there. But two seats or more look at one spot -> [Target], first where most seats are free"""
+        spots = []
+        for seat in self.seats:
+            way = space.looking(seat.turn)
+            x, y = seat.x + 0.9 * way[0], seat.y + 0.9 * way[1]
+            if not any(self.gap_to(thing, x, y) < 0.6 for _, thing in self.things if thing.role not in SOFT):  # they look at a bar, or into a fire
+                spot = next((spot for spot in spots if math.dist(spot[0], (x, y)) < 1.0), None)
+                spot[1].append(seat) if spot else spots.append(((x, y), [seat]))
+        tables = sorted((seats for _, seats in spots if len(seats) > 1), key=lambda seats: -sum(seat not in self.used for seat in seats))
+        middle = lambda seats, axis: sum(getattr(seat, axis) for seat in seats) / len(seats)
+        ahead = lambda seats, n: sum(0.9 * space.looking(seat.turn)[n] for seat in seats) / len(seats)
+        return [Target(middle(seats, "x") + ahead(seats, 0), middle(seats, "y") + ahead(seats, 1), None, 1.4, 1.4, name, "somebody") for seats in tables]
+
     def named_target(self, words, titles=()):
         """-> [Target] that these words mean, the best first; [] if nothing like it is there. titles: [(what somebody is called, x, y, turn)] of those who are placed already"""
         said = doing.shorter(words)
@@ -232,7 +246,7 @@ class Company:
         if houses and (found := self.by_name(said)):
             return found
         roles = () if houses and one != "smithy" else SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
-        if found := self.thing_targets(roles, f"the {said}"):
+        if found := self.thing_targets(roles, f"the {said}") or ("table" in roles and self.tables_of_the_floor(f"the {said}")):
             return found
         for name, x, y, turn in titles:
             if whereto.fits(said, name) or one in str(name).lower().split():

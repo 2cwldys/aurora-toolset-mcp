@@ -864,6 +864,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"No table is there" in an inn with six tables** (`libraries/life/company.py`): the inns of the city's rooms have their tables, benches and stools in the model of the floor, and only things that
+  were placed were looked through. The two dwarves drank in the open beside them. A tileset tells its seats, though: where two or more of them look at one spot, nearer to no thing than 0.6 m, there is
+  a table, and people stand and sit at it. Test: test_a_table_of_the_floor_is_known_by_its_seats
 - **Whoever was told no direction looked north, also with the nose at a wall** (`jobs.py`): only in a room that was named did people look to the way in; beside a well, at a wall or in the open their
   direction was 0, which is north. Players who came from the south saw backs. They look a few steps back on the way on which one comes to them now, found on the same net of ways that the check for
   reachable things uses, and whoever stands at the way in looks to the middle of the area. A direction that was said, or a thing to look at, holds as before. Test:
