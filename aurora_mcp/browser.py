@@ -244,7 +244,7 @@ class Browser:
         if not self.pages:
             why, said = self.comes(how)
             if picture and not flat and (said or how == "off"):
-                unseen = hidden(self.url, self.folder, gently=bool(why))
+                unseen = hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
             if not unseen and (said or how in ("off", "")):
                 return flat, said
         if flat or not picture:
@@ -254,7 +254,6 @@ class Browser:
         finally:
             if unseen:
                 unseen.kill()
-                self.pages = 0  # nobody looks at anything, so nothing has to follow the building
         return shot, " ".join(filter(None, (said, trouble)))
 
     def comes(self, how):

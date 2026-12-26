@@ -25,6 +25,7 @@ const MOST = 6 * 1024 * 1024;
 
 const pages = new Set();
 const cameras = new Set(); // hidden pages that only take pictures
+const unseen = new Set(); // hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
 let shown = null;
 let asked = null; // the question that lies over each page until the user answers it
 
@@ -99,7 +100,7 @@ const server = createServer(async (req, res) => {
     if (!own.includes(req.headers.host) || word !== WORD) return answer(res, 404, 'not here');
     if (req.method === 'GET') {
       if (place === '') return await front(res);
-      if (place === 'news') return listen(req, res, req.url.endsWith('?camera') ? cameras : pages);
+      if (place === 'news') return listen(req, res, req.url.endsWith('?camera') ? cameras : req.url.endsWith('?unseen') ? unseen : pages);
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       return answer(res, 404, 'not here');
     }
@@ -157,9 +158,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     const what = JSON.parse(line);
     if (what.show) shown = what.show;
     if ('ask' in what && (what.ask === null || what.ask.answers)) asked = what.ask; // the list names the page that asks in the same word
-    for (const page of [...pages, ...cameras]) tell(page, what);
+    for (const page of [...pages, ...cameras, ...unseen]) tell(page, what);
   } catch (err) {
     say({ trouble: `not understood: ${err.message}` });
   }
 }).on('close', () => process.exit(0));
-setInterval(() => { for (const page of [...pages, ...cameras]) page.write(': still here\n\n'); }, 20000).unref();
+setInterval(() => { for (const page of [...pages, ...cameras, ...unseen]) page.write(': still here\n\n'); }, 20000).unref();

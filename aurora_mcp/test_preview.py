@@ -848,6 +848,20 @@ class Pages(Tried):
                 tells({"show": "two"})
                 self.assertEqual([last(), last()], [{"show": "one-1"}, {"show": "two"}])
 
+    def test_a_page_that_nobody_sees_is_told_all_and_counts_for_nothing(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                heard = []
+                for how, pages in (("?unseen", 0), ("", 1)):
+                    line = self.enterContext(contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=60)))
+                    line.request("GET", f"/{secret}/news{how}")
+                    heard.append(line.getresponse())
+                    self.assertEqual(json.loads(next(lines)), {"pages": pages}, how)
+                server.stdin.write(b'{"show": "one-1"}\n')
+                server.stdin.flush()
+                self.assertEqual([json.loads(news.readline()[6:]) for news in heard], [{"show": "one-1"}] * 2)
+
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -879,12 +893,12 @@ class Pages(Tried):
 
     def reader(self, url, draws=True, says=None):
         """Acts as an open page: draws what it shall show"""
-        port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+        port, secret, how = int(url.split(":")[2].split("/")[0]), *url.split("/")[3:]
 
         def read():
             line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
             with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
-                line.request("GET", f"/{secret}/news")
+                line.request("GET", f"/{secret}/news{how}")
                 news = line.getresponse()
                 while text := news.readline():
                     if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
@@ -929,6 +943,16 @@ class Pages(Tried):
         with mock.patch.object(browser, "hidden", hidden):
             self.assertEqual(page.show("a-1", 3, how="off")[0].read_bytes(), b"drawn a-1")
         self.assertEqual(len(came), 2)
+
+    def test_a_browser_that_nobody_sees_is_no_open_page(self):
+        """Its line stays for some seconds after it was ended. While that counted as an open page no new browser was started, so each third picture was waited for in vain"""
+        page, came, counted = self.browser(opens=lambda url: self.fail("it opened a window")), [], []
+        hears = page.hears
+        page.hears = lambda what, ready: counted.append(what.get("pages", 0)) or hears(what, ready)
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or mock.Mock()):
+            for name in ("a-1", "a-2", "a-3"):
+                self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual((came, set(counted), page.is_open), ([f"{page.url}?unseen"] * 3, {0}, False))
 
     def test_it_can_stay_closed(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))

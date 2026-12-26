@@ -326,6 +326,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **Each third picture of the preview came 25 seconds late, or not at all beside a running game** (`browser.py`, `server.mjs`, `pageserver.py`): the browser without a window is ended after its
+  picture, but the line of its page stays for some seconds. It was counted as an open page, so no new browser was started, and the next picture was waited for in vain. Such a page says now that nobody
+  sees it (`?unseen`), and never counts. Test: `test_a_browser_that_nobody_sees_is_no_open_page`
 - **`TypeError: can only concatenate str` after a monster was written into the hak** (`into_hak` in `aurora_mcp.py`): in fast mode, with no module open, it gave a text instead of a list, and the tool
   added its film to it. For whoever hands it a model it is a list in any case now, and a text for all others. Test: `test_fast_and_with_no_module_open_it_answers_too`.
 - **Torn black clouds came out violet** (`libraries/skies/brush.py`): a color that is nearly black still has a hue, and the sky took over that hue. Whatever is darker than an eighth counts as black

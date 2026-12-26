@@ -43,6 +43,7 @@ class Page(http.server.ThreadingHTTPServer):
         self.page, self.frame = Path(page or HERE / "page").resolve(), frame if FRAME.fullmatch(frame) else ""
         self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
         self.asked = None  # the question that lies over each page until the user answers it
+        self.unseen = set()  # hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
         self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
@@ -56,7 +57,7 @@ class Page(http.server.ThreadingHTTPServer):
             self.shown = what.get("show") or self.shown
             if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
                 self.asked = what["ask"]
-            for page in (*self.open, *self.cameras):
+            for page in (*self.open, *self.cameras, *self.unseen):
                 page.put(what)
 
     def told(self):
@@ -117,7 +118,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def news(self):
         """An open page hears here what to show"""
         mine, server = queue.Queue(), self.server
-        pages = server.cameras if urllib.parse.urlsplit(self.path).query == "camera" else server.open
+        pages = {"camera": server.cameras, "unseen": server.unseen}.get(urllib.parse.urlsplit(self.path).query, server.open)
         with server.at_open:  # before the answer begins: whoever sees the line open may count on it
             pages.add(mine)
             if server.shown:

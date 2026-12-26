@@ -329,7 +329,8 @@ instead of the browser. In a frame the page leaves out its title and its line to
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
-so a picture takes a fraction of a second. It ends with the server, whatever happens to that.
+so a picture takes a fraction of a second. It ends with the server, whatever happens to that. A browser that draws one picture for the agent opens the page with `?unseen` and is ended after it. Neither of them
+counts as an open page.
 
 After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
 seconds for it at most; a later picture comes with the next one.
