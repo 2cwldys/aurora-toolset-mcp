@@ -156,8 +156,8 @@ class Stage:
     def model(self, name, still=False, mirrors="", moves="all"):
         """-> (its file, {size: [low, high], moves: [names], spots: {end of a node's name: [x, y, z, radius]}}). still: a tile, where nothing moves"""
         name = name.lower()
-        own = self.files.get(f"{name}.mdl")
-        code = hashlib.sha1(repr((name, still, mirrors, moves, own and hashlib.sha1(own).hexdigest(), sorted(self.files) if own else "", self.mark)).encode()).hexdigest()[:20]
+        own = f"{name}.mdl" in self.files
+        code = hashlib.sha1(repr((name, still, mirrors, moves, self.print if own else "", self.mark)).encode()).hexdigest()[:20]  # the same shape in iron has pictures of the same names
         path, about = self.folder / "models" / f"{code}.glb", self.folder / "models" / f"{code}.json"
         if about.exists() and path.exists() and self.whole(path):
             for file in (path, about) if time.time() - path.stat().st_mtime > 1800 else ():

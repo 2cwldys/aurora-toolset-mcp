@@ -66,6 +66,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | It happens | Why, and what to do |
 |---|---|
 | `LEFT OVER: 'a camp in the last chamber'` | Those words were not understood. Say them another way, or put the things in with `furnish` |
+| *"There is no floor in the Hall yet, all of it is wall"* | A new hall, crypt or cave is wall through and through until it has rooms. Say which ones. Nothing is put there before that, and players who would begin inside the wall begin at the way in as soon as there is one |
 | *"No room is left"* | The room is full there. Name another place, or clear it first |
 | *"Nothing to do"* | It is there already, and the answer says where |
 | *"NOBODY CAN WALK to room 4"* | Ask for *"plan 2"* or give the area more space. *Every room can be reached on foot* is what you want to read |
