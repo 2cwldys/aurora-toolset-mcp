@@ -9,6 +9,7 @@ import glb
 import paintbox
 import recipes
 import shapebox
+import shelf
 import worlds
 from naming import MANY
 
@@ -26,7 +27,7 @@ FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|
 CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (?:of|from|out of)|out of|of|in|covered|decorated|trimmed|inlaid|studded with|bound in|plus|but|and|"
                  r"is|are|it'?s|its|gonna be|going to be|will be|should be|on (?:the|its|it|all|every|each|top)|from|for)\b)\s*")
 # what follows says where it is, and names another thing: "a net hanging from a post" became a post, "a crate near the dock" a platform
-PLACED = re.compile(r"\b(?:near|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against))\b")
+PLACED = re.compile(r"\b(?:near|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against))\b")
 UNITS = {"m": 1.0, "meter": 1.0, "metre": 1.0, "meters": 1.0, "metres": 1.0, "cm": 0.01, "ft": 0.3048, "feet": 0.3048, "foot": 0.3048, "inch": 0.0254, "inches": 0.0254}
 UNIT = r"(meters?|metres?|cm|ft|feet|foot|inch(?:es)?|m)\b"
 NUMBER = r"(\d+(?:\.\d+)?)"
@@ -136,6 +137,8 @@ def understood(text, material="", pattern="", trim="", says=""):
                 break
         if head:
             break
+    if head and not strict and re.match(rf"\s*(?!{FILL}|{FITTINGS}|(?:{'|'.join((*LARGER, *LONGER, *FINE))}|round|broken)\b)[a-z]{{3}}", clauses[at][head[0]:]):  # "a stone lion" is a lion, and no stone
+        head = None
     if head is None:
         raise ValueError(unknown(whole))
     name = next((new for old, pattern_, new in VARIANTS if old == head[2] and re.search(pattern_, whole)), head[2])
@@ -225,7 +228,8 @@ def unknown(text):
     near = [n for w in text.split() for n in difflib.get_close_matches(w, names, 2, 0.78)]
     near = [s for s in recipes.SHAPES if any(n in s.split() for n in near)]
     groups = "; ".join(f"{group}: {', '.join(n for n, s in recipes.SHAPES.items() if s.group == group)}" for group in recipes.GROUPS)
-    return (f"No shape is known in {text!r}." + (f" Do you mean {' or '.join(near[:3])}?" if near else "") + f" Known are {groups}. Anything else is put together from them with parts: "
+    return (f"No shape is known in {text!r}." + (f" Do you mean {' or '.join(near[:3])}?" if near else "") + (f" An animal, a figure, whatever has grown: sculpt({text!r})." if "sculpting" in shelf.SHELF else "")
+            + f" Known are {groups}. Anything else is put together from them with parts: "
             '[{"what": "stone block", "size": [2, 1, 0.3]}, {"what": "brass ring", "on": 1, "at": [0, 0]}]; something round or odd has a "profile" or an "outline". The game may have it ready: '
             f'furnish(area=..., what={text!r})')
 
