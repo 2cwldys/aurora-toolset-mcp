@@ -36,7 +36,7 @@ make_thing(what="swap the trim to gold", name="Spiked Black Plate")
 
 **3. A set.** One sentence gives suit, helmet, boots, gauntlets, belt, ring, and a weapon, shield and cloak that fit the trade. All carry its name.
 
-<img src="../../../../docs/images/armor_set.webp" alt="The Frostguard set laid out: the plate on a figure, the helmet, boots, gauntlets, belt, a blue sword with runes and a blue shield" width="100%">
+<img src="../../../../docs/images/armor_set.webp" alt="The Frostguard set laid out: the plate on a figure, the helmet, boots, gauntlets, belt, a blue sword with runes, a blue shield and the cloak on a figure" width="100%">
 
 ```python
 make_thing(what="the Frostguard set: heavy ice blue plate with runes, for a paladin")

@@ -3,11 +3,11 @@
 
 *"A cold northern kingdom, always dusk and fog. Villagers are dwarves, guards wear black and silver, there are no elves."* Say it once. From then on, what a wish leaves open is filled from those lines, in this talk and in later ones.
 
-The same words, *"a small village with a well"*, before and after:
+The same words, *"a village square with a well and two cottages"*, before and after:
 
 <div align="center">
-<img src="../../docs/images/world_before.webp" alt="Before: a green village with a well and a bench, woods around it" width="49%">
-<img src="../../docs/images/world_after.webp" alt="After: the same kind of village under snow, with brown winter trees, a guard and villagers" width="49%">
+<img src="../../docs/images/world_before.webp" alt="Before: a green village square with a well and two cottages, woods around it" width="49%">
+<img src="../../docs/images/world_after.webp" alt="After: the same words under snow, with brown winter trees, a guard and villagers by the cottages" width="49%">
 </div>
 
 Before, it was green. After the world was told, the same sentence gave snow and the light of dusk and fog. And asked for *"a guard"*, one came in black with silver.
@@ -33,7 +33,7 @@ world(says="a cold northern kingdom, always dusk and fog, villagers are dwarves,
 Each part becomes a line. `world()` tells what is kept, and where the file is. You may change the file by hand.
 
 ### 2. Build as always
-*"A small village with a well"* now gives a winter tileset, the answer says why: *"the climate from 'a cold northern kingdom'; the light from 'always dusk and fog'"*.
+*"A village square with a well and two cottages"* now gives a winter tileset, the answer says why: *"the climate from 'a cold northern kingdom'; the light from 'always dusk and fog'"*.
 
 ### 3. Some places are different
 `region="harbor"` makes a line count only in areas with *harbor* in their name, before what counts everywhere.
