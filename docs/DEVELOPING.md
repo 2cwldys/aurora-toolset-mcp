@@ -102,7 +102,7 @@ Before a push it also knows your user name, your computer's name and your own li
 
 It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL. After each change of the wiki, also by hand, it compares each of its pages with the docs (`wiki.yml`).
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
 **Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
@@ -127,7 +127,7 @@ job does ever reads them, so a new page of the wiki doesn't start the long tests
 | `owed` | The tests that could not be done while a game ran. `check` does them by itself, too, once no game runs |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
-| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself. Then the wiki is made anew from it |
+| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself. Then the wiki is made anew from it, and the harness looks whether its front page shows the update to everybody |
 | `wiki` | Only that: the pages of the [wiki](https://github.com/2cwldys/aurora-toolset-mcp/wiki) from what is on `main` |
 | `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
 
@@ -239,6 +239,10 @@ so not all pages look alike:
   `study\owed.txt`. That list only gets shorter.
 - Each patch note says in its line `- **Wiki** SORT:` what sort of thing it is, with a link to the page where it is explained. One of its commits changes that page. `notes.py check` looks at that, and says how the line has to be.
 - An agent reads them in pieces: `guide("study")` lists them, `guide("study inn")` gives the parts of one and what an agent needs first.
+- **The wiki says what the docs say, and nothing else.** The job "Wiki" compares every page and picture after each change of the wiki, whoever made it, and once a week. Is something different, then somebody changed the
+  wiki itself: the page of the run shows what, and which file it belongs into. The next update doesn't wipe it out: `workflow_harness\wiki.py` takes it over, and names it each time until it stands in the docs. Only where
+  both changed the same line, the docs count, and the other text stays in the history of the page. Here, `runtime\python.exe workflow_harness\wiki.py compare` does the same.
+- Nothing is called online before it was seen there. The harness opens the front page after publishing, and says so if the update isn't on it yet.
 - The wiki itself is an inn: `docs\wiki_tavern.py` has its signs and rooms, `docs\wiki_look.py` the rest.
 
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run

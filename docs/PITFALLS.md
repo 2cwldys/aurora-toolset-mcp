@@ -646,6 +646,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **It is called online, and nobody can see it** (`wiki.py`): a push had gone through, or only a picture of the page was there. The owner looked, and the page was as before. Online is what the front
+  page shows to somebody without a key: the harness opens it after publishing, and says when the update isn't there. Test: `test_only_what_the_front_page_shows_is_called_online`.
+- **What somebody wrote on the wiki is gone after the next update** (`wiki.py`): the pages were made anew from the docs, and nobody was told that one had been changed by hand. Now what was changed
+  since the last publication is merged into the new pages, and named until it stands in the docs; where both changed the same line, the docs count, and the history keeps the other. Test:
+  `test_what_somebody_writes_by_hand_is_kept`.
 - **A file is nobody's, although a job looks at it** (`test_what_changed.py`): the lines `covers` of all jobs were thrown together before the question, so what one job leaves out with a `!` was left
   out for all. Each line counts by itself. And a test of the code makes up its own page instead of reading a real one, or its job has to run whenever that page changes. Test:
   `test_each_file_of_the_project_is_somebody_s`.

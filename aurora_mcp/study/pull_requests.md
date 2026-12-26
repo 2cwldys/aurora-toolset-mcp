@@ -104,6 +104,11 @@ These are the same checks as on GitHub. What is red says why, and what helps. Th
 - **Somebody asks for a change?** That is the usual way, and not a no.
 - **It is in?** Then it gets its number among the [updates](../../patchnotes/README.md) and its place in this wiki, and the history keeps your name.
 
+## Small things
+
+- **A mistake on a page of this wiki?** Each page is made from a file of the project. Change it there, and the wiki follows with the next update. You don't know which file? Change the page here, if GitHub lets you:
+  a job compares both, says which file it belongs into, and what you wrote stays until it stands there.
+
 ## For agents
 
 - Work in the user's fork, on a branch of its own, never on `main`. A pull request is public: push and open it only when the user has said so.

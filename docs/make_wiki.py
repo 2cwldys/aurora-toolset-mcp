@@ -81,6 +81,10 @@ def seen_in(entry):
     return found[1].strip().rstrip(":"), found[2].lstrip(": ")
 
 
+def topic_key(head):
+    return f"Pitfalls-{'-'.join(re.findall(r'[A-Za-z0-9]+', head))}"
+
+
 def topic_page(head, entries):
     """The pitfalls of one topic: first everything one may see, then each by itself"""
     rows = [seen_in(entry) for entry in entries]
@@ -234,14 +238,26 @@ def repository():
     return re.sub(r"^git@github\.com:", "https://github.com/", re.sub(r"\.git$", "", url))
 
 
-def build():
-    """-> ({page: text}, [broken links])"""
-    files, broken = sources(), []
+def called():
+    """-> ({page: file}, how each looks, the study pages, {page: its name in the wiki})"""
+    files = sources()
     for path in sorted(LIBRARIES.glob("*/guides/*.md")):
         look.of_library(path)
     known, studies = look.looks(), study.pages()
     known.update({f"Study-{page.name}": look.Page(page.address, page.icon, page.title, page.about, page.picture) for page in studies.values()})
-    named = {key: known[key].name if key in known else key for key in [*files, "Tools"]}
+    return files, known, studies, {key: known[key].name if key in known else key for key in [*files, "Tools"]}
+
+
+def written_in():
+    """{name of a page in the wiki: the file to change it in}"""
+    files, _, _, named = called()
+    drawn = {page: HERE / "wiki_look.py" for page in ("Home", "_Sidebar", "_Footer", *(page.name for page, _ in look.ROOMS.values()))}
+    return drawn | {named[key]: path for key, path in files.items()} | {topic_key(head): HERE / "PITFALLS.md" for head in mended()} | {"Tools": SERVER}
+
+
+def build():
+    """-> ({page: text}, [broken links])"""
+    (files, known, studies, named), broken = called(), []
     by_file = {path.resolve(): named[key] for key, path in files.items()}
     more = "\n".join(f"   - {path.stem}: {known[f'Guide-{path.stem}'].about}" for path in sorted(LIBRARIES.glob("*/guides/*.md")))
     # {workspace} in the guides is the real folder when the agent reads them, and {types} the kinds of faults
@@ -249,7 +265,7 @@ def build():
     entries, told_of, guided = mended(), of_updates(), study.topics()
     texts = {key: linked(studied(studies[key[6:]], entries, told_of, guided) if key.startswith("Study-") else whole(path), path, by_file, broken) for key, path in files.items()}
     for head, some in entries.items():
-        key = f"Pitfalls-{'-'.join(re.findall(r'[A-Za-z0-9]+', head))}"
+        key = topic_key(head)
         texts[key], known[key] = linked(topic_page(head, some), HERE / "PITFALLS.md", by_file, broken), look.Page(key, "🕳️", f"Pitfalls: {head}", f"{len(some)} things that went wrong once, and what keeps them away")
     texts["Guide-pitfalls"] += f"\n## Known faults\nIs yours among them? The addresses are those of the toolset 8193.37-17.\n\n{pitfalls.causes()}\n"
     texts["Tools"] = tools_page()
