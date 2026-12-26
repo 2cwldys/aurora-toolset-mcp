@@ -92,6 +92,17 @@ class Offers(base.WithToolset):
             self.assertEqual(aurora_mcp.offered("make_thing", {"what": "a table"}), "")
 
 
+class OnPaper(unittest.TestCase):
+    def test_on_paper_nobody_is_asked(self):
+        """What a wish comes to is compared with what it came to before. That mustn't depend on the programs of this computer, or on what its owner said once"""
+        import paper
+        import test_smallgame
+        with mock.patch.object(shelf, "OFFERS", [offer(fits=lambda tool, given: "A lamp could stand there.")]), mock.patch.dict(offers.asked, clear=True), paper.opened(test_smallgame.world(), looks_first=True) as module:
+            said = module.call("make_thing", what="an oak table", name="Long Table")
+            self.assertEqual((offers.asked, "OFFERED" in str(said)), ({}, False), said)
+            self.assertIn("SHOWN", str(said))
+
+
 class Choices(base.WithToolset):
     """Of several pictures the user takes one"""
     def setUp(self):

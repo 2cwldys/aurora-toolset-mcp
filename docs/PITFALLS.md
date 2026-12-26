@@ -243,6 +243,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Eight old wishes came out differently, and only on some computers** (`paper.py`): beside a preview the page asks once whether image help is wanted, and that depends on what a computer has and what
+  its owner said once.   A module on paper asks nobody: what is compared there has to come out the same everywhere.
 - **What one test leaves in the server is there in the next** (`aurora_mcp/test_held.py`): words of the user that no answer has carried yet lie in `aurora_mcp.unheard`. Alone each test was green.
   Whatever is kept in the server is emptied in `setUp`.
 - **A test is green here and red in the check** (`aurora_mcp/test_held.py`): the check sets `AURORA_PREVIEW=address`, so that no page opens on the screen of whoever works there. A test that wants to

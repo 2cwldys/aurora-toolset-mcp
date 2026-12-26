@@ -38,6 +38,7 @@ import hakbox
 import handover
 import levels
 import newmodule
+import offers
 import online
 import outside
 import palette
@@ -570,6 +571,7 @@ def opened(world=None, module=None, looks_first=False):
         everywhere(terrain.game_files, lambda: game() if files is None else files)
         everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
         everywhere(browser.in_the_way, lambda: "")
+        everywhere(offers.card, lambda tool, given: None)  # whether the page would ask for image help depends on what this computer has and what its owner said once
         if world:
             for where, name_, what in world.instead:
                 setattr(where, name_, what)
