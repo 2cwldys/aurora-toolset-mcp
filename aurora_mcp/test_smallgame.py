@@ -27,6 +27,7 @@ import gamesounds
 import gear
 import glb
 import hakbox
+import loadpane
 import modelbox
 import modeltext
 import moves
@@ -528,10 +529,17 @@ def tower():
         return path.read_bytes()
 
 
+def waiting():
+    """What players see while an area loads: the table of such pictures, one for any keep, and one that only comes where somebody chose it"""
+    return {"loadscreens.2da": table("Label ScriptingName BMPResRef TileSet StrRef", "Random **** **** **** ****", "UserDefined **** **** **** ****", "Keep01 AREA_TRANSITION_KEEP_01 LS_TKEEP_01 TKEEP ****",
+                                     "Ship01 AREA_TRANSITION_SHIP_01 LS_SHIP_01 **** ****"),
+            **{f"ls_{name}.tga": modelbox.tga(loadpane.folded(loadpane.framed(Image.open(io.BytesIO(picture(color, 128, n)))))) for n, (name, color) in enumerate({"tkeep_01": (120, 104, 82), "ship_01": (60, 92, 120)}.items())}}
+
+
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled), "tile maker": (("node", "nwntilemaker/node_modules/zod"), laid)},
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast() | waiting(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled), "tile maker": (("node", "nwntilemaker/node_modules/zod"), laid)},
                        beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode(), "workspace/tower.glb": tower()})
 
 

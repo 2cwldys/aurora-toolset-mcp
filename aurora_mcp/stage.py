@@ -15,9 +15,10 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
-from nwn import environ, erf
+from nwn import environ
 
 import glb
+from hakfile import Hak
 import modelbox
 import modeltext
 from modeltext import quaternion as turn_of
@@ -79,8 +80,7 @@ class Pictures:
     """The pictures of the game, of haks and of what isn't in any hak yet, as files a browser reads. files: {name: bytes}, they go first"""
     def __init__(self, folder, files=None, haks=()):
         self.folder, self.files, self.known = Path(folder), files or {}, {}
-        paths = [Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak" for hak in haks]
-        self.haks = [erf.Reader(path) for path in paths if path.is_file()]
+        self.haks = [Hak(Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak") for hak in haks]
         self.folder.mkdir(parents=True, exist_ok=True)
 
     def find(self, name):

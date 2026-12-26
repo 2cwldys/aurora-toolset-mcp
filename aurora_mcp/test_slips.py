@@ -1,8 +1,10 @@
 """Tests of the logbook of refused calls: what it keeps, what it tells, and that nothing of the user's gets in"""
+import ast
 import json
 import sys
 import time
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -93,6 +95,14 @@ class Slips(unittest.TestCase):
         for broken in ("[1]", "{broken"):
             self.path.write_text(broken, "utf-8")
             self.assertEqual(self.again().rows, [])
+
+    def test_a_function_is_known_by_the_checksum_of_its_text(self):
+        """A logbook from an earlier version holds them, so they stay as they were"""
+        text = "# \u00e9\u00e4\u00df\nclass Lamp:\n    @staticmethod\n    def lit(wick='\u00fc'):\n        def burns():\n            return 'a flame \u2019'\n        return burns\n\n\nasync def out(): return 'dark'\n"
+        path = base.HOME / "lamp.py"
+        path.write_text(text, "utf-8", newline="\r\n")
+        nodes = {one.name: one for one in ast.walk(ast.parse(text)) if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        self.assertEqual(slips.source(str(path), 1)[0], {name: zlib.crc32(ast.get_source_segment(text, nodes[name.rpartition(".")[2]]).encode()) for name in ("Lamp.lit", "Lamp.lit.burns", "out")})
 
     def test_both_halves_of_the_logbook_stay(self):
         fault = pitfalls.read("Access violation at address 009B4AA8. Read of address D040B350.")

@@ -201,7 +201,7 @@ def check(parcel):
     for hak in parcel.shelf.archives:
         if hakbox.ours(hakbox.hak_path(hak)):
             wrong += [f"{hak}.hak: {line[8:]}" for line in rulebook.check(parcel.shelf, hak, 40).splitlines() if line.startswith("BROKEN: ")][:8]
-            archive, game = parcel.shelf.archives[hak], parcel.shelf.game
+            archive, game = parcel.shelf.archives[hak].in_memory(), parcel.shelf.game
             if same := [n for n in archive.filenames if n.lower() in game and archive[n] == game[n.lower()]]:
                 known.append(f"{hak}.hak holds {len(same)} files exactly as the game has them ({', '.join(same[:4])}): they can go, make_hak(hak, remove=[...])")
     known += [line for line in rulebook.order(parcel.shelf) if line.startswith("Tables don't")]

@@ -14,6 +14,7 @@ from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
 import footprint
 import terrain
+from hakfile import Hak
 from shelf import Hook
 from terrain import found_file
 from tilebook import base
@@ -238,8 +239,7 @@ def files_of(path, missing=None):
             return missing
         there = sorted(p.stem for p in path.parent.glob("*.hak"))
         raise ValueError(f"There is no {path.name} in {path.parent}. There are: {', '.join(there[:60]) or 'none'}")
-    with path.open("rb") as file:
-        return erf.Reader(file).filenames
+    return Hak(path).filenames
 
 
 def ours(path):

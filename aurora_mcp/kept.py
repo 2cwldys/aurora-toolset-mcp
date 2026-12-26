@@ -48,7 +48,6 @@ import tempfile
 import time
 import traceback
 import zlib
-from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
@@ -141,13 +140,10 @@ def parts():
     import paper
     import shelf
     out = {f"{library.name} {tool.do.__name__}": Part(library.name, None, tool, (tool.do,)) for library in shelf.SHELF.values() for tool in library.tools}
-    many = Counter()
-    for name, hook in shelf.HOOKS.items():
-        for entry in hook if getattr(hook, "tools", True) else ():  # what only the page asks for is in no answer of a tool
-            does = tuple(paper.functions(entry))
-            if library := next((found for one in does if (found := shelf.of(one))), None):  # the engine hangs up some, too
-                many[library.name, name] += 1
-                number = many[library.name, name]
+    for library in shelf.SHELF.values():
+        for name, entries in library.hung.items():
+            hook, some = shelf.HOOKS[name], [(entry, does) for entry in entries if (does := tuple(paper.functions(entry)))]  # a plain word can't run
+            for number, (entry, does) in enumerate(some if getattr(hook, "tools", True) else (), 1):  # what only the page asks for is in no answer of a tool
                 out[f"{library.name} {name}" + (f" {number}" if number > 1 else "")] = Part(library.name, hook, entry, does)
     return out
 

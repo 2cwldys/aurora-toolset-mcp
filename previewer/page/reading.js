@@ -28,6 +28,7 @@ function piece(part, place, has, go, fold) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
   if (part.by) row.append(element('strong', part.by));
+  if (part.picture) row.append(element('img', undefined, { src: part.picture, alt: part.by ?? '' }));
   if (part.text) row.append(element('p', part.text));
   if (part.marks) {
     const marks = element('div', undefined, { className: 'marks' });

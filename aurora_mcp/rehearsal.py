@@ -69,7 +69,7 @@ def news(before, after, first="", like=""):
         if ending in SEEN:
             old = old or before.get(like if like[-4:] == ending else "")
             looks += [name] if not old or look_of(ending, old) != look_of(ending, after[name]) else []
-        elif ending == ".are":
+        elif ending == ".are" and (not old or drawn(old, UNSEEN) != drawn(after[name], UNSEEN)):
             areas[area] = bool(old)
             ground = ground or not old or drawn(old) != drawn(after[name])
         elif ending == ".git":
@@ -82,9 +82,12 @@ def look_of(ending, data):
     return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key.startswith(SEEN[ending]))
 
 
-def drawn(data):
+UNSEEN = "Comments", "LoadScreenID"  # of the file of an area: a picture of it is the same with others. What players see while it loads is shown by whoever makes it
+
+
+def drawn(data, but=("Name", "Tag", *UNSEEN, "Expansion_List", "Version", "ID", "Creator_ID")):
     """The ground, the light and the weather of an area"""
-    return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key not in ("Name", "Tag", "Comments", "Expansion_List", "Version", "ID", "Creator_ID"))
+    return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key not in but)
 
 
 def put_down(before, after):

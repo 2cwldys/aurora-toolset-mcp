@@ -232,7 +232,64 @@ class Here(unittest.TestCase):
                 with mock.patch.object(harness, "run_all", return_value=bad):
                     self.assertEqual(harness.check_now(False, 1, "main", said.append, "HEAD", True), not bad)
                 self.assertEqual(green.read_text("utf-8").split(), after)
-        self.assertIn("Skipped, nothing of it changed: windows (1 of 4 checks). Compared with older, the newest one that was green here. check --all looks at them, too", said)
+        self.assertIn("Skipped, for nothing of it changed since it was green here, at older: 1 of 4 checks. check --all looks at them, too", said)
+
+    def test_after_a_mend_only_what_was_red_runs_again_and_what_the_mend_touches(self):
+        """One test of 139 was red, and all of them ran again for 35 minutes"""
+        self.write(".github/workflows/checks.yml", "# anything else: everything\njobs:\n  windows:\n    # covers: aurora_mcp\n  docs:\n    # covers: docs\n  notes:\n    # covers: everything\n")
+        every = [harness.Check(name, command, self.dir, jobs) for name, command, jobs in (("lamps", ["lamps"], ("windows",)), ("wiki", [], ("docs",)), ("notes", ["--base", "main"], ("notes",)), ("only here", [], ()))]
+        state = {"commit": "one", "main": "m1", "changed": ""}
+
+        def git(*args, **_):
+            return {"rev-list": "two\none\nzero"[4 * (state["commit"] == "one"):], "rev-parse": state["main"] if args[-1] == "main" else state["commit"], "diff": state["changed"], "status": ""}[args[0]]
+
+        def run_all(some, most, say, longest, ended):
+            ran.append(" ".join(one.name for one in some))
+            ended += [(one, one.name not in red, []) for one in some]
+            return [(one, "FAIL: x") for one in some if one.name in red]
+        with mock.patch.multiple(harness, git=git, greens=lambda: self.dir / "green", checks=lambda *_: every, left_out=lambda _: [], as_committed=lambda _: contextlib.nullcontext(self.dir), run_all=run_all), \
+             mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            for commit, main, changed, red, names in (("one", "m1", "", "lamps", "lamps wiki notes only here"), ("one", "m1", "", "lamps", "lamps only here"),  # what was green for this very commit isn't asked twice,
+                                                      ("one", "m2", "", "", "lamps notes only here"),  # but compared with another main it may be red,
+                                                      ("two", "m2", "docs/USING.md", "", "wiki notes only here"), ("two", "m2", "", "", "only here")):  # and here all of it was
+                ran = []
+                state.update(commit=commit, main=main, changed=changed)
+                self.assertEqual(harness.check_now(False, 1, "main", lambda *_: None, "HEAD", False), not red)
+                self.assertEqual(ran, [names], (commit, main, changed))
+            red, ran = "wiki", []
+            self.assertFalse(harness.check_now(False, 1, "main", lambda *_: None, "HEAD", True))  # one that is red now isn't green any more, whatever an earlier look said
+            self.assertEqual({name: [mark.split()[0] for mark in marks] for name, marks in harness.notes_of("parts").items()}, {"lamps": ["one", "two"], "wiki": ["one"], "notes": ["one", "two"], "only here": ["one", "two"]})
+
+    def test_what_nothing_can_be_done_with_beside_a_game_is_owed(self):
+        """Blender doesn't start while somebody plays, and the harness called that a test that nobody ever runs. So nothing could go out until they had stopped"""
+        sys.path.insert(1, str(HERE.parent / "aurora_mcp"))
+        import blender
+        with mock.patch.object(blender.turns, "game", lambda: "chess.exe"):
+            why = blender.not_now()
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "get_install_directory = get_user_directory = None\n")
+        self.write("aurora_mcp/test_x.py", f"import unittest\nclass Lamps(unittest.TestCase):\n    def test_brass(self): self.skipTest({why!r})\n    def test_tin(self): print('tin')\n"
+                   f"@unittest.skipIf(True, {why!r})\nclass Glass(unittest.TestCase):\n    def test_pane(self): pass\nunittest.main()\n")
+        file, names, said = "aurora_mcp/test_x.py", ["Glass.test_pane", "Lamps.test_brass"], []
+        first = harness.Check(file, [sys.executable, str(HERE / "as_github.py"), str(self.dir), "windows", file], self.dir, again=(sys.executable, str(HERE / "as_github.py"), str(self.dir), "here", file))
+        ended = []
+        with mock.patch.dict(os.environ, NWN_ROOT="open"), mock.patch.multiple(harness, greens=lambda: self.dir / "green", git=lambda *_: "abc1234def"):
+            self.assertEqual(harness.run_all([first], 1, said.append, 0, ended), [])
+            self.assertEqual([(one.name, good, later) for one, good, later in ended], [(file, True, []), (f"{file}, what needs the game", True, names)])
+            self.assertEqual([line.strip() for line in said if "later" in line], ["later: 2 of its tests wait until no game runs"])
+            harness.keep(ended, "abc1234def", "main")
+            self.assertEqual((harness.notes_of("owed"), [*harness.notes_of("parts")]), ({file: {"tests": names, "since": "abc1234def"}}, [file]))
+            with mock.patch.object(harness.turns, "game", lambda: "chess.exe"):
+                self.assertEqual(harness.owed_now(self.dir, []), [])
+            with mock.patch.object(harness.turns, "game", lambda: ""):  # now they come first, unless the whole file is done anyway
+                self.assertEqual(harness.owed_now(self.dir, [first]), [])
+                one, = harness.owed_now(self.dir, [])
+                self.assertEqual((one.name, one.command[-3:]), (f"{file}, owed since abc1234", [file, *names]))
+            harness.keep([(one, False, [])], "new", "main")
+            self.assertTrue(harness.notes_of("owed"), "red isn't done")
+            harness.keep([(one, True, [])], "new", "main")
+            self.assertEqual((harness.notes_of("owed"), [*harness.notes_of("parts")]), ({}, [file]))
 
     def test_what_could_not_be_looked_at_is_told(self):
         """A green check that left something out says so, or somebody takes it for looked at"""

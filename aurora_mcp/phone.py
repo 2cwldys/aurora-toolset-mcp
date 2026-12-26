@@ -4,6 +4,7 @@ Whoever serves the agent sends them on: nothing here goes to the internet."""
 import contextlib
 import functools
 import hashlib
+import io
 import itertools
 import json
 import math
@@ -342,6 +343,18 @@ class Phone:
         self.asked(scene, "small")
         return self.page.folder / "albums" / f"{scene}-photo.jpg"
 
+    def strip(self, scene, seconds=90):
+        """-> a picture of what one sees of an area from within, as large as the scene says in shot, see Album.strip"""
+        try:
+            self.asked(scene, "strip", seconds=seconds)
+            path = self.page.folder / "albums" / f"{scene}-photo.jpg"
+            with Image.open(path) as file:
+                seen = file.convert("RGB")
+            path.unlink(missing_ok=True)
+            return seen
+        finally:
+            self.rest()
+
     def asked(self, scene, photo, album=False, seconds=20, **more):
         """What the hidden page says after it took what it was told to. Its pictures lie in the folder albums then"""
         if trouble := self.start(photo == "small"):
@@ -429,13 +442,16 @@ class Phone:
         """Takes all sheets of a preview, and writes the page -> [what to tell the agent]"""
         try:
             about = self.page.about(scene)
-            if about.get("read"):
+            flat = [part for part in about.get("read") or () if part.get("picture")]
+            if about.get("read") and not flat:
                 return [f"PHONE: {about['title']} can be read on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
             if about.get("sounds"):
                 if any(title == about.get("title") for title, _ in self.playable().values()):
                     return [f"PHONE: {about['title']} can be heard on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
                 return [f"PHONE: {SILENT}"]
-            got = self.take(scene, "view", album=True, seconds=ALBUM)
+            got = self.as_it_is(scene, flat) if flat else self.take(scene, "view", album=True, seconds=ALBUM)
+            if beside := [{"by": fact[0], "picture": fact[3]} for fact in about.get("facts") or () if fact[4:] == ["wide"]]:
+                got["sheets"] = [*got["sheets"], *self.as_it_is(scene, beside)["sheets"]]
             self.sure = set()
             about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))  # the numbers are new
         except (RuntimeError, OSError, ValueError) as err:
@@ -446,7 +462,19 @@ class Phone:
             return out
         return out + self.put_up({"scene": scene, "title": about["title"], "said": words or about.get("said", ""), "number": about.get("number"), "state": about.get("state", ""), "time": int(time.time()),
                                         "photo": got["photo"], "sheets": got["sheets"], "tags": [{**one, **({} if row.get("auto") else {"own": True})} for one, row in zip(names_of(about), about.get("flags") or ())], "names": names_under(about, got["pieces"]), "pieces": got["pieces"],
-                                        "inside": bool(about.get("inside")), "ground": about.get("ground") != "none", "places": [place[:5] for place in about.get("places") or ()], "facts": [fact[:2] for fact in about.get("facts") or ()][:8], "notes": (about.get("notes") or [])[:5]})
+                                        "inside": bool(about.get("inside")), "ground": about.get("ground") != "none", "places": [place[:5] for place in about.get("places") or ()], "facts": [fact[:2] for fact in about.get("facts") or () if fact[1]][:8], "notes": (about.get("notes") or [])[:5]})
+
+    def as_it_is(self, scene, parts):
+        """A preview that is a picture itself, such as a loading screen: nobody has to draw it. parts: those of what can be read that have a picture -> as take() gives it"""
+        sheets = []
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for n, part in enumerate(parts, 1):
+            data = (self.page.folder / part["picture"]).read_bytes()
+            with Image.open(io.BytesIO(data)) as file:
+                size = [*file.size]
+            stage.keep(self.folder / (name := f"{scene.rsplit('-', 1)[-1]}-picture{n}.jpg"), data)
+            sheets.append({"name": f"picture{n}", "kind": "still", "word": part.get("by") or "Picture", "frames": 1, "columns": 1, "rows": 1, "size": size, "file": name})
+        return {"photo": sheets[0]["file"], "sheets": sheets, "pieces": None}
 
     def playable(self):
         try:

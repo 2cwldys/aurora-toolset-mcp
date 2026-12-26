@@ -1,0 +1,76 @@
+# A hall with a king and servants gets a view of itself by night, with its name in it, for the time while it loads
+world: test_smallgame.world
+call: new_area(name="Royal Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: make_person(who="King Aldric, a king in full plate\ntwo servants", area="Royal Hall", x=20, y=20)
+call: loading_screen(area="Royal Hall", how="by night, with its name")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, life shelf.LIVES, loading loading_screen, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 279, 2026-12-25, 7ebe1098: the first one
+---
+said 1
+  - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Royal Hall at 45.0, 35.0, looking south
+  - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Full Plate.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Tunic.
+  - Placed in royalhall and saved, nothing more to do: OK: creature King Aldric at (20, 20) m; OK: 2 x creature Servant at (21.6, 20), (23.2, 20) m.
+  - Silent when a player clicks on them: King Aldric, Servant. Shall they speak? make_person("everybody has something to say", area="royalhall")
+said 3
+  - Royal Hall: players see a picture of its own while it loads.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  picture: 800 x 256
+    | #272624 #373635 #383635 #282625
+    | #2d2d2d #494642 #3c3c3c #322f2d
+    | #2d2d2d #4f4b44 #3c3c3c #2e2d2d
+    | #272524 #3a3833 #393733 #272624
+module
+  au_barred.nss: as in libraries/life/scripts
+  king_aldric.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_aarcl007
+    FeatList: 0, 2
+    SkillList
+  module.ifo: Mod_Entry_Area royalhall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
+    Mod_HakList: my_things
+  royalhall.are: "Royal Hall", tileset tkeep, 5 x 5 tiles, Flags 1, LoadScreenID 4, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/1 0/2 0/2
+      | 0/3 0/1 0/1 0/0 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/3
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  royalhall.git
+    creature king_aldric: at 20.2 20.1, 0°
+    creature servant: at 21.6 20.0, 0°
+    creature servant: at 23.2 20.0, 0°, Appearance_Head 15, Color_Hair 15, Color_Skin 2
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  servant.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth001
+    FeatList: 0
+    SkillList
+hak my_things
+  loadscreens.2da: 5 rows
+    row 4, new: Label RoyalHall, ScriptingName AREA_TRANSITION_ROYALHALL, BMPResRef ls_royalhall
+  ls_royalhall.tga: 512 x 512
+    | #45423e #3a3939 #363635 #282523
+    | #4c463e #3c3a37 #363535 #252423
+    | #242322 #363535 #44413e #3a3a39
+    | #242322 #363534 #4b463e #3d3b37

@@ -1,17 +1,15 @@
 """Understands 2da tables and haks: what a column means and points to, a row in words, what is broken, what belongs together, and tables of several haks made one."""
 import difflib
 import functools
-import io
 import re
 import struct
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from nwn import erf
-
 import content
 import hakbox
+from hakfile import Hak
 import meanings
 import palette
 import walk
@@ -36,7 +34,7 @@ class Shelf:
         self.haks, self.game, self.tables, self.archives = [h.lower().removesuffix(".hak") for h in haks], shipped() if for_others else base(), {}, {}
         for hak in self.haks:
             if (path := hakbox.hak_path(hak)).is_file():
-                self.archives[hak] = erf.Reader(io.BytesIO(path.read_bytes()) if path.stat().st_size < 3e8 else path.open("rb"))
+                self.archives[hak] = Hak(path)
         self.names = {hak: {n.lower(): n for n in archive.filenames} for hak, archive in self.archives.items()}
         self.endings = defaultdict(set)
         for names in (self.game, *self.names.values(), module):
@@ -389,7 +387,7 @@ def check(shelf, hak, seconds=50):
     hak, begun = hak.lower().removesuffix(".hak"), time.time()
     if hak not in shelf.archives:
         hakbox.files_of(hakbox.hak_path(hak))  # says what there is
-    names, archive = shelf.names[hak], shelf.archives[hak]
+    names, archive = shelf.names[hak], shelf.archives[hak].in_memory()
     size = hakbox.hak_path(hak).stat().st_size
     kinds = Counter(n.rsplit(".", 1)[-1] for n in names)
     out = [f"{hak}.hak: {len(names)} files, {size / 1e6:.1f} MB. " + ", ".join(f"{n} {k}" for k, n in kinds.most_common(12))]

@@ -2,6 +2,7 @@
 Always without the game, wherever it is installed here. linux: file names and Node.js as the server has them there, where it runs through Wine.
 It names the tests that would do something else with the game: those that are skipped for want of it, and those that look for it and find none. The harness runs them once more with
 "here": with the game of this computer, and with an empty folder instead of the user's own, so nothing of theirs is touched, and nothing of theirs changes what comes out.
+One that can't be done now because a game runs on this computer is named after "later": the harness keeps it in mind, and does it before anything else once no game runs.
 It is red, too, if a test opens a file of the project that isn't in the line "covers" of its job: when that file changes, GitHub would skip the test (what_changed.py)."""
 import contextlib
 import os
@@ -20,6 +21,7 @@ for one in ("what_changed", "run_page"):
     sys.modules.pop(one)  # their own tests take those of the folder that is looked at
 
 GAME = ("NWN_ROOT", "NWN_HOME", "NWN_USER_DIRECTORY")
+LATER = re.compile(r"\bgame runs\b", re.I)  # as blender.not_now says it: no fault, for beside a game nothing heavy is done
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -73,9 +75,9 @@ def opened(root):
 
 
 def without_it():
-    """Two sets that get the tests that would do something else with the game, from now on: each one that is skipped for want of it, or its class if none of it could begin, and each one that looks
-    for it and finds none -> (the first, the second, what to call when it is looked for)"""
-    skipped, looked, now, run, skip = set(), set(), [], unittest.TestCase.run, unittest.TestResult.addSkip
+    """Sets that get the tests that would do something else with the game, from now on: each one that is skipped for want of it, or its class if none of it could begin, those of them that only wait
+    until no game runs, and each one that looks for it and finds none -> (the first, the second, the third, what to call when it is looked for)"""
+    skipped, later, looked, now, run, skip = set(), set(), set(), [], unittest.TestCase.run, unittest.TestResult.addSkip
 
     def name(test):
         found = re.search(r"\b__main__\.(\w+(?:\.\w+)?)", test.id())
@@ -91,9 +93,11 @@ def without_it():
     def is_skipped(result, test, why):
         if re.search(r"\bgame", why):
             skipped.add(name(test))
+        if LATER.search(why):
+            later.add(name(test))
         skip(result, test, why)
     unittest.TestCase.run, unittest.TestResult.addSkip = runs, is_skipped
-    return skipped, looked, lambda: looked.update(now[-1:])
+    return skipped, later, looked, lambda: looked.update(now[-1:])
 
 
 def unnamed(root, file, seen):
@@ -118,7 +122,7 @@ def main(root, system, file, names):
     # what isn't in that folder must be missing there, too, and not come from the one that this Python belongs to
     sys.path[:] = [*map(str, folders), *(path for path in sys.path if Path(path).resolve() not in (here, Path(__file__).resolve().parent))]
     os.environ.setdefault("AURORA_TURN", "1")  # as within a turn: a test never waits in the line for heavy work
-    skipped, looked, missed = without_it()
+    skipped, later, looked, missed = without_it()
     if system != "here":
         forget()
         import find_game  # noqa: F401  it looks for the game, and tells the others by the environment
@@ -139,8 +143,11 @@ def main(root, system, file, names):
     wrong = []
     if left := unnamed(root, file, seen):
         wrong.append(f"opens files that the lines covers of its jobs don't name in .github/workflows/checks.yml: {' '.join(left)}")
-    if skipped and system == "here":
-        wrong.append(f"skips tests although the game is here, so nobody runs them at all: {' '.join(sorted(skipped))}")
+    if system == "here":
+        if later:
+            print(f"later: {' '.join(sorted(later))}", file=sys.stderr)
+        if skipped - later:
+            wrong.append(f"skips tests although the game is here, so nobody runs them at all: {' '.join(sorted(skipped - later))}")
     elif need := {**dict.fromkeys(sorted(skipped)), **dict.fromkeys(sorted(looked))}:
         print(f"needs the game: {' '.join(need)}", file=sys.stderr)
     sys.exit("\n".join(f"FAIL: {file} {one}" for one in wrong) or end)

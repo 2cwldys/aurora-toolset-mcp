@@ -1,0 +1,130 @@
+"""Tests of the picture that players see while an area loads: how the game keeps it, and how one of an area is taken. In the small game that the tests make up, and without a browser"""
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import test_harness as base  # noqa: F401  (first: it keeps the tests away from the user's own files)
+from PIL import Image, ImageChops
+
+import aurora_mcp
+import browser
+import loadpane
+import paper
+import test_smallgame
+from module_check import load_gff
+
+PAGE = Path(__file__).resolve().parents[1] / "previewer" / "page"
+
+
+def rainbow(size):
+    """No two spots of it are alike"""
+    wide, high = size
+    return Image.merge("RGB", [Image.linear_gradient("L").rotate(turn).resize((wide, high)) for turn in (0, 90, 180)])
+
+
+class Folded(unittest.TestCase):
+    def test_a_strip_lies_in_two_halves_and_comes_out_as_it_was(self):
+        strip = rainbow(loadpane.STRIP)
+        square = loadpane.folded(strip)
+        self.assertEqual((square.size, square.getpixel((10, 256 + 40)), square.getpixel((111 + 10, 40))), ((512, 512), strip.getpixel((10, 40)), strip.getpixel((399 + 10, 40))))
+        self.assertIsNone(ImageChops.difference(loadpane.unfolded(square), strip).getbbox())
+        self.assertEqual((square.getpixel((450, 300)), square.getpixel((50, 44))), (strip.getpixel((450, 44)), strip.getpixel((338, 44))))  # what is never shown goes on: a smaller copy blends over the edge
+        self.assertEqual(loadpane.unfolded(square.resize((256, 256))).size, loadpane.STRIP)  # an old one of somebody's
+
+    def test_its_frame(self):
+        strip, bare = (loadpane.framed(Image.new("RGB", (300, 100), "white"), frame) for frame in (True, False))
+        self.assertEqual([strip.getpixel((x, 128)) for x in (29, 30, 31, 32, 768, 769, 770, 771)], [(0, 0, 0), (92, 58, 30), (211, 168, 119), (255, 255, 255), (255, 255, 255), (211, 168, 119), (92, 58, 30), (0, 0, 0)])
+        self.assertEqual([bare.getpixel((x, 128)) for x in (31, 32)], [(0, 0, 0), (255, 255, 255)])
+
+
+class Photographed(unittest.TestCase):
+    def setUp(self):
+        self.module = self.enterContext(paper.opened(test_smallgame.world()))
+        self.module.call("new_area", name="Royal Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+        self.module.call("make_person", who="two servants\na hostile bandit", area="Royal Hall", x=20, y=20)
+
+    def taken(self, **more):
+        """(the picture, the scene that the page was given)"""
+        seen = []
+        with mock.patch.object(aurora_mcp.phone, "strip", lambda scene, *given: seen.append(aurora_mcp.page.about(scene)) or paper.sketched(seen[0])):
+            return aurora_mcp.photographed("Royal Hall", (240, 80), **more), seen[0]
+
+    def test_a_view_of_an_area_is_taken_from_within(self):
+        page, scene = self.taken(light="night")
+        self.assertEqual((page.size, scene["shot"], scene["strip"], len([one for one in scene["things"] if one["is"][0] == "creature"])), ((240, 80), [240, 80], {"light": "night"}, 3))
+        self.assertTrue(scene["rooms"])
+
+    def test_who_is_in_it_and_what_is_in_its_middle(self):
+        folk = lambda **more: [one["name"] for one in self.taken(**more)[1]["things"] if one["is"][0] == "creature"]
+        self.assertEqual((folk(people=False), folk(people=lambda one: int(one["FactionID"]) != 1)), ([], ["Servant", "Servant"]))
+        spot = self.taken(of="the bandit")[1]["strip"]["at"]
+        bandit = next(one for one in load_gff(aurora_mcp.own_files()["royalhall.git"])[0]["Creature List"] if int(one["FactionID"]) == 1)
+        self.assertEqual([round(v, 1) for v in spot[:2]], [round(float(bandit[f"{axis}Position"]), 1) for axis in "XY"])
+        self.assertEqual(self.taken(of="room 2")[1]["strip"]["room"], 2)
+        with self.assertRaisesRegex(ValueError, "the dragon"):
+            self.taken(of="the dragon")
+
+    def test_without_a_browser_it_says_so(self):
+        with mock.patch.object(aurora_mcp.phone, "strip", side_effect=RuntimeError("no browser was found")), self.assertRaisesRegex(ValueError, r"No picture of Royal Hall could be drawn: no browser was found\. Nothing was changed\."):
+            aurora_mcp.photographed("Royal Hall", (240, 80))
+
+    def test_the_page_tells_what_players_see_while_it_loads(self):
+        on = aurora_mcp.stage_for()
+        self.assertEqual(on.waiting({"LoadScreenID": 0}), [])
+        (name, *_, file, form), = on.waiting({"LoadScreenID": 3})
+        self.assertEqual((name, form), ("Loading screen", "wide"))
+        with Image.open(aurora_mcp.page.folder / file) as page:
+            red, green, blue = page.getpixel((400, 128))
+        self.assertTrue(page.size == loadpane.STRIP and blue > green > red, (page.size, red, green, blue))
+        self.assertEqual(on.waiting({"LoadScreenID": 900}), [])
+
+
+class AsItIs(unittest.TestCase):
+    def test_a_scene_that_is_a_picture_needs_nobody_who_draws(self):
+        with paper.opened(test_smallgame.world()):
+            on, page = aurora_mcp.stage_for(), browser.Browser(aurora_mcp.page.folder, opens=lambda url: self.fail("it opened a window"))
+            files = [on.flat(Image.new("RGB", (80, 26), color)) for color in ("teal", "maroon")]
+            self.assertEqual(on.flat(Image.new("RGB", (80, 26), "teal")), files[0])
+            one, two, words = (on.written(code, {"title": code, "read": [{"by": "Hall", **part} for part in parts]}) for code, parts in (("one", [{"picture": files[0]}]), ("two", [{"picture": file} for file in files]), ("words", [{"text": "Hello"}])))
+            self.assertEqual((page.as_it_is(one), page.as_it_is(words)), (page.folder / files[0], None))
+            with Image.open(page.as_it_is(two)) as both:
+                self.assertEqual((both.size, both.getpixel((40, 40))[0] > 100, both.getpixel((40, 10))[0] < 30), ((80, 58), True, True))
+            self.addCleanup(page.close)
+            with mock.patch.object(browser, "hidden", lambda *given, **more: self.fail("somebody draws it")):
+                self.assertEqual(page.show(one, how="off"), (page.folder / files[0], ""))
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+class Seen(unittest.TestCase):
+    """Where the page looks"""
+    def asked(self, code):
+        got = subprocess.run([shutil.which("node"), "--input-type=module", "-e", f"import {{ eyes, places }} from {json.dumps((PAGE / 'inside.js').as_uri())};\nconsole.log(JSON.stringify({code}));"], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        return json.loads(got.stdout)
+
+    def test_which_place_it_is(self):
+        spots = [{"spots": [[x * 10 + 5, y * 10 + 5, 0] for x in range(8) for y in range(8)]}]
+        rooms, crowd = [[2, "hall", [[4, 4], [5, 4]]], [1, "cellar", [[0, 0]]]], [{"is": ["creature"], "at": [x, 65, 0]} for x in (12, 15, 18)] + [{"is": ["creature"], "at": [75, 5, 0]}]
+        inside, outside = {"inside": True, "tiles": spots, "things": crowd}, {"tiles": spots, "size": [[0, 0, 0], [80, 80, 3]]}
+        where = lambda about, some=(): [[n, sorted(tiles)[len(tiles) // 2]] for n, _, tiles in self.asked(f"places({json.dumps(about)}, {json.dumps([*some])})")]
+        self.assertEqual(where(inside, rooms), [[2, [5, 4]], [1, [0, 0]]])
+        self.assertEqual([where({**inside, "strip": strip}, rooms) for strip in ({"light": "night"}, {"room": 1}, {"at": [55, 41, 0]}, {"at": [25, 65, 0]})], [[[2, [5, 4]], [1, [0, 0]]], [[1, [0, 0]]], [[2, [5, 4]]], [[0, [2, 6]]]])
+        self.assertEqual((where({**outside, "things": crowd}), where(outside), where({**outside, "eye": [1, 1, 1]})), ([[0, [1, 6]]], [], []))
+        well = {"is": ["placeable"], "at": [35, 25, 0]}
+        self.assertEqual([where({**outside, "strip": {}, "things": things}) for things in ([well], [], [well, *crowd])], [[[0, [3, 2]]], [[0, [4, 4]]], [[0, [1, 6]]]])
+
+    def test_it_looks_at_what_was_named(self):
+        tiles = [[x, y, 0] for x in (1, 2, 3) for y in (4, 5, 6)]
+        there = [[25, 45, 0, 3, 0, 0.4, 1.8], *([x, 66, 0, 1.5, 180, 0.4, 1.8] for x in (32, 33))]
+        of = lambda goal: self.asked(f"eyes({json.dumps(there)}, {json.dumps(tiles)}, 3, 0.32, {json.dumps(goal)})[0]")
+        for goal in ([25, 45, 0], [12, 62, 0]):
+            best = of(goal)
+            self.assertEqual([round(v) for v in best["to"][:2]], goal[:2], best)
+            self.assertTrue(10 < best["eye"][0] < 40 and 40 < best["eye"][1] < 70, best)
+
+
+if __name__ == "__main__":
+    unittest.main()

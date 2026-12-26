@@ -2,16 +2,19 @@
 
 This file only ever READS the module. All building happens in the toolset.
 """
+import contextlib
 import hashlib
 import io
 import json
 import re
+import threading
 import time
 
 from nwn import erf, gff
 
 import brief
 import footprint
+import gfftree
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -44,13 +47,30 @@ def read_module(path, tries=10):
             time.sleep(0.5)
 
 
+AT_HAND = threading.local()  # .read: {the path of a module: (the state of its file, what is in it)}, only while one call of a tool goes on
+
+
+@contextlib.contextmanager
+def read_once():
+    """Meanwhile an open module is read again only if its file has changed: one call of a tool asks for its files a hundred times and more, and all of it came from the disk each time. Afterwards nothing
+    of it is held, for a module may have a hundred megabytes"""
+    if hasattr(AT_HAND, "read"):  # a tool that calls another one
+        yield
+        return
+    AT_HAND.read = {}
+    try:
+        yield
+    finally:
+        del AT_HAND.read
+
+
 def digest(files):
     return {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
 
 
 def load_gff(data):
-    """-> (its fields, its kind). The line that says which version made it isn't among them, see footprint.py"""
-    fields, kind = gff.read(io.BytesIO(data))
+    """-> (its fields, its kind). They belong to who asked, and may be changed. The line that says which version made it isn't among them, see footprint.py"""
+    fields, kind = gfftree.read(data)
     return footprint.clean(fields), kind
 
 
@@ -137,9 +157,14 @@ class ModuleCheck:
         self.baseline = digest(self.files()) if path.exists() else {}
 
     def files(self):
-        if not self.path.exists():
-            raise RuntimeError(f"{self.path.name} hasn't been saved yet")
-        return {**read_module(self.path), **self.ahead}
+        try:
+            about = self.path.stat()
+        except FileNotFoundError:
+            raise RuntimeError(f"{self.path.name} hasn't been saved yet") from None
+        state, read = (about.st_mtime_ns, about.st_size, about.st_ino), getattr(AT_HAND, "read", {})
+        if read.get(self.path, [None])[0] != state:  # asked before it is read: if the toolset saves just now, the state is another one the next time
+            read[self.path] = state, read_module(self.path)
+        return {**read[self.path][1], **self.ahead}
 
     def before_save(self):
         """Call just before saving, so 'changed' means 'changed by the latest save'."""

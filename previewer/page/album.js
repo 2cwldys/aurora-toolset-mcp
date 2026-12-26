@@ -14,6 +14,7 @@ const AREA = { frames: 20, columns: 5, size: [640, 640] }; // a square is as lar
 const WALK = { columns: 6, size: [640, 640] };
 const INSIDE = { columns: 1, size: [960, 960] }; // what one sees first of an area inside
 const ROOM = { columns: 1, size: [640, 640], most: 4 }; // the other rooms, and all of them from above
+const STRIP = { open: 36, light: 66 }; // the degrees of the height of what the game shows while an area loads, and how bright that is at least
 const UPRIGHT = 64; // degrees that such a picture shows: a square with the 55 of the game shows too little to the sides
 const CUT = 3.6; // meters above the floor: what is higher is left out from above, as if one had opened a doll's house. Arches and the tops of walls would lie across the rooms
 const MOVE = { columns: 5, size: [432, 540], most: 6 };
@@ -42,7 +43,8 @@ export class Album {
     try {
       if (put) told.put = await this.put(put);
       if (number) told.flags = this.number();
-      if (photo) told.photo = await this.photo(photo);
+      if (photo === 'strip') await this.strip();
+      else if (photo) told.photo = await this.photo(photo);
       if (album) {
         this.from(null); // all around it no fog hides anything
         for (const room of world.stages.slice(0, ROOM.most + 1)) told.sheets.push(...await this.room(room, told.sheets.length));
@@ -131,10 +133,10 @@ export class Album {
     return many ? light / many : 255;
   }
 
-  /** Lends light from all sides to a picture that is too dark for a phone, in the tone that the light there has. draws: draws it again */
-  lent(pen, at, size, scan, draws) {
+  /** Lends light from all sides to a picture that is too dark for a phone, in the tone that the light there has. draws: draws it again. least: how bright it shall be, if not as for a phone */
+  lent(pen, at, size, scan, draws, least = 0) {
     const { around, sun, light } = this.world;
-    const goal = LIGHT[this.scene.tiles ? 'area' : 'thing'][light === 'night' ? 'night' : 'day'];
+    const goal = least || LIGHT[this.scene.tiles ? 'area' : 'thing'][light === 'night' ? 'night' : 'day'];
     const tone = around.color.clone().add(sun.color);
     tone.multiplyScalar(1 / Math.max(0.01, tone.r, tone.g, tone.b)).lerp(new THREE.Color(1, 1, 1), 0.55);
     let now = this.bright(pen, at, size, scan);
@@ -184,6 +186,25 @@ export class Album {
     this.from(this.eye);
     world.lit('day');
     return { size, looks };
+  }
+
+  /** The wide strip that the game shows while an area loads, as large as scene.shot says: from within, where one sees most of it, in its own light and fog, and with nothing written on it */
+  async strip() {
+    const { world, scene } = this;
+    const { at, light = 'day' } = scene.strip ?? {};
+    const [room] = world.stages;
+    world.soft = false; // black is black in the game
+    world.light = light;
+    this.from([0, 0, 0, 0, 0, 0]);
+    this.size(scene.shot);
+    world.camera.fov = STRIP.open;
+    world.camera.updateProjectionMatrix();
+    if (!room || !world.into(room, scene.shot[0] / scene.shot[1], at ?? null)) throw new Error('Nobody can stand in this area and see something');
+    world.misty();
+    const [page, pen] = this.page(...scene.shot);
+    this.draw(pen, 0, 0, scene.shot);
+    this.lent(pen, [0, 0], scene.shot, null, () => this.draw(pen, 0, 0, scene.shot), STRIP.light);
+    await this.keep(page, 'photo', 'image/jpeg', 0.95, Infinity);
   }
 
   /** What can be measured of this picture, so that a test sees when it gets worse: how many of the people one sees of how many there are, the share of the height that the tallest takes, and the share
