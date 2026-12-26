@@ -23,7 +23,7 @@ You and your agent see the same thing before anything is built. A picture costs 
 - The painter is fetched once, after your yes: 7.2 GB, or 5.3 GB for a graphics card with less than 10 GB. It needs one with at least 4 GB.
 - It helps to see a look, and it isn't the model. Ivy, thin chains and small writing often stay behind: a model of this game has some hundred faces.
 - It doesn't know every word. It painted flowers for *barnacles*. Say then what it should look like.
-- Nobody naked and no real person is painted, and a full helmet hides the face.
+- Nobody naked is painted, and a full helmet hides the face. Real people aren't painted either: your agent has to keep to that, for a program can't know every name.
 - Tried on Windows with one graphics card of NVIDIA. On Linux it goes through Wine, and nobody has tried that yet.
 - **Local agents** use it in the same way as Claude: `imagine`, after your yes.
 - **Pitfalls** several new entries under "Models and pictures" and "On paper, kept results and tests" in [the list](../docs/PITFALLS.md).

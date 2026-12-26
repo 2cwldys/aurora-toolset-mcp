@@ -4,7 +4,7 @@
 
 ## What changed
 
-- **Birch wood is birch.** *Birch wood*, *pine wood* and *walnut wood* all became the same brown wood, and *gold metal* was gray. Each has its own look now.
+- **Birch wood is birch.** *Birch wood*, *pine wood* and *walnut wood* all became the same brown wood, and *gold metal* was gray. Birch and pine are light now, walnut is dark, and gold is gold.
 - **An archway opens to the side where you put it.** On the left side of a tower it looked to the front, hung before the slanted wall and began at the height of your knee. It turns now, leans as the wall does and stands on the ground, so that somebody can walk in. A small one stays up in the wall, as a window.
 - **A chest is a chest.** Fifteen things of the game are called *Chest*, and "like a chest" took one that is half buried in sand. Now your own things come first, and then the plainest one.
 - **A robe holds at the belt.** Some corners of its cloth hung on five bones. The game has room for four, so the hips were left out. No model has more than four now.
