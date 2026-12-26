@@ -715,7 +715,7 @@ class Wishes(Stage):
         def spell(what, name="", hak="my_things"):
             aurora_mcp.dry["spells.2da"] = what.encode()  # neither a blueprint nor an area
             return "Made the spell Ice Burst: row 840"
-        own = SimpleNamespace(do=spell, sees=lambda what, name="", hak="my_things": (f"light of {what}", "Ice Burst", ["..."]), in_hak=False, tags=False, looks=None)
+        own = SimpleNamespace(do=spell, sees=lambda what, name="", hak="my_things": (f"light of {what}", "Ice Burst", ["..."]), in_hak=False, tags=False, looks=None, instead=False)
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "make_rule" else None):
             text = self.fine("make_rule", what="blue fire")
         self.assertIn("Preview 1: 1. rule blue fire.\nShown: the spell Ice Burst: row 840", text)
@@ -753,7 +753,7 @@ class Wishes(Stage):
                 failed = aurora_mcp.scripts_made({"loot": "void main()\n{\n}"})
                 self.assertEqual((failed, kept["loot.nss"]), ([], b"void main()\r\n{\r\n}"))
             return "Tell the user: made by hand, and changed: the altar.\nLevel 5" if what != "nothing" else "Nothing had to change."
-        own = SimpleNamespace(do=grade, sees=None, in_hak=False, tags=False, looks=lambda given: given["what"] == "how hard", whole=True)
+        own = SimpleNamespace(do=grade, sees=None, in_hak=False, tags=False, looks=lambda given: given["what"] == "how hard", whole=True, instead=False)
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "measure" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
             do = lambda what, area="area1", **more: aurora_mcp.shown_first("measure", {"area": area, "what": what, **more}, lambda: "in earnest")
             self.assertIsNone(do("how hard"))  # nothing is shown yet, so it looks at the module
