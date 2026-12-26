@@ -62,6 +62,10 @@ runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words wha
 5. **Keep one result for each tool.** From then on everybody notices if it comes out differently.
 6. **Send it,** if you like: [A pull request that gets in](pull_requests.md). Or keep it for yourself: [Make it your own](your_own.md).
 
+## Small things
+
+- **What others found out is at hand, too.** The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset), another toolset for the same modules, wrote down how the game really behaves, and how they checked it. Fetch it once, see [other people's projects](../../submodules#moonglow-for-what-its-makers-found-out), and ask: *"What does Moonglow say about haks over 2 GB?"* An agent asks with `look_up("haks over 2 GB", where="moonglow")`. A plain `look_up` finds it, too.
+
 ## When it goes wrong
 
 | What you see | Why | What helps |

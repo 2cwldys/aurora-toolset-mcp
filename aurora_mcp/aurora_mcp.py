@@ -66,6 +66,7 @@ import ingame
 import lookup
 import meant
 import modelbox
+import moonglow  # noqa: F401  it hangs itself up in look_up
 import naming
 import newmodule
 import oldnames

@@ -18,6 +18,7 @@ Thank you to everyone who made these. Each keeps its own license.
 | [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) | Finaldeath | MIT |
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) | Edward T. Smith and the Open Knights Consortium, kept by virusman | BSD style |
 | [NWNX:EE](https://github.com/nwnxee/unified) | The NWNX:EE team | GPLv3 |
+| [Moonglow Toolset](https://github.com/jadzziaa/moonglow-toolset) | jadzziaa and those who help | GPLv3 |
 | [ES](https://github.com/voidtools/ES) | voidtools | MIT |
 | [4xTextureDAT2_otf](https://github.com/Phhofm/models), the upscaler's model | Philip Hofmann | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [three.js](https://threejs.org), which draws the [preview page](previewer/three) | The three.js authors | MIT |
