@@ -2,9 +2,11 @@
 Always without the game, wherever it is installed here. linux: file names and Node.js as the server has them there, where it runs through Wine.
 It names the tests that would do something else with the game: those that are skipped for want of it, and those that look for it and find none. The harness runs them once more with
 "here": with the game of this computer, and with an empty folder instead of the user's own, so nothing of theirs is touched, and nothing of theirs changes what comes out.
+windows: the folder for what is only needed for a while has a short name there, C:\\Users\\RUNNER~1\\..., and it has one here, too. A path that was compared with the long name of the same folder is no longer found then.
 One that can't be done now because a game runs on this computer is named after "later": the harness keeps it in mind, and does it before anything else once no game runs.
 It is red, too, if a test opens a file of the project that isn't in the line "covers" of its job: when that file changes, GitHub would skip the test (what_changed.py)."""
 import contextlib
+import ctypes
 import os
 import re
 import runpy
@@ -41,17 +43,45 @@ def forget():
         os.environ.pop(name, None)
 
 
+def removed(folder):
+    """By another program: the guards of the server (allowed.py, paper.py) can't be taken back once a test has called for them, and refuse to delete what isn't theirs"""
+    subprocess.run([sys.executable, "-I", "-c", "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)", folder], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+
+
 @contextlib.contextmanager
 def nobody():
-    """Meanwhile an empty folder is the user's, and the server may not change anything in the game's either. Its guard for that (allowed.py) can't be taken back and leaves this folder alone, too,
-    so another program removes it"""
+    """Meanwhile an empty folder is the user's, and the server may not change anything in the game's either"""
     os.environ.pop("NWN_USER_DIRECTORY", None)
     home = os.environ["NWN_HOME"] = tempfile.mkdtemp(prefix="nobody_")
     os.environ["AURORA_TRIAL"] = os.environ.get("AURORA_TRIAL") or "zz_"
     try:
         yield
     finally:
-        subprocess.run([sys.executable, "-I", "-c", "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)", home], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        removed(home)
+
+
+def short(path):
+    """The short name that Windows has for a long one, or \"\" if this disk has none"""
+    if not hasattr(ctypes, "WinDLL"):
+        return ""
+    ask, held = ctypes.WinDLL("kernel32").GetShortPathNameW, ctypes.create_unicode_buffer(1024)
+    ask.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+    return held.value if 0 < ask(str(path), held, 1024) < 1024 else ""
+
+
+@contextlib.contextmanager
+def short_folder():
+    """Meanwhile the folder for what is only needed for a while has a name as on GitHub's Windows"""
+    there, before = tempfile.mkdtemp(prefix="runneradmin_"), {name: os.environ.get(name) for name in ("TEMP", "TMP")}
+    if "~" in (name := short(there)):
+        os.environ["TEMP"], os.environ["TMP"], tempfile.tempdir = name, name, name
+    try:
+        yield
+    finally:
+        tempfile.tempdir = None
+        for name, was in before.items():
+            os.environ.pop(name, None) if was is None else os.environ.update({name: was})
+        removed(there)
 
 
 def opened(root):
@@ -136,7 +166,7 @@ def main(root, system, file, names):
         import outside
         outside.here, outside.which = lambda: True, lambda *programs: f"/usr/bin/{programs[0]}"
     sys.argv, seen, end = [file, *names], opened(root), 0
-    with nobody() if system == "here" else contextlib.nullcontext():
+    with nobody() if system == "here" else short_folder() if system == "windows" else contextlib.nullcontext():
         try:
             runpy.run_path(str(root / file), run_name="__main__")
         except SystemExit as done:  # so unittest ends

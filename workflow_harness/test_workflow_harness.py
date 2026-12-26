@@ -109,6 +109,11 @@ class Here(unittest.TestCase):
         self.assertEqual(sorted(one.command[-1] for one in there if "test_harness" not in one.name), ["aurora_mcp/libraries/lamps/test_lamps.py", "aurora_mcp/test_new.py", "window/test_window.py", "workflow_harness/test_docs.py"])
         cut = [name for one in there if "test_harness" in one.name for name in one.command if name.startswith("Tests.")]
         self.assertEqual(sorted(cut), [f"Tests.test_{n}" for n in range(7)])
+        with mock.patch.dict(harness.PARTS, {"aurora_mcp/test_new.py": 3}):  # another long one is cut in the same way
+            self.write("aurora_mcp/test_new.py", "class New:\n" + "".join(f"    def test_{n}(self): pass\n" for n in range(4)))
+            self.assertEqual([(one.name, one.command[4:]) for one in all_tests.parts(self.dir, github=False) if "test_new" in one.name],
+                             [("test_new 1/3", ["New.test_0", "New.test_3"]), ("test_new 2/3", ["New.test_1"]), ("test_new 3/3", ["New.test_2"])])
+            self.write("aurora_mcp/test_new.py", "print('new')")
         for github, red in (({"GITHUB_ACTIONS": "true"}, 2), ({"GITHUB_ACTIONS": ""}, 3)):  # the docs have a job of their own there
             said = []
             with mock.patch.dict("os.environ", {**github, all_tests.turns.WITHIN: "1"}), mock.patch.object(all_tests.turns, "cap"):
@@ -317,6 +322,25 @@ class Here(unittest.TestCase):
         for system, end in (("windows", "found False None ['A.b']"), ("linux", "found True /usr/bin/node ['A.b']")):
             done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", "A.b"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
             self.assertEqual(done.stdout.splitlines(), ["Could not locate NWN; try setting NWN_ROOT", end], done.stderr)
+
+    def test_the_folder_for_a_while_has_a_short_name_as_there(self):
+        """C:\\Users\\RUNNER~1 on GitHub is C:\\Users\\runneradmin, too. A path that was compared with the other name was red there, and green here"""
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "get_install_directory = get_user_directory = None\n")
+        self.write("aurora_mcp/outside.py")
+        self.write("aurora_mcp/test_x.py", "import os, tempfile\nfrom pathlib import Path\nhere = Path(tempfile.mkdtemp())\nprint('~' in here.parent.name, 'runneradmin_' in here.resolve().parent.name, here.is_relative_to(os.environ['TEMP']))\nprint(here.resolve().parent)\n"
+                   "import sys\ndef guard(event, given):\n    if event in ('os.remove', 'os.rmdir', 'shutil.rmtree'):\n        raise RuntimeError('a guard of the server, which nobody can take back')\nsys.addaudithook(guard)\n")
+        has = {}
+        for system in ("windows", "linux"):
+            done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
+            has[system], there = done.stdout.splitlines()
+            self.assertEqual((Path(there).exists(), done.returncode), (system == "linux", 0), done.stderr)  # and nothing of it is left, whatever the test's own guards refuse
+        with tempfile.TemporaryDirectory(prefix="runneradmin_") as long, mock.patch.dict(sys.modules):
+            import as_github
+            its = "~" in as_github.short(long)  # a disk can do without such names, and then there is nothing to imitate
+        self.assertEqual(has["windows"], f"{its} {its} True")
+        self.assertNotIn("runneradmin", has["linux"])
 
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_a_test_that_opens_what_its_job_does_not_name_is_red(self):
