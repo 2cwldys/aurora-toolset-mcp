@@ -106,6 +106,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **What is shown looks elsewhere than what is made** (`rehearsal.py` Staged, `jobs.py` ways): where players come in is a matter of the plan while an area is only shown, for the module names no
+  beginning yet. Whoever asked `ways` for it on the stage got the lowest open corner instead, and a servant turned from the corner to the door with the yes. The stage hands on what the plan knows
+  (`entry`) now. Where nothing leads into an area yet, nobody guesses a corner any more: people look to its middle. The kept results told it, with "shown first, and made after a yes: 135°, was 266°":
+  such a line is a fault, never one to accept. Test: test_who_is_only_shown_looks_where_they_look_once_made
 - **"The module has no item blueprint Frostbite", when a sword that is only shown so far gets its magic** (`joined` in `aurora_mcp.py`): a step belongs to a preview if it changes what that shows.
   Magic has no look, so nothing changed, and the step was tried in the module itself, where the sword isn't yet. What no picture shows (`stage.alone`) belongs to it as well now, if the preview makes
   that blueprint. And `titled_copy` took "Frostbite" for the name of a file, so the sword was still called Longsword: a capital letter says that it is what people see. Test:

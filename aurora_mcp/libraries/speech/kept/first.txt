@@ -6,11 +6,11 @@ call: write_conversation(name="king_aldric", lines=[{"text": "Kneel!", "replies"
 call: give_voice(who="the king: deeper\nthe servant\nthe king whispers 'Kneel!'", area="Royal Hall")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, speech give_voice
-accepted: after update 287, 2026-12-26, 341a9b39: the lines name their sounds
 accepted: after update 287, 2026-12-26, f979af0b: small voices are understood better, and old ones sound older
 accepted: after update 291, 2026-12-26, 63820be4: people wear plain and royal clothes now that are put together from the game's own pieces: the king has royal ones
 accepted: after update 288, 2026-12-26, 8e929608: whoever stands there gets the voice, too, and the answer says so
 accepted: after update 321, 2026-12-26, 76bd0cf4: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, 31bd881f: whoever was told no direction looks to where players come from, and no longer always north
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -74,8 +74,8 @@ module
       | 6/2 14/2 14/2 6/3 0/0
     lights: a is 4 14 3 3
   royalhall.git
-    creature king_aldric: at 20.2 20.1, 0°
-    creature servant: at 21.6 20.0, 0°
+    creature king_aldric: at 20.2 20.1, 266°
+    creature servant: at 21.6 20.0, 265°
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   servant.dlg

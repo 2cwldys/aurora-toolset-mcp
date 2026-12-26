@@ -10,6 +10,7 @@ shows: equipment wardrobe.CUTS, equipment wardrobe.CUTS 2, life jobs.FINISHES, l
 accepted: after update 279, 2026-12-26, 2fa5a87c: the first one
 accepted: after update 291, 2026-12-26, ef393239: the others bow when they see the king, as a reaction, instead of bowing every half minute
 accepted: after update 321, 2026-12-26, 13c4fb03: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, d4bd6756: whoever was told no direction looks to where players come from, and no longer always north
 ---
 said 1
   - Made and saved: thronehall (Throne Hall), Keep, 6 x 6 tiles
@@ -177,7 +178,7 @@ module
   thronehall.git
     creature cook: at 6.4 50.0, 90°, ScriptHeartbeat au_life
       VarTable: AU_DO work
-    creature daughter: at 45.4 15.6, 0°
+    creature daughter: at 45.4 15.6, 94°
     creature guard: at 35.4 14.0, 270°, Tag GUARD_1
     creature guard: at 36.6 12.9, 270°, Appearance_Head 5, Color_Hair 9, Tag GUARD_2
     creature guest: at 52.2 13.0, 339°, Color_Hair 12, Color_Skin 1, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag GUEST_2

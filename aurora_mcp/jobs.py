@@ -533,7 +533,8 @@ class Jobs:
         return out
 
     def comes_from(self, area, spot, paths):
-        """Where somebody looks if nobody said it: a few steps back on the way on which one comes to them. Who stands right at the way in looks to the middle. paths: {area: its ways}, for the next one"""
+        """Where somebody looks if nobody said it: a few steps back on the way on which one comes to them. Who stands right at the way in looks to the middle, as all do while nobody knows a way in, and
+        whoever is there already to the south, from where the toolset and most pictures look. paths: {area: its ways}, for the next one"""
         if area not in paths:
             try:
                 paths[area] = self.ways(area)
@@ -541,8 +542,9 @@ class Jobs:
                 paths[area] = None
         if not paths[area]:
             return None
-        ground = paths[area].ground
-        return next((step for step in reversed(paths[area].way(*spot)) if math.dist(step, spot) > 4), None) or next((middle for middle in [(ground.width * TILE / 2, ground.height * TILE / 2)] if math.dist(middle, spot) > 1), None)
+        ground, back = paths[area].ground, [] if paths[area].guessed else reversed(paths[area].way(*spot))
+        middle = ground.width * TILE / 2, ground.height * TILE / 2
+        return next((step for step in back if math.dist(step, spot) > 4), None) or (middle if math.dist(middle, spot) > 1 else (spot[0], spot[1] - 5))
 
     def no_room(self, area, ground, room=0.0):
         """Why nothing finds a place in an area, and the call that makes one"""
@@ -1380,9 +1382,9 @@ class Jobs:
         return walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks(), files[f"{area}.git"])
 
     def ways(self, area):
-        """How one walks through the saved area from where one comes in, see ways.py"""
+        """How one walks through the saved area from where one comes in, see ways.py. While a module is only shown its plan knows where that will be"""
         files = self.drv.check.files()
-        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files))
+        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files, getattr(self, "entry", None)))
 
     def ground_without(self, area, spot):
         """The same without what stands at this spot, for it goes away from there"""

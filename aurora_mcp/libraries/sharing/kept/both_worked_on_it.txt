@@ -4,11 +4,11 @@ call: share_work(what="take in bens_mill.zip")
 call: share_work(what="take in bens_mill.zip: his for 1")
 also: shown first, and made after a yes
 shows: sharing share_work
-accepted: after update 288, 2026-12-26, 5b699e77: the first one
 accepted: after update 288, 2026-12-26, ab6cab11: with an open question nobody has the same yet
 accepted: after update 288, 2026-12-26, d0732840: one sentence instead of four arguments
 accepted: after update 301, 2026-12-26, f8761863: The new name follows from the thing itself now, so a third person comes to the same one
 accepted: after update 321, 2026-12-26, 23d79163: My guard has the hit points of level 3 now. Which of two things gets the new name follows from what is in them, and this time it is theirs
+accepted: after update 321, 2026-12-26, 13d9e35f: whoever was told no direction looks to where players come from, and no longer always north
 ---
 said 1
   - bens_mill.zip, from Ben: all of it
@@ -40,9 +40,9 @@ module
     SkillList
   module.ifo
   oldmill.git
-    creature bob: at 20.2 20.1, 0°
-    creature guard: at 18.0 20.0, 0°
-    creature guaro: at 22.0 20.0, 0°
+    creature bob: at 20.2 20.1, 266°
+    creature guard: at 18.0 20.0, 265°
+    creature guaro: at 22.0 20.0, 265°
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   yard.are: "Yard", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa

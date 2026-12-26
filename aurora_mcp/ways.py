@@ -54,6 +54,7 @@ class Ways:
     """ground: a walk.Walk, or None if nobody knows the ground: then a way is straight"""
     def __init__(self, ground, starts):
         self.ground, self.starts, self.far, self.back = ground, list(starts), {}, {}
+        self.guessed = not self.starts  # whether nobody knows where they come in
         if not ground:
             return
         self.step = STEP

@@ -9,6 +9,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 231, 2026-12-25, 4e90dedf: the first one
 accepted: after update 233, 2026-12-25, 70e72474: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 321, 2026-12-26, dd9fc9bb: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, 8e3378b1: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
 ---
 said 1
   - Made and saved: harbortavern (Harbor Tavern), Keep, 8 x 8 tiles
@@ -104,77 +105,77 @@ module
     placeable plc_table: at 17.2 20.0, 0°
     placeable plc_table: at 19.5 20.0, 0°
     placeable tm_pl_btlclear: at 22.6 20.5, 0.9 up, 299°
-    placeable tm_pl_candle05: at 7.6 19.9, 0.9 up, 80°
-    placeable tm_pl_candle05: at 8.9 19.9, 0.9 up, 217°
-    placeable tm_pl_candle05: at 9.8 19.9, 0.9 up, 103°
-    placeable tm_pl_candle05: at 11.2 20.0, 0.9 up, 349°
-    placeable tm_pl_candle05: at 12.1 19.9, 0.9 up, 123°
-    placeable tm_pl_candle05: at 13.4 19.9, 0.9 up, 172°
-    placeable tm_pl_candle05: at 14.3 19.9, 0.9 up, 243°
-    placeable tm_pl_candle05: at 15.7 20.0, 0.9 up, 98°
-    placeable tm_pl_candle05: at 16.5 19.9, 0.9 up, 297°
-    placeable tm_pl_candle05: at 18.0 20.0, 0.9 up, 140°
-    placeable tm_pl_candle05: at 18.8 20.1, 0.9 up, 298°
-    placeable tm_pl_candle05: at 20.2 19.9, 0.9 up, 31°
+    placeable tm_pl_candle05: at 7.6 20.0, 0.9 up, 153°
+    placeable tm_pl_candle05: at 8.9 20.1, 0.9 up, 251°
+    placeable tm_pl_candle05: at 9.8 20.0, 0.9 up, 38°
+    placeable tm_pl_candle05: at 11.2 19.9, 0.9 up, 333°
+    placeable tm_pl_candle05: at 12.1 20.0, 0.9 up, 16°
+    placeable tm_pl_candle05: at 13.4 20.0, 0.9 up, 288°
+    placeable tm_pl_candle05: at 14.3 20.1, 0.9 up, 54°
+    placeable tm_pl_candle05: at 15.7 20.0, 0.9 up, 131°
+    placeable tm_pl_candle05: at 16.5 20.0, 0.9 up, 84°
+    placeable tm_pl_candle05: at 18.0 20.1, 0.9 up, 348°
+    placeable tm_pl_candle05: at 18.8 19.9, 0.9 up, 201°
+    placeable tm_pl_candle05: at 20.2 20.1, 0.9 up, 254°
     placeable tm_pl_candle05: at 22.6 18.5, 0.9 up, 327°
     placeable tm_pl_fireplace2: at 15.0 14.8, 180°, 0.62 times as large
     placeable tm_pl_lutesunb: at 14.4 23.6, 40°
-    placeable tm_pl_mugbrnfl: at 8.0 20.2, 0.9 up, 220°
-    placeable tm_pl_mugbrnfl: at 8.0 19.8, 0.9 up, 288°
-    placeable tm_pl_mugbrnfl: at 10.2 20.2, 0.9 up, 115°
-    placeable tm_pl_mugbrnfl: at 10.2 19.8, 0.9 up, 330°
-    placeable tm_pl_mugbrnfl: at 12.5 20.2, 0.9 up, 248°
-    placeable tm_pl_mugbrnfl: at 12.5 19.8, 0.9 up, 209°
-    placeable tm_pl_mugbrnfl: at 14.7 20.2, 0.9 up, 152°
-    placeable tm_pl_mugbrnfl: at 14.7 19.8, 0.9 up, 180°
-    placeable tm_pl_mugbrnfl: at 17.0 20.2, 0.9 up, 58°
-    placeable tm_pl_mugbrnfl: at 17.0 19.8, 0.9 up, 12°
-    placeable tm_pl_mugbrnfl: at 19.2 20.2, 0.9 up, 190°
-    placeable tm_pl_mugbrnfl: at 19.2 19.8, 0.9 up, 283°
+    placeable tm_pl_mugbrnfl: at 8.0 20.2, 0.9 up, 156°
+    placeable tm_pl_mugbrnfl: at 8.0 19.8, 0.9 up, 9°
+    placeable tm_pl_mugbrnfl: at 10.2 20.2, 0.9 up, 225°
+    placeable tm_pl_mugbrnfl: at 10.2 19.8, 0.9 up, 151°
+    placeable tm_pl_mugbrnfl: at 12.5 20.2, 0.9 up, 169°
+    placeable tm_pl_mugbrnfl: at 12.5 19.8, 0.9 up, 354°
+    placeable tm_pl_mugbrnfl: at 14.7 20.2, 0.9 up, 164°
+    placeable tm_pl_mugbrnfl: at 14.7 19.8, 0.9 up, 136°
+    placeable tm_pl_mugbrnfl: at 17.0 20.2, 0.9 up, 37°
+    placeable tm_pl_mugbrnfl: at 17.0 19.8, 0.9 up, 295°
+    placeable tm_pl_mugbrnfl: at 19.2 20.2, 0.9 up, 284°
+    placeable tm_pl_mugbrnfl: at 19.2 19.8, 0.9 up, 358°
     placeable tm_pl_mugbrnfl: at 22.6 19.5, 0.9 up, 353°
-    placeable tm_pl_platesteak: at 8.8 20.3, 0.9 up, 258°
-    placeable tm_pl_platesteak: at 11.1 20.3, 0.9 up, 348°
-    placeable tm_pl_platesteak: at 13.3 20.3, 0.9 up, 295°
-    placeable tm_pl_platesteak: at 15.6 20.3, 0.9 up, 33°
-    placeable tm_pl_platesteak: at 17.8 20.3, 0.9 up, 355°
-    placeable tm_pl_platesteak: at 20.0 20.3, 0.9 up, 33°
-    placeable tm_pl_platestew: at 7.7 20.3, 0.9 up, 320°
-    placeable tm_pl_platestew: at 8.8 19.7, 0.9 up, 276°
-    placeable tm_pl_platestew: at 9.9 20.3, 0.9 up, 200°
-    placeable tm_pl_platestew: at 11.1 19.7, 0.9 up, 77°
-    placeable tm_pl_platestew: at 12.2 20.3, 0.9 up, 258°
-    placeable tm_pl_platestew: at 13.3 19.7, 0.9 up, 96°
-    placeable tm_pl_platestew: at 14.4 20.3, 0.9 up, 16°
-    placeable tm_pl_platestew: at 15.6 19.7, 0.9 up, 55°
-    placeable tm_pl_platestew: at 16.7 20.3, 0.9 up, 151°
-    placeable tm_pl_platestew: at 17.8 19.7, 0.9 up, 198°
-    placeable tm_pl_platestew: at 19.0 20.3, 0.9 up, 159°
-    placeable tm_pl_platestew: at 20.0 19.7, 0.9 up, 296°
+    placeable tm_pl_platesteak: at 8.8 20.3, 0.9 up, 142°
+    placeable tm_pl_platesteak: at 11.1 20.3, 0.9 up, 333°
+    placeable tm_pl_platesteak: at 13.3 20.3, 0.9 up, 163°
+    placeable tm_pl_platesteak: at 15.6 20.3, 0.9 up, 169°
+    placeable tm_pl_platesteak: at 17.8 20.3, 0.9 up, 79°
+    placeable tm_pl_platesteak: at 20.0 20.3, 0.9 up, 125°
+    placeable tm_pl_platestew: at 7.7 20.3, 0.9 up, 262°
+    placeable tm_pl_platestew: at 8.8 19.7, 0.9 up, 273°
+    placeable tm_pl_platestew: at 9.9 20.3, 0.9 up, 84°
+    placeable tm_pl_platestew: at 11.1 19.7, 0.9 up, 111°
+    placeable tm_pl_platestew: at 12.2 20.3, 0.9 up, 100°
+    placeable tm_pl_platestew: at 13.3 19.7, 0.9 up, 177°
+    placeable tm_pl_platestew: at 14.4 20.3, 0.9 up, 124°
+    placeable tm_pl_platestew: at 15.6 19.7, 0.9 up, 28°
+    placeable tm_pl_platestew: at 16.7 20.3, 0.9 up, 141°
+    placeable tm_pl_platestew: at 17.8 19.7, 0.9 up, 239°
+    placeable tm_pl_platestew: at 19.0 20.3, 0.9 up, 19°
+    placeable tm_pl_platestew: at 20.0 19.7, 0.9 up, 91°
     placeable tm_pl_stool01: at 14.4 24.5, 0°
-    placeable tm_pl_tnkrdpwtfl: at 9.1 20.2, 0.9 up, 131°
-    placeable tm_pl_tnkrdpwtfl: at 9.1 19.8, 0.9 up, 89°
-    placeable tm_pl_tnkrdpwtfl: at 11.3 20.2, 0.9 up, 356°
-    placeable tm_pl_tnkrdpwtfl: at 11.3 19.8, 0.9 up, 195°
-    placeable tm_pl_tnkrdpwtfl: at 13.6 20.2, 0.9 up, 290°
-    placeable tm_pl_tnkrdpwtfl: at 13.6 19.8, 0.9 up, 324°
-    placeable tm_pl_tnkrdpwtfl: at 15.8 20.2, 0.9 up, 346°
-    placeable tm_pl_tnkrdpwtfl: at 15.8 19.8, 0.9 up, 193°
-    placeable tm_pl_tnkrdpwtfl: at 18.1 20.2, 0.9 up, 13°
-    placeable tm_pl_tnkrdpwtfl: at 18.1 19.8, 0.9 up, 327°
-    placeable tm_pl_tnkrdpwtfl: at 20.3 20.2, 0.9 up, 277°
-    placeable tm_pl_tnkrdpwtfl: at 20.3 19.8, 0.9 up, 298°
+    placeable tm_pl_tnkrdpwtfl: at 9.1 20.2, 0.9 up, 211°
+    placeable tm_pl_tnkrdpwtfl: at 9.1 19.8, 0.9 up, 318°
+    placeable tm_pl_tnkrdpwtfl: at 11.3 20.2, 0.9 up, 204°
+    placeable tm_pl_tnkrdpwtfl: at 11.3 19.8, 0.9 up, 140°
+    placeable tm_pl_tnkrdpwtfl: at 13.6 20.2, 0.9 up, 248°
+    placeable tm_pl_tnkrdpwtfl: at 13.6 19.8, 0.9 up, 292°
+    placeable tm_pl_tnkrdpwtfl: at 15.8 20.2, 0.9 up, 143°
+    placeable tm_pl_tnkrdpwtfl: at 15.8 19.8, 0.9 up, 64°
+    placeable tm_pl_tnkrdpwtfl: at 18.1 20.2, 0.9 up, 318°
+    placeable tm_pl_tnkrdpwtfl: at 18.1 19.8, 0.9 up, 208°
+    placeable tm_pl_tnkrdpwtfl: at 20.3 20.2, 0.9 up, 359°
+    placeable tm_pl_tnkrdpwtfl: at 20.3 19.8, 0.9 up, 12°
     placeable tm_pl_tnkrdpwtfl: at 22.6 21.5, 0.9 up, 269°
     placeable tm_pl_trophybear: at 9.5 24.6, 180°
     placeable tm_pl_trophybear: at 15.2 15.4, 0°
     placeable tm_pl_trophybear: at 15.6 27.5, 90°
     placeable tm_pl_trophyboar: at 20.8 24.6, 180°
     placeable x0_hangshield: at 5.3 20.5, 90°
-    placeable x0_plate: at 7.7 19.7, 0.9 up, 266°
-    placeable x0_plate: at 9.9 19.7, 0.9 up, 341°
-    placeable x0_plate: at 12.2 19.7, 0.9 up, 181°
-    placeable x0_plate: at 14.4 19.7, 0.9 up, 332°
-    placeable x0_plate: at 16.7 19.7, 0.9 up, 347°
-    placeable x0_plate: at 19.0 19.7, 0.9 up, 246°
+    placeable x0_plate: at 7.7 19.7, 0.9 up, 72°
+    placeable x0_plate: at 9.9 19.7, 0.9 up, 199°
+    placeable x0_plate: at 12.2 19.7, 0.9 up, 75°
+    placeable x0_plate: at 14.4 19.7, 0.9 up, 139°
+    placeable x0_plate: at 16.7 19.7, 0.9 up, 285°
+    placeable x0_plate: at 19.0 19.7, 0.9 up, 52°
     placeable x3_plc_barrel1: at 15.4 24.5, 0°
     placeable x3_plc_barrel1: at 15.6 26.8, 270°
     placeable x3_plc_barrel1: at 24.4 15.5, 0°

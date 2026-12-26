@@ -371,6 +371,9 @@ class Staged(Jobs):
     def plan(self):
         return self.its
 
+    def entry(self, area):
+        return self.its.entry(area)
+
     def brought(self, plan, show="", signed=False):
         self.drv.front = show or self.drv.front
         return []

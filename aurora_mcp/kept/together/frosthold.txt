@@ -6,11 +6,11 @@ call: make_person(who="Elira: an elf wizard in a blue robe, level 5, who knows I
 call: place(area="Frosthold", things=[{"kind": "placeable", "what": "Barrel", "next_to": "Elira"}])
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 217, 2026-12-25, 96079eb9: levels bring the feats that the game recommends for the class and allows, also on paper
 accepted: after update 225, 2026-12-25, 3d0f809e: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 234, 2026-12-25, b60ad453: two changes came together: the feats that the game recommends, and players begin at the way in
 accepted: after update 308, 2026-12-26, fdbc9572: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 accepted: after update 321, 2026-12-26, 56970b8b: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, ecc13382: whoever was told no direction looks to where players come from, and no longer always north
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -83,7 +83,7 @@ module
       | 49/0 201/2 36/3 201/3 49/0 49/3 49/2 49/1
     lights: a is 0 0 0 0
   frosthold.git
-    creature elira: at 31.0 25.0, 0°
+    creature elira: at 31.0 25.0, 47°
     door nw_door_normal: at 17.7 36.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     door nw_door_normal: at 52.3 27.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
