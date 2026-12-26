@@ -682,6 +682,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A keep with six chambers has a seventh, called "entrance hall"** (`rooms/housing.py`): a wish with many parts gets open ground, "a large clearing", and only the game's own insides were left out.
+  The castle of a hak is one, too: the tileset itself says whether it has a roof. Test: `test_a_place_under_a_roof_gets_no_clearing`.
 - **A level below is much larger than its few rooms** (`plans.py`): since it grows with its rooms it was measured anew each time, with air around them. It keeps its usual size now wherever they fit,
   and is measured only where they don't. Test: `test_the_level_below_is_as_large_as_its_rooms_need`.
 - **"A road to the gate" lies in a corner of the wood, and the gate stands in the grass** (`villages/hamlet.py`): the road took the largest piece of open ground, and a gate the first spot where it

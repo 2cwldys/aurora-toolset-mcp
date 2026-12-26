@@ -522,6 +522,17 @@ class Insides(unittest.TestCase):
         with mock.patch.object(Pretend, "tried", mock.Mock(side_effect=ValueError("No plan worked out"))), self.assertRaisesRegex(ValueError, "No plan worked out"):
             Pretend().roomy("X", "tcave", "a labyrinth without end")
 
+    def test_a_place_under_a_roof_gets_no_clearing(self):
+        """Many wishes in one sentence need open ground, but only outside. The list of insides knows those of the game, and a hak brings its own"""
+        seen, many = [], "four chambers, one of them is a library, an altar in the last chamber, and a chest"
+        with mock.patch.object(Pretend, "tried", lambda self, name, file, wide, deep, steps: seen.append((wide, deep, steps[0]["what"]))):
+            self.assertEqual(housing.left_open(Pretend(), "Old Keep", "tcave", 0, 0, many, "")[1:4], (12, 12, many))
+            self.assertEqual(seen, [(12, 12, many)])
+            self.assertIn("a large clearing", housing.left_open(Pretend(), "Old Keep", "tmead", 0, 0, many, "")[3])
+            self.assertEqual(len(seen), 1)
+        with mock.patch.object(Pretend, "tried", mock.Mock(side_effect=ValueError("no room"))), mock.patch.object(Pretend, "roomy", lambda *_: 20):
+            self.assertEqual(housing.left_open(Pretend(), "Old Keep", "tcave", 0, 0, many, "")[1:3], (20, 20))
+
     def test_a_second_area_leaves_the_start_alone(self):
         plan = Pretend()
         plan.begin("One", "tcave", 4, 4)

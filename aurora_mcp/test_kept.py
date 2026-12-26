@@ -561,12 +561,12 @@ class Keeping(unittest.TestCase):
 
     def test_what_the_user_said_comes_along(self):
         """And what is told of it while all of it is only shown belongs to the result"""
-        bells = lambda one, files, areas: (demands.MISSING, "")
+        bells = lambda one, files, areas: (demands.MISSING, "") if one.words == "a bell" else (demands.THERE, "")  # the meadow is a wish, too
         with mock.patch.multiple(demands, HEARS=(lambda wish, so_far: [demands.Demand("a bell", "thing", how="ring(area=\"AREA\")")],), CHECKS=(bells,)):
             case = self.new(shown_first=True, user="a meadow with a bell")
             self.assertIn("\nuser: a meadow with a bell\n", case.path.read_text("utf-8"))
             self.assertEqual(case.user, kept.read(case.path).user)
-            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: 0 of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
+            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: \d of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
         self.assertEqual(aurora_mcp.told_along(None), ("", ""))  # and is gone afterwards
 
     def drawing(self, here=True, **other):
