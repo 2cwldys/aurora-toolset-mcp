@@ -442,8 +442,8 @@ def haft(color=False):
 
 
 def piece(*fields, least=0):
-    """The shape of a whole item, or of a part of an armor"""
-    return lambda said, *_: Fields({name: value for field in fields for name, value in twice(field, int(number(Int, least, 65535)(said))).items()})
+    """The shape of a whole item, or of a part of an armor. The toolset's own list says "Part 003" to such a one, and so does modelbox.piece_fields"""
+    return lambda said, *_: Fields({name: value for field in fields for name, value in twice(field, int(number(Int, least, 65535)(str(said).removeprefix("Part ")))).items()})
 
 
 def sky(said, on, fields, _):

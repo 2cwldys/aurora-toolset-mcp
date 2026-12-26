@@ -267,6 +267,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **`change_armor` was refused without a toolset, and the page said that all of it works.** The toolset's list calls a piece "Part 003", and that is what came to the setting, which wanted a number.
+  The measurement had seen it and put it under "refused for another reason than a window", where nobody looked. Such a call says nothing about its tool: a chest had got another tag two calls before,
+  so nobody had seen whether it can be locked either. A test names each of them now (`test_none_is_refused_for_another_reason`, `test_single_pieces_of_an_armor`).
 - **Every test of a file is OK, and the file is red all the same: "No tool may change ..., which isn't the module's"** (`as_github.py`): the guards of `paper.py` and `allowed.py` listen to Python
   itself and can't be   taken back. One of them was still on when the helper around the test wanted to delete its own folder. What tidies up after a test lets another program do it: `removed()`.
 - **A test of the local agent fails now and then, only beside other heavy work** (`test_agent.py`): the pretended Ollama gave its next answer to each question. On a busy computer a connection broke

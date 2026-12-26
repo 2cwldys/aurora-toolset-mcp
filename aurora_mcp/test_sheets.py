@@ -21,6 +21,7 @@ import palette  # noqa: E402
 import paper  # noqa: E402
 import reckoning  # noqa: E402
 import templates  # noqa: E402
+import test_guests  # noqa: E402
 import test_smallgame  # noqa: E402
 import whole  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
@@ -84,6 +85,13 @@ def hall():
         notes[name] = gff.List([gff.Struct(whole.LISTS[name], Comment=gff.CExoString(f"note {n}")) for n in (1, 2)])
         files |= blueprint({"SoundList": "uts", "TriggerList": "utt", "WaypointList": "utw"}.get(name, "utp"), code, **fields)
     return files | {"hall.git": packed(root, kind), "hall.gic": packed(notes, its)} | blueprint("uti", "blade", **BLADE) | blueprint("uti", "quilted", **SHIRT)
+
+
+def guests():
+    """The made-up game in which without_toolset.py plays: what the guests have, and what an item can do"""
+    small = test_guests.world()
+    return small.with_files({f"{name}.2da": TABLES[name] for name in ("itempropdef", "itemprops", "iprp_dmg", "iprp_costtable", "iprp_damage")} | {"baseitems.2da": wider(small.files["baseitems.2da"], StorePanel=1, PropColumn=0)}
+                            )._replace(texts={**small.texts, **TEXTS})
 
 
 def world():
@@ -153,6 +161,7 @@ class Named(OnTables):
         thighs = self.made("item", {"Thighs": 300})
         self.assertEqual(thighs, {"ArmorPart_LThigh": 44, "xArmorPart_LThig": 300, "ArmorPart_RThigh": 44, "xArmorPart_RThig": 300})
         self.assertLessEqual(max(map(len, thighs)), 16)
+        self.assertEqual(self.made("item", {"cbTorso": "Part 003"}), {"ArmorPart_Torso": 3, "xArmorPart_Torso"[:16]: 3})  # as the toolset's list has it, and change_armor with it
 
     def test_things_lie_beside_each_other_in_a_bag(self):
         """A shape is one square wide and two high here. Ten of them fill the first row"""
@@ -352,6 +361,14 @@ class Items(Tools):
         self.assertIn("Its effects: Damage Bonus : Cold [2 Damage]", said)
         new = self.fields("frost.uti")
         self.assertEqual((told(new["LocalizedName"]), int(new["xModelPart3"]), len(new["PropertiesList"]), int(new["Cursed"])), ("Frost", 31, 1, 0))
+
+
+    def test_single_pieces_of_an_armor(self):
+        """change_armor gives each piece as the toolset's list has it, "Part 004". Both hands are two pieces"""
+        self.home.call("change_armor", name="my_shirt", pieces={"torso": 3, "hand": 4}, copy_of="quilted", values={"Item Name": "My Shirt"})
+        shirt, before = self.fields("my_shirt.uti"), self.fields("quilted.uti")
+        self.assertEqual([int(shirt[f"ArmorPart_{part}"]) for part in ("Torso", "LHand", "RHand", "LThigh")], [3, 4, 4, 1])
+        self.assertEqual((told(shirt["LocalizedName"]), told(before["LocalizedName"]), before["ArmorPart_Torso"]), ("My Shirt", "Quilted Shirt", 1))
 
 
 class Templates(Tools):

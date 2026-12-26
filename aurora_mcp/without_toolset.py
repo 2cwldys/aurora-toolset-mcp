@@ -28,7 +28,7 @@ PAGE = HOME.parent / "docs" / "WITHOUT_TOOLSET.md"
 BEGINS, ENDS = "<!-- made by without_toolset.py -->", "<!-- until here -->"
 STANDS_IN = ("byfiles.py", "paper.py", "sheets.py", Path(__file__).name)  # who wants something there wants it for a line outside of them
 HANDS_ON = {"act", "do", "background", "now", "jobs", "shown", "expect", "opened", "choose_blueprint"}  # they only do what another function wants of a window: that one is named
-WORLD = "test_guests.world"  # the made-up game in which the calls below are played
+WORLD = "test_sheets.guests"  # the made-up game in which the calls below are played
 # USUAL is what somebody has who said nothing about it: what is new is shown first, and here they say yes to it at once. All else is done directly
 WAYS = FAST, USUAL, PLAIN, CLOSED = "in fast mode", "at the normal pace", "at the normal pace with previews off", "with no module open"
 OPEN = FAST, USUAL, PLAIN
@@ -106,7 +106,6 @@ STANDS = {
 BOOKS = {"Open.act", "Open.verdict", "Open.areas", "Open.front_area", "Open.nothing_to_save", "Open.question", "Open.save_often", "Open.show_area", "Open.stamp", "Open.start_lost", "Work.any_area", "Work.do", "Work.opened", "Work.in_the_editor"}
 # The windows for which there is nothing else yet: (the function that wants one, a part of its statement, how the situation begins, what is done there, whether files could do it, and why)
 WINDOWS = (
-    ("Jobs.blueprint", "", "name, price", "An item gets its name, its price and its magic", "yes", "these fields are written already. Only what is shown first doesn't know them yet, and loses them"),
     ("Plan.link", "", "", "Triggers get their goal in the window for it, and a waypoint where players arrive", "yes", "it is two fields of a trigger, as of a door, and the waypoint. What is there knows only doors"),
     ("do_steps", "", "", "Clicks, keys and texts in one go, one after the other", "no", "they are steps of the tools for hands, and each of those says what does its work"),
 )
@@ -447,20 +446,22 @@ CALLS = [
     ("set_properties", "light, weather and size of an area", {"what": HALL, "values": {"Mood": "dark, blue mist"}}),
     ("set_properties", "another setting of an area", {"what": HALL, "values": {"No Rest": True}}),
     ("set_properties", "place, turn and size of a thing", {"what": CHEST, "values": {"x": 26, "facing": 90, "scale": 1.2}}),
-    ("set_properties", "the tag of a thing", {"what": CHEST, "values": {"Tag": "OLD_CHEST"}}),
     ("set_properties", "another setting of a thing", {"what": CHEST, "values": {"Locked": True}}),
     ("set_properties", "which script runs when a thing is used", {"what": CHEST, "values": {"OnUsed": "lever"}}),
+    ("set_properties", "the tag of a thing", {"what": CHEST, "values": {"Tag": "OLD_CHEST"}}),
+    ("set_properties", "a quest and what the journal says", {"what": "journal > FIND_IT", "values": {"Name": "Find it", "1": "Somebody has lost it."}}),
+    ("set_properties", "a new faction", {"what": "faction > Smugglers", "values": {"Parent": "Hostile"}}),
     ("edit_blueprint", "a creature", {"name": "strong_man", "kind": "creature", "copy_of": "Commoner", "values": {"Skin": "blue", "Strength": 16}},
      lambda files: fields_in(files, "strong_man.utc").get("Str") == 16, IN_ITS_WINDOW),
     ("edit_blueprint", "somebody who is in the module already", {"name": "strong_man", "values": {"Strength": 18}}, lambda files: fields_in(files, "strong_man.utc").get("Str") == 18, IN_ITS_WINDOW),
-    ("edit_blueprint", "a setting of a creature that only its window knows", {"name": "tough_man", "kind": "creature", "copy_of": "Commoner", "values": {"Natural AC": 5}},
+    ("edit_blueprint", "a setting of a creature that only its window knows", {"name": "tough_man", "kind": "creature", "copy_of": "nw_commale", "values": {"Natural AC": 5}},
      lambda files: fields_in(files, "tough_man.utc").get("NaturalAC") == 5, IN_ITS_WINDOW),
     ("edit_blueprint", "name, price and effects of an item", {"name": "my_blade", "kind": "item", "copy_of": "nw_wswls001", "values": {"Item Name": "Frostbite", "Additional Cost": 200},
                                                               "effects": [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}]},
      lambda files: len(fields_in(files, "my_blade.uti").get("PropertiesList", ())) == 1, IN_ITS_WINDOW),
     ("edit_blueprint", "a door, placeable, shop, sound or waypoint", {"name": "my_box", "kind": "placeable", "copy_of": "plc_chest1", "values": {"Locked": True}}),
     ("change_armor", "", {"name": "my_mail", "pieces": {"torso": 3}, "copy_of": "nw_aarcl004"}),
-    ("write_conversation", "with an entry for the journal", {"name": "talk", "lines": [{"text": "Hello", "quest": "find_it", "quest_entry": 1}], "speaker": "strong_man"}),
+    ("write_conversation", "with an entry for the journal", {"name": "talk", "lines": [{"text": "Hello", "quest": "FIND_IT", "quest_entry": 1}], "speaker": "strong_man"}),
     ("write_conversation", "for somebody without a blueprint in the module", {"name": "chat", "lines": [{"text": "Hello"}], "speaker": "Commoner"}),
     # ---- hands and eyes
     ("look", "", {}), ("list_controls", "", {}), ("click", "", {"x": 5, "y": 5}), ("drag", "", {"x": 5, "y": 5, "x2": 9, "y2": 9}), ("scroll", "", {"x": 5, "y": 5, "direction": "up"}),
@@ -474,7 +475,7 @@ CALLS = [
     # ---- what is there
     ("area_map", "", {"area": HALL}), ("list_door_slots", "", {"area": HALL}), ("verify_terrain", "", {"area": HALL, "corners": [{"x": 3, "y": 3, "terrain": "Water"}]}), ("save_module", "", {}),
     ("inspect_module", "", {}), ("read_fields", "", {"resource": "module.ifo"}), ("verify_field", "", {"resource": "hall.are", "path": "Tileset", "expected": "tkeep"}),
-    ("verify_object", "", {"area": HALL, "match": "HALL_CHEST"}), ("verify_transitions", "", {}), ("verify_loot", "", {"area": HALL}), ("inspect_monsters", "", {"area": HALL}),
+    ("verify_object", "", {"area": HALL, "match": "OLD_CHEST"}), ("verify_transitions", "", {}), ("verify_loot", "", {"area": HALL}), ("inspect_monsters", "", {"area": HALL}),
     ("verify_creature", "", {"area": HALL, "match": "Commoner"}), ("where_fits", "", {"area": HALL, "what": "Storage Room 1"}), ("review_area", "", {"area": HALL}), ("resume", "", {}),
     ("list_custom_content", "", {}), ("read_2da", "", {"table": "placeables"}), ("study_2da", "", {"table": "placeables"}),
     # ---- models and haks
@@ -562,7 +563,8 @@ def row_of(tool, library, tried):
     beside = {}
     for name, line in (pair for one in every for pair in one.beside):
         beside[name] = beside.get(name) or line
-    group = (PART if any(not one.why for one in every) else TOOLSET) if needs else ELSE if {*beside} - {DRAWS, STARTED} else ALONE
+    done = [bool({name for name, _ in one.beside} - {DRAWS, STARTED}) for one in every if not one.why]  # an area with a tune of its own needs an encoder, and all others don't
+    group = (PART if any(not one.why for one in every) else TOOLSET) if needs else ELSE if {*beside} - {DRAWS, STARTED} and 2 * sum(done) >= len(done) else ALONE
     works = [not one.why for one in closed]
     return Row(tool, library, group, tuple((when, line, *told(tool, line, when)) for when, line in needs),
                tuple(dict.fromkeys(name for one in (*fast, *usual, *plain) for name, _ in one.by_files if name not in BOOKS)), tuple(beside.items()),

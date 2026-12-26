@@ -107,6 +107,10 @@ class Measured(unittest.TestCase):
         self.assertEqual([one for one in of[TOOLSET] if not (one.why and one.windows)], [])
         self.assertRegex(self.of["click"][0].why, r"^This is done in a window of the toolset \(click\), and the editor for files has none\. Nothing was done\. Here ")
 
+    def test_none_is_refused_for_another_reason(self):
+        """Such a call says nothing about its tool: a chest had got another tag two calls before, and so nobody had seen whether it can be locked. mobile_mode starts a program, which nobody does here"""
+        self.assertEqual({f"{one.tool}, {one.when}": one.why for one in self.tried if one.why and not one.windows and one.tool != "mobile_mode"}, {})
+
     def test_it_is_heard_what_the_toolset_would_have_done(self):
         self.assertEqual([one.why for one in self.of["new_area"]], ["", "", ""])
         self.assertIn("Work.renewed", {name for one in self.of["new_area"] for name, _ in one.by_files})
