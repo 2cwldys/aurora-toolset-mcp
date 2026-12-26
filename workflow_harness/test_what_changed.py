@@ -259,8 +259,8 @@ class Workflows(unittest.TestCase):
     def test_each_file_of_the_project_is_somebody_s(self):
         """Else a change to it takes everything, every time"""
         known = what_changed.plan((ROOT / ".github/workflows/checks.yml").read_text("utf-8"))
-        named = [*known.all_when, *(one for those in known.covers.values() for one in those)]
-        self.assertEqual([path for path in self.files() if not what_changed.covered(path, named)], [], "no line # covers: names these in checks.yml")
+        named = [known.all_when, *known.covers.values()]  # each by itself: what one job leaves out with a "!", another may look at
+        self.assertEqual([path for path in self.files() if not any(what_changed.covered(path, those) for those in named)], [], "no line # covers: names these in checks.yml")
 
     def test_no_check_forgets_a_new_folder(self):
         """Each check knows by itself what is code. One that doesn't know a new folder would stay silent about all that is in it"""

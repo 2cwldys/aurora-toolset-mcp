@@ -5,6 +5,7 @@ import functools
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -128,6 +129,15 @@ class Pages(unittest.TestCase):
         text = (ROOT / "docs/HOW_IT_WORKS.md").read_text("utf-8")
         missing = [path.parent.name for path in (ROOT / "aurora_mcp/libraries").glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
         self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
+
+    def test_the_wiki_is_made_from_its_own_copy(self):
+        """The bundled Python knows the folder aurora_mcp of the original by itself. A copy of the project, made for a check, took the pages from there"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("study", "pitfalls"):
+            (folder / f"{name}.py").write_text("raise SystemExit('from another folder')", "utf-8")
+        done = subprocess.run([sys.executable, "-X", "utf8", "-c", "import sys, runpy\nsys.path.insert(0, sys.argv[1])\nprint(runpy.run_path(sys.argv[2], run_name='only looked at')['study'].__file__)",
+                               str(folder), str(ROOT / "docs" / "make_wiki.py")], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual((Path(done.stdout.strip()), done.stderr), (ROOT / "aurora_mcp" / "study.py", ""))
 
     def test_docs_make_a_whole_wiki(self):
         pages, broken = the_wiki()

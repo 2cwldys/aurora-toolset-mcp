@@ -37,7 +37,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import wiki_look as look  # noqa: E402  (beside this file)
-sys.path.append(str(HERE.parent / "aurora_mcp"))
+sys.path.insert(0, str(HERE.parent / "aurora_mcp"))  # first: the bundled Python knows a folder of that name itself, and in a copy of the project that is the one of the original
 import pitfalls  # noqa: E402  (it needs nothing but Python itself)
 import study  # noqa: E402  (it needs nothing but Python itself, too)
 

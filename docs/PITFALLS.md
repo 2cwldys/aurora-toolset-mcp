@@ -646,6 +646,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A file is nobody's, although a job looks at it** (`test_what_changed.py`): the lines `covers` of all jobs were thrown together before the question, so what one job leaves out with a `!` was left
+  out for all. Each line counts by itself. And a test of the code makes up its own page instead of reading a real one, or its job has to run whenever that page changes. Test:
+  `test_each_file_of_the_project_is_somebody_s`.
+- **A check of a copy looks at the pages of the original** (`make_wiki.py`): the bundled Python has the folder `aurora_mcp` of its own project on its path. In the copy that the harness makes, `import
+  study` took the module of the original, and with it that one's pages. A program puts its own folder before all others: `sys.path.insert(0, ...)`, never `append`. Test:
+  `test_the_wiki_is_made_from_its_own_copy`.
 - **The preview of a page from GitHub's interface shows a picture without its version for phones** (`make_wiki.py`): that interface takes `<picture>` inside of a link apart, the website keeps it
   whole. Before you mend something that is right, look at a page that is online. There is no test for it: only the live page shows it.
 - **Several pictures side by side in the wiki have gaps, or steps of one point between them** (`wiki_tavern.py`, `room`): a space or a new line between two links is a gap, and widths in rounded
