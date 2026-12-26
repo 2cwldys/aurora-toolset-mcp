@@ -231,8 +231,8 @@ a tool, or a library  >  now()   a Session: the module that is open     >  the A
                                                                         >  one more that a library brings along    editors.EDITORS.append(...)
 ```
 
-**A library needs to know nothing of this.** It says `bench.jobs().brought(plan)`, and whichever editor has the module open does it. It never presses a button and never asks who that is.
-`test_editors.py` names the few files of the engine that work in windows.
+**A library needs to know nothing of this.** It says `bench.jobs().brought(plan)`, and whichever editor has the module open does it. It never presses a button and never asks who that is: `shelf.py check` says so
+if one does, and `test_editors.py` names the few files of the engine that work in windows.
 
 ### What the engine asks of an editor
 
