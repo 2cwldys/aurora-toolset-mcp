@@ -3838,8 +3838,14 @@ def photographed(area, size, of="", light="day", people=True):
     who is in it -> a PIL.Image"""
     work = jobs()
     code = work.area(area)
-    files, found, strip = work.drv.check.files(), work.tileset(code), {"light": light}
+    files, found = work.drv.check.files(), work.tileset(code)
     are, git = (load_gff(files[f"{code}.{kind}"])[0] for kind in ("are", "git"))
+    if not found.interior and not int(are.get("DayNightCycle", 0)):  # out there it is always the same time
+        if int(are.get("IsNight", 0)):
+            light = "night"
+        elif light != "day":
+            are["DayNightCycle"] = gff.Byte(1)  # it was asked for all the same
+    strip = {"light": light}
     if of:
         room, _, spot = work.room_called(code, of)
         strip |= {"room": room} if room else {}

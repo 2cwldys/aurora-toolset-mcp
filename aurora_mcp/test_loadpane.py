@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_harness as base  # noqa: F401  (first: it keeps the tests away from the user's own files)
+from nwn import gff
 from PIL import Image, ImageChops
 
 import aurora_mcp
@@ -67,6 +68,7 @@ class Photographed(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "the dragon"):
             self.taken(of="the dragon")
 
+
     def test_without_a_browser_it_says_so(self):
         with mock.patch.object(aurora_mcp.phone, "strip", side_effect=RuntimeError("no browser was found")), self.assertRaisesRegex(ValueError, r"No picture of Royal Hall could be drawn: no browser was found\. Nothing was changed\."):
             aurora_mcp.photographed("Royal Hall", (240, 80))
@@ -80,6 +82,25 @@ class Photographed(unittest.TestCase):
             red, green, blue = page.getpixel((400, 128))
         self.assertTrue(page.size == loadpane.STRIP and blue > green > red, (page.size, red, green, blue))
         self.assertEqual(on.waiting({"LoadScreenID": 900}), [])
+
+
+class Outside(unittest.TestCase):
+    def test_by_night_it_is_night_outside(self):
+        """Where it is always day, a picture by night was the one by day. And where it is always night, it was lit like a day"""
+        small = test_smallgame.world()
+        module, clock, real = self.enterContext(paper.opened(small.with_files({"tkeep.set": small.files["tkeep.set"].replace(b"Interior=1", b"Interior=0")}))), {}, aurora_mcp.load_gff
+        module.call("new_area", name="Meadow", tileset="tkeep", width=5, height=5)
+
+        def as_said(data, *given):
+            fields, form = real(data, *given)
+            if "Tile_List" in fields:
+                fields.update({key: gff.Byte(value) for key, value in clock.items()})
+            return fields, form
+        for always, light, shown, same in (("day", "night", "night", False), ("day", "day", "day", True), ("night", "day", "night", True), ("", "night", "night", False)):
+            clock, seen = {"DayNightCycle": int(not always), "IsNight": int(always == "night")}, []
+            with mock.patch.object(aurora_mcp, "load_gff", as_said), mock.patch.object(aurora_mcp.phone, "strip", lambda scene, *given: seen.append(aurora_mcp.page.about(scene)) or paper.sketched(seen[0])):
+                aurora_mcp.photographed("Meadow", (240, 80), light=light)
+            self.assertEqual((seen[0]["strip"]["light"], seen[0]["light"]["day"] == seen[0]["light"]["night"]), (shown, same), (always, light))
 
 
 class AsItIs(unittest.TestCase):
@@ -101,7 +122,7 @@ class AsItIs(unittest.TestCase):
 class Seen(unittest.TestCase):
     """Where the page looks"""
     def asked(self, code):
-        got = subprocess.run([shutil.which("node"), "--input-type=module", "-e", f"import {{ eyes, places }} from {json.dumps((PAGE / 'inside.js').as_uri())};\nconsole.log(JSON.stringify({code}));"], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        got = subprocess.run([shutil.which("node"), "--input-type=module", "-e", f"import {{ eyes, lit, places, weight }} from {json.dumps((PAGE / 'inside.js').as_uri())};\nconsole.log(JSON.stringify({code}));"], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
         return json.loads(got.stdout)
 
@@ -115,6 +136,17 @@ class Seen(unittest.TestCase):
         self.assertEqual((where({**outside, "things": crowd}), where(outside), where({**outside, "eye": [1, 1, 1]})), ([[0, [1, 6]]], [], []))
         well = {"is": ["placeable"], "at": [35, 25, 0]}
         self.assertEqual([where({**outside, "strip": {}, "things": things}) for things in ([well], [], [well, *crowd])], [[[0, [3, 2]]], [[0, [4, 4]]], [[0, [1, 6]]]])
+
+    def test_by_night_the_strip_stays_dark(self):
+        """All were lit until they were as bright as by day. Candles inside burn at any hour"""
+        day, dusk, night, hall = self.asked("[lit('day', false), lit('dusk', false), lit('night', false), lit('night', true)]")
+        self.assertTrue(day["least"] > dusk["least"] > 1.5 * night["least"] and day["white"] > night["white"] and hall == day, (day, dusk, night, hall))
+
+    def test_a_wall_counts_where_nothing_stands(self):
+        """A village of which only the ground is there: the best view was that of the wall right before the eye, for it could take 1.5 at most from ranks of up to 9"""
+        tiles = [[x, y, 0] for x in (1, 2, 3) for y in (4, 5, 6)]
+        best, heavy, alone = self.asked(f"[eyes([], {json.dumps(tiles)}, 3, 0.32)[0].rank, weight([], {json.dumps(tiles)}), weight([[25, 45, 0, 3, 0, 0.4, 1.8]], {json.dumps(tiles)})]")
+        self.assertTrue(best > 1.5 and best / heavy < 1 and alone == 3, (best, heavy, alone))
 
     def test_it_looks_at_what_was_named(self):
         tiles = [[x, y, 0] for x in (1, 2, 3) for y in (4, 5, 6)]

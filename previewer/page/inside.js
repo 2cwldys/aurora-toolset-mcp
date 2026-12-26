@@ -23,6 +23,12 @@ export function places({ strip, things = [], size, tiles = [], inside, eye }, ro
   return [[0, '', [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [x + a, y + b])).filter((one) => there.has(String(one)))]];
 }
 
+/** The light of the strip: how bright it is at least, 0 to 255, and how white the light is that is lent to a dark one. By night it stays night. inside: candles there burn all day */
+export const lit = (light, inside) => (inside || light === 'day' ? { least: 66, white: 0.55 } : light === 'dusk' ? { least: 54, white: 0.4 } : { least: 30, white: 0.15 });
+
+/** How much all counts together that stands there. Where nothing stands, eyes() looks at the tiles: without them a wall before the eye would weigh next to nothing */
+export const weight = (there, tiles) => there.reduce((sum, one) => sum + one[3], 0) || tiles.length;
+
 /** What stands in a room -> [[x, y, z, how much it counts, where it looks to or null, half its width, its height]]. boxes: [half its width, its height] of each thing, tiles: [[x, y]] */
 export function standing(things, boxes, tiles) {
   const own = new Set(tiles.map(String));

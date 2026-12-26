@@ -504,7 +504,7 @@ def sketched(about):
     wide, high = about["shot"]
     (west, south, _), (east, north, _) = about["size"]
     page = Image.new("RGB", (wide, high), about["light"][about["strip"].get("light", "day")]["around"])
-    for thing in about["things"]:
+    for thing in about.get("things", ()):
         if kind := thing.get("is"):
             x, y = (thing["at"][0] - west) / (east - west) * wide, (0.95 - 0.6 * (thing["at"][1] - south) / (north - south)) * high
             half, tall, color = (high / 40, high / 4, "#e8c08a") if kind[0] == "creature" else (high / 14, high / 9, "#7a5a3c")

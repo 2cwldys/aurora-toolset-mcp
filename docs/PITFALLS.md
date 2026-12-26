@@ -336,6 +336,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **A loading screen by night looked like day** (`previewer/page/album.js`): a picture that is too dark gets light lent until it is as bright as one by day, in every light. Now dusk and night have
+  goals of their own, and what is lent by night is blue (`lit` in `inside.js`). Where it is always day in the game, "by night" was the same light as well: `photographed` lets the night come for the
+  picture. Tests: test_by_night_the_strip_stays_dark, test_by_night_it_is_night_outside - **Its best view of a village was a wall** (`previewer/page/world.js`): how much is seen from a spot is divided
+  by all that stands there, and a wall before the eye costs up to 1.5. Where only the ground is there, the tiles count instead, up to 9 of them, but it was divided by 1. So the wall weighed next to
+  nothing. Test: test_a_wall_counts_where_nothing_stands
 - **`TypeError: can only concatenate str` after a monster was written into the hak** (`into_hak` in `aurora_mcp.py`): in fast mode, with no module open, it gave a text instead of a list, and the tool
   added its film to it. For whoever hands it a model it is a list in any case now, and a text for all others. Test: `test_fast_and_with_no_module_open_it_answers_too`.
 - **Torn black clouds came out violet** (`libraries/skies/brush.py`): a color that is nearly black still has a hue, and the sky took over that hue. Whatever is darker than an eighth counts as black
