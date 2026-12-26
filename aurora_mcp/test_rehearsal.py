@@ -164,6 +164,15 @@ class Stage(base.WithToolset):
 
 class Wishes(Stage):
     """The tools as a client calls them"""
+    def test_a_plan_is_called_as_it_was_asked_for(self):
+        """name= is what new_area takes. preview made "New Area" of it, and didn't say that it hadn't used the name"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("preview", name="Ridge Ford", tileset="tkeep", size=[4, 4])
+            module.call("make_it", number=1, user_said="yes, make it")
+            self.assertEqual([name for name in module.files() if name.endswith(".are")], ["ridgeford.are"])
+            told = module.call("preview", area="Ridge Ford", name="Old Ford", things=[{"kind": "placeable", "what": "plc_chest1", "x": 15, "y": 15}])[0]
+            self.assertIn("The area is called 'Ridge Ford', so name='Old Ford' was not used", told)
+
     def test_a_look_at_what_is_only_planned_says_so(self):
         """The page said "as it was last saved" to an area that nobody had made yet, and the question under it was gone"""
         self.camp()

@@ -4133,6 +4133,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     lines, one = [line.strip() for line in re.split(LINES, what) if line.strip()], open_wish()
     if len(lines) == 1 and (again := re.fullmatch(r"(?:show me )?preview (\d+)", lines[0], re.I)):
         lines, number = [], int(again[1])
+    if name and not (lines or area or tool or number) and (steps or things or size):  # new_area takes it as name
+        name, area = "", name
     more = area or tool or steps or things or tileset or size or values or name
     if number and not (drop or lines or more) and not (one and number == one.number) and (hit := shown_again(number)):
         return hit
@@ -4144,6 +4146,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
         number, area = 0, area or one.front
     with on_stage(one) if one else contextlib.nullcontext():
         scene, title, text, does = seen_so(lines, name, area, tileset, size, steps, things, number, tool, values)
+    if name and area and not lines and not tool:
+        text = [*text, f"The area is called {title.partition(' > ')[0]!r}, so name={name!r} was not used."]
     if one and does:  # it belongs to the wish that is open
         for step in does:
             joined(one, *step, sure=True)

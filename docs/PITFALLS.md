@@ -103,6 +103,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **`preview(name="Ridgeford", tileset=..., size=...)` made an area called "New Area"** (`preview` in `aurora_mcp.py`): there the area is `area=`, `name=` belongs to people and things, and whoever
+  knows `new_area` says `name=`. What a tool is given and doesn't use has to be told. Now `name=` is the area if nothing else can be meant by it, and with both of them the answer says which one was
+  not used. Test: test_a_plan_is_called_as_it_was_asked_for
 - **`Field type <class 'int'> cannot be serialized to GFF`, for a wolf that shall growl and is only shown so far** (`gamesounds.py`): the new row of the table went into its blueprint as a plain
   number, and a file knows each number only with its kind. In the toolset nobody saw it, for there the row is chosen in a window. `typed` gives a number the kind that the field has there. A chest with
   sounds of its own keeps its new name on the stage, too, and what no picture shows of it stands in `plan.unseen`. Test: test_a_creature_and_a_chest_get_sounds_of_their_own_before_the_yes
