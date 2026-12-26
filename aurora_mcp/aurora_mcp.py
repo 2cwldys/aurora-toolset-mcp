@@ -4001,8 +4001,11 @@ def first(name, /, **values):
 
 
 def then(name, /, **values):
-    """For libraries: the next call in the same trip, as if the agent had made it itself, so it is shown first and asks for permission as ever -> what it says"""
-    return "\n".join(one for part in tools_done([[name, values]])[1] for one in part if isinstance(one, str))
+    """For libraries: the next call in the same trip, as if the agent had made it itself, so it is shown first and asks for permission as ever -> what it says. ValueError: why it could not be done"""
+    try:
+        return "\n".join(one for part in tools_done([[name, values]])[1] for one in part if isinstance(one, str))
+    except ToolError as err:  # what the library has done until then is told all the same
+        raise ValueError(f"{err}") from err
 
 
 HANDS_ON = {"new_area", "place", "furnish", "shape_terrain", "make_person"}  # tools of the engine that get whole sentences, so other things may be in them, too

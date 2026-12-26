@@ -3422,10 +3422,8 @@ endnode
         aurora_mcp.then("press_key", keys="f7")
         self.assertEqual(1, len(self.desk.did))
         self.desk.panic.stop_now()
-        try:
-            self.assertIn("stopped you", aurora_mcp.then("press_key", keys="f7"))
-        except Exception as err:  # the server makes an answer of it
-            self.assertIn("stopped you", str(err))
+        with self.assertRaisesRegex(ValueError, "stopped you"):
+            aurora_mcp.then("press_key", keys="f7")
         self.assertEqual(1, len(self.desk.did))
 
     def test_user_can_talk_while_it_works(self):
