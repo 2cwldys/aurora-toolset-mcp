@@ -1,10 +1,7 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
 add_haks
-area_map
-areas
 armor
 armor_pieces
-build_into
 calibrate_view
 caves
 change_2da
@@ -23,13 +20,10 @@ click_world
 color_chart
 compile_script
 custom_content
-describe_tiles
-describe_tileset
 do_steps
 drag
 encounters
 events
-find_blueprints
 find_sounds
 find_textures
 fit_view
@@ -46,7 +40,6 @@ link_areas
 list_controls
 list_custom_content
 list_door_slots
-list_tilesets
 loading
 loading_screen
 look
@@ -71,16 +64,13 @@ models
 module
 monsters
 move_camera
-new_area
 new_monsters
 nwnx
 nwnx_server
 nwscript
 objects
-original_areas
 pick_color
 pitfalls
-place
 press_button
 press_key
 races
@@ -106,7 +96,6 @@ sculpting
 set_field
 set_parameters
 set_properties
-shape_terrain
 sharpen_textures
 show_in_game
 sounds
@@ -119,7 +108,6 @@ study_2da
 study_movements
 study_places
 tails
-terrain
 things
 think_tank
 tilesets
@@ -132,11 +120,9 @@ verify_field
 verify_loot
 verify_object
 verify_script
-verify_terrain
 verify_transitions
 wait
 web
-where_fits
 windows
 world
 write_script
