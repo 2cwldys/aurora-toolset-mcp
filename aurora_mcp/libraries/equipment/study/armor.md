@@ -71,6 +71,8 @@ inspect_module(name="Aldric")
 
 The second line makes the boots black, and the feet of the armor with them. The third one tells what Aldric wears, place by place. Clothes of the game stay as they are: a farmer in a brown shirt who gets boots with spurs keeps the shirt, and only the feet are new.
 
+You can also make a thing first and give it away later: "black boots with spurs, call them Boots of the Night", then "give Tom the Boots of the Night". His clothes show them. If you make the boots red after that, they turn red on everybody who wears them.
+
 | Thing | What you can say of it |
 |---|---|
 | Gauntlets, gloves | Claws, spikes, fur |

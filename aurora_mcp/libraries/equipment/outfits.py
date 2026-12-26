@@ -14,6 +14,7 @@ import modelbox
 import ornaments
 import palette
 import wardrobe
+from module_check import load_gff
 from shelf import Thing, bench
 
 
@@ -484,14 +485,47 @@ def laid_over(fields, ours, order, before, code, title):
     return fields
 
 
+def worn_with(code, own):
+    """What everybody who wears this thing has on the body, where others see it"""
+    out, chest = set(), wardrobe.SLOTS["chest"][1]
+    for file, data in own.items():
+        if file.endswith(".utc") and code.encode() in data:
+            has = {one.struct_id: str(one.get("EquippedRes", "")).lower() for one in load_gff(data)[0].get("Equip_ItemList", ())}
+            out |= {has[chest]} if code in has.values() and chest in has else set()
+    return out
+
+
 def named_so(title):
     return gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): title})
 
 
 # ---- from sentences to items --------------------------------------------------------------------------------------------------------------------
+def is_small(one):
+    """Whether an armory.Known is boots, gloves, a belt, a ring or an amulet. A helmet everybody sees as it is"""
+    return one.piece.rstrip("0123456789") in THINGS and one.piece != "helmet"
+
+
+def rows_of(own, haks):
+    """The items of the palette for the words of a sentence, among which "ring of protection +1" is one. "White Gloves" that were made here are none of them, but words again: others see them only on what is worn on
+    the body, and that is made for each one"""
+    mine = {one.code for one in armory.those_of(own, lambda data: load_gff(data)[0]) if is_small(one)}
+    return [row for row in palette.rows("item", own, haks) if row["resref"].lower() not in mine]
+
+
 def rows_here():
-    """The items of the palette, among which "ring of protection +1" is one"""
-    return palette.rows("item", bench.own_files() if hasattr(bench, "own_files") else {}, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    """The same for the open module"""
+    return rows_of(bench.own_files() if hasattr(bench, "own_files") else {}, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+
+
+def words_of(one):
+    """(the words that a thing was made from, *what was changed about it later: "boots: black instead")"""
+    begin, *more = one.said
+    return want_of(order_of(begin), one.piece).said, *(line for words in more if OF_ONE.match(line := words if OF_ONE.match(words) else f"{one.piece}: {words}")[1] == one.piece)
+
+
+def together(ones):
+    """What clothes keep of things that were made apart"""
+    return OUTFIT + "; ".join(["", *(words_of(one)[0] for one in ones)]), *(line for one in ones for line in words_of(one)[1:])
 
 
 def claims(sentence):
@@ -512,18 +546,18 @@ def titled(order, piece, name=""):
 
 def row(work, n, name, clean, older):
     """Makes or changes what one sentence says, if it is for this file -> whether it is. work: an armory.Work, name: what all of it goes by, or one thing of it, older: those of armory.Known that go by that name"""
-    rows, begin = palette.rows("item", work.tools.own, work.tools.haks), len(work.things)
+    rows, begin = rows_of(work.tools.own, work.tools.haks), len(work.things)
     text = clean if clean.startswith(OUTFIT) else whole(clean, rows)
 
-    def once_more(was, more, line, always=False):
-        before, order = (armory.order_of(said, was.piece) for said in (was.said, (*was.said, more)))
+    def once_more(was, more, line, always=False, first=()):
+        before, order = (armory.order_of(said, was.piece) for said in (was.said, (*was.said, *first, more)))
         if looks_of(order, was.piece) == looks_of(before, was.piece) and not always:
             return False
         new, had = want_of(order, was.piece), want_of(before, was.piece)
         if had and not new:
             work.things.append(Thing(line, was.code, was.title, False, f"{was.title!r} ({was.code}) no longer belongs to it. Whoever wears it keeps it until they get something else"))
             return True
-        work.one(line, order, was.piece, new.title if new and had and was.title == had.title else was.title, (*was.said, more), was.group, was)
+        work.one(line, order, was.piece, new.title if new and had and was.title == had.title else was.title, (*was.said, *first, more), was.group, was)
         return True
     if name and older and not suit_in(text):
         first, what = older[0], older[0].piece.rstrip("0123456789")
@@ -532,11 +566,17 @@ def row(work, n, name, clean, older):
             return False
         if single:
             for was in older:
-                more = f"{was.piece}: {clean}"
+                more, suits = f"{was.piece}: {clean}", {other.code: other for other in work.known if other.piece in ("armor", OVER)}
                 once_more(was, more, n if was is first else -1, True)
-                for other in work.known if was.group and THINGS[what].parts else ():
-                    if other.group == was.group and other.piece in ("armor", OVER):
-                        once_more(other, more, -1)
+                for code in sorted({other.code for other in suits.values() if was.group and other.group == was.group} | worn_with(was.code, work.tools.own)) if THINGS[what].parts else ():
+                    if code in suits:  # it may have come to these clothes from elsewhere, and they don't know its words
+                        its, *later = words_of(was)
+                        once_more(suits[code], more, -1, first=() if want_of(armory.order_of(suits[code].said, suits[code].piece), was.piece) else (f"{was.piece}: {its}", *later))
+                    elif b"APart_" in work.tools.own.get(f"{code}.uti", b""):  # clothes of the game that show it in its color alone
+                        import dressing  # which needs this file
+                        fields = dressing.in_its_color(load_gff(work.tools.own[f"{code}.uti"])[0], want_of(armory.order_of((*was.said, more), was.piece), was.piece))
+                        work.blueprints[f"{code}.uti"] = work.tools.packed(fields, b"UTI ")
+                        work.things.append(Thing(-1, code, palette.spoken(fields["LocalizedName"]), False, f"{palette.spoken(fields['LocalizedName'])!r} ({code}) shows it on the body, too"))
             work.on_one_page(begin)
             return True
         done = [was for was in older if once_more(was, clean, n if was is first else -1)]

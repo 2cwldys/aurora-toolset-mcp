@@ -76,6 +76,7 @@ each thing gets a picture of its own. `make_thing` with such a sentence makes th
   look there, and clothes of the game keep theirs and get only these pieces. Nobody sees a ring or an amulet. The answer says all that: pass it on.
 - **Later:** `make_thing("black instead", name="Boots with Spurs")` changes the boots and the feet of the armor. `name="Aldric's outfit"` changes all of it.
 - "black boots" or "white gloves" alone need no model: they are pieces of the game in that color. Another shirt later keeps the boots.
+- **Made first, given later:** `make_thing("black boots with spurs", name="Boots of the Night")`, then `make_person("the Boots of the Night", name="Tom")` or `wears=["boots_night"]`: his clothes show them, too.
 - **What does somebody wear?** `inspect_module("Aldric")`: each place with its thing, what it does, and what is empty.
 
 ## On somebody

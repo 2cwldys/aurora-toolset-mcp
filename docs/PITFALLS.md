@@ -698,6 +698,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The second one with "white gloves" has brown hands** (`equipment/outfits.py`, `equipment/dressing.py`): the palette had "White Gloves" since the first one, so the words were taken for that name,
+  and a thing with a name is left to the wardrobe, which only puts it on. Small things that were made here are no names for a sentence any more (`rows_of`), and one that the user gave a name, "the
+  Boots of the Night", goes by its file name (`by_code`): whoever gets it, by sentence or by `wears=[...]`, has it on the clothes as well (`once_more`), and a later change of it reaches the clothes of
+  all who wear it (`worn_with`). Tests: `test_everybody_with_white_gloves_shows_them`, `test_boots_that_were_made_alone_are_seen_on_whoever_gets_them`.
 - **`edit_blueprint` puts boots on somebody, and nobody sees them** (`armed` in `aurora_mcp.py`): what a library does for whoever gets something by a sentence, `shelf.Giver.before`, was asked by
   `make_person` alone, so clothes got the feet of such boots there and nowhere else. `edit_blueprint`, `set_properties` and their previews ask it, too:
   `test_a_library_sees_what_somebody_gets_by_its_name`.

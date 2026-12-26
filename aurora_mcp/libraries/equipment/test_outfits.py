@@ -11,6 +11,7 @@ from PIL import Image
 
 import armorforms as forms
 import armory
+import aurora_mcp
 import doll
 import dressing
 import modelbox
@@ -235,6 +236,35 @@ class OnPaper(unittest.TestCase):
         self.assertIn("With a picture of the game and without magic: white_gloves", said)
         self.assertNotIn("Not used", said)
         self.assertEqual(self.module.haks(), before)
+
+    def test_everybody_with_white_gloves_shows_them(self):
+        """The second one got the "White Gloves" of the first by their name, and nobody saw them on their hands"""
+        white, black = (armory.chart({"Leather 1": color})["leather1"] for color in ("white", "black"))
+        for who in ("Ann: a human woman in a commoner's tunic with white gloves", "Bea: a human woman in a commoner's tunic with white gloves", "Tom: a man in a commoner's tunic with white gloves and boots with spurs"):
+            self.told("make_person", who=who)
+        now = lambda: {code: (title(things["arms"]), colors(things["chest"], "LHand")["leather1"]) for code in ("ann", "bea", "tom") for things in [worn(self.module.files(), code)]}
+        self.assertEqual(now(), dict.fromkeys(("ann", "bea", "tom"), ("White Gloves", white)))
+        self.assertEqual(sum(b"White Gloves" in data for name, data in self.module.files().items() if name.endswith(".uti")), 1)
+        said = self.told("make_thing", name="White Gloves", what="black instead")
+        self.assertEqual({tone for _, tone in now().values()}, {black})
+        self.assertIn("(anns_clothes) shows it on the body, too", said)
+
+    def test_boots_that_were_made_alone_are_seen_on_whoever_gets_them(self):
+        """By their name or by their file name they were worn, and the feet of the clothes stayed as they were"""
+        boots = lambda code: (title((things := worn(self.module.files(), code))["boots"]), int(things["chest"]["ArmorPart_RFoot"]), colors(things["chest"], "RFoot").get("leather2"))
+        self.told("make_thing", name="Boots of the Night", what="black boots with spurs")
+        said = self.told("make_person", who="Gus: a man in a commoner's tunic with the Boots of the Night")
+        self.assertIn("wear Boots of the Night, so I gave Gus's", said)
+        self.told("make_person", who="Hal: a man in a commoner's tunic with black boots with spurs")
+        self.assertEqual((boots("gus")[0], boots("hal")[0]), ("Boots of the Night", "Black Boots with Spurs"))
+        self.assertEqual(boots("gus")[2], boots("hal")[2])
+        self.told("make_thing", name="Boots of the Night", what="red instead")
+        self.assertEqual((boots("gus")[2], boots("hal")[2]), tuple(armory.chart({"Leather 2": color})["leather2"] for color in ("red", "black")))
+        (clothes, code), *_ = aurora_mcp.armed(["boots_night"], who=("hal", lambda: load_gff(self.module.files()["hal.utc"])[0]))  # as edit_blueprint(wears=["boots_night"]) does it
+        self.assertEqual((code, title(load_gff(self.module.files()[f"{clothes}.uti"])[0])), ("boots_night", "Hal's Clothes"))
+        self.told("make_thing", what="boots with fur")
+        self.told("make_person", who="Ida: a woman in a commoner's tunic with boots with fur")
+        self.assertEqual([title(load_gff(data)[0]) for name, data in self.module.files().items() if name.endswith(".uti") and b"Fur" in data], ["Boots with Fur"])  # nobody had them yet, so these were meant
 
     def test_the_boots_of_two_are_told_apart(self):
         """Both had "Boots with Spurs", and "black instead" went to the armor of both"""
