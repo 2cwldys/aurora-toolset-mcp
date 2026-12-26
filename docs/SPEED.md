@@ -19,74 +19,88 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 <!-- made by trips.py -->
 | What was called | Tools | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart |
 |---|---|---|---|---|---|---|---|---|---|
-| engine/area_of_another_module | store x 2, place |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 3 / 3 / 3 | 231 / 218 / 218 |
-| engine/meadow | new_area, place x 2 |  | 1 / 1 / 1 |  |  |  |  | 5 / 7 / 9 | 196 / 251 / 268 |
-| engine/own_tower_and_sword | new_area, make_placeable, make_item x 2, add_haks x 2, place | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 2 / 2 / 2 |  | 5 / 3 / 3 | 458 / 301 / 191 |
-| engine/store | store x 2, place |  |  | 1 / 1 / 1 |  |  |  | 2 / 0 / 0 | 235 / 214 / 212 |
-| together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 130 / 130 / 130 | 871 / 859 / 731 |
-| together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 220 / 220 / 220 | 1438 / 1458 / 1307 |
-| together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 91 / 89 / 91 | 501 / 509 / 441 |
-| together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 44 / 43 / 44 | 830 / 639 / 538 |
-| together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 117 / 117 / 117 | 651 / 609 / 523 |
-| together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 98 / 98 / 98 | 477 / 496 / 419 |
-| armor/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 1 / 2 / 1 | 111 / 114 / 111 |  | 145 / 169 / 144 | 548 / 607 / 457 |
-| clothes/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 2 / 1 |  |  | 146 / 148 / 146 | 661 / 607 / 523 |
-| clothes/plain_clothes | new_area, make_thing, make_person x 2 |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 |  |  | 189 / 189 / 189 | 729 / 604 / 588 |
-| helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 4 / 4 | 190 / 181 / 181 |
+| engine/area_of_another_module | store x 2, place |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 3 / 4 / 4 | 226 / 217 / 217 |
+| engine/meadow | new_area, place x 2 |  | 1 / 1 / 1 |  |  |  |  | 6 / 8 / 10 | 204 / 267 / 277 |
+| engine/own_tower_and_sword | new_area, make_placeable, make_item x 2, add_haks x 2, place | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 2 / 2 / 2 |  | 5 / 3 / 3 | 453 / 304 / 184 |
+| engine/store | store x 2, place |  |  | 1 / 1 / 1 |  |  |  | 2 / 0 / 0 | 235 / 214 / 211 |
+| together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 106 / 115 / 106 | 839 / 855 / 699 |
+| together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 131 / 135 / 131 | 1285 / 1328 / 1154 |
+| together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 43 / 41 / 43 | 431 / 451 / 371 |
+| together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  |  |  | 41 / 42 / 41 | 822 / 645 / 529 |
+| together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 65 / 70 / 65 | 580 / 564 / 452 |
+| together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 50 / 51 / 50 | 409 / 440 / 351 |
+| encounters/at_once | new_area, make_encounter x 3, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 | 696 / 794 / 592 |
+| encounters/called | new_area, make_encounter x 3 |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 526 / 600 / 425 |
+| encounters/one_sentence | new_area |  | 1 / 1 / 1 |  |  |  |  | 5 / 5 / 5 | 530 / 507 / 507 |
+| encounters/waves | new_area, make_encounter x 3 |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 552 / 616 / 479 |
+| equipment/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 0 / 1 / 0 |  |  | 85 / 88 / 85 | 587 / 528 / 449 |
+| equipment/plain_clothes | new_area, make_thing, make_person x 2 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 149 / 150 / 149 | 674 / 577 / 533 |
+| equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 93 / 117 / 92 | 482 / 527 / 391 |
+| helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 5 | 198 / 195 / 195 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
-| levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 18 / 9 / 15 | 799 / 539 / 666 |
-| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 2 / 2 / 2 |  |  | 159 / 102 / 102 | 3204 / 2310 / 2743 |
-| levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1833 / 1099 / 1294 |
-| levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2354 / 1517 / 1849 |
-| levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 6 / 6 / 6 | 384 / 388 / 353 |
-| life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 302 / 304 / 304 | 1081 / 1026 / 974 |
-| life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 195 / 195 / 195 | 1063 / 1065 / 864 |
-| loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 | 79 / 74 / 78 | 470 / 437 / 396 |
-| memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 140 / 118 / 120 |
-| monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 3 / 3 / 3 | 234 / 222 / 182 |
+| levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 23 / 13 / 19 | 820 / 558 / 680 |
+| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 1 / 1 / 1 |  |  | 101 / 59 / 59 | 3092 / 2225 / 2650 |
+| levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1828 / 1103 / 1289 |
+| levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2360 / 1526 / 1854 |
+| levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 7 / 10 / 7 | 393 / 410 / 362 |
+| life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 201 / 202 / 202 | 1002 / 972 / 895 |
+| life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 129 / 137 / 129 | 957 / 995 / 758 |
+| loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 70 / 65 / 69 | 457 / 446 / 383 |
+| memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 141 / 120 / 121 |
+| monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 3 / 3 / 3 | 230 / 228 / 178 |
+| music/first | new_area x 2, make_music x 2 | 1 / 3 / 1 | 2 / 4 / 2 | 0 / 1 / 0 |  |  |  | 8 / 8 / 8 | 346 / 417 / 299 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 / 1 |  |  |  |  |  | 6 / 6 / 6 |
-| people/eight_villagers | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 38 / 38 / 38 | 414 / 373 / 352 |
-| people/four_in_a_row | preview |  |  |  |  |  |  | 121 / 121 / 121 | 108 / 108 / 108 |
-| people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 1 / 1 |  |  | 56 / 56 / 56 | 446 / 400 / 353 |
-| people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 143 / 143 / 143 | 230 / 194 / 196 |
-| people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 3 / 1 |  |  | 439 / 458 / 439 | 1790 / 1652 / 1480 |
-| portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 | 1 / 1 / 1 | 6 / 6 / 6 | 1 / 1 / 1 | 99 / 100 / 99 | 503 / 516 / 383 |
-| rules/fire_breath | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 34 / 18 / 18 | 44 / 28 / 28 |
-| rules/frost_dwarves | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 52 / 24 / 24 | 54 / 30 / 30 |
-| rules/ice_burst | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 30 / 16 / 16 | 70 / 47 / 47 |
-| rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 146 / 74 / 74 | 120 / 90 / 90 |
-| scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 16 / 16 / 16 |
-| sculpting/black_chest | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 6 / 0 / 0 | 1 / 0 / 0 | 5 / 4 / 4 | 384 / 155 / 138 |
-| sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  | 4 / 3 / 3 | 382 / 153 / 136 |
-| sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 99 / 82 / 82 |
-| sculpting/whole_wish | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  | 4 / 3 / 3 | 400 / 171 / 154 |
-| sounds/old_crypt | new_area, find_sounds, make_sound x 3 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 3 / 2 | 1 / 1 / 1 |  |  | 6 / 5 / 5 | 893 / 525 / 505 |
-| speech/first | new_area, make_person, write_conversation, give_voice | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 3 / 1 | 1 / 1 / 1 |  |  | 77 / 74 / 77 | 495 / 447 / 392 |
+| people/eight_villagers | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 36 / 36 / 36 | 406 / 377 / 344 |
+| people/four_in_a_row | preview |  |  |  |  |  |  | 85 / 85 / 85 | 104 / 104 / 104 |
+| people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 45 / 45 / 45 | 438 / 407 / 345 |
+| people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 70 / 70 / 70 | 177 / 147 / 143 |
+| people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 |  |  |  | 300 / 308 / 300 | 1678 / 1485 / 1368 |
+| portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 6 / 6 / 6 | 1 / 1 / 1 | 80 / 83 / 80 | 485 / 516 / 365 |
+| rules/fire_breath | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 34 / 18 / 18 | 43 / 27 / 27 |
+| rules/frost_dwarves | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 52 / 24 / 24 | 55 / 31 / 31 |
+| rules/ice_burst | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 30 / 16 / 16 | 65 / 42 / 42 |
+| rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 146 / 74 / 74 | 99 / 69 / 69 |
+| scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 10 / 10 / 10 |
+| sculpting/black_chest | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 6 / 0 / 0 | 1 / 0 / 0 | 5 / 4 / 4 | 458 / 248 / 203 |
+| sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 4 / 3 / 3 | 472 / 262 / 217 |
+| sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 148 / 132 / 131 |
+| sculpting/whole_wish | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 8 / 7 / 7 | 510 / 300 / 255 |
+| sculpting/wish_with_its_place | new_area, sculpt | 1 / 1 / 0 | 2 / 2 / 1 | 1 / 1 / 0 |  |  |  | 4 / 3 / 3 | 525 / 315 / 251 |
+| sharing/both_worked_on_it | share_work x 2 |  | 1 / 2 / 2 | 1 / 1 / 1 | 2 / 4 / 4 |  |  | 1 / 0 / 0 | 543 / 292 / 383 |
+| sharing/pack_for_anna | new_area, make_person, share_work |  |  | 1 / 2 / 1 | 0 / 1 / 0 |  |  | 39 / 39 / 39 | 289 / 590 / 566 |
+| skies/changed | new_area, make_sky x 4 | 0 / 3 / 0 | 1 / 4 / 1 |  |  |  |  | 7 / 8 / 7 | 158 / 290 / 142 |
+| skies/first | new_area x 2, make_sky | 1 / 2 / 1 | 2 / 3 / 2 | 0 / 1 / 0 |  |  |  | 9 / 9 / 9 | 192 / 220 / 168 |
+| sounds/old_crypt | new_area, find_sounds, make_sound x 3 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 3 / 2 | 1 / 1 / 1 |  |  | 7 / 6 / 6 | 840 / 504 / 478 |
+| speech/first | new_area, make_person, write_conversation, give_voice | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 3 / 1 |  |  |  | 67 / 65 / 67 | 486 / 480 / 383 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
-| tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 226 / 217 / 171 |
-| tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  |  | 185 / 183 / 149 |
-| villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  |  | 305 / 298 / 298 |
-| villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 |  | 238 / 172 / 159 |
+| tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 229 / 232 / 174 |
+| tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 194 / 199 / 158 |
+| villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 306 / 300 / 300 |
+| villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 246 / 190 / 167 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
-| helper | helper |  |  |  |  | 2 | 2 | 4 | 123 | helper/a_well |
+| make_encounter | encounters |  |  |  |  |  |  | 1 | 167 | encounters/waves |
+| helper | helper |  |  |  |  | 2 | 2 | 4 | 124 | helper/a_well |
 | think_tank | helper |  |  |  |  |  |  |  |  | helper/names_for_a_mill |
-| grade | levels |  |  |  | 1 |  |  | 6 | 364 | levels/grade |
-| loading_screen | loading | 1 | 1 |  |  |  | 1 | 1 | 67 | loading/hall_by_night |
+| grade | levels |  |  |  | 1 |  |  | 9 | 369 | levels/grade |
+| loading_screen | loading | 1 | 1 |  |  |  | 1 | 2 | 77 | loading/hall_by_night |
 | story | memory |  |  |  |  |  |  |  |  | memory/decided |
-| make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 34 | monsters/green_wolf |
+| make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 31 | monsters/green_wolf |
+| make_music | music | 1 | 1 |  |  |  |  | 2 | 68 | music/first |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 1 | nwnx/old_harbor |
-| portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 1 | 78 | portraits/king_and_cook |
-| make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 90 | rules/storm_knight |
-| sculpt | sculpting |  |  |  |  |  |  | 1 | 42 | sculpting/whole_wish |
+| portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 2 | 81 | portraits/king_and_cook |
+| make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 69 | rules/storm_knight |
+| sculpt | sculpting | 1 | 1 | 1 |  |  |  | 3 | 194 | sculpting/wish_with_its_place |
+| share_work | sharing |  | 1 | 1 | 2 |  |  |  | 208 | sharing/both_worked_on_it |
+| make_sky | skies | 1 | 1 |  |  |  |  | 1 | 67 | skies/changed |
 | find_sounds | sounds |  |  |  |  |  |  | 3 | 6 | sounds/old_crypt |
-| make_sound | sounds | 1 | 1 | 1 |  |  |  | 1 | 105 | sounds/old_crypt |
-| give_voice | speech | 1 | 1 | 1 |  |  |  |  | 80 | speech/first |
+| make_sound | sounds | 1 | 1 | 1 |  |  |  | 2 | 110 | sounds/old_crypt |
+| give_voice | speech | 1 | 1 | 1 |  |  |  | 1 | 116 | speech/first |
 | find_textures | textures |  |  |  |  |  | 1 |  | 4 | textures/sharper_keep |
 | sharpen_textures | textures | 1 |  |  |  |  |  |  | 3 | textures/sharper_keep |
-| build_into | tilesets | 1 | 1 |  |  |  |  |  | 12 | tilesets/blue_keep |
-| change_tileset | tilesets | 1 | 1 |  |  |  |  |  | 25 | tilesets/red_desert |
+| build_into | tilesets | 1 | 1 |  |  |  |  |  | 13 | tilesets/blue_keep |
+| change_tileset | tilesets | 1 | 1 |  |  |  |  |  | 26 | tilesets/red_desert |
 | make_tileset | tilesets |  |  |  |  |  |  |  |  | tilesets/red_desert |
 | study_places | tilesets |  |  |  |  | 22 | 1 |  | 1 | tilesets/blue_keep |
 | use_tileset | tilesets |  | 1 |  |  |  |  |  | 2 | tilesets/red_desert |

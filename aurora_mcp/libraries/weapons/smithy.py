@@ -12,6 +12,7 @@ from typing import NamedTuple
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 import colors
+import footprint
 import glb
 import hakbox
 import modelbox
@@ -983,8 +984,6 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
     else:
         fields, old = base, None
     files, said, looks = {}, [], dict(wish.looks)
-    note = str(old.get("Comment", "")).split(MARK)[0].strip() if old else ""  # what somebody wrote there
-    note = f"{note}\n" if note else ""
     light = shine_of(wish.glow) if looks or isinstance(wish.glow, tuple) and wish.glow[1] else None  # the game's own flames need nothing new
     if wish.shape and (other := shaped(cls, {k: int(v) for k, v in fields.items() if k.startswith("ModelPart")}, wish.shape, haks)):
         fields |= {k: gff.Byte(v) for k, v in other.items()}
@@ -1012,7 +1011,7 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
             said.append("The game shows no effects around this kind of weapon: only its blade shines")
     fields["PropertiesList"] = gff.List(effects)
     name = gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage(modelbox.Language.ENGLISH, modelbox.Gender.MALE): title})
-    fields |= {"TemplateResRef": gff.ResRef(code), "LocalizedName": name, "Comment": gff.CExoString(note + MARK + sentence)} | ({} if old else {"Tag": gff.CExoString(code.upper())})
+    fields |= {"TemplateResRef": gff.ResRef(code), "LocalizedName": name, "Comment": gff.CExoString(footprint.with_wish(old.get("Comment", "") if old else "", sentence, MARK))} | ({} if old else {"Tag": gff.CExoString(code.upper())})
     out = io.BytesIO()
     gff.write(out, fields, kind)
     files[f"{code}.uti"] = out.getvalue()
@@ -1034,7 +1033,7 @@ def those_of(own):
     out = {}
     for file, data in (own or {}).items():
         if file.endswith(".uti") and MARK.encode() in data:
-            out[file[:-4]] = title_of(data), str(load_gff(data)[0].get("Comment", "")).split(MARK)[-1]
+            out[file[:-4]] = title_of(data), footprint.wish_in(load_gff(data)[0].get("Comment", ""), MARK)
     return out
 
 

@@ -1,16 +1,25 @@
 # One call with a name and one special thing: the chest of the game in another material, with a lattice on it
 world: test_sculpting.world
-call: new_area(name="Hall", tileset="tkeep", width=2, height=2)
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
 call: sculpt(name="Oak Chest", steps=["add an x lattice on top of the lid, rusty iron"])
 call: make_thing(what="sculpted Oak Chest", area="Hall")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 233, 2026-12-25, 3c31e1a7: the first one
 accepted: after update 233, 2026-12-25, b142bcf4: the first piece is never too large for what lies on it, and the played Blender knows how thick a lattice is
 accepted: after update 233, 2026-12-25, 8eba70fa: only from scratch does without the game's own thing, for a small model says nothing without meaning it
+accepted: after update 287, 2026-12-26, d183973e: its blueprint goes into the module itself now, where the toolset can open and change it
+accepted: after update 288, 2026-12-26, b4340467: they stood in the wall: the hall has rooms now, and nothing is put where there is no floor
 ---
 said 1
-  - Made and saved: hall (Hall), Keep, 2 x 2 tiles
-  - Players begin in Hall at 10.0, 10.0, looking north
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Begun with plc_chest1 of the game (plc_chest1), the nearest to it, as a start: change of it what the wish wants otherwise. Also near: plc_chest2 (plc_chest2), plc_chest4 (plc_chest4), x3_plc_chest001 (x3_plc_chest001): begin="plc_chest2" takes that one. begin="from scratch" builds it from the ground up.
   - Oak Chest: 1.00 x 0.60 x 0.74 m (wide, deep, high), 24 triangles. Its pieces:
@@ -20,20 +29,28 @@ said 2
   - make_thing knows such a one, too, without Blender and in one call: make_thing("oak chest with an x lattice of rusty iron"). Sculpt it where the wish asks for that, or for more.
   - Look at the picture: is it what was wanted? If not, sculpt again with name='Oak Chest' and only the new steps ("undo" takes the last one back). Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Oak Chest", area="NAME OF THE AREA").
 said 3
-  - Placed in hall and saved, nothing more to do: OK: placeable Oak Chest at (10, 10) m.
+  - Placed in hall and saved, nothing more to do: OK: placeable Oak Chest at (20, 20) m.
   - Made 'Oak Chest', blueprint oak_chest, a container, 1.00 x 0.60 x 0.74 m, sculpted in 2 steps. Size 1.00 x 0.60 x 0.74 m (wide, deep, tall), 24 triangles. People walk around it. placeables.2da row 210, blueprint oak_chest, container.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: sculpt with name='Oak Chest' and new steps, then make_thing("sculpted Oak Chest") again.
 module
-  hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+  au_barred.nss: as in libraries/life/scripts
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
     tiles, north on top: number/turns^height
-      | 0/3 0/3
-      | 0/3 0/3
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
     lights: a is 4 14 3 3
   hall.git
-    placeable oak_chest: at 10.2 10.1, 0°
-  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable oak_chest: at 20.2 20.1, 0°
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
     Mod_HakList: my_things
+  oak_chest.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
 hak my_things
   oak_chest.dds: 1024 x 1024
     | #7e5832 #7c5631 #7e5832 #7a5531
@@ -44,6 +61,5 @@ hak my_things
     pictures: oak_chest 24 triangles
     movements: damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s
   oak_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  oak_chest.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
   placeables.2da: 211 rows
     row 210, new: Label "Oak Chest", ModelName oak_chest

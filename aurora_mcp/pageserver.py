@@ -42,6 +42,7 @@ class Page(http.server.ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
         self.page, self.frame = Path(page or HERE / "page").resolve(), frame if FRAME.fullmatch(frame) else ""
         self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
+        self.asked = None  # the question that lies over each page until the user answers it
         self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
@@ -53,6 +54,8 @@ class Page(http.server.ThreadingHTTPServer):
     def tell(self, what):
         with self.at_open:
             self.shown = what.get("show") or self.shown
+            if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
+                self.asked = what["ask"]
             for page in (*self.open, *self.cameras):
                 page.put(what)
 
@@ -119,6 +122,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pages.add(mine)
             if server.shown:
                 mine.put({"show": server.shown})
+            if server.asked:
+                mine.put({"ask": server.asked})
             server.told()
         try:
             self.send_response(200)
@@ -192,8 +197,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif way[0] == "said":
             try:
                 what = json.loads(data)
-                say(said=str(what.get("words", ""))[:2000], yes=bool(what.get("yes")), scene=scene)
-            except (ValueError, AttributeError):
+                more = {key: str(what[key])[:40] for key in ("ask", "answer")} if what.get("answer") else {}
+                say(said=str(what.get("words", ""))[:2000], yes=bool(what.get("yes")), scene=scene, **more)
+            except (ValueError, AttributeError, KeyError):
                 return self.answer(400, b"not understood")
         elif way[0] == "flags" and scene:
             try:

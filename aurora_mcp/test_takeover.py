@@ -79,6 +79,7 @@ def world():
     for name in ("Old Mill", "Mill Cellar", "Yard"):
         area, code = plan.new_area(name, ground, 3, 3), name.split()[-1].lower()
         fields, kind = load_gff(plan.drv.check.files()[f"{area}.are"])
+        fields["SkyBox"] = gff.Byte(0)  # an installed game would give it one, and GitHub has none
         if code == "mill":
             fields["OnEnter"] = gff.ResRef("mill_enter")
         things = load_gff(made[f"{code}.git"])[0]

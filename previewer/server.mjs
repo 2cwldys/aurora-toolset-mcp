@@ -26,6 +26,7 @@ const MOST = 6 * 1024 * 1024;
 const pages = new Set();
 const cameras = new Set(); // hidden pages that only take pictures
 let shown = null;
+let asked = null; // the question that lies over each page until the user answers it
 
 const say = (what) => process.stdout.write(`${JSON.stringify(what)}\n`);
 const told = () => say({ pages: pages.size, ...(cameras.size ? { cameras: cameras.size } : {}) });
@@ -80,6 +81,7 @@ function listen(req, res, mine) {
   res.flushHeaders(); // else a page hears only with the first word that it is connected
   told();
   if (shown) tell(res, { show: shown });
+  if (asked) tell(res, { ask: asked });
   req.on('close', () => {
     mine.delete(res);
     told();
@@ -131,8 +133,8 @@ const server = createServer(async (req, res) => {
       if (!wants || typeof wants !== 'object' || Array.isArray(wants)) return answer(res, 400, 'not understood');
       say({ wants });
     } else if (place === 'said') {
-      const { words = '', yes = false } = JSON.parse(data.toString('utf8'));
-      say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene });
+      const { words = '', yes = false, ask = '', answer: pressed = '' } = JSON.parse(data.toString('utf8'));
+      say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene, ...(pressed ? { ask: String(ask).slice(0, 40), answer: String(pressed).slice(0, 40) } : {}) });
     } else if (place === 'flags' && scene) {
       const flags = JSON.parse(data.toString('utf8'));
       say({ flags: Array.isArray(flags) ? flags.slice(0, 40) : [], scene });
@@ -154,6 +156,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   try {
     const what = JSON.parse(line);
     if (what.show) shown = what.show;
+    if ('ask' in what && (what.ask === null || what.ask.answers)) asked = what.ask; // the list names the page that asks in the same word
     for (const page of [...pages, ...cameras]) tell(page, what);
   } catch (err) {
     say({ trouble: `not understood: ${err.message}` });

@@ -3,15 +3,19 @@ on the original. The original is a start and no mold: every step changes it, and
 import functools
 import re
 
+import dress
 import furniture
 import hakbox
 import maker
+import meant
 import modelbook
 import modelbox
 import paintbox
 import palette
 import skeletons
 import steps as words
+from typing import NamedTuple
+
 from shelf import bench
 
 PIECES = "lid", "door", "roof", "wheel", "handle", "head", "blade", "chimney"  # what a step may speak of although it isn't there
@@ -34,15 +38,40 @@ SHAPES = ((r"\b(?:round|circular)\b", r"\bround\b(?! the edges)", "make everythi
           (r"\b(?:leaning|crooked|tilted|lopsided)\b", r"\b(?:tilt|lean|turn)", "tilt everything 7 degrees to the left", False), (r"\b(?:tapering|tapered)\b", r"\btaper", "taper the top of everything to 65%", True),
           (r"\bbent\b", r"\b(?:bend|bent|curve)", "bend the top of everything forward 40 degrees", True), (r"\b(?:cracked|crumbling)\b", r"\bcrack", "add cracks to everything", False),
           (r"\b(?:broken|ruined|shattered|damaged)\b", r"\b(?:cut|remove|break|crack|trim|tilt|take off)", "add cracks to everything", False))
-SAME = {"column": "pillar", "gravestone": "headstone", "tombstone": "headstone", "grave": "headstone", "boat": "rowboat", "cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "pedestal", "stool": "chair", "bookcase": "bookshelf", "lantern": "lamp post",
-        "hearth": "fireplace", "candlestick": "candelabra", "urn": "vase"}  # what the game has under another name only
+SAME = {"column": "pillar", "gravestone": "headstone", "tombstone": "headstone", "grave": "headstone", "boat": "rowboat", "cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "pedestal", "bookcase": "bookshelf", "lantern": "tm_pl_lantern03", "armchair": "x0_bigchair", "tomb": "plc_sarco3", "crypt": "plc_sarco3",
+        "hearth": "fireplace", "candlestick": "candelabra", "urn": "vase", "sarcophagus": "plc_sarco3"}  # what the game has under another name only, or its blueprint
+WOMEN = r"\b(?:wom[ae]n|lady|ladies|maiden|girl|goddess|queen|princess|priestess|duchess|nymph)\b"  # the game has a statue of one. The creatures of the game that are women wear painted clothes
+FIGURES = {"x2_plc_statue_f": (("post", "post2"), (-0.01, -0.29, 0.96))}  # statues in one piece: what lies in the hand, and where something else stands in it
+HAS = {"plc_signpost": {"arm": 2, "board": 2}, "x3_plc_boat001": {"oar": 2}, "plc_thronegood": {"armrest": 2}, "x0_thronewood": {"armrest": 2}, "x0_bigchair": {"armrest": 2}}  # what one sees of an original, and no piece is called so
+ODD = ((r"^plc_altrgood$", r"\bhand\b"), (r"altrneutral|^x0_altar", r"\b(?:rough|druid|nature|old|rock|ancient)"), (r"evlaltar|altrevil", r"\b(?:evil|dark|demon|devil|unholy|sacrific|horn|blood|bone|cult)"), (r"^tm_pl_bigdoor", r"\b(?:gate|castle|double)"), (r"trapdoor|_tdoor|_sec_|woodgrate", r"\b(?:trap|secret|hatch)"))  # (blueprints that nobody means who says altar or door, the words with which they are meant)
+HEAP = r"(?:(?:large|big|huge|small|high) )?(?:pile|heap|stack|hoard|mound|tower)s? of "
+
+
+class Recipe(NamedTuple):
+    """What the game has nothing like, from plain shapes. {0} is the material"""
+    words: str       # the end of its name
+    unless: str      # with these words in the wish the game has the right one
+    of: str          # its material, if nobody says it
+    steps: tuple
+    put: str = ""    # where something without a place goes
+
+
+BOARD = "add a box called {1} board at 0, 0, {2}, 1.42 m wide, 0.38 m deep, 0.05 m high, {0}"
+RECIPES = (
+    Recipe(r"(?<!book)(?<!book )(?:shelf|shelves|rack|cupboard without doors)$", r"\bbooks?\b|\b(?:weapon|sword|shield|spear|axe|lance|armou?r|torture|fish|meat)s?\b", "oak",
+           ("add a box called back at 0, 0.18, 0, 1.4 m wide, 0.03 m deep, 1.75 m high, {0}", "add a box called left side at -0.73, 0, 0, 0.06 m wide, 0.4 m deep, 1.85 m high, {0}", "add a box called right side at 0.73, 0, 0, 0.06 m wide, 0.4 m deep, 1.85 m high, {0}",
+            *(BOARD.replace("{1}", name).replace("{2}", at) for name, at in (("first", "0.08"), ("second", "0.55"), ("third", "1.02"), ("fourth", "1.7")))), "on the third board"),
+    Recipe(r"(?:gold|coins?|treasures?)$", r"(?!)", "", ("add a hoard at 0, 0, 0, 1.9 m wide, 1.7 m deep, 0.7 m high", "make the hoard round")),
+    Recipe(r"crown$", r"(?!)", "gold", ("add a crown, 0.4 m wide, 0.4 m deep, 0.24 m high, {0}",)),
+    Recipe(r"\bbust(?: of .+)?$", r"(?!)", "stone", ("add a cylinder called foot, 0.34 m across, 0.1 m high, {0}", "add a bust at 0, 0, 0, {0}", "cut off the bottom 42% of the bust", "move the bust 0.36 m down"), "on top"))
 
 
 PLAIN = {"sword": "nw_wswls001", "shield": "nw_ashlw001", "axe": "nw_waxbt001", "bow": "nw_wbwln001", "crossbow": "nw_wbwxl001", "staff": "nw_wdbqs001", "hammer": "nw_wblhw001", "skull": "dag_skullstat:head", "candle": "nw_plc_candle1", "skeleton": "tm_pl_skelhg1",
-         "helmet": "nw_arhe001", "lantern": "", "head": "", "cup": "tm_pl_gbltgoldmt", "goblet": "tm_pl_gbltgoldmt", "fire": "", "flame": ""}  # which one is meant by a plain word; CODE:PIECE is one piece of it. "": none, for the nearest is something else
+         "helmet": "nw_arhe001", "head": "", "bust": "x3_plc_statuec:head+neck+torso+left upper arm+right upper arm", "cup": "tm_pl_gbltgoldmt", "goblet": "tm_pl_gbltgoldmt",
+         "lantern": "tm_pl_lantern03:body*tm_marble01+block+block2+block3+board+board2+blocks+panels+candle", "open book": "x0_tome", "bottle": "tm_pl_btlgreen", "wine bottle": "tm_pl_btlgreen", "potion": "tm_pl_btlclear", "flask": "tm_pl_btlclear", "vial": "tm_pl_btlclear", "phial": "tm_pl_btlclear", "hoard": "plc_treasurelrg:body>0.25"}  # which one is meant by a plain word; CODE:PIECE is one piece of it, CODE:PIECE+PIECE several, PIECE*PICTURE what of it has that picture, and >0.25 only what lies above so many meters. "": none, for the nearest is something else
 
 
-HIGH = {"skull": 0.28}  # m, of what the game has in another size only
+HIGH = {"skull": 0.28, "bust": 1.07, "lantern": 0.55, "open book": 0.2, "potion": 0.3, "flask": 0.3, "vial": 0.22, "phial": 0.22}  # m, of what the game has in another size only
 
 
 class Pieces(list):
@@ -63,18 +92,34 @@ def like_of(text):
 
 def thing_parts(code):
     """[glb.Part] of what is put on a sculpture as a whole. Where a hand holds it is at 0"""
+    code, _, level = code.partition(">")
     code, _, piece = code.partition(":")
     like = like_of(code)
-    return [part for part in modelbook.parts(like.models, tuple(bench.module_haks())) if not piece or part.name == piece] if like else []
+    parts = [part for part in modelbook.parts(like.models, tuple(bench.module_haks())) if not piece or {part.name, f"{part.name}*{part.material.name}".lower()} & {*piece.split("+")}] if like else []
+    return [cut for part in parts if (cut := above(part, float(level)) if level else part).faces]
+
+
+def above(part, level):
+    """What of a part lies above so many meters"""
+    faces = [face for face in part.faces if all(part.spots[i][2] > level for i in face)]
+    used = {i: n for n, i in enumerate(sorted({i for face in faces for i in face}))}
+    return part.like([part.spots[i] for i in used], [part.normals[i] for i in used], [part.laid[i] for i in used], [tuple(used[i] for i in face) for face in faces])
 
 
 @functools.lru_cache(200)
 def measured_thing(noun, haks):
-    code = PLAIN.get(noun)
+    before, _, last = noun.rpartition(" ")
+    if noun not in PLAIN and last in PLAIN and all(paintbox.only_color(w) or w == "glowing" or paintbox.materials_in(w) for w in before.split()):  # a green potion is a potion, and green is what it is painted
+        return None
+    if last == "statue" and before and (paintbox.only_color(before.split()[0]) or paintbox.materials_in(before.split()[0])):  # "bronze dragon statue" is asked for as "dragon statue", too
+        return None
+    code = PLAIN.get(noun) or (noun if "_" in noun else None)
     if code is None:
-        near = [like for like in modelbook.closest(noun, bench.own_files(), haks, 8) if furniture.one_of(re.split(r",|\(| - ", like.name.lower())[0].split()[-1]) == furniture.one_of(noun.split()[-1])]
+        near = [like for like in modelbook.closest(noun, bench.own_files(), haks, 8) if furniture.one_of(re.split(r",|\(| - | of ", like.name.lower())[0].split()[-1]) == furniture.one_of(noun.split()[-1])]
+        if last == "statue" and before:  # one of a lion is no man on a pedestal
+            near = [like for like in near if re.search(rf"\b{re.escape(before)}\b", like.name.lower())] or beasts(before)[:1]
         plain = [like for like in near if like.name.lower() == noun]
-        code = (plain or near)[0].code if near else ""
+        code = (plain or near)[0].code if near else next((like.code for like in beasts(noun) if like.name.lower() == noun), "")  # a raven sits there as it is, and what is large is a statue of it
     try:
         spots = [p for part in thing_parts(code) for p in part.spots] if code else []
     except (ValueError, KeyError, IndexError):
@@ -82,6 +127,8 @@ def measured_thing(noun, haks):
     if not spots:
         return None
     size = [max(p[i] for p in spots) - min(p[i] for p in spots) for i in range(3)]
+    if code.startswith("c_") and max(size) > 2.2 and last != "statue":
+        return None
     return code, tuple(round(v * HIGH.get(noun, size[2]) / max(size[2], 1e-3), 3) for v in size)
 
 
@@ -130,20 +177,96 @@ def figure_in(title):
     return re.sub(r"\b(?:an?|the|my|broken|old|small|large|big|ruined)\b", " ", low[:found.start()]).strip() if found else ""
 
 
+def kinds_of(like):
+    """{the kinds of furniture} that a thing of the game is, by its blueprint and its name"""
+    return {*furniture.ROLES_OF.get(like.code, ()), meant.role_of(re.split(r",|\(| - ", like.name)[0])} - {""}
+
+
+def such(like, title):
+    """Whether a thing of the game is what the wish names, and doesn't only share a word with it: a rack for weapons is no wine rack, and "Bulwark of the Great Dragon" no dragon"""
+    noun, name = furniture.one_of(modelbook.head_of(title).split()[-1]), re.split(r",|\(| - | of ", like.name.lower())[0].split() or [""]
+    ends, theirs, role = furniture.one_of(name[-1]) == noun, kinds_of(like), meant.role_of(modelbook.head_of(title))
+    if like.kind == "item":
+        return ends
+    if role and theirs:
+        return role in theirs or any(one.split()[-1] == role.split()[-1] for one in theirs)
+    return ends or furniture.one_of(name[-1]).endswith(noun) and len(noun) > 4 if role or not theirs else any(noun in one.split() and len(one.split()) == 1 for one in theirs) or ends and len(name) == 1
+
+
+@functools.lru_cache(500)
+def palette_has(noun):
+    """Whether anything of the game is called so: there are racks, and no salons"""
+    word = furniture.one_of(noun)
+    return any(word in map(furniture.one_of, re.findall(r"[a-z]+", str(row["path"][-1]).lower())) for row in palette.rows("placeable", {}, ()))
+
+
+def recipe_of(title, asked=""):
+    """How it is built from plain shapes, if the game has nothing like it"""
+    head = title.lower() if re.match(HEAP, title.lower()) else modelbook.head_of(title)
+    if re.match(HEAP, head) and not re.search(RECIPES[1].words, head):
+        return None
+    return next((one for one in RECIPES if re.search(one.words, head) and not re.search(one.unless, f"{asked or title}".lower())), None)
+
+
+def of_a_recipe(name):
+    """Whether a piece is one of the plain shapes of which such a thing is built"""
+    return any(re.search(rf"\b(?:called|a) {re.escape(re.sub(r'[0-9]+$', '', name))}\b", step) for one in RECIPES for step in one.steps)
+
+
+def made_new(title, asked=""):
+    """([the steps], where something without a place goes) for what the game has nothing like: from the plain shapes of its recipe, or a stack of one thing. ([], "") if nobody knows how"""
+    if one := recipe_of(title, asked):
+        look = next((name for *_, name in paintbox.materials_in(title.lower())), "") or paintbox.only_color(title.lower()) or one.of
+        return [step.replace("{0}", look or "oak") for step in one.steps], one.put
+    if not (heap := re.match(rf"(?i){HEAP}(.+)", title)):
+        return [], ""
+    m = re.match(rf"(?:({'|'.join(sorted(words.MANY, key=len, reverse=True))}|\d+) )?(.+)", re.split(r" (?:tied|with|on|in|and)\b", heap[1].lower())[0])
+    many = min(5, int(m[1]) if (m[1] or "").isdigit() else words.MANY.get(m[1], 3))
+    if not (likes := [like for like in nearest(words.singular(m[2])) if like.kind == "placeable"]):
+        return [], ""
+    look = next((name for *_, name in paintbox.materials_in(m[2])), "")
+    look = "" if re.fullmatch(r"wood(?:en)?", look) else f", {look}"  # it has that already
+    noun = words.singular(m[2]).split()[-1]
+    return [f"add a {likes[0].code} called {noun}{look if look != ', ' else ''}" if not n else f"add a {likes[0].code} called {noun} on top of the {noun if n == 1 else f'{noun}{n}'}, turned {(11, -8, 14, -6)[n - 1]} degrees{look if look != ', ' else ''}" for n in range(many)], "on top"
+
+
+def of_kind(like, kind):
+    """Whether a thing of the game is of wood, stone or metal for the most part"""
+    kinds = dress.told_apart(modelbook.parts(like.models, tuple(bench.module_haks())))[1]
+    main = dress.main_of(kinds)[0]
+    return bool(main) and kinds[main[0]].stuff == kind
+
+
 def nearest(title, lines=()):
     """The things of the game that are nearest to a wish, first the one that has the pieces of which the steps speak: a statue with a head of its own, if that is to come off"""
-    if (figure := figure_in(title)) and (some := beasts(figure)):
-        return some
     haks = tuple(bench.module_haks())
+    if re.match(HEAP, title.lower()):  # a pile is what lies in it
+        ready = like_of(meant.suited(title.lower().split()[-1]) or "-")
+        return [ready] if ready and "pile" in f"{ready.name} {ready.code}".lower() else [like for like in modelbook.closest(title, bench.own_files(), haks, 8) if (noun := furniture.one_of(title.lower().split()[-1])) in [furniture.one_of(w) for w in re.findall(r"[a-z]+", like.name.lower())] and re.search(r"\bpiles?\b", like.name.lower())]
+    if figure := figure_in(title):
+        if re.search(WOMEN, figure) and (one := like_of("x2_plc_statue_f")):
+            return [one]
+        if some := beasts(figure):
+            return some
     likes = modelbook.closest(title, bench.own_files(), haks, 8)
+    if (said := paintbox.materials_in(modelbook.head_of(title))) and paintbox.stuff(said[-1][2]).kind == "wood" and not re.search(r"\bwood", title.lower()):  # the game says wooden, and never oak
+        likes += [like for like in modelbook.closest(f"wooden {modelbook.head_of(title).split()[-1]}", bench.own_files(), haks, 8) if like not in likes]
     if other := next((other for word, other in SAME.items() if re.search(rf"\b{word}$", modelbook.head_of(title))), None):
         exact = [like for like in likes if furniture.one_of(like.name.lower()) == furniture.one_of(modelbook.head_of(title).split()[-1])]
-        likes = exact or modelbook.closest(other, bench.own_files(), haks, 8) or likes
+        likes = [one, *(like for like in exact if like.code != one.code)] if "_" in other and (one := like_of(other)) else exact or modelbook.closest(other, bench.own_files(), haks, 8) or likes
+    else:
+        role = meant.role_of(modelbook.head_of(title))
+        likes = [like for like in likes if such(like, title)] or [one for one in [role and like_of(meant.suited(modelbook.head_of(title)))] if one]
     if re.search(BROKEN, title.lower()):  # the game has a ruined wagon, too
         likes = sorted(likes, key=lambda like: not re.search(BROKEN, like.name.lower()))
+    if figure:  # a king is no woman with a sword, and what it is of is painted from head to foot
+        likes = sorted(likes, key=lambda like: like.code in FIGURES)
+    elif len(likes) > 1 and (said := paintbox.materials_in(modelbook.head_of(title))):  # of two braziers the one of iron is begun with, if it shall be of iron
+        likes = sorted(likes, key=lambda like: not of_kind(like, paintbox.stuff(said[-1][2]).kind))
+    likes = sorted(likes, key=lambda like: any(re.search(codes, like.code) and not re.search(meant_, title.lower()) for codes, meant_ in ODD))
     said = " ".join(lines).lower()
     has = lambda like: sum(bool(re.search(rf"\b{re.escape(piece[0])}\b", said)) for piece in modelbook.whole(like.models, haks)["pieces"] if piece[0] != "body")
-    return sorted(likes, key=lambda like: -has(like)) or beasts(title)
+    return sorted(likes, key=lambda like: -has(like)) or (beasts(title) if beasts(modelbook.head_of(title).split()[-1]) else [])  # a knight's tomb is no knight
 
 
 # ---- from steps that build to steps that change ----------------------------------------------------------------------------------------
@@ -167,7 +290,7 @@ def made_of(title, lines):
     if all_painted(lines):
         return []
     said = paintbox.materials_in(" ".join(modelbook.head_of(title).split()[:-1]))
-    look = said[-1][2] if said else "grey stone" if figure_in(title) and beasts(figure_in(title)) else ""
+    look = said[-1][2] if said else color if (color := paintbox.only_color(" ".join(modelbook.head_of(title).split()[:-1]))) else "grey stone" if figure_in(title) and beasts(figure_in(title)) else ""
     return [f"paint everything {look}"] if look else []
 
 
@@ -240,6 +363,8 @@ def taken_over(title, lines, like):
 def shaped(title, lines):
     """"Round Brick Oven": round is a wish, too, and a small model often leaves it in the name -> (the steps with what is missing, [what to say])"""
     said, first, last, low = " ".join(lines).lower(), [], [], title.lower()
+    if re.search(r"\b(?:broken|wrecked|shattered|ruined)\b.*\b(?:boat|rowboat|barrel|cart|wagon|crate)$", low) and not re.search(SHAPES[-1][1], said):  # thin boards have no room for a crack
+        return [*lines, "break a hole into everything"], ["The name says so: it is broken."]
     for word, done, line, early in SHAPES:
         if (found := re.search(word, low)) and not re.search(done, said) and line not in last:
             (first if early else last).append(line)

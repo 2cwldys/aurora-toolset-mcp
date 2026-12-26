@@ -158,6 +158,8 @@ def main_of(kinds, within=None, wanted=""):
     main = max(areas, key=lambda kind: areas[kind] * (0.4 if kind in ("band", "lock") else 1.0))
     if areas.get(wanted, 0) > 0.15 * sum(areas.values()) and (wanted == "stone" or FITTINGS.get(main) == wanted):
         main = wanted
+    elif wanted == "metal" and areas.get("metal", 0) > 0.15 * sum(areas.values()):  # a cauldron of black iron stands on stones, and they stay stones
+        main = "metal"
     return [code for code, one in kinds.items() if one.kind == main], [code for code, one in kinds.items() if one.kind != main]
 
 

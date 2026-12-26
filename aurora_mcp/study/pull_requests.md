@@ -77,6 +77,15 @@ These are the same checks as on GitHub. What is red says why, and what helps. Th
 | Is anything in it that must not be public? | No keys, no private names or folders, no files of the game |
 | Is it told? | A patch note names its commits, a mend has its line in the pitfalls, and the news has its place in this wiki |
 
+**How things stand right now** is shown by the badges at the top of the [README](../../README.md). These are live, and a click leads to their runs:
+
+| Badge | Green means | Is it red? |
+|---|---|---|
+| **build** | Everything in the table above held for the last update | Open it: the page of the run begins with what went wrong, in plain words |
+| **previewer** | Its servers and its page work, and a real browser has drawn a room with them | The run names the step: a file that Node.js can't read, a test, or a picture on which nothing is to be seen |
+| **CodeQL** | GitHub's own scan for security faults has gone through the code | What it finds is listed under *Security*, and is mended before anything new goes in |
+| **wiki** | This wiki says what the docs say | Somebody changed a page by hand. The run names the file of the project that it belongs into |
+
 **Then people look** at what no program can see:
 
 - **What does it do for somebody who builds a module?** That is the first sentence of a good pull request. "Adds a class for lanterns" is no answer.

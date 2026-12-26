@@ -3,11 +3,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
+import { Heaven } from './heaven.js';
 import { eyes, places, standing } from './inside.js';
 import { Card, Model } from './model.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
 const strong = Math.PI; // three.js divides by this, the game doesn't
+const EYES = 1.4; // meters over the ground is what a camera behind a player looks at
+const LEVEL = 1.62; // from straight above, in radians: as far as the camera goes down, a little below the horizon
 export const spot = (x, y, z) => new THREE.Vector3(x, z, -y);
 
 // around: from everywhere; sun: from one side; sky: above and below behind it all; shade: how much of the sun a shadow takes away
@@ -67,7 +70,7 @@ export class World {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.02, 2000);
     this.controls = new OrbitControls(this.camera, canvas);
-    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: 1.62, autoRotateSpeed: 1.6, zoomToCursor: true });
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: LEVEL, autoRotateSpeed: 1.6, zoomToCursor: true });
     this.around = new THREE.AmbientLight(0xffffff, strong);
     this.sun = new THREE.DirectionalLight(0xffffff, strong);
     this.sun.castShadow = true;
@@ -115,8 +118,10 @@ export class World {
       placed(model.root, thing);
       return model;
     }));
-    const tiles = await this.tiles(scene.tiles ?? []);
+    const [tiles, heaven] = await Promise.all([this.tiles(scene.tiles ?? []), Heaven.of(scene.light)]);
     this.clear();
+    this.heaven = heaven;
+    for (const dome of heaven.domes.values()) this.scene.add(dome);
     this.models = wanted;
     this.ground = tiles.group;
     if (tiles.group) this.scene.add(tiles.group);
@@ -186,6 +191,7 @@ export class World {
   clear() {
     for (const model of [...this.models, ...(this.burning ?? [])]) model.gone();
     this.ground?.removeFromParent();
+    this.heaven?.gone();
     this.models = [];
     this.burning = [];
     this.lamps = [];
@@ -226,11 +232,18 @@ export class World {
   /** Like the camera of a player who stands there: their spot, where they look to in degrees counterclockwise from north, how far down, and from how far behind */
   behind([x, y, z, way, down, away]) {
     const [turn, tilt] = [way, down].map(THREE.MathUtils.degToRad);
-    this.controls.target.copy(spot(x, y, z + 1.4));
+    this.controls.target.copy(spot(x, y, z + EYES));
     this.camera.position.copy(this.controls.target).addScaledVector(spot(Math.sin(turn) * Math.cos(tilt), -Math.cos(turn) * Math.cos(tilt), Math.sin(tilt)), away);
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(this.controls.target);
+    this.upward();
     this.controls.update();
+  }
+
+  /** Behind a player the camera may look up to the sky, as long as it stays over the ground: the nearer it is to them, the higher */
+  upward() {
+    const far = this.camera.position.distanceTo(this.controls.target);
+    this.controls.maxPolarAngle = this.about?.eye ? Math.max(LEVEL, Math.PI / 2 + Math.asin(Math.min(1, (EYES - 0.2) / far))) : LEVEL;
   }
 
   /** How far from a spot the wall is that hides it from an eye there, or Infinity if none does. From the spot to the eye, for walls have only an inner side */
@@ -415,6 +428,7 @@ export class World {
     this.misted = this.within();
     const fog = this.misted ? this.mist : null;
     const soft = this.soft && this.about?.inside ? this.softly() : null;
+    this.heaven?.at(name);
     this.sky(soft ?? (fog && !fog.sky ? [fog.color, fog.color] : now.sky));
     this.scene.fog = fog ? new THREE.Fog(new THREE.Color(soft?.[1] ?? fog.color), fog.from, fog.to) : null;
     this.camera.far = fog ? fog.to : wide * 60 + 200;
@@ -482,6 +496,7 @@ export class World {
       burning([...this.lamps, ...this.still]);
     }
     this.news?.frame(passed);
+    this.upward();
     this.controls.update();
     this.misty();
     if (this.torch.intensity) this.torch.position.copy(this.camera.position).lerp(this.middle ?? this.camera.position, 0.45).add(new THREE.Vector3(0, (this.wide ?? 1) * 0.5, 0));

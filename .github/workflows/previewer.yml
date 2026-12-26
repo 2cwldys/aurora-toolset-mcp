@@ -1,0 +1,57 @@
+# Does the previewer work: its two servers, its page, and does a real browser draw what it is given? The badge "previewer" in the README shows what this said last on main.
+# Everything here also runs in checks.yml or on your own computer. There a missing browser or a missing Node.js skips a test, here it is a fault.
+# everything when: .github/workflows/previewer.yml workflow_harness/what_changed.py
+name: Previewer
+on:
+  push:
+    branches: [main, "try/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: previewer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  changed:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.look.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which jobs have something to do
+        id: look
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ONLY_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: python3 workflow_harness/what_changed.py github
+  draws:
+    # covers: previewer aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    name: Servers, page and a real picture
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'draws')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      AURORA_NEEDS_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: Node.js can read each of its files
+        run: Get-ChildItem previewer -Recurse -Include *.mjs, *.js | Where-Object FullName -notmatch "\\three\\" | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE) { exit 1 } }
+      - name: Both servers, the page, and what the user says there
+        run: runtime\python.exe aurora_mcp\test_preview.py
+      - name: A real browser draws a room
+        run: runtime\python.exe aurora_mcp\test_page.py

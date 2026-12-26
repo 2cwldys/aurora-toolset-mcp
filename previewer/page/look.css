@@ -166,7 +166,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #read .part + .part, #read details { margin-top: 5px; }
 #read p { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 #read img { display: block; width: 100%; border-radius: 6px; }
-#read img + p { margin-top: 9px; }
+#read :is(img, .sheet) + p { margin-top: 9px; }
+#read .sheet { position: relative; clear: right; margin-top: 8px; }
+#read .sheet::after { content: ''; position: absolute; inset: 0 auto 0 calc(var(--far, 0) * 100%); width: 2px; border-radius: 1px; background: #fff6dc; box-shadow: 0 0 9px 1px var(--gold); opacity: min(1, calc(var(--far, 0) * 999)); }
 #read strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--soft); }
 #read .npc { border-color: var(--gold); background: rgb(220 183 103 / 7%); }
 #read .npc strong { color: var(--gold); }
@@ -182,6 +184,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #read .found { outline: 2px solid var(--gold); }
 
 @media (pointer: coarse) { #read .marks button { min-height: 44px; } }
+@media (pointer: coarse) { .answers button { min-height: 48px; } #ask input { font-size: 16px; } }
 @media (pointer: coarse) { #tools button { min-width: 46px; min-height: 46px; } #note button, #untag { min-height: 44px; } #note input, #say input { font-size: 16px; } }
 
 #say { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 6px; width: min(680px, calc(100vw - 44px)); padding: 6px; }
@@ -191,6 +194,25 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #say #yes { background: var(--gold); color: #241b07; font-weight: 600; }
 #say #yes:hover { background: #ebc97d; }
 #say :disabled { opacity: .45; cursor: default; }
+#ask { position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 24px 20px;
+  background: rgb(22 25 34 / 96%); border: 1px solid rgb(220 183 103 / 55%); border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / 60%), 0 0 0 200vmax rgb(8 10 15 / 58%); }
+#ask h2 { display: flex; align-items: center; gap: 11px; font-size: 25px; }
+#ask h2 svg { flex: none; width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+#ask h2 .bars { stroke-width: 2.3; }
+#ask p { margin: 12px 0 16px; line-height: 1.55; overflow-wrap: anywhere; }
+#ask input { width: 100%; margin: 0 0 14px; padding: 10px 12px; font: inherit; color: var(--ink); background: rgb(0 0 0 / 28%); border: 1px solid rgb(255 255 255 / 18%); border-radius: 9px; }
+#ask input::placeholder { color: #9aa1b2; }
+.answers { display: flex; flex-wrap: wrap; gap: 9px; }
+.answers button { flex: 1 1 auto; min-height: 42px; padding: 9px 16px; border-color: rgb(255 255 255 / 20%); }
+.answers button:first-child { background: var(--gold); border-color: var(--gold); color: #241b07; font-weight: 600; }
+.answers button:first-child:hover { background: #ebc97d; }
+#lookfirst { margin-left: auto; min-height: 34px; padding: 5px 13px; border-color: var(--line); font: 500 13px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--soft); white-space: nowrap; }
+#ask.small { top: 14px; transform: translateX(-50%); width: auto; padding: 7px 8px 7px 17px; border-radius: 99px; box-shadow: 0 10px 34px rgb(0 0 0 / 55%); }
+#ask.small :is(p, input, .answers) { display: none; }
+#ask.small h2 { gap: 9px; font-size: 17px; }
+#ask.small h2 svg { width: 22px; height: 22px; }
+#ask.small #lookfirst { margin-left: 8px; border-radius: 99px; background: var(--gold); color: #241b07; font-weight: 600; }
+.asked #yes, .asked:not(.looks) #all { visibility: hidden; }
 #notice { position: fixed; left: 50%; bottom: 158px; transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 99px; background: rgb(14 16 22 / 88%); border: 1px solid var(--line); opacity: 0; transition: opacity .25s; pointer-events: none; width: max-content; max-width: min(80vw, 640px); text-align: center; }
 #notice.on { opacity: 1; }
 #notice button { margin: -2px -9px -2px 12px; padding: 5px 13px; min-height: 32px; border-radius: 99px; background: var(--gold); color: #241b07; font-weight: 600; }
@@ -216,6 +238,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 @media (max-width: 760px) {
   #all { left: 12px; top: 12px; }
   #hand { inset: 0; width: auto; border: 0; border-radius: 0; background: rgb(18 21 29 / 97%); }
+  #ask.small { inset: 12px 12px auto auto; transform: none; }
   header { max-width: calc(100vw - 40px); left: 18px; top: 60px; }
   #about { top: auto; bottom: 152px; right: 12px; left: 12px; width: auto; max-height: 30vh; }
   #tools span { display: none; }

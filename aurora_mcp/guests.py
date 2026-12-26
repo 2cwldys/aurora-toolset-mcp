@@ -5,20 +5,25 @@ a module, the blueprint goes on into the module itself: only there it can be ope
 there, a sword would be sold and found as it was once made, whatever became of it since.
 
 What a hak had before is no guest, and what somebody put into it themselves isn't either: other modules may count on it. Who is one stands in a folder for each hak, as a copy of what the hak has: NAME while it waits
-there, NAME.way while it is in neither of both, and NAME.left if the module has it and only the hak couldn't let go of it, for the toolset or the game has it open. NAME.over is the one of the module that it was made
-from: it takes the place of that one, but not of one that somebody changed since."""
+there, NAME.way while it is in neither of both, and NAME.left if the module has it and only the hak couldn't let go of it, for another program has it open, such as the game. NAME.over is the one of the module that it was
+made from: it takes the place of that one, but not of one that somebody changed since.
+
+NAME.home is one that lives in a module and nowhere else, as it was made. Its shape, pictures and sounds are still in the hak, and so a second module with that hak has all of it but the blueprint. NAME.with says which
+module and which files those are: whoever takes the hak there is told, and has it with one call, see elsewhere. The one that somebody changed in its module since comes from there, see store.lent."""
 import contextlib
+import json
 import re
 from pathlib import Path
 
 import footprint
 import hakbox
+import parcel
 from hakfile import Hak
 
 ROOM = Path(__file__).resolve().parent / "agent_data" / "guests"
 BLUEPRINT = re.compile(r"\w+\.ut[cdeimpstw]")
-WAITS, ON_ITS_WAY, MAY_GO = STATES = "", ".way", ".left"
-OVER = ".over"
+WAITS, ON_ITS_WAY, MAY_GO, HOME = STATES = "", ".way", ".left", ".home"
+OVER, WITH = ".over", ".with"
 SOUGHT = re.compile(r"\w+\.(?:ut[cdeimpstw]|ncs|dlg)")  # what the game looks for by its name while it runs
 
 
@@ -28,24 +33,36 @@ def known(hak, *states):
     return {path.name.removesuffix(state): path for state in states for path in sorted(folder.glob(f"*.ut?{state}"))} if folder.is_dir() else {}
 
 
-def note(hak, file, state=None, data=b"", over=None):
-    """How it stands with a guest from now on. None: it is none any more. over: the one of the module that it was made from"""
-    room = ROOM / hakbox.own_name(hak)
-    for ending, words in ((state, data), (OVER, over)):
-        if ending is not None and words is not None:
+def about(hak, file):
+    """{"module": the name of the one that it lives in, "files": [those of the hak that belong to it]}, as far as it is known"""
+    with contextlib.suppress(OSError, ValueError):
+        return json.loads((ROOM / hakbox.own_name(hak) / f"{file}{WITH}").read_text("utf-8"))
+    return {}
+
+
+def note(hak, file, state=None, data=b"", over=None, **known_too):
+    """How it stands with a guest from now on. None: it is none any more. over: the one of the module that it was made from. known_too: what else is known of it by now, see about"""
+    room, more = ROOM / hakbox.own_name(hak), about(hak, file) | {key: value for key, value in known_too.items() if value}
+    for ending, words in ((state, data), (OVER, over), (WITH, json.dumps(more).encode() if more else None)) if state is not None else ():
+        if words is not None:
             room.mkdir(parents=True, exist_ok=True)
             (room / f"{file}{ending}").write_bytes(words)
-    for old in (*STATES, OVER):
-        if old != state and (old != OVER or state in (None, MAY_GO)):
+    for old in (*STATES, OVER, WITH):
+        if old != state and (old not in (OVER, WITH) or state is None or old == OVER and state in (MAY_GO, HOME)):
             (room / f"{file}{old}").unlink(missing_ok=True)
+
+
+def belonging(files):
+    """Those of these files that show or sound. Tables are common to all things of a hak"""
+    return [file.lower() for file in files if not BLUEPRINT.fullmatch(file.lower()) and not file.lower().endswith(".2da")]
 
 
 def inside(hak, state):
     """{file: bytes} of those in this state that the hak has as they are written down. Who was changed in there since, or taken out, is no guest any more"""
     copies = {file: path.read_bytes() for file, path in known(hak, state).items()}
     for file, data in [*copies.items()]:
-        if Hak(hakbox.hak_path(hak)).get(file) != data:
-            note(hak, file)
+        if (there := Hak(hakbox.hak_path(hak)).get(file)) != data:
+            note(hak, file, HOME if state == MAY_GO and there is None else None, data)
             del copies[file]
     return copies
 
@@ -73,12 +90,12 @@ def sorted_out(haks, own):
 
 def put(hak, files, backups=None, own=None):
     """hakbox.write for what is made before the hak is in a module: the new blueprints among the files are guests there. own: {file: bytes} of the module that is open -> (the path of the hak, is it new)"""
-    older, own = {*hakbox.files_of(hakbox.hak_path(hak), missing=())} - {*known(hak, *STATES)}, own or {}
+    older, own = {*hakbox.files_of(hakbox.hak_path(hak), missing=())} - {*known(hak, WAITS, ON_ITS_WAY, MAY_GO)}, own or {}
     path, fresh = hakbox.write(hak, files, backups=backups)
     for file in map(str.lower, files):
         if BLUEPRINT.fullmatch(file) and file not in older:
-            data = Hak(path)[file]
-            note(hak, file, MAY_GO if file in own and footprint.same(data, own[file]) else WAITS, data, own.get(file))
+            data, home = Hak(path)[file], known(hak, HOME).get(file)
+            note(hak, file, MAY_GO if file in own and footprint.same(data, own[file]) else WAITS, data, own.get(file) or home and home.read_bytes(), files=belonging(files))
     return path, fresh
 
 
@@ -88,16 +105,24 @@ def leave(hak, files=None, backups=None):
     if not (files or going or gone):
         return None
     done = hakbox.write(hak, files or {}, [file for file in (*going, *gone) if file not in (files or {})], backups)
-    for file in (*going, *gone):
-        note(hak, file, ON_ITS_WAY if file in going else None, going.get(file))
+    for file, data in (going | gone).items():
+        note(hak, file, ON_ITS_WAY if file in going else HOME, data)
     return done
 
 
-def arrived(hak, files):
-    """These are in the module itself now"""
+def arrived(hak, files, module=""):
+    """These are in the module itself now. module: its name"""
     for file, data in waiting(hak).items():
         if file in files:
-            note(hak, file, MAY_GO if file in known(hak, WAITS) else None, data)
+            note(hak, file, MAY_GO if file in known(hak, WAITS) else HOME, data, module=module)
+
+
+def at_home(hak, blueprints, belong, module):
+    """These come into the module itself, and never were guests. belong: {blueprint: [the files that were made with it]}, which are in the hak now"""
+    for file, data in blueprints.items():
+        if BLUEPRINT.fullmatch(file):
+            its = belonging(belong.get(file, ()))
+            note(hak, file, HOME if its else None, data, module=module, files=its)
 
 
 def back(hak, backups=None):
@@ -105,6 +130,56 @@ def back(hak, backups=None):
     if away := {file: path.read_bytes() for file, path in known(hak, ON_ITS_WAY).items()}:
         with contextlib.suppress(OSError, ValueError):
             put(hak, away, backups)
+
+
+def elsewhere(hak, own=()):
+    """{file: (bytes, the name of the module)} of the blueprints that live in other modules, while all that belongs to them is in this hak. own: the files of the module that asks. One that the hak has itself is no
+    matter: every module with that hak has it"""
+    there = {*hakbox.files_of(hakbox.hak_path(hak), missing=())}
+    return {file: (path.read_bytes(), its.get("module", "")) for file, path in known(hak, HOME).items() if file not in there and file not in own and there.intersection((its := about(hak, file)).get("files", ()))}
+
+
+def at_hand(hak, own):
+    """{file: bytes} that whoever makes something for this hak goes by: own, those of the module that is open. While none is, the blueprints that live in one, as they were made: who makes one of them once more
+    means that one, and it keeps its number"""
+    return own or {file: data for file, (data, _) in elsewhere(hak).items()}
+
+
+def few(names, most=8):
+    return ", ".join(names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
+
+
+def called(there):
+    """{what people call it: [files]} of these, {file: (bytes, module)}. One whose name would be taken for several goes by its file name"""
+    out = {}
+    for file, (data, _) in there.items():
+        title = " ".join(parcel.title(data).split())
+        out.setdefault(title if title and not re.search(r"[,;>\"]", title) else file[:-4], []).append(file)
+    return out
+
+
+def told_of(hak, own, module=""):
+    """What whoever takes this hak into a module has to know: what else is in it, and how to have it there, too. module: the name of that one, for what somebody threw out of it themselves is no news"""
+    there = {file: one for file, one in elsewhere(hak, own).items() if one[1] != module}
+    if not there:
+        return ""
+    name, names, homes = hakbox.hak_path(hak).stem, [*called(there)], [*dict.fromkeys(one for _, one in there.values() if one)]
+    return (f"{name}.hak also has what belongs to {few(names)}, made for {few(homes, 3) or 'other modules'}. No blueprint of {'it' if len(names) == 1 else 'them'} is in this module. To "
+            f"have {'it' if len(names) == 1 else 'some of them'} here, too: store(\"take\", \"{name} > {', '.join(names[:3])}\"){f', or all of them with \"{name} > everything\"' if len(names) > 3 else ''}.")
+
+
+def whose(haks, own, what, endings, part=False):
+    """A line for whoever asks for something by its name that lives in another module, while one of these haks has all that belongs to it, or "". endings: of the kinds that would do, such as utp. part: every
+    name with these words in it counts"""
+    said, out = " ".join(str(what).lower().split()), []
+    for hak in haks if said else ():
+        there = {file: one for file, one in elsewhere(hak, own).items() if file[-3:] in endings}
+        if hits := {name: files for name, files in called(there).items() if any(said in one if part else said == one for one in (name.lower(), *(file[:-4] for file in files)))}:
+            names, homes = [*hits], [*dict.fromkeys(there[file][1] for files in hits.values() for file in files if there[file][1])]
+            one = len(names) == 1
+            out.append(f"{few(names)} {'was' if one else 'were'} made for {few(homes, 3) or 'another module'}, and only what belongs to {'it' if one else 'them'} is in {hak}.hak. "
+                       f"store(\"take\", \"{hak} > {', '.join(names[:3])}\") brings {'it' if one else 'them'} into this module. ")
+    return "".join(out)
 
 
 def outdone(haks, own):
@@ -140,5 +215,5 @@ def let_go(backups=None):
         if (gone := inside(hak, MAY_GO)) and free(hakbox.hak_path(hak)):
             with contextlib.suppress(OSError, ValueError, RuntimeError):
                 hakbox.write(hak, {}, [*gone], backups)
-                for file in gone:
-                    note(hak, file)
+                for file, data in gone.items():
+                    note(hak, file, HOME, data)

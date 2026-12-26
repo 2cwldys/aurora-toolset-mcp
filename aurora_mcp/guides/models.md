@@ -129,6 +129,7 @@ a hak as your own work.
 
 ## Change one later
 Call the tool again with the same `code`: its row, its look number and everything placed stay, and so does what its blueprint got since, such as magic, price and scripts.
+What stands in an area gets its new name and `use`, too, unless somebody changed that there: the answer says so.
 Its name and colors are those of the new call. If the module uses the hak already: `close_toolset`, make it, `open_module`, then `add_haks` with the hak again, which brings
 new blueprints into the module in seconds.
 

@@ -54,9 +54,9 @@ def put(folder, files):
         file.write_bytes(data)
 
 
-def into_module(module, files, start=None):
+def into_module(module, files, start=None, gone=()):
     """Writes files into a module that no program has open: new areas are entered into its list. start: (area, x, y, z, east, north), where players begin and which way they
-    look. Nothing else changes, also not what stands in its head, such as a description in several languages"""
+    look. gone: names that go out of it. Nothing else changes, also not what stands in its head, such as a description in several languages"""
     before, head = read_module(module), modfile.read(Path(module).read_bytes())
     info, kind = load_gff({**before, **files}["module.ifo"])
     areas = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
@@ -68,7 +68,7 @@ def into_module(module, files, start=None):
             info[f"Mod_Entry_{name}"] = gff.Float(value)
     out = io.BytesIO()
     gff.write(out, info, kind)
-    after = before | {name.lower(): data for name, data in files.items()} | {"module.ifo": out.getvalue()}
+    after = {name: data for name, data in before.items() if name.lower() not in gone} | {name.lower(): data for name, data in files.items()} | {"module.ifo": out.getvalue()}
     partial = Path(module).with_name(f"{Path(module).name}.partial")
     try:
         modfile.write(partial, after, head)

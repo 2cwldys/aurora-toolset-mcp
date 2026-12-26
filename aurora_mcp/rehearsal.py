@@ -17,7 +17,7 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, Jobs, copies_in, names_of, spot_of
+from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -78,6 +78,14 @@ def news(before, after, first="", like=""):
     return News(tuple(sorted(areas, key=lambda one: (one != first, areas[one]))), tuple(looks), placed, ground, unknown)
 
 
+def with_models(new, for_hak, belong, changed):
+    """The News with what goes into a hak: nobody has seen that, even if the module itself only gets one thing more. A thing that is made once more keeps its row in the table, so nothing in its blueprint tells that it
+    looks other. for_hak: the files that are other than before, belong: {blueprint: [the files that were made with it]}, changed: {file: bytes} of the wish so far, whose areas are drawn already"""
+    again = [file for file, its in belong.items() if file not in new.looks and for_hak.intersection(its)]
+    where = [file[:-4] for file, data in changed.items() if file.endswith(".git") and file[:-4] not in new.areas and any(bytes([len(file_[:-4])]) + file_[:-4].encode("latin1") in data for file_ in again)]
+    return new._replace(looks=(*new.looks, *again), areas=(*new.areas, *where), unknown=new.unknown or bool(for_hak))
+
+
 def look_of(ending, data):
     return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key.startswith(SEEN[ending]))
 
@@ -114,10 +122,12 @@ class Rehearsal:
         self.rooms = {}  # {new area: {number of a room: its tiles}} as they were told to the user, see Jobs.as_told
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
         self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
+        self.belong = {}  # {blueprint: [the files for the hak that were made with it]}, see guests.at_home
         self.words = []  # what each step said
         self.behind = {}  # {number of a step: what the makers went by besides its words}, see shelf.Maker.behind
         self.base = ""  # the digest of the module's files that all of it stands on
         self.heed = []  # what the user has to know before they say yes, see HEED
+        self.pages = []  # [(title, scene)] that its last step has made itself, see OnStage.pages
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
         self.earlier = None  # the same without its last step: whoever draws that one makes it once more, and there it isn't made yet
 
@@ -148,9 +158,13 @@ class Rehearsal:
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.gifts += stage.gifts
-        self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
+        self.pages = [*stage.pages]
+        planned = getattr(stage.plan.shaped, "way_in", None)  # an area that was all wall gets its rooms in a later step, and only that one knows the way in
+        for area in [name[:-4] for name in new if name.endswith(".are") and (planned or name not in before)]:
+            stage.plan.starts.pop(area, None)  # as the step before saw it
+            self.starts[area] = stage.plan.entry(area)
         self.rooms |= {area: its for area, its in stage.rooms.items() if f"{area}.are" in new}
-        self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
+        self.files, self.over, self.last, self.front, self.belong = {**stage.files}, stage.over, last, stage.front, self.belong | stage.belong
 
     @staticmethod
     def comes_in(name, files):
@@ -164,6 +178,11 @@ class Rehearsal:
         areas = {name[:-4]: str(load_gff(data)[0].get("Name", "")) for name, data in self.changes.items() if name.endswith(".are")}
         said = json.dumps(given, ensure_ascii=False).lower()
         return any(before.get(name) != after.get(name) for name in self.changes) or any(re.search(rf"\b{re.escape(word.lower())}\b", said) for pair in areas.items() for word in pair if word)
+
+    def makes(self, name):
+        """Whether a blueprint of this name is only shown so far, by its file name or the one people see"""
+        said = str(name or "").strip().lower()
+        return any(said in (file[:-4], *names_of(load_gff(data)[0])) for file, data in {**self.files, **self.changes}.items() if file[-3:] in ENDINGS.values())
 
     def has_area(self, name):
         """The number of the step that makes the new area of this name, or 0"""
@@ -265,7 +284,7 @@ class Shown(plans.Kept):
     def list_in(self, file, things):
         """Puts these into a folder of their own in one palette"""
         root, kind = load_gff(self.own[file]) if file in self.own else (gff.Struct(plans.NOBODY), FileMagic(b"ITP "))
-        rows = [gff.Struct(0, NAME=gff.CExoString(max(names_of(one), key=len, default=str(one["TemplateResRef"])).title()), RESREF=gff.ResRef(str(one["TemplateResRef"])),
+        rows = [gff.Struct(0, NAME=gff.CExoString(next(iter(full_names(one)), str(one["TemplateResRef"]))), RESREF=gff.ResRef(str(one["TemplateResRef"])),
                            **({"CR": gff.Float(one["ChallengeRating"])} if "ChallengeRating" in one else {})) for one in things if one.get("TemplateResRef")]
         root["MAIN"] = gff.List([*root.get("MAIN", []), gff.Struct(0, NAME=gff.CExoString("New"), LIST=gff.List(rows))])
         out = io.BytesIO()
@@ -300,19 +319,25 @@ class OnStage(plans.Still):
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
         self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
         self.alone = False  # whether the step does more than the stage can hold, so that it has to be done by itself
-        self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
+        self.pages = []  # [(title, its scene)] of what a tool wants to be read before the yes, besides the areas and looks that are drawn by themselves
+        self.for_hak, self.belong = set(), {}  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once. And see Rehearsal.belong
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
         self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
         self.rooms = {**rooms, **one.rooms}
 
     def added(self, files, blueprints=None):
-        """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew"""
+        """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew -> [what to say of what stands there]"""
+        before = {name: self.check.kept[name] for name in blueprints or () if name in self.check.kept}
         self.check.kept |= blueprints or {}
+        copies, said = followed(self.check.kept, before)
+        self.check.kept |= copies
         if files:
             self.files.update(files)
             self.for_hak |= {*files}
+            self.belong |= {name: [*files] for name in blueprints or ()}
             self.over = f"seen_{next(NAMES)}"
             self.plan.its_haks = (self.over, *self.haks)
+        return said
 
     def front_area(self):
         return self.front

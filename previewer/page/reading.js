@@ -25,21 +25,26 @@ function mark([words, key], place, has, go) {
   return button;
 }
 
-/** A round button that plays what is said */
-function listen(part, hear) {
+/** A round button that plays what is said. moved: hears how far it is, from 0 to 1 */
+function listen(part, hear, moved) {
   const button = element('button', undefined, { type: 'button', className: 'hear', title: 'Listen' });
   button.setAttribute('aria-label', `Listen to: ${part.text ?? ''}`);
   button.innerHTML = PLAY;
-  button.addEventListener('click', (event) => { event.preventDefault(); hear(button, part.hear); }); // the line may be what opens and shuts the answers below it
+  button.addEventListener('click', (event) => { event.preventDefault(); hear(button, part.hear, { moved }); }); // the line may be what opens and shuts the answers below it
   return button;
 }
 
 function piece(part, place, has, go, fold, hear) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
-  if (part.hear && hear) row.append(listen(part, hear));
+  const sheet = part.picture && part.hear && hear ? element('div', undefined, { className: 'sheet' }) : null; // the notes of a tune: a line goes along while it plays
+  if (part.hear && hear) row.append(listen(part, hear, (far) => sheet?.style.setProperty('--far', far)));
   if (part.by) row.append(element('strong', part.by));
-  if (part.picture) row.append(element('img', undefined, { src: part.picture, alt: part.by ?? '' }));
+  if (part.picture) {
+    const picture = element('img', undefined, { src: part.picture, alt: part.by ?? '' });
+    sheet?.append(picture);
+    row.append(sheet ?? picture);
+  }
   if (part.text) row.append(element('p', part.text));
   if (part.marks) {
     const marks = element('div', undefined, { className: 'marks' });

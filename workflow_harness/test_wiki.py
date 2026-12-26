@@ -107,6 +107,36 @@ class Published(unittest.TestCase):
         self.assertEqual(self.run_("ls-tree", "-r", "--name-only", "HEAD", folder=self.base / "it.wiki.git").split(), ["Home.md", "Update-0001.md"])
 
 
+    def test_a_job_on_github_follows_main_and_nothing_else(self):
+        """After a merge with the button on GitHub nobody's own harness is there, and the wiki stayed behind"""
+        project = self.base / "project"
+        shutil.copytree(self.docs, project / "docs")
+        self.run_("add", "-A", folder=project)
+        self.run_("commit", "-q", "-m", "main", folder=project)
+        main, before = self.run_("rev-parse", "HEAD", folder=project), dict(os.environ)
+        out = io.StringIO()
+        with mock.patch.object(wiki, "ROOT", project), mock.patch.object(wiki, "write", out.write), mock.patch.dict(os.environ, GITHUB_TOKEN="secret-word"), contextlib.redirect_stdout(out):
+            os.environ["LOOKED_AT"] = "0" * 40
+            self.assertFalse(wiki.follow())  # main has gone on: what it says now was not looked at yet
+            self.assertEqual(self.run_("log", "--format=%an", folder=self.base / "it.wiki.git"), "Reader")
+            os.environ["LOOKED_AT"] = main
+            for _ in range(2):
+                self.assertFalse(wiki.follow())
+            git, says = wiki.git, []
+            with mock.patch.object(wiki, "git", lambda *args, **more: says.append((git("config", "user.email"), git("config", "--default", "", "--get", "http.https://github.com/.extraheader"))) or git(*args, **more)):
+                wiki.follow()
+            with mock.patch.object(wiki, "publish", lambda *_: "The wiki was not published: no"):
+                self.assertTrue(wiki.follow())
+        self.assertEqual({key: value for key, value in os.environ.items() if key.startswith("GIT_CONFIG")}, {key: value for key, value in before.items() if key.startswith("GIT_CONFIG")})
+        self.assertEqual(self.run_("log", "-2", "--format=%an|%ae|%s", folder=self.base / "it.wiki.git").splitlines(), ["|".join([*wiki.BOT, "Update 1"]), "Reader|1+reader@users.noreply.github.com|first"])
+        self.assertEqual({mail for mail, _ in says[1:]}, {wiki.BOT[1]})
+        self.assertTrue(all(header.startswith("AUTHORIZATION: basic ") for _, header in says[1:]))
+        self.assertIn("main has gone on", said := out.getvalue())
+        self.assertIn("## The wiki is up to date: update 1, 2 files changed.", said)
+        self.assertIn("The wiki is as the docs are.", said)
+        self.assertNotIn("secret-word", said + "".join(path.read_text("utf-8", "replace") for path in self.base.rglob("config")))
+
+
 class Online(unittest.TestCase):
     def test_only_what_the_front_page_shows_is_called_online(self):
         """A push is not yet a page. Somebody was told that something is there, and it was not"""

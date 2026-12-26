@@ -58,6 +58,13 @@ class Pages(unittest.TestCase):
                 words = [text for text in one.iter() if text.tag.endswith("}text")][1]
                 self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
 
+    def test_each_kind_of_check_has_its_live_badge_in_the_readme(self):
+        """A new file in .github/workflows needs one, too. Each shows what its last run on main said, and leads to it"""
+        text, place = (ROOT / "README.md").read_text("utf-8"), r"github\.com/2cwldys/aurora-toolset-mcp/actions/workflows/([\w.-]+)"
+        badges = re.findall(rf'<a href="https://{place}\?query=branch%3Amain"><img src="https://img\.shields\.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/([\w.-]+)\?branch=main&label=\w+&[^"]*" alt="[^"]{{12,}}"', text)
+        self.assertEqual(sorted(leads for leads, _ in badges), sorted(file.name for file in (ROOT / ".github" / "workflows").glob("*.yml")))
+        self.assertTrue(all(leads == shows for leads, shows in badges), badges)
+
     def test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back(self):
         text = (ROOT / "README.md").read_text("utf-8")
         its = buttons.sections(text)
@@ -205,6 +212,16 @@ class Pages(unittest.TestCase):
         self.assertIn("1. [A door is red](#p1)", page)
         self.assertIn("### 2. It creaks", page)
         self.assertIn("Where: (`doors.py`): no oil. Now there is.", page)
+
+    def test_the_pages_of_a_part_have_an_order(self):
+        """Whoever reads the backend from its beginning gets the way of a wish first, and among what one can build come first the preview, then the land, who lives there, what they wear, and what one meets"""
+        there = study.pages()
+        of_kind = lambda kind: [name for name, page in there.items() if page.kind == kind]
+        self.assertEqual(of_kind("system")[:3], ["sentence", "driving", "module_files"])
+        self.assertEqual(of_kind("feature")[:3], ["previewer", "control", "world"])
+        self.assertLess(of_kind("feature").index("people"), of_kind("feature").index("armor"))
+        self.assertEqual({*study.ORDER} - {*there}, set(), "study.ORDER names a page that is gone")
+        self.assertEqual({*there} - {*study.ORDER}, set(), "put the page into study.ORDER, where a reader would look for it")
 
     def test_a_page_knows_its_updates(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(make_wiki, "NOTES", Path(folder)):

@@ -27,6 +27,12 @@ class NoSound(ValueError):
 # ---- reading ---------------------------------------------------------------------
 def read(data):
     """A sound file of any kind -> Sound"""
+    rate, its = lanes_of(data)
+    return Sound(rate, together(its))
+
+
+def lanes_of(data):
+    """A sound file of any kind -> (rate, the lanes of its channels), as music needs them"""
     data = data.removeprefix(MARK)
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         return by_windows(data)
@@ -49,7 +55,7 @@ def read(data):
         lanes = plain(body, channels, bits, kind == 3)
     else:
         return by_windows(data)
-    return Sound(rate, together(lanes))
+    return rate, lanes
 
 
 def plain(body, channels, bits, real):
@@ -123,7 +129,7 @@ def by_ffmpeg(path, kind):
         done = outside.run([ffmpeg, "-v", "error", "-y", "-i", outside.name_of(path), "-vn", "-c:a", "pcm_s16le", "-t", "1200", outside.name_of(out)], 120)
         if done.returncode or not out.is_file():
             raise NoSound(f"ffmpeg can't read this .{kind}: {done.stderr.strip()[-200:]}")
-        return read(out.read_bytes())
+        return lanes_of(out.read_bytes())
     finally:
         out.unlink(missing_ok=True)
 
@@ -132,70 +138,95 @@ def guid(text):
     return (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID(text).bytes_le)
 
 
-def media(path):
-    """With Media Foundation, which is part of Windows"""
-    pointer, number, handle = ctypes.POINTER, ctypes.c_uint32, ctypes.c_void_p
-    form, kind, audio, pcm = map(guid, ("48eba18e-f8c9-4687-bf11-0a74c9f96a8f", "f7e34c9a-42e8-4714-b74b-cb29d72c35e5", "73647561-0000-0010-8000-00aa00389b71", "00000001-0000-0010-8000-00aa00389b71"))
-    bits, channels, rate = map(guid, ("f2deb57f-40fa-4764-aa33-ed4f2d1ff669", "37e48bf5-645e-4c5b-89de-ada9e29b696a", "5faeeae7-0290-4c31-9e8a-c534f68d9dba"))
-    first, every = 0xFFFFFFFD, 0xFFFFFFFE  # the first stream with sound, all streams
-    held = []
+number, handle = ctypes.c_uint32, ctypes.c_void_p
 
+
+class Foundation:
+    """Media Foundation, which is part of Windows, as long as a with-block goes on. What is made in it is given back at its end"""
+    AUDIO, PCM, MP3 = (f"{first}-0000-0010-8000-00aa00389b71" for first in ("73647561", "00000001", "00000055"))
+    KIND = {"kind": "48eba18e-f8c9-4687-bf11-0a74c9f96a8f", "form": "f7e34c9a-42e8-4714-b74b-cb29d72c35e5"}  # what is said of a stream: what it is, how it is written
+    SAID = {"bits": "f2deb57f-40fa-4764-aa33-ed4f2d1ff669", "channels": "37e48bf5-645e-4c5b-89de-ada9e29b696a", "rate": "5faeeae7-0290-4c31-9e8a-c534f68d9dba", "speed": "1aab75c8-cfef-451c-ab95-ac034b8e1731",
+            "block": "322de230-9eeb-43bd-ab7a-ff412251541d"}
+
+    def __enter__(self):
+        self.held, self.ole, self.base, self.files = [], ctypes.OleDLL("ole32"), ctypes.OleDLL("mfplat"), ctypes.OleDLL("mfreadwrite")
+        try:
+            self.ole.CoInitializeEx(None, 0)
+            self.mine = True
+        except OSError:  # this thread has it already, in another way
+            self.mine = False
+        try:
+            self.base.MFStartup(0x20070, 1)  # 1: without its network part
+        except OSError:
+            if self.mine:
+                self.ole.CoUninitialize()
+            raise
+        return self
+
+    def __exit__(self, *_):
+        self.back(0)
+        self.base.MFShutdown()
+        if self.mine:
+            self.ole.CoUninitialize()
+
+    @staticmethod
     def ask(this, place, *given, types=()):
         """Calls the method at this place of an object's table"""
-        table = ctypes.cast(this, pointer(pointer(handle)))[0]
+        table = ctypes.cast(this, ctypes.POINTER(ctypes.POINTER(handle)))[0]
         return ctypes.WINFUNCTYPE(ctypes.HRESULT, handle, *types)(table[place])(this, *given)
 
-    def new(make, *given):
+    def new(self, make, *given):
         out = handle()
         make(*given, ctypes.byref(out))
-        held.append(out)
+        self.held.append(out)
         return out
 
-    ole, base, reader_of = ctypes.OleDLL("ole32"), ctypes.OleDLL("mfplat"), ctypes.OleDLL("mfreadwrite")
-    try:
-        ole.CoInitializeEx(None, 0)
-        mine = True
-    except OSError:  # this thread has it already, in another way
-        mine = False
-    try:
-        base.MFStartup(0x20070, 1)  # 1: without its network part
-        try:
-            reader = new(reader_of.MFCreateSourceReaderFromURL, ctypes.c_wchar_p(path), None)
-            ask(reader, 4, every, 0, types=(number, ctypes.c_int))
-            ask(reader, 4, first, 1, types=(number, ctypes.c_int))
-            wanted = new(base.MFCreateMediaType)
-            for name, value in ((form, audio), (kind, pcm)):
-                ask(wanted, 24, ctypes.byref(name), ctypes.byref(value), types=(handle, handle))
-            ask(wanted, 21, ctypes.byref(bits), 16, types=(handle, number))
-            ask(reader, 7, first, None, wanted, types=(number, handle, handle))
-            got = new(lambda out: ask(reader, 6, first, out, types=(number, handle)))
-            many, fast = number(), number()
-            ask(got, 7, ctypes.byref(channels), ctypes.byref(many), types=(handle, handle))
-            ask(got, 7, ctypes.byref(rate), ctypes.byref(fast), types=(handle, handle))
-            body = bytearray()
-            while True:
-                flags, sample = number(), handle()
-                ask(reader, 9, first, 0, None, ctypes.byref(flags), None, ctypes.byref(sample), types=(number, number, handle, handle, handle, handle))
-                if sample:
-                    held.append(sample)
-                    whole, start, size = new(lambda out: ask(sample, 41, out, types=(handle,))), handle(), number()
-                    ask(whole, 3, ctypes.byref(start), None, ctypes.byref(size), types=(handle, handle, handle))
-                    body += ctypes.string_at(start, size.value)
-                    ask(whole, 4)
-                    while len(held) > 3:
-                        release(held.pop())
-                if flags.value & 3 or len(body) > 200 * 2**20:  # an error, or the end
-                    break
-        finally:
-            while held:
-                release(held.pop())
-            base.MFShutdown()
-    finally:
-        if mine:
-            ole.CoUninitialize()
+    def back(self, first):
+        """Gives back what was made last, down to the first so many"""
+        while len(self.held) > first:
+            release(self.held.pop())
+
+    def stream(self, form, **said):
+        """How a stream is written, such as stream(PCM, bits=16)"""
+        out = self.new(self.base.MFCreateMediaType)
+        for name, value in ((self.KIND["kind"], self.AUDIO), (self.KIND["form"], form)):
+            self.ask(out, 24, ctypes.byref(guid(name)), ctypes.byref(guid(value)), types=(handle, handle))
+        for name, value in said.items():
+            self.ask(out, 21, ctypes.byref(guid(self.SAID[name])), value, types=(handle, number))
+        return out
+
+    def said(self, stream, name):
+        out = number()
+        self.ask(stream, 7, ctypes.byref(guid(self.SAID[name])), ctypes.byref(out), types=(handle, handle))
+        return out.value
+
+
+def media(path):
+    """What Windows reads there -> (rate, the lanes of its channels)"""
+    first, every = 0xFFFFFFFD, 0xFFFFFFFE  # the first stream with sound, all streams
+    with Foundation() as windows:
+        ask, new, body = windows.ask, windows.new, bytearray()
+        reader = new(windows.files.MFCreateSourceReaderFromURL, ctypes.c_wchar_p(path), None)
+        ask(reader, 4, every, 0, types=(number, ctypes.c_int))
+        ask(reader, 4, first, 1, types=(number, ctypes.c_int))
+        ask(reader, 7, first, None, windows.stream(windows.PCM, bits=16), types=(number, handle, handle))
+        got = new(lambda out: ask(reader, 6, first, out, types=(number, handle)))
+        many, fast, kept = windows.said(got, "channels"), windows.said(got, "rate"), len(windows.held)
+        while True:
+            flags, sample = number(), handle()
+            ask(reader, 9, first, 0, None, ctypes.byref(flags), None, ctypes.byref(sample), types=(number, number, handle, handle, handle, handle))
+            if sample:
+                windows.held.append(sample)
+                whole, start, size = new(lambda out: ask(sample, 41, out, types=(handle,))), handle(), number()
+                ask(whole, 3, ctypes.byref(start), None, ctypes.byref(size), types=(handle, handle, handle))
+                body += ctypes.string_at(start, size.value)
+                ask(whole, 4)
+                windows.back(kept)
+            if flags.value & 3 or len(body) > 200 * 2**20:  # an error, or the end
+                break
     if not body:
         raise NoSound("There is no sound in it")
-    return Sound(fast.value, together(plain(bytes(body), many.value, 16, False)))
+    return fast, plain(bytes(body), many, 16, False)
 
 
 def release(this):

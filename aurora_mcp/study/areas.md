@@ -1,0 +1,111 @@
+<!-- study: feature | 🗺️ | Areas and the land | A village from one sentence, or a hill with a road laid corner by corner: tilesets, water, roads, buildings and a larger map later | new_area, areas, terrain, shape_terrain, area_map, list_tilesets, describe_tileset, describe_tiles, original_areas, build_into, verify_terrain, where_fits, place, find_blueprints | areas_village.webp -->
+# Areas and the land
+
+An area is a grid of tiles, ten meters each. You can leave the grid to the agent and only say what the place is, or draw it yourself, corner by corner. Both can be seen before anything is made.
+
+<div align="center">
+<img src="../../docs/images/areas_village.webp" alt="A village from above on the preview page: a windmill with its sails, a long shed beside it, two timbered houses, a well and a pond, inside a ring of thick wood" width="100%">
+</div>
+
+> *"A village with a pond, a mill, three houses and a well."*
+
+That sentence made all of it: the mill and the houses in places where they fit, the pond, the ways out, and thick wood round the edge so that the end of the map looks natural. Where the ground did not fit the mill, it was changed for it, and the answer said so.
+
+## Say it like this
+
+| You say | What you get |
+|---|---|
+| *"A village with a pond, a mill, three houses and a well"* | An area of that size, with all of it, and doors on the houses |
+| *"The same, another plan"* | A different arrangement of the same words |
+| *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
+| *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |
+| *"Where could a cave mouth go?"* | Every tile and turn where it fits |
+| *"What does this tileset have for a mine?"* | The tiles that show timber, with pictures |
+| *"A stormy night"* | Light, fog, weather, music and sounds to match |
+
+## Step by step
+
+**1. Say what the place is.** A clear name is often enough, such as *"Castle Dining Hall"* or *"Forest Cave"*. If you name no size or tileset, they are chosen for you.
+
+**2. Or lay it out yourself.** Each wish about the ground becomes one step: paint water or trees on the corners, raise the ground, lead a road from tile to tile, set a house on a tile.
+
+<div align="center">
+<img src="../../docs/images/areas_plan.webp" alt="Ridgeford from above: a sandy road from the west climbs through a rocky cliff to higher ground, a timbered house and a well beside it, a lake in the southeast and a wood in the north" width="100%">
+</div>
+
+This is Ridgeford: a road that climbs a hill, a lake, a wood, a house and a well. A road from low to high ground goes straight up the slope where the tileset has a tile for that. Without it a cliff cannot be climbed.
+
+**3. Read the map.** The agent can print the ground as a map of letters and heights, and draw it as a picture. So you both know which tile is which.
+
+<div align="center">
+
+<table><tr>
+<td><img src="../../docs/images/areas_map.webp" alt="The same area as a flat picture map from straight above: road, cliff, lake, house, well and woods" width="420"></td>
+<td><img src="../../docs/images/areas_mill.webp" alt="The windmill of the Rural tileset as the agent shows it before it is placed: a mill with sails, a house and a path on a tile of two by two" width="230"><br><sub>What a building looks like, before it goes in</sub></td>
+</tr></table>
+
+</div>
+
+**4. Say yes.** Then it is made, into a copy of your module.
+
+**5. Let it grow.** A finished area can become larger. Everything on it keeps its place, roads, rivers and walls lead on to the new border, and hills run out.
+
+| Before: 8 x 8 | After *"four more in the east, with water"*: 12 x 8 |
+|---|---|
+| <img src="../../docs/images/areas_before.webp" alt="Ridgeford from far above, a small square of land with a road, a lake and a wood" width="400"> | <img src="../../docs/images/areas_after.webp" alt="The same land, now wider: a broad water lies on its east side" width="400"> |
+
+## When it goes wrong
+
+The tileset decides what can lie side by side. If a step can't be done, **nothing is changed**, and the answer names the tile and the reason. In the making of this page a road through a wood came back as *"It can't even leave (0, 2). Nothing was changed."* Move the wood or the road and try again.
+
+| It happens | Why, and what to do |
+|---|---|
+| A building is refused on a tile | The ground there is wrong. The answer lists the nearest places where it fits, with the turns |
+| A road ends in the open | The review asks about it: lead it to a building or to the border, or give its end a reason |
+| The same tile lies beside itself many times | Ask for *"a varied look"* |
+| Somebody cannot be placed | Creatures can't stand in trees or deep water. They are moved to the nearest free spot, and you hear of it |
+| A hill or a stream you named did not come | A sentence plans rooms and buildings. Ask for heights and water as steps: *"raise the north side"*, *"lead a stream from here to there"* |
+
+## Know a tileset before you use it
+
+The same words mean something else underground. You can ask what there is:
+
+<div align="center">
+<img src="../../docs/images/areas_tiles.webp" alt="Tiles of the Mines and Caverns tileset that show timber: beams, tracks and supports on rock, each with its number" width="90%">
+</div>
+
+- *"Which tilesets have water?"* lists them, with indoors or outdoors and what grows there.
+- *"What can this tileset do?"* tells which kinds of ground can lie side by side and what every building needs.
+- *"How did the game's own makers use it?"* lists areas of the original campaigns and shows one from above. Nothing is copied.
+- A tile that looks like something special, such as a dried-up well, can be noted once and found by that word later.
+
+<details>
+<summary><b>Small things that were mended later</b></summary>
+
+- New buildings blend into the ground around them.
+- Buildings in cliffs, castle walls and rock have no holes.
+- Buildings come from everyday words, such as *a tavern* or *a barn*.
+- Every room that you name is built, and the doors of small bedrooms open.
+- Areas are told in their real size, and an area answers to its own name.
+
+</details>
+
+## For agents
+
+`guide("terrain")` before the ground, `guide("areas")` for light, mood, doors and properties.
+
+```python
+new_area(name="Millpond", tileset="ttr01", width=8, height=8, rooms="a village with a pond, a mill, three houses and a well")
+preview(area="Ridgeford", tileset="ttr01", size=[8, 8], steps=[{"do": "raise", "box": [4, 5, 8, 8]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [3, 2], [5, 6]]}])
+make_it(1, user_said="Yes, build it like that")
+area_map(area="Ridgeford", picture_too=True)
+shape_terrain(area="Ridgeford", steps=[{"do": "size", "what": "4 more in the east"}, {"do": "paint", "what": "Water", "box": [10, 0, 12, 8]}])
+where_fits(area="Ridgeford", what="Well")
+```
+
+- Corners go from (0, 0) to (width, height), south-west first. Roads run from tile to tile, buildings sit on tiles.
+- Order: ground, heights, water, roads and walls, buildings, features, objects, creatures. Ground painted later takes what stands on it.
+- Read the answer: `NOT POSSIBLE` lines are what did not happen. Repeat only those, elsewhere.
+- After building, `review_area` and look at the picture. Its remarks are questions. `verify_terrain` compares corners with what you meant.
+- `build_into` sets a building of your own (a `.glb`) into a cliff or a castle wall: `guide("tilesets")` first.
+- A small local model should ask for the ground in words and leave steps with coordinates alone unless the user gave them.

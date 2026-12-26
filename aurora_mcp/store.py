@@ -16,6 +16,7 @@ import allowed
 import content
 import filenames
 import footprint
+import guests
 import hakbox
 import palette
 import parcel
@@ -627,6 +628,41 @@ def source_of(db, what):
     return source, [file_of(name) or name for name in names] if len(names) > 1 else names
 
 
+def lent(what):
+    """What somebody asks for of a hak that was made here, "my_things > Small Tower": blueprints that live in other modules, while all that belongs to them is in this hak, see guests.elsewhere. It needs no
+    index -> (the hak, all of these as guests.elsewhere has them, [those that are meant]), or None if it isn't about such a hak"""
+    hak, _, rest = (part.strip() for part in str(what).partition(">"))
+    hak, there = hak.lower().removesuffix(".hak"), {}
+    if rest and NAME.fullmatch(f"{hak}.hak"):
+        with contextlib.suppress(ValueError):  # no hak can have such a name
+            there = guests.elsewhere(hak)
+    if not there:
+        return None
+    known = {name.lower(): files for name, files in guests.called(there).items()} | {file[:-4]: [file] for file in there}
+    names = [rest] if rest.lower() in (*known, "everything") else [part.strip() for part in re.split(r"[,;]", rest) if part.strip()]
+    if lost := [name for name in names if name.lower() not in (*known, "everything")]:
+        with opened() as db:
+            if db and db.execute("select 1 from source where name = ?", (hak,)).fetchone():  # a module of that name, which has more in it
+                return None
+        raise ValueError(f"{hak}.hak has nothing called {', '.join(map(repr, lost))} that lives in another module. It has: {takeover.few(guests.called(there), 40)}. Nothing was taken.")
+    return hak, there, [*dict.fromkeys(file for name in names for file in known.get(name.lower(), there))]
+
+
+def changed_at_home(there, names):
+    """{the name of a module: [files]} of those of guests.elsewhere whom somebody changed in there since they were made, such as a sword that got magic. The copy that is worked on is often newer than the module"""
+    out = {}
+    for home in dict.fromkeys(there[name][1] for name in names if there[name][1]):
+        with contextlib.suppress(ValueError, OSError):  # it is gone, or in use: then they are as they were made
+            folder = Path(environ.resolve_alias(environ.Alias.MODULES))
+            held = Holder(max((path for end in ("", "_agent") if (path := folder / f"{home}{end}.mod").is_file()), key=lambda path: path.stat().st_mtime))
+            try:
+                if others := [name for name in names if there[name][1] == home and name in held.names and not footprint.same(held[name], there[name][0])]:
+                    out[held.path.stem] = others
+            finally:
+                held.close()
+    return out
+
+
 def whole(source):
     """The file of a source, open: itself, or the store's copy"""
     n, _, path, copy, _ = source
@@ -660,6 +696,8 @@ def rights(source, info):
 
 def rights_of(what):
     """The same for what take is called with"""
+    if mine := lent(what):
+        return Rights("", "", f"{mine[0]}.hak is the user's own work.")
     with opened() as db:
         source, _ = source_of(db, what)
     held = whole(source)
@@ -678,6 +716,17 @@ def agree(one, words):
 def take(what, own, haks, again=False):
     """What areas, people, things or scripts of another module bring -> (the takeover.Plan, what to say). The user sees it before it is made, see first_in_any_case in aurora_mcp.py. again: once more, as a
     second one, though it is there"""
+    if mine := lent(what):
+        hak, there, names = mine
+        if hak not in map(str.lower, haks):
+            raise ValueError(f"All that belongs to it is in {hak}.hak, which this module doesn't have: add_haks([\"{hak}\"], on_top=True), then this once more. Nothing was taken.")
+        changed = changed_at_home(there, names)
+        told = "\n".join(f"{takeover.few(guests.called({name: there[name] for name in some}))} {'was' if len(some) == 1 else 'were'} changed in {home} since, so {'it comes' if len(some) == 1 else 'they come'} from there: "
+                         f"store(\"add\", \"{home}\"), then store(\"take\", \"{home} > {', '.join(some)}\")." for home, some in changed.items())
+        if not (names := [name for name in names if not any(name in some for some in changed.values())]):
+            raise ValueError(f"{told} Nothing was taken.")
+        plan, about = fitted(names, {file: data for file, (data, _) in there.items()}, own, haks, hak, [hak], {}, again, True)
+        return plan, "\n".join(filter(None, [about, told]))
     with opened() as db:
         source, names = source_of(db, what)
     held = whole(source)

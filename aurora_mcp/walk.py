@@ -32,6 +32,14 @@ def floor(model, haks=()):
     return [(corners, int(kind) not in solid()) for corners, kind in triangles(text)] or None
 
 
+@functools.cache
+def paths(model, haks=()):
+    """[(left, low, right, high, the three corners)] of the ground of a tile that people walk on. None if it has no walk map"""
+    if (ground := floor(model, haks)) is None:
+        return None
+    return [(min(a[0] for a in corners), min(a[1] for a in corners), max(a[0] for a in corners), max(a[1] for a in corners), corners) for corners, free in ground if free]
+
+
 def triangles(text):
     """[(three corners with their height, the number of its kind of ground)] of a walk map"""
     block = lambda word: re.search(rf"(?m)^\s*{word}\s+(\d+)\s*$", text)
@@ -76,7 +84,7 @@ def model_of(entry, haks=()):
 
 def forget():
     """What was read from haks, for one of them has changed"""
-    for one in (footprint, column, floor):
+    for one in (footprint, column, floor, paths, stands):
         one.cache_clear()
 
 
@@ -135,16 +143,17 @@ def height(floor, x, y):
     return best
 
 
+@functools.lru_cache(maxsize=40000)  # the same tile comes many times in an area, and a way looks at the same spots of it
 def stands(model, haks, x, y, turns=0):
     """Whether a creature fits at x, y meters from the middle of a tile that was turned counterclockwise. None: not known."""
-    if (ground := floor(model, haks)) is None:
+    if (ground := paths(model, haks)) is None:
         return None
     around = [(0, 0), (ROOM, 0), (-ROOM, 0), (0, ROOM), (0, -ROOM)]
     for dx, dy in around:
         a, b = x + dx, y + dy
         for _ in range(turns % 4):
             a, b = b, -a
-        if max(abs(a), abs(b)) <= TILE / 2 and not any(free and inside((a, b), corners) for corners, free in ground):
+        if max(abs(a), abs(b)) <= TILE / 2 and not any(left <= a <= right and low <= b <= high and inside((a, b), corners) for left, low, right, high, corners in ground):
             return False
     return True
 
@@ -172,7 +181,7 @@ class Walk:
         if not (0 <= col < self.width and 0 <= row < self.height):
             return False
         number, turns = self.tiles[row * self.width + col]
-        return stands(self.set.models.get(number, ""), self.haks, x - (col + 0.5) * TILE, y - (row + 0.5) * TILE, turns)
+        return stands(self.set.models.get(number, ""), self.haks, round(x - (col + 0.5) * TILE, 3), round(y - (row + 0.5) * TILE, 3), turns)
 
     def up(self, x, y, free=False):
         """How high the ground is at a spot, in meters. None where the walk map has a hole, and outside. free: also None where nobody walks, for a rock or a wall
@@ -218,7 +227,7 @@ class Walk:
 
     def somewhere(self, many, room=ROOM, within=()):
         """So many spots for those of whom nobody said where: together on open floor, as near to the middle of the area as there is some. In a house or a cave the middle itself is
-        often a wall. within: tiles, only there and as near to their middle, and no more spots than there is floor for"""
+        often a wall. within: tiles, only there and as near to their middle. No more spots than there is floor for: nothing stands in a wall, or one thing in another"""
         wide, deep, step = self.width * TILE, self.height * TILE, max(2 * room + GAP, 0 if within else max(self.width, self.height) * TILE / 60)
         middle = tuple((sum(v) / len(within) + 0.5) * TILE for v in zip(*within)) if within else (wide / 2, deep / 2)
         at = lambda a, b: (round(middle[0] + a * step, 2), round(middle[1] + b * step, 2))
@@ -241,7 +250,24 @@ class Walk:
             found += more
         if within and len(found) < many:  # a thing in its middle parts the floor
             found += [spot for spot in sorted(((a, b) for a in far for b in far if inside(*at(a, b))), key=lambda one: one[0] ** 2 + one[1] ** 2) if spot not in seen and free(*spot)]
-        return [at(*spot) for spot in found[:many]] or ([] if within else self.row(many, *middle, room, False))
+        spots = [at(*spot) for spot in found[:many]]
+        return spots if within or len(spots) == many else spots + self.wherever(many - len(spots), room, spots, middle)
+
+    def wherever(self, many, room, taken, middle):
+        """More of them, in short steps: a corner that the wide ones of somewhere() went past"""
+        step, out = max(0.5, max(self.width, self.height) * TILE / 120), []
+        every = [(round(a * step, 2), round(b * step, 2)) for a in range(int(self.width * TILE / step) + 1) for b in range(int(self.height * TILE / step) + 1)]
+        for spot in sorted(every, key=lambda one: math.dist(one, middle)):
+            if len(out) == many:
+                break
+            if all(math.dist(spot, other) >= 2 * room - 0.1 for other in (*taken, *out)) and self.free(*spot, room):
+                out.append(spot)
+        return out
+
+    def bare(self):
+        """Whether there is no floor at all: a new area inside is all wall until it gets rooms"""
+        grounds = [floor(self.set.models.get(number, ""), self.haks) for number in {number for number, _ in self.tiles}]
+        return all(ground is not None and not any(free for _, free in ground) for ground in grounds)
 
     def nearest(self, x, y, reach=15):
         """The closest spot where a creature can stand: (x, y) itself if it can, or None if there is none near."""

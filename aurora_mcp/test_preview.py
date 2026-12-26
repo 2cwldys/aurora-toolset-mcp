@@ -541,6 +541,23 @@ class Scenes(Tried):
             on.model = lambda name, still=False, made=on.model: (lambda file, about: (file, about | {"void": name.lower() == "b"}))(*made(name, still))
             self.assertEqual(sum(len(tile["spots"]) for tile in self.scene(on.area("yard", "Yard", are, {}, tileset, stands))["tiles"]), many)
 
+    def test_an_area_has_the_sky_that_a_player_sees(self):
+        """The page drew none, so nobody saw before the yes what hangs over an area, or that it is black behind the last tile"""
+        self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), **{f"sky_{time}.mdl": model(f"sky_{time}", box("dome", (-9, -9, 0), (9, 9, 9))) for time in ("day", "dusk", "night")}}
+        files = {"lightcolor.2da": b"2DA V2.0\n\n RED GREEN BLUE\n0 0 0 0\n", "skyboxes.2da": b"2DA V2.0\n\n LABEL STRING_REF CYCLICAL DAWN DAY DUSK NIGHT\n0 None **** 0 **** **** **** ****\n1 Own **** 1 SKY_day SKY_day SKY_dusk SKY_night\n2 Lost **** 1 gone gone gone sky_night\n"}
+        on, day = self.stage(files), {"SkyBox": 1, "DayNightCycle": 1}
+        self.assertEqual(on.skies(day), {"day": "sky_day", "dusk": "sky_dusk", "night": "sky_night"})
+        self.assertEqual([on.skies(day | {"DayNightCycle": 0, "IsNight": night}) for night in (0, 1)], [dict.fromkeys(("day", "dusk", "night"), name) for name in ("sky_day", "sky_night")])  # there the hour never changes
+        self.assertEqual([on.skies({"SkyBox": n, "DayNightCycle": 1}) for n in (0, 9)] + [on.skies({}), self.stage({}).skies(day)], [{}] * 4)
+        self.assertEqual([*on.domes({"SkyBox": 2, "DayNightCycle": 1})], ["night"])  # what is missing is no sky, as in the game
+        tileset = terrain.Tileset(base.SET)
+        tileset.file, tileset.title = "ttest", "Test"
+        are = {"Width": 1, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0))])}
+        light = self.scene(on.area("yard", "Yard", are | day, {}, tileset))["light"]
+        self.assertEqual(len({light[time]["dome"] for time in ("day", "dusk", "night")}), 3)
+        self.assertTrue(all((self.folder / one["dome"]).is_file() for one in light.values()), light)
+        self.assertFalse(any("dome" in one for one in self.scene(on.area("yard", "Yard", are, {}, tileset))["light"].values()))
+
     def test_a_thing_can_be_larger_tilted_and_moved(self):
         entry = gff.Struct(9, VisTransformList=scenes.sized())
         self.assertEqual((scenes.adjusted(entry), scenes.adjusted({})), ({}, {}))
@@ -787,6 +804,50 @@ class Pages(Tried):
                 self.assertEqual(self.ask(port, f"/{secret}/scenes/one-1", "POST", b"no", **own)[0], 404)
                 self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["bad.exe", "one-1.jpg", "one-1.json", "secret.json"])
 
+    def test_a_question_waits_on_each_page_until_it_is_answered(self):
+        """Also on one that opens later, such as the phone: whoever stopped everything has to find the buttons"""
+        question = {"id": "stop", "title": "Stopped", "text": "How shall it go on?", "answers": [["on", "Go on"]], "words": "or write it"}
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines), contextlib.ExitStack() as pages:
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                own = {"Origin": f"http://127.0.0.1:{port}"}
+
+                def tells(what):
+                    server.stdin.write(json.dumps(what).encode() + b"\n")
+                    server.stdin.flush()
+
+                def opens():
+                    line = pages.enter_context(contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=60)))
+                    line.request("GET", f"/{secret}/news")
+                    news = line.getresponse()
+
+                    def hears():
+                        while not (text := news.readline()).startswith(b"data: "):
+                            self.assertTrue(text, "the page was closed")
+                        return json.loads(text[6:])
+                    self.assertIn("pages", json.loads(next(lines)))
+                    return hears
+                tells({"show": "one-1"})
+                first = opens()
+                self.assertEqual(first(), {"show": "one-1"})
+                tells({"ask": question})
+                self.assertEqual(first(), {"ask": question})
+                later = opens()
+                self.assertEqual([later(), later()], [{"show": "one-1"}, {"ask": question}])
+                tells({"picked": "one-1", "key": "a", "ask": "page 7"})  # the list says so who has asked for something. A page that was opened after that had no card, and nobody could answer
+                self.assertEqual(first(), {"picked": "one-1", "key": "a", "ask": "page 7"})
+                late = opens()
+                self.assertEqual([late(), late()], [{"show": "one-1"}, {"ask": question}])
+                later()
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", json.dumps({"ask": "stop", "answer": "x" * 99, "words": "slowly"}).encode(), **own)[0], 200)
+                self.assertEqual(json.loads(next(lines)), {"said": "slowly", "yes": False, "scene": "one-1", "ask": "stop", "answer": "x" * 40})
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b'{"ask": "stop", "answer": "on"}', Origin="http://evil.example")[0], 403)  # another page presses nothing here
+                tells({"ask": None})
+                self.assertEqual([first(), later()], [{"ask": None}] * 2)
+                last = opens()
+                tells({"show": "two"})
+                self.assertEqual([last(), last()], [{"show": "one-1"}, {"show": "two"}])
+
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -892,6 +953,63 @@ class Pages(Tried):
         self.assertEqual([self.scene("a-1")[key] for key in ("state", "where")], ["made", "the working copy mill_agent.mod"])
         page.made("gone-1")  # it was tidied away, and nobody minds
 
+    def test_a_pressed_button_is_no_word_for_the_talk(self):
+        """It reaches whoever asked. As words it would be taken for a wish, and the next step would wait for it"""
+        page, pressed = self.browser(opens=lambda url: self.reader(url, says={"ask": "stop", "answer": "back", "words": "too dark"}) or True), []
+        came = threading.Event()
+        page.clicked = lambda *what: (pressed.append(what), came.set())
+        self.assertEqual(page.ask({"id": "stop"}), "")  # nobody has a page, and none is wanted
+        self.assertFalse(page.runs)
+        with mock.patch.object(browser, "in_the_way", lambda: ""):
+            page.show("a-1")
+        self.assertTrue(came.wait(60))
+        self.assertEqual((pressed, self.heard), ([("stop", "back", "too dark")], []))
+        self.assertIsNone(page.answer(0.1))
+        waits = time.monotonic()
+        self.assertIsNone(page.answer(120, ends=lambda: True))  # it was said in another way meanwhile
+        self.assertLess(time.monotonic() - waits, 60)
+
+    def told_by_the_page(self, *lines, heard=None):
+        """A page that says these lines, one after another -> (it, what it was told to show)"""
+        page, told = browser.Browser(self.folder, heard or (lambda *said: None)), []
+        page.tell, page.server = lambda **what: told.append(what), types.SimpleNamespace(poll=lambda: None)
+        page.listen(types.SimpleNamespace(stdout=[json.dumps(line).encode() for line in lines]), threading.Event())
+        return page, told
+
+    def test_after_a_click_that_goes_wrong_the_next_one_is_heard(self):
+        """A line of only "?" ended whoever listened. The page still said "Your agent hears it", and no button of it did anything, not even Go on"""
+        said = []
+
+        def heard(words, yes, scene):
+            said.append(words)
+            if words in ("?", "yes"):
+                raise {"?": IndexError("list index out of range"), "yes": PermissionError(13, "Permission denied")}[words]
+        with mock.patch.object(sys, "stderr", io.StringIO()) as log:
+            page, told = self.told_by_the_page({"pages": 1}, {"said": "?", "yes": False, "scene": "a-1"}, {"said": "yes", "yes": True, "scene": "a-1"}, {"said": "smaller", "yes": False, "scene": "a-1"}, heard=heard)
+        self.assertEqual(said, ["?", "yes", "smaller"])
+        notices = [what["notice"] for what in told if "notice" in what]
+        self.assertEqual((len(notices), "Tell your agent in the chat" in notices[0], "Press it once more" in notices[1]), (2, True, True))
+        self.assertIn("IndexError", log.getvalue())
+        self.assertEqual(page.answer(0.1), ("smaller", False))
+
+    def test_a_picture_is_seen_once_it_is_drawn_and_not_before(self):
+        """The time ran from the moment the drawing began. While a large picture loads, the one before it is still there, with its button"""
+        page, _ = self.told_by_the_page({"pages": 1})
+        page.scene, page.since = "a-1", 5.0
+        page.follow("a-2")
+        self.assertEqual((page.scene, page.since), ("a-2", float("inf")))
+        page.hears({"picture": str(self.folder / "x.jpg"), "scene": "a-1"}, threading.Event())  # it was still drawing that one
+        self.assertEqual(page.since, float("inf"))
+        page.hears({"picture": str(self.folder / "x.jpg"), "scene": "a-2"}, threading.Event())
+        self.assertLess(page.since, time.monotonic() + 1)
+        seen = page.since
+        page.follow("a-2")  # the same once more
+        page.hears({"picture": str(self.folder / "x.jpg"), "scene": "a-2"}, threading.Event())
+        self.assertEqual(page.since, seen)
+        page.follow("a-3")
+        page.hears({"trouble": "no light", "scene": "a-3"}, threading.Event())  # what can't be drawn is never seen, and its button counts all the same
+        self.assertLess(page.since, time.monotonic() + 1)
+
     def test_an_open_page_follows_but_a_question_stays(self):
         page = self.browser(opens=lambda url: self.reader(url) or True)
         (self.folder / "scenes").mkdir(parents=True, exist_ok=True)
@@ -994,6 +1112,21 @@ class Pages(Tried):
         self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [False, True, False]))  # it goes, comes back, and an area without fog has none
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_page_shows_the_sky_of_the_hour_and_lets_one_look_up(self):
+        """The camera never went below the horizon, so of a sky one saw only what stands right above the land"""
+        texts = [(HERE / "page" / name).read_text("utf-8") for name in ("heaven.js", "world.js")]
+        at, upward = (re.search(rf"(?ms)^  {name}\([a-z]*\) \{{.*?^  \}}\r?\n", text)[0] for name, text in zip(("at", "upward"), texts))
+        numbers = "".join(re.search(rf"(?m)^const {name} = .*?;", texts[1])[0] for name in ("EYES", "LEVEL"))
+        asks = f"""{numbers} const domes = new Map([['a', {{}}], ['b', {{}}]]), seen = [], down = [];
+            const sky = Object.assign(new (class {{ {at} }})(), {{ domes, lights: {{ day: {{ dome: 'a' }}, night: {{ dome: 'b' }}, torch: {{}} }} }});
+            for (const light of ['day', 'night', 'torch', 'none']) {{ sky.at(light); seen.push([...domes.values()].map((dome) => dome.visible)); }}
+            const one = Object.assign(new (class {{ {upward} }})(), {{ controls: {{}} }});
+            for (const [far, about] of [[5, {{ eye: [] }}], [30, {{ eye: [] }}], [5, {{}}], [5, null]]) {{ Object.assign(one, {{ about, camera: {{ position: {{ distanceTo: () => far }} }} }}); one.upward(); down.push(Math.round(one.controls.maxPolarAngle * 57.296)); }}
+            console.log(JSON.stringify([seen, down]));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [[[True, False], [False, True], [False, False], [False, False]], [104, 93, 93, 93]]))  # who stands near somebody sees 14 degrees up to where the camera points, and never from below the ground
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_scripts_of_the_page_can_be_read(self):
         for path in [HERE / "server.mjs", *(HERE / "page").glob("*.js")]:
             got = subprocess.run([shutil.which("node"), "--check", str(path)], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
@@ -1002,6 +1135,37 @@ class Pages(Tried):
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(json.loads(got.stdout), ["Stands", "odd1", {"known": ["pause1", "walk"], "others": ["odd1"]}])
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_what_is_read_begins_below_the_words_at_the_top(self):
+        """The words of a wish took two lines, and the second one lay under the first tune"""
+        text = (HERE / "page" / "page.js").read_text("utf-8").replace("\r\n", "\n")
+        own, about = (re.search(rf"(?ms)^function {name}\(\) \{{.*?^\}}\n", text)[0] for name in ("under", "about"))
+        self.assertEqual(about.rstrip().splitlines()[-2].strip(), "under();")  # last: the badge above the title takes a line, too
+        asks = f"""const out = []; let head;
+            const box = (left, top, width) => ({{ style: {{ top: '' }}, getBoundingClientRect() {{ return {{ left, width, top: parseFloat(this.style.top) || top }}; }} }});
+            const lists = {{ read: box(210, 168, 860), sounds: box(0, 0, 0) }};
+            const $ = (name) => lists[name], document = {{ querySelector: () => ({{ getBoundingClientRect: () => head }}) }};
+            {own}
+            for (head of [{{ right: 594, bottom: 189 }}, {{ right: 594, bottom: 150 }}, {{ right: 190, bottom: 400 }}, {{ right: 594, bottom: 189.4 }}]) {{ under(); out.push(lists.read.style.top); }}
+            console.log(JSON.stringify([out, lists.sounds.style.top]));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [["201px", "", "", "202px"], ""]))  # it moves only if it has to, and not for words beside it
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_line_goes_along_in_the_notes_that_are_played(self):
+        asks = f"""globalThis.document = {{ createElement: (kind) => ({{ kind, kids: [], dataset: {{}}, style: {{ setProperty(name, value) {{ this[name] = value; }} }}, append(...more) {{ this.kids.push(...more); }},
+                replaceChildren(...more) {{ this.kids = more; }}, setAttribute() {{}}, addEventListener(name, run) {{ this[name] = run; }} }}) }};
+            import('{(HERE / 'page' / 'reading.js').as_uri()}').then(({{ read }}) => {{
+                const parts = [{{ by: 'By night', text: 'a waltz', picture: 'notes.png', hear: 'a.mp3' }}, {{ by: 'A map', picture: 'map.png' }}, {{ text: 'Welcome!', hear: 'b.mp3' }}], heard = [];
+                const shown = (hear) => {{ const place = document.createElement('article'); read(place, parts, () => false, () => {{}}, false, hear); return place.kids; }};
+                const kinds = (rows) => rows.map((row) => row.kids.map((one) => one.className ?? one.kind));
+                const rows = shown((button, file, {{ moved }}) => {{ heard.push(file); moved(0.4); }});
+                for (const row of rows) row.kids.find((one) => one.className === 'hear')?.click({{ preventDefault() {{}} }});
+                console.log(JSON.stringify([kinds(rows), heard, rows[0].kids[2].style['--far'], rows[0].kids[2].kids[0].src, kinds(shown(null))]));
+            }});"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [[["hear", "strong", "sheet", "p"], ["strong", "img"], ["hear", "p"]], ["a.mp3", "b.mp3"], 0.4, "notes.png",
+                                                                               [["strong", "img", "p"], ["strong", "img"], ["p"]]]))  # on the phone nothing plays: there it is only a picture
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_one_looks_into_a_room_at_what_it_is_about(self):
@@ -1184,6 +1348,19 @@ class Follows(Planned):
         self.assertTrue(all("People there: 1 King" in text for text in said), said)
         self.assertEqual([(spot, down) for (spot, down), _ in seen], [((5, 6, 0, 90), 14), ((12, 14, 0, 90), 38)])
         self.assertEqual(["heart" in more for _, more in seen], [False, True])
+
+    def test_one_looks_up_at_the_sky_that_is_there(self):
+        seen, files = [], self.plan.drv.check.files()
+        stage_ = mock.Mock(area=lambda *args, **more: seen.append((args[5:7], more)) or "scene-1", skies=lambda are: {"day": "sky_1_e"}, data_of=lambda name: b"# best seen to 90 degrees\n" if name == "sky_1_e.mdl" else b"")
+        ground = mock.Mock(width=8, height=8, up=lambda x, y, free=False: 0.0, look_out=lambda x, y, way=None: (x, y, 0, way), open_for=lambda x, y, way, most: most)
+        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: self.set, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=lambda: files, recipes=browser.Recipes(self.dir / "shown.json"),
+                                 page=mock.Mock(show=lambda scene, how="browser": (None, ""))), mock.patch.object(aurora_mcp.walk, "Walk", lambda *_: ground):
+            said = [aurora_mcp.preview(area=f"Old Mill > {where}")[0] for where in ("sky", "the sky, to the west", "sky looking south")]
+            stage_.skies = lambda are: {}
+            with self.assertRaisesRegex(Exception, 'has no sky. shape_terrain\\(area="oldmill", steps='):
+                aurora_mcp.preview(area="Old Mill > sky")
+        self.assertEqual([re.search(r"looks (\w+)", text)[1] for text in said], ["east", "west", "south"])  # one that was painted knows where its moons hang, any other shows what lies open
+        self.assertEqual({(down, more["behind"]) for (_, down), more in seen}, {(aurora_mcp.viewpoint.SKYWARD, aurora_mcp.viewpoint.BACK)})
 
     def test_a_plan_shows_what_it_adds(self):
         files, scenes_ = dict(self.plan.drv.check.files()), []
@@ -1539,7 +1716,7 @@ class Tools(Tried):
         folder.mkdir()
         (folder / "mill.mod").write_bytes(b"")
         for module, words in (("mill_agent", "the working copy mill_agent.mod. Your mill.mod is unchanged"), ("lone_agent", "the working copy lone_agent.mod"), ("inn", "inn.mod, your new module")):
-            with mock.patch.object(aurora_mcp, "now", lambda: types.SimpleNamespace(module=folder / f"{module}.mod")):
+            with mock.patch.object(aurora_mcp, "session", types.SimpleNamespace(module=folder / f"{module}.mod")):
                 self.assertEqual(aurora_mcp.where_it_is(), words)
 
     def test_a_tool_that_is_only_tried_gets_the_same_checks(self):
@@ -1563,6 +1740,71 @@ class Tools(Tried):
         self.assertEqual(settings.of("preview"), "browser")
         self.assertIn("preview is one of browser", self.call("prefer", what="preview", choice="sideways")[1])
         self.assertIn("There is no setting", self.call("prefer", what="weather", choice="sun")[1])
+
+    def test_two_servers_never_give_the_same_number_and_lose_nothing(self):
+        """Two agents at work at the same moment: each was drawing its preview 2, and the one that was written down later pushed the other one out, with all that it takes to make it"""
+        path = self.dir / "r.json"
+        one, other = browser.Recipes(path), browser.Recipes(path)
+        one.add(1, "s1", "A hall", [], module="a.mod")
+        self.assertEqual((one.next(), one.next(), other.next(), other.next()), (2, 2, 3, 3))
+        other.add(3, "s3", "A mill", [], module="b.mod")
+        self.assertEqual((one.next(), other.next()), (4, 5))  # what is behind the newest one is over
+        path.with_suffix(".numbers").write_text("cut off", "utf-8")
+        self.assertEqual((other.next(), one.next()), (4, 5))
+
+        def works(kept, numbers):
+            for number in numbers:
+                kept.add(number, f"s{number}", "x", [], module="c.mod")
+                kept.note(number, yes="yes")
+        both = [threading.Thread(target=works, args=(kept, range(first, 40, 2))) for kept, first in ((one, 10), (other, 11))]
+        for thread in both:
+            thread.start()
+        for thread in both:
+            thread.join(120)
+        self.assertEqual({row["number"]: row.get("yes") for row in one.all()}, {1: None, 3: None, **dict.fromkeys(range(10, 40), "yes")})
+        self.assertEqual((one.get(module="a.mod")["title"], one.get(module="b.mod")["title"]), ("A hall", "A mill"))  # the last one of its own module
+        self.assertEqual((one.call_off(lambda its: its == "b.mod"), sorted(one.call_off(lambda its: its == "c.mod"))), ([], [*range(10, 40)]))
+        self.assertEqual({row.get("yes") for row in other.all()}, {None, ""})
+
+    def test_a_list_that_can_not_be_read_is_not_taken_for_an_empty_one(self):
+        """Another program held the file for a moment, while a preview was added. All previews of all servers were gone: before [1, 2, 3, 4, 5, 6], after [7]"""
+        path = self.dir / "r.json"
+        kept = browser.Recipes(path)
+        for n in range(1, 7):
+            kept.add(n, f"s{n}", "x", [])
+        real, held = Path.read_text, [40]  # so many times it can't be read, one hundredth of a second after another
+
+        def held_by_another(file, *given, **how):
+            if file == path and held[0]:
+                held[0] -= 1
+                raise PermissionError(13, "Permission denied")
+            return real(file, *given, **how)
+        with mock.patch.object(Path, "read_text", held_by_another):
+            kept.add(7, "s7", "x", [])
+            self.assertEqual([one["number"] for one in kept.all()], [*range(1, 8)])
+            held[0] = 10 ** 6
+            with mock.patch.object(browser.time, "sleep"):
+                for change in (lambda: kept.add(8, "s8", "x", []), lambda: kept.note(1, yes="yes"), kept.next, kept.call_off):
+                    with self.assertRaisesRegex(OSError, "is held by another program. Nothing was changed"):
+                        change()
+            held[0] = 0
+        self.assertEqual([one["number"] for one in kept.all()], [*range(1, 8)])
+        path.write_text("[{\"numb", "utf-8")  # and one that was cut off long ago
+        with mock.patch.object(browser.time, "sleep"):
+            kept.add(9, "s9", "x", [])
+        self.assertEqual(([one["number"] for one in kept.all()], path.with_suffix(".damaged").read_text("utf-8")), ([9], "[{\"numb"))
+
+    def test_make_it_under_the_picture_before_it_does_not_count_for_the_new_one(self):
+        """It took two seconds to draw the larger one. Meanwhile they pressed the button under the smaller one, and the larger one was made"""
+        self.recipes.add(2, "hall-2", "A hall and a cellar", [], scenes=["hall-1", "hall-2"])
+        said = []
+        with mock.patch.multiple(aurora_mcp.page, scene="hall-2", since=float("inf"), says=said.append):
+            aurora_mcp.on_page("", True, "hall-1")
+            self.assertEqual((len(said), self.recipes.get(2).get("own")), (1, None))
+            with mock.patch.object(aurora_mcp.page, "since", time.monotonic() - aurora_mcp.SEEN - 1):  # they see it, and their page sends the other name a moment late
+                aurora_mcp.on_page("", True, "hall-1")
+            self.assertEqual((len(said), self.recipes.get(2)["own"]), (1, True))
+        aurora_mcp.heard()
 
     def test_fast_mode_opens_no_page(self):
         with mock.patch.multiple(aurora_mcp, seen_words=lambda *_: ("a-1", "A", ["A thing"], []), module_haks=lambda: []):

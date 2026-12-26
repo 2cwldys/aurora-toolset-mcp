@@ -100,6 +100,10 @@ Say yes, or what should be different. Then only that changes, and you are asked 
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
 to have no page and no question at all: then everything is made at once. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
 
+**"Only my own click counts as a yes":** say that once, or write `yes: button` into `settings.txt`. From then on nothing in your module changes without a button that you press yourself, on the page or in the question that your
+program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
+One click makes it once. For work by hand, which can't be shown first, one click is for one wish. Claude's programs don't tell where a wish ends: there it counts for five minutes at most, and for one minute in which nothing happens.
+
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
 
@@ -386,6 +390,25 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 
+## Ambushes and waves
+Say who lies in wait. The rest is worked out from your area: the spot where everybody has to pass, places from which nobody sees them coming, who of the game's creatures comes, and how hard the fight will be.
+
+<div align="center">
+<img src="images/ambush_map.svg" alt="A mine from above: the party walks along a dotted line from the way in to the mouth of the second chamber, where the ambush begins. Four goblins and two archers wait in the dark corners behind it" width="70%">
+</div>
+
+- **Who and where:** "four goblins ambush the party at the bridge, two archers behind the rocks". Without a place it is where the way through the area is narrowest.
+- **All in one sentence:** "a mine with three chambers, a chest in the last one, four goblins ambush the party in the second one" makes the mine and the ambush.
+- **Waves:** "three waves of undead, 20 seconds between them, then a boss", or later "and when all are dead a troll comes".
+- **What calls them:** "when somebody opens the chest, two ghosts appear", "when the guard dies", "when they raise the alarm". The chest still does what it did before.
+- **Nests:** "a spider every ten seconds until the nest is destroyed, never more than five at once".
+- **When and how often:** "only at night", "when it rains", "comes back after ten minutes". Without that it happens once.
+- **How hard:** "for level 5", "for two players of level 3". Later "make it harder", "without the archers" or "move it to the gate" change the one that is there.
+- **What you drew yourself** is in the list when you ask "which ambushes are there?", and stays as it is.
+
+It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
+[Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
+
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
 
@@ -425,6 +448,34 @@ Say what one should hear, and where: "crows now and then by day, everywhere in M
 Sounds that the game doesn't have go into your hak, `my_things`. Players need it. With it goes the list `credits.txt`: who made each sound from the internet, and its license. If you publish your
 module, name those authors, for example in its description: some of them ask only for that.
 
+## Music of your own
+Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt with slow organ music of its own". The agent composes a new tune, and you listen to it on the page before anything is made.
+
+- **When it plays:** "by day a merry dance, by night a quiet lute, and war drums in a fight". If you don't say it, a tune plays by day and by night.
+- **What you can say:** a place or a scene (tavern, temple, crypt, forest, desert, harbor, court, battle, funeral), sad or merry, slow or fast, who plays (lute, harp, flute, fiddle, horns, choir, organ,
+  bagpipe, drums and more), who doesn't, and how long.
+- **Not yet right?** "Another one", "slower by night", "sadder, with a flute". The same words always give the same tune, so you can go back to one you liked.
+- **The place helps:** "a lute" is a dance in a tavern, quiet there by night, and dark in a crypt.
+- **Your own music:** put an `.mp3` or `.wav` into the `workspace` folder and name it: "play inn.mp3 in the Old Inn by night".
+- **The game's own again:** "the game's own tavern music for the Old Inn". For those pieces nobody needs a hak.
+
+The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
+1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
+
+## Skies of your own
+Say "a red evening sky with two moons over the Old Harbor", or "by night northern lights over the pass". The agent paints that sky, and you stand below it on the page and look up before anything is made. The light, the mist and the
+weather of the area go with it.
+
+- **What you can say:** a color for the sky, the clouds, the stars and each moon, how many moons, planets with rings, comets and suns, how large and where, an eclipse, the milky way, northern lights, falling stars, a rainbow,
+  storm, rain, snow, mist and lightning.
+- **On the horizon:** hills, mountains, woods, the sea, dunes, a moor, a town, a village, a castle or a volcano. If you don't say it, it fits the place: the sea at a harbor, snowy mountains in the winter.
+- **When:** "a red evening sky" stays, so there it is always evening. "By day blue with small clouds, by night full of stars" goes through the day.
+- **Not yet right?** "With three moons", "darker", "without clouds", "the moons bigger", "another one". All else stays where it was.
+- **Only the sky:** say so, and the light and the weather stay as they are.
+- **The game's own again:** "the game's own sky, a storm". For those nobody needs a hak, and every new place outside has one from the start.
+
+Players need your hak to see it. A sky that is always the same has 2.8 MB, one that goes through the day has 11 MB. It stands still, as the skies of the game do.
+
 ## Voices
 Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
 guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
@@ -437,6 +488,20 @@ guards don't sound alike. You hear every line on the page before anything is mad
 
 The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
 Players need your hak to hear it: about 0.2 MB for five seconds.
+
+## Working together
+Two or more people build the same module, each with an agent of their own. To begin, everybody needs the same module: give the others a copy of it.
+
+- **Hand over:** "pack the harbor for Anna", "pack all that I made since yesterday", "pack everything for Ben". You get one file in `workspace/together`, and a short page beside it: what is in it, what
+  it needs, what is new. All that belongs to it is in there, also what comes from your own haks. You send it, by mail or however you like.
+- **Take in:** put the file into `workspace` and say "take in Anna's pack". You see first what is new and what is different. What only one of you changed comes in by itself. What both of you changed is a
+  question, with both sides beside each other: "theirs for 1 and 3, mine for the rest". Nothing of yours is replaced without your word, and there is a copy from before.
+- **Nothing collides:** if both of you made a "guard", or used the same row of a table, one of them gets another name or number, and everything that belongs to it follows.
+- **Who works where:** name a folder that all of you reach, such as one in your network or a cloud folder: "our shared folder is D:\our module, my name is Anna". Then "I work on the harbor" tells the others,
+  and "the harbor is done" when you are. Whoever changes something in your harbor is told so first by their agent. "Who works where?" shows the list. Packs go into that folder, too.
+- **The same for both:** when each of you has taken in "everything" of the other, both have the same module.
+
+Haks that somebody else made are never in a pack: everybody gets those from their maker. Your name is only in it if you want: "my name is Anna, put that into my packs".
 
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
@@ -495,8 +560,21 @@ A server of the game runs on Linux, and [NWNX:EE](https://github.com/nwnxee/unif
 Only the parts of NWNX that your scripts use are switched on. For all of it the agent needs `submodules/nwnx` once, about 65 MB: [submodules](../submodules).
 
 ## Stop: Ctrl+Alt+End
-Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
-continue. There is no key for that, so it never starts again by accident.
+Works from any program, and stops everything at once, even halfway through a step and also while it only plans. **Then it is your turn:** every tool is locked until you have said how it goes on.
+Press a button on the preview page, or write it in the chat:
+
+| | What happens |
+|---|---|
+| **Go on** | It goes on where it was. Was a step cut off in the middle, only what is missing of it is made. No key does that, so it never starts again by accident |
+| **Take the last step back** | The copy of your module is again as it was before that step, by the program itself and not by the agent. How it is now is kept, too. Did the step come from a preview, then it is only a preview again |
+| **Something else** | Write what shall be different. That comes first, and what is right stays |
+
+You want to see it first? **Look first** makes the question small, so you can look at the page and its list. Several steps that were saved together go back together: the question names them all, also what you did in the toolset yourself and didn't save.
+"No", "wait", "pause" and a question let nothing go on, and neither does "go on when I say so". "Go on, but without the barrels" is something else: it does what you say, and asks again before it makes the rest.
+Did you say *go on* too early, press the keys again. It holds until you have answered, also if the agent's program is closed and started again meanwhile, and for a day at most.
+
+An agent can't answer in your place: words that come a second after the stop don't count. **You only want to tell it something?** Then don't stop it. Just write: it reads that before its next step.
+More: [Stay in control](../aurora_mcp/study/control.md).
 
 ## Pictures and videos
 Ask for a picture of the toolset, or a recording. They are small and low quality on purpose, but readable: a picture is about 50 KB, a

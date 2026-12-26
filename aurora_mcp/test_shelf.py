@@ -17,6 +17,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 import allowed
 import aurora_mcp
 import creatures
+import demands
 import dialogs
 import footprint
 import kept
@@ -102,6 +103,57 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_somebody_in_the_words_for_a_place_is_named_with_the_call(self):
+        """ "An old miner in the first chamber" were words that no tool knows"""
+        with mock.patch.multiple(aurora_mcp, session=SimpleNamespace(), own_files=dict, module_haks=list, are_people=lambda own, haks: lambda words: "miner" in words):
+            said, took = aurora_mcp.handed("Not understood: an old miner in the first chamber; a zeppelin", [], {"area": "Mine"}, None)
+        self.assertEqual((said[0], took), ('LEFT OVER: \'an old miner in the first chamber\'. make_person(who="an old miner in the first chamber", area="Mine") makes them', False))
+        self.assertTrue(said[1].startswith("LEFT OVER: 'a zeppelin'. No tool knows these words"), said)
+
+    def test_words_in_a_mood_go_to_who_claims_them(self):
+        """The engine knows no mood of "a red lantern" and would make no area, or pass over the words without a sound if there are others"""
+        shelf.SHELF["lamps"] = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[shelf.Tool(self.setUp, (), False, False, True, "", (), takes=lambda pieces, where: {"what": ", ".join(pieces)} if all("lantern" in one for one in pieces) else None)])
+        for mood, rest, lost in (("candle light, with a lantern", "candle light", ["with a lantern"]), ("candle light and a red lantern", "candle light", ["a red lantern"]), ("a small and red lantern", None, ["a small and red lantern"]),
+                                 ("a lantern", None, ["a lantern"]), ("blue mist", "blue mist", []), ("a duck, blue mist", "a duck, blue mist", [])):
+            its = lambda name, given: (lambda left, theirs: (left, [words for words, _ in theirs]))(*aurora_mcp.without_their_mood(name, given))
+            self.assertEqual(its("new_area", {"name": "Hall", "mood": mood}), ({"name": "Hall"} | ({"mood": rest} if rest else {}), lost), mood)
+            self.assertEqual(its("set_properties", {"what": "Hall", "values": {"Mood": mood}}), ({"what": "Hall", "values": {"Mood": rest}} if rest else None, lost), mood)
+            step = {"do": "raise", "at": [1, 1]}
+            self.assertEqual(its("shape_terrain", {"area": "Hall", "steps": [step, {"do": "mood", "what": mood}]}), ({"area": "Hall", "steps": [step, *([{"do": "mood", "what": rest}] if rest else [])]}, lost), mood)
+            self.assertEqual({where.beside for _, where in aurora_mcp.without_their_mood("new_area", {"name": "Hall", "mood": mood})[1]}, {rest or ""} if lost else set(), mood)  # so a library doesn't undo what the engine does
+        self.assertEqual([aurora_mcp.hands_on(*call) for call in (("set_properties", {"values": {"Mood": "a lantern"}}), ("set_properties", {"values": {"Name": "Hall"}}), ("set_properties", {}), ("new_area", {}))], [True, False, False, True])
+
+    def test_what_is_the_work_of_one_library_from_beginning_to_end_never_reaches_the_engine(self):
+        """Of "a crypt where four skeletons ambush the party" the engine made a crypt with four skeletons who stand there"""
+        def hears(wish, so_far=()):
+            return [demands.Demand(hit[0], "fight", hit[0][:2] != "no", "the king" if "his" in hit[0] else "", hit.start()) for hit in re.finditer(r"(?:no|a|his) red lanterns?(?: in the \w+ one)?", wish)]
+        shelf.SHELF["lamps"] = lamps = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[shelf.Tool(self.setUp, (), False, False, True, "", (), takes=lambda pieces, where: where["area"] and {**where, "what": f"{', '.join(pieces)} / {where.before}"})])
+        its = lambda tool, **given: (lambda left, theirs: (left, [(words, {**where}) for words, where in theirs]))(*aurora_mcp.without_whole(tool, given))
+        red, hall = "a red lantern", {"area": "Hall"}
+        with mock.patch.object(demands, "WHOLE", [hears]), mock.patch.object(shelf, "of", lambda fn: lamps if fn is hears else None), mock.patch.object(aurora_mcp, "session", SimpleNamespace(front_area=lambda: "Yard")):
+            self.assertEqual(its("new_area", name="Hall", rooms="a crypt with two rooms, a red lantern in the last one, and a chest"), ({"name": "Hall", "rooms": "a crypt with two rooms, and a chest"}, [("a red lantern in the last one", hall)]))
+            self.assertEqual(its("new_area", name="Hall", rooms=red), ({"name": "Hall"}, [(red, hall)]))  # the area is made all the same
+            self.assertEqual(its("furnish", area="Hall", what="a table with a red lantern"), ({"area": "Hall", "what": "a table"}, [(red, hall)]))
+            self.assertEqual(its("make_person", who=red, x=3, y=4), (None, [(red, {"area": "Yard", "x": 3, "y": 4})]))  # nobody said where, so it is the area that is open
+            self.assertEqual(its("place", area="Hall", things=[{"what": "a well", "x": 1}, {"what": red, "x": 3, "y": 4}]), ({"area": "Hall", "things": [{"what": "a well", "x": 1}]}, [(red, {**hall, "x": 3, "y": 4})]))
+            steps = [{"do": "raise", "box": [1, 1, 2, 2]}, {"do": "rooms", "what": "a cave where a red lantern is"}, {"do": "look", "what": red}]
+            self.assertEqual(its("shape_terrain", area="Hall", steps=steps), ({"area": "Hall", "steps": [steps[0], {"do": "rooms", "what": "a cave, is"}, steps[2]]}, [(red, hall)]))
+            for same in ("no red lanterns", "a king with his red lantern", "a green lantern"):  # what shall not be there, and what is somebody's, stays with the rest
+                self.assertEqual(its("make_person", who=same), ({"who": same}, []))
+            _, two = aurora_mcp.without_whole("furnish", {"area": "Hall", "what": "a red lantern, a table, a red lantern in the last one"})
+            self.assertEqual([given["what"] for *_, given, _ in shelf.shared_out(two)[0]], ["a red lantern / ", "a red lantern in the last one / a red lantern, a table, "])  # two things, so two calls, and each knows what was said before it
+            mine, said = [], lambda name, given, does: aurora_mcp.done_and_handed_on(name, given, does)
+            with mock.patch.object(aurora_mcp, "library_tool", lambda name: SimpleNamespace(do=lambda **given: mine.append(given) or "It is lit.")), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
+                self.assertRegex(said("furnish", {"area": "Hall", "what": "a table, a red lantern"}, lambda given: f"There: {given['what']}"), r"^There: a table\nLibrary lamps took 'a red lantern', with setUp:\nIt is lit\.$")
+
+                def cant(given):
+                    raise ValueError("No such table.")
+                with self.assertRaisesRegex(ValueError, r"^No such table\.\nSo this was not made either: 'a red lantern'\.$"):
+                    said("furnish", {"area": "Hall", "what": "a table, a red lantern"}, cant)
+                self.assertEqual(len(mine), 1)
+        with mock.patch.object(demands, "WHOLE", [hears]), mock.patch.object(shelf, "of", lambda fn: None):  # one hears them, and another one takes such words: that one waits its turn
+            self.assertEqual(its("furnish", area="Hall", what=red), ({"area": "Hall", "what": red}, []))
+
     def test_who_got_the_words_and_for_which_room(self):
         """What a library's tool is called with stays as small as ever, and who claims the words can ask for more"""
         for name, given, where, room in (("new_area", {"name": "Hall", "rooms": "x"}, {"area": "Hall"}, ""), ("furnish", {"area": "Hall", "where": "last chamber"}, {"area": "Hall"}, "the last chamber"), ("furnish", {"area": "Hall", "where": "3"}, {"area": "Hall"}, "room 3"),
@@ -141,6 +193,17 @@ class Shelf(unittest.TestCase):
         self.assertIn("needs the library nobody", shelf.BROKEN["b_lost"])
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
+
+    def test_a_library_can_go_ahead_of_others(self):
+        """Who hears a sentence first takes the words that both know: a library whose folder got another name must not lose its place by the alphabet"""
+        hook = shelf.Hook("test.HOOK")
+        self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
+        sheet = lambda more="": f"import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x'{more})\nshelf.HOOKS['test.HOOK'].append(__name__)\n"
+        for name, more in {"a_heads": "", "b_other": "", "c_round": ", ahead_of=('d_round',)", "d_round": ", ahead_of=('c_round',)", "h_hats": ", ahead_of=('a_heads', 'nobody')", "z_wool": ", ahead_of=('h_hats',)"}.items():
+            self.library(name, sheet(more))
+        self.assertEqual([*shelf.load(self.dir)], ["b_other", "z_wool", "h_hats", "a_heads", "c_round", "d_round"])
+        self.assertEqual([one.removeprefix("library_") for one in hook], [*shelf.SHELF])
+        self.assertEqual((shelf.BROKEN, shelving.hints("h_hats")[:1]), ({}, ["ahead_of names nobody, and there is no such library here"]))
 
     def test_whose_an_entry_is_stands_with_its_library_however_it_got_there(self):
         hook = shelf.Hook("test.HOOK", True)
@@ -221,6 +284,9 @@ class Shelf(unittest.TestCase):
         wrong = ["libraries/night_lamps/study/night_lamps.md has 0 pictures", "make_night_lamps has no study page", "make_rule has no study page", "libraries/rules/study/rules.md has 1 pictures"]
         with mock.patch.object(study, "files", lambda home: [page.path]), mock.patch.object(study, "wrong", lambda home: wrong):
             self.assertEqual(shelving.unexplained("night_lamps"), wrong[:2])
+            page.path.write_text("It lies in C:" + "/Users/" + "anna/lamps", "utf-8")
+            self.assertEqual([one.split(",")[0] for one in shelving.unexplained("night_lamps")], ["study/night_lamps.md holds something private", *wrong[:2]])
+            self.assertEqual(shelving.check("night_lamps", self.dir), [])  # it doesn't open the page: on GitHub these tests don't run when only that has changed
         self.assertEqual(shelving.unexplained("nobody"), [])
 
     def test_who_makes_one_hears_of_kept_results(self):

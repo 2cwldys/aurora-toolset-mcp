@@ -173,7 +173,8 @@ def too_many(library, page=None):
     number = lambda cell, n: int(cell.split(" / ")[n]) if cell else 0
     for name, its in page.items():
         if name.split("/")[0] == library:
-            out += [f"{name}: {says} {number(its[way], 2)} in one do_steps, and only {number(its[way], 0)} in the usual way" for way, says in WAYS if way in SLOW and number(its[way], 2) > number(its[way], 0)]
+            more = [f"{name}: {says} {number(its[way], 2)} in one do_steps, and only {number(its[way], 0)} in the usual way" for way, says in WAYS if way in SLOW and number(its[way], 2) > number(its[way], 0)]
+            out += [] if more and answers(calls_of(name)) else more
             weigh[name] = sum(number(its[way], 2) for way in SLOW)
     for name in sorted(weigh, key=weigh.get, reverse=True)[:2]:
         now = together(of_case(name, AT_ONCE))
@@ -181,10 +182,23 @@ def too_many(library, page=None):
     return out
 
 
+def answers(calls):
+    """How many of these calls take the place of an earlier one, such as the user's answer to what that one asked. The usual way makes only the last of them, and fast mode each: nobody answers before they were asked"""
+    import aurora_mcp
+    of = [(tool, own.instead(values) if callable(own.instead) else values.get("area") or "the one in front") for tool, values in calls if (own := aurora_mcp.library_tool(tool)) and own.instead]
+    of = [str(one) for one in of if one[1]]
+    return len(of) - len({*of})
+
+
+def calls_of(name):
+    import kept
+    return [kept.meant(call) for case in cases() if case.name == name for call in case.calls]
+
+
 def of_case(name, how):
     import kept
     case = next(iter(cases([name])))
-    return played(kept.world_of(name.split("/")[0], case.world), [kept.meant(call) for call in case.calls], how)
+    return played(kept.world_of(name.split("/")[0], case.world), calls_of(name), how)
 
 
 def main(given):

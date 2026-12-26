@@ -119,7 +119,7 @@ class Plan(Jobs):
         deal, under = random.Random(zlib.crc32(code.encode())), found.interior or "underdark" in found.title.lower()  # the toolset deals the looks of plain ground by chance, too
         root = gff.Struct(NOBODY, Name=gff.CExoLocString(NOBODY, {next(iter(_english())): name}), Tag=gff.CExoString(name), Tileset=gff.ResRef(found.file), Width=gff.Int(width), Height=gff.Int(height),
                           Tile_List=gff.List([self.tile(found, *deal.choice(looks)) for _ in range(width * height)]), DayNightCycle=gff.Byte(0 if under else 1), IsNight=gff.Byte(0),
-                          Flags=gff.Dword(1 if found.interior else 6 if under else 4),  # 1 inside, 2 below ground, 4 natural
+                          Flags=gff.Dword(1 if found.interior else 6 if under else 4), SkyBox=gff.Byte(0 if under else moods.sky_over(found.title, self.haks())),  # 1 inside, 2 below ground, 4 natural
                           **{key: gff.Dword(value) for key, value in (("SunAmbientColor", 0x3C3C3C if under else 0x643232), ("SunDiffuseColor", 0xAAAAAA if under else 0xFFFFFF),
                                                                       ("MoonAmbientColor", 0), ("MoonDiffuseColor", 0xC86464))})
         self.kept(f"{code}.are", root, FileMagic(b"ARE "))
@@ -144,7 +144,8 @@ class Plan(Jobs):
                 left := [part for part in lost.split("; ") if not any(alike(self.land(area), part) for alike in jobs.ALIKE)]) else "" for line in told]
             built = "\n".join(added)
             told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
-        return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added]
+        bare = [] if rooms or piece or not (ground := self.ground(area)).bare() else [self.no_room(area, ground)]  # and its picture is only black
+        return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added, *bare]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
         """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""

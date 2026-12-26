@@ -82,7 +82,8 @@ class Elsewhere(Exception):
 class Module(byfiles.Open):
     """A module in a file that nobody else sees. What the toolset does to it on the way is done to it here, too"""
     def __init__(self, module, home):
-        self.home, self.scenes = home, []  # scenes: what the page of the previews got, in turn, by their names
+        self.home, self.scenes, self.questions = home, [], []  # what the page of the previews got, in turn: the names of its scenes, and the questions with buttons, None when one was taken away
+        self.front_one = [self]  # which module is open, see another
         super().__init__(module, home / "data")
 
     def library(self, data):
@@ -101,9 +102,12 @@ class Module(byfiles.Open):
         return list(answer) if isinstance(answer, (list, tuple)) else [answer]
 
     def yes(self):
-        """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes"""
-        one = aurora_mcp.open_wish()
-        return self.call("make_it", number=one.number, user_said="yes, make it") if one else []
+        """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes. If only their own click counts, it is that"""
+        if not (one := aurora_mcp.open_wish()):
+            return []
+        if aurora_mcp.held.only_click():
+            aurora_mcp.recipes.agree(one.number, own=True)
+        return self.call("make_it", number=one.number, user_said="yes, make it")
 
     def on_page(self):
         """[what the page got, as it reads it], the newest one of each title"""
@@ -113,6 +117,22 @@ class Module(byfiles.Open):
         if not self.finds("nwscript.nss"):
             raise NoWindow("The game here has no nwscript.nss, so no script can be compiled in it")
         super().edits(script)
+
+    @contextlib.contextmanager
+    def another(self, name):
+        """Meanwhile another module is open on the same computer, with the same haks and notes: a new one, or the one of this name as it was left"""
+        self.save()
+        path = self.home / "modules" / f"{name}.mod"
+        if not path.is_file():
+            newmodule.make(path)
+        aurora_mcp.session = other = Module(path, self.home)
+        other.front_one = self.front_one
+        self.front_one[0] = other
+        try:
+            yield other
+            other.save()
+        finally:
+            aurora_mcp.session = self.front_one[0] = self
 
     # ---- its file: there is nobody whose work could get lost ------------------------------
     def stamp(self):
@@ -212,7 +232,7 @@ def forget():
 @contextlib.contextmanager
 def as_before():
     """Afterwards everything that the program keeps in mind is as it was, also what was put in the place of something else"""
-    things = (aurora_mcp.page, aurora_mcp.recipes, aurora_mcp.phone, aurora_mcp.follower, shelf.bench)
+    things = (aurora_mcp.page, aurora_mcp.recipes, aurora_mcp.phone, aurora_mcp.follower, aurora_mcp.hold, aurora_mcp.step_before, shelf.bench)
     names = [(space, {name: value for name, value in space.items() if not name.startswith("__")}) for space in (*ours(), *map(vars, things))]
     held = {id(value): (value, list(value.items()) if isinstance(value, dict) else list(value)) for _, its in names for value in its.values() if isinstance(value, (dict, list, set))}
     outside = dict(os.environ)
@@ -371,10 +391,17 @@ def opened(world=None, module=None, looks_first=False):
         if world and world.module:
             open_one.take(world.module)
             open_one.close()
+        now = open_one.front_one
         aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
-        aurora_mcp.page.show = lambda scene, *given, **more: (open_one.scenes.append(scene), (None, ""))[1]  # nobody looks at it
+        aurora_mcp.page.show = lambda scene, *given, **more: (now[0].scenes.append(scene), (None, ""))[1]  # nobody looks at it
+        aurora_mcp.page.ask = lambda question, how="": now[0].questions.append(question) or ""
+        aurora_mcp.meanwhile = lambda do: do()  # whoever looks at what was asked finds it at once
+        aurora_mcp.held.SOON.update(stop=0, yes=0)  # who answers here needs no time to think
+        aurora_mcp.let_go()
+        aurora_mcp.hold.over()
+        aurora_mcp.step_before.taken()
         aurora_mcp.scripts_made = scripts_made
-        aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
+        aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: now[0].close(), lambda module, **more: now[0].open()
         online.fetch = refused("Nothing is fetched from the internet")
         allowed.go_online = refused("Nobody goes to the internet")
         with fenced(home):
