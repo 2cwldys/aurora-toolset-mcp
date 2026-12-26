@@ -67,7 +67,7 @@ class Words(unittest.TestCase):
     def test_each_way_to_a_window_is_explained(self):
         """Read from the source: a call that nobody thought of comes to no other window than these"""
         ways, known = table.doors(), {one[0] for one in (*table.WINDOWS, *table.BEHIND)} | {stand.function for stand in table.STANDS.values()}
-        self.assertEqual(ways["Jobs.in_the_editor"], "conversation > in_the_editor")
+        self.assertTrue(ways["Jobs.free_creatures"].endswith("saved > free_creatures"), ways)
         self.assertEqual({function: way for function, way in ways.items() if function not in known}, {}, "Say in WINDOWS or BEHIND what is done there")
         self.assertEqual([one for one in table.BEHIND if one[0] not in ways or not table.found("jobs.py", *one[:2])], [])
 

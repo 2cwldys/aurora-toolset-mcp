@@ -26,7 +26,7 @@ from typing import NamedTuple
 HOME = Path(__file__).resolve().parent
 PAGE = HOME.parent / "docs" / "WITHOUT_TOOLSET.md"
 BEGINS, ENDS = "<!-- made by without_toolset.py -->", "<!-- until here -->"
-STANDS_IN = ("byfiles.py", "paper.py", Path(__file__).name)  # who wants something there wants it for a line outside of them
+STANDS_IN = ("byfiles.py", "paper.py", "sheets.py", Path(__file__).name)  # who wants something there wants it for a line outside of them
 HANDS_ON = {"act", "do", "background", "now", "jobs", "shown", "expect", "opened", "choose_blueprint"}  # they only do what another function wants of a window: that one is named
 WORLD = "test_guests.world"  # the made-up game in which the calls below are played
 # USUAL is what somebody has who said nothing about it: what is new is shown first, and here they say yes to it at once. All else is done directly
@@ -73,8 +73,6 @@ class Stand(NamedTuple):
     when: str = ""  # in which situation that is too little, so that it still takes a window
 
 
-CLIMBS = ('self.choose_blueprint("creature", code, then="Edit")', "People get their levels and templates",
-          "only the classes and their feats come in. Hit points, skills, spells, challenge rating and templates stay as they were", "levels above the first, or a template")
 STANDS = {
     "Work.by_import": Stand("jobs.py", "Jobs.by_import", 'self.do("menu", command="fileimport")', "New things come into the module, through an import"),
     "Work.handed": Stand("jobs.py", "Jobs.handed", 'self.do("tab", tab=area, then="Close")', "Changed areas come into the module. They are closed for that and opened again"),
@@ -83,44 +81,37 @@ STANDS = {
     "Work.renewed": Stand("jobs.py", "Jobs.renewed", "self.drv.anew(between)", "The module is closed, its file is changed, and it is opened again"),
     "Work.haks_by_window": Stand("jobs.py", "Jobs.haks_by_window", 'self.do("menu", command="module properties")', "Haks come into the list of the module"),
     "Work.start_at": Stand("jobs.py", "Jobs.start_at", 'self.do("button", text="Paint Start Location")', "Players begin there"),
-    "Work.choose_blueprint": Stand("jobs.py", "Jobs.renew", 'self.choose_blueprint(kind, code, then="Update Instances")', "All copies become like their blueprint",
-                                   "at the normal pace the things that somebody wears are only named in the .git afterwards, as in a blueprint, and not whole"),
-    "Work.trained": Stand("jobs.py", "Jobs.trained", *CLIMBS),
-    "Work.people": Stand("jobs.py", "Jobs.trained", *CLIMBS),
-    "Work.put_down": Stand("jobs.py", "Jobs.put_down", "self.click(area, lambda: self.choose_blueprint(kind, what)", "A thing is clicked into an area",
-                           "at the normal pace the .gic gets no note for it, and a waypoint or a sound has the wrong number of its kind in the .git"),
+    "Work.choose_blueprint": Stand("jobs.py", "Jobs.blueprint", "self.choose_blueprint(kind, copy_of or name", "A blueprint is chosen in the palette, and the window for it or for a copy of it is opened"),
+    "Work.renew": Stand("jobs.py", "Jobs.renew", 'self.choose_blueprint(kind, code, then="Update Instances")', "All copies become like their blueprint"),
+    "Work.trained": Stand("jobs.py", "Jobs.trained", 'self.choose_blueprint("creature", code, then="Edit")', "People get their levels and templates, and what follows from these: hit points, skills, spells, how hard they are"),
+    "Work.put_down": Stand("jobs.py", "Jobs.put_down", "self.click(area, lambda: self.choose_blueprint(kind, what)", "A thing is clicked into an area"),
     "Work.build": Stand("jobs.py", "Jobs.build", "self.click(area, lambda: self.choose_building(entry)", "A building is clicked into an area"),
     "Work.hang_doors": Stand("jobs.py", "Jobs.hang_doors", 'self.click(area, functools.partial(self.choose_blueprint, "door", blueprint)', "Doors are clicked into their doorways"),
     "Work.new_area": Stand("jobs.py", "Jobs.new_area", 'self.do("menu", command="area wizard")', "A new area is made in a wizard"),
     "Work.shape_as": Stand("jobs.py", "Jobs.shape_as", 'self.do("button", text="sbTerrain")', "Ground is painted"),
-    "Work.atmosphere": Stand("jobs.py", "Jobs.atmosphere", "self.mood_window(area, mood)", "Light, fog, weather and sounds are set",
-                             "at the normal pace ShadowOpacity is a field of another type than the toolset writes"),
+    "Work.atmosphere": Stand("jobs.py", "Jobs.atmosphere", "self.mood_window(area, mood)", "Light, fog, weather and sounds are set"),
+    "Work.window_of": Stand("jobs.py", "Jobs.window_of", 'self.do("menu", command=f"{what} properties")', "The window for the settings of the module, or of an area, is opened"),
+    "Work.find_object": Stand("jobs.py", "Jobs.find_object", "self.desk.branch_rows(self.tree(True), path)", "A thing that stands in an area is looked for in the toolset's list"),
+    "Work.edit": Stand("jobs.py", "Jobs.edit", 'self.do("choose", path=path, then="Properties"', "The window for the settings of a thing is opened"),
+    "Work.locate": Stand("jobs.py", "Jobs.locate", 'self.do("choose", **where, then="Adjust Location")', "A thing gets another place, turn or size in a window of its own"),
+    "Work.fill": Stand("jobs.py", "Jobs.fill", "", "Settings are filled into the boxes of a window by their names, on whatever page they are, and OK is pressed"),
+    "Work.effects": Stand("jobs.py", "Jobs.effects", 'self.do("button", text="bAdd")', "An item gets its magic from two lists"),
+    "Work.while_closed": Stand("jobs.py", "Jobs.while_closed", "", "Quests and factions come into their files while the module is closed"),
     "Work.link": Stand("jobs.py", "Jobs.link", 'self.do("button", text="Setup Area Transition")', "Two doors lead to each other"),
     "Work.renamed": Stand("jobs.py", "Jobs.renamed", 'self.edit(path, {"Tag": tag}, number=number)', "A thing gets another tag"),
     "Open.edits": Stand("aurora_mcp.py", "open_script", 'work.do("menu", command="script editor")', "Scripts are written and compiled in the script editor. Here the game's own compiler does it"),
     "Open.save": Stand("driver.py", "Driver.save", 'self.act("save", {})', "The module is saved"),
 }
 # and what only keeps the books, or belongs to one of those
-BOOKS = {"Open.act", "Open.verdict", "Open.areas", "Open.front_area", "Open.nothing_to_save", "Open.question", "Open.save_often", "Open.show_area", "Open.stamp", "Open.start_lost", "Work.any_area", "Work.do"}
+BOOKS = {"Open.act", "Open.verdict", "Open.areas", "Open.front_area", "Open.nothing_to_save", "Open.question", "Open.save_often", "Open.show_area", "Open.stamp", "Open.start_lost", "Work.any_area", "Work.do", "Work.opened", "Work.in_the_editor"}
 # The windows for which there is nothing else yet: (the function that wants one, a part of its statement, how the situation begins, what is done there, whether files could do it, and why)
 WINDOWS = (
-    ("Jobs.properties", '"module properties"', "", "The settings of the module, in its window", "yes", "they are fields of module.ifo, and guides/module.md says which word is which field"),
-    ("Jobs.properties", '"area properties"', "", "The settings of an area, in its window", "yes", "they are fields of its .are and .git, and guides/areas.md says which word is which field"),
-    ("Jobs.find_object", "", "for somebody", "The one who speaks is looked for in the toolset's list, and gets the conversation in the window", "yes", "it is one field of the entry in the .git. Fast mode writes it already"),
-    ("Jobs.find_object", "", "place, turn", "It is looked for in the toolset's list, and its window is filled in", "yes", "it is an entry in the .git. Fast mode writes these fields already"),
-    ("Jobs.find_object", "", "", "It is looked for in the toolset's list, and its window is filled in", "yes", "it is an entry in the .git. What is missing is which word of the window is which field"),
-    ("Jobs.blueprint", "", "a setting of a creature", "A copy of the blueprint is opened, and its window is filled in", "yes", "it is a field of the .utc, and guides/creatures.md says which word is which field"),
-    ("Jobs.blueprint", "", "name, price", "The same for an item, with its effects", "yes", "they are fields of the .uti. guides/items.md says which, and itempropdef.2da has the rows of the effects"),
-    ("Jobs.blueprint", "", "a door", "The same for all that is neither a creature nor an item", "yes", "they are fields of the .utd, .utp, .utm, .uts or .utw. What is missing is which word of the window is which field"),
-    ("Jobs.blueprint", "", "", "The blueprint, or a copy of it, is opened, and its window is filled in", "yes", "fast mode writes these files already"),
-    ("Jobs.trained", "", "", CLIMBS[1], "partly", "hit points, skills and spells are fields of the .utc, and levels.py reads tables for them. How the toolset reckons the challenge rating and what a template changes stands nowhere here"),
+    ("Jobs.blueprint", "", "name, price", "An item gets its name, its price and its magic", "yes", "these fields are written already. Only what is shown first doesn't know them yet, and loses them"),
     ("Plan.link", "", "", "Triggers get their goal in the window for it, and a waypoint where players arrive", "yes", "it is two fields of a trigger, as of a door, and the waypoint. What is there knows only doors"),
-    ("Jobs.in_the_editor", "", "", "The conversation editor, for entries of the journal and for some gestures", "yes", "they are fields of the .dlg, but nothing here writes the journal itself yet (module.jrl)"),
     ("do_steps", "", "", "Clicks, keys and texts in one go, one after the other", "no", "they are steps of the tools for hands, and each of those says what does its work"),
 )
 BEHIND = (  # the windows that the source of jobs.py reaches in the editor for files, too, and that nobody ever gets to there: (the function, a part of its statement, why)
     ("Jobs.free_creatures", "self.view(area)", "only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files saves it, and nobody is moved"),
-    ("Jobs.locate", "self.do(", "only if a thing that was clicked into an area hangs in a tree, or stands beside its spot. In the files it stands where it was put"),
     ("Jobs.expect", "self.desk.until(", "only while a second script is opened in the script editor. In the editor for files a script is opened by its name"),
 )
 READ = {"stop_recording": "start_recording"}  # {what can't be measured: what comes first and needs a window already}
