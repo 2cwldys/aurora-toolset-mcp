@@ -3703,7 +3703,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     For example also "an oak table with two candles and a book on it", "a black battleaxe with gold trim and a purplish red glow".
     Look at the picture: is it what was wanted?"""
     own = own_files()
-    lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
+    lines = [one for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts for one in ([line] if parts else shelf.lines_of(line))] or [""]
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name, on_top=True)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
@@ -3719,7 +3719,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     if any(wheres):
         text = put(jobs(), wheres, [puts.get(n) for n in range(len(wheres))]) + text
     elif made:
-        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': {made[0].kind!r}, 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost
     for one in items[:1]:
         text.append(" ".join(filter(None, [f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}].", one.hint])))
@@ -4969,8 +4969,8 @@ def done_and_handed_on(name, given, do):
 
     def play(tool_, values):
         own, values = library_tool(tool_), called_so(tool_, values)
-        with footprint.by(shelf.of(own.do)):
-            said = own.do(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
+        with footprint.by(own and shelf.of(own.do)):
+            said = (own.do if own else globals()[tool_])(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
         return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
     done = handed(text, lost, belongs(name, given), play)
     if not done:
