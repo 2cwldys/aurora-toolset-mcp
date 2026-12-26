@@ -68,7 +68,7 @@ What may be wrong:
 The fault is one: a new feat without its name. The hint is none here, for that script is missing in the game's own example companions, too, and all that happens is that it isn't run. Show the answer to your agent, and ask what of it matters.
 
 **It looked over our own work first.** On its first day here Moonglow read 39 modules that were built with this MCP, in ten seconds. 37 of them had no fault. In the robes it noticed something that nobody had seen: some corners of the cloth
-hung on five bones, and the game has room for four. Since then no model leaves this workshop with more.
+hung on five bones, and the game has room for four. Since then no model leaves this workshop with more. Then Moonglow opened a copy of each of the 39, saved it and read it back: nothing in any of them was lost or changed.
 
 ## What happens to your computer
 
