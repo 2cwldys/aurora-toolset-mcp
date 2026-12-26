@@ -1,4 +1,4 @@
-<!-- study: feature | 🪄 | Your own things | Say what a chest, a signpost or a table looks like, and it stands in your module. Change it as often as you like: it keeps its lock and its script | make_thing, make_placeable, things, objects, models, repair_model, model_for_blender | own_hollow.webp -->
+<!-- study: feature | 🪄 | Your own things | Say what a chest, a signpost or a table looks like, and it stands in your module. Change it as often as you like: it keeps its lock and its script | make_thing, make_placeable, things, objects, models, repair_model, model_for_blender, sculpt, sculpting | own_hollow.webp -->
 # Your own things
 
 Deep in a forest, by a pond, lives a witch who wants no visitors. Nothing that stands in her clearing came with the game. Each thing began as one sentence, and all six were said in one go:
@@ -105,6 +105,28 @@ Scripts, keys and quests that look for this chest go on finding it. And if it st
 ### 6. Take it with you
 Say it in your other module: *"I want the Crow Chest here, too."* Both modules use the same hak, so the shape is there already. What comes over is the chest itself, with its lock, its key and its script.
 
+## Something that has no ready shape
+
+A raven of black marble on a tree stump, a cart that lost a wheel: no list has such a thing. Say it all the same.
+
+<div align="center">
+<img src="../../../../docs/images/own_sculpted.webp" alt="At dusk a black marble raven with spread wings on a tree stump, a green fire, and a wooden cart that lies on the side where its wheel is gone. On the raven and on the cart the sentence that each was made from" width="100%">
+<br><sub>One sentence for each. The cart lies on the side where its wheel is gone.</sub>
+</div>
+
+Blender builds it on your computer, and no window opens. It begins with the nearest thing of the game, or with plain shapes, and changes what you want otherwise.
+
+| You say then | What happens |
+|---|---|
+| *"The stump shall be half as large again"* | Only the stump grows. The raven goes up with it |
+| *"Take that back"* | It is as it was before |
+| *"Put it beside the fire"* | It stands in your area. You see it there first, as always |
+
+What could not be made stands in the answer, with the reason.
+
+> [!NOTE]
+> You need [Blender](https://www.blender.org) for this. It is free. What began with a thing of the game is for your own module only: the shape belongs to those who made the game.
+
 ## A model of your own
 
 Did you build something in Blender, or do you have a model that you may use? Put the `.glb` file into the folder `workspace` and say: *"Make a placeable of well.glb, called Roofed Well. Players shall be able to click on it."*
@@ -167,10 +189,11 @@ make_it(2, user_said="Yes.")
 - **Move, turn, size, lean:** `set_properties("Crow Hollow > Gravestone", {"Next To": "Well", "Facing": "Well", "Scale": 1.5, "Tilt": "10 5"})` changes one that stands there. `edit_blueprint` changes the thing itself and all that are placed.
 - **What has no look, such as a lock,** is done at once. If the thing itself is only shown so far, the lock waits for the same yes. The answer says so.
 - **In another module:** `store("take", "my_things > Crow Chest")`, or `"my_things > everything"`. `add_haks` names what the hak has.
+- **No ready shape:** `sculpt("a black marble statue of a raven on a tree stump")` with all of the user's words and no steps, then `make_thing("sculpted Black Marble Statue of a Raven", area="Crow Hollow", x=20.6, y=21.6)`. Only for a change: `sculpt("Black Marble Statue of a Raven", steps=["make the stump 1.5 times larger"])`, and `steps=["undo"]` takes it back. Ask `guide("sculpting")` before you build from the ground up.
 - **Larger things from parts:** `parts`, see `guide("things")`. An example with a roof on four pillars is there.
 - **A model:** `make_placeable("my_things", "my_well", "Roofed Well", "well.glb", use="usable")`, then the yes. `repair_model("hut.glb", triangles=1500)` only looks and repairs. Read `guide("models")` before you model.
 - **How to check it:** `verify_object("Crow Hollow", "chest")` says where it stands. `read_fields("crow_chest.utp", "Locked")` says whether the lock is still there.
 
-**Mistakes that were made here:** saying the same once more to be sure, in other words, and then there were two; and taking the file of the hak for the thing itself. The shape lies in the hak. The lock lies in the module, so that is where it is changed and looked for.
+**Mistakes that were made here:** saying the same once more to be sure, in other words, and then there were two; and taking the file of the hak for the thing itself. The shape lies in the hak. The lock lies in the module, so that is where it is changed and looked for. And after `sculpt` there is only a picture: small models stopped there in four of twenty trials, and the statue stood nowhere. `make_thing` brings it into the area.
 
 **A local agent** does all of this with the same calls. Its first call may be the user's sentence as it is: `make_thing("...")` needs nothing else.
