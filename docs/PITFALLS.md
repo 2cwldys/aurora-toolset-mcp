@@ -235,6 +235,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test of the local agent fails now and then, only beside other heavy work** (`test_agent.py`): the pretended Ollama gave its next answer to each question. On a busy computer a connection broke
+  before the first word, the agent rightly asked once more, and the answer that nobody had read was missing in the end. Whoever asks the same again gets the same now. Test:
+  `test_an_answer_that_is_lost_on_the_way_is_asked_for_again`.
 - **`timed out after 300 seconds` with nothing wrong** (`test_kept.py`, `harness.py`): one test made all kept results anew, and with each library there are more. Beside other work it ran out of time.
   A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. Test: `test_all_tests_are_found_and_each_runs_once`.
 - **`KeyError: 'shared folder'` where a wish to a library is tried** (`shelf.py`): the settings that a library brings along were only known to the server. Every other program that opens the shelf,

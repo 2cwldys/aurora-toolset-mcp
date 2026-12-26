@@ -7,6 +7,8 @@ import io
 import json
 import os
 import re
+import socket
+import struct
 import sys
 import tempfile
 import threading
@@ -41,11 +43,15 @@ def words(text):
     return {"message": {"content": text}}
 
 
+LOST = object()  # the connection breaks before a word of that answer has come, once
+
+
 class Ollama:
-    """Answers each question with the next of the given replies, each a list of pieces."""
+    """Answers each question with the next of the given replies, each a list of pieces. Who asks the same once more, because nothing arrived, gets the same: on a busy computer that happens by itself, and
+    an answer that is used up without anybody having read it is missing in the end"""
     def __init__(self, replies):
         outer = self
-        self.asked, self.replies = [], list(replies)
+        self.asked, self.replies, self.last = [], list(replies), None
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args): pass
@@ -56,8 +62,15 @@ class Ollama:
                 asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if self.path == "/api/show":
                     return self.send({"capabilities": ["tools", "vision"]})
-                outer.asked.append(asked)
-                reply = outer.replies.pop(0) if outer.replies else [words("Done.")]
+                if outer.last and outer.last[0] == asked and asked.get("stream") is not False:  # a small question of its own, such as which button, is asked twice on purpose
+                    reply = outer.last[1]
+                else:
+                    outer.asked.append(asked)
+                    reply = outer.replies.pop(0) if outer.replies else [words("Done.")]
+                outer.last = None if isinstance(reply, str) else (asked, [piece for piece in reply if piece is not LOST])  # after an error it is asked again, too, and then the next one counts
+                if reply and reply[0] is LOST:
+                    self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))  # reset, and not only closed
+                    return self.connection.close()
                 if isinstance(reply, str):
                     self.send_response(500)
                     self.end_headers()
@@ -753,6 +766,12 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(agent.Problem, "out of memory"):
             asyncio.run(it.work("a pond"))
         self.assertEqual(len(self.ollama.asked), 1)
+
+    def test_an_answer_that_is_lost_on_the_way_is_asked_for_again(self):
+        with mock.patch.object(agent, "WAITS", (0, 0)):
+            it = self.make([[LOST, words("Let me place the guards.")], [LOST, use("look", a=1)], [words("Done.")]])
+            asyncio.run(it.work("a pond"))
+        self.assertEqual((self.tools.did, len(self.ollama.asked)), ([("look", {"a": 1})], 3))
 
     def test_a_step_that_is_only_announced_is_done(self):
         for said, more in (("Let me place the guards.", True), ("The hall is there.\nNow I'll write what the king says:", True), ("Great! First, I need to open the module.", True), ("", True),
