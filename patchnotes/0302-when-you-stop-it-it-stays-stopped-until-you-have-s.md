@@ -33,3 +33,4 @@ An agent that hurries, or takes your sentence for a yes that it wasn't, gets not
 ## Commits in it
 
 - A stopped agent stays stopped until you have said how it goes on, and "yes: button" lets only your own click count
+- A stop outlasts the program, "no" lets nothing go on, and one click makes one thing
