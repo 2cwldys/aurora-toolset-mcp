@@ -370,6 +370,30 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"A longsword 0.8 m long" is told as not done, though it was** (`modeled.as_said`): what `longer()` hears was also handed to the words for the painter. Whoever adds a second reader of the same
+  sentence takes its words out of what is left for the others.
+- **A sword "with a much longer blade" is as long as every sword, and its grip is too short for a hand** (`painting.py`, `modeled.py`): each picture shows its thing as large as it fits, so a longer
+  blade only made all else on it smaller. The file of a picture now says how many times as long the thing became (`painting.keep`), through all rounds, and `modeled.ends` leaves the grip where the
+  hand is. At most 1.5 times: a hand has to hold it.
+- **`FileExistsError` or `PermissionError` when the next pictures are painted** (`libraries/pictures/painting.py`): on Windows a file that is open somewhere can be deleted, but its name stays taken
+  until it is closed. Pictures are read whole and closed at once (`seen_of`), and the folder may be there already. `test_the_one_they_picked_is_changed_until_they_take_it`.
+- **Where nothing is, a black box** (`libraries/pictures/backdrop.py`): a see-through spot has a color, too, mostly black. Whoever reads the picture without its outline sees that. It is light gray
+  there (`seen_on_light`). `test_only_what_they_named_grows` looks at a corner.
+- **A brim like that of a hat under the head of a hammer** (`libraries/pictures/carved.py`): where the head becomes narrower it was already counted as the shaft, and a shaft is round: the slope became
+  a plate all around. The slope belongs to the head. A simple drawing in a test did not show it, the widths of the painted hammer did. `test_the_shaft_begins_under_the_head_and_not_in_its_slope`.
+- **Light steel has holes, and a shield has a ragged lower edge** (`libraries/pictures/carved.py`): on a gray ground steel is as light as the ground, and the soft shadow under a shield is as dark as
+  its rim. The thing is painted on a color that it has not itself (`backdrop.py`) now. A picture that somebody brings along still has its own ground: there the outline follows the edges, and the
+  shadow is left out. `test_light_steel_is_not_taken_for_the_ground`, `test_a_painted_shadow_is_no_part_of_a_shield`.
+- **Red runes, and the ground is gray and half the hammer is red** (`libraries/pictures/wording.py`): a weapon is painted on a green ground, so that its outline is exact. When it was changed, "the
+  same plain background" gave a gray one, and the glow ran into the metal. A color that has to stay is named: "the same solid plain bright green background".
+  `test_the_one_they_picked_is_changed_until_they_take_it`.
+- **"A bigger head", and the painter gives back the same picture** (`libraries/pictures/reshaped.py`): a painter that gets a picture keeps every outline on it. Colors, gems, runes and a wavy edge it
+  paints, a longer handle or a straight guard it leaves out without a word. So sizes are changed on the picture itself, exactly and at once, and a part that shall have another shape is cut out before
+  it is painted. `test_only_what_they_named_grows`, `test_another_part_is_painted_where_the_old_one_was`.
+- **The hammer looks nothing like the one that was painted** (`libraries/pictures/modeled.py`, `carved.py`): the picture was put into words and numbers, and `make_thing` took that hammer of the game
+  which came nearest in its colors. It was called right, since every step had worked, and nobody had laid the two side by side. Now the model of a weapon or a shield is cut out of the picture itself:
+  its outline, its proportions and its paint. The page and the answer show both beside one another (`scenes.AFTER`), and the agent is told to say what differs.
+  `test_the_outline_of_the_model_is_that_of_the_picture`.
 - **Dark iron is called blue** (`gamepictures.py`): a color got its name by how large the share of its strongest part is, and in a dark gray a trace of blue is a large share. An agent that builds
   after such words paints the hammer blue. With less than 16 of 255 between the strongest and the weakest part it is a gray now.
 - **Birch wood, walnut wood and gold metal all became plain brown wood or gray metal** (`paintbox.py`): of several materials in a text the last one counts, and that was "wood". A word that only says

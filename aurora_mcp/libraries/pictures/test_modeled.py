@@ -1,0 +1,148 @@
+"""Tests of a weapon that is built from a picture: with the tools that the user's agent calls, in the small game of the tests, and with a painter that paints a sword of a few strokes"""
+import os
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
+
+from PIL import ImageChops, ImageDraw, ImageStat  # noqa: E402
+
+import glb  # noqa: E402
+import module_check  # noqa: E402
+import paper  # noqa: E402
+import shelf  # noqa: E402
+import test_smallgame  # noqa: E402
+
+shelf.load()
+import modeled  # noqa: E402
+import painting  # noqa: E402
+import settings  # noqa: E402
+import test_carved  # noqa: E402
+import test_imagined  # noqa: E402
+
+WISH = "a longsword with glowing blue runes"
+
+
+def sword():
+    """A longsword with a golden guard and three blue runes on its blade"""
+    picture = test_carved.drawn("sword")
+    pen = ImageDraw.Draw(picture)
+    for x in (300, 420, 540):
+        pen.line([(x, 400), (x + 30, 420), (x, 440)], fill=test_carved.CYAN, width=9)
+    return picture
+
+
+class Smith(test_imagined.Painter):
+    """What the painter would do: it paints that sword, however it is asked"""
+
+    def paint(self, words, into, many=3, like=(), shape="square"):
+        self.painted.append((words, many, [Path(one).name for one in like], shape))
+        into.mkdir(parents=True, exist_ok=True)
+        for n in range(many):
+            sword().save(into / f"{n + 1}.png")
+        return [into / f"{n + 1}.png" for n in range(many)]
+
+
+def world():
+    """The small game on a computer with that painter, and its owner wants image help: for the kept result, too"""
+    wants = SimpleNamespace(of=lambda name: "on" if name == painting.SETTING else settings.of(name))
+    return test_smallgame.world()._replace(instead=((painting.PAINTER, "extra", Smith()), (painting.PAINTER, "download", None), (painting, "settings", wants)))
+
+
+def outline(parts):
+    """What one sees of a model from its front, in black and white, cut to what is in it"""
+    return test_carved.cut(glb.draw(parts, (600, 900), glb.angle(0, 0), 0.04).getchannel("A"))
+
+
+def unlike(one, other):
+    """How much two outlines differ, from 0 to 1"""
+    return ImageStat.Stat(ImageChops.difference(one, other)).mean[0] / 255
+
+
+class Modeled(unittest.TestCase):
+    """The user takes a picture, and says what it shall become"""
+
+    def setUp(self):
+        self.module = self.enterContext(paper.opened(world(), looks_first=True))
+        self.said = lambda tool, **given: "\n".join(map(str, self.module.call(tool, **given)))
+        self.said("imagine", what=WISH)
+        self.said("imagine", take=2)
+
+    def build(self, words=WISH, name="Runeblade"):
+        """What the tool says about the thing itself, and the model that the preview shows"""
+        text = self.said("make_thing", what=words, name=name)
+        return text, glb.read(painting.home() / f"{name.lower()}.glb")
+
+    def long(self, parts):
+        low, high = glb.box(parts)
+        return high[2] - low[2]
+
+    def test_it_is_built_from_the_picture_itself(self):
+        """The hammer that the user got had nothing of the painted one but its color. Its owner: "That hammer looks NOTHING like the image" """
+        text, parts = self.build()
+        self.assertIn("'Runeblade', blueprint runeblade, a Longsword after the picture a_longsword_with_glowing_blue_runes.png. Its outline, its proportions and its paint are those of the picture. It is 1.05 m long like those of the game", text)
+        self.assertNotIn("NOT DONE", text)
+        self.assertLess(unlike(outline(parts), test_carved.cut(test_carved.held("sword", sword()))), 0.07)
+        self.assertEqual(sorted(part.material.shines for part in parts), [False, True])  # the runes are a light of their own
+        self.assertEqual(self.module.haks(), {})  # shown, and nothing made
+        self.module.yes()
+        files, own = self.module.haks()["my_things"], self.module.files()
+        fields = module_check.load_gff(own["runeblade.uti"])[0]
+        self.assertEqual((fields["BaseItem"], [fields[f"ModelPart{n}"] for n in (1, 2, 3)]), (1, [31, 31, 31]))  # a longsword of the game, with its damage, in a shape of its own
+        self.assertEqual({name for name in files if name.endswith(".mdl")}, {f"wswls_{part}_031.mdl" for part in "bmt"})
+
+    def test_the_page_shows_its_picture_beside_it(self):
+        """Nobody has to believe that they are alike"""
+        self.build()
+        scene = self.module.on_page()[-1]
+        self.assertEqual([(row[0], row[3].partition("/")[0], row[4]) for row in scene["facts"] if len(row) > 3], [("The picture", "pictures", "wide")])
+        self.assertEqual(scene["view"], [-12, 9])  # nearly from the front, as the picture is
+
+    def test_bigger_and_longer_is_done_to_the_finished_one(self):
+        first = self.build()[1]
+        self.module.yes()
+        text, parts = self.build("a much longer blade")
+        self.assertIn("It is 1.55 m long, where the usual one of the game has 1.05 m", text)
+        self.assertIn("Changed on the picture before that: much longer blade", text)
+        self.assertAlmostEqual(glb.box(parts)[0][2], glb.box(first)[0][2], delta=0.01)  # its grip is where it was, and as long
+        text, parts = self.build("make it a bit smaller")
+        self.assertIn("Changed on the picture before that: much longer blade, a bit smaller", text)  # what was wished before stays
+        self.assertLess(self.long(parts), 1.4)
+        self.assertAlmostEqual(self.long(self.build("a longsword 0.8 m long")[1]), 0.8, delta=0.01)
+        self.assertNotIn("NOT DONE", self.build(f"{WISH} and a longer grip")[0])  # they said all of it once more
+
+    def test_what_a_size_is_not_goes_back_to_the_picture(self):
+        """Another color or another part is painted. It was dropped without a word"""
+        self.build()
+        self.module.yes()
+        text = self.build("a golden dragon on the blade")[0]
+        self.assertRegex(text, r"NOT DONE: 'a golden dragon on the blade': colors and ornaments are those of the picture\. imagine\(what, like='.*a_longsword_with_glowing_blue_runes\.png', different=\"these words\"\)")
+
+    def test_only_what_it_is_a_picture_of_is_built_from_it(self):
+        self.assertIn("from Battleaxe", self.said("make_thing", what="a battleaxe with glowing blue runes", name="Splitter"))
+        self.assertIn("from Longsword", self.said("make_thing", what=f"{WISH}, without the picture", name="Plainblade"))
+        self.build()
+        self.module.yes()
+        self.assertIn("from Longsword", self.said("make_thing", what="a longsword of black steel", name="Doom"))  # the next one is another sword
+
+    def test_a_file_of_their_own_needs_no_painter(self):
+        os.environ["AURORA_IMAGE_HELP"] = "off"
+        own = self.module.home / "my sword.png"
+        sword().save(own)
+        text = self.said("make_thing", what=f"a longsword like {own}", name="Mine")
+        self.assertIn("a Longsword after the picture my sword.png. Its outline", text)
+
+    def test_where_the_hand_holds_it(self):
+        """(low, high) in meters from the hand, for a sword of 1 m whose grip has 0.2 m"""
+        for kind, much, meters, whole, part, low, high in (("blade", 1, False, 1, 1, -0.2, 0.8), ("blade", 1, False, 1, 1.4, -0.2, 1.2), ("blade", 1.2, False, 1, 1, -0.2, 1.0), ("blade", 1, False, 0.8, 1, -0.16, 0.64), ("blade", 0.5, True, 1, 1.4, -0.12, 0.38),
+                                                           ("blade", 1, False, 1, 9, -0.2, 1.3), ("staff", 1, False, 1, 1.5, -0.3, 1.2), ("shield", 1, False, 0.8, 1, -0.16, 0.64)):
+            with self.subTest(f"{kind} {much} {whole} {part}"):
+                for one, other in zip(modeled.ends(-0.2, 0.8, kind, much, meters, whole, part), (low, high), strict=True):
+                    self.assertAlmostEqual(one, other, delta=0.001)
+
+
+if __name__ == "__main__":
+    unittest.main()

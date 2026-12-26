@@ -493,7 +493,8 @@ def waits_for_yes(one):
 
 asked_now = 0  # the number of the question on the page
 clicks = {}    # {its number: the button that they pressed}
-choices = {}   # {the number of a choice between pictures: (its title, what the agent calls with the number that they take)}
+choices = {}   # {the number of a choice between pictures: (its title, what the agent calls with the number that they take, how many there are, which of its arguments takes words about one of them, or "")}
+undecided = ""  # the number of the one that they have not answered yet, see to_choose
 waits_for = set()  # those of them for which a tool waits just now
 
 
@@ -524,10 +525,14 @@ def pressed_there(ask, answer, words):
             page.ask(None)
         page.switch()
     elif ask in choices and ask not in waits_for:  # they took their time, and the tool didn't wait so long
-        title, then = choices[ask]
-        left_there(f"On the preview page the user wants others of {title!r}: make the same call once more." if answer == "more" else f"On the preview page the user takes number {answer} of {title!r}: {then.format(answer)}")
+        title, then, _, changes = choices[ask]
+        about = f"{changes}={json.dumps(words, ensure_ascii=False)}" if changes and words.strip() else ""
+        if answer == "more":
+            left_there(f"On the preview page the user wants others of {title!r}: make the same call once more{f', with {about}' if about else ''}.")
+        else:
+            left_there(f"On the preview page the user {f'wants number {answer} of {title!r} changed' if about else f'takes number {answer} of {title!r}'}: {then.format(', '.join(filter(None, [answer, about])))}")
     else:
-        clicks[ask] = answer
+        clicks[ask] = f"{answer}: {words.strip()}" if words.strip() else answer
 
 
 def left_there(text):
@@ -547,17 +552,20 @@ def offered(name, given):
             + f" After a yes in the chat: prefer({card['id'].removeprefix('offer ')!r}, \"on\").")
 
 
-def choose(title, rows, then, more="", said=""):
+def choose(title, rows, then, more="", said="", changes=""):
     """Several pictures side by side on the page, of which the user takes one. rows: [(PIL.Image, what it is)], then: what the agent calls with the number, if they take it later than this waits, such as
-    "imagine(take={})", more: the words of a button for others, said: what it is about -> ("2", "more", or "" if nobody has taken one so far, what is to be told about the page)"""
-    global asked_now
+    "imagine(take={})", more: the words of a button for others, said: what it is about, changes: the argument of that call which takes words about one of them, if they can have one changed
+    -> ("2", "more", "2: a bigger head" to have the second one changed, "more: a curved blade" for others like that, or "" if nobody has said anything so far; what is to be told about the page)"""
+    global asked_now, undecided
     how = settings.of("preview")
-    if how == "off" or fast_until or dry is not None:
+    if fast_until or dry is not None:
         return "", ""
     asked_now += 1
-    ask = f"take {asked_now}"
-    choices[ask] = title, then
-    scene = stage_for().choice(title, rows, ask, more, said=said)
+    undecided = ask = f"take {asked_now}"
+    choices[ask] = title, then, len(rows), changes
+    if how == "off":  # they see the pictures in the chat only, and may take one there
+        return "", ""
+    scene = stage_for().choice(title, rows, ask, more, bool(changes), said=said)
     _, told = page.show(scene, how="" if phone.on else how, picture=False)
     if phone.on or not (page.is_open or told):
         return "", "\n".join(phone.preview(scene)) if phone.on else ""
@@ -569,7 +577,22 @@ def choose(title, rows, then, more="", said=""):
             time.sleep(0.1)
     finally:
         waits_for.discard(ask)
-    return clicks.pop(ask, ""), told
+    if answer := clicks.pop(ask, ""):
+        undecided = ""
+    return answer, told
+
+
+def to_choose():
+    """The choice between several pictures that the user has not answered yet, for a client whose program hears their words before a model does: small models hang "the second picture" on a wall.
+    -> {"title", "then": what is called with the number, "of": how many, "changes": the argument of that call for what shall be different about it, if it can be changed} or {}"""
+    return {key: value for key, value in zip(("title", "then", "of", "changes"), choices[undecided]) if value != ""} if undecided in choices else {}
+
+
+def went_on(name):
+    """This tool is called now. They took one with it or want others, or something is made without that: then "the second one" means something else"""
+    global undecided
+    if undecided in choices and (choices[undecided][1].startswith(f"{name}(") or may_be_step(name)):
+        undecided = ""
 
 
 def answered_there(word):
@@ -661,6 +684,7 @@ def tool(fn, library=None):
     def run(*args, permission=None, word=None, call=None, **kwargs):
         global fast_until, calling, vouched, doing, at_work
         given, at_work = {**dict(zip(names, args)), **kwargs}, time.monotonic()
+        went_on(fn.__name__)
         if own and own.beside:
             return beside_all(own, given, permission, call)
         with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once(), within(fn.__name__):
@@ -5847,8 +5871,8 @@ async def call_or_explain(name, arguments, *given, **more):
         answer = await call_as_sent(name, arguments, *given, **more)
         if renamed and isinstance(answer, CallToolResult):
             answer.content = [TextContent(type="text", text=renamed), *answer.content]
-        if (footprint.worked or calling[0]) and isinstance(answer, CallToolResult):
-            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {})}
+        if (footprint.worked or calling[0] or undecided) and isinstance(answer, CallToolResult):
+            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {}) | ({"choice": choice} if (choice := to_choose()) else {})}
         return answer
     except ToolError as err:
         if not (text := untold.pop(name, "")):

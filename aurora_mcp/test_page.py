@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -116,7 +117,7 @@ class Drawn(unittest.TestCase):
                             then=lambda tool, given: "Now make lamps.")
         for what in (mock.patch.object(shelf, "OFFERS", [lamps]), mock.patch.dict(offers.asked, clear=True), mock.patch.object(settings, "of", lambda name: likes.get(name, "ask") if name == "lamp help" else of(name)),
                      mock.patch.object(settings, "put", likes.__setitem__), mock.patch.object(aurora_mcp, "page", self.page), mock.patch.object(aurora_mcp, "on_the_page", []), mock.patch.object(aurora_mcp, "PAGE_SAID", None),
-                     mock.patch.object(self.page, "clicked", aurora_mcp.pressed_there), mock.patch.object(self.page, "switches", offers.switches), mock.patch.dict(aurora_mcp.choices, {"take 7": ("A lamp", "lamp(take={})")})):
+                     mock.patch.object(self.page, "clicked", aurora_mcp.pressed_there), mock.patch.object(self.page, "switches", offers.switches), mock.patch.dict(aurora_mcp.choices, {"take 7": ("A lamp", "lamp(take={})", 3, "")})):
             self.enterContext(what)
         self.page.start()
         self.page.tell(show=self.scene)
@@ -136,6 +137,29 @@ class Drawn(unittest.TestCase):
         saw = self.used("page_offers.mjs", "choice")
         self.assertEqual((saw["errors"], saw["wide"], saw["large"], saw["taken"], saw["fits"]), ([], True, True, ["false", "true", "false", "false"], True))
         self.assertEqual(aurora_mcp.on_the_page, ["On the preview page the user takes number 2 of 'A lamp': lamp(take=2)"])
+
+    def test_one_of_the_pictures_is_changed_by_words(self):
+        """What shall be different is written before or after the button is pressed. Enter alone changes nothing before it is clear which one is meant, and no word gets lost"""
+        came = []
+        self.page.clicked = lambda *what: came.append(what)
+        self.page.start()
+        shades = [(Image.new("RGB", (640, 440), color), "") for color in ("#7a5230", "#40566e", "#6e4048")]
+        self.page.tell(show=scenes.Stage(self.page.folder).choice("A lamp", shades, "take 7", "Paint others", True, said="Take the one that comes closest."))
+        saw = self.used("page_offers.mjs", "change")
+        self.assertEqual((saw["errors"], saw["buttons"], saw["whole"]), ([], ["Take this one", "Change this one"] * 3 + ["Paint others"], True))
+        self.assertIn('press "Change this one"', saw["hint"])
+        self.assertEqual((saw["enter"]["words"], saw["enter"]["painting"]), ("a bigger head", False))
+        self.assertIn("Which one?", saw["enter"]["notice"])
+        self.assertEqual((saw["first"]["words"], saw["first"]["painting"]), ("", True))
+        self.assertIn("Picture 2 is changed: a bigger head.", saw["first"]["notice"])
+        self.assertEqual((saw["asked"]["focus"], saw["asked"]["painting"]), (True, False))
+        self.assertIn("on picture 3?", saw["asked"]["hint"])
+        self.assertEqual((saw["then"]["words"], saw["then"]["painting"], saw["others"]["painting"], saw["taken"]["painting"]), ("", True, True, False))
+        self.assertIn("You took number 1.", saw["taken"]["notice"])
+        until = time.monotonic() + 60
+        while len(came) < 4 and time.monotonic() < until:
+            time.sleep(0.05)
+        self.assertEqual(came, [("take 7", "2", "a bigger head"), ("take 7", "3", "the runes in red"), ("take 7", "more", "with a curved blade"), ("take 7", "1", "")])
 
 
 if __name__ == "__main__":

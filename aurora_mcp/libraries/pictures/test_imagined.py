@@ -17,6 +17,7 @@ import aurora_mcp  # noqa: E402
 import glimpse  # noqa: E402
 import painting  # noqa: E402
 import paper  # noqa: E402
+import pictured  # noqa: E402
 import settings  # noqa: E402
 import shelf  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -147,6 +148,31 @@ class Seen(unittest.TestCase):
         self.assertRegex(said[0], r"^Colors: above .*; below .*green")
 
 
+class Heard(unittest.TestCase):
+    """What of a wish asks for painted pictures, and is no painting for a wall"""
+    def heard(self, wish, helps="on"):
+        with mock.patch.object(settings, "of", lambda name: helps):
+            return [(one.words, one.how) for one in pictured.hears(wish)]
+
+    def test_who_wants_to_see_pictures_first_wants_none_on_the_wall(self):
+        """A small model was told that "some pictures" were missing, and hung them up"""
+        for wish, words, how in (("First paint me how it could look: a dwarven war hammer. Build nothing yet.", "First paint me how it could look", "a dwarven war hammer"),
+                                 ("Paint me some pictures of a statue of a dwarf first, then build it beside the well.", "Paint me some pictures of", "a statue of a dwarf"), ("Imagine a throne of bones", "Imagine", "a throne of bones"),
+                                 ("An altar. Imagine it in white", "Imagine", "it in white"), ("draw a sketch of the gate", "draw a sketch of", "the gate"), ("Show me first how it could look: a tower, and make it later", "Show me first how it could look", "a tower")):
+            self.assertEqual(self.heard(wish), [(words, f'imagine("{how}")')], wish)
+            self.assertEqual(self.heard(wish, "off"), [])
+        for wish in ("an inn with three pictures on the wall", "make some pictures for the hall of the king", "a painter who paints pictures in the hall", "I imagine that the king is old", "a gallery with painted pictures"):
+            self.assertEqual(self.heard(wish), [], wish)
+
+    def test_it_is_met_when_something_was_painted(self):
+        with mock.patch.object(settings, "of", lambda name: "on"), mock.patch.object(painting, "ROUNDS", []):
+            asked, = pictured.hears("imagine a throne")
+            self.assertEqual(pictured.checks(asked, {}, ()), ("missing", "nothing was painted yet"))
+            painting.ROUNDS.append("a throne")
+            self.assertEqual(pictured.checks(asked, {}, ()), ("there", ""))
+            self.assertIsNone(pictured.checks(asked._replace(how="", kind="thing"), {}, ()))
+
+
 class Imagined(unittest.TestCase):
     """The tool, in the small game that the tests make up"""
     def setUp(self):
@@ -155,7 +181,7 @@ class Imagined(unittest.TestCase):
         self.painter = Painter()
         self.enterContext(mock.patch.multiple(painting.PAINTER, extra=self.painter, download=None))
         self.takes = []  # what the user presses for each round of pictures
-        self.rounds = []
+        self.rounds, self.asked = [], []
         self.enterContext(mock.patch.object(aurora_mcp, "choose", self.choose))
         self.enterContext(mock.patch.object(shelf.bench, "choose", self.choose))
         self.likes("on")
@@ -164,8 +190,9 @@ class Imagined(unittest.TestCase):
     def likes(choice):
         os.environ["AURORA_IMAGE_HELP"] = choice  # paper.opened puts all of them back
 
-    def choose(self, title, rows, then, more="", said=""):
+    def choose(self, title, rows, then, more="", said="", changes=""):
         self.rounds.append((title, len(rows), then, more))
+        self.asked.append((said, changes, [words for _, words in rows]))
         return (self.takes.pop(0) if self.takes else ""), ""
 
     def imagine(self, **given):
@@ -178,11 +205,91 @@ class Imagined(unittest.TestCase):
         self.assertEqual(self.rounds, [("A dwarven war hammer with glowing blue runes", 3, "imagine(take={})", "Paint others")])
         (words, many, like, shape), = self.painter.painted
         self.assertEqual((many, like, shape, words.startswith("A dwarven war hammer")), (3, [], "wide", True))
+        self.assertIn("plain bright green background like a green screen", words)  # so its outline is exact, and no shadow lies under it
         self.assertRegex(text, r"^The user's picture of 'a dwarven war hammer with glowing blue runes': .*a_dwarven_war_hammer_with_glowing_blue_r\.png\n- It is ")
-        self.assertIn("Look at it for: head or blade, guard, grip, pommel.", text)
-        self.assertIn("first the largest shape with these proportions", text)
+        self.assertIn(f'Now make_thing(["{WISH}"]): it builds this weapon or shield after this very picture by itself', text)
         self.assertEqual(len(pictures), 1)
         self.assertTrue(next(painting.home().glob("*.png")).is_file())
+
+    def test_what_is_no_weapon_the_agent_models_itself(self):
+        self.takes = ["1"]
+        text, _ = self.imagine(what="the statue of a dwarf with a hammer")
+        self.assertIn("Look at it for: ", text)
+        self.assertIn("first the largest shape with these proportions", text)
+        self.assertIn("Plain light gray background", self.painter.painted[0][0])
+
+    def test_the_one_they_picked_is_changed_until_they_take_it(self):
+        """The owner: "you can just in the input box keep asking to improve the image until that's what we like and it makes it?" Three new pictures were painted from scratch for every word before"""
+        self.takes = ["2: the runes glow red", "3: gold rivets", "2"]
+        text, pictures = self.imagine(what=WISH)
+        self.assertEqual([number for _, number, *_ in self.rounds], [3, 3, 3])
+        self.assertEqual([(changes, words) for _, changes, words in self.asked], [("different", ["", "", ""]), ("different", ["As it was", "", ""]), ("different", ["As it was", "", ""])])
+        self.assertTrue(self.asked[1][0].startswith("Changed: the runes glow red."))
+        for (words, many, like, shape), said in zip(self.painter.painted[1:], ("the runes glow red", "gold rivets"), strict=True):
+            self.assertEqual((many, like, shape), (2, ["like.png"], "wide"))  # that very picture goes along
+            self.assertTrue(words.startswith(f"Change the given picture: {said}. All else stays exactly as it is"), words)
+            self.assertIn("the same solid plain bright green background without any gradient or shadow", words)  # else it was gray, and red light ran into the metal
+        self.assertIn(f"The user's picture of {WISH!r}, changed as they wanted it: 'the runes glow red; gold rivets'", text)
+        self.assertEqual((painting.chosen()["what"], painting.chosen()["changes"], len(pictures)), (WISH, ["the runes glow red", "gold rivets"], 1))
+
+    def test_a_bigger_head_needs_no_painter(self):
+        """A painter keeps every outline that it sees: "a much bigger head" came back with the same head"""
+        self.takes = ["1: a bigger head and a longer handle", "3"]
+        text, _ = self.imagine(what=WISH)
+        self.assertEqual([number for _, number, *_ in self.rounds], [3, 3])  # as it was, bigger, and still bigger
+        self.assertEqual(len(self.painter.painted), 1)
+        self.assertIn("changed as they wanted it: 'a bigger head and a longer handle'", text)
+        self.likes("off")  # and it goes on when they want no painter any more
+        self.assertIn("a thinner handle", self.imagine(take=1, different="a thinner handle")[0])
+        self.assertIn("so nothing was painted", self.imagine(take=1, different="blue rivets")[0])
+
+    def test_what_became_longer_stays_longer(self):
+        """Every picture shows the thing as large as it fits. So a sword with "a much longer blade" was as long as every sword when it was built, and its grip was too short for a hand"""
+        self.takes = ["1: a handle twice as long", "2: red runes", "3: make it a bit smaller", "2"]
+        self.imagine(what=WISH)
+        self.assertEqual([words for *_, words in self.asked[1:]], [["As it was", "1.5 times as long as usual"], ["As it was. 1.5 times as long as usual", *["1.5 times as long as usual"] * 2],
+                                                                   ["As it was. 1.5 times as long as usual", "1.3 times as long as usual", "1.2 times as long as usual"]])
+        self.assertEqual([round(much, 2) for much in painting.grown_of(painting.chosen()["file"])], [0.87, 1.5])  # all of it smaller, and its handle longer
+        self.likes("off")
+        self.takes = [""]
+        self.imagine(take=1, different="make it bigger")  # no painter is needed for that
+        self.assertEqual((len(self.painter.painted), self.asked[-1][2][1]), (2, "1.5 times as long as usual"))
+
+    def test_another_part_is_painted_where_the_old_one_was(self):
+        self.takes = ["1: a skull as its head", "2: a golden handle", ""]
+        self.imagine(what=WISH)
+        self.assertEqual([many for _, many, *_ in self.painter.painted], [3, 2, 1, 1])  # for a golden handle once with the old one in sight, and once without it
+        self.assertEqual([words.split(",")[0].split(":")[0] for words, *_ in self.painter.painted[1:]], ["The same dwarven war hammer in the same style", "Change the given picture", "The same dwarven war hammer in the same style"])
+
+    def test_with_words_for_others_all_are_painted_anew(self):
+        self.takes = ["more: a round head", "more", "1"]
+        text, _ = self.imagine(what=WISH, many=2)
+        self.assertEqual([("a round head." in words, many, like) for words, many, like, _ in self.painter.painted], [(False, 2, []), (True, 2, []), (True, 2, [])])
+        self.assertNotIn("changed as", text)
+
+    def test_they_say_it_in_the_chat_or_later(self):
+        self.imagine(what=WISH)
+        text, _ = self.imagine(take=2, different="red runes")
+        self.assertIn("as often as they like", text)
+        self.assertEqual((self.painter.painted[1][0].split(":")[1].split(".")[0], len(painting.last()["files"])), (" red runes", 3))
+        self.assertIn("changed as they wanted it: 'red runes'", self.imagine(take=3)[0])
+        with self.assertRaisesRegex(Exception, "There is no picture 7"):
+            self.imagine(take=7, different="red runes")
+        self.takes = ["1: naked"]
+        with self.assertRaisesRegex(Exception, "No pictures of naked people"):
+            self.imagine(what=WISH)
+
+    def test_a_picture_of_their_own_is_changed_itself(self):
+        """No painter is needed for a bigger head on it, and with one its colors change, too"""
+        own = painting.home() / "mine.png"
+        own.parent.mkdir(parents=True, exist_ok=True)
+        hammer(90).save(own)
+        self.imagine(what="a war hammer", like=str(own), different="a bigger head")
+        self.assertEqual((self.painter.painted, self.asked[0][2]), ([], ["As it was", "1.1 times as long as usual", "1.2 times as long as usual"]))
+        self.imagine(what="a war hammer", like=str(own), different="silver rivets")
+        self.assertTrue(self.painter.painted[0][0].startswith("Change the given picture: silver rivets."))
+        self.imagine(what="a war hammer", like=str(own))
+        self.assertIn("the build and the proportions of the thing on the given picture", self.painter.painted[1][0])  # without words about it, it goes by its build
 
     def test_others_until_one_is_right(self):
         self.takes = ["more", "more", "1"]
@@ -191,7 +298,7 @@ class Imagined(unittest.TestCase):
 
     def test_who_has_not_taken_one_yet_can_do_it_later(self):
         text, pictures = self.imagine(what=WISH, many=9)
-        self.assertRegex(text, r"^4 pictures of .* are painted\. .*\nThey have not taken one yet\. Ask which one comes closest")
+        self.assertRegex(text, r"^4 pictures of .* are there\. .*\nThey have not taken one yet\. Ask which one comes closest")
         self.assertEqual(len(pictures), 1)  # all of them on one sheet, with their numbers
         self.assertIn("- It is ", self.imagine(take=3)[0])
         with self.assertRaisesRegex(Exception, "There is no picture 7. The last ones are 1 to 4"):

@@ -131,10 +131,11 @@ After a stop, just type how to go on.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
 
 ## Image help: pictures before models
-A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, or say what shall be different about it, as often as you want. Then it
+builds after that picture. Claude and the local agent share it.
 
 <div align="center">
-<img src="images/imagine_choice.webp" alt="The preview page asks: which one comes closest? Three painted watchtowers of the elves stand side by side, with snow on their roofs, horns and ivy, and below each a button: Take this one" width="85%">
+<img src="images/imagine_change.webp" alt="The preview page with three painted hammers side by side. The first is called: as it was. On the other two the head is bigger and the handle longer. Below each two buttons: Take this one, and Change this one" width="85%">
 </div>
 
 **It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
@@ -158,11 +159,13 @@ it, and ends it again when the pictures are there. An agent that can't see pictu
 | | What you do | What the agent does |
 |---|---|---|
 | 1 | Say *"paint me first how it could look: a dwarven war hammer with glowing blue runes"* | `imagine("a dwarven war hammer with glowing blue runes")` |
-| 2 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
-| 3 | Look at the model beside the picture, say what shall be different, say yes | It builds after the picture, shows it, and makes it after your yes |
+| 2 | Not quite right? Write *"the runes in red"* and press **Change this one**, or say *"number 2, but the runes in red"* | `imagine(take=2, different="the runes in red")`: exactly that picture is changed |
+| 3 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
+| 4 | Look at the model beside the picture, say what shall be different, say yes | `make_thing`: a weapon or a shield is built after that very picture. It shows it, and makes it after your yes |
 
-The first step was tried with the small local model (qwen3.5:9b): it had three hammers painted, looked at them, and asked which one it shall be. The second step is not reliable with it yet if you only type *"I take the
-second picture"*: it may start on something else. Then stop it and say *"build the hammer after picture 2"*. Claude does all three.
+**Your own picture works, too, also without the painter:** *"a war hammer like C:\pictures\hammer.png"*.
+
+Steps 2 and 3 are done by the agent's program itself, before its model begins to think: *"the second one"* and *"number 2, but with red runes"* need no large model. What isn't plain, such as *"the second or the third?"*, the model asks about.
 
 With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
 

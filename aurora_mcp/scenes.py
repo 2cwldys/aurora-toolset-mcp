@@ -59,6 +59,7 @@ class Piece(NamedTuple):
     portrait: str = ""  # the picture that players see when they talk to them, as a file of the page
     tells: list = []  # [title, words]: what one doesn't see on somebody, see TELLS
     plan: Callable | None = None  # lays out what somebody has with them, see Stage.planned. Only asked for whoever is shown alone
+    view: list | None = None  # from where one looks at it first, if it is shown alone: [turned to the side, down] in degrees
 
     def in_short(self, number):
         """One line about it, among others"""
@@ -91,6 +92,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
+AFTER = Hook("scenes.AFTER")  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
 
@@ -339,7 +341,8 @@ class Stage:
         low, _ = stage.sized(whole)
         hand.values["position"] = [0, 0, 0.03 - low[2]]
         file, (low, high) = self.kept(whole, (), doll.MIRROR)
-        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"]])
+        after = [[title, "", "", self.flat(picture), "wide"] for known in AFTER for title, picture in known(fields)]
+        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"], *after], view=[-12, 9] if after else None)
 
     def card(self, fields, name):
         """The picture it has in the inventory"""
@@ -373,6 +376,7 @@ class Stage:
         if len(pieces) > 1:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
         if len(pieces) == 1:
+            scene |= {"view": pieces[0].view} if pieces[0].view else {}
             scene["heard"] = self.heard(*pieces[0].voice) if pieces[0].voice else None
             more |= {"plan": plan} if pieces[0].plan and (plan := pieces[0].plan()) else {}
         if highest > BIG and not any("pause1" == p.thing.get("start") for p in pieces):
@@ -422,9 +426,10 @@ class Stage:
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
         return self.written(title, {"title": title, "state": "sounds", "sounds": shown} | more)
 
-    def choice(self, title, rows, key, more="", **about):
-        """Several pictures side by side, of which the user takes one. rows: [(picture, what it is)], key: what the page sends with the number that they take, more: the words of a button for others"""
-        parts = [{"by": str(n), "picture": self.flat(picture), "text": words, "take": [str(n), "Take this one"]} for n, (picture, words) in enumerate(rows, 1)]
+    def choice(self, title, rows, key, more="", changes=False, **about):
+        """Several pictures side by side, of which the user takes one. rows: [(picture, what it is)], key: what the page sends with the number that they take, more: the words of a button for others,
+        changes: they can have one of them changed, with words of their own"""
+        parts = [{"by": str(n), "picture": self.flat(picture), "text": words, "take": [str(n), "Take this one"]} | ({"change": "Change this one"} if changes else {}) for n, (picture, words) in enumerate(rows, 1)]
         return self.written(title, {"title": title, "state": "choose", "choose": key, "read": [*parts, *([{"take": ["more", more]}] if more else [])]} | about)
 
     def written(self, name, scene):
