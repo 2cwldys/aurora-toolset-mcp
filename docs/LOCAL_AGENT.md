@@ -161,6 +161,9 @@ it, and ends it again when the pictures are there. An agent that can't see pictu
 | 2 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
 | 3 | Look at the model beside the picture, say what shall be different, say yes | It builds after the picture, shows it, and makes it after your yes |
 
+The first step was tried with the small local model (qwen3.5:9b): it had three hammers painted, looked at them, and asked which one it shall be. The second step is not reliable with it yet if you only type *"I take the
+second picture"*: it may start on something else. Then stop it and say *"build the hammer after picture 2"*. Claude does all three.
+
 With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
 
 **The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
