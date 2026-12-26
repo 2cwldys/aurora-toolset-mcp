@@ -53,7 +53,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
-| `scripts/` | The three scripts for it, as source and compiled in the toolset |
+| `scripts/` | The scripts for it, as source and compiled |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, with all that people wear and chests hold, and hands it over to the open toolset |
@@ -92,7 +92,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
 | `libraries/clothes` | The game's armor, robes and helmets in colors of their own as items of the module (`tailor.py`), and cloaks without magic in any color, and how they look, for the toolset shows none (`cloaks.py`) |
-| `libraries/life` | What people do where they stand. `doing.py` understands it from words or by their trade, with the variables, scripts and waypoints for it; `company.py` finds places: seats, both sides of a door, behind the bar, natural distances; `living.py` writes both into an area at once, and locks doors that lead nowhere until they are linked. `deeds.py` hears what people do and say in a wish, and says whether they do |
+| `libraries/life` | What people do where they stand. `doing.py` understands it from words or by their trade, with the variables, scripts and waypoints for it; `company.py` finds places: seats, both sides of a door, behind the bar, natural distances; `living.py` writes both into an area at once, and locks doors that lead nowhere until they are linked. `deeds.py` hears what people do and say in a wish, and says whether they do. How they react: `reacting.py` reads it from the words, `responding.py` finds who and where, `wiring.py` writes the variables and scripts and tells them in words, `scripts/au_react.nss` does it in the game, and `reacted.py` finds it in a wish and in the files |
 | `libraries/things` | Things from a sentence. `recipes.py` holds the 91 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files. `wished.py` hears tools, nature and what glows in a wish |
 | `libraries/weapons` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |

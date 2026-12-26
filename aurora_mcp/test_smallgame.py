@@ -278,20 +278,30 @@ FUNCTIONS = {
         "DelayCommand(float,action) DeleteLocalInt(object,string) DestroyObject(object,float=0.0f) ExecuteScript(string,object=OBJECT_SELF) FloatingTextStringOnCreature(string,object,int=TRUE,int=TRUE) "
         "JumpToLocation(location) JumpToObject(object,int=1) PlaySound(string) PlayVoiceChat(int,object=OBJECT_SELF) RemoveEffect(object,effect) SetFacing(float,object=OBJECT_SELF) "
         "SetFacingPoint(vector,object=OBJECT_SELF) SetLocalInt(object,string,int) SetLocalLocation(object,string,location) SetLocalObject(object,string,object) SetLocalString(object,string,string) "
-        "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK)",
+        "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK) "
+        "ActionAttack(object,int=FALSE) ActionForceFollowObject(object,float=0.0f) ActionMoveAwayFromObject(object,int=FALSE,float=40.0f) DeleteLocalObject(object,string) "
+        "OpenStore(object,object,int=0,int=0) SetCampaignInt(string,string,int,object=OBJECT_INVALID) SetIsTemporaryEnemy(object,object=OBJECT_SELF,int=FALSE,float=180.0f) "
+        "SetItemStackSize(object,int)",
     "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
         "GetLevelByClass(int,object=OBJECT_SELF) GetListenPatternNumber() GetLocalInt(object,string) GetMetaMagicFeat() GetObjectType(object) GetRacialType(object) "
         "GetReflexAdjustedDamage(int,object,int,int=SAVING_THROW_TYPE_NONE,object=OBJECT_SELF) GetSpellSaveDC() GetStringLength(string) GetTimeHour() GetTimeMinute() GetTimeSecond() "
-        "IsInConversation(object) Random(int)",
+        "IsInConversation(object) Random(int) "
+        "GetAlignmentGoodEvil(object) GetAlignmentLawChaos(object) GetBaseItemType(object) GetCampaignInt(string,string,object=OBJECT_INVALID) GetClassByPosition(int,object=OBJECT_SELF) "
+        "GetCurrentlyRunningEvent(int=TRUE) GetInventoryDisturbType(object=OBJECT_SELF) GetIsDM(object) GetIsEnemy(object,object=OBJECT_SELF) GetIsFriend(object,object=OBJECT_SELF) "
+        "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
+        "GetWeather(object) HashString(string) StringToInt(string)",
     "object": "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
         "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
         "GetNearestCreature(int,int,object=OBJECT_SELF,int=1,int=-1,int=-1,int=-1,int=-1) GetNearestObjectByTag(string,object=OBJECT_SELF,int=1) "
         "GetNextInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) "
         "GetNextObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetObjectByTag(string,int=0) GetPCLevellingUp() GetSittingCreature(object) "
-        "GetSpellTargetObject()",
+        "GetSpellTargetObject() "
+        "GetAreaFromLocation(location) GetInventoryDisturbItem(object=OBJECT_SELF) GetItemInSlot(int,object=OBJECT_SELF) GetLastAttacker(object=OBJECT_SELF) "
+        "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() "
+        "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF)",
     "effect": "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
         "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
         "EffectBeam(int,object,int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) EffectBlindness() EffectCharmed() EffectConcealment(int,int=MISS_CHANCE_TYPE_NORMAL) EffectConfused() "
@@ -305,11 +315,13 @@ FUNCTIONS = {
         "EffectVisualEffect(int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) GetFirstEffect(object) GetNextEffect(object) SupernaturalEffect(effect) TagEffect(effect,string)",
     "event": "EventSpellCastAt(object,int,int=TRUE)",
     "string": "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
-        "GetSubString(string,int,int) IntToString(int)",
+        "GetSubString(string,int,int) IntToString(int) "
+        "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object)",
     "float": "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
         "IntToFloat(int) RoundsToSeconds(int) "
         "SetObjectVisualTransform(object,int,float,int=OBJECT_VISUAL_TRANSFORM_LERP_NONE,float=0.0,int=TRUE,int=OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE,int=OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT,int=0) "
-        "TurnsToSeconds(int)",
+        "TurnsToSeconds(int) "
+        "GetDistanceBetween(object,object)",
     "location": "GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
 NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
@@ -326,7 +338,12 @@ NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DOD
            "OBJECT_VISUAL_TRANSFORM_SCALE=10 OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z=33 PERSISTENT_ZONE_ACTIVE=0 PLAYER_CHAR_IS_PC=1 RACIAL_TYPE_UNDEAD=24 REST_EVENTTYPE_REST_FINISHED=2 SAVING_THROW_ALL=0 "
            "SAVING_THROW_TYPE_ALL=0 SAVING_THROW_TYPE_COLD=12 SAVING_THROW_TYPE_ELECTRICITY=8 SAVING_THROW_TYPE_FIRE=7 SAVING_THROW_TYPE_NONE=0 SAVING_THROW_TYPE_POSITIVE=9 SAVING_THROW_WILL=3 "
            "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
-           "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42")
+           "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42 "
+           "ACTION_FOLLOW=35 ALIGNMENT_CHAOTIC=3 ALIGNMENT_EVIL=5 ALIGNMENT_GOOD=4 ALIGNMENT_LAWFUL=2 BASE_ITEM_TORCH=15 CLASS_TYPE_INVALID=255 CREATURE_TYPE_IS_ALIVE=4 "
+           "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
+           "EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
+           "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
+           "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()

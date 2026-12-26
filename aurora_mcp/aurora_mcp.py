@@ -2788,8 +2788,8 @@ def called_in(lines, name, own):
 
 def lines_about(who):
     """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
-    heard = []
-    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in str(who).split("\n"))), heard
+    heard, who = [], life.first(str(who)) if (life := shelf.life()) else str(who)
+    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n"))), heard
 
 
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
@@ -2848,7 +2848,7 @@ def who_lives(lines, name, area, own, together=None):
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
     if f"{home}.git" not in own or not (life := shelf.life()):
-        return lines, {}, [], ""
+        return [life.plain(line) for line in lines] if (life := shelf.life()) else lines, {}, [], ""
     return *life.heard(lines, name, own, home, [] if area else [one for one in jobs().drv.areas() if one != home], together), home
 
 
@@ -2891,7 +2891,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    What they do, too: "the king sits on the throne", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
+    What they do and how they react, too: "the king sits on the throne", "the guard greets dwarves with 'Hail!'", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
     (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
@@ -2907,7 +2907,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     lines = [rooms_named(line, area, home, told=those)[0] for line in lines]  # before what they do is taken out: "the ogre sleeps in the last chamber"
     somebody = are_people(own, haks)
     if odd := [line for line in lines if not name and not somebody(line) and meant.role_of(re.split(r"\s(?:that|which|with|in|on|of|at|by|for|from|next|near|beside)\b|[,.;:]", line)[0])]:  # "a crate that fell open" became an old man
-        lines = [line for line in lines if line not in odd]
+        lines, odd = [line for line in lines if line not in odd], [life.plain(line) if life else line for line in odd]
         those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
         if not lines and not does:
             raise ToolError("\n".join(those))
@@ -3283,8 +3283,10 @@ def tables_seen(files):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    if life := shelf.life():  # "when it rains they go inside" is about those who are there, and nobody to be shown
+        lines = [line for line in lines if name or life.without(line) is not None]
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    crowd, there = crowd_of([life.without(line) for line in lines] if (life := shelf.life()) else lines, name, own, haks, heard, None, whole)
+    crowd, there = crowd_of([life.without(line) or "" for line in lines] if life else lines, name, own, haks, heard, None, [life.plain(line) for line in whole] if life else whole)
     plan = plans.Plan(own, haks)
     with only_tried() as files:
         crowd, more, prints = prepared(crowd, given, there, hak)
@@ -3299,6 +3301,8 @@ def seen_people(who, name, hak):
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.seen and gift is not None:
                 giver.seen(entry, gift, on)
+    for entry, line in zip(fields, whole if life else ()):
+        life.seen(entry, line)
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 

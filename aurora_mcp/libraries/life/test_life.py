@@ -23,6 +23,7 @@ import footprint
 import jobs
 import living
 import people
+import responding
 import shelf
 import space
 import speaking
@@ -180,7 +181,7 @@ class Scripts(unittest.TestCase):
 
     def test_every_script_was_compiled_as_it_is(self):
         known = dict(line.split() for line in (doing.SCRIPTS / "compiled.txt").read_text("utf-8").splitlines() if line and not line.startswith("#"))
-        self.assertEqual(known, {file.stem: doing.print_of(file.stem) for file in doing.SCRIPTS.glob("*.nss")}, "A source was changed: compile it in the toolset, put the new .ncs beside it, and its fingerprint into scripts/compiled.txt")
+        self.assertEqual(known, {file.stem: doing.print_of(file.stem) for file in doing.SCRIPTS.glob("*.nss")}, "A source was changed: compile it, in the toolset or as test_scripts.py does, put the new .ncs beside it, and its fingerprint into scripts/compiled.txt")
         for name in known:
             self.assertTrue((doing.SCRIPTS / f"{name}.ncs").read_bytes().startswith(b"NCS V1.0"), name)
 
@@ -188,7 +189,8 @@ class Scripts(unittest.TestCase):
         source = (doing.SCRIPTS / "au_life.nss").read_text("utf-8")
         for do in doing.ORDER:
             self.assertRegex(source, rf"\b{do}\b", do)
-        for name in ("AU_DO_N", "AU_AT_N", "AU_GROUP", "AU_UP", "AU_SAYS", "AU_EVERY", "AU_SAY_", "AU_SOUND", "AU_SOUNDS", "AU_NEXT"):
+        self.assertTrue(all(part in source for part in ('"AU_DO" + sNow', '"AU_AT" + sNow', '"_N"', '"_R"', '"_H"')))  # by night, in the rain, at an hour
+        for name in ("AU_GROUP", "AU_UP", "AU_SAYS", "AU_EVERY", "AU_SAY_", "AU_SOUND", "AU_SOUNDS", "AU_NEXT"):
             self.assertIn(f'"{name}"', source)
         self.assertTrue(all(len(line) < 90 and line.encode("cp1252") for lines in doing.LINES.values() for line in lines))
 
@@ -692,7 +694,7 @@ class Calls(World):
         super().setUp()
         self.plan, self.area, *_ = self.hall()
         plan, kept = self.plan, self.plan.drv.check.kept
-        known = {"king": "noble", "queen": "noble", "guard": "guard", "jester": "commoner", "maid": "commoner"}
+        known = {"king": "noble", "queen": "noble", "guard": "guard", "jester": "commoner", "maid": "commoner", "baker": "commoner", "trader": "commoner", "dog": "dog", "knight": "guard", "squire": "guard", "old man": "noble"}
 
         def crowd_of(lines, name, own, haks, *_):
             self.lines, out = list(lines), []
@@ -715,7 +717,7 @@ class Calls(World):
 
         def lived(_, area, wishes):
             self.lived.append((area, len(wishes)))
-            return living.settle(plan, area, wishes)
+            return responding.settle(plan, area, wishes)
         self.placed, self.lived = [], []
         for name, does in (("people", make), ("place", place), ("room_of", lambda *_: 0.6), ("shown", lambda area: "The Hall"), ("renew", lambda *_: [])):
             setattr(plan, name, does)

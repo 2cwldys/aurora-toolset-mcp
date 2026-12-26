@@ -1,4 +1,4 @@
 All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.
 
-scripts/au_life.ncs, scripts/au_talk.ncs and scripts/au_barred.ncs are no files of the game: they were compiled from au_life.nss, au_talk.nss and au_barred.nss beside them, which were
+scripts/au_life.ncs, scripts/au_react.ncs, scripts/au_talk.ncs and scripts/au_barred.ncs are no files of the game: they were compiled from au_life.nss, au_react.nss, au_talk.nss and au_barred.nss beside them, which were
 written for this program. scripts/compiled.txt says from which text each one was made.

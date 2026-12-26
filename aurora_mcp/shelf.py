@@ -241,6 +241,9 @@ class Life(NamedTuple):
     unbarred: Callable  # unbarred(a jobs.Jobs, *areas) -> [what is told]: these areas were just linked, so their doors lead somewhere
     asked: Callable = lambda lines: (lines, "")  # asked(lines) -> (the lines without the words that people shall have something to say, for whom: "all" of the area, "new" ones only, or "")
     voiced: Callable = lambda work, area, who, before: []  # voiced(a jobs.Jobs, area, that word, its .git before the call) -> [what is told]: who has no conversation gets one. All stand there already
+    first: Callable = lambda who: who  # first(all the words for some people) -> the same, in which it may hide in signs from U+F0000 on what no other reader shall look at. It comes back in the lines for heard
+    plain: Callable = lambda line: line  # plain(line) -> such a line in words again, for where nobody lives in an area
+    seen: Callable = lambda entry, line: None  # seen(the fields of somebody who is only shown, such a line): writes what of it can be seen on them
 
 
 def life():

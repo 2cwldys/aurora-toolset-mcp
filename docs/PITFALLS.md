@@ -341,6 +341,19 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A patrol from one room to another goes around in one of them** (`living.py`): the only floor they knew was that of their own room. Rooms beyond it come as one free spot each, `halls`.
 - **A village has two wells** (`plans.py`): before furniture comes into a room, tiles with things of their own are changed for plain ones, and a well that was planned there went with them, so another one
   was built. What stands there with a name is no furniture. Test: test_a_well_stays_when_furniture_comes.
+- **"If somebody draws a weapon, the guards say 'Put that away!'" made two more guards** (`reacting.py`, `responding.py`): each line of `make_person` was somebody, and what the line said about when was lost.
+  Reactions are taken out of the sentence before anybody reads who it is, and "the guards" of a line go to those of the lines before, or to those who stand there. "everybody" is all of them.
+  Tests: `test_a_weapon_in_the_hall`, `test_who_somebody_is_stays_in_the_sentence`.
+- **"The guard greets dwarves with 'Well met!'" asked for two dwarves and a well** (`demands.py`, `reacted.py`): every library hears its own nouns, also in what somebody says. The words of a reaction are one
+  demand, heard before all others (`demands.WHOLE`), and stand blank for them. Tests: `test_what_belongs_together_is_heard_by_one`, `test_each_of_the_seven_sentences_is_one`.
+- **"The guards attack anyone who draws a weapon" had them attack everybody** (`reacting.py`): "anyone" was understood, and "who draws a weapon" was left over. Whom somebody attacks is only taken when all
+  the words about them are understood, else it is named as not used. Test: `test_what_happens_and_what_they_do_then`.
+- **"The shop is open from eight to six" gave six people a shop** (`reacting.py`): the line before was "at noon they all come to the long table", and a line without a name goes to the one before. It never goes to
+  everybody now, and a shop goes to a trader. Seen only in the real toolset, for the tests said one sentence at a time. Test: `test_whose_shop_it_is`.
+- **"The guards no longer greet dwarves" was answered with "no reactions any more", though they had others** (`responding.py`): the answer told what was asked for, not what is there. It reads the files before
+  and after now, and names what is gone. Test: `test_what_is_taken_away_is_told`.
+- **"Sleeps at night and works at the field from 6 to 18" never slept** (`reacting.py`): the hours belonged to the longest part before them that made sense, and the night went with it. A part with a night of its
+  own isn't taken for hours. Test: `test_rain_hours_and_the_shop`.
 - **A village square is three tiles wide** (`rooms.py`): it was a room as any other. A square has a side of its own, and gets smaller only if the area is. Test: test_a_square_has_room_for_a_market.
 - **"A smithy" isn't understood outdoors, and a market gets bookcases on the grass** (`rooms.py`, `interiors.py`): no tileset for outside has such a building, and a market was taken for a shop. Both are
   ground with furniture now. Tests: test_a_smithy_works_under_the_open_sky, test_a_market_has_tables_with_goods.

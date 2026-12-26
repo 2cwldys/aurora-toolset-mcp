@@ -56,11 +56,21 @@ class Piece(NamedTuple):
     notes: list = []
     voice: tuple | None = None  # (table, row) that says how it sounds
     portrait: str = ""  # the picture that players see when they talk to them, as a file of the page
+    tells: list = []  # [title, words]: what one doesn't see on somebody, see TELLS
 
     def in_short(self, number):
         """One line about it, among others"""
         name, (_, value, *color) = self.thing.get("name") or str(number), self.facts[0] if self.facts else ("", "")
         return [name, value, *((color or [""])[:1] + [self.portrait] if self.portrait else color[:1])]
+
+
+def told_of(fields):
+    """What libraries know about somebody that one doesn't see: [[title, words]], see TELLS"""
+    return [list(one) for tells in TELLS for one in tells(fields)]
+
+
+def in_one(tells):
+    return "; ".join(f"{title}: {words}" for title, words in tells)
 
 
 def adjusted(entry):
@@ -79,6 +89,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
+TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
 
 DOLLS = {}  # {(what they were made with, who): as in Stage.creature}: a wish has a new Stage for each of its steps, and putting somebody together takes half a second
@@ -217,7 +228,7 @@ class Stage:
         made, file, low, high = self.dolls[key]
         thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
-                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields))
+                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields))
 
     def portrait(self, fields):
         """The portrait of a creature, by its row of portraits.2da or by its own name, or "" """
@@ -343,7 +354,10 @@ class Stage:
         for thing in things:
             thing["at"][0] = round(thing["at"][0] - middle, 3)
         box = [[-middle, min(p.low[1] for p in pieces), 0], [middle, max(p.high[1] for p in pieces), highest]]
-        facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts] if len(pieces) == 1 else [p.in_short(n) for n, p in enumerate(pieces, 1)][:12]
+        facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts, *pieces[0].tells] if len(pieces) == 1 else [
+            p.in_short(n) for n, p in enumerate(pieces, 1)][:12] + [[p.in_short(n)[0], in_one(p.tells)] for n, p in enumerate(pieces, 1) if p.tells][:12]
+        words = [[piece.thing.get("name") or "", in_one(piece.tells)] for piece in pieces if piece.tells]
+        more |= {"tells": words} if words else {}  # once more by itself, for who compares results
         scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
         if len(pieces) > 2:
             scene["view"] = [-12, 9]  # nearly from the front, or the last ones are small and hide one another
@@ -464,8 +478,9 @@ class Stage:
         if words.get("rooms"):
             words["room"] = main_room(words["rooms"], [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == "creature"])
         light, fixed = lights_of(are, tileset)
+        more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
-                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are)]} | words)
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *more[:12]]} | ({"tells": more} if more else {}) | words)
 
     def standing(self, kind, entry, around=()):
         """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""
