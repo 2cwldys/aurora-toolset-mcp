@@ -486,7 +486,7 @@ class Jobs:
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
         not placed yet. What needs no room, such as a sound, is right where the other thing is"""
-        grounds, out, before, gits = {}, [], set(), {}
+        grounds, out, before, gits, paths = {}, [], set(), {}, {}
         for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
@@ -528,9 +528,21 @@ class Jobs:
             except ValueError as err:
                 self.notes += [why] if (why := f"Not placed: {err}") not in self.notes else []  # once is enough for all that this call makes
                 spots = []
-            out.append([(*spot, facing or None) for spot in spots])
+            out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def comes_from(self, area, spot, paths):
+        """Where somebody looks if nobody said it: a few steps back on the way on which one comes to them. Who stands right at the way in looks to the middle. paths: {area: its ways}, for the next one"""
+        if area not in paths:
+            try:
+                paths[area] = self.ways(area)
+            except (KeyError, ValueError):  # nobody knows how one gets there
+                paths[area] = None
+        if not paths[area]:
+            return None
+        ground = paths[area].ground
+        return next((step for step in reversed(paths[area].way(*spot)) if math.dist(step, spot) > 4), None) or next((middle for middle in [(ground.width * TILE / 2, ground.height * TILE / 2)] if math.dist(middle, spot) > 1), None)
 
     def no_room(self, area, ground, room=0.0):
         """Why nothing finds a place in an area, and the call that makes one"""

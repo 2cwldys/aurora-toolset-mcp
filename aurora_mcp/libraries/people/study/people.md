@@ -29,6 +29,7 @@ A sentence names a few things. A person needs many more, and the rest is chosen 
 - **Trade or class** (smith, bard, queen, ranger, blackguard) brings clothes, weapons, faction, sound set and a portrait of the game that fits. A goblin, gnoll or ogre archer has a bow as well, and a halfling a short one, for a longbow is too large for them.
 - **Looks in words**: hair and beard forms, scars, war paint, a crown, an eye patch, skin colors, wings, tails and horns. Where the game has no head for them, one is made and put into your own hak.
 - **Clothes** are chosen or put together from pieces of the game in the colors you named. Weapons and shields in a color or with a glow that the game lacks are made on the way.
+- **Where they look:** to where one comes from, so players see a face. Say it if it shall be otherwise: *"looking at the well"*.
 
 <div align="center">
 <img src="../../../../docs/images/people_lineup.webp" alt="Six people side by side on the preview page: a dwarf in chainmail, a queen in a purple dress with a tiara, a tall smith with a white beard and a leather apron, a halfling in green, an elf with a long cloak and bow, and a tiefling in black plate with a glowing pink axe" width="100%">

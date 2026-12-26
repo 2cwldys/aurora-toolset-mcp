@@ -864,6 +864,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Whoever was told no direction looked north, also with the nose at a wall** (`jobs.py`): only in a room that was named did people look to the way in; beside a well, at a wall or in the open their
+  direction was 0, which is north. Players who came from the south saw backs. They look a few steps back on the way on which one comes to them now, found on the same net of ways that the check for
+  reachable things uses, and whoever stands at the way in looks to the middle of the area. A direction that was said, or a thing to look at, holds as before. Test:
+  test_who_is_told_no_direction_looks_to_where_one_comes_from
 - **An inn of 3 x 2 tiles had 61 stools, and the answer told of three tables** (`arrange.py` own_tables, `rooms/interiors.py` tavern): the tileset has tables of its own in its floor, each got four
   stools, and as many round tables as fit came besides. They get two to four now, count as tables of the room, whose number goes by its size, and the answer names them. "Three guest rooms with two
   beds each, a tavern" put two beds into the taproom as well: "each" took the last word of "guest rooms" only. Test: test_the_tables_of_the_tileset_get_seats,
