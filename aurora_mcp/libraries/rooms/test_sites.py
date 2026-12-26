@@ -59,6 +59,19 @@ class Sites(unittest.TestCase):
     def test_tracks_of_an_animal_are_no_rails(self):
         self.assertNotIn("tracks", self.calls("A forest with a cave. Bear tracks lead to it.")["Forest"]["rooms"])
 
+    def test_a_place_without_a_known_word_is_what_stands_before_the_list(self):
+        self.assertEqual([*self.calls("Make a printing house after a flood: two wet presses, a clerk and a cat.")], ["Printing House"])
+        self.assertEqual([*self.calls("Please build me a bakery: an oven and a baker.")], ["Bakery"])
+        self.assertEqual(self.calls("make a grey cat"), {})  # no list, so nothing says that it is a place
+
+    def test_so_many_chambers_are_counted(self):
+        self.assertEqual([(one.words, one.many) for one in demands.heard("A frozen cave with four chambers. In the last a wolf sleeps.") if one.kind == "room" and "chambers" in one.words], [("four chambers", 4)])
+
+    def test_whose_it_is_does_not_come_along_and_water_in_a_bucket_is_no_lake(self):
+        some = demands.heard("Make a smuggler ship's hold: two boys carry water, a mate drinks. The sea is heard.")
+        self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
+        self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
+
     def test_names(self):
         for words, name in (("the gate of a castle", "Castle Gate"), ("an old harbor town", "Old Harbor Town"), ("a school of magic", "School of Magic")):
             self.assertEqual(sites.titled(words), name)

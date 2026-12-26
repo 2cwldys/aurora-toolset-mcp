@@ -26,6 +26,10 @@ SECRET = re.compile(r"\b(?:secret|hidden|concealed)\b", re.I)
 WITH = re.compile(r"\s+with\s+(?:(?!\b(?:and|who|which|that|where)\b)[^,.;:!?\n])+", re.I)
 BESIDE = re.compile(r"\s+(?:beside|next to|near|behind)\s+(?:it|(?:the|a)\s+[\w-]+)", re.I)
 KNOWN = re.compile(r"\b(?:at|on|in|to|from|by|near|before|beside|behind|around|inside|through|into|of|towards?)\s+(?:the|his|her|their|its|this|that)\s+(?:[\w-]+\s+)?$", re.I)
+MADE = re.compile(r"^\W*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:make|build|create|design|i(?:'d like| want| need))\s+(?:me\s+|us\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where)\b)[\w'’-]+\s*?){1,6}?)"
+                  r"(?=\s*:|\s+(?:with|after|before|for|full of|where|in|on|at|near|under|during|by)\b(?=[^.;!?\n]*:))", re.I)  # "make a hospital after a battle: ten beds": whatever stands before the list is the place
+FETCHED = re.compile(r"\b(?:carr(?:y|ies|ying)|bring(?:s|ing)?|drink(?:s|ing)?|fetch(?:es|ing)?|pours?|beg(?:s|ging)? for|asks? for|buckets? of|full of|hear(?:s|ing)?)\s+(?:(?:the|some|fresh|cold|hot)\s+)*$", re.I)  # two nurses who carry water need no lake
+CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)\b", re.I)
 MOST = 30  # letters of a name
 
 
@@ -70,8 +74,21 @@ def is_open(name, words=""):
     return bool(found) and not insides.roofed(found[0])
 
 
+def hears(wish, so_far=()):
+    """demands.HEARS: a place that is only known by where its name stands in the wish, and how many chambers it shall have"""
+    out, taken = [], [(one.start, one.end) for one in so_far if one.kind]
+    if (hit := MADE.match(wish)) and not NOUN.search(hit["what"]) and not any(one.kind in ("person", "thing") and one.end == hit.end("what") for one in so_far):
+        out.append(Demand(hit["what"], "area", start=hit.start("what")))
+    for hit in CHAMBERS.finditer(wish):
+        if all(hit.end() <= a or hit.start() >= b for a, b in taken) and not KNOWN.search(wish[:hit.start()]):
+            out.append(Demand(hit[0], "room", demands.number(hit["many"], "x"), start=hit.start()))
+    return out
+
+
 def first_place(wish, some):
-    """(start, end) of the words for the place itself: the first ones that name any"""
+    """(start, end) of the words for the place itself: those before the list of what is in it, or else the first ones that name any"""
+    if (hit := MADE.match(wish)) and any(one.kind == "area" and one.start == hit.start("what") and one.end == hit.end("what") for one in some) and not NOUN.search(hit["what"]):
+        return hit.span("what")
     folk = [(one.start, one.end) for one in some if one.kind in ("person", "looks", "thing", "loot", "talk")]  # what a letter tells of is no place here, and "a kitchen table" is no kitchen
     for begin, end in sentences(wish):
         for hit in NOUN.finditer(wish, begin, end):
@@ -222,8 +239,10 @@ def checks(demand, files, areas):
 def settles(wish, some):
     """demands.PLACED"""
     some = [one for one in some if not (one.kind in ("area", "room") and WRITTEN.search(wish[:one.start]))]
+    some = [one for one in some if not (one.kind == "area" and re.search(r"\b(?:sea|water|ocean|waves)$", one.words, re.I) and (FETCHED.search(wish[:one.start]) or re.match(r"\s+(?:is|are|can be) heard", wish[one.end:], re.I)))]
     if not (those := sites(wish, some)):
         return some
+    some = [one for one in some if not (one.kind == "person" and those[0].start <= one.start and one.end < those[0].end and re.match(r"['’]s\s", wish[one.end:]))]  # in "a pirate ship's hold" no pirate is asked for
     place = belongs(wish, those)
     # A number is where in the wish somebody is found again: another place than the one where they are named first
     at = lambda one: place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
