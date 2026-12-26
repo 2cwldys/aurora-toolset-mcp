@@ -97,10 +97,13 @@ class Stash(unittest.TestCase):
         trap = lambda x, hard: gff.Struct(1, Tag=gff.CExoString("trap"), TrapFlag=gff.Byte(1), TrapDetectDC=gff.Byte(hard), XPosition=gff.Float(x), YPosition=gff.Float(0.0))
         door = lambda name, x: gff.Struct(8, Tag=gff.CExoString(name), X=gff.Float(x), Y=gff.Float(0.0))
         self.root["TriggerList"], self.root["Door List"] = gff.List([trap(1.0, 20), trap(50.0, 15)]), gff.List([door("mill_to_yard", 0.0), door("mill_to_secretwayout", 52.0)])
-        said = stash.Stash("a trap before each door, for level 4, and the one before the secret way out is the hardest to find")
-        self.assertEqual(said.rest, "a trap before each door, for level 4")
+        said = stash.Stash("a trap before each way out, for level 4, and the one before the secret way out is the hardest to find")
+        self.assertEqual(said.rest, "a trap before each way out, for level 4")
         said.after(self.root, "Mill")
         self.assertEqual([int(one["TrapDetectDC"]) for one in self.root["TriggerList"]], [20, 25])
+        self.root["TriggerList"].pop()
+        with self.assertRaisesRegex(ValueError, "Mill has no trap at 'secret way out'"):  # one at the other end of the area is not the one that was meant
+            said.after(self.root, "Mill")
 
     # ---- in a wish
     def calls(self, wish, kind):
@@ -111,6 +114,14 @@ class Stash(unittest.TestCase):
         self.assertIn(("grade", {"area": "AREA", "what": "a locked strongbox holds gold and a note that says that the bridge burns tonight; the robber captain has the key"}), self.calls(wish, "loot"))
         calls = self.calls("In a cellar a chest beside the troll holds a magic sword called Frostbite.", "loot")
         self.assertEqual([(tool, given["what"]) for tool, given in calls], [("furnish", "a chest"), ("grade", "a chest beside the troll holds a magic sword called Frostbite")])
+
+    def test_each_level_gets_only_its_own_traps(self):
+        wish = "A cellar with two levels for level 6. On the first level lie two traps in the corridor. On the second level lie five traps before the chests."
+        some = [demands.Demand(words, "trap", many, start=wish.index(words), place=place, how=f'grade(area="AREA", what="{wish}")') for words, many, place in (("two traps", 2, "Cellar"), ("five traps", 5, "Cellar, Second Level"))]
+        first, second = (one.how for one in stash.each_its_own(wish, some, " for level 6"))
+        self.assertTrue("two traps" in first and "five traps" not in first, first)
+        self.assertTrue("five traps" in second and "two traps" not in second, second)
+        self.assertIn("level 6", second)
 
     def test_whether_it_came_true(self):
         wish = "A strongbox with gold and a note that says that the bridge burns tonight."

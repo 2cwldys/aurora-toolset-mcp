@@ -25,7 +25,7 @@ HOLDS = re.compile(rf"(?:(?:an?|the|its|one)\s+)?(?P<lock>locked\s+)?(?P<box>{BO
 KEY = re.compile(r"(?:[;,.]\s*(?:and\s+)?)?(?:the\s+)?(?P<who>(?:(?!has\b|carries\b)[\w'-]+\s+){1,4})(?:has|carries|holds)\s+(?:the|its)\s+key\b", re.I)
 HARDEST = re.compile(r"(?:[;,.]\s*(?:and\s+)?)?(?:the trap |that |the one )(?:of|at|by|before)\s+(?:the\s+)?(?P<at>(?:(?!is\b|shall\b)[\w'-]+\s+){1,5})(?:is|shall be)\s+(?:the\s+)?hardest(?:\s+(?:one|to find|of all))*", re.I)
 LISTED = re.compile(rf"{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*", re.I)
-AT_IT = 8  # meters between a door and its trap
+AT_IT = 10  # meters between a door and its trap
 OWN_ONE = re.compile(OWN, re.I)
 GEMS = 3
 
@@ -99,9 +99,12 @@ class Stash:
         for hit in self.hardest:
             goal = [one for key in ("Door List", "Placeable List", "TriggerList") for one in spoken_of(root, hit["at"], key) if not int(one.get("TrapFlag", 0)) or key != "TriggerList"]
             if not goal or not every:
-                raise ValueError(f"{title} has no trap at {hit['at'].strip()!r}. \"a trap before each door\" puts one there. Nothing was changed.")
+                raise ValueError(f"{title} has no trap at {hit['at'].strip()!r}. \"a trap before each way out\" puts one there. Nothing was changed.")
             x, y = yardstick.spot(goal[0])
-            one = min(every, key=lambda one: (yardstick.spot(one)[0] - x) ** 2 + (yardstick.spot(one)[1] - y) ** 2)
+            every_ = [one for one in every if math.dist(yardstick.spot(one), (x, y)) <= AT_IT]
+            if not every_:
+                raise ValueError(f"{title} has no trap at {hit['at'].strip()!r}. \"a trap before each way out\" puts one there. Nothing was changed.")
+            one = min(every_, key=lambda one: (yardstick.spot(one)[0] - x) ** 2 + (yardstick.spot(one)[1] - y) ** 2)
             top = max(int(other.get("TrapDetectDC", 0)) for other in every)
             one["TrapDetectDC"], one["TrapDetectable"] = gff.Byte(min(250, top + 5)), gff.Byte(1)
             out.append(f"- The trap at {', '.join(f'{at:.0f}' for at in yardstick.spot(one))} is the hardest to find: {min(250, top + 5)}, all others {top} at most")
@@ -222,21 +225,45 @@ def settles(wish, some):
             some[:] = [one._replace(how=chest) if one.kind == "thing" and lies(one, *hit.span("box")) else one._replace(how=re.sub(r"\s+(?:holds?|has|with|contains?)\s[^\"]*", "", one.how)) if one is who else one for one in some]
         some[:] = [one._replace(place=who.place) if who and who.place and one.kind == "loot" and lies(one, hit.start(), hit.start("by")) else one for one in some]
     for hit in WAYS_OUT.finditer(wish):
+        start = max(wish.rfind(mark, 0, hit.start("trap")) + 1 for mark in ".;!?:,\n")
+        clause = quoted(wish[start:next((k for k in range(hit.end(), len(wish)) if wish[k] in ".;!?\n"), len(wish)) + 1])
+        some = [one._replace(how=one.how.replace(clause, "").replace('="  ', '="').replace('=" ', '="')) if one.kind in ("loot", "trap") and clause in one.how else one for one in some]  # one call is enough for them
         many = next((one.many for one in some if one.kind in ("way", "area") and one.start <= hit.start("what") < one.end), 0) or demands.number(wish[max(0, hit.start() - 12):hit.start("what")] + " x", "x")
         those = {one.place for one in some if one.kind == "area" and one.place}
         home = min((one for one in some if one.kind == "area" and one.place), key=lambda one: one.start, default=None)
         hard = next((one.place for one in some if one.kind == "area" and hit["at"] and home and one.place != home.place and set(re.findall(r"[a-z]{4,}", hit["at"].lower())) & set(re.findall(r"[a-z]{4,}", one.words.lower()))), "")
         end = f", and the one before the {hard.lower()} is the hardest to find" if hard and len(those) > 1 else ""
-        instead(*hit.span("trap"), Demand(hit["trap"], "trap", max(2, many), start=hit.start("trap"), place=home.place if home else "", how=f'grade(area="AREA", what="a trap before each door{fit}{end}")'), ("trap",))
+        instead(*hit.span("trap"), Demand(hit["trap"], "trap", max(2, many), start=hit.start("trap"), place=home.place if home else "", how=f'grade(area="AREA", what="a trap before each way out{fit}{end}")'), ("trap",))
         some[:] = [one for one in some if not (one.kind in ("loot", "trap", "") and hit["hard"] and lies(one, hit.start("hard"), hit.end()))]
         if end:
             some.append(Demand(wish[hit.start("hard"):hit.end()], "trap", start=hit.start("hard"), place=home.place, how=f'grade(area="AREA", what="the one before the {hard.lower()} is the hardest to find")'))
-    return some
+    return each_its_own(wish, some, fit)
+
+
+def each_its_own(wish, some, fit):
+    """Six traps on the second level are not six on the first one, too: in the call for a place stands only what is said of it, and for which level"""
+    said = [part.strip() for part in re.split(r"(?<=[.;!?])\s+|\n", wish)]
+    spots = [(at := wish.index(part), at + len(part), quoted(part)) for part in said if part]
+    of = {}
+    for one in some:
+        if one.kind in ("loot", "trap"):
+            of.setdefault(next((text for a, b, text in spots if a <= one.start < b), ""), set()).add(one.place)
+    if len(set().union(*of.values())) < 2:
+        return some
+    out = []
+    for one in some:
+        if one.kind in ("loot", "trap") and (hit := re.match(r'grade\(area="AREA", what="([^"]*)"\)', one.how)):
+            left = " ".join(text for _, _, text in spots if text in hit[1] and (one.place in of.get(text, ()) or text not in of))
+            if left and left != hit[1]:
+                left = left.rstrip(" .;,") + (fit if not re.search(r"\blevel\s+\d", left, re.I) else "")
+                one = one._replace(how=one.how.replace(hit[1], left, 1))
+        out.append(one)
+    return out
 
 
 def whose(demand):
     """Whether only this file can tell if a demand came true"""
-    return demand.kind == "loot" and bool(LISTED.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each door" in demand.how)
+    return demand.kind == "loot" and bool(LISTED.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
 
 
 def guarded(roots):
@@ -259,7 +286,7 @@ def checks(demand, files, areas):
         return (THERE, "") if len(every) > 1 and every[0] > every[1] else (MISSING, "no trap is harder to find than all others")
     if demand.kind == "trap":
         have = guarded(roots)
-        return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} doors have a trap before them")
+        return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} ways out have a trap before them")
     lying = []
     for root in roots:
         for one in root.get("Placeable List") or ():
