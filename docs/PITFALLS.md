@@ -7,6 +7,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A hak said it was made on the day on which the server was started** (`modfile.py`): the package nwn asks for the day once, when it is loaded, and a server runs for days. Test:
+  test_the_day_in_a_file_is_the_one_on_which_it_was_made
+- **A script with the line ends of Linux got two of Windows at its end** (`footprint.py`): the line about who made it brought its own ones, and git then shows such a file as changed from top to
+  bottom. It takes those that the script has. Test: test_a_script_keeps_the_line_ends_that_it_has
+- **The name of a field with more than 16 letters is cut off without a word** (`module_check.packed`): so does the package nwn, and the game then looks for the whole name in vain. It is refused with
+  the names now. Test: test_a_field_with_a_name_that_is_too_long_is_refused
+- **A new blueprint with a sign in its name stood at another place in the palette than the toolset gives it** (`palette.in_order`): Python puts `_` after the digits, Windows before them, and the
+  toolset asks Windows. All 10,477 rows in the palettes of the game's own modules stand in that order, with accents and hyphens as Windows takes them. Test: test_names_stand_in_the_order_of_windows
+- **People and things that a later step changed didn't say any more which version made them** (`byfiles.py`): whoever reads a file with `load_gff` gets it without that line, and wrote it back so. The
+  editor for files keeps the line of each file that comes in, and puts it back before it saves. Test: test_who_made_a_file_stays_in_it_whoever_changes_it_later
+- **A new description of a module was only in `module.ifo`, and other programs went on showing the old one** (`byfiles.py`): they read it in the head of the file, and the toolset writes it there, too,
+  so in all modules of the game both are alike. The editor for files does so now with each new one. Test: test_a_new_description_is_in_the_head_of_the_file_too
+- **Of two files with one name in a module, note.txt and NOTE.txt, the first one was gone after a save** (`modfile.py`): files are kept by their names in small letters, so the second one took its
+  place, and nobody was told. The last one still counts, as in a folder of Windows, and the first one is written beside it (`Pack.others`). Test: test_two_files_with_one_name_both_stay
 - **A hak with a description in two languages couldn't be opened by any tool** (`modfile.py`): the package nwn takes the numbers of all languages for one block and the texts for another, though each
   text comes right after its number, and one file of a kind that it doesn't know was just as bad. Its reader is mended in our file, for everybody who uses it. Whoever writes a closed module anew keeps
   its head, its order and such files with `modfile.write`. Test: test_a_description_in_two_languages_is_no_hindrance

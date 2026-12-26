@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import re
+import struct
 import threading
 import time
 
@@ -23,6 +24,7 @@ LISTS = {
     "TriggerList": "trigger", "Encounter List": "encounter", "List": "item",
 }
 ENTRY_POINT = re.compile(r"\b(void\s+main|int\s+StartingConditional)\s*\(")
+FULL = set()  # names of fields that have 16 letters by themselves, such as ScriptUserDefine, as soon as one was met
 
 
 def normal_code(text):
@@ -77,10 +79,24 @@ def load_gff(data):
 
 
 def packed(fields, kind):
-    """The bytes of such a file"""
+    """The bytes of such a file. The package nwn cuts the name of a field off after 16 letters without a word, and the game looks for it in vain: here that is a ValueError"""
     out = io.BytesIO()
     gff.write(out, fields, kind)
-    return out.getvalue()
+    data = out.getvalue()
+    at, count = struct.unpack_from("<II", data, 24)  # the names of all fields, each once
+    if full := {name for n in range(count) if (name := data[at + 16 * n:at + 16 * n + 16])[-1]} - FULL:
+        if long := sorted({name for one in structs_in(fields) for name in one if len(name) > 16}):
+            raise ValueError(f"The name of a field has 1 to 16 letters. These don't: {', '.join(long[:8])}")
+        FULL.update(full)
+    return data
+
+
+def structs_in(fields):
+    """The fields of a file, and those of everything in it"""
+    todo = [fields]
+    while todo:
+        yield (one := todo.pop())
+        todo += [part for value in one.values() if isinstance(value, (dict, list)) for part in (value if isinstance(value, list) else [value])]
 
 
 def with_variables(entry, values, gone=lambda name: False):

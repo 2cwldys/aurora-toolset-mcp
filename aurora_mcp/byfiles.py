@@ -22,6 +22,7 @@ import content
 import copies
 import creatures
 import editors
+import footprint
 import hakbox
 import levels
 import modfile
@@ -109,6 +110,7 @@ class Open(plans.Still):
         super().__init__(self.head.files)
         data = Path(data)
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(data), data / "actions.jsonl", [], [], {}, {}, set()
+        self.lines = {}  # {file: the line in it that says which version made it}, for whoever changes it reads it without
         self.pitfalls, self.rooms = pitfalls.Logbook(data / "pitfalls.json", self.library(data)), Known(data / "rooms.json", self.module.stem.removesuffix("_agent"))
         self.backups, self.backed_up, self.on_disk, self.state = data / "backups", time.time(), dict(self.check.kept), state_of(self.module)
         vars(self.check).update(path=self.module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
@@ -194,6 +196,17 @@ class Open(plans.Still):
         return (f"{len(faults)} Errors. Script '{script}' " + ("isn't compiled" if faults else "compiled successfully"), [one for one in faults if one], ())
 
     # ---- its file ------------------------------------------------------------------------
+    def rounded_off(self):
+        """What the changes since the last save have left open: a file has the line about who made it again, and the head of the module shows its new description, as the toolset does it while it saves"""
+        kept, before = self.check.kept, self.on_disk
+        for name in [name for name, data in kept.items() if data != before.get(name) and not footprint.found(data)]:
+            if line := self.lines.get(name) or footprint.found(before.get(name, b"")):
+                kept[name] = footprint.with_line(name, kept[name], line, True)
+        if (info := kept.get("module.ifo")) and info != (old := before.get("module.ifo")):
+            now = load_gff(info)[0].get("Mod_Description")
+            if not old or now != load_gff(old)[0].get("Mod_Description"):
+                self.head = modfile.described(self.head, now)
+
     def written(self, files, path):
         """Makes a module of these files. path is nobody's yet -> what to say about it, or "" """
         modfile.write(path, files, self.head, surely=True)
@@ -219,9 +232,10 @@ class Open(plans.Still):
                            "What was made in here since the last save is lost then: do it again")
         new = half_made(self.module)
         try:
-            said = self.written(kept, new)
-            there = modfile.read(new.read_bytes()).files
-            if wrong := sorted(one for one in {*kept, *there} if kept.get(one) != there.get(one)):
+            self.rounded_off()
+            said, unseen = self.written(kept, new), modfile.along(kept, self.head)
+            there, *_, others = modfile.read(new.read_bytes())
+            if wrong := sorted(one for one in {*kept, *there} if kept.get(one) != there.get(one)) + [f"{name} (its kind has the number {number})" for name, number, _ in {*unseen} ^ {*others}]:
                 return False, f"{len(wrong)} files didn't come out as they are in here: {', '.join(wrong[:8])}. {name} is as it was at the last save"
             os.replace(new, self.module)
         except (OSError, RuntimeError, ValueError) as err:
@@ -249,6 +263,7 @@ class Open(plans.Still):
     def take(self, files):
         """Files come into the module as the toolset's import brings them: it enters new areas into its list, and lists new blueprints in the palette"""
         self.check.kept |= {name: self.came(name, data) for name, data in files.items()}
+        self.lines |= {name: footprint.found(data) for name, data in files.items()}
         info, kind = load_gff(self.check.kept["module.ifo"])
         there = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
         if new := [name[:-4] for name in files if name.endswith(".are") and name[:-4] not in there]:
@@ -344,7 +359,7 @@ def lists_of(tree):
 
 def put_in(entries, row):
     """The entries of a folder and a new one before the first that comes after it by its name. The others keep their order, whoever made it"""
-    by = lambda one: (re.sub(r"[-']", "", palette.shown(one).lower()), str(one["RESREF"]).lower())
+    by = lambda one: (palette.in_order(palette.shown(one)), str(one["RESREF"]).lower())
     at = next((n for n, one in enumerate(entries) if "RESREF" in one and by(one) > by(row)), len(entries))
     return gff.List([*entries[:at], row, *entries[at:]])
 

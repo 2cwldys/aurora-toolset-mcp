@@ -72,6 +72,13 @@ class Line(unittest.TestCase):
         self.assertEqual(footprint.marked({"a.nss": file}, again=True)["a.nss"], file)
         self.assertTrue(footprint.same(file, b"// \x81 mine\r\nvoid main() {}\r\n"))
 
+    def test_a_script_keeps_the_line_ends_that_it_has(self):
+        for end in ("\n", "\r\n"):
+            code = f"void main()\n{{\n}}\n".replace("\n", end).encode("ascii")
+            for made in (footprint.marked({"a.nss": code})["a.nss"], footprint.from_module("a.nss", code, "Chapter9", "a")):
+                self.assertTrue(made.startswith(code), made)
+                self.assertEqual((made.count(b"\r\n"), made.count(b"\n")), (5 * (end != "\n"), 5), made)
+
     def test_only_our_own_models_and_nothing_else(self):
         files = {"a.mdl": b"newmodel a\n", "b.mdl": b"#MAXMODEL ASCII\nnewmodel b\n", "c.mdl": b"\0\0\0\0binary", "d.tga": b"picture", "e.2da": b"2DA V2.0", "f.uti": b"broken", "g.git": b"things"}
         out = footprint.marked(files)

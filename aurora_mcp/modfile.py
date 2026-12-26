@@ -4,7 +4,7 @@ knows, the order, and a name in capital letters.
     pack = read(file)          pack.files  {name in small letters: bytes}, in the order of the file
     write(path, files, pack)   the same with these files: a new one comes at the end
 
-erf.Reader of the package nwn reads such a file, too, and is mended here for all who use it. Engine."""
+erf.Reader and erf.Writer of the package nwn know such a file, too, and are mended here for all who use them. Engine."""
 import datetime
 import io
 import os
@@ -28,7 +28,7 @@ class Pack(NamedTuple):
     words: tuple = ()   # ((number of the language, bytes), ...)
     number: int = 0xFFFFFFFF  # of the description in the game's own texts: none
     spelled: dict = {}  # {name in small letters: as it stands there}, where that is another one
-    others: tuple = ()  # ((name, number of its kind, bytes), ...) of kinds that nobody here knows
+    others: tuple = ()  # ((name, number of its kind, bytes), ...) that nobody sees: of kinds that nobody here knows, and the first of two files with the same name, for the last one counts
 
 
 def listed(file, start=0):
@@ -71,6 +71,8 @@ def read(file):
         if len(data := file.read(size)) < size:
             raise ValueError("Its end is missing")
         if its := called(name, form):
+            if its in files:  # "note" and "NOTE": in a folder of Windows, too, the one that comes later takes the place of the other
+                others.append((spelled.pop(its, its.rpartition(".")[0]), form, files[its]))
             files[its] = data
             if name != name.lower():
                 spelled[its] = name
@@ -79,13 +81,22 @@ def read(file):
     return Pack(files, kind, words, number, spelled, tuple(others))
 
 
+def along(files, like):
+    """What goes with these files though nobody sees it, see Pack.others. The first of two with one name goes when the other one is taken out"""
+    return tuple(one for one in like.others if (its := called(*one[:2])) is None or its in files)
+
+
+def described(like, description):
+    """The same with this text (a CExoLocString of module.ifo) in the head of the file, where other programs read it. The toolset keeps both alike"""
+    return like._replace(words=tuple((language.to_id(), said.encode(get_codepage(), "replace")) for language, said in getattr(description, "entries", {}).items()))
+
+
 def write(path, files, like=Pack(), surely=False, new=False):
     """Writes such a file. like: what stood in it before. surely: it is on the disk before anybody goes on, also if the power fails. new: never over one that is there"""
-    rows = []
+    rows = [(name.encode("cp1252", "replace"), number, data) for name, number, data in along(files, like)]  # in front, so that of two with one name still the same one counts
     for name, data in files.items():
         base, _, ending = name.rpartition(".")
         rows.append((like.spelled.get(name, base).encode("cp1252", "replace"), extension_to_restype(ending), data))
-    rows += [(name.encode("cp1252", "replace"), number, data) for name, number, data in like.others]
     if wrong := [name.decode("cp1252") for name, _, _ in rows if not 0 < len(name) <= 16]:
         raise ValueError(f"The name of a file in it has 1 to 16 letters. These don't: {', '.join(wrong[:8])}")
     words, day = b"".join(WORDS.pack(language, len(said)) + said for language, said in like.words), datetime.date.today()
@@ -123,4 +134,9 @@ def begun(self, file, max_entries=65535, max_locstr=100):
     self._files = {its: self.Entry(name, number, at, size, size) for name, number, at, size in rows if (its := called(name, number))}
 
 
-erf.Reader.__init__ = begun
+def of_today(self, file, file_type=FileMagic(b"ERF "), build_date=None, begin=erf.Writer.__init__):
+    """How erf.Writer begins. By itself it writes the day on which this program was started into the file, and a server runs for days"""
+    begin(self, file, file_type, build_date or datetime.date.today())
+
+
+erf.Reader.__init__, erf.Writer.__init__ = begun, of_today

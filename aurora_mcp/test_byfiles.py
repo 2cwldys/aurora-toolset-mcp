@@ -11,11 +11,12 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
-from nwn.types import FileMagic  # noqa: E402
+from nwn.types import FileMagic, GenderedLanguage  # noqa: E402
 
 import aurora_mcp  # noqa: E402
 import byfiles  # noqa: E402
 import editors  # noqa: E402
+import footprint  # noqa: E402
 import modfile  # noqa: E402
 import newmodule  # noqa: E402
 import palette  # noqa: E402
@@ -77,6 +78,61 @@ class Saved(Opened):
         self.assertTrue(self.open.save()[0])
         self.assertEqual(modfile.read(self.file.read_bytes())[1:], head[1:])
 
+    def test_two_files_with_one_name_are_both_there_afterwards(self):
+        number = modfile.extension_to_restype("txt")
+        pack = modfile.Pack(others=(("NOTE", number, b"first"),))
+        modfile.write(self.file, {**newmodule.files("Lamp Shop"), "note.txt": b"last"}, pack)
+        self.open = byfiles.Open(self.file, self.home / "data")
+        self.open.take(lamp())
+        self.assertTrue(self.open.save()[0])
+        there = modfile.read(self.file.read_bytes())
+        self.assertEqual((there.files["note.txt"], there.others), (b"last", pack.others))
+        with mock.patch.object(byfiles.Open, "written", lambda one, files, path: modfile.write(path, files) or ""):  # another program that doesn't know them
+            self.open.take(lamp("second"))
+            self.assertIn(f"1 files didn't come out as they are in here: NOTE (its kind has the number {number}). lamp_shop.mod is as it was at the last save", self.open.save()[1])
+        del self.open.check.kept["note.txt"]
+        self.assertTrue(self.open.save()[0])
+        self.assertEqual(modfile.read(self.file.read_bytes()).others, ())
+
+    def test_a_new_description_is_in_the_head_of_the_file_too(self):
+        """There the list of modules of other programs reads it. In all modules of the game both are alike"""
+        def described(**words):
+            info, kind = load_gff(self.open.check.kept["module.ifo"])
+            info["Mod_Description"] = gff.CExoLocString(gff.Dword(0xFFFFFFFF), {GenderedLanguage.from_id(int(language[1:])): said for language, said in words.items()})
+            self.open.check.kept["module.ifo"] = packed(info, kind)
+            self.assertTrue(self.open.save()[0])
+            return modfile.read(self.file.read_bytes()).words
+        self.assertEqual(described(_0="A lamp shop at night", _4="Ein Laden für Lampen"), ((0, b"A lamp shop at night"), (4, "Ein Laden für Lampen".encode("cp1252"))))
+        self.open.take(lamp())
+        self.assertTrue(self.open.save()[0])
+        self.assertEqual(modfile.read(self.file.read_bytes()).words, ((0, b"A lamp shop at night"), (4, "Ein Laden für Lampen".encode("cp1252"))))
+        self.assertEqual(described(), ())
+
+    def test_who_made_a_file_stays_in_it_whoever_changes_it_later(self):
+        """Whoever reads a file gets it without that line. So the classes of a person that just came in took it out again"""
+        def changed(name):
+            fields, kind = load_gff(self.open.check.kept[name])
+            fields["Tag"] = gff.CExoString("Changed")
+            self.open.check.kept[name] = packed(fields, kind)
+        with mock.patch.object(footprint, "update", lambda: 7):
+            line = footprint.line()
+        fields, kind = load_gff(lamp()["lamp.utp"])
+        made = packed(gff.Struct(0xFFFFFFFF, **fields, Comment=gff.CExoString("by hand")), kind)
+        self.open.take({"lamp.utp": footprint.with_line("lamp.utp", made, line, False), "greet.nss": f"void main() {{}}\n\n// {line}\n".encode("ascii")})
+        for _ in ("as it comes in", "as it was on the disk"):
+            changed("lamp.utp")
+            self.open.check.kept["greet.nss"] = b"void main()\n{\n}\n"
+            self.assertTrue(self.open.save()[0])
+            there = read_module(self.file)
+            self.assertRegex(line, "update 7 ")
+            self.assertEqual((footprint.found(there["lamp.utp"]), load_gff(there["lamp.utp"])[0]["Tag"], there["lamp.utp"].count(b"by hand")), (line, "Changed", 1))
+            self.assertEqual(there["greet.nss"], f"void main()\n{{\n}}\n\n// {line}\n".encode("ascii"))
+            self.open = byfiles.Open(self.file, self.home / "data")
+            self.open.check.kept["lamp.utp"] = made
+        self.open.take(lamp("second"))
+        self.open.save()
+        self.assertEqual(footprint.found(read_module(self.file)["second.utp"]), "")  # nobody said who made it
+
     def test_what_a_call_changed_is_saved_by_itself(self):
         self.open.take(lamp())
         self.assertFalse(self.open.save_often())  # nothing to say about it
@@ -130,6 +186,13 @@ class Lists(Opened):
         self.assertEqual(self.rows(), [("Mine", "Lamp"), ("Mine", "Zither"), ("Mine", "Anvil"), ("Deeper", "Deep Lamp")])  # nobody sorted theirs, and the toolset shows no folder with the number 77
         tree = load_gff(self.open.check.kept["placeablepalcus.itp"])[0]["MAIN"]
         self.assertEqual((str(tree[0]["LIST"][2]["Note"]), palette.shown(tree[2])), ("by hand", "Nobody knows why"))
+
+    def test_names_stand_in_the_order_of_windows(self):
+        """As the toolset has them in all palettes of the game's own modules: 10,477 rows, one after the other"""
+        those = ["a", "a 1", "a_1", "a+1", "a10", "a9", "aa", "Ça", "Cb", "co", "co-op", "coop 2", "Émile", "ez", "straße", "strassen", "Z"]
+        for name in reversed(those):
+            self.open.take(lamp(f"l{those.index(name)}", name, 4))
+        self.assertEqual([name for folder, name in self.rows() if folder == "Deeper"], those)
 
     def test_a_changed_one_moves_and_one_that_is_gone_goes(self):
         self.open.take(lamp())

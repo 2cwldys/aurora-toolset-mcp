@@ -1,5 +1,7 @@
 """Tests of how the files of the open module are read: from the disk only once for each call of a tool, and never in another state than they have there. And of what stands beside them in the
 file of a module or a hak, which stays as it was, see modfile.py"""
+import datetime
+import io
 import os
 import sys
 import tempfile
@@ -128,6 +130,39 @@ class Heads(unittest.TestCase):
         there = modfile.read(self.path.read_bytes())
         self.assertEqual((there[1:], [*there.files], there.files["hall.are"]), (self.head[1:], ["module.ifo", "hall.are", "lamp.utp"], b"changed"))
         self.assertEqual(module_check.read_module(self.path), there.files)
+
+    def test_two_files_with_one_name_both_stay(self):
+        """note.txt and NOTE.txt: the last one counts, for a folder of Windows and for all who read the module. The first one belongs to somebody, too, and was gone without a word"""
+        number = modfile.extension_to_restype("txt")
+        for first, last in (("NOTE", "note"), ("note", "NOTE"), ("note", "note")):
+            with self.subTest(first=first, last=last):
+                pack = modfile.Pack(spelled={"note.txt": last} if last != "note" else {}, others=(("odd", 8000, b"??"), (first, number, b"first")))
+                files = {"module.ifo": module_check.packed(gff.Struct(0xFFFFFFFF, Mod_Tag=gff.CExoString("HALL")), FileMagic(b"IFO ")), "note.txt": b"last"}
+                modfile.write(self.path, files, pack)
+                self.assertEqual(modfile.read(self.path.read_bytes())[1:], pack[1:])
+                handover.into_module(self.path, {"lamp.utp": b"lamp"})
+                there = modfile.read(self.path.read_bytes())
+                self.assertEqual((there.files["note.txt"], there.files["lamp.utp"], there.others), (b"last", b"lamp", pack.others))
+                self.assertEqual(module_check.read_module(self.path), there.files)
+                modfile.write(self.path, {"hall.are": b"ground"}, there)  # whoever takes that file out means both
+                self.assertEqual(modfile.read(self.path.read_bytes())[:1] + modfile.read(self.path.read_bytes())[5:], ({"hall.are": b"ground"}, (("odd", 8000, b"??"),)))
+
+    def test_the_day_in_a_file_is_the_one_on_which_it_was_made(self):
+        """The package nwn asks for it once, when this program starts, and a server runs for days"""
+        with mock.patch.object(modfile, "datetime") as clock, self.path.open("wb") as file:
+            clock.date.today.return_value = datetime.date(2031, 2, 3)
+            with erf.Writer(file) as out:
+                out.add_file_data("lamp.2da", b"2DA")
+        self.assertEqual(modfile.listed(io.BytesIO(self.path.read_bytes()))[0][8:10], (131, 33))
+
+    def test_a_field_with_a_name_that_is_too_long_is_refused(self):
+        """The package nwn cuts it off after 16 letters without a word, and the game looks for the whole name in vain"""
+        def made(**fields):
+            return module_check.packed(gff.Struct(0xFFFFFFFF, Tag=gff.CExoString("HALL"), Things=gff.List([gff.Struct(0, **{name: gff.Int(value) for name, value in fields.items()})])), FileMagic(b"UTC "))
+        for _ in range(2):  # also once it is known that there are such with 16 letters
+            self.assertEqual(module_check.load_gff(made(ScriptUserDefine=5))[0]["Things"][0], {"ScriptUserDefine": 5})
+            with self.assertRaisesRegex(ValueError, r"^The name of a field has 1 to 16 letters\. These don't: ChallengeRatingOfAll, WhatEverComesIntoOnesMind$"):
+                made(WhatEverComesIntoOnesMind=1, ScriptUserDefine=5, ChallengeRatingOfAll=2)
 
     def test_what_is_no_such_file_or_not_whole_is_told(self):
         modfile.write(self.path, {"hall.are": b"ground"}, self.head)

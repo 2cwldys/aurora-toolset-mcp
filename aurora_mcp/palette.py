@@ -1,6 +1,7 @@
 """The names in the toolset's palettes, read from the game's files: instant, where reading the screen row by row takes a minute."""
 import functools
 import struct
+import unicodedata
 from pathlib import Path
 
 from nwn import environ, gff
@@ -10,6 +11,8 @@ from terrain import found_file
 
 FILES = {"creature": "creature", "door": "door", "encounter": "encounter", "item": "item", "merchant": "store",
          "placeable": "placeable", "sound": "sound", "trigger": "trigger", "waypoint": "waypoint"}
+SIGNS = " !\"#$%&()*,./:;?@[\\]^_`{|}~¡¦¨¯´¸¿¢£¤¥+<=>±«»×÷§©¬®°¶·"  # as Windows puts them in order, asked with CompareStringW
+TWO_IN_ONE = str.maketrans({"ß": "ss", "æ": "ae", "œ": "oe", "þ": "th", "ø": "o", "ð": "d"})  # letters that count as others there
 
 
 @functools.cache
@@ -55,6 +58,14 @@ def spoken(value):
 def shown(entry):
     """What a folder or a row of a palette is called"""
     return plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF)))
+
+
+def in_order(name):
+    """What to sort by, so that names stand as in the toolset, which leaves that to Windows: a sign comes before a digit and that before a letter, an accent counts only between two names that are alike
+    without it, and a hyphen or an apostrophe not before that either"""
+    name = name.lower()
+    plain = unicodedata.normalize("NFD", name.translate(TWO_IN_ONE))
+    return [(0, SIGNS.index(one)) if one in SIGNS else (1, ord(one)) for one in plain if one not in "-'" and not unicodedata.combining(one)], name
 
 
 def folders(kind, files, haks=()):
