@@ -232,6 +232,31 @@ class Meant(unittest.TestCase):
         gestures = [int(load_gff(dialogs.written([dialogs.line_of({"text": "Ha!", "animation": name})]))[0]["EntryList"][0]["Animation"]) for name in ("Talk Laughing", "laugh", "Victory 2", "No Animation", "Bow")]
         self.assertEqual(gestures, [41, 41, 45, 88, 35])
 
+    def test_a_line_has_a_sound_and_keeps_it(self):
+        lines, _ = dialogs.understood([{"text": "Halt!", "sound": "Halt_1.WAV", "replies": [{"text": "Why?", "replies": ["Orders."]}]}])
+        data = dialogs.written(lines)
+        self.assertEqual([(one.number, one.text, one.sound) for one in dialogs.said_in(data)], [(0, "Halt!", "halt_1"), (1, "Orders.", "")])
+        self.assertEqual(dialogs.differs(lines, dialogs.lines_in(data)), [])
+        other = dialogs.sounding(data, {0: "", 1: "orders_1"})
+        self.assertEqual([one.sound for one in dialogs.said_in(other)], ["", "orders_1"])
+        self.assertEqual(dialogs.differs(lines, dialogs.lines_in(other)), ["the sound of 'Halt!' is ''"])
+        self.assertEqual(dialogs.sounding(other, {0: "halt_1", 1: ""}), data)  # nothing else in it was touched
+        self.assertEqual(dialogs.sounds_of(lines, other), {0: "halt_1"})
+        anew = dialogs.carried(dialogs.understood([{"text": "Halt!", "replies": [{"text": "Halt!", "replies": [{"text": "Orders.", "sound": ""}]}]}])[0], dialogs.sounding(data, {1: "orders_1"}))
+        self.assertEqual([line.get("sound") for line in dialogs.every(anew)], ["halt_1", None, ""])  # the player doesn't speak with his voice, and who wants silence gets it
+        for bad in ("a name that is far too long", "no-good"):
+            with self.assertRaisesRegex(ValueError, "can't be the sound of a line"):
+                dialogs.understood([{"text": "Hi", "sound": bad}])
+        _, files = dialogs.file_for("Old Bess", ["Halt!", "Again."], {"old_bess.dlg": dialogs.written([{**lines[0], "replies": []}])}, now="old_bess")
+        self.assertEqual([one.sound for one in dialogs.said_in(files["old_bess.dlg"])], ["halt_1", ""])
+
+    def test_the_sound_of_a_line_has_the_same_name_each_time(self):
+        name = dialogs.sound_name("The_Kings_Great", "Kneel!", "deep")
+        self.assertEqual((name, dialogs.sound_name("the_kings_great", "Kneel!", "deep")), (dialogs.sound_name("the_kings_great", "Kneel!", "deep"), name))
+        self.assertRegex(name, r"^the_kin_[a-z2-7]{8}$")
+        self.assertEqual(len({name, *(dialogs.sound_name("the_kings_great", *what) for what in (("Kneel.", "deep"), ("Kneel!", "high"), ("Kneel!deep",)))}), 4)
+        self.assertEqual([dialogs.is_spoken(one, "the_kings_great") for one in (name.upper(), "my_own_king", "", name[:-1])], [True, False, False, False])
+
     def test_what_somebody_says_is_taken_out_of_the_sentence(self):
         for sentence, rest, says in (("a guard with a spear next to the well who says hello", "a guard with a spear next to the well", ["Hello!"]), ("Old Bess: a fat innkeeper, says 'What shall it be?'", "Old Bess: a fat innkeeper", ["What shall it be?"]),
                                      ("a king who says 'Kneel, a bed and a chair are ready' next to the throne", "a king next to the throne", ["Kneel, a bed and a chair are ready."]),
