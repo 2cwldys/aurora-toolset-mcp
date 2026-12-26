@@ -13,6 +13,7 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 from nwn import gff  # noqa: E402
 
 import ambushes  # noqa: E402
+import arrivals  # noqa: E402
 import demands  # noqa: E402
 import expected  # noqa: E402
 import foes  # noqa: E402
@@ -64,6 +65,13 @@ def world():
     with mock.patch.object(test_smallgame, "walked", walled):  # not around world(): that one is made once for all tests, with or without these walls
         tiles = test_smallgame.tileset()
     return test_smallgame.world().with_files(tiles | bestiary() | paper.prints("waypoint", {"nw_waypoint001": "Waypoint"}))
+
+
+def bodies():
+    """The same game, in which each of them has a body that can be drawn: that of the wolf in the last row of the small game's own table"""
+    rows = world().files["appearance.2da"].decode("latin-1").rstrip().splitlines()
+    first, _, body = rows[-1].partition(" ")
+    return world().with_files({"appearance.2da": "\n".join([*rows, *(f"{n} {body}" for n in range(int(first) + 1, 10 + len(BEASTS))), ""]).encode("latin-1")})
 
 
 def encounters_takes(pieces, area):
@@ -335,6 +343,74 @@ class Tool(unittest.TestCase):
                     said = str(err)
                 self.assertIn(why, said)
                 self.assertEqual(module.files(), before)
+
+
+class Shown(unittest.TestCase):
+    """Who would come, for the preview: it is read from the area as it is saved"""
+    def words(self, root):
+        """{when they come: who}, and the spots"""
+        coming = arrivals.would_come(root)
+        told = {}
+        for code, *_, words in coming:
+            told.setdefault(words, []).append(code)
+        return told, coming
+
+    def root(self, module, *sentences):
+        module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")
+        for what in sentences:
+            module.call("make_encounter", area="Keep", what=what)
+        return load_gff(module.files()["keep.git"])[0]
+
+    def test_all_at_once(self):
+        with paper.opened(world()) as module:
+            root = self.root(module, "an ambush in the second chamber: four goblins, two wolves from both sides")
+            told, coming = self.words(root)
+            self.assertEqual(told, {"Ambush 1, at once": ["t_goblin"] * 4 + ["t_wolf"] * 2})
+            self.assertEqual(len({(x, y) for _, x, y, *_ in coming}), 6)
+            begins = yardstick.spot(root["Encounter List"][0])
+            for _, x, y, _, turn, _ in coming:  # each looks to where the players walk in, as it is written, see from_north
+                self.assertGreater((begins[0] - x) * -math.sin(math.radians(turn)) + (begins[1] - y) * math.cos(math.radians(turn)), 0)
+
+    def test_one_after_the_other(self):
+        with paper.opened(world()) as module:
+            root = self.root(module, "an ambush in the second chamber: three zombies, 20 seconds later two skeletons, and when all are dead a troll, only at night",
+                             "another ambush in the last chamber: when somebody opens the chest, two wolves come", "another ambush at the way in: a wolf every ten seconds, never more than three")
+            told, coming = self.words(root)
+            self.assertEqual(told, {"Ambush 1, at once, only at night": ["t_zombie"] * 3, "Ambush 1, 20 seconds later": ["t_skeleton"] * 2, "Ambush 1, when all before them are dead": ["t_troll"], "Ambush 2, when somebody opens the plc_chest1": ["t_wolf"] * 2,
+                                    "Ambush 3, at once and every 10 seconds": ["t_wolf"]})
+            marks = {(round(float(one["XPosition"]), 2), round(float(one["YPosition"]), 2)): one for one in root["WaypointList"]}
+            for code, x, y, _, turn, _ in coming:
+                near, mark = min((math.dist((x, y), at), at) for at in marks)
+                self.assertLess(near, 6 * arrivals.BEFORE, code)
+                if near < 0.1:  # they look as the waypoint does
+                    self.assertAlmostEqual(-math.sin(math.radians(turn)), float(marks[mark]["XOrientation"]), 2)
+                    self.assertAlmostEqual(math.cos(math.radians(turn)), float(marks[mark]["YOrientation"]), 2)
+            self.assertEqual(len({(round(x, 1), round(y, 1)) for _, x, y, *_ in coming}), len(coming))  # nobody stands in somebody else
+
+    def test_encounters_made_in_the_toolset(self):
+        """The game draws by lot who of the list comes, and how many: each of them is shown once, and the words say so"""
+        spots = lambda *some: gff.List([gff.Struct(2, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0), Orientation=gff.Float(turn)) for x, y, turn in some])
+        who = lambda *codes: gff.List([gff.Struct(0, ResRef=gff.ResRef(code), Appearance=gff.Int(1), CR=gff.Float(1), SingleSpawn=gff.Byte(0)) for code in codes])
+        own = lambda **more: gff.Struct(7, LocalizedName=whole.words("Goblins"), Tag=gff.CExoString("GOBS"), XPosition=gff.Float(5), YPosition=gff.Float(5), ZPosition=gff.Float(0), MaxCreatures=gff.Int(4), **more)
+        come = lambda one: arrivals.would_come(gff.Struct(nothing, **{"Encounter List": gff.List([one])}))
+        words = "Goblins, up to 4, such as"
+        self.assertEqual(come(own(CreatureList=who("NW_Goblina", "nw_wolf"), SpawnPointList=spots((1, 1, math.pi / 2)))), [("nw_goblina", 1, 1, 0, 90, words), ("nw_wolf", 1 - arrivals.BEFORE, 1, 0, 90, words)])
+        self.assertEqual([one[0] for one in come(own(CreatureList=who("nw_wolf"), SpawnPointList=spots((1, 1, 0), (2, 1, 0), (3, 1, 0))))], ["nw_wolf"] * 3)
+        self.assertEqual(come(own(CreatureList=who("nw_wolf"))), [("nw_wolf", 5, 5, 0, 0, "Goblins, up to 4, from somewhere out of sight, such as")])  # without a spawn point the game looks for one itself
+        self.assertEqual(come(own(SpawnPointList=spots((1, 1, 0)))), [])
+        off, on = own(CreatureList=who("nw_wolf"), SpawnPointList=spots((1, 1, 0)), Active=gff.Byte(0)), own(CreatureList=who("nw_troll"), SpawnPointList=spots((9, 9, 0)), Active=gff.Byte(1))
+        self.assertEqual([(one[0], one[-1]) for one in arrivals.would_come(gff.Struct(nothing, **{"Encounter List": gff.List([off, on])}))], [("nw_troll", words), ("nw_wolf", "Goblins, up to 4, switched off so far, such as")])
+        self.assertEqual(arrivals.would_come(gff.Struct(nothing)), [])
+
+    def test_the_preview_shows_them(self):
+        with paper.opened(bodies(), looks_first=True) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")
+            module.call("make_encounter", area="Keep", what="an ambush in the second chamber: four goblins")
+            scene = module.on_page()[-1]
+            self.assertEqual([words for *_, words in scene["tags"]], ["Ambush 1, at once: 4 × Goblin"])
+            self.assertIn(["Pale: not there yet", "Ambush 1, at once: 4 × Goblin"], scene["facts"])
+            self.assertEqual([(thing["is"], thing["comes"]) for thing in scene["things"] if thing.get("comes")], [(["coming", "t_goblin", ""], "Ambush 1, at once")] * 4)
+            self.assertFalse(scene.get("notes"))
 
 
 class Wished(unittest.TestCase):

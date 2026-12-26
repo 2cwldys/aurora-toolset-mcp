@@ -404,6 +404,7 @@ Say who lies in wait. The rest is worked out from your area: the spot where ever
 - **Nests:** "a spider every ten seconds until the nest is destroyed, never more than five at once".
 - **When and how often:** "only at night", "when it rains", "comes back after ten minutes". Without that it happens once.
 - **How hard:** "for level 5", "for two players of level 3". Later "make it harder", "without the archers" or "move it to the gate" change the one that is there.
+- **What you see before your yes:** the preview shows them pale where they would appear, also behind rocks and walls, with the words when they come. Those of encounters that you drew yourself, too.
 - **What you drew yourself** is in the list when you ask "which ambushes are there?", and stays as it is.
 
 It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.

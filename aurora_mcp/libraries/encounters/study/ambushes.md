@@ -37,6 +37,19 @@ This is a real answer, drawn from above: *"an ambush in the second chamber: four
 
 It works all of that out from your area: the ground that people can walk on, how high the walls and rocks are, and how wide each thing is. Move a rock, and the same sentence may find another place.
 
+## See who will come
+
+<div align="center">
+<img src="../../../../docs/images/ambush_shown.webp" alt="A crypt on the preview page: four pale, half transparent skeletons stand along the wall, below them the words Ambush 1, at once: 4 × Skeleton. Beside them a pale skeleton in armor with the words Ambush 1, when all before them are dead: Skeleton Chieftain" width="100%">
+</div>
+
+*"Four skeletons ambush the party in the second chamber, from the coffins, and when all are dead a skeleton chieftain comes."* **Whoever is pale isn't there yet.** The preview page shows them where they will appear, and beside each group stands when it comes. You see them through walls and rocks, for hiding is what they are there for.
+
+- Is it not what you meant? Say it as always: *"make them ghouls"*, *"two of them from behind"*, *"the chieftain comes from the altar"*. The picture follows.
+- **Your own encounters** are shown as well, those that you drew in the toolset. The game draws by lot who of their list comes, so each of them is there once: *"Goblins, up to 4, such as: Goblin, Wolf"*.
+- At most 24 are drawn. What is written beside them counts all.
+- A picture for players, such as a loading screen, never has them in it.
+
 ## What happens then
 
 <picture>
@@ -93,7 +106,7 @@ They don't stand around until they notice somebody: they go for the party at onc
 
 ## What is still to come
 
-The preview page shows the place, but not yet who will jump out of the dark: you read that in the answer. And the numbers for the level are the game's own ones. They know nothing of poison or of a wizard who has no spells left.
+The numbers for the level are the game's own ones. They know nothing of poison or of a wizard who has no spells left.
 
 ## For agents
 
@@ -128,5 +141,6 @@ make_encounter(area="Old Mine", what="make them goblin archers")
 - **Tell the user** what was not understood, who comes instead of somebody the game doesn't have, and "in plain view". These are the lines that they would find out in the game otherwise.
 - **Don't put the enemies there one by one** with `place`: they would stand in the open, and an encounter would bring them once more.
 - `review_area` counts the ambush as one demand of the wish. It finds it, whoever made it.
+- **Look at the picture that comes with the answer:** the pale ones are those who would come, and the page's list says "Pale: not there yet". A tag that the user sets on one of them says so, too. No other tool finds them, so change them with one more `make_encounter`.
 
 **A local agent** gets the tool by itself when the user speaks of an ambush, of waves, of reinforcements or of somebody who lies in wait.

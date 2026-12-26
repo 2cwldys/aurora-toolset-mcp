@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 import aurora_mcp
 import browser
@@ -46,6 +46,30 @@ class Drawn(unittest.TestCase):
             seen = parts(drawn.convert("RGB"))
         self.assertGreater(sum(spread > 6 for _, spread in seen), 12, f"hardly anything to see: {[(round(a), round(b)) for a, b in seen]}")
         self.assertGreater(max(mean for mean, _ in seen) - min(mean for mean, _ in seen), 20, "one color everywhere")
+
+    def test_who_is_not_there_yet_is_pale_and_seen_through_what_hides_them(self):
+        """Whoever waits in an ambush hides behind rocks, so the picture showed only rocks"""
+        about, scenes = self.page.about(self.scene), self.page.folder / "scenes"
+        throne = next(thing for thing in about["things"] if "throne" in thing["name"].lower())
+        x, y, z = throne["at"]
+        about |= {"inside": False, "eye": [x, y, z, 0, 35, 9]}  # always from the same spot
+        others = [thing for thing in about["things"] if thing is not throne]
+
+        def drawn(name, *more):
+            (scenes / f"{name}.json").write_text(json.dumps(about | {"id": name, "things": [*others, *more]}), "utf-8")
+            shot, said = self.page.show(name, 90, how="off")
+            self.assertEqual(said, "")
+            with Image.open(shot) as page:
+                return page.convert("RGB")
+        without, real = drawn("keep-91"), drawn("keep-92", throne)
+        for name, thing, before in (("keep-93", throne | {"comes": "Ambush 1, at once"}, real), ("keep-94", throne | {"comes": "Ambush 1, at once", "at": [x, y, z - 4]}, without)):  # the second one is below the floor
+            seen = drawn(name, thing)
+            where = ImageChops.difference(seen, without).convert("L").point(lambda v: 255 if v > 12 else 0)
+            many = ImageStat.Stat(where).sum[0] / 255
+            self.assertGreater(many, 150, name)
+            self.assertLess(many, seen.width * seen.height / 3, name)
+            (red, _, blue), (was_red, _, was_blue) = (ImageStat.Stat(page, where).mean for page in (seen, before))
+            self.assertGreater(blue - red, was_blue - was_red + 5, name)
 
     def test_who_was_asked_can_look_first(self):
         """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""

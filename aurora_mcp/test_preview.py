@@ -541,6 +541,32 @@ class Scenes(Tried):
             on.model = lambda name, still=False, made=on.model: (lambda file, about: (file, about | {"void": name.lower() == "b"}))(*made(name, still))
             self.assertEqual(sum(len(tile["spots"]) for tile in self.scene(on.area("yard", "Yard", are, {}, tileset, stands))["tiles"]), many)
 
+    def test_who_is_not_there_yet_is_shown_pale(self):
+        """The page showed the place of an ambush, and nobody saw before the yes who will come out of the dark. Whoever stands there and looks sees none of them, for they aren't there"""
+        self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), "goblin.utc": base.template("UTC ", FirstName="Goblin", Appearance_Type=gff.Word(1)), "king.utc": base.template("UTC ", FirstName="Old King", Appearance_Type=gff.Word(1))}
+        coming = [("goblin", 2, 3, 0, 90, "Ambush 1, at once"), ("goblin", 4, 3, 0, 90, "Ambush 1, at once"), ("king", 3, 4, 0.5, -30, "Ambush 1, 20 seconds later"), ("goblin", 15, 5, 0, 0, "Ambush 1, at once"), ("kraken", 15, 6, 0, 0, "Ambush 1, at once")]
+        self.enterContext(mock.patch.object(scenes, "COMES", [lambda git: coming if git.get("TriggerList") else []]))
+        on, tileset = self.stage(), terrain.Tileset(base.SET)
+        on.creature = lambda fields, name="", moves=None, start="": scenes.Piece({"model": f"models/{name}.glb", "name": name, "turn": 180, "looks": 180}, (0, 0, 0), (1, 1, 2), [], [])
+        tileset.file, tileset.title = "ttest", "Test"
+        are = {"Width": 2, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(2)])}
+        drawn = lambda git, *given, **more: self.scene(on.area("yard", "Yard", are, git, tileset, *given, **more))
+        scene = drawn({"TriggerList": [1]})
+        later = [thing for thing in scene["things"] if thing.get("comes")]
+        self.assertEqual([(thing["is"], thing["at"], thing["turn"], thing["looks"]) for thing in later], [(["coming", "goblin", ""], [2, 3, 0], 90, 90), (["coming", "goblin", ""], [4, 3, 0], 90, 90), (["coming", "king", ""], [3, 4, 0.5], -30, 330),
+                                                                                                          (["coming", "goblin", ""], [15, 5, 0], 0, 0)])
+        self.assertEqual(scene["tags"], [[3, 3, 0, "Ambush 1, at once: 2 × Goblin"], [3, 4, 0.5, "Ambush 1, 20 seconds later: Old King"], [15, 5.5, 0, "Ambush 1, at once: Goblin, kraken"]])  # those far apart have words of their own
+        self.assertEqual(scene["facts"][2:], [["Pale: not there yet", "Ambush 1, at once: 3 × Goblin, kraken"], ["", "Ambush 1, 20 seconds later: Old King"]])
+        self.assertEqual(scene["notes"], ["kraken, who would come: no creature has that name"])
+        self.assertEqual(digests.on_page(scene), ["Yard: 4 who will come", "  Goblin, Ambush 1, at once: at 2.0 3.0, looks to 90°", "  Goblin, Ambush 1, at once: at 4.0 3.0, looks to 90°", "  Old King, Ambush 1, 20 seconds later: at 3.0 4.0, looks to 330°",
+                                                  "  Goblin, Ambush 1, at once: at 15.0 5.0, looks to 0°", "  told there: kraken, who would come: no creature has that name"])
+        for other in (drawn({}), drawn({"TriggerList": [1]}, coming=False), drawn({"TriggerList": [1]}, (4, 5, 0, 90), 24)):
+            self.assertEqual(([thing for thing in other.get("things", ()) if thing.get("comes")], "tags" in other, len(other["facts"])), ([], False, 2))
+        coming[:] = [("goblin", n % 5, 5, 0, 0, "Ambush 1, at once") for n in range(scenes.CROWD + 6)] + [("king", 18, 5, 0, 0, "Ambush 1, 20 seconds later")]
+        scene = drawn({"TriggerList": [1]})  # one of the game's own areas would bring 288
+        self.assertEqual((sum("comes" in thing for thing in scene["things"]), [words for *_, words in scene["tags"]]), (scenes.CROWD, [f"Ambush 1, at once: {scenes.CROWD + 6} × Goblin"]))
+        self.assertEqual([words for _, words in scene["facts"][3:]], ["Ambush 1, 20 seconds later: Old King", "7 of them are not drawn"])
+
     def test_an_area_has_the_sky_that_a_player_sees(self):
         """The page drew none, so nobody saw before the yes what hangs over an area, or that it is black behind the last tile"""
         self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), **{f"sky_{time}.mdl": model(f"sky_{time}", box("dome", (-9, -9, 0), (9, 9, 9))) for time in ("day", "dusk", "night")}}
@@ -1203,10 +1229,13 @@ class Pages(Tried):
             const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
             const [{{ eye: [x, y] }}] = eyes(there, floor);
             const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle])); }})"""
+            const later = standing([{{ is: ['coming', 'orc', ''], name: 'Orc', at: [25, 45, 0], looks: 90 }}, {{ is: ['creature', 'elf', ''], name: 'Elf', at: [15, 45, 0], looks: 90 }}], [[0.4, 2], [0.4, 1.8]], {json.dumps(tiles)});
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
+                later.map((one) => one[3] / later[1][3]), later[0][4]])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
-        many, best, bare, lit, past, candle = json.loads(got.stdout)
+        many, best, bare, lit, past, candle, worth, looks = json.loads(got.stdout)
+        self.assertEqual((worth, looks), ([0.5, 1], 90))  # who comes later is seen from the front, too, but whoever stands there counts more
         self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
         x, y, up = best["eye"]
         self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
@@ -1489,6 +1518,15 @@ class Flags(Tried):
         self.assertEqual([self.read(people, area="hall", next_to="tag 1")["next_to"] for people in (False, True)], ["17.2, 4.1"] * 2)  # not beside the rug
         self.assertEqual(self.read(area="", what="a guard at tag 1")["what"], "a guard at 17.2, 4.1")
         self.assertEqual(self.read(what="tag 1", values={"Facing": "east"})["what"], "hall > RUG at 18, 5")
+
+    def test_a_tag_on_who_is_not_there_yet_is_that_spot(self):
+        """No tool finds somebody who only comes later, but the ground where they will be is there"""
+        troll = {"model": "t", "name": "Troll", "at": [18, 5, 0], "is": ["coming", "nw_troll", ""], "looks": 180, "comes": "Ambush 1, when all before them are dead"}
+        self.kept(self.HALL | {"things": [*self.HALL["things"], troll], "flags": [flag(1, (18.2, 5.1, 1.9), thing=4, words="stronger"), flag(2, (17.5, 5, 0))]})
+        self.assertEqual([self.read(people, area="hall", next_to="tag 1")["next_to"] for people in (False, True)], ["18, 5"] * 2)
+        said, ground = flags.told(flags.found(self.stage)[0])
+        self.assertRegex(said, r'^Tag 1, the user wrote "stronger": .*Troll \(nw_troll\), who isn\'t there yet: Ambush 1, when all before them are dead, 1\.90 m up\. Shown in room \d.* at 18\.0, 5\.0 m\. No tool finds anybody there: change what brings them\.$')
+        self.assertNotIn("Troll", ground)
 
     def test_a_building_goes_by_tiles(self):
         self.assertEqual(self.read(area="hall", things=[{"what": "Hut", "next_to": "tag 5", "turns": 1}])["things"], [{"what": "Hut", "turns": 1, "x": 2, "y": 0}])  # a building stands on whole tiles

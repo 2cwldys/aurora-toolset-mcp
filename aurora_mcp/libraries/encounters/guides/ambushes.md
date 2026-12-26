@@ -6,6 +6,7 @@ make_encounter(area="Old Mine", what="an ambush in the second chamber: four gobl
 ```
 It finds the spot where players have to pass and how wide the way is, finds places out of sight for the enemies, picks who comes from the module, its haks and the game, and measures the fight. New ones are shown first: one yes for all.
 Tell the user what the answer says: where it begins, who comes, how hard it is, and each "nobody is called", "too far from there" or "in plain view". It has no players in it yet, so ask them to try the fight.
+On the preview page those who would come are **pale**, also behind rocks and walls, each group with the words when it comes. They aren't there, so no other tool finds them: one more `make_encounter` changes them.
 
 - **The area first.** Rooms, chests and crates have to be there, or part of the same preview.
 - **Or all in one sentence.** `new_area(name="Old Mine", rooms="three chambers, a chest in the last one, four goblins ambush the party in the second one")` makes both, and so do the words of `furnish`, `place` and `make_person`. LEFT OVER in the answer names an ambush that could not be made, and why. `review_area` counts it as one demand of the wish.
