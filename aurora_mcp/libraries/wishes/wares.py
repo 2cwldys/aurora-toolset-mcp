@@ -86,9 +86,11 @@ def settles(wish, some):
         if hit["stall"]:
             at = hit.start("stall")
             some.append(Demand(hit["stall"], "thing", 1, start=at, place=seller.place, how=stall(row)))
+            mine = len(some) - 1
             for n, one in enumerate(some):
                 if one.kind == "thing" and at < one.start and re.match(r"[^.;!?\n]*\baround\s+(?:him|her)\b", wish[one.start:], re.I) and not re.search(r"[.;!?\n]", wish[at:one.start]):
                     some[n] = one._replace(how="place(area=\"AREA\", things=" + json.dumps([{"kind": "placeable", "what": one.words.split()[-1].rstrip("s").capitalize(), "next_to": f"{row[1]} Stall"}] * min(4, max(2, one.many))) + ")")
+                    some[mine] = some[mine]._replace(how=f"{some[mine].how}, then {some[n].how}")  # crates stand in any yard, and then nobody would miss those around him
         if row[4]:
             some = [one for one in some if not (one.kind == "thing" and lies(one, hit.start("what"), hit.end("what")))]
             some.append(Demand(hit["what"], "thing", 1, start=hit.start("what"), place=seller.place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", ' + (f'"next_to": "{row[1]} Stall"' if hit["stall"] else f'"next_to": "{telling.called(seller)}"') + "}])"))

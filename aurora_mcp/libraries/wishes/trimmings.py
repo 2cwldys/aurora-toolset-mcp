@@ -6,6 +6,7 @@ import re
 import demands
 import furniture
 import telling
+import titles
 from demands import MISSING, THERE, Demand
 
 BOUND = re.compile(r"\bin\s+(?:chains|shackles|irons|fetters)\b|\bchained\b|\bshackled\b", re.I)
@@ -42,6 +43,10 @@ def settles(wish, some):
         many = 4 if noun != hit["what"].lower() else 1
         name = " ".join(word.capitalize() if word != "and" else word for word in f"{colors} {noun}".split())
         instead(*hit.span(), Demand(hit[0], "thing", min(many, 2), start=hit.start(), place=place, how=f'make_thing(what="{"four " if many > 1 else "a "}{noun}{"s" if many > 1 else ""} in {colors}", name="{name}", area="AREA")'))
+    for n, one in enumerate(some):  # an inn has its name on a sign. A building has no name of its own in the files, for it is a part of the ground
+        if one.kind == "looks" and one.about and (hit := titles.NAMED.fullmatch(one.words)) and (house := next((other for other in some if other.kind == "room" and other.words == one.about and '"kind": "building"' in other.how), None)):
+            noun = furniture.one_of(house.words.lower().split()[-1])
+            some[n] = one._replace(place=house.place, how=f'make_thing(what="an inn sign", name={json.dumps(hit["quoted"] or hit["plain"], ensure_ascii=False)}, area="AREA", next_to="{noun}")')
     for words, code, many, near in SMALL:
         for hit in words.finditer(wish):
             who = before(hit.start())

@@ -90,6 +90,12 @@ class Settled(unittest.TestCase):
         self.assertTrue(all(given["next_to"] == "well" for _, given in ready.calls(stalls.how)))
         self.assertNotIn("Market Stall", str(self.of("a stable with six stalls for the horses")))
 
+    def test_what_stands_around_who_sells_comes_with_the_stall(self):
+        calls = [call for call in self.calls("A cook sells bread at a stall, with sacks around him", "thing") if call[1].get("name") == "Bread Stall"]
+        self.assertEqual(len(calls), 1)
+        how = next(one.how for one in self.of("A cook sells bread at a stall, with sacks around him", "thing") if one.words == "a stall")
+        self.assertEqual([tool for tool, _ in ready.calls(how)], ["make_thing", "place"])
+
     # ---- props.py: what somebody sits or works at
     def test_what_they_need_stands_there_before_they_come(self):
         calls = self.calls("A cook works at an anvil. Three monks sit at a table with a map.", "thing")
@@ -105,6 +111,12 @@ class Settled(unittest.TestCase):
         self.assertEqual(things, [{"kind": "placeable", "what": "plc_flrshackles", "next_to": "captured scout"}])
         self.assertIn(("make_thing", "Green and White Banner"), [(tool, given.get("name")) for tool, given in self.calls("Two banners in green and white hang in a hall", "thing")])
         self.assertIn(("make_thing", "Dice", "a table"), [(tool, given.get("name"), given.get("next_to")) for tool, given in self.calls("Three robbers play dice at a round table", "looks")])
+
+    def test_an_inn_has_its_name_on_a_sign(self):
+        wish = "a village with an inn called The Merry Otter, and a cook named Bram"
+        named = {one.words: one.how for one in self.of(wish, "looks")}
+        self.assertEqual(ready.calls(named["called The Merry Otter"]), [("make_thing", {"what": "an inn sign", "name": "The Merry Otter", "area": "AREA", "next_to": "inn"})])
+        self.assertNotIn("sign", named["named Bram"])
 
     def test_what_fell_from_a_wagon_is_not_all_broken(self):
         (_, given), = [call for call in self.calls("An overturned wagon with spilled barrels blocks the road", "thing") if "tm_pl_brokecrate" in str(call)]
