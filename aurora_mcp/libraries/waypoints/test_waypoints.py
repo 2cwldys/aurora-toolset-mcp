@@ -272,6 +272,9 @@ class Notes(unittest.TestCase):
         self.assertIn('SetMapPinEnabled(GetWaypointByTag("NOTE_VAULT"), TRUE);', second.told)
         _, more, (again, other) = mapnotes.made([("", 'a map note "Mill"'), ("", 'a map note "Mill at the river"')], types.SimpleNamespace(own=files, packed=packed))
         self.assertEqual((again.code, again.fresh, other.code), ("note_mill", False, "note_mill_river"))  # the same words are the same note
+        of = lambda sentence: mapnotes.made([("", sentence)], tools)[2][0].told
+        self.assertIn("not used: 'in the chamber'. If that is where it shall lie, nothing there is called so, or several are", of('a map note "Mill" in the chamber that is hidden at first'))
+        self.assertEqual([("not used" in of(sentence)) for sentence in ('a map note "Mill".', 'a hidden map note that says "Mill"', 'a map note called "Mill", hidden until the king has spoken', "a map note that says Mill", 'put a small map note "Mill"')], [False] * 5)
         with self.assertRaisesRegex(ValueError, "A map note is a few words beside a pin, not 300 letters"):
             mapnotes.made([("", f'a map note "{"x" * 300}"')], tools)
         self.assertIn("longer than any in the game's own modules (53 letters)", mapnotes.made([("", f'a map note "{"x" * 60}"')], tools)[2][0].told)
@@ -408,6 +411,8 @@ class OnPaper(unittest.TestCase):
                 root = load_gff(self.module.files()[f"{area}.git"])[0]
                 self.assertEqual([mapnotes.note_of(one) for one in root["WaypointList"] if mapnotes.note_of(one)], [("Books", True)])
                 self.assertNotIn("map", " ".join(creatures.called(one).lower() for one in root["Placeable List"]))
+        said = self.module.call("make_thing", what='a map note "Soup" in the kitchen', area="Old Crypt")[0]
+        self.assertRegex(said, r"Not placed: Old Crypt has no kitchen\. Rooms, their middle in meters: 1 ")  # it lay in the middle of the area, and nobody knew why
         said = self.module.call("make_thing", what='a note on the map in the library that says "One", and one in the bedroom that says "Two" and is hidden at first', area="Old Crypt")[0]
         self.assertRegex(said, r'says "One", tag NOTE_ONE\nOK: a map note that says "Two", tag NOTE_TWO, hidden at first')
 

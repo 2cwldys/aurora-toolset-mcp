@@ -14,10 +14,12 @@ from shelf import Thing
 
 _NOTE = r"(?:notes?|pins?|marks?|markers?|labels?|flags?)"
 SAYS = re.compile(rf"\bmap[- ]?{_NOTE}\b|\b{_NOTE} (?:on|for|in) (?:the|their|your|a|every|each) (?:area ?)?map\b", re.I)
-LEAD = re.compile(rf"^\W*(?:an?|the|one|another|new|small|hidden|secret|invisible)*\s*(?:{SAYS.pattern})\W*", re.I)
+LEAD = re.compile(rf"^\W*(?:(?:please|put|place|add|make|create|set|leave|draw|write|an?|the|one|another|new|small|hidden|secret|invisible)\s+)*(?:{SAYS.pattern})\W*", re.I)
 QUOTED = re.compile(r"[\"“”„«»](.+?)[\"“”„«»]|(?<!\w)['‘’](.+?)['’](?!\w)")
 SPOKEN = re.compile(r"\b(?:(?:that|which) (?:says|reads)|says|saying|reading|called|named|with the (?:text|words?|name)|labell?ed)\s*:?\s+(.+)$|:\s*(.+)$", re.I)
 HIDDEN = re.compile(r",?\s*\b(?:(?:which|that) is\s+)?(?:(?:still |at first |first )?(?:hidden|secret|invisible|unseen|switched off)|not (?:yet )?(?:shown|visible|seen|there)(?: yet)?|shown (?:only )?later)\b(?:\s+(?:at first|until|till|before|as long as)\b.*)?", re.I)
+SPEAKS = re.compile(r"\b(?:(?:that|which)\s+)?(?:says?|reads?|saying|reading|called|named|labell?ed)\b|\bwith\s+the\s+(?:words?|text|name)\b|:", re.I)
+JOINTS = r"(?:[\s,.;]|\b(?:and|but|that|which|it|is|are)\b)+"
 ABOUT = re.compile(r"^(?:for|of|about|to|at|on)\s+", re.I)
 MOST = 32   # letters that the toolset takes for a tag
 NEAR = 12.0  # m from a way out: half of the notes in the game's own modules lie within seven of a door
@@ -47,6 +49,11 @@ def read(name, sentence):
     if not rest or SAYS.search(rest):
         raise ValueError(f"What shall the map note say? Put it into quotation marks: {EXAMPLE}. Nothing was made.")
     return rest[:1].upper() + rest[1:], hidden, False
+
+
+def place(words):
+    """What is left of the words around a note when all that is about the note itself is gone, which is its place: "in the hall" of "in the hall that says" """
+    return re.sub(rf"^{JOINTS}|{JOINTS}$", "", " ".join(HIDDEN.sub(" ", SPEAKS.sub(" ", words)).split()), flags=re.I)
 
 
 def tag_for(said, taken):
@@ -98,6 +105,8 @@ def made(rows, tools):
         fields = blueprint(code, tag, said, hidden)
         blueprints[f"{code}.utw"], before[code] = tools.packed(fields, b"UTW "), fields
         told = [f"a map note that says \"{said}\", tag {tag}" + ("" if own else ". Other words: put them into quotation marks")]
+        if QUOTED.search(sentence) and (left := place(LEAD.sub("", QUOTED.sub(" ", sentence)))):  # where it lies was taken out of the sentence before, if there is such a place
+            told.append(f"not used: {left!r}. If that is where it shall lie, nothing there is called so, or several are: give the number of a room, next_to a thing, or x and y")
         if len(said) > USUAL:
             told.append(f"it is longer than any in the game's own modules ({USUAL} letters)")
         if hidden:

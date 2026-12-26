@@ -14,8 +14,6 @@ NO = re.compile(r"\b(?:no|without(?:\s+any)?)\s+$", re.I)
 STILL = rf"(?:{MARK}|(?:that|which|it|is|are|says?|reads?|saying|reading|still|first|hidden|secret|invisible|unseen|not|called|named|with\s+the\s+(?:words?|text|name))\b)"  # goes on about the same note
 ENDS = re.compile(rf"[.;!?\n]|,(?!\s*(?:(?:and|but)\s+)?{STILL})|\b(?:and|but)\b(?!\s+{STILL})|\b(?:then|where|who)\b", re.I)
 MORE = re.compile(rf"\s*,?\s*(?:(?:and|then|plus)\s+)?(?P<one>(?:another|one|a\s+second|a\s+third|the\s+other)(?:\s+(?:one|more))?)\b(?=[^.;!?\n]*?(?:{MARK}|\b(?:says|reads)\b))", re.I)  # "..., and one in the hall that says ..."
-SPEAKS = re.compile(r"\b(?:(?:that|which)\s+)?(?:says?|reads?|saying|reading|called|named|labell?ed)\b|\bwith\s+the\s+(?:words?|text|name)\b|:", re.I)
-JOINTS = r"(?:[\s,]|\b(?:and|but|that|which|it|is|are)\b)+"
 FOR_ALL = re.compile(r"\b(?:ways?\s+(?:out|in|on)|exits?|entrances?|doors?|passages|transitions?)\b", re.I)
 POST = re.compile(r"(?:(?:his|her|its|their|the|a|an|own|guards?['’]?s?|sentr(?:y|ies))\s+)*posts?", re.I)
 
@@ -29,26 +27,20 @@ class Piece(NamedTuple):
     said: bool     # whether these are the user's own words. Without them any note will do
 
 
-def cleaned(words):
-    """Only the place of a note: "in the hall" of "in the hall that says" """
-    words = mapnotes.HIDDEN.sub(" ", SPEAKS.sub(" ", words))
-    return re.sub(rf"^{JOINTS}|{JOINTS}$", "", " ".join(words.split()), flags=re.I)
-
-
 def piece(start, words, bare, lead):
     """bare: the words with MARK for what is quoted. lead: how many letters "a hidden note on the map" has"""
     quotes, hides = [hit.span() for hit in re.finditer(f"{MARK}+", bare)], lambda *some: any(mapnotes.HIDDEN.search(one) for one in some)
     if quotes:
         head, tails = bare[lead:quotes[0][0]], [bare[end:after] for (_, end), after in zip(quotes, [*(begin for begin, _ in quotes[1:]), len(bare)])]
-        rows = [(words[a + 1:b - 1], hides(bare[:lead], head, tail), cleaned(tail) or cleaned(head) or cleaned(tails[-1])) for (a, b), tail in zip(quotes, tails)]
+        rows = [(words[a + 1:b - 1], hides(bare[:lead], head, tail), mapnotes.place(tail) or mapnotes.place(head) or mapnotes.place(tails[-1])) for (a, b), tail in zip(quotes, tails)]
         return Piece(start, words, tuple(rows), tuple(f"a {'hidden ' * hidden}map note \"{said}\" {where}".strip() for said, hidden, where in rows), True)
     rest, hidden = mapnotes.HIDDEN.sub("", words[lead:]), hides(words)
     if hit := mapnotes.SPOKEN.search(rest):
-        said, where = (hit[1] or hit[2]).strip(" .,"), cleaned(rest[:hit.start()])
+        said, where = (hit[1] or hit[2]).strip(" .,"), mapnotes.place(rest[:hit.start()])
         line = f"map note \"{said}\" {where}" if where else f"map note that says {said}"  # then a place may be in these words, and make_thing finds it
         return Piece(start, words, ((said, hidden, where),), (f"a {'hidden ' * hidden}{line}",), bool(where))
     lines = (f"a {'hidden ' * hidden}map note {rest.strip()}",) if re.match(r"\s*(?:for|of|about)\s", rest, re.I) else ()
-    return Piece(start, words, (("", hidden, cleaned(rest)),), lines, False)
+    return Piece(start, words, (("", hidden, mapnotes.place(rest)),), lines, False)
 
 
 def pieces(text):
