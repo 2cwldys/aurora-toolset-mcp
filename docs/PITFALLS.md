@@ -352,6 +352,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A question that quotes half a line** (`begins` in `merging.py`): what both have changed was named by its first 60 letters, so "And none before I have seen " looked like all of it. It ends at a
+  whole word now, with dots. Test: test_a_long_line_is_named_by_how_it_begins
 - **An empty line in settings.txt counts as an answer** (`settings.py`): "shared folder: " with nothing behind it was read as one blank, and a blank is something, so packs went into a folder that
   nobody had named. A value begins with a letter or a sign now, never with a blank or a remark. `test_only_the_user_says_where_the_game_is`.
 - **The innkeeper's daughter was gone as soon as his wife stood "beside him"** (`whereto.py`): "him" counted as one more person, so "and their daughter" seemed to go on about that one. A word such as

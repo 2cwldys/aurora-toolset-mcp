@@ -71,6 +71,12 @@ class Merging(unittest.TestCase):
             return {line["text"]: tree(line["replies"]) for line in lines}
         self.assertEqual((out.clashes, tree(dialogs.lines_in(out.data))), ([], {"Hello there": {"A bed?": {"Three gold.": {"Too much!": {}}}, "News?": {"None.": {}}, "Work?": {"Rats.": {}}}}))
 
+    def test_a_long_line_is_named_by_how_it_begins(self):
+        base, one, other = (talk(says(words, says("Bye"))) for words in ("Hello", "No ship leaves before the tide. And none before I have seen its papers.", "Welcome to Gull Harbor."))
+        (asked,) = merging.merged("a.dlg", base, one, other).clashes
+        self.assertEqual((asked.where, merging.worded(asked.mine)), ("the line 'No ship leaves before the tide. And none before I have seen ...'", "No ship leaves before the tide. And none before I have seen its papers."))
+        self.assertEqual([merging.begins(text, 12) for text in ("Hello, there", "Hello, there you", "Unbelievable!")], ["Hello, there", "Hello, there ...", "Unbelievable ..."])
+
     def test_a_script_line_by_line(self):
         merge = merging.Merge()
         self.assertEqual((merging.lines("a\nb\nc\nd", "a\nB\nc\nd", "a\nb\nc\nd\ne", merge).split(), merge.clashes), (["a", "B", "c", "d", "e"], []))

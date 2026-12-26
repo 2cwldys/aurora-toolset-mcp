@@ -85,6 +85,11 @@ def first(one, other):
     return min(one, other, key=lambda value: (repr(value), plain(value)))
 
 
+def begins(text, most=60):
+    """How a long text begins: up to a whole word, with dots, so that nobody takes it for all of it"""
+    return text if len(text) <= most else text[:most + 1].rsplit(" ", 1)[0][:most].rstrip(" ,.;:") + " ..."
+
+
 def title(thing, name=""):
     """What a thing in a list is, as people know it"""
     if not isinstance(thing, dict):
@@ -254,7 +259,7 @@ class Merge:
         nodes = {}
         for name in [*b, *sorted({*m, *t} - {*b})]:
             was, one, other = (side.get(name, NONE) for side in (b, m, t))
-            where = f"the line {worded((one if one is not NONE else other if other is not NONE else was)['Text'])[:60]!r}"
+            where = f"the line {begins(worded((one if one is not NONE else other if other is not NONE else was)['Text']))!r}"
             if name in b and NONE in (one, other):
                 stays = other if one is NONE else one
                 if stays is NONE:
