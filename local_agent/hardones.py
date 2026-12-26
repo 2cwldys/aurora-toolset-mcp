@@ -49,7 +49,7 @@ FORGE = named(r"forges?\b|smithy")
 WELL = named(r"wells?\b", "mining|cover")
 BOATS = named(r"(?:row|sail|fishing )?boats?\b|ships?\b|galleys?\b|schooners?\b", "candle|anchor|tiny|hanging")
 CRATES = named(r"(?:crates?|barrels?|kegs?|casks?)\b", "broken")
-STALLS = named(r"(?:stalls?|market stand|booths?|counters?|stands?|tables?)\b", r"broken|legs?\b|overthrown|bench|weapon|armou?r")
+STALLS = named(r"(?:stalls?|market stand|booths?|counters?|stands?|tables?)\b", r"broken|legs?\b|overthrown|bench|(?:weapons?|armou?r) (?!stall)")
 RACKS = named(r"(?:weapons?|arms|swords?|spears?|lances?|shields?|axes?|polearms?|halberds?|armou?r) ?(?:racks?|stands?)\b|racks? (?:of|with|for|full of) ")
 BOOKS = named(r"book ?(?:cases?|shel(?:f|ves))\b|shel(?:f|ves) (?:of|with|full of) books|library", "broken")
 WAGONS = named(r"(?:wagons?|carts?)\b", "wagon wheel|corpse")
@@ -295,11 +295,11 @@ race = lambda *numbers: lambda b, one: int(one["fields"].get("Race", 6)) in numb
 level = lambda low, high=60: lambda b, one: low <= sum(int(each["ClassLevel"]) for each in one["fields"].get("ClassList", ())) <= high
 foe = lambda b, one: int(one["fields"].get("FactionID", 0)) == HOSTILE
 fat = lambda b, one: int(one["fields"].get("Phenotype", 0)) == 2
-moves = lambda b, one: has(one, "AU_DO") == "patrol"
+moves = lambda b, one: has(one, "AU_DO") == "patrol" or len(route(b, one)) > 1  # the game's own walk has only waypoints
 haired = lambda words: lambda b, one: re.search(words, hair(b, one))
 old = lambda b, one: re.search(r"\b(?:old|elder|aged)", one["words"]) or re.search("gray|white", hair(b, one))
 at_water = lambda b, one: wet(b, one)
-sits = does("sit")
+sits = does("sit", "rest")  # "rest" sits with crossed legs, on the ground around a fire
 near = lambda words, meters=6: lambda b, one: any(other["area"] == one["area"] and other is not one and apart(one, other) <= meters for other in (*b.what(words), *b.who(words)))
 at_door = lambda meters=5: lambda b, one: any(way["area"] == one["area"] and math.dist(way["at"], one["at"]) <= meters for way in exits(b))
 sells = lambda b, one: bool(git(b, one["area"]).get("StoreList"))

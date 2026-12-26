@@ -244,6 +244,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Not understood: a lighthouse", and there it stands** (`plans.py`): the ground did not know the word, but a library had built it from the same words. Test: `test_what_another_library_built_was_understood`.
 - **The bar of a tavern is called "Table"** (`placed.py`): the game has no bar, so a table is one, and only a variable said so. It has the name of what it is there. Test: `test_somebody_can_stand_behind_a_bar`.
 - **A call that is still a hint is made as it stands** (`ready.py`): `name="its name"` is for a reader. A program takes only calls that are whole. Test: `test_what_a_reader_has_to_fill_in_is_no_call`.
+- **A check of the hard wishes says no to what is there** (`hardones.py`): who walks by waypoints alone "did not walk", who sat on the ground "did not sit", and a weapon stall was a rack.
+  Test: `test_who_walks_sits_and_sells_is_counted_however_it_was_made`.
 - **A second wish in the same sentence is lost** (`grading.py`, `snares.py`): "fit for level 5, but the last chamber for level 8" gave all of it one level, "fit for level 5 and put two traps in the
   hall" only set the traps, "two traps without gas" none, and "level 5 and 3 traps" was level 4. A sentence is read clause by clause, each with its own rooms, level and number, and what a reader has
   not used goes on to the next one (`Said.rest`).

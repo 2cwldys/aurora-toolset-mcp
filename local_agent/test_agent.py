@@ -1556,6 +1556,19 @@ class Trials(unittest.TestCase):
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
         self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 10, True))
 
+    def test_who_walks_sits_and_sells_is_counted_however_it_was_made(self):
+        """The game walks its people by waypoints alone, "rest" sits with crossed legs, and a weapon stall is a stall. A weapon rack is none"""
+        hard, built = self.trials.hardones, self.saved.Built()
+        one = {"area": "a", "fields": {}, "words": ""}
+        for spots, walks in (([], False), ([(1, 1)], False), ([(1, 1), (9, 9)], True)):
+            with mock.patch.object(hard, "route", lambda b, one: spots), mock.patch.object(hard, "has", lambda one, name: ""):
+                self.assertEqual(bool(hard.moves(built, one)), walks, spots)
+        for doing, sits in (("sit", True), ("rest", True), ("sleep", False), ("stand", False)):
+            with mock.patch.object(hard, "has", lambda one, name: doing):
+                self.assertEqual(bool(hard.sits(built, one)), sits, doing)
+        built.things = [{"words": words} for words in ("weapon stall", "armor stall", "weapon stand", "armor rack")]
+        self.assertEqual([one["words"] for one in built.what(hard.STALLS)], ["weapon stall", "armor stall"])
+
     def test_a_word_counts_only_where_a_word_begins(self):
         """A stool was a tool, a meat rack a cart track, a breastplate a plate on the table, and the flap of a wing was the sound of waves. The game's own candelabra was no candle, and its gusts were no wind"""
         hard = self.trials.hardones
