@@ -90,7 +90,7 @@ class Program:
         """Ends it and all it started, and takes the folder away"""
         (self.folder / "stop").touch()
         try:
-            self.wait(5)
+            self.wait(60)  # it has ended within a second, unless the computer is very busy: then the folder must not stay behind
         except subprocess.TimeoutExpired:
             return  # outside.sh may still write there
         shutil.rmtree(self.folder, ignore_errors=True)

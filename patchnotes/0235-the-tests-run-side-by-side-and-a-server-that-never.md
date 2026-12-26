@@ -12,7 +12,7 @@ All tests ran one after the other, and that had nearly used up the time of their
 - **The harness names the step** at which a job was stopped, and says whether anything of yours is wrong.
 - **It also names a program that would stop at once**, because it needs a file beside it and doesn't say so. The bundled Python doesn't look there by itself. And a test that begins git without
   asking whether it is there: under Linux with Wine there is none.
-- **No test is in a hurry any more.** On GitHub the computers are busy with all the other tests, and something that has to happen at once gets 10 seconds there. The harness names a test that gives it less.
+- **No test is in a hurry any more.** On GitHub the computers are busy with all the other tests, and something that has to happen at once gets 30 seconds there, and a program that a test starts gets two minutes. The harness names a test that gives them less.
 - **Beside a game the check of a push takes its time.** It gets only 5 % of the processor there, and each part may take four times as long before it counts as stuck.
 
 ## What it does for you
