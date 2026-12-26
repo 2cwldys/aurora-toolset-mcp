@@ -1,0 +1,38 @@
+# Somebody wants no original: the steps alone make it, a second call mends it, and the answer names what is odd
+world: test_sculpting.world
+call: new_area(name="Hall", tileset="tkeep", width=2, height=2)
+call: sculpt(name="Oak Chest from scratch", steps=["add a box called body, 2 x 2 x 0.12 m, oak"])
+call: sculpt(name="Oak Chest", steps=["add a box called lid on top of the body, 1 x 0.6 x 0.1 m, steel", "add a ball, 0.05 m, gold"])
+shows: rooms shelf.PLANNERS, sculpting sculpt
+accepted: after update 233, 2026-12-25, e4daa2aa: the first one
+accepted: after update 233, 2026-12-25, 5fc9f3f6: the first piece is never too large for what lies on it, and the played Blender knows how thick a lattice is
+accepted: after update 233, 2026-12-25, 526d96d9: only from scratch does without the game's own thing, for a small model says nothing without meaning it
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 2 x 2 tiles
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - For its proportions, of the game: plc_chest1 (plc_chest1): 1.00 x 0.60 x 0.70 m (wide, deep, high), 10 triangles. body 1 x 0.6 x 0.7, z 0 to 0.7, brown. begin="plc_chest1" goes on from that one instead.
+  - Oak Chest: 2.00 x 2.00 x 0.12 m (wide, deep, high), 12 triangles. Its pieces:
+  - - body: 2.00 x 2.00 x 0.12 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.12, oak
+  - LOOK: Its longest side is 2.00 m, and that of a chest in the game about 1.0 m. If that isn't meant: "make everything 0.5 times larger".
+  - LOOK: Its outline has only 19% of that of plc_chest1 in the game, so hardly anybody will take it for one. If the wish wants it so, fine. If not: begin="plc_chest1" goes on from that one.
+  - Look at the picture: is it what was wanted? If not, sculpt again with name='Oak Chest' and only the new steps ("undo" takes the last one back). Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Oak Chest", area="NAME OF THE AREA").
+said 3
+  - This goes on with the Oak Chest of before (1 steps). begin="from scratch" or another name starts anew.
+  - No place was named for the ball, and it would stand inside of the rest: it is on top now.
+  - Oak Chest: 2.00 x 2.00 x 0.27 m (wide, deep, high), 36 triangles. Its pieces:
+  - - body: 2.00 x 2.00 x 0.12 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.12, oak
+  - - lid: 1.00 x 0.60 x 0.10 m, its middle at x 0.00, y 0.00, from z 0.12 to 0.22, steel
+  - - ball: 0.05 x 0.05 x 0.05 m, its middle at x 0.00, y 0.00, from z 0.22 to 0.27, gold
+  - LOOK: Its longest side is 2.00 m, and that of a chest in the game about 1.0 m. If that isn't meant: "make everything 0.5 times larger".
+  - LOOK: Its outline has only 24% of that of plc_chest1 in the game, so hardly anybody will take it for one. If the wish wants it so, fine. If not: begin="plc_chest1" goes on from that one.
+  - Look at the picture: is it what was wanted? If not, sculpt again with name='Oak Chest' and only the new steps ("undo" takes the last one back). Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Oak Chest", area="NAME OF THE AREA").
+module
+  hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 0/3 0/3
+      | 0/3 0/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00

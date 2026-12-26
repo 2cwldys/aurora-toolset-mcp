@@ -5,17 +5,17 @@ call: sculpt(name="Black Chest", steps=["add a box called body, 1 x 0.6 x 0.5 m,
 call: make_thing(what="sculpted Black Chest", area="Hall")
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 214, 2026-12-25, 9c2a0536: only sizes and counts are kept, no pictures
 accepted: after update 214, 2026-12-25, 31b851e8: the answer says that only make_thing brings it into the module
 accepted: after update 225, 2026-12-25, 5126971c: whoever builds a chest from the ground up is told how large those of the game are
 accepted: after update 233, 2026-12-25, 42bb2dab: the answer names the very next calls, so that a small model goes on by itself; the row of the placeable is one further since the merge
 accepted: after update 233, 2026-12-25, 25478aad: steps that build a body get the nearest chest of the game instead, in the size and material of the step
+accepted: after update 233, 2026-12-25, 77d0d5b5: only from scratch does without the game's own thing, for a small model says nothing without meaning it
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
-  - Begun with plc_chest1 of the game (plc_chest1), the nearest to it, as a start: change of it what the wish wants otherwise. Also near: plc_chest2 (plc_chest2), plc_chest4 (plc_chest4), x3_plc_chest001 (x3_plc_chest001): begin="plc_chest2" takes that one. begin="nothing" builds it from the ground up.
+  - Begun with plc_chest1 of the game (plc_chest1), the nearest to it, as a start: change of it what the wish wants otherwise. Also near: plc_chest2 (plc_chest2), plc_chest4 (plc_chest4), x3_plc_chest001 (x3_plc_chest001): begin="plc_chest2" takes that one. begin="from scratch" builds it from the ground up.
   - Your body became that one: it is of black iron.
   - Black Chest: 1.00 x 0.60 x 0.80 m (wide, deep, high), 24 triangles. Its pieces:
   - - body: 1.00 x 0.60 x 0.70 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.70, black iron

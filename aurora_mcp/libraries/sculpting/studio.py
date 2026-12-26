@@ -338,16 +338,21 @@ class Work:
         return len(lines), ""
 
     def about_all(self, line):
-        """"twist the pillar", and the pillar has pieces of its own: then all of it is meant"""
+        """"twist the pillar", and the pillar has pieces of its own: then all of it is meant. So is "the tip of the Black Iron Lamp Post", also of one that has only a body"""
         head = modelbook.head_of(self.title).split()
-        nouns = [noun for many in (2, 1) if (noun := " ".join(head[-many:])) and not any(noun in (name, f"{name}s") for name in self.names)] if self.start else []
+        nouns = [noun for many in range(len(head), 0, -1) if (noun := " ".join(head[-many:]))]
+        nouns = [noun for noun in (*nouns, "body") if not any(noun in (name, f"{name}s") for name in self.names)] if self.names else []
         return re.sub(rf"(?i)\b(?:the|its|my|this) (?:whole )?(?:{'|'.join(map(re.escape, nouns))})\b(?! ?\d)", "everything", line) if nouns else line
 
     def dressed(self, step):
         """A piece of which nobody says what it is made of is of the same as what it is put to"""
         look = {s["name"]: s["look"] for s in self.todo if s["do"] == "add"} | {s["piece"]: s["look"] for s in self.todo if s["do"] == "paint"}
-        near = look.get(step.get("piece") or step.get("to")) or look.get("all") or next(reversed(look.values()), "") or ("stone" if self.start is None else "oak")
-        if not step["look"]:
+        near = look.get(step.get("piece") or step.get("to")) or look.get("all") or next(reversed(look.values()), "") or ("stone" if self.start is None or re.search(begun.OF_STONE, f"{self.title}".lower()) else "oak")
+        if over := step.pop("over", ""):
+            if not step["look"] and near not in look.values():
+                self.told.append(f"What lies under it became {near}: name another material with it if that is wrong.")
+            step["look"] = f"{over} {step['look'] or near}"
+        elif not step["look"]:
             step["look"] = near
             self.told.append(f"{step['name']} is of {near}, for no material was named.")
         elif not paintbox.materials_in(step["look"]) and paintbox.only_color(step["look"]):
@@ -366,10 +371,12 @@ class Work:
     def mends(self, lines):
         """What the library puts right by itself before anybody sees it -> (the new steps anew, [what was wrong]). Only what no step asked for"""
         out, said, boxes = [*lines], [], {p["name"]: (p["low"], p["high"]) for p in self.found["pieces"]}
-        for n, step in enumerate(self.todo[len(self.todo) - len(lines):]):
-            if step["do"] == "add" and not (step.get("rel") or step.get("at") or step.get("moved")) and (own := boxes.get(step["name"])) and any(name != step["name"] and inside(own, other) for name, other in boxes.items()):
+        first = len(self.todo) - len(lines)
+        for n, step in enumerate(self.todo[first:]):
+            lost = step["do"] == "add" and (n or first or self.start) and not (step.get("rel") or step.get("at") or step.get("moved")) and boxes.get(step["name"])
+            if lost and any(name != step["name"] and (inside(lost, other) or furniture.one_of(step["name"].split()[-1]) not in begun.FRAME and shared(lost, other) > 0.02) for name, other in boxes.items()):
                 out[n] = f"{lines[n]} on top of {'the lid' if 'lid' in boxes else 'everything'}"
-                said.append(f"No place was named for the {step['name']}, and it would be hidden inside: it is on top now.")
+                said.append(f"No place was named for the {step['name']}, and it would stand inside of the rest: it is on top now.")
         low, stood = min(a[2] for a, _ in boxes.values()), not self.start or min(p[2] for part in self.start for p in part.spots) < 0.02
         lost = any(s["do"] == "remove" or s["do"] == "trim" and s.get("side") == "under" for s in self.todo)
         if low > 0.02 and stood and lost and not self.found["loose"] and not any(s["do"] == "move" and s.get("piece") == "all" for s in self.todo):
@@ -390,7 +397,7 @@ class Work:
             size = [b - a for a, b in zip(one["low"], one["high"])]
             others = [max(p["high"][i] for p in rest) - min(p["low"][i] for p in rest) for i in range(3)]
             i = max(range(2), key=lambda i: size[i])
-            if size[i] > 1.6 * max(others):
+            if size[i] > 1.6 * max(others) and (self.start or one["name"] != self.todo[0].get("name")):  # the first is what the others are put on
                 out.append(f"The {one['name']} is {size[i]:.2f} m {'wide' if not i else 'deep'}, and all the rest only {max(others):.2f} m large. If that isn't meant: \"make the {one['name']} {others[i]:.2f} m {'wide' if not i else 'deep'}\".")
         low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
         touched = {s.get(key) for s in self.todo for key in ("piece", "name", "to") if s["do"] not in ("paint", "add", "hinge", "spin")} | new  # what hangs in the original hangs there as its makers wanted it
@@ -490,29 +497,31 @@ def sculpted(name, lines, begin="", look_at=""):
         raise ValueError('name: how the thing is called, such as "Iron Chest". Give it with each call')
     if (free := re.sub(begun.SCRATCH, "", title, flags=re.I).strip()) and free != title or any(re.search(begun.SCRATCH, line, re.I) for line in lines):  # "Black Chest from scratch"
         lines = [left for line in lines if (left := re.sub(begun.SCRATCH, "", line, flags=re.I).strip(" .,;:")) and not re.fullmatch(r"(?i)(?:begin|start|build|make|sculpt)(?: (?:it|this|anew|everything))?", left)]
-        title, begin = free or title, "" if (old := kept(free or title)) and not old["begin"] and old["steps"] and not begun.builds(lines) else "nothing"  # said again with each call it doesn't begin again
-    nothing, itself = str(begin).lower().strip() in begun.NOTHING, False
+        title, begin = free or title, "" if (old := kept(free or title)) and not old["begin"] and old["steps"] and not begun.builds(lines) else "from scratch"  # said again with each call it doesn't begin again
+    nothing, itself, anew = str(begin).lower().strip() in begun.NOTHING, False, str(begin).lower().strip() in begun.ANEW
+    begin = "" if anew else begin
     if begin and title.lower() == " ".join(str(begin).split()).lower() and begun.builds(lines):  # begin only says its name once more
         begin = ""
     if not name and re.fullmatch(r"[A-Za-z' -]+", str(begin)) and not nothing and (begun.builds(lines) or begun.nearest(title, lines)):  # a small model says only once how it is called, and says it here
         begin = ""
-    draft = kept(title)
+    draft = None if anew else kept(title)
     if str(begin).strip() == "?":
         return looked_up(title)
     if draft and not begin and draft["steps"] and again(lines, draft):
         said.append(f"Begun anew: a {title} of before had a body, too, and these steps build one. To go on with a sculpture give only the new steps.")
-        begin, draft = ("", None) if draft.get("itself") else ("nothing", draft)
+        begin, draft = ("", None) if draft.get("itself") else ("from scratch", draft)
     if not begin and not draft:
         begin, lines, more = begun.begun_with(title, lines)
         itself = bool(begin)
         said += more
-    elif begin and not nothing and begun.builds(lines) and (like := begun.like_of(begin)):
-        lines, more = begun.taken_over(title, lines, like)
+    elif begin and not nothing and (like := begun.like_of(begin)):  # also what somebody chose gets the material of its name, and a body in the steps is that one
+        begin, lines, more = begun.begun_with(title, lines, like)
         said += more
     elif draft and draft["steps"] and not begin:
-        said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"nothing\" or another name starts anew.")
+        said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"from scratch\" or another name starts anew.")
+    has = [line for line in said if line.startswith("Left out")]  # what the original has already belongs to it as much as a step
     if begin:
-        draft = {"title": title, "begin": "" if nothing or begin == "nothing" else str(begin), "steps": [], **({"itself": True} if itself else {})}
+        draft = {"title": title, "begin": "" if nothing or begin == "from scratch" else str(begin), "steps": [], **({"itself": True} if itself else {}), **({"has": has} if has else {})}
     elif not draft:
         draft = {"title": title, "begin": "", "steps": []}
     title = draft["title"]
@@ -584,14 +593,81 @@ def sculpted(name, lines, begin="", look_at=""):
     if missing := list(dict.fromkeys([*work.missing, *(word for _, unused in work.unused for word in unused if word in begun.PIECES and word not in {p["name"] for p in work.found["pieces"]})])):  # "on top of the lid" of a box without one
         said.append(f"LOOK: It has no {' and no '.join(missing)}{', so what belongs there is put to all of it' if work.missing else ''}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
     said += [f"LOOK: {line}" for line in work.faults()]
-    if odd := begun.compared(title, work.found["pieces"]):
+    if itself and (sentence := begun.ready(title, work.todo)):
+        said.append(f"make_thing knows such a one, too, without Blender and in one call: make_thing(\"{sentence}\"). Sculpt it where the wish asks for that, or for more.")
+    sized = itself and any(s["do"] == "size" and s["piece"] == "all" for s in work.todo)  # a size that the steps named was said above already
+    if not sized and (odd := begun.compared(title, work.found["pieces"])):
         said.append(f"LOOK: {odd}")
     if moves := work.moves():
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
     parts = work.paint()
+    draft["boxes"] = {p["name"]: (p["low"], p["high"]) for p in work.found["pieces"]}
+    keep(draft)
+    if near := begun.alike(title, work.parts, draft["begin"]):
+        keep(draft | {"near": near[1:]})
+        if near[1] < begun.LEAST:
+            said.append(f"LOOK: Its outline has only {near[1]:.0%} of that of {near[0].name} in the game, so hardly anybody will take it for one. If the wish wants it so, fine. If not: begin=\"{near[0].code}\" goes on from that one.")
     said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
                 f"{onward(title)}")
     return "\n".join(said), picture_of(parts, title, look_at, work.found["pieces"])
+
+
+# ---- what a trial looks at ----------------------------------------------------------------------------------------------------------------
+def read_again(draft):
+    """The steps of a sculpture as chisel.py got them, and {piece: (its size box)} is in draft["boxes"]"""
+    work = Work(draft)
+    work.read(draft["steps"])
+    return work
+
+
+def looks_of(draft):
+    """What the largest piece is made of: a "black iron chest" that is brown was painted by nobody"""
+    boxes = draft.get("boxes") or {}
+    largest = max(boxes, key=lambda name: math.prod(b - a + 0.01 for a, b in zip(*boxes[name])), default="")
+    return next((s["look"] for s in reversed(read_again(draft).todo) if s["do"] in ("add", "paint") and (s.get("piece") or s["name"]) in (largest, "all")), "")
+
+
+def is_of(words):
+    """A check for a trial: of what the thing is"""
+    return lambda old, new: any(re.search(words, looks_of(draft)) for draft in there(new))
+
+
+def high_up(words):
+    """... a piece called so is in its upper half, and not at its foot"""
+    def check(old, new):
+        for draft in there(new):
+            boxes = draft.get("boxes") or {}
+            top = max((high[2] for _, high in boxes.values()), default=0)
+            if any(re.search(words, name) and low[2] > 0.4 * top for name, (low, _) in boxes.items()):
+                return True
+        return False
+    return check
+
+
+def opens_in_front(old, new):
+    return any(s["do"] == "cut" and s.get("rel") == "front" for draft in there(new) for s in read_again(draft).todo)
+
+
+def nothing_added(old, new):
+    """A small model wished for cracks in a statue and got a block of stone on its feet"""
+    return bool(there(new)) and not any(s["do"] == "add" for draft in there(new) for s in read_again(draft).todo)
+
+
+def there(new):
+    """The sculptures that stand in this module"""
+    codes = {one["code"] for one in new.things if one["own"]}
+    return [draft for draft in map(kept, all_kept()) if draft.get("code") in codes]
+
+
+def ours(new):
+    """What they were made of"""
+    return [f"begun from {draft['begin'] or 'nothing'}: {'; '.join([*draft.get('has', ()), *draft['steps']])}".lower() for draft in there(new)]
+
+
+def looks_like_one(old, new):
+    """Not the words of the steps but the thing itself: its outline and size beside those of the game's own. A slab of 2 m with the word lattice in its steps is no chest"""
+    near = [draft.get("near") for draft in there(new)]
+    return bool(near) and all(one and one[0] >= begun.LEAST and 0.4 <= one[1] <= 2.5 for one in near)
 
 
 # ---- into the game ------------------------------------------------------------------------------------------------------------------------------

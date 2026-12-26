@@ -1,7 +1,7 @@
 <!-- wiki: 🗿 | Sculpting | Models made in Blender by plain steps, for what no ready shape is there | The world -->
 # Sculpting: a model of your own, step by step
 
-`make_thing` is quicker: use it for a chest, a table, an altar, also with patterns and writing. `sculpt` is for what it has no shape for: something bent, twisted, cut open, rounded, or a thing of the game that shall
+`make_thing` is quicker: use it for a chest, a table, an altar, also with patterns and writing. Where it would do, `sculpt` says so with the call. `sculpt` is for what it has no shape for: something bent, twisted, cut open, rounded, or a thing of the game that shall
 look different. Blender works on this computer without a window. Nothing of the module changes until `make_thing` brings it in.
 
 ## The way
@@ -11,10 +11,10 @@ look different. Blender works on this computer without a window. Nothing of the 
 2. Look at the picture and read the lines that begin with NOT DONE and LOOK. Mend with new steps only: `sculpt(name="Iron Chest", steps=["move the lock 0.05 m up"])`. `"undo"` takes the last step back.
 3. `make_thing("sculpted Iron Chest", next_to="the well")` shows it in the area, and makes it after the user's yes.
 
-From the ground up, for what the game has nothing like, with `begin="nothing"` or "from scratch" in the name: the largest piece first, then the others, each by the name of the piece it touches.
+From the ground up, for what the game has nothing like, with `begin="from scratch"` or "from scratch" in the name: the largest piece first, then the others, each by the name of the piece it touches.
 
 ```
-sculpt(name="Iron Chest", begin="nothing", steps=[
+sculpt(name="Iron Chest", begin="from scratch", steps=[
   "add a box called body, 1 x 0.6 x 0.45 m, black iron",
   "add a box called lid on top of the body, 1.04 x 0.64 x 0.12 m, black iron",
   "round the edges of the lid by 2 cm",
@@ -38,7 +38,7 @@ sculpt(name="Iron Chest", begin="nothing", steps=[
 | form | `bend the horn 40 degrees to the left`, `twist the shaft 180 degrees`, `taper the top of the shaft to 60%`, `swell the shaft to 130%`, `round the edges of the lid by 2 cm`, `smooth the rock`, `make the rock rough by 3 cm` |
 | place and size | `move the lid 0.1 m up`, `put the lid on top of the body`, `turn the lid 45 degrees`, `tilt the lid 20 degrees to the back`, `make the lid 0.8 m wide`, `make the lid 1.2 times larger` |
 | more of it | `repeat the post 5 times to the right, 0.4 m apart`, `mirror the horn from left to right` |
-| the rest | `paint the lid old oak`, `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
+| the rest | `paint the lid old oak`, `add moss to the lid` (also rust, snow, blood, dirt), `add cracks to the body` (an uneven surface), `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
 | movement | `the lid opens at the back`, `the door opens at the left`, `the wheel turns around y` |
 
 ## Change a thing that is there
@@ -48,6 +48,7 @@ yourself, `begin` is a placeable by its name or blueprint, a model such as `plc_
 ## Pitfalls
 - **One sentence, one step.** "add a box and round it" is two.
 - **Round last:** cut first, then round, then make it rough. A rounded edge can't be cut as cleanly.
+- **It looks at itself first:** a piece that was hidden inside another goes on top, and what lost its feet is set down; the answer says so. Without a size a piece is made for the side it lies on. The rest stands behind LOOK, with the step that mends it: two bodies in one another, a piece far larger than the rest, or an outline that has little of such a thing in the game. That is a question: what the user wants counts.
 - **Floats:** a piece that touches nothing hangs in the air. LOOK names it. Put it on something, or move it 1 cm into it.
 - **Thin things vanish:** less than 2 cm is not seen in the game.
 - **Triangles:** 300 to 2000 are good, 5000 the most. Rough and smooth make many: use them on one piece.
