@@ -1559,9 +1559,9 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
 
 
 def titled_copy(kind, name, values):
-    """(file name, settings) of a copy that is called like this: "King Harald" is what people see, and no name for a file"""
-    code = meant.file_name(name)
-    return code, dict(values or {}) if name.strip().lower() == code else {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): name.strip(), **(values or {})}
+    """(file name, settings) of a copy that is called like this: "King Harald" and "Frostbite" are what people see, "my_wolf" and "NW_WOLF2" are names of files"""
+    code, name = meant.file_name(name), name.strip()
+    return code, dict(values or {}) if name.lower() == code and (name == code or name.isupper()) else {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): name, **(values or {})}
 
 
 def outdone(file):
@@ -4442,7 +4442,7 @@ def joined(one, name, given, sure=False, changes=False):
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
         for_hak = {file for file, data in stage.files.items() if had.get(file) != data}
         new = rehearsal.with_models(new, for_hak, stage.belong, {file: after[file] for file in one.changes if file in after})
-        about = bool(one.steps) and (one.about(given, before, after) or unseen and one.makes(given.get("name")))
+        about = bool(one.steps) and (one.about(given, before, after) or (unseen or stage.alone) and one.makes(given.get("name")))  # magic has no look, but it is for the sword of this wish
         if not (sure or about) and (name in ALONG or not new and not for_hak):
             if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has
                 raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")

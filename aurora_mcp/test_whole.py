@@ -225,6 +225,28 @@ class Empty(unittest.TestCase):
                 module.yes()
                 self.assertEqual({one: name in load_gff(data)[0]["LocalizedName"].entries.values() for one, data in module.files().items() if one.endswith(".uti")}, {f"{code}.uti": True})
 
+    def test_an_item_that_is_only_shown_so_far_gets_its_magic_in_a_later_step(self):
+        """ "The module has no item blueprint Frostbite": magic has no look, so the step seemed to have nothing to do with what is shown. And the sword was still called Longsword"""
+        import test_smallgame
+        from jobs import Jobs
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            said, by_hand = module.call("edit_blueprint", name="Frostbite", copy_of="nw_aarcl004", kind="item")[0], []
+            self.assertIn("Frostbite (frostbite).", said)
+            later = [{"effects": [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}]}, {"values": {"Additional Cost": 200}}, {"remove_effects": ["Damage Bonus"]}]
+            for n, more in enumerate(later, 3):
+                self.assertIn("No picture shows this, it is set after the yes: ", module.call("edit_blueprint", name="Frostbite", kind="item", **more)[0])
+                self.assertEqual(len(aurora_mcp.wish.steps), n)
+            with mock.patch.object(Jobs, "blueprint", lambda self, *given, **more: by_hand.append(given) or ["done"]):
+                module.yes()
+            self.assertEqual([(name, wants.get("Additional Cost"), len(effects), [*gone]) for _, name, wants, _, effects, gone, *_ in by_hand],
+                             [("frostbite", None, 1, []), ("frostbite", 200, 0, []), ("frostbite", None, 0, ["Damage Bonus"])])
+            self.assertIn("Frostbite", str(load_gff(module.files()["frostbite.uti"])[0]["LocalizedName"].entries))
+
+    def test_what_a_copy_is_called(self):
+        for said, code, title in (("Frostbite", "frostbite", "Frostbite"), ("King Harald", "king_harald", "King Harald"), ("my_wolf", "my_wolf", None), ("NW_WOLF2", "nw_wolf2", None), ("McDuff", "mcduff", "McDuff")):
+            self.assertEqual(aurora_mcp.titled_copy("creature", said, {}), (code, {"First Name": title} if title else {}), said)
+
     def test_blueprints_come_into_its_file_while_it_is_closed(self):
         import test_smallgame
         with paper.opened(test_smallgame.world()) as module:

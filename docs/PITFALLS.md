@@ -106,6 +106,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"The module has no item blueprint Frostbite", when a sword that is only shown so far gets its magic** (`joined` in `aurora_mcp.py`): a step belongs to a preview if it changes what that shows.
+  Magic has no look, so nothing changed, and the step was tried in the module itself, where the sword isn't yet. What no picture shows (`stage.alone`) belongs to it as well now, if the preview makes
+  that blueprint. And `titled_copy` took "Frostbite" for the name of a file, so the sword was still called Longsword: a capital letter says that it is what people see. Test:
+  test_an_item_that_is_only_shown_so_far_gets_its_magic_in_a_later_step, test_what_a_copy_is_called
 - **"No area is called Goblin Camp", from `shape_terrain` with `plan_only`, though the preview shows it** (`only_looks` in `aurora_mcp.py`): what only looks sees the module as the preview leaves it,
   and that was a list of tools. A call that changes nothing because of one of its settings was asked of the module as it is. `plan_only` belongs to `only_looks` now, so it goes over the stage, and its
   answer is in the words of the plan. Test: test_tools_that_look_see_it_as_if_it_was_there
