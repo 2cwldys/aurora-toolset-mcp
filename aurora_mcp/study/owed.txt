@@ -8,17 +8,14 @@ compile_script
 custom_content
 events
 find_textures
-grade
 haks
 helper
 install_custom_content
 items
-levels
 life
 list_custom_content
 look_in_hak
 look_up
-loot
 make_hak
 make_item
 make_placeable
@@ -60,6 +57,5 @@ think_tank
 tilesets
 use_tileset
 verify_custom_content
-verify_loot
 web
 write_script
