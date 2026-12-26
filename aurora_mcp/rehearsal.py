@@ -320,6 +320,7 @@ class OnStage(plans.Still):
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
         self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
         self.alone = False  # whether the step does more than the stage can hold, so that it has to be done by itself
+        self.steps = one.steps  # those of the wish before this one
         self.pages = []  # [(title, its scene)] of what a tool wants to be read before the yes, besides the areas and looks that are drawn by themselves
         self.for_hak, self.belong = set(), {}  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once. And see Rehearsal.belong
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)

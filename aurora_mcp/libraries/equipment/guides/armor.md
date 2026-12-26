@@ -62,7 +62,22 @@ with the legs in walking, running and fighting, on all bodies. The upper part is
 - **To wear it:** `make_person("a knight in the full Frostguard set")`. "with a flaming axe" behind it replaces only the weapon. Or `wears=[...]` with their codes.
 - **One piece later:** `make_thing("a red plume", name="Frostguard Helmet")`. The others stay.
 - **All together:** `name="Frostguard"` changes suit, helmet and the small pieces. Weapon, shield and cloak are changed by their own names.
-- Boots, gauntlets, belt and ring are only seen as icons in this game, and it has no color fields for them: their picture is painted in the colors of the set.
+
+## A whole outfit in one sentence
+`make_person("a knight in silver plate with a winged helmet, a blue cloak, clawed gauntlets, boots with spurs, a belt with pouches, a ring with a ruby, an amulet like a sun, a longbow and blue arrows")` fills each place, and
+each thing gets a picture of its own. `make_thing` with such a sentence makes the things alone.
+| Thing | What a sentence can say of it, beside colors, "gold trim", leather or iron, and runes |
+|---|---|
+| gauntlets, gloves; boots | claws, spikes, fur; spurs, wings, spikes, fur |
+| bracers; belt | a sign; pouches, bottles, chains, a sign on the buckle |
+| ring; amulet | a stone, "signet ring with a lion"; a sign, a stone, beads, "on a leather cord" |
+
+- **What others see:** the game has no model for these. Boots are seen as the shins and feet of what somebody wears on the body, gauntlets as its hands, bracers as its forearms, a belt as its belt. So the armor gets the same
+  look there, and clothes of the game keep theirs and get only these pieces. Nobody sees a ring or an amulet. The answer says all that: pass it on.
+- **Later:** `make_thing("black instead", name="Boots with Spurs")` changes the boots and the feet of the armor. `name="Aldric's outfit"` changes all of it.
+- "black boots" or "white gloves" alone need no model: they are pieces of the game in that color. Another shirt later keeps the boots.
+- **Made first, given later:** `make_thing("black boots with spurs", name="Boots of the Night")`, then `make_person("the Boots of the Night", name="Tom")` or `wears=["boots_night"]`: his clothes show them, too.
+- **What does somebody wear?** `inspect_module("Aldric")`: each place with its thing, what it does, and what is empty. The user sees the same around them on the preview page, each thing with its picture: a click on one shows it alone.
 
 ## On somebody
 `make_person("a dwarf in spiked black plate with a red skull on the chest and a longsword")`, or for somebody who is there `wears=["armor: spiked black plate"]`. Making it needs a few seconds.

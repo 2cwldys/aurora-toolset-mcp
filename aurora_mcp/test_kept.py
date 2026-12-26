@@ -2,6 +2,7 @@
 Results that need the installed game are only named here, with their number: the workflow harness makes them anew where the game is."""
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -283,6 +284,25 @@ class OnPaper(unittest.TestCase):
                 ask(module, 'preview(area="Green")')
             self.assertEqual((len(module.scenes), [scene["title"] for scene in module.on_page()]), (2, ["Green"]))
 
+    def test_each_module_on_paper_has_a_list_of_its_own(self):
+        """The list of all there is remembers what the module had and where it was written: the second module would get the first one's, and write it into a folder that is gone"""
+        for name in ("Green", "Hollow"):
+            with paper.opened(world(), looks_first=True) as module:
+                ask(module, GREEN.replace("Green", name))
+                module.yes()
+                aurora_mcp.hand.now(aurora_mcp.session, aurora_mcp.module_haks)
+                aurora_mcp.hand.list()
+                self.assertEqual({row.title for kind, row, *_ in aurora_mcp.hand.rows.values() if kind.name == "area"}, {name})
+
+    def test_the_hidden_page_hears_what_to_draw(self):
+        """It takes the pictures of the results that keep how they look. Nothing told it to, and each of them was red after a minute and a half"""
+        told = []
+        with paper.opened(world()):
+            aurora_mcp.page.tell(capture=1)  # no page runs: there is nobody to tell
+            with mock.patch.object(aurora_mcp.page, "server", mock.Mock(**{"poll.return_value": None, "stdin.write": told.append})):
+                aurora_mcp.page.tell(capture=2)
+        self.assertEqual([json.loads(line) for line in told], [{"capture": 2}])
+
     def test_a_running_game_changes_no_result(self):
         """Else a check would be red as long as somebody plays on that computer"""
         with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
@@ -432,6 +452,8 @@ class Digests(unittest.TestCase):
         king = {"is": ["creature"], "name": "King", "start": "sit", "at": [15.04, 82.5, 0.4], "looks": 180}
         scene = {"title": "Royal Hall", "things": [king, {"is": ["creature"], "name": "Cat", "at": [1, 2, 0]}, {"is": ["placeable"], "name": "Throne", "at": [15, 83, 0]}, {"name": "ground", "at": [0, 0, 0]}], "lamps": [1, 2], "notes": ["Only shown"]}
         self.assertEqual(digests.on_page(scene), ["Royal Hall: 2 creatures, 1 other thing, 1 placeable, 2 lamps", "  King: sit at 15.0 82.5, looks to 180°", "  Cat: still at 1.0 2.0, looks to 0°", "  told there: Only shown"])
+        plan = {"title": "What they wear", "places": [{"name": "Head", "what": "Crown", "picture": "a.png"}, {"name": "Feet", "what": "Boots"}, {"name": "Neck"}]}
+        self.assertEqual(digests.on_page({"title": "King", "plan": plan}), ["King", "  What they wear: Head Crown, Feet Boots without a picture, nothing in 1 other places"])
 
     def test_a_sound_set_tells_what_is_heard_when(self):
         voice = gamesounds.write_set({**{n: ("wolf_atk1", 0xFFFFFFFF) for n in gamesounds.KINDS["attack"]}, gamesounds.KINDS["hurt"][0]: ("wolf_hit1", 0xFFFFFFFF), gamesounds.KINDS["hurt"][1]: ("wolf_hit2", 0xFFFFFFFF)})

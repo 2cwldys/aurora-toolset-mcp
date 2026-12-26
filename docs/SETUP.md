@@ -73,6 +73,10 @@ Then ask: `Make a tileset of a desert town with two houses and a well, and add i
 Nothing to do. If [Node.js](https://nodejs.org) 18 or later is there, the page runs on it, otherwise on the Python of this folder. Both do the same.
 Any browser of the last years shows it.
 
+## A painter, natural voices, a second toolset
+Optional: three programs of other people, each fetched once after your yes. Your agent offers the first two by itself where they help, or you double-click their scripts in [tools](../tools): `install_pictures.cmd` (Stable Diffusion, 5.3 or 7.2 GB; it is in `local_agent`, too), `install_voices.cmd` (379 MB)
+and `install_moonglow.cmd` (63 MB).
+
 ## Sharper textures
 Optional: run `upscaler\setup.cmd` once. It downloads about 90 MB into its own folder. On Linux: `upscaler/setup.sh`. More: [upscaler](../upscaler).
 

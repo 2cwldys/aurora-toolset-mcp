@@ -25,6 +25,7 @@ for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
 os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
+os.environ.update({f"AURORA_{name}_HOME": str(HOME / name.lower()) for name in ("PICTURES", "VOICES", "MOONGLOW")})  # what the user has fetched besides (tools/) has no part in a test
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
@@ -49,6 +50,7 @@ import driver
 import gear
 import glb
 import hakbox
+import handover
 import held
 import ingame
 import jobs
@@ -1191,6 +1193,7 @@ class Tests(WithToolset):
         self.assertIn("one covers", rows["tin01_door065"].text())
         self.assertEqual([gamepictures.color_words(c) for c in ((0, 0, 0), (250, 250, 250), (90, 60, 40), (30, 30, 90), (200, 40, 30), (60, 110, 50))],
                          ["black", "white", "brown", "dark blue", "red", "green"])
+        self.assertEqual([gamepictures.color_words(c) for c in ((60, 64, 72), (34, 30, 26), (30, 40, 70), (52, 34, 20), (40, 24, 22))], ["dark gray", "dark gray", "dark blue", "dark brown", "dark red"])  # iron, soot, night, bark
 
     def test_a_material_of_the_game(self):
         """game:NAME takes a picture of the game: no file of its own, and a wrong name is told"""
@@ -1342,6 +1345,8 @@ class Tests(WithToolset):
             self.assertEqual(Image.open(io.BytesIO(files["iwswls_b_021.tga"])).getextrema()[3], (0, 0))
             blueprint = gff.read(io.BytesIO(files["stick.uti"]))[0]
             self.assertEqual((blueprint["ModelPart1"], blueprint["ModelPart3"], blueprint["Cost"]), (21, 21, 30))
+            costs = hakbox.Table(b"2DA V2.0\n\n Name BaseCost ItemMultiplier\n0 1 3 1\n1 2 1 1.25\n2 3 15 2\n3 4 **** ****\n")  # one without magic, not one like the magic belt that it began as
+            self.assertEqual([[*modelbox.plain_price(costs, row).values()] for row in range(4)] + [modelbox.plain_price(table, 0)], [[3], [1], [30], [1], {}])
             hakbox.write("sticks", files)
             self.addCleanup((HOME / "hak" / "sticks.hak").unlink)
             self.assertIn("wswls_m_021.mdl", modelbox.item("stick", "Stick", path, "longsword", "sticks", table=table)[0])  # the same number again
@@ -1932,8 +1937,48 @@ class Tests(WithToolset):
             self.assertEqual((did, sorted(wares)), ([], [(1, 2, 7), (1, 2, 7), (3, 2, 21)]))
             shop["StoreList"][0]["ItemList"][0] = sword()
             area |= {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
+            old["Cost"] = gff.Dword(1441)  # what each copy costs is worked out for it, nobody does that by hand
             self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])
             self.assertEqual(did, ["an area", ("item", "frost"), "Yes", "Yes", "OK", "saved"])
+
+    def test_the_colors_of_single_pieces_come_back_after_each_save(self):
+        """Only the game knows them. The toolset leaves them out of a blueprint that it changes, and of what somebody wears in an area that it saves"""
+        black = {"APart_0_Col_4": gff.Byte(2), "APart_16_Col_0": gff.Byte(1)}  # the metal of the right foot, the leather of the right hand
+        plate = lambda foot=180, **more: gff.Struct(2, TemplateResRef=gff.ResRef("plate"), ArmorPart_Torso=gff.Byte(4), ArmorPart_RFoot=gff.Byte(foot), ArmorPart_RHand=gff.Byte(6), Metal1Color=gff.Byte(0), **more)
+        guard = lambda *worn: gff.Struct(4, TemplateResRef=gff.ResRef("guard"), Equip_ItemList=gff.List(worn))
+        chest = gff.Struct(9, TemplateResRef=gff.ResRef("chest"), ItemList=gff.List([plate()]))
+        area = as_gff(struct(**{"Creature List": gff.List([guard(plate()), guard(plate(foot=3))]), "Placeable List": gff.List([chest])}), b"GIT ")
+        write_mod(self.mod, {"plate.uti": as_gff(plate(**black), b"UTI ")})
+        folder, changed, did = self.mod.parent / "temp0", {"plate.uti": as_gff(plate(), b"UTI "), "area1.git": area}, []
+        folder.mkdir()
+        for name, data in module_check.read_module(self.mod).items():
+            (folder / name).write_bytes(data)
+
+        def saves():
+            """What was changed the toolset writes itself, and all else it packs as it lies there"""
+            while changed:
+                name, data = changed.popitem()
+                (folder / name).write_bytes(data)
+            write_mod(self.mod, {name: (folder / name).read_bytes() for name in ("plate.uti", "area1.git")})
+        self.desk.on_save = saves
+        own = lambda one: {key: int(value) for key, value in one.items() if key.startswith("APart_")}
+        colors_now = lambda: [own(module_check.load_gff(self.drv.check.files()["plate.uti"])[0]), *(own(one) for one in handover.armors(module_check.load_gff(self.drv.check.files()["area1.git"])[0]))]
+        self.assertTrue(self.drv.save()[0])
+        self.assertEqual(colors_now(), [{}] * 4)
+        work = jobs.Jobs(self.drv, None, None)
+        work.do, work.waiting = lambda name, **data: did.append(data), lambda: None
+        work.give_back()
+        self.assertEqual((colors_now(), did), ([black, black, {"APart_16_Col_0": 1}, black], [{"command": "module properties"}, {"text": "OK"}]))  # another boot keeps its own color
+        work.give_back()
+        self.assertEqual(len(did), 2)  # nothing is left out any more
+        changed["plate.uti"] = as_gff(plate(), b"UTI ")
+        self.drv.check.took = {**changed}  # we brought it ourselves, without such colors
+        self.assertTrue(self.drv.save()[0])
+        self.assertEqual((colors_now()[0], self.drv.owed), ({}, {}))
+        with mock.patch.object(aurora_mcp, "jobs", lambda: mock.Mock(give_back=lambda: did.append("back"))):
+            self.call("save_module")
+            self.call("inspect_module")
+        self.assertEqual(did[2:], ["back"])  # once after each call that saved something
 
     def test_one_line_about_several_becomes_several(self):
         rows, *_ = self.armory()
@@ -3858,6 +3903,15 @@ endnode
         read = palette.rows_of.cache_info().misses
         self.assertEqual(palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})[0]["path"], ["Chests", "Old Chest"])
         self.assertEqual(palette.rows_of.cache_info().misses, read)
+
+    def test_of_several_with_one_name_the_plainest_counts(self):
+        """"Like a chest" went by one that is half buried in sand, for that is the first of the fifteen that the game calls "Chest" """
+        rows = [{"path": ["x", name], "resref": code, "tab": "Standard"} for code, name in (("nw_plc_chestburd", "Chest"), ("x3_plc_chest001", "Chest"), ("plc_chest1", "Chest"), ("plc_chest2", "Chest"),
+                ("plc_throneevil", "Throne"), ("x0_thronewood", "Throne"), ("nw_plc_seatable", "Table"), ("plc_table", "Table"))]
+        found = lambda name: (palette.called(rows, name) or {}).get("resref")
+        self.assertEqual([found(name) for name in ("Chest", " chest ", "throne", "table", "PLC_CHEST2", "chests")], ["plc_chest1", "plc_chest1", "plc_throneevil", "plc_table", "plc_chest2", None])
+        rows.append({"path": ["y", "Chest"], "resref": "my_gilded_chest", "tab": "Custom"})
+        self.assertEqual(found("chest"), "my_gilded_chest")
 
     def test_clicks_stay_in_the_area_they_were_meant_for(self):
         front, asked = ["area1"], []

@@ -11,6 +11,16 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 331 | 2026-12-26 | [The tests on GitHub are done in half the time](0331-the-tests-on-github-are-done-in-half-the-time.md) |
+| 330 | 2026-12-26 | [The painter's setup is in the local agent's folder too, and its page shows how they work together](0330-the-painter-s-setup-is-in-the-local-agent-s-folder.md) |
+| 329 | 2026-12-26 | [The preview of a sentence comes two to three seconds sooner](0329-the-preview-of-a-sentence-comes-two-to-three-secon.md) |
+| 328 | 2026-12-26 | [What somebody wears stands around them, each thing with its picture](0328-what-somebody-wears-stands-around-them-each-thing.md) |
+| 327 | 2026-12-26 | [The goblins fit the level, too, and not only their chests](0327-the-goblins-fit-the-level-too-and-not-only-their-c.md) |
+| 326 | 2026-12-26 | [Dressed from head to foot by one sentence, and others see the spurs on the boots](0326-dressed-from-head-to-foot-by-one-sentence-and-othe.md) |
+| 325 | 2026-12-26 | [Birch is birch, an arch opens to its side, and a robe holds at the belt](0325-birch-is-birch-an-arch-opens-to-its-side-and-a-rob.md) |
+| 324 | 2026-12-26 | [Three programs beside this one, each one yes away, and Moonglow looks over your module](0324-three-programs-beside-this-one-each-one-yes-away-a.md) |
+| 323 | 2026-12-26 | [Everybody in your module can speak with a natural voice](0323-everybody-in-your-module-can-speak-with-a-natural.md) |
+| 322 | 2026-12-26 | [See it painted first, then it is built after the picture you take](0322-see-it-painted-first-then-it-is-built-after-the-pi.md) |
 | 321 | 2026-12-26 | [The wiki follows by itself, whoever merges and however](0321-the-wiki-follows-by-itself-whoever-merges-and-howe.md) |
 | 320 | 2026-12-26 | [A sword that you see first keeps its name, its price and its magic](0320-a-sword-that-you-see-first-keeps-its-name-its-pric.md) |
 | 319 | 2026-12-26 | [Armor and clothes are one library, and one table knows every place of equipment](0319-armor-and-clothes-are-one-library-and-one-table-kn.md) |

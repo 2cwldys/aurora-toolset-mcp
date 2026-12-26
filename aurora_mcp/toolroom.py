@@ -7,7 +7,7 @@ import re
 
 ENGINE, LIBRARIES = 48_000, 8_000  # characters, together what a talk may cost before anything is done
 MOST = 170  # so long is the beginning of a short text
-CLOSER = (MOST, 130, 100, 75)  # and so long while there are too many tools even for that
+CLOSER = (MOST, 130, 100, 75, 60)  # and so long while there are too many tools even for that
 
 
 def cost(tool):
@@ -28,6 +28,7 @@ def first_of(text, most=MOST):
     whole = next((at for at, sign in ends if sign == "."), len(text))
     if whole > most:
         whole = next((at for signs in (";:", ",") for at, sign in reversed(ends) if sign in signs and 30 < at <= most), None) or text[:most].rfind(" ")
+        whole = next((a for a, b in apart if a < whole < b), 0) or whole  # rather without an example than with half of it
     return text[:whole].rstrip(" .,;:") + "."
 
 

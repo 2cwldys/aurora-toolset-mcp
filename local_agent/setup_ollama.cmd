@@ -5,7 +5,7 @@ REM   setup_ollama.cmd            download, check and unpack it, then see if it 
 REM   setup_ollama.cmd --quiet    don't wait for a key
 setlocal
 cd /d "%~dp0.."
-if not exist runtime\python.exe call setup.cmd --quiet || (pause & exit /b 1)
+if not exist runtime\python.exe call "%~dp0..\setup.cmd" --quiet || (pause & exit /b 1)
 runtime\python.exe local_agent\agent.py --ollama
 set "RESULT=%errorlevel%"
 if /i not "%~1"=="--quiet" pause

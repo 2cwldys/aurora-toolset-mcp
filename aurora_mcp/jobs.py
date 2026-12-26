@@ -650,7 +650,7 @@ class Jobs:
         The toolset's own Update Instances does it. It replaces everything of a copy but its place, its size and where it looks to, and of what somebody holds how it lies there: so where a copy
         has something of its own, a tag, a chair, another cloak, a stack of ten or a variable, that stays, and it gets the rest: see anew()"""
         same, others = {}, {}
-        own = {"Equip_ItemList", *NOT_COPIED, *(("Dropable", "Pickpocketable", "Infinite") if kind == "item" else ())}
+        own = {"Equip_ItemList", *NOT_COPIED, *(("Dropable", "Pickpocketable", "Infinite", "Cost") if kind == "item" else ())}  # what it costs is worked out for each copy, nobody gives it
         files = self.drv.check.files()
         find = functools.cache(lambda: whole.finder(files, tuple(self.haks())))
         apart = lambda old, its: {key for key, value in old.items() if key in its and key not in own and its[key] != value} or its.get("VarTable", []) != old.get("VarTable", []) or carried(its) != carried(old)
@@ -2673,6 +2673,7 @@ class Jobs:
         if first:
             self.drv.check.ahead = dict(files)
             first()
+        self.drv.check.took = dict(files) if replace else {}
         self.saved()
         if replace:
             there, wanted = self.drv.check.files(), {n: {} if n.endswith(".nss") else load_gff(data)[0] for n, data in files.items()}  # a script has no fields
@@ -2900,10 +2901,22 @@ class Jobs:
         handover.put(folder, files)
         self.drv.replaced |= {area for area in areas if self.start_in(area)}
         self.to_front(front if front in areas else areas[0])
-        self.do("menu", command="module properties")  # with a click on OK there the module counts as changed: it saves nothing else
+        self.packs()
+
+    def packs(self):
+        """The module gets what lies in the folder of the toolset. With a click on OK in its properties the module counts as changed: it saves nothing else"""
+        self.do("menu", command="module properties")
         self.do("button", text="OK")
         self.waiting()
         self.saved()
+
+    def give_back(self):
+        """What the toolset has never heard of it leaves out of each area that it saves. Here that comes into the module, with one more save: once after a call of a tool, for it takes three seconds"""
+        files = self.drv.check.files()
+        if (lost := self.drv.owed or handover.left_out(files, files)) and (folder := handover.folder_of(self.drv.module, files)):
+            handover.put(folder, lost)
+            self.drv.owed = {}
+            self.packs()
 
     def roomy(self, name, tileset, rooms):
         """How many tiles a side these rooms need, with some air around them"""

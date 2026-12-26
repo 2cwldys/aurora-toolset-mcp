@@ -43,7 +43,7 @@ The treasure chamber is the last room, with chests, statues and torches.
 
 > Make this fit for a level 5 party of four, two traps on the way to the last chamber, harder from chamber to chamber, level 4 to 6.
 
-The chests draw from lists of the game's things for their level, and two traps lie where the way is narrowest.
+The chests draw from lists of the game's things for their level, and two traps lie where the way is narrowest. The goblins and their chief came with this wish, so they get levels, too, until the fight is a fair one.
 
 ## 4. Read what is still missing
 
@@ -55,7 +55,7 @@ The page keeps a list of what you asked for. Here it says **8 of 12**.
 
 "For a level 5" is marked, because the range 4 to 6 was asked afterwards. Three words only your eyes can judge. A tool that called everything done would be of no use to you.
 
-And the second list, *"How hard is it?"*, is more sobering: the goblins and the chief suit players of level 1. The chests and traps are for level 5, the fights are not. `grade` never changes who stands there, so it is up to you: *"make the chief level 8"*, *"add an ogre"*, or leave it easy.
+And the second list, *"How hard is it?"*, tells whom the fights are for. Goblins as the game has them suit players of level 1. These got their levels together with the chests and the traps. Whoever stood in a place before your wish stays as they are, and the answer names them: *"also the goblins"* changes them, too. Or say what you would rather have: *"make the chief level 8"*, *"add an ogre"*, *"leave the chief as it is"*.
 
 ## 5. Yes
 

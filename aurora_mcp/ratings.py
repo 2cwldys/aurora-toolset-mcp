@@ -28,7 +28,7 @@ def single(value):
 class Ratings:
     def __init__(self, table, price=lambda code: 0):
         """table(name) -> a hakbox.Table or None, price(code) -> what an item costs in gold"""
-        self.table, self.price = functools.cache(table), functools.cache(price)
+        self.table, self.price, self.pace_once = functools.cache(table), functools.cache(price), functools.cache(self.pace)  # who climbs is asked for forty levels in a row
 
     def word(self, table, row, column):
         """What a table says there, or "" if it, the row or the column isn't there: a hak may lack one of them"""
@@ -68,11 +68,15 @@ class Ratings:
     # ---- how hard ---------------------------------------------------------------------------------
     def walks(self, fields):
         """How fast somebody walks, as a part of how fast players do: as their own speed says, and only with "Default" there, or without any, as one who looks like that does"""
-        row, speeds = int(fields.get("WalkRate", -1)), self.table("creaturespeed")
-        if speeds and (row < 0 or self.word("creaturespeed", row, "2DAName").upper() == "DEFAULT"):
-            body = self.word("appearance", int(fields.get("Appearance_Type", 0)), "MOVERATE").upper()
+        return self.pace_once(int(fields.get("WalkRate", -1)), int(fields.get("Appearance_Type", 0)))
+
+    def pace(self, row, look):
+        if not (speeds := self.table("creaturespeed")):
+            return 1.0
+        if row < 0 or self.word("creaturespeed", row, "2DAName").upper() == "DEFAULT":
+            body = self.word("appearance", look, "MOVERATE").upper()
             row = next((n for n, one in enumerate(speeds.rows) if str(one[speeds.column("2DAName")]).upper() == body), -1)
-        return self.cell("creaturespeed", row, "WALKRATE") / (self.cell("creaturespeed", 0, "WALKRATE") or 2.0) if speeds else 1.0
+        return self.cell("creaturespeed", row, "WALKRATE") / (self.cell("creaturespeed", 0, "WALKRATE") or 2.0)
 
     def worth(self, fields):
         """What somebody wears and holds, in gold. What lies in their bag doesn't count"""

@@ -23,6 +23,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
+| `install_pictures.cmd` | Gets the painter for [image help](#image-help-pictures-before-models): Stable Diffusion on your computer. The local agent and Claude share it |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -98,6 +99,8 @@ A quick one, under 4 seconds an answer, just keeps working.
 and it is made. Say what should be different, and only that changes. "Forget it" drops it. Without your yes nothing is made, whatever the model believes. Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
 [Using it](USING.md#see-it-before-it-is-made).
 
+**Pictures first:** turn on *image help*, and before something gets a look of its own you see some pictures of it and take one. See [below](#image-help-pictures-before-models).
+
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.
@@ -126,6 +129,56 @@ After a stop, just type how to go on.
 
 **Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
+
+## Image help: pictures before models
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
+
+<div align="center">
+<img src="images/imagine_choice.webp" alt="The preview page asks: which one comes closest? Three painted watchtowers of the elves stand side by side, with snow on their roofs, horns and ivy, and below each a button: Take this one" width="85%">
+</div>
+
+**It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
+
+- The switch **Image help** stays at the top of the preview page, also after a no.
+- Or say "turn image help on", or "off".
+- Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+
+**The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `install_pictures.cmd`, here in `local_agent` or in `tools`. It is the
+same script and the same painter. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
+
+| Graphics memory | Download |
+|---|---|
+| 4 to 9 GB | 5.3 GB |
+| 10 GB or more | 7.2 GB |
+
+**Nothing has to be hooked up.** The server has a tool for it, `imagine`, and every agent that talks to the server has that tool: the local agent, Claude, and any other program that speaks MCP. The first call after your yes fetches the painter, starts
+it, and ends it again when the pictures are there. An agent that can't see pictures reads what is on yours in words: how high it is for its width, how wide each part is, and its colors.
+
+| | What you do | What the agent does |
+|---|---|---|
+| 1 | Say *"paint me first how it could look: a dwarven war hammer with glowing blue runes"* | `imagine("a dwarven war hammer with glowing blue runes")` |
+| 2 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
+| 3 | Look at the model beside the picture, say what shall be different, say yes | It builds after the picture, shows it, and makes it after your yes |
+
+The first step was tried with the small local model (qwen3.5:9b): it had three hammers painted, looked at them, and asked which one it shall be. The second step is not reliable with it yet if you only type *"I take the
+second picture"*: it may start on something else. Then stop it and say *"build the hammer after picture 2"*. Claude does all three.
+
+With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
+
+**The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
+Nothing is painted while a game runs.
+
+**It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
+
+## Natural voices
+Conversations can be spoken aloud ([how](USING.md#voices)). At first the plain voice of Windows does that. With natural voices on, everybody in your module has a voice of their own, mixed from 27 that come with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX).
+Claude and the local agent share them, and they speak English.
+
+**They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 379 MB, into
+`tools\voices`, by your agent or with `tools\install_voices.cmd`.
+
+**They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
 
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).
