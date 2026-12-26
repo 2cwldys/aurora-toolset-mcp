@@ -247,6 +247,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Whatever is kept in the server is emptied in `setUp`.
 - **A test is green here and red in the check** (`aurora_mcp/test_held.py`): the check sets `AURORA_PREVIEW=address`, so that no page opens on the screen of whoever works there. A test that wants to
   see a page open takes it out of `os.environ` first.
+- **Every test of a file is OK, and the file is red all the same: "No tool may change ..., which isn't the module's"** (`as_github.py`): the guards of `paper.py` and `allowed.py` listen to Python
+  itself and can't be   taken back. One of them was still on when the helper around the test wanted to delete its own folder. What tidies up after a test lets another program do it: `removed()`.
+- **A test of the local agent fails now and then, only beside other heavy work** (`test_agent.py`): the pretended Ollama gave its next answer to each question. On a busy computer a connection broke
+  before the first word, the agent rightly asked once more, and the answer that nobody had read was missing in the end. Whoever asks the same again gets the same now. Test:
+  `test_an_answer_that_is_lost_on_the_way_is_asked_for_again`.
 - **`timed out after 300 seconds` with nothing wrong** (`test_kept.py`, `harness.py`): one test made all kept results anew, and with each library there are more. Beside other work it ran out of time.
   A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. Test: `test_all_tests_are_found_and_each_runs_once`.
 - **`KeyError: 'shared folder'` where a wish to a library is tried** (`shelf.py`): the settings that a library brings along were only known to the server. Every other program that opens the shelf,
@@ -270,6 +275,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test is green on this computer and red on GitHub, for it needs the game and doesn't say so** (`workflow_harness/as_github.py`): it asked for the picture of a metal, for the hit dice of the
   classes or for an ogre in the palette, and the message was about the picture, not about the game. `runtime\python.exe workflow_harness\as_github.py . windows FILE` runs one test file without the
   game: do that with each new test, and make up what it needs (`mock.patch.object`).
+- **A test is green here and red on GitHub's Windows, for it compares two names of one folder** (`workflow_harness/as_github.py`): the folder for temporary files is `C:\Users\RUNNER~1\AppData\Local\Temp` there,
+  the short name of `C:\Users\runneradmin`. A page was looked for among the files of its library, whose folder had been resolved to the long name, and was none of them. `as_github.py` gives the tests
+  a folder with a short name, too, now. Compare paths only after `Path.resolve()` on both sides.
 - **Tests that wait until a game is closed are no fault** (`workflow_harness/as_github.py`): those with the real Blender leave themselves out beside a running game, and the harness said "skips tests
   although the game is here". Nothing could be pushed while somebody played. A reason with "game runs" in it now counts as owed: it is noted, told, and done first as soon as no game runs.
 - **A count left out what nothing could make yet** (`hardones.py`): the banners in blue and gold, the thief who kneels, the two guards at the door. So the percentage praised us. Every part of a wish
