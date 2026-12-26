@@ -29,6 +29,7 @@ from PIL import Image
 import aurora_mcp
 import browser
 import changes
+import digests
 import doll
 import flags
 import following
@@ -223,6 +224,7 @@ class Told(Tried):
         on, box = self.stage(), ((0, 0, 0), (1, 1, 2))
         guard, cook = (scenes.Piece({"model": "models/x.glb", "name": name}, *box, [["Height", "1.80 m"]], tells=scenes.told_of(fields)) for name, fields in (("Guard", {"says": "Hail!"}), ("Cook", {})))
         self.assertEqual(self.scene(on.together("one", "One", [guard]))["facts"], [["Height", "1.80 m"], ["Greets dwarves", "Hail!"]])
+        self.assertEqual(digests.on_page(self.scene(on.together("three", "One", [guard]))), ["One: 1 other thing", "  told of Guard: Greets dwarves: Hail!"])
         self.assertEqual(self.scene(on.together("two", "Two", [guard, cook]))["facts"], [["Guard", "1.80 m"], ["Cook", "1.80 m"], ["Guard", "Greets dwarves: Hail!"]])
 
     def test_hidden_words_come_back_where_nobody_lives(self):

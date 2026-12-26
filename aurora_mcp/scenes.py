@@ -337,6 +337,8 @@ class Stage:
         box = [[-middle, min(p.low[1] for p in pieces), 0], [middle, max(p.high[1] for p in pieces), highest]]
         facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts, *pieces[0].tells] if len(pieces) == 1 else [
             p.in_short(n) for n, p in enumerate(pieces, 1)][:12] + [[p.in_short(n)[0], in_one(p.tells)] for n, p in enumerate(pieces, 1) if p.tells][:12]
+        words = [[piece.thing.get("name") or "", in_one(piece.tells)] for piece in pieces if piece.tells]
+        more |= {"tells": words} if words else {}  # once more by itself, for who compares results
         scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
         if len(pieces) > 2:
             scene["view"] = [-12, 9]  # nearly from the front, or the last ones are small and hide one another
@@ -459,7 +461,7 @@ class Stage:
         light, fixed = lights_of(are, tileset)
         more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
-                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *more[:12]]} | words)
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *more[:12]]} | ({"tells": more} if more else {}) | words)
 
     def standing(self, kind, entry, around=()):
         """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""

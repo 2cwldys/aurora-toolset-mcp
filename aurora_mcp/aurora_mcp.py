@@ -3259,8 +3259,10 @@ def tables_seen(files):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    if life := shelf.life():  # "when it rains they go inside" is about those who are there, and nobody to be shown
+        lines = [line for line in lines if name or life.without(line) is not None]
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    crowd, there = crowd_of([life.without(line) for line in lines] if (life := shelf.life()) else lines, name, own, haks, heard, None, [life.plain(line) for line in whole] if life else whole)
+    crowd, there = crowd_of([life.without(line) or "" for line in lines] if life else lines, name, own, haks, heard, None, [life.plain(line) for line in whole] if life else whole)
     plan = plans.Plan(own, haks)
     with only_tried() as files:
         crowd, more, prints = prepared(crowd, given, there, hak)
