@@ -17,6 +17,8 @@ import shelf
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
 import deeds  # noqa: E402
+import reacting  # noqa: E402
+import wiring  # noqa: E402
 import fittings  # noqa: E402
 from demands import MISSING, OPEN, THERE, WRONG  # noqa: E402
 
@@ -117,6 +119,48 @@ class Deeds(unittest.TestCase):
         wish = "two maids. Everybody has something to say"
         self.assertEqual(self.states(wish, area(somebody("Maid", 1, 1, talk="maid"), somebody("Maid", 2, 1))), [MISSING])
         self.assertEqual(self.states(wish, area(somebody("Maid", 1, 1, talk="maid"))), [THERE])
+
+
+class Reactions(unittest.TestCase):
+    """How they react is one demand, and nobody else hears a word of it"""
+    setUp, heard, states = Deeds.setUp, Deeds.heard, Deeds.states
+
+    def reacts(self, one, line, **more):
+        """This one with what reacting.py reads in a line, as it stands in the files"""
+        _, found = reacting.opened(reacting.taken(line))
+        wiring.on(one, {**wiring.numbered(list(found.rows)), **more})
+        return one
+
+    def test_each_of_the_seven_sentences_is_one(self):
+        for wish, words, about in (("A guard at the door. The guard greets dwarves with 'Well met!', and women with 'My lady.'", "The guard greets dwarves with 'Well met!', and women with 'My lady.'", "The guard"),
+                                   ("A baker. She remembers the player: the second time she says 'You again!'", "She remembers the player: the second time she says 'You again!'", "A baker"),
+                                   ("Two guards. If somebody draws a weapon in the hall, the guards say 'Put that away!', and after ten seconds they attack.", "If somebody draws a weapon in the hall, the guards say 'Put that away!', and after ten seconds they attack", "the guards"),
+                                   ("A baker. The baker runs away and calls the guards when she is attacked or somebody steals.", "The baker runs away and calls the guards when she is attacked or somebody steals", "The baker"),
+                                   ("An old man leads the player to the crypt and waits when they fall behind.", "leads the player to the crypt and waits when they fall behind", "An old man"),
+                                   ("Two maids. At noon they all come to the long table.", "At noon they all come to the long table", "everybody"),
+                                   ("A trader. The shop is open from eight to six.", "The shop is open from eight to six", "the shop")):
+            with self.subTest(wish):
+                self.assertEqual(self.heard(wish), [(words, "doing", about)])
+                self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "person"], [wish.split(" leads")[0].split(".")[0].removesuffix(" at the door")])  # no dwarves, no guards who come when they are called
+
+    def test_the_call_says_who(self):
+        how = lambda wish: [one.how for one in demands.heard(wish) if one.kind == "doing"]
+        self.assertEqual(how("A baker. She runs away when she is attacked."), ['make_person(area="AREA", who="the baker runs away when she is attacked")'])
+        self.assertEqual(how('A guard who greets elves with "Hm."'), ['make_person(area="AREA", who="the guard greets elves with \'Hm.\'")'])
+
+    def test_whether_they_do(self):
+        wish, guard = "A guard. The guard greets dwarves with 'Hail!'", lambda: somebody("Guard", 1, 1)
+        self.assertEqual(self.states(wish, area(self.reacts(guard(), "greets dwarves with 'Hail!'"))), [THERE])
+        self.assertEqual(self.states(wish, area(guard())), [MISSING])
+        self.assertEqual(self.states(wish, area(self.reacts(guard(), "greets dwarves with 'Pah!'"))), [WRONG])
+        self.assertEqual(self.states(wish, area()), [MISSING])
+        both = "Two guards. If somebody draws a weapon, the guards attack."
+        self.assertEqual(self.states(both, area(self.reacts(guard(), "attacks if somebody draws a weapon"), guard())), [MISSING])
+        self.assertEqual(self.states("A trader. The shop is open from eight to six.", area(self.reacts(somebody("Trader", 1, 1), "", AU_OPEN="8-18"))), [THERE])
+        self.assertEqual(self.states("A trader. The shop is open from eight to six.", area(self.reacts(somebody("Trader", 1, 1), "", AU_OPEN="9-18"))), [WRONG])
+        noon = dict(AU_HOURS_1="12-14", AU_DO_H1="sit", AU_AT_H1="CHAIR")
+        self.assertEqual(self.states("Two maids. At noon they all come to the long table.", area(*[self.reacts(somebody("Maid", n, 1), "", **noon) for n in range(2)])), [THERE])
+        self.assertEqual(self.states("A dog, a squire and a knight. The squire follows the knight.", area(somebody("Squire", 1, 1, "follow"), somebody("Knight", 1, 1))), [THERE])
 
 
 if __name__ == "__main__":

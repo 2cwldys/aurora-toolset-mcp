@@ -4,6 +4,7 @@ import deeds
 import demands
 import jobs
 import living
+import reacted
 import reacting
 import responding
 import scenes
@@ -22,5 +23,6 @@ jobs.FINISHES.append(living.finish)
 scenes.POSERS.append(living.pose_of)
 scenes.TELLS.append(wiring.tells)
 LOOSE.append(living.loose_ends)
+demands.WHOLE.append(reacted.hears)
 demands.HEARS.append(deeds.hears)
-demands.CHECKS.append(deeds.checks)
+demands.CHECKS += [reacted.checks, deeds.checks]
