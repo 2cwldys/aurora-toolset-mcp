@@ -155,6 +155,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A wish with a question in it counted as wasteful** (`too_many` in `trips.py`): "take in bens.zip" asks the user something, and the call with their answer takes its place. In the usual way only the
+  last of the two is made, in fast mode each of them, so the count said that one `do_steps` costs more than the usual way. Nobody answers before they were asked: such a wish is only compared with what
+  the page says. Test: test_an_answer_of_the_user_is_a_trip_of_its_own
 - **A result that changed after two branches came together was nearly accepted as "the new clothes"** (`kept.py`): four of five were, and in the fifth the wrong servants bowed. Read each line of each
   one, above all right after a join.
 - **A kept result said nothing about the clothes of a crowd** (`digests.py`): each of eight villagers wore the coat of the first one in colors and pieces of their own, and a copy was compared by the
