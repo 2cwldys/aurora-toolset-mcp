@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **The second evening asked what the first had settled** (`History.taken` in `exchange.py`): what comes out of taking in is a version that both have, but its bytes were never kept. So the next time
+  was compared with an older one, and a field that only one of them had changed since then was a question, or fell back. It is kept now. Test: `test_the_next_evening_counts_from_the_last_one`.
 - **A row that was never sent counts as known** (`exchange.py`): Ben got three rows of a table with an area, together with the mark of the whole table. When all of it came later, it "was there already".
   A part of a file goes along without the mark of the whole one. `test_a_part_brings_what_belongs_to_it_and_leaves_the_rest`.
 - **An empty area is every other empty area** (`exchange.py`): what has another name now was found by its contents, and two new areas with nothing in them were taken for the same one. Only a name that was
@@ -352,6 +354,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A question left open has to come back** (`choose` in `exchange.py`): their version counted as known although nobody had answered, and only the order of two marks decided whether the question came
+  again. What has an open question isn't known yet. Test: `test_undecided_ours_stays`.
 - **"Take in Ben's pack" took the pack FOR Ben** (`meant` in `sharing.py`): a pack was looked for by the name of its file only. Hers for him is called `..._for_ben.zip`, his for her
   `..._for_anna.zip`. A pack knows who made it, and that counts first; the file's name only counts where nobody has said theirs. Test: test_whose_pack_is_meant
 - **A question that quotes half a line** (`begins` in `merging.py`): what both have changed was named by its first 60 letters, so "And none before I have seen " looked like all of it. It ends at a

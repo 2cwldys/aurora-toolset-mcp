@@ -185,6 +185,8 @@ class History:
     def taken(self, came, items):
         """A pack was taken in. came: the Taken, items: all of the module afterwards"""
         self.marks, self.was = {**{key: row for key, row in self.marks.items() if key not in came.names}, **came.marks}, came.was
+        for key, data in came.items.items():
+            self.keep(mark_of(key, data), data)  # both have it now: from here the next evening counts
         self.note(items)
         self.save()
 
@@ -405,7 +407,7 @@ class Join:
     """Two states become one. Whoever does it, and in whichever order, comes to the same: only so both have the same in the end. choose(key, merging.Clash) -> MINE, THEIRS or None"""
     def __init__(self, state, history, pack, choose=None, game=lambda name: False):
         self.state, self.pack, self.whole, self.game = state, pack, bool(pack.about.get("whole")), game
-        self.choose = choose or (lambda key, clash: None)
+        self.asks, self.open = choose or (lambda key, clash: None), set()  # open: what has a question that nobody has answered
         self.project = bool(state.project) and state.project == pack.about.get("project")
         self.mine, self.theirs = dict(state.items), dict(pack.items)
         row = lambda key, marks, items: marks.get(key) or ([mark_of(key, items[key])] if key in items else [])
@@ -438,6 +440,11 @@ class Join:
 
     def met(self, key):
         return bool({*self.ours.get(key, ())} & {*self.others.get(key, ())} - {GONE})
+
+    def choose(self, key, clash):
+        whose = self.asks(key, clash)
+        self.open |= {key} if whose is None else set()
+        return whose
 
     # ---- names -----------------------------------------------------------------------------------------------------------------------------
     def files(self, side):
@@ -700,7 +707,7 @@ class Join:
         gone = sorted({*self.state.items} - {*out})
         marks = {}
         for key, data in out.items():
-            both = [*self.ours.get(key, ()), *(self.others.get(key, ()) if key not in self.some else ())]
+            both = [*self.ours.get(key, ()), *(self.others.get(key, ()) if key not in self.some | self.open else ())]  # theirs doesn't count as known while a question about it is open: so it comes again
             marks[key] = [*dict.fromkeys([mark_of(key, data), *both])]
         return Taken(now, gone, self.clashes, self.news, list(dict.fromkeys(self.said)), loose, self.names, marks, {**{key: old for key, old in self.pack.about.get("was", {}).items() if key in out}, **self.was})
 

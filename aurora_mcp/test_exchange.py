@@ -78,7 +78,7 @@ class Person:
         log = self.log()
         log.note(self.state().items)
         came = exchange.Join(self.state(), log, pack, choose).taken()
-        self.files = {key: data for key, data in ({**{came.names.get(key, key): data for key, data in self.files.items()}, **came.items}).items() if key not in came.gone or key in came.items}
+        self.files = {key: data for key, data in {**self.files, **came.items}.items() if key not in came.gone}  # as sharing.take_in does it
         log.taken(came, self.files)
         return came
 
@@ -190,11 +190,28 @@ class Together(unittest.TestCase):
         self.assertSame()
         self.assertEqual([int(load_gff(self.ben.files["bob.utc"])[0][name]) for name in ("HitPoints", "Str")], [20, 12])
 
+    def test_the_next_evening_counts_from_the_last_one(self):
+        """Both have worked on Bob and have the same now. If one of them changes the same field once more, that is no question"""
+        for hits, strength in ((9, 16), (12, 18), (15, 20)):
+            changed(self.anna.files, "bob.utc", lambda it: it.update(HitPoints=gff.Short(hits)))
+            changed(self.ben.files, "bob.utc", lambda it: it.update(Str=gff.Byte(strength)))
+            came, other = self.at_once()
+            self.assertEqual((came.clashes, other.clashes), ([], []))
+            self.assertSame()
+            bob = load_gff(self.anna.files["bob.utc"])[0]
+            self.assertEqual((int(bob["HitPoints"]), int(bob["Str"])), (hits, strength))
+
     def test_undecided_ours_stays(self):
         changed(self.anna.files, "bob.utc", lambda it: it.update(HitPoints=gff.Short(9)))
         changed(self.ben.files, "bob.utc", lambda it: it.update(HitPoints=gff.Short(20)))
-        came = self.anna.takes(self.ben.gives())
-        self.assertEqual((len(came.clashes), came.items), (1, {}))
+        for field in ("Str", "Str", "Dex"):  # the question comes again with the same pack and with the next one, for nobody has answered it
+            changed(self.ben.files, "bob.utc", lambda it: it.update({field: gff.Byte(12)}))
+            new = field not in load_gff(self.anna.files["bob.utc"])[0] or int(load_gff(self.anna.files["bob.utc"])[0][field]) != 12
+            came = self.anna.takes(self.ben.gives())
+            self.assertEqual([(clash.what, clash.mine, clash.theirs) for _, clash in came.clashes], [("HitPoints", 9, 20)])
+            self.assertEqual((int(load_gff(self.anna.files["bob.utc"])[0]["HitPoints"]), [*came.items]), (9, ["bob.utc"] * new))
+        self.anna.takes(self.ben.gives(), lambda key, clash: exchange.THEIRS)
+        self.assertEqual((int(load_gff(self.anna.files["bob.utc"])[0]["HitPoints"]), self.anna.takes(self.ben.gives()).clashes), (20, []))
 
     def test_what_is_taken_away(self):
         """What the other has taken away goes, but not what I have worked on meanwhile, and not because a part of a module doesn't mention it"""
