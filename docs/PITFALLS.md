@@ -460,6 +460,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   to Blender where nobody answered yet, or found the entry of an ended one with the same number. It is tried three times, and entries of our own are taken away; `test_a_start_that_fails_once_is_tried_again_and_its_entry_is_gone_at_the_end`.
 - **A black window flashes up** (`outside.py`, `browser.py`): each program that is started needs `creationflags=NO_WINDOW`.
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
+- **A child or a halfling woman speaks, and nobody understands a word** (`libraries/speech/casting.py`): a voice sounds smaller when it is played faster, and a woman's voice from Windows bears that only
+  down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## The toolset's windows
 - **"No toolset window takes input. It is busy", for ever, in the middle of a job** (`forms.py`): somebody minimized the toolset, and then all its windows are hidden. They are shown again behind all

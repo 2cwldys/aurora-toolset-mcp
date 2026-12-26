@@ -1,0 +1,83 @@
+# A king and his servant speak their lines aloud, he deeper than usual, and one of his lines is whispered. A gesture and the player's answer stay silent
+world: test_speech.world
+call: new_area(name="Royal Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: make_person(who="King Aldric, an old king\na servant who says 'The soup, my lord.'", area="Royal Hall", x=20, y=20)
+call: write_conversation(name="king_aldric", lines=[{"text": "Kneel!", "replies": [{"text": "Never!", "replies": ["[shouts] Guards!", "*He turns away.*"]}]}], speaker="King Aldric")
+call: give_voice(who="the king: deeper\nthe servant\nthe king whispers 'Kneel!'", area="Royal Hall")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, speech give_voice
+accepted: after update 287, 2026-12-26, b2ecf88f: the first one
+accepted: after update 287, 2026-12-26, 341a9b39: the lines name their sounds
+accepted: after update 287, 2026-12-26, f979af0b: small voices are understood better, and old ones sound older
+---
+said 1
+  - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Royal Hall at 45.0, 35.0, looking south
+  - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 22; skin normal; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Noble Outfit.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Tunic. Spoken to, in the conversation servant, it says 'The soup, my lord.'.
+  - Placed in royalhall and saved, nothing more to do: OK: creature King Aldric at (20, 20) m; OK: creature Servant at (21.6, 20) m.
+said 3
+  - OK: the conversation king_aldric is saved, with all 4 lines as wanted.
+  - It belongs to King Aldric now
+  - 1 placed copy of king_aldric changed, too
+said 4
+  - King Aldric: voice 1: a man's, deeper, 2 lines
+  - Servant: voice 1: a man's, 1 line
+  - 3 new in my_things, 1.3 seconds, 0.1 MB, spoken by a tone in place of a voice
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+module
+  au_barred.nss: as in libraries/life/scripts
+  king_aldric.dlg
+    | Kneel! (sound king_al_mul46vgj)
+    |   you: Never!
+    |     [shouts] Guards! (sound king_al_2ohvqh66)
+    |     *He turns away.*
+  king_aldric.utc
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation king_aldric, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth003
+    FeatList: 0
+    SkillList
+    VarTable: AU_VOICE "deeper 1"
+  module.ifo: Mod_Entry_Area royalhall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
+    Mod_HakList: my_things
+  royalhall.are: "Royal Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/1 0/2 0/2
+      | 0/3 0/1 0/1 0/0 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/3
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  royalhall.git
+    creature king_aldric: at 20.2 20.1, 0°
+    creature servant: at 21.6 20.0, 0°
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  servant.dlg
+    | The soup, my lord. (sound servant_if54tahc)
+  servant.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation servant, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth001
+    FeatList: 0
+    SkillList
+    VarTable: AU_VOICE 1
+hak my_things
+  king_al_2ohvqh66.wav: 0.38 s, loudest 0.22, swells, a tone of 111 Hz, deep
+  king_al_mul46vgj.wav: 0.42 s, loudest 0.07, swells, a tone of 95 Hz, deep
+  servant_if54tahc.wav: 0.54 s, loudest 0.16, starts suddenly, a tone of 111 Hz, deep

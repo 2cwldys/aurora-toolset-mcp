@@ -183,7 +183,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `shelf.NEWS` | After each call of the agent, for what goes on beside its talk | `news() -> ""`, or one line for the end of its answer. It is asked often, so it has to be quick | "helper 1: step 6, two guards at the gate" |
 | `shelf.MADE` | A step is in the open module, not only shown | `made(shelf.Made)`: the tool, what it was called with, what came of it, the user's own words for it if their client tells them, the number of its preview, whether it was in fast mode, and which client made it. It tells nothing | memory: the story of the module |
 | `shelf.OPENED` | A module was opened, or is still open when somebody asks for it | `opened() -> ""`, or a few lines that a talk should know. Each talk pays for them, so keep them short | memory: "Decided: the cellar comes later" |
-| `shelf.LOOSE` | A library tells what is still open in a module | `loose({name: bytes}) -> [lines]` | life: "people who say nothing: 6 in Royal Hall" |
+| `shelf.LOOSE` | A library tells what is still open in a module | `loose({name: bytes}) -> [lines]` | life: "people who say nothing: 6 in Royal Hall"; speech: "new lines that nobody has spoken yet: 2 of Marta" |
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
 | `reference.ALSO` | `look_up` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |

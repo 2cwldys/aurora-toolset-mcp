@@ -150,19 +150,22 @@ class Said(NamedTuple):
     speaker: str  # the tag of who says it, "" for whoever has this conversation
     text: str
     sound: str  # the .wav that is played with it, without its ending
+    note: str  # its comment, which only the makers of the module see
 
 
 def said_in(data):
     """All that others than the player say in a saved conversation"""
-    return [Said(n, str(line.get("Speaker") or ""), next(iter(line["Text"].entries.values()), "") if "Text" in line else "", str(line.get("Sound") or "").lower())
+    return [Said(n, str(line.get("Speaker") or ""), next(iter(line["Text"].entries.values()), "") if "Text" in line else "", str(line.get("Sound") or "").lower(), str(line.get("Comment") or ""))
             for n, line in enumerate(load_gff(data)[0].get("EntryList", ()))]
 
 
-def sounding(data, sounds):
-    """The same conversation with other sounds, and nothing else in it is touched. sounds: {the number of a line of the NPC: the name of a .wav, or "" for none}"""
+def sounding(data, sounds, notes=None):
+    """The same conversation with other sounds, and nothing else in it is touched. sounds: {the number of a line of the NPC: the name of a .wav, or "" for none}, notes: {its number: its comment}"""
     fields, kind = load_gff(data)
     for number, name in sounds.items():
         fields["EntryList"][number]["Sound"] = gff.ResRef(name)
+    for number, note in (notes or {}).items():
+        fields["EntryList"][number]["Comment"] = gff.CExoString(note)
     return packed(fields, kind)
 
 

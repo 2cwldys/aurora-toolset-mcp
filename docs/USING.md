@@ -418,6 +418,19 @@ Say what one should hear, and where: "crows now and then by day, everywhere in M
 Sounds that the game doesn't have go into your hak, `my_things`. Players need it. With it goes the list `credits.txt`: who made each sound from the internet, and its license. If you publish your
 module, name those authors, for example in its description: some of them ask only for that.
 
+## Voices
+Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
+guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
+
+- **Another one:** "voice 2 for Marta", "Marta sounds older", "the king deeper, and hoarse". Only what has changed is spoken again.
+- **How a line is said:** "the guard whispers 'Halt!'", or write it into the line, as the game does: "[whispers] They are here."
+- **What isn't spoken:** what you answer, brackets, \*gestures\*, and the player's name, for only the game knows it. The text on the screen stays as it is.
+- **A name sounds wrong?** "Say Xvim as Zvim", once for all.
+- **You changed a conversation?** Say "speak the new lines". Those you had stay. "Marta: silent" takes her voice away, and a line that already has a sound of your own keeps it.
+
+The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
+Players need your hak to hear it: about 0.2 MB for five seconds.
+
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.

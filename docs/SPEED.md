@@ -56,6 +56,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  | 4 / 3 / 3 | 375 / 144 / 129 |
 | sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 98 / 81 / 81 |
 | sounds/old_crypt | new_area, find_sounds, make_sound x 3 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 3 / 2 | 1 / 1 / 1 |  |  | 6 / 5 / 5 | 848 / 476 / 461 |
+| speech/first | new_area, make_person, write_conversation, give_voice | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 3 / 1 |  |  |  | 57 / 56 / 57 | 436 / 397 / 341 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
 | tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 222 / 210 / 196 |
 | tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  |  | 180 / 174 / 144 |
@@ -76,6 +77,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | sculpt | sculpting |  |  |  |  |  |  | 1 | 25 | sculpting/black_chest |
 | find_sounds | sounds |  |  |  |  |  |  | 3 | 6 | sounds/old_crypt |
 | make_sound | sounds | 1 | 1 | 1 |  |  |  | 1 | 97 | sounds/old_crypt |
+| give_voice | speech | 1 | 1 | 1 |  |  |  |  | 70 | speech/first |
 | find_textures | textures |  |  |  |  |  | 1 |  | 4 | textures/sharper_keep |
 | sharpen_textures | textures | 1 |  |  |  |  |  |  | 3 | textures/sharper_keep |
 | build_into | tilesets | 1 | 1 |  |  |  |  |  | 11 | tilesets/blue_keep |

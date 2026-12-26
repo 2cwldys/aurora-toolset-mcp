@@ -242,6 +242,7 @@ class Meant(unittest.TestCase):
         self.assertEqual(dialogs.differs(lines, dialogs.lines_in(other)), ["the sound of 'Halt!' is ''"])
         self.assertEqual(dialogs.sounding(other, {0: "halt_1", 1: ""}), data)  # nothing else in it was touched
         self.assertEqual(dialogs.sounds_of(lines, other), {0: "halt_1"})
+        self.assertEqual([one.note for one in dialogs.said_in(dialogs.sounding(data, {}, {1: "tired"}))], ["", "tired"])
         anew = dialogs.carried(dialogs.understood([{"text": "Halt!", "replies": [{"text": "Halt!", "replies": [{"text": "Orders.", "sound": ""}]}]}])[0], dialogs.sounding(data, {1: "orders_1"}))
         self.assertEqual([line.get("sound") for line in dialogs.every(anew)], ["halt_1", None, ""])  # the player doesn't speak with his voice, and who wants silence gets it
         for bad in ("a name that is far too long", "no-good"):
