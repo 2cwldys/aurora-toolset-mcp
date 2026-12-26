@@ -14,15 +14,14 @@ import turns  # noqa: E402  harness.py knows where it lies
 
 APART = "workflow_harness/test_docs.py"  # GitHub has a job of its own for the docs
 MOST = 900  # seconds for one file: under Wine they take a while
-SLOW = ("aurora_mcp/test_kept.py", "aurora_mcp/test_rehearsal.py", "aurora_mcp/libraries/life/test_life.py")  # these begin first, so that nobody waits for one of them in the end
+SLOW = ("aurora_mcp/test_rehearsal.py", "aurora_mcp/libraries/life/test_life.py")  # these begin right after those in parts, so that nobody waits for one of them in the end
 
 
 def parts(folder, github):
-    """A harness.Check for each file with tests. The longest one is cut into parts, each test is in one of them"""
+    """A harness.Check for each file with tests. The longest ones are cut into parts, each test is in one of them"""
     python = [sys.executable, "-W", "ignore"]  # not in the mode that reads each file as UTF-8, for a user has none either
-    names = harness.tests_in(folder, harness.LONG)
-    files = [file for file in harness.test_files(folder) if file != harness.LONG and not (github and file == APART)]
-    return [*(harness.Check(f"test_harness {n + 1}/{harness.PARTS}", [*python, harness.LONG, *names[n::harness.PARTS]], folder) for n in range(harness.PARTS) if names[n::harness.PARTS]),
+    files = [file for file in harness.test_files(folder) if file not in harness.PARTS and not (github and file == APART)]
+    return [*(harness.Check(name, [*python, file, *some], folder) for file in harness.PARTS for name, some in harness.in_parts(folder, file)),
             *(harness.Check(file, [*python, file], folder) for file in sorted(files, key=lambda file: (file not in SLOW, -(folder / file).stat().st_size)))]
 
 

@@ -32,7 +32,7 @@ here = Library(__file__, "1.0", "ambushes, nests and waves of enemies from a sen
                tries=[("an old mine with three chambers, where four goblins ambush the party in the second one", {
                    "an ambush": lambda old, new: len(lying(new)) == 1,
                    "goblins": lambda old, new: bool(lying(new)) and all(says(one, r"\bgoblin") for one in lying(new)),
-                   "nobody stands there in the open": lambda old, new: not new.who("goblin")}),
+                   "nobody stands there in the open": lambda old, new: bool(lying(new)) and not new.who("goblin")}),
                       ("make the ambush harder, and when all are dead a goblin chief comes", {
                           "still one": lambda old, new: len(lying(new)) == 1,
                           "a chief comes behind them": lambda old, new: any(says(one, r"\bchief") for one in lying(new)),

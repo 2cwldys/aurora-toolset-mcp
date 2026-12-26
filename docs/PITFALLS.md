@@ -235,6 +235,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **`timed out after 300 seconds` with nothing wrong** (`test_kept.py`, `harness.py`): one test made all kept results anew, and with each library there are more. Beside other work it ran out of time.
+  A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. Test: `test_all_tests_are_found_and_each_runs_once`.
+- **`KeyError: 'shared folder'` where a wish to a library is tried** (`shelf.py`): the settings that a library brings along were only known to the server. Every other program that opens the shelf,
+  such as the trials of the local agent, stopped as soon as the library asked for its own setting. Now they are known with the shelf itself. The same test.
+- **A check of a wish is right before anybody has done anything** (`libraries/encounters/library.py`): "no goblin stands there in the open" is also true of a module in which nothing is, so a model
+  that did nothing would have been praised for it. A check of what must not be there asks first whether the rest is there. Test: `test_the_checks_of_all_libraries_can_be_asked`, and it stops at the
+  first library: after a mend look whether the next one is right, too.
 - **"it took too long", and nobody can say what was waited for** (`phone_browser.mjs`): two tests of the page for the phone were red on GitHub like that, each after 100 seconds, and green everywhere
   else. A page or a browser that crashes never answers again, and the script waited on. Every wait has its own limit and its own words now (`within`), a crash is noticed at once
   (`Inspector.targetCrashed`, the end of the program), and then another browser is tried once. A fault of the page itself is told at once and never tried twice. Test:

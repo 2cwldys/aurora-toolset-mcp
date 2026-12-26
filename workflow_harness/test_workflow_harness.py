@@ -109,6 +109,11 @@ class Here(unittest.TestCase):
         self.assertEqual(sorted(one.command[-1] for one in there if "test_harness" not in one.name), ["aurora_mcp/libraries/lamps/test_lamps.py", "aurora_mcp/test_new.py", "window/test_window.py", "workflow_harness/test_docs.py"])
         cut = [name for one in there if "test_harness" in one.name for name in one.command if name.startswith("Tests.")]
         self.assertEqual(sorted(cut), [f"Tests.test_{n}" for n in range(7)])
+        with mock.patch.dict(harness.PARTS, {"aurora_mcp/test_new.py": 3}):  # another long one is cut in the same way
+            self.write("aurora_mcp/test_new.py", "class New:\n" + "".join(f"    def test_{n}(self): pass\n" for n in range(4)))
+            self.assertEqual([(one.name, one.command[4:]) for one in all_tests.parts(self.dir, github=False) if "test_new" in one.name],
+                             [("test_new 1/3", ["New.test_0", "New.test_3"]), ("test_new 2/3", ["New.test_1"]), ("test_new 3/3", ["New.test_2"])])
+            self.write("aurora_mcp/test_new.py", "print('new')")
         for github, red in (({"GITHUB_ACTIONS": "true"}, 2), ({"GITHUB_ACTIONS": ""}, 3)):  # the docs have a job of their own there
             said = []
             with mock.patch.dict("os.environ", {**github, all_tests.turns.WITHIN: "1"}), mock.patch.object(all_tests.turns, "cap"):

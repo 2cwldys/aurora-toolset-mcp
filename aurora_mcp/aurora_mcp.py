@@ -130,7 +130,6 @@ GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
     reference.PLACES.update(library.places)
-    settings.KNOWN.update(library.settings)
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(

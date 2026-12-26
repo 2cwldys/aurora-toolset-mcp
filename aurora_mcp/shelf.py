@@ -33,6 +33,7 @@ from typing import Callable, NamedTuple
 
 import footprint
 import ownscripts
+import settings
 
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
@@ -407,6 +408,7 @@ def load(folder=FOLDER):
             print(f"The library {name} was left out: {BROKEN[name]}", file=sys.stderr)
             continue
         SHELF[name] = library
+        settings.KNOWN.update(library.settings)  # whoever opens the shelf may ask for one of them, also a program that isn't the server
         library.hung = {one: more for one, hook in HOOKS.items() if (more := [entry for entry in hook[len(hooked.get(one, [])):] if from_there(entry, library)])}
         taken |= names_of(library)
     return SHELF
