@@ -45,6 +45,7 @@ ANYBODY = r"(?:any|some|every)(?: ?(?:body|one))(?: else)?|(?:the |a |all |any |
 IDLE = rf"(?:{ANYBODY}|an?|the|any|every|all|each|some|other|others|those|these|who|that|which|is|are|one|ones|else|of|race|very)"
 GESTURES = {"salute": "*salutes*", "bow": "*bows*", "nod": "*nods*", "wave": "*waves*", "smile": "*smiles*", "curtsy": "*bows*", "growl": "*growls*", "laugh": "*laughs*"}
 REACT_TO = {rf"(?:reacts?|answers?) to {said}(?:\s*(?:[:,]|by|with)(?:\s+saying)?)?": what for said, what in {r"(?:an? )?(?:drawn )?weapons?(?: being drawn)?": "a weapon is drawn", r"(?:an? )?(?:attacks?|blows?)": "attacked", r"(?:an? )?(?:thefts?|robber(?:y|ies))": "robbed", r"(?:the )?rain": "it rains"}.items()}
+WHO_DOES = re.compile(r"\b(attacks?|fights?|(?:runs?|flees?)(?: away)? from|calls? (?:the guards?|for help))(?: against| on)?\s+(?:(?:any|every|some)(?:body|one)|those|people|(?:the |a )?players?|whoever)(?: who| that)?\s+(?=(?:draws?|pulls?|attacks?|hits?|steals?|robs?|casts?|comes?|enters?|leaves?|approach)\b)", re.I)  # "attack anyone who draws a weapon"
 HE, ME = r"(?:he|she|it|they)", r"(?:him|her|it|them|himself|herself)"
 VERBS_OF_HELP = {"help": "guard", "for help": "guard", "alarm": "guard"}
 NUMBERS = {**{word: n for word, n in naming.MORE.items() if n > 1 and re.fullmatch(r"[a-z]+", word) and word not in ("couple", "pair", "few", "several", "dozen", "both", "many", "some")}, "one": 1}
@@ -84,6 +85,7 @@ CONDITIONS = (  # what happened: (pattern, the word for it, more words about who
     (rf"{SOME}\s+(?:leaves?|goes away|walks? away|goes|departs?)(?:\s+(?:the )?[\w'-]+)?", "leaves", ""),
     (rf"{SOME}\s+(?:comes?|walks?|steps?|gets?)(?:\s+too)?\s+(?:near(?:er)?|close(?:r)?|in|inside|by|past|along|up)(?:\s+to {ME}|\s+{ME})?{PLACE_HERE}|(?P<near>[^,.;:!?]*?)\s+(?:enters?|approach(?:es)?|appears?|arrives?|passes|pass|comes?|is (?:near|close|here|around))(?:\s+{ME}|\s+by)?{PLACE_HERE}", "sees", ""),
     (rf"{HE}\s+(?:sees?|meets?|spots?|notices?|hears?)\s+(?P<seen>[^,.;:!?]*?)(?=\s*(?:[,.;:!?]|$|{SAID}|\b{HE}\b))", "sees", ""),
+    (rf"(?:{ANYBODY}|you|{HE})\s+(?:is|are)\s+(?P<is>[^,.;:!?\U00100000-\U0010ffff]*?)(?=\s*(?:[,.;:!?]|$|{SAID}|\b{HE}\b))", "sees", ""),
     (r"it\s+(?:rains?|is raining|starts to rain|begins to rain|pours|snows?|is snowing|starts to snow|begins to snow|storms?)|there is (?:rain|snow)|the (?:rain|snow|storm) (?:comes|falls|begins|starts)|the weather (?:is|gets|turns) (?:bad|wet|foul)", "rain", ""),
 )
 OTHERS_WORK = rf"it (?:is|gets|grows) (?:dark|night)|night falls|(?:one |you |somebody |a |the )?(?:players? )?(?:{HE} )?(?:is |are )?(?:clicks?|speaks?|spoken|talks?|asks?|asked)\b"  # doing.py and speaking.py know these
@@ -163,6 +165,7 @@ def who_is(words, names=False):
     text = " ".join(str(words or "").lower().replace("’", "'").split()).strip(" ,")
     if not text or re.fullmatch(rf"(?:{ANYBODY}|{ME})", text):
         return [""]
+    text = re.sub(r"\s+in \w+(?:ish|ven|common|draconic)$", "", text)  # a language
     more, back = [], r"(?:(?:an?|the|his|her|their|some|any)\s+)?"
     def item(kind):
         def take(hit):
@@ -253,8 +256,8 @@ def condition(text, at):
             hit = re.compile(rf"\s*{said}", re.I).match(text, at)
             if not hit:
                 continue
-            words = next((hit.group(name) for name in ("who", "back", "near", "seen") if name in hit.groupdict() and hit.group(name)), "")
-            words = re.sub(rf"^\s*(?:or|and)\s+|^\s*{HE}\s*$", "", words, flags=re.I)
+            words = next((hit.group(name) for name in ("who", "back", "near", "seen", "is") if name in hit.groupdict() and hit.group(name)), "")
+            words = re.sub(rf"^\s*(?:or|and)\s+|^\s*(?:{HE}|you)\s*$", "", words, flags=re.I)
             people = who_is(words, True)
             if people is None or re.search(WHEN, words):
                 continue
@@ -364,7 +367,7 @@ GOES = re.compile(rf"\s*(?:all |both )?(?:comes?|goes|go|gather|gathers|meets?|w
                   rf"(?:\s+(?P<how>to|at|into|inside|in|around|under|by|near|on|before|behind)\b)?\s*\b(?P<what>indoors|inside|home|(?:(?:the|an?|his|her|its|their)\s+)?[\w'-]+(?:\s+(?!(?:and|when|if|at|from|in|every|on|by)\b)[\w'-]+){{0,2}})?\s*$", re.I)
 
 
-NIGHTS = r"(?:every night|at night|by night|(?:in|during) the night|after dark)"  # doing.py knows what they do then, but not that they go home
+NIGHTS = r"(?:every night|at night|by night|(?:in|during) the night|after dark|when (?:the )?night falls|when it (?:is|gets|grows) dark)"  # doing.py knows what they do then, but not that they go home
 
 
 def act_in(words):
@@ -389,6 +392,7 @@ class Reader:
     def __init__(self, line):
         self.masked, self.taken = Masked(line), []  # taken: [(the words, what they mean)]
         self.masked.text = re.sub(rf"\b(greet[^.;!?\n]*?\s)(?:with|by) an? (?:\w+ )?({'|'.join(GESTURES)})\b", lambda hit: f"{hit[1]}with {self.masked.mask([GESTURES[hit[2].lower()]])}", self.masked.text, flags=re.I)
+        self.masked.text = WHO_DOES.sub(lambda hit: f"{re.sub(' from$', ' away' * ('away' not in hit[1]), hit[1])} when somebody ", self.masked.text)
         self.masked.text = re.sub(rf"\b(?:{'|'.join(REACT_TO)})", lambda hit: next(f"when {what}, " for said, what in REACT_TO.items() if re.fullmatch(said, hit[0], re.I)), self.masked.text, flags=re.I)
         for step in (self.stops, self.leads, self.shop, self.remembers, self.conditions, self.follows, self.meets, self.times, self.nights):
             step()
@@ -524,7 +528,7 @@ class Reader:
         """"greets dwarves with 'Well met!', and women with 'My lady.'", "tells elves 'Go home!'" """
         verbs = "|".join(f"(?P<m{n}>{said})" for n, said in enumerate(MEETS))
         whom, sign = r"(?P<who>[^.;:!?\U00100000-\U0010ffff]*?)", r"\s*(?:\s(?:with|by saying|saying|and says?|as)\s)?[\s,:]*"
-        said = re.compile(rf"(?P<link>{LINK}(?:\b(?:who|that|he|she|it|they)\s+)?)\b(?:(?:{verbs})\s+{whom}(?:{sign}(?P<lines>{LINES})|(?!\s*\bin\s[^.;:!?,\U00100000-\U0010ffff]*\swith\s+{SAID})(?P<none>(?=\s*(?:[,.;!?]|$|{SIGN}|\bon sight\b|\b(?:and|but|who|when|if|at|in|from|by)\b))(?:\s+on sight)?))"
+        said = re.compile(rf"(?P<link>{LINK}(?:\b(?:who|that|he|she|it|they)\s+)?)\b(?:(?:{verbs})\s+{whom}(?:{sign}(?P<lines>{LINES})|(?!\s*\bin\s[^.;:!?,\U00100000-\U0010ffff]*{sign}{SAID})(?!\s*\b(?:who|that)\b)(?P<none>(?=\s*(?:[,.;!?]|$|{SIGN}|\bon sight\b|\b(?:and|but|who|when|if|at|in|from|by)\b))(?:\s+on sight)?))"
                           rf"|{SAY}\s+(?P<first>{LINES})\s+to\s+(?P<to>[^,.;:!?]*?)(?=\s*(?:[,.;!?]|$|\b(?:and|but|who|when|if)\b))|(?:tells?|says? to|asks?)\s+(?P<told>[^,.;:!?\U00100000-\U0010ffff]*?)[\s,:]*(?P<says>{LINES}))", re.I)
         start, there = 0, re.match(r"\s*(?:(?:all|both)(?: the)?|the) [\w'-]+s\b", self.masked.text, re.I)  # "the guards" who are there already have their conversation
         while hit := said.search(self.masked.text, start):

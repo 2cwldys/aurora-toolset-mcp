@@ -53,7 +53,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
-| `scripts/` | The three scripts for it, as source and compiled in the toolset |
+| `scripts/` | The scripts for it, as source and compiled |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, with all that people wear and chests hold, and hands it over to the open toolset |
