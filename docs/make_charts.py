@@ -54,6 +54,13 @@ DRIVE = {"agent": ("\U0001f916", "The agent", "asks for a step"), "guard": ("\U0
 FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over": ("\U0001f91d", "handover.py", "gives it over"), "toolset": ("\U0001f3f0", "Aurora toolset", "imports and saves"),
          "mod": ("\U0001f4e6", "NAME_agent.mod", "areas, blueprints"), "read": ("\U0001f50e", "module_check.py", "only reads"), "hak": ("\U0001f392", "Our own hak", "tables, models, texts")}
 
+PAGE = {"tool": ("\U0001f527", "A tool", "has a scene"), "browser": ("\U0001f40d", "browser.py", "writes it down"), "server": ("\U0001f6aa", "server.mjs", "this computer only"),
+        "page": ("\U0001f440", "Your page", "shows it"), "files": ("\U0001f5c2\ufe0f", "Scene files", "and models")}
+TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U0001f3ab", "A ticket", "first come"), "place": ("\U0001fa91", "A place", "limits.ini"), "run": ("\u2699\ufe0f", "It runs", "within its share"),
+        "done": ("\u2705", "Done", "place is free"), "game": ("\U0001f3ae", "A game runs", "")}
+SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
+         "server": ("\U0001f3f0", "The server", "does it"), "check": ("\U0001f50e", "agent.py", "asks you, checks")}
+
 # name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
 # Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
 CHARTS = {
@@ -146,6 +153,29 @@ CHARTS = {
                       ("plan.r", "over.l", "", "over"), ("over.r", "toolset.l", "", "over"), ("toolset.r", "mod.l", "saves", "over"), ("mod.b", "read.t", "is read", "right"), ("hak.t", "toolset.b", "used by", "right")]),
                   "tall": ((360, 650), {"plan": (112, 50, 170, 80), "over": (112, 172, 156, 80), "toolset": (112, 294, 164, 80), "mod": (112, 428, 180, 80), "read": (112, 572, 180, 80), "hak": (284, 172, 140, 90)}, [
                       ("plan.b", "over.t", "", "right"), ("over.b", "toolset.t", "", "right"), ("toolset.b", "mod.t", "saves", "right"), ("mod.b", "read.t", "is read", "right"), ("hak.b", "toolset.r", "used by", (300, 280, "start"))])}),
+    "page": (PAGE, "A tool hands a scene to browser.py, which writes it into files and tells the small server which one to show. The server gives the page to your browser, on this computer only. What you say and tag on "
+             "the page goes back the same way", {
+                 "": ((830, 300), {"tool": (72, 74, 108, 88), "browser": (262, 74, 150, 88), "server": (500, 74, 156, 88), "page": (744, 74, 134, 88), "files": (380, 232, 144, 84)}, [
+                     ("tool.r", "browser.l", "", "over"), ("browser.r-14", "server.l-14", "show this", "over"), ("server.l+14", "browser.r+14", "you said", "under"), ("server.r-14", "page.l-14", "the scene", "over"),
+                     ("page.l+14", "server.r+14", "words, tags", "under"), ("browser.b", "files.l", "writes", (270, 190, "start")), ("files.r", "server.b", "read", (490, 190, "start"))]),
+                 "tall": ((360, 650), {"tool": (130, 50, 130, 80), "browser": (130, 184, 160, 84), "server": (130, 354, 164, 84), "page": (130, 530, 150, 84), "files": (300, 270, 110, 80)}, [
+                     ("tool.b", "browser.t", "", "right"), ("browser.b", "server.t", "show|this", "left"), ("server.b", "page.t", "the scene", "right"), ("page.l", "server.l", "words,|tags", (16, 440, "start")),
+                     ("server.l-20", "browser.l", "you|said", (14, 262, "start")), ("browser.r", "files.t", "writes", (262, 172, "start")), ("files.b", "server.r", "read", (296, 350, "start"))])}),
+    "turn": (TURN, "Heavy work takes a ticket and waits in line until a place of its kind is free. Then it runs within its share of the processor, and gives the place to the next one. Blender and some other work say no while a game runs", {
+                 "": ((830, 300), {"ask": (82, 74, 130, 88), "ticket": (272, 74, 122, 88), "place": (464, 74, 122, 88), "run": (706, 74, 150, 88), "done": (706, 232, 150, 84), "game": (82, 232, 130, 84)}, [
+                     ("ask.r", "ticket.l", "", "over"), ("ticket.r", "place.l", "waits", "over"), ("place.r", "run.l", "its turn", "over"), ("run.b", "done.t", "", "right"), ("done.l", "place.b", "for the next", (560, 254, "middle")),
+                     ("game.t", "ask.b", "not now", "right")]),
+                 "tall": ((360, 640), {"ask": (130, 50, 136, 80), "ticket": (130, 174, 130, 80), "place": (130, 298, 130, 80), "run": (130, 430, 160, 84), "done": (130, 564, 150, 84), "game": (298, 50, 116, 80)}, [
+                     ("ask.b", "ticket.t", "", "right"), ("ticket.b", "place.t", "waits", "right"), ("place.b", "run.t", "its turn", "right"), ("run.b", "done.t", "", "right"), ("done.r", "place.r", "for the|next", (262, 440, "start")),
+                     ("game.l", "ask.r", "not|now", (219, 30, "middle"))])}),
+    "small": (SMALL, "Your words open the tools that they speak of. The model on your computer sees only a few, and calls one. A call with a slip is read anyway, the server does it, and the program asks you before anything is made and "
+              "checks what is still missing", {
+                  "": ((830, 300), {"wish": (70, 74, 108, 88), "box": (262, 74, 150, 88), "model": (492, 74, 140, 88), "calls": (728, 74, 140, 88), "server": (728, 232, 140, 84), "check": (492, 232, 160, 84)}, [
+                      ("wish.r", "box.l", "", "over"), ("box.r", "model.l", "tools", "over"), ("model.r", "calls.l", "a call", "over"), ("calls.b", "server.t", "", "right"), ("server.l", "check.r", "answer", "over"),
+                      ("check.t", "model.b", "goes on", "right")]),
+                  "tall": ((360, 740), {"wish": (130, 50, 130, 72), "box": (130, 170, 164, 84), "model": (130, 300, 150, 84), "calls": (130, 430, 150, 84), "server": (130, 560, 150, 84), "check": (130, 686, 170, 84)}, [
+                      ("wish.b", "box.t", "", "right"), ("box.b", "model.t", "tools", "right"), ("model.b", "calls.t", "a call", "right"), ("calls.b", "server.t", "", "right"), ("server.b", "check.t", "answer", "right"),
+                      ("check.r", "model.r", "goes|on", (312, 500, "start"))])}),
 }
 
 
