@@ -830,6 +830,12 @@ class Pages(Tried):
                 last = opens()
                 tells({"show": "two"})
                 self.assertEqual([last(), last()], [{"show": "one-1"}, {"show": "two"}])
+                on, off = ([{"name": "lamp help", "title": "Lamp help", "on": state, "about": "Lamps come along."}] for state in (True, False))
+                tells({"switches": off})  # what the user can turn on is always in sight, also on a page that opens later, and as it stands by then
+                tells({"switches": on})
+                self.assertEqual([last(), last(), opens()()], [{"switches": off}, {"switches": on}, {"show": "two"}])
+                newest = opens()
+                self.assertEqual([newest(), newest()], [{"show": "two"}, {"switches": on}])
 
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():

@@ -189,10 +189,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #read .below { margin: 5px 0 8px 12px; padding-left: 12px; border-left: 1px solid var(--line); }
 #read pre { margin: 4px 0 0; padding: 12px; overflow: auto; background: rgb(0 0 0 / 28%); border-radius: 9px; font: 13px/1.55 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; }
 #read .found { outline: 2px solid var(--gold); }
-#read.choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-content: start; width: min(1180px, calc(100vw - 44px)); }
+/* as many columns as there are pictures, if they fit: the row with the button for others would keep an empty one open */
+#read.choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(230px, 100% / var(--many, 4) - 14px), 1fr)); gap: 14px; align-content: start; width: min(1180px, calc(100vw - 44px)); }
 #read.choose .part { display: flex; flex-direction: column; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: rgb(0 0 0 / 18%); }
 #read.choose .part:not(:has(img)) { grid-column: 1 / -1; padding: 0; border: 0; background: none; align-items: center; }
-#read.choose img { cursor: zoom-in; }
+#read.choose img { cursor: zoom-in; max-height: calc(100vh - 350px); object-fit: contain; margin-bottom: 8px; }
 #read.choose strong { margin: 0 0 5px 2px; }
 #read .take { min-height: 42px; margin-top: 9px; border-color: rgb(220 183 103 / 55%); color: #f5d995; }
 #read .part:has(img) .take { background: var(--gold); color: #241b07; font-weight: 600; margin-top: auto; }

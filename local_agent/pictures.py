@@ -8,7 +8,7 @@ folder pictures/ beside this file:
     pictures.py --install [--yes]    says what it needs and how large that is, asks once, then downloads
     pictures.py --newer              looks for a newer program, tries it, and only takes it if it paints as well
     pictures.py --try "a tavern sign with a silver raven"
-    pictures.py --remove             deletes all of it
+    pictures.py --remove [--yes]     asks once, then deletes all of it
 
 It runs without a window, only while it paints, and talks to nobody: words and pictures stay on this computer. The graphics card holds one model at a time. Before it paints, the model of the local agent
 leaves the card, and that comes back by itself with its next question. While a game runs it paints nothing."""
@@ -293,7 +293,9 @@ def main():
     given = ask.parse_args()
     try:
         if given.remove:
-            print(f"{remove():.1f} GB are free again.")
+            if HOME.exists() and not given.yes and input(f"  Delete {HOME} with the painter and its model? (yes / no) ").strip().lower() not in ("y", "yes"):
+                return 1
+            print(f"  {remove():.1f} GB are free again.")
         elif given.newer:
             print(renew())
         elif given.words:

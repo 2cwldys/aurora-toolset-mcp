@@ -1,4 +1,5 @@
 """Tests of the painter: with a pretend GitHub, a pretend painter and a pretend language model. Nothing is downloaded, no window opens, and the graphics card has nothing to do"""
+import contextlib
 import hashlib
 import io
 import json
@@ -106,6 +107,32 @@ class Painter(Pretended):
             pictures.install()
         self.assertGreaterEqual(pictures.remove(), 0)
         self.assertFalse(self.home.exists())
+
+    def test_nothing_is_fetched_or_deleted_without_a_yes(self):
+        """The scripts install_pictures.cmd and .sh ask in their window. Each says first what it is about"""
+        def run(answer, *given):
+            asked, out, did = [], io.StringIO(), []
+            with mock.patch.object(sys, "argv", ["pictures.py", *given]), mock.patch("builtins.input", lambda question: asked.append(question) or answer), contextlib.redirect_stdout(out), \
+                    mock.patch.object(pictures, "card", lambda: ("a card", 16)), mock.patch.object(pictures, "install", lambda size: did.append(size)):
+                return pictures.main(), len(asked), did, out.getvalue()
+        code, asked, did, said = run("no", "--install")
+        self.assertEqual((code, asked, did), (1, 1, []))
+        self.assertRegex(said, r"This downloads .*7\.2 GB(?s:.*)Nothing was downloaded\.")
+        self.assertEqual(run("yes", "--install")[:3], (0, 1, ["large"]))
+        self.assertEqual(run("", "--install", "--yes", "--size", "small")[:3], (0, 0, ["small"]))
+        self.here()
+        self.assertEqual(run("", "--install")[:3], (0, 0, []))  # it is here already
+        self.assertEqual((run("no", "--remove")[:2], self.home.exists()), ((1, 1), True))
+        self.assertEqual((run("yes", "--remove")[:2], self.home.exists()), ((0, 1), False))
+        self.assertEqual(run("", "--remove")[:2], (0, 0))  # nothing is there, so there is nothing to ask
+
+    def test_the_scripts_give_on_what_they_are_given(self):
+        """Without a word they install, and everything else goes to pictures.py as it is"""
+        cmd, sh = ((Path(__file__).with_name(f"install_pictures.{kind}")).read_text("utf-8") for kind in ("cmd", "sh"))
+        for text, plain in ((cmd, 'set "WHAT=--install"'), (sh, 'pictures --install "$@"')):
+            self.assertIn(plain, text)
+            for other in ("--newer", "--try", "--remove"):
+                self.assertIn(other, text.split(plain, 1)[1] if text is cmd else text.split(plain, 1)[0])
 
     def test_it_paints_in_the_line_for_the_graphics_card(self):
         self.here()

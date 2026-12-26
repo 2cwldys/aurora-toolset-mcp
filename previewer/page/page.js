@@ -113,6 +113,7 @@ function about() {
   document.body.classList.toggle('listening', listen || Boolean(scene.read));
   $('read').hidden = !scene.read;
   $('read').classList.toggle('choose', Boolean(scene.choose));
+  $('read').style.setProperty('--many', Math.max(1, (scene.read ?? []).filter(({ picture }) => picture).length));
   leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key), false, play, scene.choose ? taken : null);
   $('sounds').hidden = !listen;
   list($('sounds'), scene.sounds ?? [], (take, name) => {

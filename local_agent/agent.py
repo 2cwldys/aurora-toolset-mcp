@@ -40,6 +40,7 @@ import inbox
 import oldnames
 import popup
 import settings
+import turns
 from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import NotThere, Problem
 from talks import Talks
@@ -91,6 +92,7 @@ WARNED = 700            # characters about what went wrong here before
 TRIED = 3              # so often a job is begun again by itself after a question of the toolset cut it off
 SPEECH = 400            # characters: whoever built something and then talks longer than this without a call is cut short, for the program tells how it went
 WAITS = 1, 5, 15        # seconds before Ollama is asked once more when it broke off
+PAINTS = 240            # so long the model leaves the graphics card to somebody else at most, such as to pictures that are being painted
 KNOWN = "What is known here about that"  # so the answer of a tool begins what the server found, when the same went wrong twice
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
 COUNTS = re.compile(rf"\s*(?:\(This went wrong \d|{KNOWN}).*|(?<!step )(?<!\d)\d+", re.S)  # what changes in an answer though it says the same: numbers but those of steps, and what the server adds about the times before
@@ -244,9 +246,12 @@ class Model:
         self.can_think, self.think, self.stay = False, False, "30m"  # stay: how long it remains loaded without questions
         self.tags = False  # its calls are written with <function=NAME>, see calls.py
         self.wrote = self.read = 0  # tokens, as Ollama counts them
+        self.status = lambda words: ""  # shows the user what it waits for -> what stood there before
         self.holds = next((tokens for _, known, _, tokens, _ in SIZES if known == name), 32768)
 
     def open(self, path, data=None, timeout=900, stop=None):
+        if path == "/api/chat":
+            self.leaves_the_card(stop)
         body = json.dumps(data).encode() if data is not None else None
         request = urllib.request.Request(self.host + path, body, {"Content-Type": "application/json"})
         try:
@@ -273,6 +278,16 @@ class Model:
                 if came or wait is None or not BROKE.search(str(err)):
                     raise
                 time.sleep(wait)
+
+    def leaves_the_card(self, stop=None):
+        """Another agent on this computer has pictures painted, or a voice speaks: that needs most of the graphics card for a minute. A model that is loaded now would share its memory, and both would crawl"""
+        until, before = time.monotonic() + PAINTS, None
+        while time.monotonic() < until and not (stop and stop.is_set()) and (who := turns.others(turns.CARD)):
+            told = self.status(f"Waits for the graphics card: {', '.join(who).replace('-', ' ')}")
+            before = told if before is None else before
+            time.sleep(0.5)
+        if before is not None:
+            self.status(before)
 
     def pieces(self, path, data, stop=None):
         with self.open(path, data, stop=stop) as answer:
@@ -543,6 +558,7 @@ class Job:
 class Agent:
     def __init__(self, model, client, tools, screen, talks, stop=None):
         self.model, self.client, self.screen, self.talks = model, client, screen, talks
+        model.status = self.waits_for
         self.fast = self.fast_next = self.mobile = False
         self.stop = stop or threading.Event()   # set by Esc and by the panic key
         self.box = Toolbox(tools)
@@ -598,6 +614,12 @@ class Agent:
             return  # then the oldest part is simply left out when sending
         if told:
             self.messages[1:] = [{"role": "user", "content": f"(Your notes on our talk so far.)\n{told}"}, *talk[cut:]]
+
+    def waits_for(self, words):
+        """What the model waits for, where the user reads what goes on -> what stood there before"""
+        before = self.screen.doing
+        self.screen.status(words)
+        return before
 
     async def until_stopped(self, job):
         """The job's result, or Stopped as soon as the user stops it."""

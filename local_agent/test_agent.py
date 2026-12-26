@@ -29,6 +29,7 @@ import engine
 import oldnames
 import popup
 import toolbox
+import turns
 from talks import MOST, Talks
 from terminal import Terminal, safe, wrapped
 
@@ -181,6 +182,30 @@ class Tests(unittest.TestCase):
         saved = Talks(self.folder).last()
         self.assertEqual(saved[0], "build")
         self.assertNotIn("cGlj", json.dumps(saved[2]))
+
+    def test_the_model_leaves_the_graphics_card_to_a_painter(self):
+        """Two agents on one computer: while one of them has pictures painted, the model of the other would take the memory that those need, and both would crawl"""
+        for most, asked in ((60, 0), (0, 1)):  # not for ever: after some minutes it works anyway
+            it, read, began, painted = self.make([[words("Hello.")]]), [], threading.Event(), []
+            self.screen.status = lambda words="": (read.append(words), setattr(self.screen, "doing", words))
+
+            def paints():
+                with turns.turn(turns.CARD, "a picture from words"):
+                    began.set()
+                    until = time.monotonic() + 60
+                    while time.monotonic() < until and not self.ollama.asked and not any("graphics card" in words for words in read):
+                        time.sleep(0.01)
+                    painted.append(len(self.ollama.asked))
+            with self.subTest(most), mock.patch.object(turns, "main_folder", lambda: self.folder), mock.patch.object(agent, "PAINTS", most):
+                one = threading.Thread(target=paints)
+                one.start()
+                self.assertTrue(began.wait(30))
+                asyncio.run(it.work("hello"))
+                one.join(60)
+                self.assertEqual((painted, len(self.ollama.asked), "Waits for the graphics card: a picture from words" in read), ([asked], 1, not asked))
+                self.assertEqual(turns.others(turns.CARD), [])
+                if not asked:
+                    self.assertEqual(read[read.index("Waits for the graphics card: a picture from words") - 1], next(words for words in read[read.index("Waits for the graphics card: a picture from words"):] if "graphics" not in words))
 
     def test_a_small_model_gets_the_short_preview(self):
         shape = {"type": "object", "properties": {name: {"type": "string"} for name in ("what", "tool", "values", "wait")}}
