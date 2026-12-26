@@ -35,6 +35,7 @@ PAGES = {
         "Tools": Page("Tools", "🧰", "Tools", "Every tool the agent has, and what it does"),
         "QUALITY": Page("Quality", "🛡️", "Quality", "How old things are kept from breaking when something new comes"),
         "SPEED": Page("Speed", "⏱️", "Speed", "How often each wish makes the toolset wait, in the usual way and in fast mode"),
+        "WITHOUT_TOOLSET": Page("Without-a-toolset", "📦", "Without a toolset", "Which tools make a module from files alone, and what still needs the toolset"),
         "STATUS": Page("Status", "✅", "Status", "What is proven, and what is not"),
         "DEVELOPING": Page("Working-on-it", "🛠️", "Working on it", "For people who change the tool"),
         "PITFALLS": Page("Pitfalls-for-builders", "🕳️", "Pitfalls for builders", "What went wrong once, and what keeps it from coming back"),

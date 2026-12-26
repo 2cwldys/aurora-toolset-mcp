@@ -57,6 +57,7 @@ editor: files
 ```
 
 `editor: aurora` goes back. Both work on the same copy, `NAME_agent.mod`, so you can change over whenever you like. What each of them can do: [Editors](ENGINE.md#editors).
+Which tools do all of their work without the toolset, and what is still missing: [Without a toolset](WITHOUT_TOOLSET.md).
 
 ## Making your own tilesets
 Optional. The [tile maker](../nwntilemaker) by Gryphoth needs two programs that are not in this repository, and internet once:
