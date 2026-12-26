@@ -2,11 +2,7 @@
 strokes, so nothing is downloaded, and the graphics card has nothing to do"""
 import os
 import re
-import shutil
 import sys
-import tempfile
-import time
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -37,37 +33,31 @@ def hammer(turn=0, size=(320, 320)):
 
 
 class Painter:
-    """What local_agent/pictures.py would do"""
-    GB = 1024 ** 3
+    """What tools/extra_pictures.py would do"""
+    title = "The painter"
 
-    def __init__(self, folder, here=True, card="large"):
-        self.HOME, self.here, self.card, self.painted, self.fetches, self.fails, self.news = folder, here, card, [], [], "", []
-        self.engine = types.SimpleNamespace(room=lambda *_: None)
+    def __init__(self, here=True, card=True):
+        self.here, self.card, self.painted, self.fetches = here, card, [], 0
 
     def installed(self):
         return self.here
 
-    def advised(self):
-        return self.card
+    def unfit(self):
+        return "" if self.card else "This needs a graphics card with at least 4 GB of memory of its own."
 
-    which = advised
-
-    def to_download(self, size):
+    def to_download(self):
         return 7_200_000_000
 
-    def install(self, size, tells):
-        self.fetches.append(size)
-        for name, whole in (("program", 33_000_000), ("model", 7_167_000_000)):
-            tells(name, whole, whole)
-        if self.fails:
-            raise ValueError(self.fails)
+    def costs(self):
+        return "7.2 GB from github.com and huggingface.co"
+
+    def install(self, tells):
+        self.fetches += 1
+        tells("model", 7_200_000_000, 7_200_000_000)
         self.here = True
 
     def is_due(self):
-        return bool(self.news)
-
-    def renew(self, say):
-        return self.news.pop()
+        return False
 
     def paint(self, words, into, many=3, like=(), shape="square"):
         self.painted.append((words, many, [Path(one).name for one in like], shape))
@@ -143,14 +133,10 @@ class Seen(unittest.TestCase):
 class Imagined(unittest.TestCase):
     """The tool, in the small game that the tests make up"""
     def setUp(self):
-        self.enterContext(mock.patch.multiple(painting, fetching=None, renewing=None))
-        self.enterContext(mock.patch.object(painting, "news", []))
         self.module = self.enterContext(paper.opened(test_smallgame.world(), looks_first=True))
         self.enterContext(mock.patch.object(painting.turns, "game", lambda: ""))
-        self.folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.folder, True)
-        self.painter = Painter(self.folder)
-        self.enterContext(mock.patch.object(painting, "painter", lambda: self.painter))
+        self.painter = Painter()
+        self.enterContext(mock.patch.multiple(painting.PAINTER, extra=self.painter, download=None))
         self.takes = []  # what the user presses for each round of pictures
         self.rounds = []
         self.enterContext(mock.patch.object(aurora_mcp, "choose", self.choose))
@@ -230,7 +216,7 @@ class Imagined(unittest.TestCase):
         self.assertEqual(painting.fits("make_thing", {"what": WISH}), f"Some pictures of “{WISH}” could be painted first, on your own computer. You take the one you like, and your agent builds after it.")
         self.painter.here = False
         self.assertIn("For the first time it fetches the painter: 7.2 GB from github.com and huggingface.co.", painting.fits("sculpt", {"name": "Hammer"}))
-        self.painter.card = ""
+        self.painter.card = False
         self.assertEqual(painting.fits("make_thing", {"what": WISH}), "")  # without such a card one picture takes many minutes
         with mock.patch.object(painting.turns, "game", lambda: "a game"):
             self.painter.here = True
@@ -256,49 +242,17 @@ class Fetched(Imagined):
         self.takes = ["1"]
         self.assertTrue(painting.wants_it({"what": WISH}))  # so the user is asked first
         self.assertIn("The user's picture of", self.imagine(what=WISH)[0])
-        self.assertEqual((self.painter.fetches, painting.fetching, painting.wants_it({"what": WISH})), (["large"], None, False))
-
-    def test_nobody_waits_long_for_it(self):
-        gate, real = [False], self.painter.install
-
-        def slowly(size, tells):
-            tells("model", 1_500_000_000, 7_200_000_000)
-            while not gate[0]:
-                time.sleep(0.01)
-            real(size, tells)
-        self.painter.install = slowly
-        clock = [0.0]
-        with mock.patch.object(painting.time, "monotonic", lambda: clock[0]), mock.patch.object(painting.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds)):
-            text, _ = self.imagine(what=WISH)
-        self.assertRegex(text, r"^The painter is being fetched, \d\.\d of 7\.2 GB so far\. That goes on by itself: tell the user, go on with something else")
-        gate[0] = True
-
-    def test_what_went_wrong_is_said_and_tried_again(self):
-        self.painter.fails = "huggingface.co does not answer"
-        self.assertEqual(self.imagine(what=WISH)[0], "The painter could not be fetched: huggingface.co does not answer")
-        self.painter.fails, self.takes = "", ["1"]
-        self.assertIn("The user's picture of", self.imagine(what=WISH)[0])
-        self.assertEqual(len(self.painter.fetches), 2)
+        self.assertEqual((self.painter.fetches, painting.wants_it({"what": WISH})), (1, False))
 
     def test_without_such_a_card_nothing_is_fetched(self):
-        self.painter.card = ""
-        self.assertIn("This computer has no graphics card with at least 4 GB", self.imagine(what=WISH)[0])
-        self.assertEqual((self.painter.fetches, painting.wants_it({"what": WISH})), ([], False))
+        self.painter.card = False
+        self.assertIn("This needs a graphics card with at least 4 GB of memory of its own. So go on without.", self.imagine(what=WISH)[0])
+        self.assertEqual((self.painter.fetches, painting.wants_it({"what": WISH})), (0, False))
 
 
 for name in [name for name in dir(Imagined) if name.startswith("test_")]:
     if name not in vars(Fetched):
         setattr(Fetched, name, None)  # they are tried above, with a painter that is there
-
-
-class News(unittest.TestCase):
-    def test_a_newer_painter_is_told_once(self):
-        with mock.patch.object(painting, "news", []) as news:
-            self.assertEqual(painting.told_news(), "")
-            news += ["The painter is up to date"]
-            self.assertEqual(painting.told_news(), "")
-            news[:] = ["The painter is now master-1400"]
-            self.assertEqual((painting.told_news(), painting.told_news()), ("The painter is now master-1400", ""))
 
 
 if __name__ == "__main__":

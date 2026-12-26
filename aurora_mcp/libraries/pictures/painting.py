@@ -1,14 +1,12 @@
-"""Pictures of how something could look, before it is made: the painter of this computer (local_agent/pictures.py) paints some from the user's words, they take one on the preview page, and the agent models
+"""Pictures of how something could look, before it is made: the painter of this computer (tools/extra_pictures.py) paints some from the user's words, they take one on the preview page, and the agent models
 after it. Only for a user who turned image help on. Nothing of what they say leaves this computer: only the painter itself is fetched, once, after their yes"""
 import json
 import re
 import shutil
-import sys
-import threading
-import time
 from pathlib import Path
 
 import allowed
+import fetching
 import glimpse
 import progress
 import settings
@@ -17,8 +15,8 @@ import wording
 from PIL import Image
 from shelf import bench
 
-ROOT = Path(__file__).resolve().parents[3]
 SETTING, UPDATES, NET = "image help", "image updates", "painter"
+PAINTER = fetching.Fetched("pictures", NET, UPDATES)
 MANY, MOST, KEPT = 3, 4, 60   # pictures for one wish, at most so many, and so many of those that were taken are kept
 FAST = "sculpt make_thing make_placeable make_armor make_item make_monster make_tileset build_into"  # what gets a look of its own
 WORDS = {"sculpt": "name", "make_thing": "what", "make_placeable": "name", "make_armor": "name", "make_item": "name", "make_monster": "name", "build_into": "name"}  # where the wish stands in what they get
@@ -28,36 +26,19 @@ ASK = ("Nothing was painted: image help is off until the user turns it on. Ask t
        "After their yes: prefer(\"image help\", \"on\"), then call this again. After a no go on without.")
 
 
-def painter():
-    """local_agent/pictures.py. It is only opened when it is needed: most talks never do"""
-    if (folder := str(ROOT / "local_agent")) not in sys.path:
-        sys.path.append(folder)
-    import pictures
-    return pictures
-
-
 def home():
     return bench.data / "imagined"
 
 
 # ---- the offer on the preview page ------------------------------------------------------------------------------------
-def size_of_it():
-    """", which needs 7.2 GB from ... once", or "" if the painter is here"""
-    pictures = painter()
-    if pictures.installed() or not (size := pictures.advised()):
-        return ""
-    return f"{pictures.to_download(size) / 1e9:.1f} GB from github.com and huggingface.co"
-
-
 def fits(tool, given):
     """shelf.Offer.fits: what the card on the page says"""
     if tool not in FAST.split() or turns.game():
         return ""
-    pictures = painter()
-    if not (pictures.installed() or pictures.advised()):  # without such a graphics card one picture takes many minutes
+    if PAINTER.it.unfit():  # without such a graphics card one picture takes many minutes
         return ""
     what = " ".join(str(given.get(WORDS.get(tool, "")) or "").split("\n")[0].split())[:80]
-    size = size_of_it()
+    size = PAINTER.costs()
     return (f"Some pictures of {f'“{what}”' if what else 'it'} could be painted first, on your own computer. You take the one you like, and your agent builds after it."
             + (f" For the first time it fetches the painter: {size}. It looks there once a week for a newer one." if size else ""))
 
@@ -65,7 +46,7 @@ def fits(tool, given):
 def then(tool, given):
     """shelf.Offer.then: they said yes on the page. If the card named what is fetched for it, that was allowed, too"""
     what = " ".join(str(given.get(WORDS.get(tool, "")) or "").split())
-    if tool and size_of_it():
+    if tool and PAINTER.lacks():
         allowed.go_online(NET, True)
     return (f"The user has turned image help on. Before something gets a look of its own, call imagine with their words for it first{f', now with {what!r}' if what else ''}. "
             "They take one of the pictures, and you build after it.")
@@ -73,80 +54,7 @@ def then(tool, given):
 
 def wants_it(given):
     """Whether this call would fetch the painter: then the user is asked for that first"""
-    return bool(settings.of(SETTING) == "on" and not given.get("take") and str(given.get("what") or "").strip() and not painter().installed() and painter().advised())
-
-
-# ---- the painter comes to this computer, and stays up to date -----------------------------------------------------------
-class Fetching:
-    """The painter is fetched beside the talk: that takes some minutes, and nobody has to wait for it"""
-    def __init__(self, size):
-        self.whole, self.trouble, self.name, self.done, self.over = painter().to_download(size), "", "", 0, False
-        self.before, self.began = 0, time.monotonic()
-        threading.Thread(target=self.run, args=(size,), daemon=True).start()
-
-    def run(self, size):
-        try:
-            painter().install(size, self.tells)
-        except Exception as err:
-            self.trouble = str(err)
-        self.over = True
-
-    def tells(self, name, done, size, *words):
-        if name != self.name:
-            self.before, self.name = self.before + self.done, name
-        self.done = done
-
-    def told(self):
-        now = self.before + self.done
-        return f"{now / 1e9:.1f} of {self.whole / 1e9:.1f} GB"
-
-
-fetching = None  # the one that runs in this talk
-
-
-def fetched():
-    """The painter is here -> "", or what to say meanwhile"""
-    global fetching
-    pictures = painter()
-    if pictures.installed():
-        fetching = None
-        return ""
-    if fetching and fetching.over:
-        trouble, fetching = fetching.trouble, None
-        if trouble:
-            return f"The painter could not be fetched: {trouble}"
-    if not fetching:
-        if not (size := pictures.which() or pictures.advised()):
-            return "This computer has no graphics card with at least 4 GB of memory of its own. Without one a picture takes many minutes, so nothing is painted here. Go on without."
-        allowed.online(NET)
-        pictures.engine.room(pictures.to_download(size) / pictures.GB * 1.1, pictures.HOME.parent)
-        fetching = Fetching(size)
-    until = time.monotonic() + 20
-    while time.monotonic() < until and not fetching.over:
-        progress.say(f"Fetches the painter: {fetching.told()}")
-        time.sleep(0.5)
-    return fetched() if fetching.over else f"The painter is being fetched, {fetching.told()} so far. That goes on by itself: tell the user, go on with something else, and call this again in a few minutes."
-
-
-renewing = None
-
-
-def renewed():
-    """Once a week it looks for a newer painter, tries it beside the old one, and only takes it if it paints as well. That goes on beside the talk"""
-    global renewing
-    pictures = painter()
-    if settings.of(UPDATES) != "on" or renewing and renewing.is_alive() or not pictures.is_due() or not allowed.may_go_online(NET):
-        return
-    renewing = threading.Thread(target=lambda: news.append(pictures.renew(lambda words: None)), daemon=True)
-    renewing.start()
-
-
-news = []
-
-
-def told_news():
-    """shelf.NEWS: a newer painter was found and taken, or was no good"""
-    return " ".join(news.pop(0) for _ in range(len(news)) if news) if any("is now" in one or "no good" in one for one in news) else ""
+    return bool(settings.of(SETTING) == "on" and not given.get("take") and str(given.get("what") or "").strip() and PAINTER.lacks())
 
 
 # ---- painting and taking ------------------------------------------------------------------------------------------------
@@ -209,7 +117,7 @@ def painted(what, like, place, different, many):
     shutil.rmtree(folder, ignore_errors=True)
     words = wording.asked_for(what, place, different, bool(by))
     progress.say(f"Paints {many} picture{'s' * (many != 1)} of {what}")
-    files = painter().paint(words, folder, many=many, like=by, shape=wording.kind_of(what).shape)
+    files = PAINTER.it.paint(words, folder, many=many, like=by, shape=wording.kind_of(what).shape)
     if not files:
         raise ValueError("The painter gave only empty pictures. Say it in other words, or go on without a picture.")
     (home() / "last.json").write_text(json.dumps({"what": what, "words": words, "files": [str(file) for file in files], "like": like, "place": place}, ensure_ascii=False), "utf-8")
@@ -222,9 +130,9 @@ def goes_on():
     if choice == "off":
         return OFF
     if choice != "on":
-        size = size_of_it()
+        size = PAINTER.costs()
         return ASK.replace("{size}", f". The painter for that is fetched once: {size}" if size else "")
-    return fetched()
+    return PAINTER.meanwhile()
 
 
 def imagined(what, like="", place="", different="", many=MANY, take=0):
@@ -243,7 +151,7 @@ def imagined(what, like="", place="", different="", many=MANY, take=0):
     told = ""
     for _ in range(3):  # they may ask for others a few times within one call
         files = painted(what, like, place, different, many)
-        renewed()
+        PAINTER.keeps_up()
         if quick:
             return taken(1)
         rows = [(Image.open(file), "") for file in files]

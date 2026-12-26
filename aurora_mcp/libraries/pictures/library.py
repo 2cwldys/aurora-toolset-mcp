@@ -15,7 +15,7 @@ here = Library(__file__, "1.0", "pictures of how something could look before it 
                traps={"imagine": "what = ALL the user's words for the thing. After they took a picture, build after it: proportions first, then parts, then colors"})
 shelf.OFFERS.append(Offer(painting.SETTING, "Image help", "Before something gets a look of its own, some pictures of it are painted on your computer, and you take the one you like.",
                           painting.fits, "Yes, paint some", painting.then))
-shelf.NEWS.append(painting.told_news)
+shelf.NEWS.append(painting.PAINTER.told)
 
 
 @here.tool(asks=(painting.NET, lambda given: painting.wants_it(given)), looks=True, beside=True, doing="Paints how it could look: {what}")

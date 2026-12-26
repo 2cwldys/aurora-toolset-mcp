@@ -9,7 +9,7 @@
 #   linux/aurora.sh install-agent    get Ollama and a model for the local agent into local_agent/ollama/ (install-agent NAME: that model)
 #   linux/aurora.sh setup-ollama     get only Ollama
 #   linux/aurora.sh remove-agent     delete both again
-#   linux/aurora.sh pictures --install   get the painter for image help into local_agent/pictures/ (--remove deletes it again)
+#   linux/aurora.sh extras [NAME]    what can be fetched besides: pictures, voices, moonglow. With a name it asks, then gets it into tools/ (--remove deletes it again)
 #   linux/aurora.sh agent [...]      talk to the local agent
 #   linux/aurora.sh window [...]     the same in your browser, with the living preview beside it
 #   linux/aurora.sh wiki [...]       write the wiki's pages into build/wiki (wiki --check: only look for broken links)
@@ -142,10 +142,10 @@ case "$command" in
 		ready
 		if [ $# -eq 0 ]; then set -- --out 'build\wiki' --clean; fi
 		exec "$WINE" "$python" 'docs\make_wiki.py' "$@" ;;
-	pictures)
+	extras)
 		[ -f "$python" ] || setup
 		ready
-		exec "$WINE" "$python" 'local_agent\pictures.py' "$@" ;;
+		exec "$WINE" "$python" 'tools\extras.py' "$@" ;;
 	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
 	window) ready; with_ollama "$WINE" "$python" 'window\window.py' "$@" ;;
 	*) sed -n '2,20p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;

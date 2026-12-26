@@ -60,6 +60,7 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
 | `instead` | An `area` has only one of it, such as a loading screen: called once more for that area while the wish is only shown, it takes the place of the step before |
 | `onward` | Beside `instead`: `onward(what the step before was called with, arguments) -> what both together are`. "With three moons" says nothing without the sky before, so both become one call |
+| `goes_by` | `goes_by(arguments) -> what it goes by besides its words`, such as the voice that speaks on this computer. The same call twice is told to be in the preview already. Once this is another one, the step is done anew instead |
 | `takes` | `takes(pieces, where) -> values or None`: words that a tool of the engine could make nothing of, such as "loot for level 5" in the words for a new hall. You give what your tool is called with for them, and it is done within the same call. `where` has `area`, and `x`, `y`, `next_to` if they were said, so it can go on to your tool as it is. Beside that stand `where.tool`, the tool that got the words, `where.room`, "the last chamber" or "", if that was called for one room, and `where.before`, what stood before your words in the same sentence: which room "there" and "the second one" are. Take only what is clearly yours, for if two libraries want the same words, none gets them and the user is asked |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
@@ -266,6 +267,7 @@ Import these files by their name, as any other.
 | `easel.py` | Paints a model as a picture, without a browser and in about a third of a second: `surfaces(model, pictures)` from `doll.creature` or a stage, `box(spots, view)` for the frame, `painted(...)` |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
+| `fetching.py` | `Fetched("voices", net="speaker", updates="voice updates")`: a large program or model that your library only uses if the user wants it. `.it` is the program, `.lacks()` whether to ask for it, `.meanwhile()` fetches it beside the talk. See below |
 | `settings.py` | `of(name)`: what the user chose |
 | `held.py` | The user's word: the stop that holds, and `yes: button`, with which only their own click counts. A library does nothing for it: whatever is neither `looks` nor `beside` nor shown first asks for a click by itself |
 | `worlds.py` | The palette of the user's world, for what a wish leaves open. See below |
@@ -274,6 +276,28 @@ Import these files by their name, as any other.
 | `progress.py` | `say(words, done, total)`: how far a long step is, see above |
 | `drafts.py` | `Helper(...)`: others who work on a wish beside the agent, see above. `in_words([4, 5, 6])` gives "4-6" |
 | `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself. What a thing was made from stands in its comment, behind a mark of your own: `with_wish(comment, sentence, mark)` writes it, `wish_in(comment, mark)` reads it, and what somebody else wrote there stays |
+
+## Something large that not everybody needs
+A program or a model of hundreds of MB is no part of a library. It is an extra: it lies in `tools/`, is fetched once after the user's yes, and everything works without it. Two files make one, and `test_extras.py` finds them by itself:
+
+- **`tools/extra_NAME.json`:** what is fetched. Each file has its address, one that never changes, its size and its SHA-256.
+- **`tools/extra_NAME.py`:** a class with `name`, `title` and `about`, made of `extras.Extra`, and `here`, the one of it. It says what the program is made of (`pieces`), why it is of no use here (`unfit`), why not now (`busy`), how it is used once (`works`), which
+  is the newest (`newest`), and what else it can do. `self.started(...)` runs it in the line for heavy work, and says what helps if Windows doesn't let it start.
+
+Asking, downloading, checking, trying a newer one and deleting is the same for all. Then your library uses it:
+
+```python
+LAMP = fetching.Fetched("lamp", net="lamp", updates="lamp updates")   # one of your online, one of your settings
+
+@here.tool(asks=("lamp", lambda given: settings.of("bright light") == "on" and LAMP.lacks()))   # the user is asked first, with its size
+def shine(what):
+    if why := LAMP.meanwhile():   # it is on its way, or something went wrong: that is the answer
+        return why
+    LAMP.keeps_up()
+    return LAMP.it.shine(what)
+```
+
+`shelf.OFFERS` offers it on the preview page, and `shelf.NEWS.append(LAMP.told)` tells of a newer one. A user who doesn't want it hears of it once and never again.
 
 ## The user's world
 What a user says about all of their world stands in its palette (tool `world`, file `workspace/worlds/NAME.txt`): theme, areas, light, looks, people, monsters, level, and what never belongs there.
