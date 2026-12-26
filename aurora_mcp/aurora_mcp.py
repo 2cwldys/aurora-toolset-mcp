@@ -2777,7 +2777,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm),
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm or hurried()),
                            parts=parts, look=look or {})
 
 

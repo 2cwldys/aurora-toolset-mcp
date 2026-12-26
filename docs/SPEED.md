@@ -16,29 +16,31 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 <!-- made by trips.py -->
 | What was called | Tools | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart |
 |---|---|---|---|---|---|---|---|---|---|
-| engine/area_of_another_module | store x 2, place |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 3 / 3 / 3 | 219 / 205 / 205 |
+| engine/area_of_another_module | store x 2, place |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 3 / 3 / 3 | 221 / 205 / 205 |
 | engine/meadow | new_area, place x 2 |  | 1 / 1 / 1 |  |  |  |  | 5 / 7 / 9 | 195 / 247 / 267 |
 | engine/store | store x 2, place |  |  | 1 / 1 / 1 |  |  |  | 2 / 0 / 0 | 232 / 211 / 209 |
-| together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 101 / 109 / 101 | 820 / 816 / 687 |
-| together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 114 / 118 / 114 | 1262 / 1299 / 1143 |
-| together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 40 / 38 / 40 | 421 / 433 / 363 |
-| together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 39 / 38 / 39 | 806 / 613 / 515 |
-| together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 59 / 63 / 59 | 556 / 523 / 439 |
-| together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 39 / 39 / 39 | 400 / 419 / 343 |
+| together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 101 / 109 / 101 | 827 / 816 / 687 |
+| together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 114 / 118 / 114 | 1270 / 1299 / 1143 |
+| together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 40 / 38 / 40 | 423 / 433 / 363 |
+| together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 39 / 38 / 39 | 807 / 613 / 515 |
+| together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 59 / 63 / 59 | 559 / 523 / 439 |
+| together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 39 / 39 / 39 | 401 / 419 / 343 |
+| armor/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 79 / 103 / 78 | 465 / 490 / 374 |
+| clothes/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 0 / 1 / 0 |  |  | 74 / 76 / 74 | 576 / 497 / 438 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 4 / 4 | 189 / 177 / 177 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
 | levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 18 / 9 / 15 | 793 / 530 / 660 |
-| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 1 / 1 / 1 |  |  | 98 / 56 / 56 | 3071 / 2203 / 2633 |
+| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 1 / 1 / 1 |  |  | 98 / 56 / 56 | 3075 / 2203 / 2633 |
 | levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1824 / 1090 / 1285 |
 | levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2345 / 1508 / 1840 |
 | levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 6 / 6 / 6 | 383 / 381 / 352 |
-| life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 162 / 164 / 164 | 798 / 776 / 709 |
+| life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 162 / 164 / 164 | 812 / 776 / 709 |
 | memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 139 / 117 / 119 |
-| monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 3 / 3 / 3 | 222 / 212 / 172 |
+| monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 3 / 3 / 3 | 224 / 212 / 172 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 / 1 |  |  |  |  |  | 6 / 6 / 6 |
-| people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 40 / 40 / 40 | 379 / 332 / 289 |
-| people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 64 / 64 / 64 | 159 / 133 / 129 |
-| portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 6 / 6 / 6 | 1 / 1 / 1 | 70 / 70 / 70 | 442 / 452 / 333 |
+| people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 40 / 40 / 40 | 382 / 332 / 289 |
+| people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 64 / 64 / 64 | 163 / 133 / 129 |
+| portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 6 / 6 / 6 | 1 / 1 / 1 | 70 / 70 / 70 | 450 / 452 / 333 |
 | rules/fire_breath | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 34 / 18 / 18 | 41 / 25 / 25 |
 | rules/frost_dwarves | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 52 / 24 / 24 | 53 / 29 / 29 |
 | rules/ice_burst | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 30 / 16 / 16 | 63 / 40 / 40 |
@@ -56,7 +58,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
-| helper | helper |  |  |  |  | 2 | 2 | 4 | 120 | helper/a_well |
+| helper | helper |  |  |  |  | 2 | 2 | 4 | 123 | helper/a_well |
 | think_tank | helper |  |  |  |  |  |  |  |  | helper/names_for_a_mill |
 | grade | levels |  |  |  | 1 |  |  | 6 | 359 | levels/grade |
 | story | memory |  |  |  |  |  |  |  |  | memory/decided |
