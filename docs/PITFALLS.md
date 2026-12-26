@@ -698,6 +698,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **`edit_blueprint` puts boots on somebody, and nobody sees them** (`armed` in `aurora_mcp.py`): what a library does for whoever gets something by a sentence, `shelf.Giver.before`, was asked by
+  `make_person` alone, so clothes got the feet of such boots there and nowhere else. `edit_blueprint`, `set_properties` and their previews ask it, too:
+  `test_a_library_sees_what_somebody_gets_by_its_name`.
 - **Somebody gets another shirt, and nobody sees their own boots any more** (`equipment/dressing.py`): the boots were still worn, but the game shows them only as the feet of what is on the body, and
   the new shirt has feet of its own. New clothes get the pieces for the boots, gloves and belt that are kept, and no model is made again: `once_more`, `test_another_shirt_keeps_the_boots`.
 - **"Two daggers" are those that a henchman of the game wants back** (`wardrobe.py`): the palette of the game has two things with the name "Dagger", and the first one lies under "Plot Item", so nobody
