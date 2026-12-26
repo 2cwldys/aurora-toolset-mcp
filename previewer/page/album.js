@@ -10,6 +10,8 @@ const SMALL = [240, 160]; // for the list of all there is
 const THING = { frames: 24, columns: 6, size: [576, 720] };
 const AREA = { frames: 30, columns: 6, size: [720, 576] };
 const WALK = { columns: 6, size: [720, 540] };
+const INSIDE = { columns: 1, size: [1080, 864] }; // what one sees first of an area inside
+const ROOM = { columns: 1, size: [720, 576], most: 4 }; // the other rooms
 const MOVE = { columns: 5, size: [432, 540], most: 6 };
 const GOOD = 0.72; // how well a sheet is kept: below that, faces blur
 const DARK = 34; // of 255: a picture darker than that gets a little light lent
@@ -37,6 +39,7 @@ export class Album {
       if (photo) told.photo = await this.photo(photo);
       if (album) {
         this.from(null); // all around it no fog hides anything
+        for (const room of world.rooms.slice(0, ROOM.most + 1)) told.sheets.push(...await this.room(room, told.sheets.length));
         const lights = scene.fixed ? ['day'] : ['day', 'night'];
         for (const light of lights) told.sheets.push(await this.around(light, scene.fixed));
         if (scene.way?.length > 2) told.sheets.push(await this.walk(scene.way));
@@ -116,6 +119,10 @@ export class Album {
     const size = how === 'small' ? SMALL : how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : PHOTO;
     this.size(size);
     this.view();
+    const [room] = world.rooms;
+    if (room) this.from([0, 0, 0, 0, 0, 0]); // as wide as an eye sees
+    if (room) this.size(size);
+    if (room && !world.into(room, size[0] / size[1])) this.from(null);
     if (scene.tiles && !scene.eye) this.near([scene.view?.[0] ?? -28, scene.view?.[1] ?? 38]);
     news.show(how === 'news' ? scene.news ?? {} : {});
     news.go();
@@ -126,6 +133,7 @@ export class Album {
     if (how !== 'small') this.names(pen, size, how);
     await this.keep(page, 'photo', 'image/jpeg', 0.74);
     news.clear();
+    this.from(this.eye);
     world.lit('day');
     return { size };
   }
@@ -194,7 +202,20 @@ export class Album {
       camera.updateMatrixWorld();
     };
     const wide = world.box.getSize(new THREE.Vector3()).length() / 2 + (scene.tiles ? 20 : 1);
-    return this.sheet({ name: light, kind: 'around', word: fixed ? 'All around' : light === 'day' ? 'Day' : 'Night', light, frames, columns, size }, look, true, light === 'day' ? [Math.max(0.05, far - wide), far + wide] : 'day');
+    return this.sheet({ name: light, kind: 'around', word: scene.inside && light === 'day' ? 'From above' : fixed ? 'All around' : light === 'day' ? 'Day' : 'Night', light, frames, columns, size }, look, true, light === 'day' ? [Math.max(0.05, far - wide), far + wide] : 'day');
+  }
+
+  /** What one sees of a room who stands in it -> [its sheet of one picture]. n: 0 for the room that matters */
+  async room(room, n) {
+    const { world } = this;
+    const how = n ? ROOM : INSIDE;
+    this.from([0, 0, 0, 0, 0, 0]);
+    this.size(how.size);
+    const there = world.into(room, how.size[0] / how.size[1]);
+    const word = room[1] && room[1][0].toUpperCase() + room[1].slice(1);
+    const made = there ? [await this.sheet({ name: n ? `room${room[0]}` : 'inside', kind: 'still', word: word || (n ? `Room ${room[0]}` : 'Inside'), frames: 1, ...how }, () => {}, true, [0.3, 80])] : [];
+    this.from(null);
+    return made;
   }
 
   async walk(way) {

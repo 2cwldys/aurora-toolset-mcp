@@ -973,6 +973,31 @@ class Pages(Tried):
         self.assertEqual(json.loads(got.stdout), ["Stands", "odd1", {"known": ["pause1", "walk"], "others": ["odd1"]}])
 
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_one_looks_into_a_room_at_what_it_is_about(self):
+        """From above a hall was as small as a stamp, and nobody saw who sits on the throne"""
+        tiles = [[x, y] for x in (1, 2, 3) for y in (4, 5, 6)]
+        things = [{"is": ["creature", "king", ""], "name": "King Aldric", "at": [25, 45, 0], "looks": 0}, {"is": ["placeable", "seat", ""], "name": "Throne", "at": [25, 45, 0]},
+                  *({"is": ["creature", "maid", ""], "name": f"Maid {n}", "at": [32 + n, 66, 0], "looks": 180} for n in (1, 2)),
+                  {"is": ["placeable", "keg", ""], "name": "Keg", "at": [12, 66, 0]}, {"is": ["creature", "cook", ""], "name": "Cook", "at": [55, 5, 0], "looks": 0}, {"at": [25, 60, 0]}]
+        asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ eyes, standing }}) => {{
+            const there = standing({json.dumps(things)}, [[0.4, 1.8], [0.8, 3], [0.4, 1.8], [0.4, 1.8], [0.5, 1]], {json.dumps(tiles)});
+            const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0])); }})"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        many, best, bare = json.loads(got.stdout)
+        self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
+        x, y, up = best["eye"]
+        self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
+        self.assertGreater(y, 48, best)  # before his face
+        self.assertLess(math.dist(best["to"][:2], (25, 45)), 8, best)
+
+    def test_the_first_picture_is_of_the_room_with_the_people(self):
+        rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]
+        self.assertEqual([scenes.main_room(rooms, people) for people in ([(45, 5)], [(45, 5), (12, 41), (25, 45)], [])], [1, 2, 2])
+
+
 def flag(n, at, up=(0, 0, 1), words="", **more):
     return {"n": n, "words": words, "at": list(at), "up": list(up), "look": "", "part": [], "seen": [n], **more}
 

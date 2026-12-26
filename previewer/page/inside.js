@@ -1,0 +1,62 @@
+// From where in a room one sees best what it is about. In the numbers of the game: x to the east, y to the north, z up, meters. Whether a wall is in the way knows only world.js.
+const HIGH = [1.9, 2.9]; // of the eye above the floor
+const WIDE = 0.62; // half of what a picture shows, as height / distance. The width is that times the picture's
+const GAPS = [-3.75, -1.25, 1.25, 3.75]; // of a tile: so many places to stand on each side
+const NEAR = 2.6; // closer than that a thing hides the rest
+const MOST = 48;
+const HEART = /throne|altar|shrine|dais|stage|(^|\W)(bar|counter|statue of)(\W|$)|portal|coffin|sarcophag/i; // what a room is about, even with nobody there
+const ONE = 3; // somebody with a name of their own. Of two guards or three servants each counts half as much
+
+/** What stands in a room -> [[x, y, z, how much it counts, where it looks to or null, half its width, its height]]. boxes: [half its width, its height] of each thing, tiles: [[x, y]] */
+export function standing(things, boxes, tiles) {
+  const own = new Set(tiles.map(String));
+  const many = {};
+  const plain = (name = '') => name.replace(/[\d\s]+$/, '').toLowerCase();
+  for (const { is, name } of things) if (is?.[0] === 'creature') many[plain(name)] = (many[plain(name)] ?? 0) + 1;
+  return things.flatMap(({ at, is, looks, name = '' }, n) => {
+    if (!is || is[0] === 'door' || !own.has(`${Math.floor(at[0] / 10)},${Math.floor(at[1] / 10)}`)) return [];
+    const [half, tall] = boxes[n] ?? [0.4, 1.8];
+    const worth = is[0] === 'creature' ? ONE / (many[plain(name)] > 1 ? 2 : 1) : HEART.test(name) ? 2 : Math.min(0.5, 0.05 + half * tall * 0.1);
+    return [[at[0], at[1], at[2], worth, is[0] === 'creature' ? looks ?? null : null, half, tall]];
+  });
+}
+
+/** [{eye, to, rank}], the best first. there: see standing, tiles: [[x, y, z]] in tiles and meters up, wide: the width of the picture / its height. Somebody counts most, more from the front, and more when they are near */
+export function eyes(there, tiles, wide = 1.25) {
+  const middles = tiles.map(([x, y, z]) => [x * 10 + 5, y * 10 + 5, z]);
+  const seen = there.length ? there : middles.map(([x, y, z]) => [x, y, z, 1, null, 1, 1]);
+  const weighed = (some) => { const all = some.reduce((sum, one) => sum + one[3], 0); return [0, 1, 2].map((k) => some.reduce((sum, one) => sum + one[k] * one[3], 0) / all); };
+  const close = (spot) => seen.filter((one) => Math.hypot(one[0] - spot[0], one[1] - spot[1]) < 7);
+  const heart = weighed(close(seen.reduce((best, one) => { const sum = close(one).reduce((all, { 3: more }) => all + more, 0); return sum > best[1] ? [one, sum] : best; }, [seen[0], 0])[0]));
+  const whole = weighed(seen);
+  const goals = [heart, whole, heart.map((v, k) => (v * 2 + whole[k]) / 3)];
+  const out = [];
+  for (const [mx, my, z] of middles) {
+    for (const a of GAPS) {
+      for (const b of GAPS) {
+        const [x, y] = [mx + a, my + b];
+        if (there.some(([p, q, , , , half, tall]) => tall > 1.2 && Math.hypot(p - x, q - y) < Math.max(NEAR, half + 1))) continue; // its back would fill the picture
+        for (const up of HIGH) {
+          for (const goal of goals) {
+            const far = Math.hypot(goal[0] - x, goal[1] - y);
+            if (far < 4) continue;
+            const way = [(goal[0] - x) / far, (goal[1] - y) / far];
+            const line = []; // who stands where: [how far aside, how far away, how much they count]
+            for (const [p, q, , worth, looks, , tall] of seen) {
+              const [ahead, aside] = [(p - x) * way[0] + (q - y) * way[1], ((p - x) * way[1] - (q - y) * way[0])];
+              const edge = Math.abs(aside) / (ahead * WIDE * wide); // 1 at the edge of the picture
+              if (ahead < 1.5 || edge > 0.88) continue;
+              const turn = looks === null ? 0 : looks * Math.PI / 180; // counterclockwise from north
+              const front = looks === null ? 1 : 0.6 + 0.4 * ((x - p) * -Math.sin(turn) + (y - q) * Math.cos(turn)) / Math.hypot(p - x, q - y);
+              const low = ahead * WIDE < up - tall * 0.5 ? 0.4 : 1; // below the picture is only its head
+              line.push([aside / ahead, ahead, worth * front * Math.min(1, 8 / ahead) * (1 - 0.6 * edge) * low, looks !== null]);
+            }
+            const rank = line.reduce((sum, [side, far_, more, one]) => sum + (one && line.some(([other, before, , body]) => body && before < far_ - 0.3 && Math.abs(other - side) < 0.6 / far_) ? more * 0.4 : more), 0); // nobody shall hide behind another
+            out.push({ eye: [x, y, z + up], to: [goal[0], goal[1], goal[2] + 1.2], rank });
+          }
+        }
+      }
+    }
+  }
+  return out.sort((one, other) => other.rank - one.rank).slice(0, MOST);
+}

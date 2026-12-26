@@ -440,6 +440,8 @@ class Stage:
             words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
         if news:
             words["news"] = news.for_page(things, tileset.step)
+        if words.get("rooms"):
+            words["room"] = main_room(words["rooms"], [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == "creature"])
         light, fixed = lights_of(are, tileset)
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
                                    "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)
@@ -483,6 +485,12 @@ class Worn(dict):
     def __init__(self, slot, fields):
         super().__init__(fields)
         self.struct_id = slot
+
+
+def main_room(rooms, people):
+    """The number of the room that a picture shows first: where most people are, else the largest. rooms: [[number, what it is, its tiles]], people: [(x, y)] in meters"""
+    where = [[int(x // TILE), int(y // TILE)] for x, y in people]
+    return max(rooms, key=lambda room: (sum(spot in [*map(list, room[2])] for spot in where), len(room[2]), bool(room[1]), -room[0]))[0]
 
 
 # ---- small helpers ------------------------------------------------------------------------------------------------------

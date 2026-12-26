@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
+import { eyes, standing } from './inside.js';
 import { Card, Model } from './model.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
@@ -117,6 +118,7 @@ export class World {
     for (const lamp of this.lamps) lamp.update();
     this.still = (scene.lamps ?? []).map(([x, y, z, r, g, b, radius]) => ({ at: spot(x, y, z), color: new THREE.Color(r, g, b), radius })); // those of the tiles, in the colors of the area
     this.about = scene;
+    this.seats = null;
     this.size();
     laid([...this.lamps, ...this.still], this.box.clone().expandByScalar(this.wide * 0.3));
     this.grid.visible = this.shade.visible = scene.ground !== 'none';
@@ -264,6 +266,36 @@ export class World {
     this.camera.position.copy(heart.eye);
     this.camera.lookAt(heart.to);
     this.controls.update();
+  }
+
+  /** The rooms of an area inside as [number, what it is, its tiles], first the one that matters */
+  get rooms() {
+    const { inside, eye, rooms, room } = this.about ?? {};
+    return inside && !eye && this.ground && rooms ? [...rooms].sort((one, other) => (other[0] === room) - (one[0] === room)) : [];
+  }
+
+  /** Looks into a room from within, from where one sees most of what it is about: the people, a throne, an altar. wide: the width of the picture / its height */
+  into(room, wide) {
+    this.seats ??= new Map();
+    if (!this.seats.has(room)) {
+      const up = new Map(this.about.tiles.flatMap(({ spots }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z])));
+      const boxes = this.models.map(({ root }) => { const { x, y, z } = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); return Number.isFinite(y) ? [Math.max(x, z) / 2, y] : null; });
+      const there = standing(this.about.things, boxes, room[2]);
+      const heavy = there.reduce((sum, one) => sum + one[3], 0) || 1;
+      const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide).map(({ eye, to, rank }) => {
+        const [from, at] = [spot(...eye), spot(...to)];
+        const lost = there.reduce((sum, [x, y, z, worth, , , tall]) => sum + (this.hidden(from, spot(x, y, z + Math.min(1.5, tall * 0.8))) === Infinity ? 0 : worth), 0);
+        return { from, at, rank: this.hidden(from, at) === Infinity ? rank / heavy - lost / heavy - this.blocked(from, at) * 0.5 : -9 };
+      });
+      this.seats.set(room, found.sort((one, other) => other.rank - one.rank)[0]);
+    }
+    const best = this.seats.get(room);
+    if (!best) return false;
+    this.controls.target.copy(best.at);
+    this.camera.position.copy(best.from);
+    this.camera.lookAt(best.at);
+    this.camera.updateMatrixWorld();
+    return true;
   }
 
   /** The share of the picture from there that shows nothing: the top of a wall, something right before the eye, or no ground at all */
