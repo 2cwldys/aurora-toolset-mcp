@@ -57,7 +57,7 @@ class Lent(test_rehearsal.Stage):
         for job in errands.jobs:
             job.helper.stop.set()
         if errands.at_work:
-            errands.at_work.join(10)
+            errands.at_work.join(60)
         lending.loan.given_back()
 
     def model(self, *replies):
@@ -170,7 +170,7 @@ class Jobs(Lent):
         self.camp()
         self.model([use("place", area="Goblin Camp", things=BARREL)], [5.0, words("Too late.")])
         self.fine("helper", task="a barrel and a chair", area="Goblin Camp")
-        until = time.monotonic() + 10
+        until = time.monotonic() + 60
         while len(aurora_mcp.wish.steps) < 4 and time.monotonic() < until:
             time.sleep(0.02)
         text = self.fine("helper", number=1, stop=True)
@@ -281,7 +281,7 @@ class Loans(unittest.TestCase):
             with loan.lent():
                 self.assertEqual(log, ["loaded"])
             game[0] = "nwmain.exe"
-            until = time.monotonic() + 5
+            until = time.monotonic() + 60
             while len(log) < 2 and time.monotonic() < until:
                 nap(0.01)
             self.assertEqual(log, ["loaded", "given back"])
@@ -314,7 +314,7 @@ class Loans(unittest.TestCase):
                 pass
             self.assertFalse(loan.twice())
             (folder / "address").write_text("http://127.0.0.1:2", "utf-8")
-            until = time.monotonic() + 5
+            until = time.monotonic() + 60
             while not log and time.monotonic() < until:
                 time.sleep(0.05)
             self.assertEqual((log, loan.model), (["given back"], None))

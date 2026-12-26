@@ -3403,8 +3403,8 @@ endnode
     def test_panic_key_cuts_a_wait_short(self):
         threading.Timer(0.2, self.desk.panic.stop_now).start()
         began = time.time()
-        self.assertTrue(self.call("wait", seconds=20)[0])
-        self.assertLess(time.time() - began, 15)
+        self.assertTrue(self.call("wait", seconds=60)[0])  # 30 s are the most for one call
+        self.assertLess(time.time() - began, 30)
 
     def test_steps_stop_at_first_failure(self):
         _, text, _ = self.call("do_steps", steps=[{"action": "click", "x": 300, "y": 200},

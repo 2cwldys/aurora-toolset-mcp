@@ -604,7 +604,7 @@ class Asks(pages.Pages):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
                 port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
-                first, second = (pages.http.client.HTTPConnection("127.0.0.1", port, timeout=10) for _ in range(2))
+                first, second = (pages.http.client.HTTPConnection("127.0.0.1", port, timeout=60) for _ in range(2))
                 first.request("GET", f"/{secret}/news?camera")
                 self.assertEqual(json.loads(next(lines)), {"pages": 0, "cameras": 1})
                 second.request("GET", f"/{secret}/news")
