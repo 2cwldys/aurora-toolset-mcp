@@ -917,9 +917,21 @@ class TooEarly(unittest.TestCase):
         for pieces, where, what in ((["for level 5"], hall, "make this fit, for level 5"), (["harder from chamber to chamber", "level 3 to 8"], hall, "harder from chamber to chamber, level 3 to 8"), (["loot", "a trap in each chamber"], hall, "loot, a trap in each chamber"),
                                     (["loot for a level 5 party", "two traps"], hall, "make this fit, loot for a level 5 party, two traps"), (["a level 8 trap in the last chamber"], hall, "a level 8 trap in the last chamber"), (["better loot from room to room, level 3 to 8"], hall, "better loot from room to room, level 3 to 8"),
                                     (["for level 5"], person, None), (["harder from chamber to chamber"], person, None), (["loot for level 5"], room, "loot for level 5 in the last chamber"), (["a trap in the first room"], room, "a trap in the first room"),
-                                    (["a duck"], hall, None), (["loot", "a duck"], hall, None), (["how hard is the loot"], hall, None)):
+                                    (["a duck"], hall, None), (["loot", "a duck"], hall, None), (["how hard is the loot"], hall, None), (["at the door of the treasure room"], person, None), (["a trap door"], hall, None), (["treasure"], person, None),
+                                    (["loot in the chests"], person, "loot in the chests"), (["treasure in the treasure room"], hall, "treasure in the treasure room"), (["treasure"], hall, "treasure")):
             with self.subTest(pieces):
                 self.assertEqual((takes(pieces, where) or {}).get("what"), what)
+
+    def test_a_treasure_room_that_is_only_named_fills_no_chest(self):
+        """"At the door of the treasure room" says where a guard stands. Every chest of the area was filled for it, and the guard stood at some other door"""
+        with self.small() as module:
+            module.call("new_area", name="Castle Library", rooms="a library, a treasure room with two chests, loot for level 5")
+            for who, told in (("a guard at the door of the treasure room", r"'the treasure room' is room \d"), ("a treasure hunter", "'Hunter', blueprint hunter")):
+                with self.subTest(who):
+                    said = module.call("make_person", who=who, area="Castle Library")[0]
+                    self.assertRegex(said, told)
+                    self.assertNotIn("with grade", said)
+            self.assertEqual(sorted(name for name, _ in aurora_mcp.wish.steps), ["grade", "make_person", "make_person", "new_area"])  # the one for level 5 that was asked for with the area
 
     def test_nothing_is_made_where_the_words_are_not_clear(self):
         with self.small() as module:

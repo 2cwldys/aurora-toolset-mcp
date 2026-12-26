@@ -48,8 +48,10 @@ here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are
 
 def for_the_level(pieces, where):
     """Loot, traps and levels that somebody spoke of while the area was made: "a trap in each chamber", "harder from chamber to chamber", "for level 5" """
-    lies = lambda piece: re.search(r"\b(?:loot|treasures?|trap(?:s|ped)?)\b", piece, re.I)
+    lies = lambda piece: re.search(r"\b(?:loot|treasures?(?![ -](?:rooms?|chambers?|vaults?|halls?|houses?|caves?|maps?|hunters?|seekers?)\b)|trap(?:s|ped)?(?![ -]doors?\b))\b", piece, re.I)  # "at the door of the treasure room" is a place
     rises = lambda piece: where.tool in ("new_area", "shape_terrain") and (yardstick.levels_in(piece) or rising.BIT in rising.stepwise(piece))  # in the words for a person it is their level
+    if where.tool == "make_person" and any(re.fullmatch(r"\W*(?:loot|treasures?)\W*", piece, re.I) for piece in pieces):  # what is left of "a treasure hunter" is about the person: no chest of the area is filled for it
+        return None
     if all((lies(piece) or rises(piece)) and not grading.ASKS.search(piece) for piece in pieces):
         what = ", ".join(pieces)
         room = f" in {where.room}" if where.room and not roomsense.place_in(what) else ""
