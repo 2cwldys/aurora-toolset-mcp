@@ -58,6 +58,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   so, and it looked as if the hak was broken. `add_haks`, `place`, `edit_blueprint` and `find_blueprints` name what lives elsewhere now, and the call that brings it. A copy of each blueprint as it was made
   is kept for that; if somebody changed the one in its own module since, it comes from there; `test_it_is_told_what_lives_elsewhere_and_gets_it_with_one_call`,
   `test_what_was_changed_since_comes_from_its_own_module`.
+- **A tower in another module changes along, or wears the pictures of a sword** (`into_hak` in `aurora_mcp.py`): both modules have the hak, and a code that is free in the open one isn't free in there.
+  Another kind of thing is refused now, and the same kind says LOOK, with the name of the one that changes along; `test_the_same_code_there_is_the_same_thing`.
 - **An own chest gets another color, and its lock and its script are gone** (`libraries/things/workshop.py`): its blueprint lay in the hak, where the toolset can't open it, and each `make_thing` with the
   same name wrote a new one. It lives in the module now, and only what the sentence says is new; `test_made_once_more_it_keeps_what_it_got`. The same for
   what was sculpted (`studio.py`), `test_with_another_shape_it_keeps_what_it_got`.

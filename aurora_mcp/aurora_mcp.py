@@ -2475,10 +2475,13 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
 def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
     kinds, names, own = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}, hakbox.all_names(hak), own_files()
+    away = guests.elsewhere(hak, own)
     for ending, code in kinds.items():  # the pictures of both would have the same names
-        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own}  # the module has the blueprint, and the hak its pictures
+        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own, *away}  # a module has the blueprint, and the hak its pictures
         if other := [n for n in there if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
+        if own and (theirs := away.get(f"{code}{ending}")):
+            said = [*said, f"LOOK: {next(iter(guests.called({f'{code}{ending}': theirs})))}, made for {theirs[1] or 'another module'}, has the same code in {hak}.hak, so it looks like this from now on, too. If this is another thing: once more with a code of its own."]
     if dry is not None:
         dry.update(files | (blueprints or {}))
         return ["\n".join(said)]

@@ -413,6 +413,27 @@ class SecondModule(unittest.TestCase):
                         self.assertEqual(take("my_things > Tower Sword"), "1 files: item: my_sword.")
                     self.assertEqual(load_gff(in_module()["my_sword.uti"])[0]["AddCost"], price)
 
+    def test_the_same_code_there_is_the_same_thing(self):
+        """Who gives a tower the code of an older one changes that, too, in whichever module it stands. And a sword under that code took the tower's pictures"""
+        with paper.opened(world()) as module:
+            hall(module)
+            make(module)
+            add(module)
+            sword = lambda one: one.call("make_item", hak="my_things", code="my_tower", name="Tower Sword", model="tower.glb", base="longsword")
+            refused = r"my_things already uses the code my_tower for something else \(my_tower\.utp\)"
+            with nobody_opened_one():
+                with self.assertRaisesRegex(ToolError, refused):
+                    sword(module)
+                self.assertNotIn("has the same code", make(module, name="Tall Tower"))
+            with module.another("mill") as mill:
+                hall(mill)
+                with self.assertRaisesRegex(ToolError, refused):
+                    sword(mill)
+            add(module)
+            with module.another("mill") as mill:
+                self.assertIn("\nLOOK: Tall Tower, made for on_paper, has the same code in my_things.hak, so it looks like this from now on, too. If this is another thing: once more with a code of its own.", make(mill, height=12))
+                self.assertNotIn("has the same code", make(mill, "my_sword", "Tower Sword"))
+
     def test_only_what_is_in_the_hak_is_offered(self):
         with paper.opened(world()) as module:
             self.made(module)
