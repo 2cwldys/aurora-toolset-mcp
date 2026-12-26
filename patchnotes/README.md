@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 301 | 2026-12-26 | [A new library begins with its page in the wiki](0301-a-new-library-begins-with-its-page-in-the-wiki.md) |
+| 300 | 2026-12-26 | [The wiki says what the docs say, and keeps what you write there](0300-the-wiki-says-what-the-docs-say-and-keeps-what-you.md) |
+| 299 | 2026-12-26 | [What the makers of another toolset found out is at hand](0299-what-the-makers-of-another-toolset-found-out-is-at.md) |
 | 298 | 2026-12-26 | [Checks that have nothing to do with a change stay away](0298-checks-that-have-nothing-to-do-with-a-change-stay.md) |
 | 297 | 2026-12-26 | [What is new is explained in the wiki with the same update](0297-what-is-new-is-explained-in-the-wiki-with-the-same.md) |
 | 296 | 2026-12-26 | [Long pages with pictures, for you and as lessons for agents](0296-long-pages-with-pictures-for-you-and-as-lessons-fo.md) |
