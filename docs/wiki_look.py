@@ -266,7 +266,7 @@ def home(alts, guides, updates, more, url):
            "> [!TIP]", "> Changed your mind? Just say so while it works. **Ctrl+Alt+End** stops it at once, from any program: [Stay in control](Stay-in-control).", "",
            "## See it work", "", grid([seen(*one) for one in PICTURES], 2),
            "## What is new", "", *[f"- [{title}]({name})" for title, name in updates[:5]], "- 📰 [All patch notes](Patch-notes)", "",
-           "## Where do you want to go?", "", '<img src="images/wiki_book.webp" alt="A giant book with a golden goblet, scrolls, ink and quill, and coins" width="240" align="right">', "",
+           "## Where do you want to go?", "",
            "| | What is there |", "|---|---|", *behind, "",
            "<details>", "<summary><b>Every guide, by what you want to build</b></summary>", "", *guide_rows(guides), "</details>", "",
            f"## {MORE_ON_IT}", "", *[f"- {page.icon} [{page.title}]({page.name}): {page.about[0].lower()}{page.about[1:]}" for page in the_curious()], ""]
