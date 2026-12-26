@@ -1400,7 +1400,9 @@ class Jobs:
             thing = min((ground or self.ground(area)).things, key=lambda one: math.dist(one[:2], (x, y)), default=None)
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
         boxes = self.all_in(area)
-        hits = list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
+        called = lambda name: list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
+        some = re.match(r"(?:an?|any|one)\s+(?=\w)", name.strip(), re.I)  # "a table" is any of them
+        hits = called(name) or (called(name.strip()[some.end():]) if some else [])
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
@@ -1424,6 +1426,11 @@ class Jobs:
             self.chosen[area, box] += 1
             self.notes.append(f"{len(hits)} are called {name!r}: " + ", ".join(f"({middle(b)[0]:.0f}, {middle(b)[1]:.0f})" for b in those)
                               + f" m. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken, with the least beside it. For another give x and y as well")
+            return box
+        if len(hits) > 1 and (x is None or y is None) and some:  # the one where somebody is rather than an empty one
+            folk = [(float(one["XPosition"]), float(one["YPosition"])) for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get("Creature List", ())]
+            box = max((box for _, box in hits), key=lambda box: sum(math.dist(middle(box), one) < 3 for one in folk))
+            self.notes.append(f"{len(hits)} fit {name!r}. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken")
             return box
         if len(hits) > 1 and (x is None or y is None):
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)

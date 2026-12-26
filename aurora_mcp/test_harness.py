@@ -3626,6 +3626,9 @@ endnode
         stands.append({"name": "Well", "covers": [(1, 1)]})
         with self.assertRaisesRegex(ValueError, "2 that fit"):
             job.meant(area, "Well")
+        job.notes = []  # "a well" is any of them, and the guard stands at the first one
+        self.assertEqual(tuple(jobs.middle_of(job.meant(area, "a well"))[:2]), (5, 5))
+        self.assertRegex(job.notes[0], r"2 fit 'a well'. The one at \(5, 5\) m was taken")
         job.notes = []  # three fishermen "next to Boat" where three boats lie: one of the calls was refused, and then none of them stood anywhere
         self.assertEqual({job.next_to(area, "Well") for _ in range(2)}, {job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)})
         self.assertRegex(job.notes[0], r"2 are called 'Well': \(5, 5\), \(15, 15\) m. The one at .* was taken, with the least beside it")
