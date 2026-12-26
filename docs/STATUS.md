@@ -10,8 +10,10 @@ Last updated 2026-12-26. "Proven" means done on the real toolset and then confir
 |---|---|
 | **There today** | The previewer: you walk through everything before it is made, change it and say yes. All that is shown there is already worked out on files alone, without the toolset |
 | **There today** | In fast mode much of what is new goes into the module as finished files, and the toolset only takes it over |
-| **Still missing** | Writing the finished module without any toolset, handing it to Moonglow, and changing things by hand on the page itself |
-| **When is it done?** | When a module made that way opens in Aurora and in Moonglow, is saved there and opens again, with nothing lost or changed, and runs in the game |
+| **There today** | A whole small module, from the first word to the file, with no toolset at all: three areas, eight people, a shop, a quest, a conversation, a magic sword. [How to say it](../aurora_mcp/study/without_the_toolset.md) |
+| **Tried with it** | Aurora opened it, changed one thing of each kind in its own windows, built it ("No errors found") and saved it. Moonglow's own check found nothing, and it wrote the file back. Nothing was lost or changed either time |
+| **Still missing** | Changing things by hand on the page itself, and what [only a toolset can do so far](WITHOUT_TOOLSET.md#what-is-still-missing-for-a-whole-module-without-a-toolset), such as painting a trigger of your own |
+| **When is it done?** | When a module made that way opens in Aurora and in Moonglow, is saved there and opens again, with nothing lost or changed, and runs in the game. Only the last of it is open: nobody has played one yet |
 
 ## Proven
 | Area | What was done |

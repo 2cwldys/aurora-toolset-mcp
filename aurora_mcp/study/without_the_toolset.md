@@ -62,7 +62,7 @@ Afterwards both files were compared field by field, and nothing was lost. Only n
 
 ## What it can't do yet
 
-- **Paint a trigger or an encounter:** no ambush where somebody walks, no way to another area without a door. Those that are there can be changed.
+- **Paint a trigger of your own:** no script of yours where somebody walks, and no way to another area without a door. [Ambushes, nests and waves](../libraries/encounters/study/ambushes.md) come from a sentence, though, and so do traps.
 - **Move somebody out of the way:** if you turn the ground under somebody into a wall, they stand in it. Ask for a review of the area afterwards.
 - **Show you a window.** Whatever takes a click is refused, and the agent is told which tool does it instead.
 
