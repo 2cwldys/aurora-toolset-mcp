@@ -267,7 +267,8 @@ def plain(words, rows):
 @functools.cache
 def base_items(haks=()):
     table = hakbox.read_table("baseitems", haks)[0]
-    names = ("label", "ItemClass", "ModelType", "EquipableSlots", "WeaponWield", "WeaponSize")
+    names = ["label", "ItemClass", "ModelType", "EquipableSlots", "WeaponWield", "WeaponSize"]
+    names += [name for name in ("InvSlotWidth", "InvSlotHeight", "DefaultIcon") if name.lower() in map(str.lower, table.columns)]  # for its picture alone
     at = [table.column(name) for name in names]
     return {n: dict(zip(names, (r[i] for i in at))) for n, r in enumerate(table.rows)}
 

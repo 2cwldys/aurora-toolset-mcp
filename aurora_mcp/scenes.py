@@ -20,6 +20,7 @@ import flags
 import gamesounds
 import hakbox
 import loadpane
+import modelbox
 import modeltext
 import palette
 import stage
@@ -240,12 +241,12 @@ class Stage:
         look = next((look for size in "hlm" if (look := self.pictures.look(f"po_{name}{size}"))), None) if name else None
         return f"pictures/{look.file}" if look else ""
 
-    def flat(self, picture):
-        """A picture as it is, for the page: as {"picture": ...} among what can be read there, or in a fact -> its file"""
-        picture = picture.convert("RGB")
-        file = f"{hashlib.sha1(repr(picture.size).encode() + picture.tobytes()).hexdigest()[:20]}.jpg"
+    def flat(self, picture, clear=False):
+        """A picture as it is, for the page: as {"picture": ...} among what can be read there, in a fact or in a plan -> its file. clear: one sees through it where it is empty"""
+        picture = picture.convert("RGBA" if clear else "RGB")
+        file = f"{hashlib.sha1(repr(picture.size).encode() + picture.tobytes()).hexdigest()[:20]}.{'png' if clear else 'jpg'}"
         if not (self.pictures.folder / file).exists():
-            stage.saved(picture, self.pictures.folder / file, "JPEG", quality=92)
+            stage.saved(picture, self.pictures.folder / file, *(("PNG",) if clear else ("JPEG",)), **({} if clear else {"quality": 92}))
         return f"pictures/{file}"
 
     def waiting(self, are):
@@ -319,7 +320,7 @@ class Stage:
             return piece._replace(facts=dyes_of(fields, self.haks))
         names = [n for n in [*doll.models_of(fields, self.haks), doll.glow_of(fields, self)] if n and self.pictures.find(f"{n}.mdl")]
         if not names:
-            return self.card(fields, base, name)
+            return self.card(fields, name or kind)
         whole = modeltext.Model("thing")
         root, hand = modeltext.Node("dummy", "thing", None), modeltext.Node("dummy", "hand", "thing")
         whole.nodes = [root, hand]
@@ -331,14 +332,13 @@ class Stage:
         file, (low, high) = self.kept(whole, (), doll.MIRROR)
         return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"]])
 
-    def card(self, fields, base, name=""):
+    def card(self, fields, name):
         """The picture it has in the inventory"""
-        cls, n = str(base.get("ItemClass") or "").lower(), doll.number_in(fields, "ModelPart1")
-        look = next((look for file in (f"i{cls}_{n:03}", f"i{cls}") if (look := self.pictures.look(file, True))), None)
+        look = doll.lying(fields, self)
         if not look:
-            raise ValueError(f"The game has no model and no picture for {name or cls}")
-        wide, high = (int(base.get(column) or 1) for column in ("InvSlotWidth", "InvSlotHeight"))
-        return Piece({"card": look.file, "wide": wide * 0.2, "high": high * 0.2, "name": name}, (-wide * 0.1, -0.01, 0), (wide * 0.1, 0.01, high * 0.2 + 0.03))
+            raise ValueError(f"The game has no model and no picture for {name}")
+        wide, high = (side / modelbox.SLOT * 0.2 for side in look.size)  # 20 cm for each square
+        return Piece({"card": self.flat(look, clear=True).rpartition("/")[2], "wide": wide, "high": high, "name": name}, (-wide / 2, -0.01, 0), (wide / 2, 0.01, high + 0.03))
 
     # ---- scenes ------------------------------------------------------------------------------------------------
     def together(self, name, title, pieces, said="", state="preview", **more):

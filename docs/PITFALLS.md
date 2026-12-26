@@ -331,6 +331,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **All boots have the same picture on the page, and an amulet is as wide as it is tall** (`scenes.py`): of a thing without a model only one file was looked for, `iit_boots_011` or else the picture of
+  its kind, but the game puts boots, potions and weapons together from three parts, an armor from its pieces, and a cloak has another name. And how many squares a thing takes in the inventory stood in
+  columns that nobody read. `doll.lying` does all of it as the game. Test: `test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`.
 - **Black boots on a silver armor have no place in its six colors** (`equipment/outfits.py`): an armor has two colors each of metal, cloth and leather for all of it. Since the Enhanced Edition each
   piece may have six of its own, in the fields `APart_N_Col_M` (N: the place in `doll.PLACES`, M: that in `doll.CLOTH`, 255: none), as `ITEM_APPR_TYPE_ARMOR_COLOR` in `nwscript.nss` tells. The preview
   shows them, and the windows of the toolset do not know them: `dyes_of`, `test_boots_and_the_feet_of_the_armor_change_together`.
