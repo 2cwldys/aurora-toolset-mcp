@@ -14,7 +14,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 import allowed
 import browser
@@ -35,11 +35,14 @@ TITLE = "Aurora preview"
 WAIT = 2  # seconds that the answer to a save waits for its picture. A later one comes with the next answer
 ALBUM = 60  # seconds for all sheets of a preview
 PREVIEWS, BUILT, MOST = 3, 6, 5 * 2**20  # what the page holds: previews, pictures of what was built, bytes. All of it goes over mobile data
+OLDER = 4  # earlier steps of a wish whose tags can still be read
 KEPT = 30  # pictures that stay in the folder, for one may just be on its way
 LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
 LARGE, SIDE = switcher.SMALL, 5  # the same larger, for a tap on a row: fewer on a sheet, for only that one is loaded then
 TEXTS, SCRIPT = 600_000, 12_000  # characters of all that can be read there, and of one script. They lie in a file of their own that is loaded with the first tap
-STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
+DOORWAY = 2.0  # of a walk: so many meters it still looks into the room
+BEFORE, SEEN = (2.6, 5.0), 30  # of a walk: so many meters before what it goes to it stops, and from so far it looks there
+STEP, STEPS, ROUND = 1.6, 20, 7  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
 CLIPS, HEARD = 12, 6  # sounds on that page, and seconds of one. Each is a file that loads when somebody plays it
@@ -49,7 +52,7 @@ SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 - preview also names the files of a page for the phone. Put them up as ONE private artifact with publish_files, each "as" its bare name, and send its address. After that update the same one: its slug and
   base_version, shared by nobody. In a new talk list_artifacts finds it by its title, {TITLE!r}. No such tool? The picture is enough.
 - Write one or two short sentences. Ask one short question at a time that yes or no answers, and go on with all that doesn't need the answer. Small things you decide yourself, and tell it.
-- "#3" is a number on these pictures: say "tag 3" to the tools. They say it as the page does, "the conversation Ann (mill.dlg)" or "preview 47"? preview(what=these words) shows it.
+- "#3" is a number on that page (they tap "Numbers" to see them): say "tag 3" to the tools. They say it as the page does, "the conversation Ann (mill.dlg)" or "preview 47"? preview(what=these words) shows it.
 - The user can also set tags on that page. New page: after you have published it, declare_capabilities with {{"db": {{"rules": [{{"path": "", "read": "owner", "write": "owner"}}]}}}}; updates keep that. An older page
   without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ...", "Phone wishes ..." or "Phone leaves out ..." in a message? Hand that over the same way.
 - What they want to see comes with their tags. Show it, and make nothing because of it. What they crossed out there comes the same way: leave it out.
@@ -75,9 +78,9 @@ def whole(data="{data}"):
     return PAGE.read_text("utf-8").replace("/*asked.js*/", code).replace("{data}", data)
 
 
-def way_through(walker, begin=None):
-    """[[x, y, height, degrees counterclockwise from north]] of a walk from the way in to the far end of an area, and a look around there. walker: walk.Walk, begin: (x, y), else the edge or a door.
-    [] if nobody can walk there"""
+def way_through(walker, begin=None, stops=()):
+    """[[x, y, height, degrees counterclockwise from north]] of a walk past all that is worth seeing, and a look around at its end. walker: walk.Walk, begin: (x, y), else the edge or a door. stops: [(x, y)],
+    see viewpoint.tour; without any it goes to the far end of the area. [] if nobody can walk there"""
     wide, high = walker.width * 10, walker.height * 10
     grid = max(1.0, math.sqrt(wide * high / 2500))  # so many steps at most: each has to be looked up
     known = functools.cache(lambda x, y: walker.free(x, y, 0.4) and walker.up(x, y, free=True) is not None)
@@ -85,25 +88,45 @@ def way_through(walker, begin=None):
     if not begin:
         return []
     spot = lambda cell: (begin[0] + cell[0] * grid, begin[1] + cell[1] * grid)
-    came, line = {(0, 0): None}, deque([(0, 0)])
-    while line:
-        cell = line.popleft()
-        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-            there = cell[0] + a, cell[1] + b
-            (x, y), (p, q) = spot(cell), spot(there)
-            if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
-                came[there] = cell
-                line.append(there)
-    round_it = lambda x, y, far: all(known(round(x + far * a, 2), round(y + far * b, 2)) for a, b in ((1, 0), (0.7, 0.7), (0, 1), (-0.7, 0.7), (-1, 0), (-0.7, -0.7), (0, -1), (0.7, -0.7)))
-    roomy = next((some for far in (2, 1) if (some := [cell for cell in came if round_it(*spot(cell), far)])), [*came])  # not into a corner between barrels: there one only sees the wall
-    cell, path = max(roomy, key=lambda one: (math.dist((0, 0), one), one)), []
-    while cell is not None:
-        path.append(spot(cell))
-        cell = came[cell]
-    path = path[::-1]
-    smooth = [path[0], *((sum(p[0] for p in path[n - 1:n + 2]) / 3, sum(p[1] for p in path[n - 1:n + 2]) / 3) for n in range(1, len(path) - 1)), path[-1]]
+
+    def reached(first):
+        """{each cell one can walk to: the one before it}, the nearest first"""
+        came, line = {first: None}, deque([first])
+        while line:
+            cell = line.popleft()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                there = cell[0] + a, cell[1] + b
+                (x, y), (p, q) = spot(cell), spot(there)
+                if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
+                    came[there] = cell
+                    line.append(there)
+        return came
+
+    def to(came, cell):
+        out = []
+        while cell is not None:
+            out.append(spot(cell))
+            cell = came[cell]
+        return out[::-1]
+    came, path, seen = reached((0, 0)), [begin], []  # seen: [(the length of the path up to a stop, what is seen there)]
+    here = (0, 0)
+    for stop in stops:
+        near = [cell for cell in came if math.dist(spot(cell), stop) < BEFORE[1]]
+        good = [cell for cell in near if math.dist(spot(cell), stop) >= BEFORE[0]] or near
+        if not good:
+            continue  # it stands where nobody can go
+        here = min(good, key=lambda cell: (abs(math.dist(spot(cell), stop) - sum(BEFORE) / 2) > 1, math.dist(spot(cell), spot(here)), cell))
+        path += to(came, here)[1:]
+        seen.append((len(path) - 1, stop))
+        came = reached(here)
+    if not seen:
+        round_it = lambda x, y, far: all(known(round(x + far * a, 2), round(y + far * b, 2)) for a, b in ((1, 0), (0.7, 0.7), (0, 1), (-0.7, 0.7), (-1, 0), (-0.7, -0.7), (0, -1), (0.7, -0.7)))
+        roomy = next((some for far in (2, 1) if (some := [cell for cell in came if round_it(*spot(cell), far)])), [*came])  # not into a corner between barrels: there one only sees the wall
+        path = to(came, max(roomy, key=lambda one: (math.dist((0, 0), one), one)))
+    smooth = [path[0], *((sum(p[0] for p in path[n - 1:n + 2]) / 3, sum(p[1] for p in path[n - 1:n + 2]) / 3) for n in range(1, len(path) - 1)), path[-1]][:max(1, len(path))]
     path = [new if known(round(new[0], 2), round(new[1], 2)) else old for new, old in zip(smooth, path)]
     ends = list(itertools.accumulate((math.dist(a, b) for a, b in zip(path, path[1:])), initial=0.0))
+    seen = [(ends[n], stop) for n, stop in seen]
     many = min(STEPS, int(ends[-1] / STEP) + 1)
     out = []
 
@@ -114,13 +137,17 @@ def way_through(walker, begin=None):
         part = min(1, (far - ends[n - 1]) / ((ends[n] - ends[n - 1]) or 1))
         return tuple(a + (b - a) * part for a, b in zip(path[n - 1], path[n]))
 
-    def clear(a, b):
+    def clear(a, b, free=known):
         parts = int(math.dist(a, b) / 0.5) + 1
-        return all(known(round(a[0] + (b[0] - a[0]) * n / parts, 2), round(a[1] + (b[1] - a[1]) * n / parts, 2)) for n in range(1, parts))
+        return all(free(round(a[0] + (b[0] - a[0]) * n / parts, 2), round(a[1] + (b[1] - a[1]) * n / parts, 2)) for n in range(1, parts))
+    ground = lambda x, y: walker.up(x, y, free=True) is not None  # over a table one sees, through a wall one doesn't
     for n in range(many):
         far = ends[-1] * n / max(1, many - 1)
         here = at(far)
-        ahead = next((there for more in (4, 3, 2, 1) if clear(here, there := at(min(ends[-1], far + more)))), here)  # round a corner one doesn't look at the wall
+        goal = next((stop for end, stop in seen if end >= far - 0.01 and math.dist(here, stop) >= BEFORE[0] - 0.4), None)
+        if far <= DOORWAY and seen and math.dist(here, seen[-1][1]) < SEEN and clear(here, seen[-1][1], ground):
+            goal = seen[-1][1]  # who comes in looks at what it is all about first, and not at the guard beside the door
+        ahead = goal if goal and math.dist(here, goal) < SEEN and clear(here, goal, ground) else next((there for more in (4, 3, 2, 1) if clear(here, there := at(min(ends[-1], far + more)))), here)  # round a corner one doesn't look at the wall
         turn = math.degrees(math.atan2(here[0] - ahead[0], ahead[1] - here[1])) if math.dist(here, ahead) > 0.5 else out[-1][3] if out else 0
         out.append([round(here[0], 2), round(here[1], 2), round(walker.up(*here) or 0, 2), round(turn, 1) % 360])
     return out + [[*out[-1][:3], round(out[-1][3] + n * 360 / ROUND, 1) % 360] for n in range(1, ROUND)]
@@ -261,13 +288,13 @@ class Phone:
             box.put(told)
 
     def take(self, scene, photo="", album=False, seconds=20):
-        """-> {"photo": its name, "sheets": [{"file" ...}]}, all in the folder for the phone. scene: its id"""
+        """-> {"photo": its name, "sheets": [{"file" ...}], "looks": what is measured of the photo, see Album.looks}, all in the folder for the phone. scene: its id"""
         told = self.asked(scene, photo, album, seconds, number=True)
         self.folder.mkdir(parents=True, exist_ok=True)
         if isinstance(told.get("flags"), list):
             flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
         sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
-        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets, "pieces": told.get("pieces")}
+        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets, "pieces": told.get("pieces"), "looks": (told.get("photo") or {}).get("looks")}
 
     # ---- the tags that the user set on the phone ---------------------------------------------------------------------------
     def tags(self, text):
@@ -286,7 +313,7 @@ class Phone:
         if not some:
             self.sure = None
             return [], wants
-        entries = {one["scene"]: one for one in self.shelved()["previews"]}
+        entries = {one["scene"]: one for one in (*self.shelved().get("older", {}).values(), *self.shelved()["previews"])}
         try:
             there, said = phonetags.put(self.page.folder, some, entries, lambda scene, rows: self.asked(scene, "", seconds=20 + 2 * len(rows), put=rows).get("put") or [])
         finally:
@@ -369,16 +396,17 @@ class Phone:
         for code, kind in codes:
             fields = load_gff(files[f"{code}.{kind}"])[0]
             if (old := before.get((code, kind))) is None or changes.look_of(load_gff(old)[0]) != changes.look_of(fields):
-                fresh.append((old is None, kind, fields))
+                fresh.append((old is None, f"{code}.{kind}", fields))
         if not fresh:
             return ""
         on, pieces, words = scenes.Stage(self.page.folder, haks, None, files), [], []
         for word, some in (("New in the palette", [one for one in fresh if one[0]]), ("Changed", [one for one in fresh if not one[0]])):
             names = [scenes.palette_name(fields) for _, _, fields in some]
             words += [f"{word}: {', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''}"] if names else []
-        for _, kind, fields in fresh[:6]:
+        known = {file: fields for _, file, fields in fresh}
+        for file in itertools.chain(*tryout.worth_a_look(known, known.get)):
             with contextlib.suppress(ValueError, KeyError, IndexError):  # one without a look
-                pieces += tryout.pieces(on, kind, fields)
+                pieces += tryout.pieces(on, file[-3:], known[file])
         return on.together("palette", "Palette", pieces, ". ".join(words), "saved") if pieces else ""
 
     def news(self, hurry=False):
@@ -451,11 +479,21 @@ class Phone:
         has = self.shelved()
         there = lambda name: bool(name) and (self.folder / name).is_file()
         previews = [preview] * bool(preview) + [one for one in has["previews"] if not preview or one["scene"] != preview["scene"]]
+        older, newest = {**has.get("older", {})}, {}  # older: {the scene of an earlier step: what became of it, and what is needed to read a tag that was set there}
+        for one in previews:  # an earlier step of the same wish is nothing to compare with
+            newest.setdefault((one.get("number"), one["title"]), one)
+        for one in previews:
+            if (now := newest[one.get("number"), one["title"]]) is not one:
+                older[one["scene"]] = {**one, "newer": now["scene"]}
+        previews = [one for one in previews if newest[one.get("number"), one["title"]] is one]
+        still = {one["scene"] for one in previews}
+        newer = lambda scene: scene if scene in still or scene not in older else newer(older[scene]["newer"])  # each step had its next one
+        older = {scene: {**one, "newer": now} for scene, one in older.items() if scene not in still and (now := newer(one["newer"])) in still}
         rows = [built] * bool(built) + has["built"]
         previews = [{**one, **self.now(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
         rows = [one for one in rows if there(one["file"])][:KEPT]
         self.folder.mkdir(parents=True, exist_ok=True)
-        everything, sheets = self.everything()
+        everything, sheets = self.everything(previews)
         files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT]), *sheets]
         while len(previews) > 1 and sum((self.folder / name).stat().st_size for name in files()) > MOST:
             previews.pop()
@@ -463,12 +501,12 @@ class Phone:
         for path in self.folder.iterdir():
             if path.suffix in (".jpg", ".webp", ".js", ".wav") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
-        stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
-        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything, "time": int(time.time()), "heard": phonetags.Kept(self.page.folder).heard}, ensure_ascii=False).replace("<", "\\u003c")
+        stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows, "older": (older := dict([*older.items()][-OLDER:]))}, ensure_ascii=False), same=False)
+        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "older": {scene: one["newer"] for scene, one in older.items()}, "all": everything, "time": int(time.time()), "heard": phonetags.Kept(self.page.folder).heard}, ensure_ascii=False).replace("<", "\\u003c")
         stage.keep(self.folder / "index.html", whole(data), same=False)
         return ["index.html", *files()]
 
-    def everything(self):
+    def everything(self, previews=()):
         """({"module", "groups", "tabs", "rows": [[key, tab, title, words, group, whether it is only shown so far, its file if others have the same name, the number of its small picture or -1]], "read": the
         file with all that can be read, "clips": {key: [[a file, its name, who made it]]} of what can be heard, "texts": kinds that are read, "calls": what a user calls each kind, "away": kinds that only the PC can show, "left": rows that had no room}, the names of its files). The page has no way back
         to this computer, so it is the list as it is now"""
@@ -480,7 +518,7 @@ class Phone:
         except (OSError, ValueError):
             return None, []
         waits = sorted(has["rows"], key=lambda row: not row[0].startswith("scene:"))  # all previews, however large the module is
-        rows, places = waits[:LISTED], {}
+        rows, places = self.with_photos(waits[:LISTED], previews) if previews else waits[:LISTED], {}
         for look in [row[5] for row in rows if row[5]][:SMALLS]:
             places.setdefault(look, len(places))
         small, large = (sheets_of(switch, [*places], self.folder, *how) for how in (("all", CELL, ACROSS, DOWN), ("large", LARGE, SIDE, SIDE)))
@@ -501,6 +539,23 @@ class Phone:
         return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": small, "side": SIDE, "large": large,
                 "read": read, "clips": clips, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
                 "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names
+
+    def with_photos(self, rows, previews):
+        """What is only planned has no small picture in the list, for nobody took one: that of its preview does it. The list had an empty gray box there. rows: see everything, previews: as they are kept"""
+        switch, photos, out = self.page.folder / "switch", {}, []
+        for one in reversed(previews):
+            if photo := one.get("photo"):
+                photos |= {f"scene:{one['scene']}": photo, **({f"area:{area}": photo} if (area := self.page.about(one["scene"]).get("area")) and one.get("state") == "preview" else {})}
+        for row in rows:
+            if not row[5] and (photo := photos.get(row[0])):
+                look = f"of-{photo[:-4]}"
+                with contextlib.suppress(OSError, ValueError):
+                    if not (switch / f"{look}.jpg").is_file():
+                        with Image.open(self.folder / photo) as large:
+                            ImageOps.fit(large.convert("RGB"), switcher.SMALL, Image.Resampling.LANCZOS, centering=(0.5, 0.45)).save(switch / f"{look}.jpg", "JPEG", quality=84)
+                    row = [*row[:5], look, *row[6:]]
+            out.append(row)
+        return out
 
     def now(self, one):
         """A preview may be made by now, and what was asked for is known only after its picture"""

@@ -5,14 +5,21 @@ import { Scan } from './scan.js';
 import { spot } from './world.js';
 
 const PHOTO = [1080, 864]; // of what is wide
+const WIDE = [1080, 660]; // of what is very wide, such as six people side by side
 const TALL = [1080, 1350];
 const SMALL = [240, 160]; // for the list of all there is
 const THING = { frames: 24, columns: 6, size: [576, 720] };
-const AREA = { frames: 30, columns: 6, size: [720, 576] };
-const WALK = { columns: 6, size: [720, 540] };
+const GROUP = { frames: 24, columns: 6, size: [720, 540] };
+const AREA = { frames: 20, columns: 5, size: [640, 640] }; // a square is as large as a phone held upright lets it be, and all of one size: else the page jumps under the finger
+const WALK = { columns: 6, size: [640, 640] };
+const INSIDE = { columns: 1, size: [960, 960] }; // what one sees first of an area inside
+const ROOM = { columns: 1, size: [640, 640], most: 4 }; // the other rooms, and all of them from above
+const UPRIGHT = 64; // degrees that such a picture shows: a square with the 55 of the game shows too little to the sides
+const CUT = 3.6; // meters above the floor: what is higher is left out from above, as if one had opened a doll's house. Arches and the tops of walls would lie across the rooms
 const MOVE = { columns: 5, size: [432, 540], most: 6 };
 const GOOD = 0.72; // how well a sheet is kept: below that, faces blur
-const DARK = 34; // of 255: a picture darker than that gets a little light lent
+const MOST = { photo: 200e3, still: 180e3, around: 480e3, walk: 1200e3, move: 200e3 }; // bytes of each
+const LIGHT = { area: { day: 84, night: 54 }, thing: { day: 52, night: 36 } }; // of 255: so bright what is there shall be at least. A phone is looked at in daylight, and candles alone are a black hole there
 const NUMBERED = 16; // so many things get a number, if the user has set none
 const ALIKE = 2; // and so many of one name
 const PARTS = ['head_g', 'torso_g', 'pelvis_g', 'rhand', 'lhand', 'rhand_g', 'lhand_g', 'rshin_g', 'lfoot_g', 'cloak_g'];
@@ -31,20 +38,24 @@ export class Album {
     this.scene = scene;
     this.eye = scene.eye;
     this.pieces = scene.tiles || world.models.length !== 1 ? null : new Map();
+    world.soft = true;
     try {
       if (put) told.put = await this.put(put);
       if (number) told.flags = this.number();
       if (photo) told.photo = await this.photo(photo);
       if (album) {
         this.from(null); // all around it no fog hides anything
+        for (const room of world.stages.slice(0, ROOM.most + 1)) told.sheets.push(...await this.room(room, told.sheets.length));
         const lights = scene.fixed ? ['day'] : ['day', 'night'];
         for (const light of lights) told.sheets.push(await this.around(light, scene.fixed));
+        if (world.rooms.length > 1) told.sheets.push(await this.whole());
         if (scene.way?.length > 2) told.sheets.push(await this.walk(scene.way));
         told.sheets.push(...await this.moves());
         if (this.pieces) told.pieces = [...this.pieces.keys()].map((names) => names.split(' '));
       }
     } finally {
       world.renderer.shadowMap.autoUpdate = true;
+      world.soft = false;
       this.from(this.eye);
       world.lit('day');
       world.fit();
@@ -60,7 +71,14 @@ export class Album {
     this.world.lit(this.world.light);
   }
 
+  /** Whether several stand side by side: they need a wide picture */
+  get group() {
+    const { x, y } = this.world.box.getSize(new THREE.Vector3());
+    return !this.scene.tiles && x > y * 1.6;
+  }
+
   size([wide, high]) {
+    this.lift = 1;
     const { renderer, camera } = this.world;
     renderer.setPixelRatio(1);
     renderer.setSize(wide * 2, high * 2, false);
@@ -84,7 +102,9 @@ export class Album {
   draw(pen, x, y, [wide, high]) {
     const { renderer, scene, camera, canvas } = this.world;
     renderer.render(scene, camera);
+    if (this.lift > 1) pen.filter = `brightness(${this.lift})`;
     pen.drawImage(canvas, x, y, wide, high);
+    pen.filter = 'none';
   }
 
   page(wide, high) {
@@ -94,40 +114,99 @@ export class Album {
     return [page, pen];
   }
 
-  /** Lends light to a picture that is too dark to see anything -> whether it did */
-  lent(pen, [wide, high]) {
-    const dots = pen.getImageData(wide * 0.2, high * 0.2, wide * 0.6, high * 0.6).data;
-    let light = 0;
-    for (let n = 0; n < dots.length; n += 64) light = light + dots[n] + dots[n + 1] + dots[n + 2];
-    const dark = light / (dots.length / 64) / 3 < DARK;
-    if (dark) this.world.around.color.addScalar(this.world.light === 'night' ? 0.2 : 0.4);
-    return dark;
+  /** How bright that is which stands there, 0 to 255: the ground around it doesn't count. scan: knows where nothing is */
+  bright(pen, [left, top], [wide, high], scan) {
+    const { data } = pen.getImageData(left, top, wide, high);
+    let [light, many] = [0, 0];
+    for (let y = 4; y < high; y += 9) {
+      for (let x = 4; x < wide; x += 9) {
+        if (scan ? !scan.at(x / wide, y / high)[0] : y < high * 0.3 || x < wide * 0.15 || x > wide * 0.85) continue;
+        const n = (y * wide + x) * 4;
+        const own = data[n] * 0.3 + data[n + 1] * 0.55 + data[n + 2] * 0.15;
+        if (this.calm && Math.abs(own - this.calm) < 3) continue; // the cut through a wall
+        light += own;
+        many += 1;
+      }
+    }
+    return many ? light / many : 255;
   }
 
-  keep(page, name, kind, good) {
-    return new Promise((done, failed) => {
-      page.toBlob((blob) => (blob ? this.post('album', name, blob).then(done, failed) : failed(new Error('The picture is too large for this browser'))), kind, good);
-    });
+  /** Lends light from all sides to a picture that is too dark for a phone, in the tone that the light there has. draws: draws it again */
+  lent(pen, at, size, scan, draws) {
+    const { around, sun, light } = this.world;
+    const goal = LIGHT[this.scene.tiles ? 'area' : 'thing'][light === 'night' ? 'night' : 'day'];
+    const tone = around.color.clone().add(sun.color);
+    tone.multiplyScalar(1 / Math.max(0.01, tone.r, tone.g, tone.b)).lerp(new THREE.Color(1, 1, 1), 0.55);
+    let now = this.bright(pen, at, size, scan);
+    for (let n = 0; n < 5 && now < goal * 0.95; n += 1) {
+      around.color.add(tone.clone().multiplyScalar(Math.min(0.5, 0.05 + (goal - now) / 170)));
+      for (const part of ['r', 'g', 'b']) around.color[part] = Math.min(1.15, around.color[part]);
+      draws();
+      now = this.bright(pen, at, size, scan);
+    }
+    if (now >= goal * 0.95) return;
+    this.lift = Math.min(1.5, goal / Math.max(1, now)); // dark grass stays dark in any light
+    draws();
+  }
+
+  /** most: bytes, for all of it goes over mobile data. Grass and leaves need three times as many as a wall, so they are kept less well */
+  async keep(page, name, kind, good, most) {
+    let blob = null;
+    for (const share of [1, 0.7, 0.5, 0.38]) {
+      blob = await new Promise((done) => { page.toBlob(done, kind, good * share); });
+      if (!blob) throw new Error('The picture is too large for this browser');
+      if (blob.size <= most) break;
+    }
+    await this.post('album', name, blob);
   }
 
   async photo(how) {
     const { world, news, scene } = this;
     const box = world.box.getSize(new THREE.Vector3());
-    const size = how === 'small' ? SMALL : how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : PHOTO;
+    const size = how === 'small' ? SMALL : how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : how === 'view' && this.group ? WIDE : PHOTO;
     this.size(size);
     this.view();
+    const [room] = world.stages;
+    if (room) this.from([0, 0, 0, 0, 0, 0]); // as wide as an eye sees
+    if (room) this.size(size);
+    if (room && !world.into(room, size[0] / size[1])) this.from(null);
     if (scene.tiles && !scene.eye) this.near([scene.view?.[0] ?? -28, scene.view?.[1] ?? 38]);
     news.show(how === 'news' ? scene.news ?? {} : {});
     news.go();
     news.frame(60); // the flight is over at once, and so is the light around the new things
     const [page, pen] = this.page(...size);
     this.draw(pen, 0, 0, size);
-    if (this.lent(pen, size)) this.draw(pen, 0, 0, size);
+    this.lent(pen, [0, 0], size, null, () => this.draw(pen, 0, 0, size));
+    const looks = this.looks(room);
     if (how !== 'small') this.names(pen, size, how);
-    await this.keep(page, 'photo', 'image/jpeg', 0.74);
+    await this.keep(page, 'photo', 'image/jpeg', 0.74, MOST.photo);
     news.clear();
+    this.from(this.eye);
     world.lit('day');
-    return { size };
+    return { size, looks };
+  }
+
+  /** What can be measured of this picture, so that a test sees when it gets worse: how many of the people one sees of how many there are, the share of the height that the tallest takes, and the share
+      of the picture that a wall right before the eye takes. room: whose people count, or nothing for all */
+  looks(room) {
+    const { world, scene } = this;
+    const { camera } = world;
+    const own = room && new Set(room[2].map(String));
+    let [seen, all, tall] = [0, 0, 0];
+    (scene.things ?? []).forEach(({ is, at }, n) => {
+      const body = is ? is[0] === 'creature' : world.models[n]?.named?.has('head_g');
+      if (!body || own && !own.has(`${Math.floor(at[0] / 10)},${Math.floor(at[1] / 10)}`)) return;
+      all += 1;
+      const { min, max } = new THREE.Box3().setFromObject(world.models[n].root);
+      const [foot, head] = [min.y, max.y].map((y) => new THREE.Vector3((min.x + max.x) / 2, y, (min.z + max.z) / 2));
+      const chest = foot.clone().lerp(head, 0.75);
+      const [low, high, middle] = [foot, head, chest].map((spot) => spot.clone().project(camera));
+      if (middle.z > 1 || Math.abs(middle.x) > 0.97 || Math.abs(middle.y) > 0.97 || world.ground && world.hidden(camera.position, chest) !== Infinity) return;
+      seen += 1;
+      tall = Math.max(tall, Math.min(1, high.y) / 2 - Math.max(-1, low.y) / 2);
+    });
+    const [from, to] = [camera.position.clone(), world.controls.target.clone()];
+    return { people: [seen, all], tall: short(tall), blocked: room ? short(world.blocked(from, to)) : 0 };
   }
 
   /** What is new gets its name into the picture, for a light around it would hide it. No name lies over another */
@@ -141,7 +220,8 @@ export class Album {
       at.project(world.camera);
       if (at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) continue;
       const half = pen.measureText(name).width / 2 + 8;
-      const [x, y] = [Math.min(Math.max((at.x + 1) / 2 * wide, half), wide - half), Math.min(Math.max((1 - at.y) / 2 * high + up, 34), high - 14)];
+      let [x, y] = [Math.min(Math.max((at.x + 1) / 2 * wide, half), wide - half), Math.min(Math.max((1 - at.y) / 2 * high + up, 34), high - 14)];
+      for (let n = 0; n < 3 && taken.some(([a, b, c]) => Math.abs(a - x) < c + half && Math.abs(b - y) < 32); n += 1) y = Math.min(y + 32, high - 14);
       if (taken.some(([a, b, c]) => Math.abs(a - x) < c + half && Math.abs(b - y) < 32)) continue;
       taken.push([x, y, half]);
       pen.strokeText(name, x, y);
@@ -150,15 +230,18 @@ export class Album {
   }
 
   /** Looks at an area from there, as near as all its ground fits in. far: from no nearer than that -> how far away it is. Its box would do, but rooms leave most of it empty */
-  near([side, down], far = 0) {
+  near([side, down], far = 0, all = false) {
     const { world, scene } = this;
     this.ground ??= new Map();
-    if (!this.ground.has(scene.id)) {
-      this.ground.clear();
-      const points = scene.tiles.flatMap(({ spots }) => spots.flatMap(([x, y, z]) => [[-5, -5, 0], [5, -5, 0], [-5, 5, 0], [5, 5, 0], [0, 0, 3]].map(([a, b, c]) => spot(x + a, y + b, z + c))));
-      this.ground.set(scene.id, [points, new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3())]);
+    const [room] = all ? [] : world.rooms;
+    const key = `${scene.id} ${room?.[0] ?? ''}`;
+    if (!this.ground.has(key)) {
+      if (this.ground.size > 4) this.ground.clear();
+      const own = room && new Set(room[2].map(String)); // of several rooms that one which matters fills the picture, or nobody sees anything
+      const points = scene.tiles.flatMap(({ spots }) => spots.filter(([x, y]) => !own || own.has(`${Math.floor(x / 10)},${Math.floor(y / 10)}`)).flatMap(([x, y, z]) => [[-5, -5, 0], [5, -5, 0], [-5, 5, 0], [5, 5, 0], [0, 0, 3]].map(([a, b, c]) => spot(x + a, y + b, z + c))));
+      this.ground.set(key, [points, new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3())]);
     }
-    const [points, middle] = this.ground.get(scene.id);
+    const [points, middle] = this.ground.get(key);
     const { camera, controls } = world;
     const [turn, tilt] = [side, down].map(THREE.MathUtils.degToRad);
     const to = new THREE.Vector3(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt));
@@ -179,7 +262,7 @@ export class Album {
 
   async around(light, fixed) {
     const { world, scene } = this;
-    const { frames, columns, size } = scene.tiles ? AREA : THING;
+    const { frames, columns, size } = scene.tiles ? AREA : this.group ? GROUP : THING;
     this.size(size);
     world.lit(light);
     const down = scene.tiles ? Math.max(30, scene.view?.[1] ?? 38) : scene.view?.[1] ?? 14;
@@ -193,13 +276,50 @@ export class Album {
       camera.position.sub(controls.target).setLength(far).add(controls.target);
       camera.updateMatrixWorld();
     };
-    const wide = world.box.getSize(new THREE.Vector3()).length() / 2 + (scene.tiles ? 20 : 1);
-    return this.sheet({ name: light, kind: 'around', word: fixed ? 'All around' : light === 'day' ? 'Day' : 'Night', light, frames, columns, size }, look, true, light === 'day' ? [Math.max(0.05, far - wide), far + wide] : 'day');
+    const wide = world.box.getSize(new THREE.Vector3()).length() / (world.rooms.length > 1 ? 1 : 2) + (scene.tiles ? 20 : 1); // the middle of a room may be at the edge of it all
+    const close = this.opened(scene.inside ? CUT : 0);
+    this.lift = 1;
+    const made = await this.sheet({ name: light, kind: 'around', word: scene.tiles && light === 'day' && (scene.inside || world.stages.length) ? 'From above' : fixed ? 'All around' : light === 'day' ? 'Day' : 'Night', light, frames, columns, size, ...(scene.inside ? { cut: true } : {}) }, look, true, light === 'day' ? [Math.max(scene.tiles ? 1 : 0.05, far - wide), far + wide] : 'day');
+    close();
+    return made;
+  }
+
+  opened(high) {
+    const { close, calm } = this.world.opened(high);
+    this.calm = calm;
+    return () => { this.calm = 0; close(); };
+  }
+
+  /** All rooms at once from high above, as on a plan */
+  async whole() {
+    const { world } = this;
+    this.size(ROOM.size);
+    world.lit('day');
+    const close = this.opened(CUT);
+    const far = this.near([0, 66], 0, true);
+    const made = await this.sheet({ name: 'whole', kind: 'still', word: 'All rooms', frames: 1, ...ROOM, cut: true }, () => {}, true, [Math.max(1, far - world.wide * 2), far + world.wide * 2]);
+    close();
+    return made;
+  }
+
+  /** What one sees of a room who stands in it -> [its sheet of one picture]. n: 0 for the room that matters */
+  async room(room, n) {
+    const { world } = this;
+    const how = n ? ROOM : INSIDE;
+    this.from([0, 0, 0, 0, 0, 0]);
+    world.camera.fov = UPRIGHT;
+    this.size(how.size);
+    const there = world.into(room, how.size[0] / how.size[1]);
+    const word = room[1] && room[1][0].toUpperCase() + room[1].slice(1);
+    const made = there ? [await this.sheet({ name: n ? `room${room[0]}` : 'inside', kind: 'still', word: word || (n ? `Room ${room[0]}` : this.scene.inside ? 'Inside' : 'Up close'), frames: 1, ...how }, () => {}, true, [0.3, 80])] : [];
+    this.from(null);
+    return made;
   }
 
   async walk(way) {
     const { world } = this;
     this.from([...way[0], 0, 0]);
+    world.camera.fov = UPRIGHT;
     this.size(WALK.size);
     const look = (n) => {
       const [x, y, z, turn] = way[n];
@@ -230,12 +350,13 @@ export class Album {
       }
       const seconds = all[0].now.seconds || 1;
       const frames = THREE.MathUtils.clamp(Math.round(seconds * 10), 6, 20);
-      this.size(MOVE.size);
+      const size = this.group ? [540, 405] : MOVE.size;
+      this.size(size);
       const [side = -28, down = 14] = scene.view ?? [];
       this.view([side, down, 1.22]); // room for arms and blades
       const away = world.camera.position.distanceTo(world.controls.target);
       const look = (n) => { for (const model of all) model.at(n / frames * (model.now.seconds || 1)); };
-      out.push(await this.sheet({ name: `move${out.length + 1}`, kind: 'move', move: name, word: called(name), seconds: short(seconds), frames, ...MOVE }, look, false, [Math.max(0.05, away - 4), away + 4]));
+      out.push(await this.sheet({ name: `move${out.length + 1}`, kind: 'move', move: name, word: called(name), seconds: short(seconds), frames, ...MOVE, size }, look, false, [Math.max(0.05, away - 4), away + 4]));
     }
     this.stand();
     return out;
@@ -257,7 +378,7 @@ export class Album {
     const { camera } = world;
     const out = [];
     const open = camera.fov;
-    for (const { n, name, pieces, x, y, eye, open: wide, aspect, move, part, light } of rows) {
+    for (const { n, name, pieces, x, y, eye, open: wide, aspect, move, part, light, cut } of rows) {
       this.from(null);
       const size = aspect > 1 ? [720, Math.round(720 / aspect)] : [Math.round(720 * aspect), 720];
       this.size(size);
@@ -276,18 +397,20 @@ export class Album {
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       world.scene.updateMatrixWorld(true);
+      const close = this.opened(cut ? CUT : 0); // it was tagged where the arches are left out
       const hit = this.touched(x * 2 - 1, 1 - y * 2, name, pieces ?? []);
       out.push(hit && flags.of(hit, n));
       if (hit) {
         flags.show([...flags.rows.filter((one) => one.n !== n), out.at(-1)]);
         const [page, pen] = this.page(...size);
         this.draw(pen, 0, 0, size);
-        if (this.lent(pen, size)) this.draw(pen, 0, 0, size);
+        this.lent(pen, [0, 0], size, null, () => this.draw(pen, 0, 0, size));
         flags.draw(pen, ...size);
         out.at(-1).seen = flags.seen(1, 1).filter(([, , , there]) => there).map(([one]) => one.n);
         out.at(-1).shot = `${scene.id}-tag${n}`;
         await new Promise((done, failed) => { page.toBlob((blob) => this.post('picture', `tag${n}`, blob).then(done, failed), 'image/jpeg', 0.86); });
       }
+      close();
       if (all.length) this.stand();
     }
     camera.fov = open;
@@ -316,20 +439,21 @@ export class Album {
     const { shadowMap } = this.world.renderer;
     const rows = Math.ceil(frames / columns);
     const [page, pen] = this.page(size[0] * columns, size[1] * rows);
-    const tags = still ? this.marks().map(({ n }) => ({ n, at: [] })) : [];
+    const tags = !still ? [] : scan ? this.marks().map(({ n }) => ({ n, at: [] })) : this.tagged; // by night all stands where it did
+    this.tagged = tags;
     shadowMap.autoUpdate = !still;
     shadowMap.needsUpdate = true;
     for (let n = 0; n < frames; n += 1) {
       const [x, y] = [(n % columns) * size[0], Math.floor(n / columns) * size[1]];
       look(n);
       this.draw(pen, x, y, size);
-      if (!n && this.lent(pen, size)) this.draw(pen, x, y, size);
       scan?.take();
-      if (tags.length) this.marks().forEach((mark, k) => tags[k].at.push(this.seen(mark, about.kind === 'around')));
+      if (!n) this.lent(pen, [x, y], size, scan, () => this.draw(pen, x, y, size));
+      if (scan && tags.length) this.marks().forEach((mark, k) => tags[k].at.push(this.seen(mark, about.kind === 'around', scan)));
       if (n % 6 === 5) await new Promise((done) => { setTimeout(done); });
     }
     this.world.lit(this.world.light);
-    await this.keep(page, name, 'image/webp', GOOD);
+    await this.keep(page, name, 'image/webp', GOOD, MOST[about.kind]);
     return { name, frames, columns, rows, size, ...about, scan: scan ? await scan.done() : reach, tags: tags.filter(({ at }) => at.some(Boolean)) };
   }
 
@@ -347,9 +471,10 @@ export class Album {
     });
   }
 
-  /** -> [x, y] from 0 to 1, or 0 if one can't see it from here */
-  seen({ at }, whole) {
+  /** -> [x, y from 0 to 1, how far away], or 0 if one can't see it from here */
+  seen({ at }, whole, scan) {
     const { camera, models } = this.world;
+    const deep = -at.clone().applyMatrix4(camera.matrixWorldInverse).z;
     const on = at.clone().project(camera);
     if (on.z > 1 || Math.abs(on.x) > 0.98 || Math.abs(on.y) > 0.98) return 0;
     const way = at.clone().sub(camera.position);
@@ -358,7 +483,9 @@ export class Album {
       const ray = new THREE.Raycaster(camera.position, way.clone().normalize(), 0, way.length() - 0.12);
       if (models.some((model) => ray.intersectObject(model.root, true).length)) return 0;
     }
-    return [short((on.x + 1) / 2), short((1 - on.y) / 2)];
+    const [x, y] = [(on.x + 1) / 2, (1 - on.y) / 2];
+    if (this.scene.tiles && [-0.012, 0.012].every((aside) => scan.at(x + aside, y)[1] < deep - 0.6)) return 0; // behind a wall, or behind something large
+    return [short(x), short(y), short(deep)];
   }
 
   /** Numbers for what is there, so that somebody without a mouse can say "make #3 bigger". Those of the user stay alone -> the rows as Python keeps them */

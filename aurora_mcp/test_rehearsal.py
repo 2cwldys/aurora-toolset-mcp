@@ -119,7 +119,7 @@ class Stage(base.WithToolset):
         self.pages = []
         self.page = mock.Mock(show=lambda scene, how="browser", picture=True: self.pages.append(scene) or (None, "It is open."), url="http://here", answered=set())
         self.recipes, found, count = browser.Recipes(self.dir / "stage" / "shown.json"), hills(), iter(range(1, 99))
-        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None)
+        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None, fields=lambda file: {})
         self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=ALWAYS, page=self.page, recipes=self.recipes, stage_for=lambda *_, **__: on, tileset_by=lambda name: found, fast_until=0.0, made_here=[],
                                               tileset_named=lambda name: found if name == "thill" else aurora_mcp.tilebook.load(name, ("core",)), follow_along=lambda given: None, on_the_page=[], background=lambda: True))
         self.enterContext(mock.patch.object(aurora_mcp.tryout, "pieces", lambda *_, **__: []))

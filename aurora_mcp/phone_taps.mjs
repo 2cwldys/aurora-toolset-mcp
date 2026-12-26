@@ -58,7 +58,7 @@ async function packed() {
 }
 
 const DOT = 'data:image/gif;base64,R0lGODlhAQABAIAAAFVmd////yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-const sheet = (name, more) => ({ name, kind: 'around', word: name, frames: 4, columns: 2, rows: 2, size: [720, 576], file: DOT, tags: [{ n: 1, at: [[0.1, 0.1], 0, 0, 0] }, { n: 2, at: [[0.9, 0.1], 0, 0, 0] }], ...more });
+const sheet = (name, more) => ({ name, kind: 'around', word: name, frames: 4, columns: 2, rows: 2, size: [720, 576], file: DOT, tags: [{ n: 3, at: [[0.11, 0.1, 9], 0, 0, 0] }, { n: 1, at: [[0.1, 0.1, 5], 0, 0, 0] }, { n: 2, at: [[0.9, 0.1], 0, 0, 0] }], ...more });
 const asked = ['a tall throne', 'a rug', 'a lamp', 'two chests', 'a bench', 'four pillars', 'a banner', 'a priest', 'a cook'].map((words) => ({ words, state: 'there', why: '', area: 'hall', about: '' }));
 asked.push({ words: 'blue', state: 'wrong', why: "Guard 2: outfit isn't <b>blue</b>", area: 'hall', about: 'two guards' }, { words: 'a dog', state: 'missing', why: '', area: '', about: '' }, { words: 'it "sings"', state: 'open', why: 'no library knows', area: '', about: '' },
   { words: 'a cat', state: 'crossed out', why: '', area: '', about: '' }, { words: 'scary', state: 'for your eyes', why: '', area: '', about: '' });
@@ -84,16 +84,21 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   };
   /** A tap that sets tag n. The page reads the grid of the picture first, which takes a slow computer longer than any fixed time */
   const set = async (n, x, y) => { await finger(x, y); await until(`[...document.querySelectorAll(".tag.own")].some((one) => one.n === ${n})`); };
-  const press = (words) => run(`[...document.querySelectorAll('#views button')].find((one) => one.textContent === '${words}').click()`);
+  const press = (words) => run(`[...document.querySelectorAll('button')].find((one) => one.textContent === '${words}').click()`);
   const open = (name) => go(name, 'document.querySelector(".tag")');
   const write = async (words) => { await run('$("about").focus(); $("about").select()'); await call('Input.insertText', { text: words }); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await sleep(80); };
   const flags = () => run('return [...document.querySelectorAll(".tag.own")].map((one) => [one.n, one.hidden ? null : [one.style.left, one.style.top].map((v) => Number.parseFloat(v) / 100)])');
   const out = {};
   await open('alone.html');
   out.first = await flags(); // that of the PC looks like one of the user
+  const numbers = () => run('return [...document.querySelectorAll(".tag")].filter((one) => !one.hidden).map((one) => one.n).sort()');
+  out.numbers = [await numbers()];
+  await press('Numbers');
+  out.numbers.push(await numbers());
+  await press('Numbers');
   await finger(0.5, 0.45);
   out.untouched = await run('return $("mine").hidden'); // nothing without the button
-  await press('Tag');
+  await press('Tag something');
   await set(4, 0.5, 0.45);
   out.named = await run('return $("one").querySelector("p").textContent');
   await write('make it {gold}, "please"');
@@ -148,7 +153,7 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   await run('localStorage.clear()');
 
   await open('store.html');
-  await press('Tag');
+  await press('Tag something');
   await set(4, 0.5, 0.45); // sooner than the store is there
   await write('silver');
   await until('docs.size === 1 && JSON.parse([...docs.values()][0]).words === "silver"');
@@ -165,7 +170,7 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   // a tap right after a swipe has no click, one with the mouse has, and the right button means something else: each time one tag, and it is the chosen one
   const newest = () => run('return [[...document.querySelectorAll(".tag.own")].map((one) => one.n).filter((n) => n > 8), $("one").hidden, $("about").dataset.n]');
   out.quick = [];
-  await press('Tag');
+  await press('Tag something');
   for (const wait of [0, 60, 120]) {
     await finger(0.8, 0.5, 0.525);
     await sleep(wait);

@@ -1,7 +1,9 @@
 """Tests of mobile mode: the pictures for the phone, their page, and what the agent is told. Without the game, a toolset, a window or a real browser"""
 import contextlib
 import http.client
+import io
 import json
+import math
 import re
 import shutil
 import socket
@@ -87,7 +89,7 @@ class Camera:
                     told["trouble"] = self.case.breaks
                 else:
                     if wish["photo"]:
-                        send(f"album/{wish['scene']}/photo", JPEG)
+                        send(f"album/{wish['scene']}/photo", self.case.jpeg)
                     if wish["album"]:
                         send(f"album/{wish['scene']}/day", WEBP + b"x" * self.case.large)
                         told["sheets"] = [SHEET, {**SHEET, "name": "../bad"}, {**SHEET, "name": "lost"}]
@@ -112,6 +114,7 @@ class Away(pages.Follows):
     def setUp(self):
         super().setUp()
         self.cameras, self.given, self.slow, self.breaks, self.large = [], [pages.flag(1, (12, 14, 0), thing=0, auto=True)], 0, "", 0
+        self.jpeg = JPEG
         self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.dir / "workspace"))
         self.enterContext(mock.patch.object(browser, "hidden", lambda url, folder, gently: Camera(self, url, folder, gently)))
         self.enterContext(mock.patch.object(browser, "in_the_way", lambda: ""))
@@ -210,6 +213,35 @@ class Away(pages.Follows):
         self.breaks = "no light"
         self.assertEqual(self.phone.preview(write("Dark")), ["PHONE: no picture, no light"])
 
+    def test_an_earlier_step_of_a_wish_is_nothing_to_compare_with(self):
+        """Castle Dining Hall stood there twice, under the same number. What was tagged in the first picture still reaches the agent"""
+        self.phone.switch(True)
+        on, short = self.stage(), lambda scene: scene.rsplit("-", 1)[1]
+        write = lambda title, number, code: on.written(code, {"title": title, "area": code, "state": "preview", "number": number, "things": [{"name": "Keg", "at": [12, 14, 0]}]})
+        hall, folk, other, next_, last = write("Hall", 1, "hall"), write("2 people", 1, "folk"), write("Hall", 2, "hall2"), write("Hall", 1, "hall"), write("Hall", 1, "hall")
+        for scene in (hall, folk, other, next_, last):
+            self.phone.preview(scene)
+        data = self.data()
+        self.assertEqual([(one["number"], one["title"], one["scene"]) for one in data["previews"]], [(1, "Hall", last), (2, "Hall", other), (1, "2 people", folk)])
+        self.assertEqual(data["older"], {next_: last, hall: last})
+        self.assertFalse((self.phone.folder / f"{short(hall)}-day.webp").is_file() and f"{short(hall)}-day.webp" in self.phone.sent)
+        with mock.patch.object(phone.phonetags, "put", lambda folder, some, entries, look: ([(scene, 4) for scene in sorted(entries)], [])):
+            self.assertEqual(self.phone.tags(f"Phone tags {hall} | #4 Keg {{larger}} [day.0.5000.5000 1,2,3]")[0], [(scene, 4) for scene in sorted([hall, folk, other, next_, last])])
+
+    def test_what_is_only_planned_has_a_small_picture_in_the_list(self):
+        """There was an empty gray box beside its name"""
+        self.phone.switch(True)
+        scene = self.stage().written("hall", {"title": "Hall", "area": "hall", "state": "preview", "number": 1, "things": [{"name": "Keg", "at": [12, 14, 0]}]})
+        switch = self.folder / "switch"
+        switch.mkdir()
+        (switch / "list.json").write_text(json.dumps({"module": "x.mod", "groups": [], "tabs": [], "rows": [["area:hall", 0, "Hall", "", 1, "", 1, "", ""], ["area:inn", 0, "Inn", "", 1, "", 0, "", ""], [f"scene:{scene}", 1, "Hall", "", 0, "", 1, "", ""]]}), "utf-8")
+        phone.Image.new("RGB", (100, 80), "#806040").save(made := io.BytesIO(), "JPEG")
+        self.jpeg = made.getvalue()
+        self.phone.preview(scene)
+        self.assertEqual([row[7] for row in self.data()["all"]["rows"]], [0, 0, -1])  # the previews come first
+        with phone.Image.open(next(self.phone.folder.glob("all-*.webp"))) as sheet:
+            self.assertGreater(sheet.convert("RGB").getpixel((60, 40))[0], 110)
+
     def test_back_at_the_pc_all_is_as_before(self):
         self.phone.switch(True)
         camera, scene = self.cameras[0], self.stage().written("Keg", {"title": "Keg", "things": [{"name": "Keg", "at": [0, 0, 0]}]})
@@ -263,6 +295,18 @@ class Walks(unittest.TestCase):
         self.assertLessEqual(len(way), phone.STEPS + phone.ROUND)
         self.assertEqual({one[2] for one in way}, {1.0})
         self.assertEqual(len({tuple(one[:2]) for one in way[-phone.ROUND:]}), 1)  # a look around at the end
+
+    def test_a_walk_goes_to_what_is_worth_seeing_and_looks_at_it(self):
+        """It began behind two barrels of the kitchen and went along a bare wall, and the thrones were in none of its pictures"""
+        way = phone.way_through(self.walker(lambda x, y: 0 < x < 30 and 0 < y < 30), (15, 28), [(5, 15), (25, 4)])
+        looks = lambda one, at: abs((math.degrees(math.atan2(one[0] - at[0], at[1] - one[1])) - one[3] + 180) % 360 - 180) < 1
+        self.assertLess(math.dist(way[0][:2], (15, 28)), 1)
+        self.assertTrue(looks(way[0], (25, 4)))  # who comes in sees what the room is about
+        self.assertTrue(any(looks(one, (5, 15)) for one in way))
+        last = way[-phone.ROUND]
+        self.assertTrue(phone.BEFORE[0] <= math.dist(last[:2], (25, 4)) <= phone.BEFORE[1] and looks(last, (25, 4)), last)
+        self.assertTrue(min(math.dist(one[:2], (5, 15)) for one in way) <= phone.BEFORE[1])
+        self.assertTrue(all(math.dist(one[:2], at) > 2 for one in way for at in ((5, 15), (25, 4))))  # not through them
 
     def test_in_a_closet_one_only_looks_around(self):
         self.assertEqual(len(phone.way_through(self.walker(lambda x, y: 14.6 < x < 15.4 and 14.6 < y < 15.4))), phone.ROUND)
