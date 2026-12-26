@@ -11,6 +11,7 @@ shows: life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIV
 accepted: after update 276, 2026-12-25, 0a52676f: the first one
 accepted: after update 291, 2026-12-26, 7455dbfb: people wear plain and royal clothes now that are put together from the game's own pieces: a noble's trader has a doublet and trousers, and 'noble's' and 'squire's' are no longer told as not used
 accepted: after update 321, 2026-12-26, fa1f94cc: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, d24fec85: The answer says what to do about a missing store: say what the trader sells, and a shop is made
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -39,7 +40,7 @@ said 3
   - In markethall and saved, nothing more to do:
   - Trader: stand at the bar, (20.0, 8.9)
   - Trader reacts: Shop open: from 8:00 to 18:00
-  - NOT as said: no store stands there, so trader has nothing to sell yet. A store beside them opens with a click then, see guide('items')
+  - NOT as said: no store stands there, so trader has nothing to sell yet. Say what they sell, "Trader sells bread and ale", or place a store beside them
   - new item dark_green (Dark Green Doublet and Brown Trousers), put together from pieces of the game
 said 4
   - Made 'Dwarf Squire', blueprint dwarf_squire: Dwarf man, Fighter 1, True Neutral. Chosen or said: head 10; skin fair; hair red; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Commoner's Tunic, Longsword.

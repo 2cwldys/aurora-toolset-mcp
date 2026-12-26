@@ -762,6 +762,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Nobody ever heard "Come in!" from whoever kept a shop** (`libraries/life/scripts/au_react.nss`): a click on them opened the store, and the conversation that says their one line never began. The
+  script says that line with it now, as the game's own creatures do in passing (`SpeakOneLinerConversation` with an empty name: their own conversation). A made-up game for the tests has to declare
+  each function that a script calls (`test_smallgame.FUNCTIONS`), else all tests of that script fail at once. Test: test_the_shop_and_its_hours
 - **A necromancer who attacks everybody was a commoner** (`libraries/people/people.py`): the words for a faction knew "attacks everybody" and "attacks on sight", but only the part that says who
   somebody is was searched for them. What stands behind "who" is a deed and was cut off before, and "on sight" was cut at "on". `FOE` looks through the whole sentence first now. Who is attacked, who
   never attacks, and who attacks only those that draw a weapon, isn't hostile. Test: test_who_attacks_everybody_is_hostile

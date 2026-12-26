@@ -50,7 +50,7 @@ The shop is open from eight to six""", area="market_hall")
 |---|---|
 | AU_REACT_1, AU_REACT_2 ..., AU_REACTS | "WHEN WHO \| what \| what", and how many: `sees dwarf \| Well met!`, `weapon \| Put that away! \| -> attacks after 10`, `attacked or robbed \| -> calls guard \| -> runs away`. The first that fits is done |
 | AU_KEEP | 1: remembers for ever |
-| AU_OPEN, AU_CLOSED, AU_SHOP | hours such as 8-18, what is said outside of them, the tag of the store |
+| AU_OPEN, AU_CLOSED, AU_SHOP | hours such as 8-18, what is said outside of them, the tag of the store that a click opens. Who has one line of their own says it with that |
 | AU_HOURS_1, AU_DO_H1, AU_AT_H1 | from 12-14, what it does then, and where. AU_DO_R, AU_AT_R: while it rains |
 | AU_FOOD | words of which one is in the name of what it eats |
 

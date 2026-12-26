@@ -10,7 +10,7 @@
 //     what  words to say, one of them if there are several. *bows* is shown. -> attacks, -> attacks after 10, -> calls guard, -> runs away, -> follows, -> stops following
 //   AU_KEEP   1: it remembers players for ever, in the campaign database au_react. Without it: until the game is closed
 //   AU_FOOD   words of which one is in the name of what it eats
-//   AU_OPEN   hours in which the shop is open, "8-18". AU_CLOSED: what it says at other times. AU_SHOP: tag of the store that a click opens; without one its conversation begins as ever
+//   AU_OPEN   hours in which the shop is open, "8-18". AU_CLOSED: what it says at other times. AU_SHOP: tag of the store that a click opens, and it says its one line with that; without one its conversation begins as ever
 //   AU_NEXT_SEES, AU_NEXT_SPELL, AU_NEXT_ATTACKED, AU_NEXT_HURT, AU_NEXT_ROBBED, AU_NEXT_ROUND, AU_NEXT_TALK, AU_NEXT_DIES   the script that stood there before. It runs first
 
 const float NEAR = 10.0;   // meters from which somebody is greeted
@@ -413,6 +413,7 @@ int Clicked(object oWho)
     object oStore = sShop == "" ? OBJECT_INVALID : GetNearestObjectByTag(sShop);
     if (!GetIsObjectValid(oStore)) return FALSE;
     OpenStore(oStore, oWho);
+    SpeakOneLinerConversation("", oWho);  // "Come in!": with the store in front of them nobody would hear it otherwise
     return TRUE;
 }
 
