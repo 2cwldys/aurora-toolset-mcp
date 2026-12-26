@@ -941,6 +941,22 @@ class Tests(unittest.TestCase):
         self.assertIn("All that can be counted is there", opened)
         self.assertIn("NOT RUN: the program has made the ready steps", other)
 
+    def test_what_is_ready_is_offered_although_the_model_goes_on(self):
+        """It added to the preview until the time was up, and nothing of a whole wish was made"""
+        some = [demands.Demand("a mill", "room", start=0, state="there")] + [demands.Demand(f"wheel {n}", "thing", start=9 + n, state="missing") for n in range(demands.LONG)]
+        for waiting, asked in ((6, 1), (0, 0)):
+            it = self.make([[use("place", things=[{"what": f"wheel {n}"}])] for n in range(agent.REST + 6)] + [[words("Done.")] for _ in range(9)], more=("place",))
+            job, offered = agent.Job("a mill"), []
+            job.rest, it.waiting, it.wanted, it.looks = agent.REST, waiting, some, False
+            it.messages.append({"role": "user", "content": "a mill"})
+
+            async def shown_all(job):
+                offered.append(sum(one["role"] == "tool" for one in it.messages))
+                return False
+            it.shown_all = shown_all
+            asyncio.run(it._work("", job))
+            self.assertEqual(offered[0] < agent.REST + 1, bool(asked))
+
     def test_what_is_missing_is_asked_for_in_small_groups(self):
         """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
         def rows(cook):

@@ -52,6 +52,7 @@ CHOICE = ROOT / "aurora_mcp" / "agent_data" / "local_agent.json"
 SIZES = ((4, "qwen3.5:4b", 3.3, 24576, "small: quick, check its work"),
          (12, "qwen3.5:9b", 6.6, 32768, "middle: the usual choice"),
          (24, "qwen3.8:27b", 18, 32768, "large: should be the most able"))
+REST = 16              # tool calls for the model after the program made the ready ones and all of it is only shown: then the user is asked, or a wish that is never quite done is never made
 STEPS = 60             # tool calls for one request, then it asks whether to go on
 PICTURES = 3           # the newest ones it sees after its calls
 A_PICTURE = 1600       # tokens of a picture of the toolset
@@ -448,6 +449,7 @@ class Job:
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
         self.began, self.tries, self.mending = time.time(), Counter(), False  # tries: {(where it begins, a demand of the user): how often the model was asked for it}, mending: it is asked for one now
+        self.rest = 0  # how many calls the model has left before the user is asked whether to make what is shown, 0: no end
         self.planned = set()  # the areas that the program itself had made for this wish: the model makes none of them anew
         self.offered = {}  # {tool: the calls that its answers wrote out}
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
@@ -1101,6 +1103,7 @@ class Agent:
                     break
         left = [one for one in self.wanted if one.state in (demands.MISSING, demands.WRONG)]
         job.tries.update({key: 1 for key, many in tries.items() if many and any(key == (one.start, one.words) for one in left)})  # so the model is not told to do just the same once more
+        job.rest = REST if done and left else 0
         met, of = demands.counted(self.wanted)
         self.screen.note(f"  {met} of {of} are there" + (f". Still to do: {', '.join(one.words for one in left[:6])}" if left else ""))
         told = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") for one in left[:8])
@@ -1306,6 +1309,14 @@ class Agent:
             if said and job.put_off:  # without this, small models do the new wish and forget the step it interrupted
                 self.messages[-1]["content"] += "\n(Still not done from before: " + " | ".join(
                     brief(c["name"], c.get("arguments") or {}) for c in job.put_off) + ". Do that first, unless my words change it.)"
+            if job.rest and calls:
+                job.rest = max(1, job.rest - len(calls))
+                if job.rest == 1 and self.waiting and not said:
+                    job.rest = 0
+                    self.screen.note("  Asks now, for most of it is ready. What is still missing can come after that.")
+                    if await self.shown_all(job):
+                        continue
+                    return
             if job.refused >= HARD and not said:
                 self.gives_up(job, *job.refusal)
                 if await self.shown_all(job):
