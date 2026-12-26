@@ -96,7 +96,9 @@ class Sheets(plans.Plan):
 
     def renew(self, before, kind="creature"):
         """No list has to be ticked in here: each copy follows its blueprint field by field, and keeps what somebody gave it by hand"""
-        return self.anew(before, kind=kind)
+        if said := self.anew(before, kind=kind):
+            self.saved()
+        return said
 
     # ---- what stands in an area ---------------------------------------------------------------
     def find_object(self, area, tag):
