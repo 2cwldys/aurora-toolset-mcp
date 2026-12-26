@@ -738,6 +738,19 @@ class Wishes(Stage):
         self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
         self.assertEqual(self.pages[-1], "Old Yard closer")
 
+    def test_a_page_of_its_own_comes_also_if_something_there_changes(self):
+        """A voice is heard on a page of its own. Since who stands there gets it, too, the hall was shown once more in its place"""
+        def voice(who):
+            drv = aurora_mcp.now()
+            drv.check.kept["area1.git"] = drv.check.kept["area1.git"].replace(b"goblin", b"gobbin", 1) if b"goblin" in drv.check.kept["area1.git"] else drv.check.kept["area1.git"] + b" "
+            return f"{who}: voice 1"
+        own = SimpleNamespace(do=voice, sees=lambda who: (f"voices of {who}", "Voices", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=False, whole=True)
+        self.camp()
+        shown = len(self.pages)
+        with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "voice" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
+            aurora_mcp.shown_first("voice", {"who": "Grik"}, lambda: "in earnest")
+        self.assertEqual(self.pages[shown:], ["voices of Grik"])
+
     def test_what_goes_through_the_work_of_the_user_is_always_shown(self):
         """A tool of a library with looks: one that only measures sees the stage, one that changes a single variable is shown all the same"""
         def grade(area, what="", more=1):

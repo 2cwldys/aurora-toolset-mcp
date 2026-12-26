@@ -389,6 +389,9 @@ class Sculptures(base.WithToolset):
         said, _ = studio.sculpted("a cellar with a marble statue", [], begin="", bring=mock.Mock(side_effect=ValueError("no module is open")))
         self.assertIn("It could not be brought into Cellar: no module is open", said)
         self.assertIn('make_thing("sculpted Marble Statue", area=', said)
+        said, _ = studio.sculpted("a crypt with a marble statue", [], bring=lambda *_: "Made 'Marble Statue'\nNot placed: There is no floor in crypt yet. Then the same call once more")
+        self.assertIn("IT STANDS NOWHERE YET: There is no floor in crypt yet. Then the same call once more", said)
+        self.assertNotIn("IT IS BROUGHT", said)
 
     def test_what_the_game_has_nothing_like_is_built_from_plain_shapes(self):
         """A wine rack was a rack of weapons that still showed its sword, and a wish without an original ended in a question"""

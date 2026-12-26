@@ -98,7 +98,7 @@ def two_of_them():
         ben.call("new_area", name="Yard", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
         ben.call("make_person", who="Guard: an elf ranger who says 'Who goes there?'", area="Old Mill", x=22, y=20)
         ben.call("write_conversation", name="bob", lines=[{"text": "Welcome to the mill!", "replies": ["Goodbye."]}], speaker="Bob")
-        with mock.patch.object(settings, "of", lambda name: "Ben"), mock.patch.object(exchange, "time", types.SimpleNamespace(strftime=lambda form: "2026-12-24", time=time.time)):
+        with mock.patch.object(settings, "of", lambda name: "Ben" if name == "my name" else ""), mock.patch.object(exchange, "time", types.SimpleNamespace(strftime=lambda form: "2026-12-24", time=time.time)):
             ben.call("share_work", what="pack everything for Anna")
         pack = next((ben.home / "workspace" / "together").glob("*.zip")).read_bytes()
     with paper.opened(small._replace(module=begun)) as mine:

@@ -600,10 +600,15 @@ def onward(title):
 
 def brought(title, area, bring):
     """Brings a finished one into the area that the wish names -> (what to say, why it could not be done)"""
+    if not (area and bring):
+        return "", ""
     try:
-        return (f"IT IS BROUGHT INTO {area}, nothing more to do for it: {bring(f'sculpted {title}', area)}", "") if area and bring else ("", "")
+        came = bring(f"sculpted {title}", area)
     except (ValueError, RuntimeError) as err:
         return "", f"It could not be brought into {area}: {str(err).rstrip('. ')}."
+    if why := re.search(r"^Not placed: (.+)", came, re.M):  # such as a hall that has no floor yet
+        return "", f"It is in the module, but IT STANDS NOWHERE YET: {why[1]}"
+    return f"IT IS BROUGHT INTO {area}, nothing more to do for it: {came}", ""
 
 
 FAILED = {}  # the last call that could not be done, and why

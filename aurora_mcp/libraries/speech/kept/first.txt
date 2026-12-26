@@ -10,6 +10,7 @@ accepted: after update 287, 2026-12-26, b2ecf88f: the first one
 accepted: after update 287, 2026-12-26, 341a9b39: the lines name their sounds
 accepted: after update 287, 2026-12-26, f979af0b: small voices are understood better, and old ones sound older
 accepted: after update 291, 2026-12-26, 63820be4: people wear plain and royal clothes now that are put together from the game's own pieces: the king has royal ones
+accepted: after update 288, 2026-12-26, 8e929608: whoever stands there gets the voice, too, and the answer says so
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -36,6 +37,8 @@ said 4
   - Servant: voice 1: a man's, 1 line
   - 3 new in my_things, 1.3 seconds, 0.1 MB, spoken by a tone in place of a voice
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - 1 placed copy of king_aldric changed, too
+  - 1 placed copy of servant changed, too
 module
   au_barred.nss: as in libraries/life/scripts
   burgundy_regalia.uti
