@@ -1605,6 +1605,7 @@ class Jobs:
         area = self.area(area)
         if any(step.get("do") == "size" for step in steps):
             return self.resize(area, steps, plan_only)
+        walled = not plan_only and self.start_in_wall(area)
         goal = self.shaped = self.land(area)
         notes = goal.plan(steps)
         first, later = ([thing for thing in goal.extras if bool(thing.get("first")) == early] for early in (True, False))
@@ -1625,6 +1626,10 @@ class Jobs:
                 self.drv.rooms[area] = goal.rooms
                 said += self.furnished(area, goal)
                 said.append(self.on_foot(area, goal.rooms))
+            if walled and not self.ground(area).bare():
+                plan = self.plan()
+                plan.shaped = goal
+                said += self.start_moved(plan.entry(area))
         return said
 
     def furnished(self, area, goal):
@@ -1774,6 +1779,19 @@ class Jobs:
         own = self.drv.check.fields("module.ifo") if "module.ifo" in self.drv.check.files() else {}
         if str(own.get("Mod_Entry_Area", "")).lower() == area:
             return float(own["Mod_Entry_X"]), float(own["Mod_Entry_Y"]), math.degrees(math.atan2(-float(own["Mod_Entry_Dir_X"]), float(own["Mod_Entry_Dir_Y"]))) % 360
+
+    def start_in_wall(self, area):
+        """Whether players begin in this area, and it is all wall: it was made before its rooms, and no spot in it was any better"""
+        return bool(self.start_in(area)) and self.ground(area).bare()
+
+    def start_moved(self, there):
+        """They begin on its floor now that it has one. there: what Plan.entry says -> [what to say]"""
+        area, x, y, _, east, north = there
+        self.start_at(area, x, y, math.degrees(math.atan2(-east, north)) % 360)
+        self.saved()
+        if math.dist(self.start_in(area)[:2], (x, y)) > 1:
+            return [f'LOOK: players begin in the wall of {area}. set_properties("module", {{"Start": "{self.shown(area)} at {x:.1f}, {y:.1f}"}}) puts them on its floor']
+        return [f"Players begin in {self.shown(area)} at {x:.1f}, {y:.1f} now, looking {way_of(east, north)}, for nobody could stand where they began"]
 
     def start_at(self, area, x, y, facing=0.0):
         """Players begin there: paints the start location, which looks north then, and turns it as the mouse does it, by a 32nd of a full turn for each step to the side"""
@@ -2722,8 +2740,7 @@ class Jobs:
         elif not self.drv.areas():
             start = plan.entry(areas[0])
             self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
-            way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
-            said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
+            said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way_of(*start[4:])}")
             if prints := {name: data for name, data in {**self.lodging(), **before, **files}.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported
                 self.any_area()  # itself: without that nobody finds these people in its palette, and they keep their first level
                 self.imported(prints, self.drv.log_file.parent / "import", ours=False)
@@ -2741,7 +2758,9 @@ class Jobs:
                     self.any_area()
                     self.imported(made, self.drv.log_file.parent / "import")
             if old:
+                walled = [area for area in old if self.start_in_wall(area)]
                 self.handed({name: data for made in old.values() for name, data in made.items()})
+                said += [line for area in walled if not self.ground(area).bare() for line in self.start_moved(plan.entry(area))]
         if show:
             self.to_front(show)
         now = self.drv.check.files()
@@ -3107,6 +3126,11 @@ def followed(files, before):
             out[name] = packed(root, form)
     return out, [*(f"{n} placed {'copy' if n == 1 else 'copies'} of {code[:-4]} changed, too" for code, n in many.items() if n),
                  *(f"But {tag} in {area} keeps {', '.join(dict.fromkeys(SAID.get(field, field) for field in kept))}: set_properties changes that" for tag, area, kept in stays)]
+
+
+def way_of(east, north):
+    """A direction in words"""
+    return ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-east, north)) / 45) % 8]
 
 
 def middle_of(thing):

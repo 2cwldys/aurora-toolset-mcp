@@ -150,7 +150,10 @@ class Rehearsal:
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.gifts += stage.gifts
-        self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
+        planned = getattr(stage.plan.shaped, "way_in", None)  # an area that was all wall gets its rooms in a later step, and only that one knows the way in
+        for area in [name[:-4] for name in new if name.endswith(".are") and (planned or name not in before)]:
+            stage.plan.starts.pop(area, None)  # as the step before saw it
+            self.starts[area] = stage.plan.entry(area)
         self.rooms |= {area: its for area, its in stage.rooms.items() if f"{area}.are" in new}
         self.files, self.over, self.last, self.front, self.belong = {**stage.files}, stage.over, last, stage.front, self.belong | stage.belong
 

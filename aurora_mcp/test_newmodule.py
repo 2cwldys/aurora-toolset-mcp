@@ -94,6 +94,22 @@ class AllWall(unittest.TestCase):
             self.assertGreater(min(math.dist(a, b) for a, b in itertools.combinations(stand(), 2)), 1)
             self.assertNotIn("There is no", str(module.call("new_area", name="Cellar", tileset="tkeep", width=4, height=4, rooms="an empty hall")[0]))
 
+    def test_players_begin_on_the_floor_that_comes_later(self):
+        """The first area of a module has its start as soon as it is made: a hall without rooms has it in the wall, and there it stayed when the rooms came"""
+        new, rooms = {"name": "Hall", "tileset": "tkeep", "width": 8, "height": 8}, {"area": "Hall", "steps": [{"do": "rooms", "what": "an empty hall"}]}
+        ways = {"one by one": lambda module: (module.call("new_area", **new), module.call("shape_terrain", **rooms)),
+                "each after a yes": lambda module: (module.call("new_area", **new), module.yes(), module.call("shape_terrain", **rooms), module.yes()),
+                "both after one yes": lambda module: (module.call("new_area", **new), module.call("shape_terrain", **rooms), module.yes()),
+                "in one do_steps": lambda module: (module.call("do_steps", steps=[{"tool": "new_area", **new}, {"tool": "shape_terrain", **rooms}]),)}
+        spots = {}
+        for way, does in ways.items():
+            with paper.opened(test_smallgame.world(), looks_first="yes" in way) as module:
+                said = "\n".join(map(str, does(module)))
+                spots[way] = tuple(round(v, 1) for v in aurora_mcp.jobs().start_in("hall"))
+                self.assertTrue(aurora_mcp.jobs().ground("hall").free(*spots[way][:2]), (way, spots[way]))
+                self.assertEqual(len(re.findall(r"Players begin in Hall at [\d., ]+ now, looking \w+, for nobody could stand where they began", said)), way in ("one by one", "each after a yes"), (way, said))
+        self.assertEqual(len({*spots.values()}), 1, spots)
+
 
 class OneCall(unittest.TestCase):
     """open_module(create=true) and what is said when none is open, with a pretend toolset"""

@@ -105,9 +105,8 @@ def why_not():
 def world():
     """For kept results: the small game, and a played Blender. Without pictures: sizes and counts tell enough there"""
     import test_smallgame
-    small, no_picture = test_smallgame.world(), lambda *a, **k: None
-    return small._replace(files=small.files | {"placeableobjsnds.2da": b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest_large a b c **** d wood\n"},
-                          instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
+    no_picture = lambda *a, **k: None
+    return test_smallgame.with_lids()._replace(instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
 
 
 def step(line, *names):
