@@ -26,6 +26,8 @@ import anyio
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
+import PIL.Image
+import PIL.ImageOps
 from mcp.server.elicitation import ElicitationResult
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -70,6 +72,7 @@ import modelbox
 import moonglow  # noqa: F401  it hangs itself up in look_up
 import naming
 import newmodule
+import offers
 import oldnames
 import online
 import owntext
@@ -413,7 +416,9 @@ def waits_for_yes(one):
 
 
 asked_now = 0  # the number of the question on the page
-clicks = {}    # {its number: whether they said yes}
+clicks = {}    # {its number: the button that they pressed}
+choices = {}   # {the number of a choice between pictures: (its title, what the agent calls with the number that they take)}
+waits_for = set()  # those of them for which a tool waits just now
 
 
 def clicked_there(question):
@@ -428,15 +433,67 @@ def clicked_there(question):
         time.sleep(0.1)
     if not hold.on:
         page.ask(None)
-    return clicks.pop(number, None)
+    return {"yes": True, "no": False}.get(clicks.pop(number, None))
 
 
 def pressed_there(ask, answer, words):
-    """The user pressed a button of a question on the page"""
-    if ask != "stop":
-        clicks[ask] = answer == "yes"
-    elif hold.answered(answer, words) and PAGE_SAID:  # a local agent's program listens there while it does nothing
-        inbox.leave(words or held.ANSWERS.get(answer, words), PAGE_SAID)
+    """The user pressed a button of a question on the page, took one of several pictures, or used a switch"""
+    if ask == "stop":
+        if hold.answered(answer, words) and PAGE_SAID:  # a local agent's program listens there while it does nothing
+            inbox.leave(words or held.ANSWERS.get(answer, words), PAGE_SAID)
+    elif ask.startswith("offer "):
+        if told := offers.answered(ask.removeprefix("offer "), answer):
+            left_there(f"On the preview page: {told}")
+        if page.question and page.question["id"] == ask:
+            page.ask(None)
+        page.switch()
+    elif ask in choices and ask not in waits_for:  # they took their time, and the tool didn't wait so long
+        title, then = choices[ask]
+        left_there(f"On the preview page the user {'wants others' if answer == 'more' else f'takes number {answer}'} of {title!r}: {then.format(answer)}")
+    else:
+        clicks[ask] = answer
+
+
+def left_there(text):
+    """What the user said or did on the page, for the next answer to the agent"""
+    if PAGE_SAID:
+        inbox.leave(text, PAGE_SAID)
+    else:
+        on_the_page.append(text)
+
+
+def offered(name, given):
+    """Beside a preview the page asks once whether a library shall help with it, if the user hasn't decided that yet, see offers.py -> a line for the agent, or "" """
+    if fast_until or dry is not None or isinstance(session, rehearsal.OnStage) or not (card := offers.card(name, given)):
+        return ""
+    page.ask(card)
+    return (f"\nOFFERED: {card['title']} {card['text']} " + ("The page asks the user, and you hear what they say there. Don't wait for it." if page.watched else "Ask them once, in your own words, together with your next question.")
+            + f" After a yes in the chat: prefer({card['id'].removeprefix('offer ')!r}, \"on\").")
+
+
+def choose(title, rows, then, more="", said=""):
+    """Several pictures side by side on the page, of which the user takes one. rows: [(PIL.Image, what it is)], then: what the agent calls with the number, if they take it later than this waits, such as
+    "imagine(take={})", more: the words of a button for others, said: what it is about -> ("2", "more", or "" if nobody has taken one so far, what is to be told about the page)"""
+    global asked_now
+    how = settings.of("preview")
+    if how == "off" or fast_until or dry is not None:
+        return "", ""
+    asked_now += 1
+    ask = f"take {asked_now}"
+    choices[ask] = title, then
+    scene = stage_for().choice(title, rows, ask, more, said=said)
+    _, told = page.show(scene, how="" if phone.on else how, picture=False)
+    if phone.on or not (page.is_open or told):
+        return "", "\n".join(phone.preview(scene)) if phone.on else ""
+    waits_for.add(ask)
+    try:
+        progress.say("Waits until you take a picture on the preview page")
+        until, before = time.monotonic() + held.WAITS, len(on_the_page)
+        while time.monotonic() < until and ask not in clicks and len(on_the_page) == before and not hold.on:
+            time.sleep(0.1)
+    finally:
+        waits_for.discard(ask)
+    return clicks.pop(ask, ""), told
 
 
 def answered_there(word):
@@ -600,7 +657,7 @@ def tool(fn, library=None):
                 if may_be_step(fn.__name__):
                     remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
                 follow_along(given)
-            said += "" if helper else phone.news(hurry=bool(fast_until)) + goes_on_beside()
+            said += "" if helper else phone.news(hurry=bool(fast_until)) + goes_on_beside() + offered(fn.__name__, given)
             at_hand()
             count_again()
             if not helper:
@@ -3566,11 +3623,7 @@ def on_page(words, yes, scene):
         tags = []
     elif tags:
         tags_told[:] = tags
-    text = f"On the preview page{about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else "") + "".join(f"\n{line}" for line in tags)
-    if PAGE_SAID:
-        inbox.leave(text, PAGE_SAID)
-    else:
-        on_the_page.append(text)
+    left_there(f"On the preview page{about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else "") + "".join(f"\n{line}" for line in tags))
 
 
 def said_there():
@@ -3582,7 +3635,7 @@ def said_there():
 
 tags_told = []  # what was last said about the user's tags
 page = browser.Browser(DATA / "stage", on_page)
-page.clicked = pressed_there
+page.clicked, page.switches = pressed_there, offers.switches
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 phone = phones.Phone(page, follower)
@@ -3595,6 +3648,7 @@ def at_hand():
     if not page.runs or isinstance(session, rehearsal.OnStage):
         return
     try:
+        page.switch()
         hand.after(session, module_haks, open_wish())
     except Exception:  # it is being saved just now, or can't be read: the next step has it, and no answer of a tool is lost for a list
         pass
@@ -3650,6 +3704,21 @@ def photographed(area, size, of="", light="day", people=True):
         return phone.strip(scene)
     except (RuntimeError, OSError) as err:
         raise ValueError(f"No picture of {work.shown(code)} could be drawn: {err}. Nothing was changed.") from None
+
+
+def likeness(what):
+    """How something looks that is there already, with nothing written on it, for whoever needs a picture to go by. what: a picture file of the user's, an area of the open module, a blueprint by its name, or a
+    model or creature of the game -> (a PIL.Image, what it is called), or None if there is no such thing"""
+    if path := allowed.file(what):
+        with PIL.Image.open(path) as file:
+            return PIL.ImageOps.exif_transpose(file).convert("RGB"), Path(path).stem
+    if session and (area := area_file(what)) in now().areas():
+        return photographed(area, (1216, 832)), jobs().shown(area)
+    on = stage_for()
+    if known := there_already(what, on):
+        kind, code, title = known
+        return (seen, title or code) if (seen := tryout.alone(on, kind, code)) else None
+    return None
 
 
 def called_so(name, values):
@@ -5233,7 +5302,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
+LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, choose, likeness, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

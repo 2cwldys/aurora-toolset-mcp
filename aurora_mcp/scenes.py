@@ -412,6 +412,11 @@ class Stage:
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
         return self.written(title, {"title": title, "state": "sounds", "sounds": shown} | more)
 
+    def choice(self, title, rows, key, more="", **about):
+        """Several pictures side by side, of which the user takes one. rows: [(picture, what it is)], key: what the page sends with the number that they take, more: the words of a button for others"""
+        parts = [{"by": str(n), "picture": self.flat(picture), "text": words, "take": [str(n), "Take this one"]} for n, (picture, words) in enumerate(rows, 1)]
+        return self.written(title, {"title": title, "state": "choose", "choose": key, "read": [*parts, *([{"take": ["more", more]}] if more else [])]} | about)
+
     def written(self, name, scene):
         """-> its id. The page reads the file"""
         code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"

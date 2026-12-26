@@ -27,6 +27,7 @@ const pages = new Set();
 const cameras = new Set(); // hidden pages that only take pictures
 let shown = null;
 let asked = null; // the question that lies over each page until the user answers it
+let switches = null; // what the user can turn on there
 
 const say = (what) => process.stdout.write(`${JSON.stringify(what)}\n`);
 const told = () => say({ pages: pages.size, ...(cameras.size ? { cameras: cameras.size } : {}) });
@@ -81,6 +82,7 @@ function listen(req, res, mine) {
   res.flushHeaders(); // else a page hears only with the first word that it is connected
   told();
   if (shown) tell(res, { show: shown });
+  if (switches) tell(res, { switches });
   if (asked) tell(res, { ask: asked });
   req.on('close', () => {
     mine.delete(res);
@@ -157,6 +159,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     const what = JSON.parse(line);
     if (what.show) shown = what.show;
     if ('ask' in what) asked = what.ask;
+    if (what.switches) switches = what.switches;
     for (const page of [...pages, ...cameras]) tell(page, what);
   } catch (err) {
     say({ trouble: `not understood: ${err.message}` });

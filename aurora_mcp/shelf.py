@@ -84,6 +84,7 @@ MADE = Hook("shelf.MADE", tools=False)  # made(Made): this step is in the open m
 OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk should know about the module that is open now, in few characters: each talk pays for them
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
+OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -106,6 +107,16 @@ class Tool(NamedTuple):
     # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own. It is a Where, which knows more than that
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
     instead: bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before
+
+
+class Offer(NamedTuple):
+    """Something that a library does only for a user who has turned it on. Its switch stands on the preview page, and once in each talk a small card beside a preview asks about it, see offers.py"""
+    setting: str    # one of the library's own settings, with the choices ask, on and off: "image help"
+    title: str      # of its switch and its card: "Image help"
+    about: str      # what the switch does, in one sentence
+    fits: Callable  # fits(the name of a tool, what it got) -> what the card says about it, or "": it can't help there
+    yes: str        # the first button of the card: "Yes, paint some"
+    then: Callable  # then(the same) -> what the user's agent hears after a yes. ("", {}) if they used the switch and nothing was asked
 
 
 class Made(NamedTuple):

@@ -1,0 +1,38 @@
+"""What a library can do besides, if the user likes it, such as pictures of how something could look before it is made. It stays off until they turn it on: with its switch on the preview page, in the
+chat, or in settings.txt. Once in each talk the page asks whether they want it, in a small card beside what is shown, where it stands in nobody's way. Whoever says no is told how to turn it on later"""
+import settings
+import shelf
+
+ASK, ON, LATER, OFF = "ask", "on", "later", "off"
+asked = {}  # {the setting: (the tool, what it got)} for which the user was asked in this talk
+
+
+def named(setting):
+    return next((one for one in shelf.OFFERS if one.setting == setting), None)
+
+
+def switches():
+    """What the page needs for the switch of each"""
+    return [{"name": one.setting, "title": one.title, "on": settings.of(one.setting) == ON, "about": one.about} for one in shelf.OFFERS]
+
+
+def card(tool, given):
+    """What the page asks beside a preview, or None: the user has decided already, was asked in this talk, or no library can help with this"""
+    for one in shelf.OFFERS:
+        if settings.of(one.setting) == ASK and one.setting not in asked and (text := one.fits(tool, given)):
+            asked[one.setting] = tool, given
+            back = f"The switch {one.title} on this page turns it on whenever you like."
+            return {"id": f"offer {one.setting}", "title": f"{one.title}?", "text": text, "beside": True, "words": "",
+                    "answers": [[ON, one.yes, f"{one.title} is on. The same switch turns it off again."], [LATER, "Not now", f"Not now. {back}"], [OFF, "Don't ask again", f"It won't ask again. {back}"]]}
+    return None
+
+
+def answered(setting, answer):
+    """The user pressed a button of the card, or the switch -> what their agent has to know about it, or "" """
+    one = named(setting)
+    if not one or answer not in (ON, LATER, OFF):
+        return ""
+    asked.setdefault(setting, ("", {}))  # whoever has used the switch needs no card any more
+    if answer != LATER:
+        settings.put(setting, answer)
+    return one.then(*asked[setting]) if answer == ON else f"{one.title} is off. Go on without it, and don't ask for it again." if answer == OFF else ""
