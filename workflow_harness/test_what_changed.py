@@ -80,6 +80,24 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.runs(LANGUAGES, "aurora_mcp/cloaks.py", "README.md"), "python")
         self.assertEqual(self.runs(LANGUAGES, "README.md"), "")
 
+    def test_a_job_that_never_reads_a_file_does_not_run_for_it(self):
+        """A page of the wiki lies in a folder of the program, and no test of the program reads it"""
+        text = WORKFLOW.replace("# covers: docs/make_wiki.py", "# covers: docs/make_wiki.py !aurora_mcp/*study/*.md").replace("# covers: docs *.md", "# covers: docs *.md aurora_mcp/study")
+        for changed, jobs in ((["aurora_mcp/study/previewer.md"], "docs secrets silent"), (["aurora_mcp/libraries/speech/study/voices.md"], "docs secrets silent"), (["aurora_mcp/study.py"], "code secrets silent"),
+                              (["aurora_mcp/study/previewer.md", "aurora_mcp/jobs.py"], "code docs secrets silent"), (["aurora_mcp/guides/areas.md"], "code docs secrets silent")):
+            self.assertEqual(self.runs(text, *changed), jobs, changed)
+        nobody = text.replace("# covers: docs *.md aurora_mcp/study", "# covers: docs")
+        self.assertEqual(self.runs(nobody, "aurora_mcp/study/previewer.md"), "code docs secrets silent")  # no other job reads it either: then all of them run, for somebody has to
+
+    def test_no_job_of_ours_runs_for_what_it_never_reads(self):
+        """The long ones take ten minutes and more"""
+        checks = what_changed.plan((what_changed.ROOT / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8"))
+        long = {"windows", "wine", "old", "rule", "frame", "scripts", "tilemaker"} & {*checks.covers}
+        self.assertIn("windows", long)
+        for changed in ("aurora_mcp/study/previewer.md", "aurora_mcp/libraries/speech/study/voices.md", "docs/images/banner.jpg", "docs/USING.md", "docs/wiki_look.py", "README.md", "patchnotes/0293-x.md"):
+            found = what_changed.choose(checks, [changed])
+            self.assertEqual((long & {*found.run}, "docs" in found.run), (set(), True), changed)
+
     def test_when_in_doubt_everything_runs(self):
         for changed in (None, ".github/workflows/checks.yml", "workflow_harness/leaks.py", "something/new.txt", "aurora_mcp_old/x.py"):
             self.assertEqual(self.runs(WORKFLOW, changed), "code docs secrets silent", changed)

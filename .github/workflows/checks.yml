@@ -36,7 +36,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 workflow_harness/what_changed.py github
   rule:
-    # covers: aurora_mcp vendor *.cmd .github/pull_request_template.md
+    # covers: aurora_mcp vendor *.cmd .github/pull_request_template.md !aurora_mcp/*study/*.md
     name: Engine and libraries
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'rule')
@@ -59,7 +59,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\engine_rule.py check --base "$env:BASE"
   speed:
-    # covers: aurora_mcp vendor setup.cmd
+    # covers: aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md
     name: Speed
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'speed')
@@ -91,7 +91,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
   old:
-    # covers: aurora_mcp local_agent window previewer patchnotes nwntilemaker/tools vendor *.cmd
+    # covers: aurora_mcp local_agent window previewer patchnotes/*.py nwntilemaker/tools vendor *.cmd !aurora_mcp/*study/*.md
     name: Nothing old breaks
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'old')
@@ -114,7 +114,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
     name: Windows setup and tests
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
@@ -171,7 +171,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Links in the docs, and the wiki
-        run: python3 docs/make_wiki.py --check
+        run: python3 -m compileall -q docs && python3 docs/make_wiki.py --check
       - name: Cards, buttons and flow charts, and each page of the wiki
         if: always()
         run: python3 workflow_harness/test_docs.py
@@ -245,7 +245,7 @@ jobs:
       - name: Every example is a valid design
         run: node tools/tileforge.js list
   wine:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
     name: Linux through Wine (experimental)
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'wine')
