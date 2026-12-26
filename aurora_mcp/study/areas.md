@@ -18,6 +18,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"A village with a pond, a mill, three houses and a well"* | An area of that size, with all of it, and doors on the houses |
 | *"A small village"* | A green with houses around it. You say how many, or it takes three or four and tells you so |
 | *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross |
+| *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
 | *"The same, another plan"* | A different arrangement of the same words |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
 | *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |

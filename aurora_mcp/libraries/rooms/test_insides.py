@@ -317,6 +317,30 @@ class Insides(unittest.TestCase):
                 told = "\n".join(self.planned(words, 12, 12, base="tford")[2])
                 self.assertEqual([part for part in "".join(re.findall(r"Not understood: (.*)", told)).split("; ") if part not in ("", "a well")], [lost] * bool(lost), told)
 
+    def test_a_pass_has_its_pines_and_its_rocks(self):
+        """"A snowy pass with pines and rocks" left all three over, and was a clearing with one way in. The wood of a tileset is its pines, and rocks lie at the rim of the ground"""
+        wood, dry = ford(), pretend("tdry", [(corners, ("",) * 4, []) for corners in itertools.product(("Sand", "Water"), repeat=4)], (), ("Sand", "Water"), (), False)
+        wood.title, words = "Rural Winter", "a snowy pass with pines and rocks, an empty clearing in the middle"
+        wish = rooms.Wish(words, wood, 144)
+        self.assertEqual((wish.unknown, len(wish.ways_in), len(wish.rooms), [role for role, *_ in wish.strewn]), ([], 2, 1, ["rock"]))
+        for said, lost, strewn, stands in (("a mountain pass", ["mountain"], 0, []), ("a quiet glen with a pond", [], 0, []), ("a forest with three clearings, oaks and rocks", [], 1, []), ("two clearings, tall firs around, logs", [], 1, []),
+                                           ("a clearing with a stone altar and three barrels", [], 0, ["altar", "barrel"]), ("a clearing with rocks", [], 0, ["rock"]), ("a meadow with flowers", ["flowers"], 0, []), ("a forest where hunters pass by", [], 0, [])):
+            wish = rooms.Wish(said, wood, 144)
+            self.assertEqual((wish.unknown, len(wish.strewn), [role for those in wish.asks.values() for role, *_ in those]), (lost, strewn, stands), said)
+        self.assertEqual(rooms.Wish("two clearings with pines and rocks", dry, 144).unknown, ["pines"])  # no tree grows there
+        with mock.patch.dict(SETS, tford=wood):
+            for plan_number in range(1, 4):
+                plan, _, told = self.planned(f"{words}, plan {plan_number}", 12, 12, base="tford")
+                kinds, ends = plan.shaped.kinds, {int(n) for n in re.findall(r"^(\d+)[^:\n]*: Way out", "\n".join(told), re.M)}
+                self.assertNotIn("Not understood", "\n".join(told))
+                self.assertEqual(({n for n, kind in kinds.items() if kind.asks}, len(ends)), (ends, 2), told)  # nothing lies in the clearing that shall be empty
+            kinds = self.planned("three clearings, six rocks", 14, 14, base="tford")[0].shaped.kinds
+            self.assertEqual(sum(many for kind in kinds.values() for role, many, _ in kind.asks if role == "rock"), 6)
+            for said, cleared in (("a clearing with rocks and logs", False), ("a clearing with rocks and three barrels", True)):  # rocks lie among the bushes that the ground has, and barrels want room
+                with mock.patch.object(Pretend, "bared") as bared:
+                    self.planned(said, 12, 12, base="tford")
+                self.assertEqual(any(call.args[2] for call in bared.call_args_list), cleared, said)
+
     def test_a_smithy_works_under_the_open_sky(self):
         """No tileset for outside has a building of that name, so "a smithy" was not understood"""
         green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)

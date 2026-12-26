@@ -60,6 +60,12 @@ FILL = re.compile(r"\b(?:an?|the|that|which|and|its?|it|one|two|some|runs?|runni
 # landscapes that a tileset has or hasn't: (what people say, what its title says then)
 SCENES = ((re.compile(r"\b(?:mountains?|mountainous|alpine|highlands?)\b"), "mountain|alpine|highland"), (re.compile(r"\b(?:snowy|snow|snowed in|wintry|winter|icy|frozen)\b"), "winter|snow|froz|ice|icy"),
           (re.compile(r"\b(?:deserts?|dunes?)\b"), "desert|sand"), (re.compile(r"\b(?:swamps?|swampy|marsh(?:es|y)?|bogs?)\b"), "swamp|marsh|bog"), (re.compile(r"\b(?:jungles?|tropical)\b"), "jungle|tropic"))
+# outdoors: the whole place, by what the land is like. A pass leads through it: it has two ends, and what lies on it comes one after the other
+WILD = re.compile(r"\b(?:pass|valleys?|vales?|glens?|dales?|dells?|gull(?:y|ies)|defiles?|moors?|moorlands?|heaths?|wilds|wilderness|countryside|landscape|steppes?|tundra|plains?|hills|foothills|groves?|woodlands?|thickets?)\b")
+THROUGH = re.compile(r"\b(?:pass(?! (?:through|by|over|along|under|near|the)\b)|gully|defile)\b")
+# what the wood of a tileset is called, whatever kind of tree its maker drew
+TREES = re.compile(r"(?:(?:and|some|many|few|an?|the|tall|old|dark|high|dense|thick|bare|snow ?covered|snowy|green|huge|big|large|ancient|gnarled|scattered|lone) )*(?:(?:pine|fir|oak|birch|beech|spruce|willow|elm|maple|cedar|larch|leaf|conifer) ?)?"
+                   r"(?:trees?|pines?|firs?|spruces?|conifers?|oaks?|birch(?:es)?|beech(?:es)?|willows?|elms?|maples?|cedars?|larch(?:es)?|evergreens?|undergrowth|thickets?|woods?)(?: (?:all )?(?:around(?: it)?|everywhere|on (?:both|all) sides))?")
 ACROSS, BESIDE = {"north": "south", "south": "north", "east": "west", "west": "east"}, {"north": "east", "east": "north", "south": "west", "west": "south"}
 GAPS = {"water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
@@ -258,6 +264,7 @@ class Wish:
         self.lines, self.led = {kind: next((crossers[name] for name in names if name in crossers), None) for kind, (_, names) in LED.items()}, {}  # led: {"road": how the tileset calls it}, those that were asked for
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
         self.yards, self.place = [], []  # yards: they come after the other rooms, for a village with a smithy is more than that. place: the furniture that was named for all of it, and not for one room
+        self.strewn, self.wooded = [], self.outside and any(re.search(r"tree|forest|wood", name) for n in grounds for name in (n, self.called[n]))  # strewn: the rocks and logs that lie around in all of the land
         self.now, self.later, self.bare = -1, [], []  # the room that was heard last; [(furniture, roomsense.Place, the words)] for rooms that only the finished plan can count; True or a Place for what stays empty
         self.ledges = 0 if re.search(r"\b(flat|even|level ground|(?:no|without) (?:%s))" % LEDGE.pattern[3:-3], text) else None  # None: as many as such areas have
         spoken = LEVEL.sub("floor", text, count=1) if " with " in text and LEVEL.search(text.split(" with ")[0]) else text
@@ -267,6 +274,9 @@ class Wish:
             if not one.place:
                 self.hear(one.text, whole=not number, among=among)
         parts, many = [one.text for one in said if not one.place], len(said)
+        self.through = self.outside and bool(parts and THROUGH.search(parts[0]))
+        if self.through:
+            self.line, self.loops, self.ways_in = True, 0, self.ways_in or [(side, None, None) for side in [*dict.fromkeys(re.findall(r"\b(north|south|east|west)", parts[0]))][:2]]
         named = {room["said"] for room in self.rooms if room.get("called") or room.get("kind") or "cell" in room}
         self.about = ", ".join(parts), ", ".join(part for n, part in enumerate(parts) if not n or not any(those in part for those in named))
         for one in said:
@@ -310,7 +320,7 @@ class Wish:
         if not self.rooms:
             if not self.floors:
                 raise ValueError(f"{tileset.title} has no open ground for rooms, only ready-made ones: {', '.join(e['path'][-1] for e in tileset.entries)}. Lead a Corridor (path) and place them")
-            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else None]
+            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else max(2, tiles // 40) if self.through else None]
         elif all(room.get("meant") for room in self.rooms) and self.floors and not self.whole and WHOLE.search(parts[0]):  # there is more in a castle than the kitchen that the cook is in
             more = self.ordinary(text, tiles)[len(self.rooms):]
             self.asks = {n + (len(more) if n >= 0 else 0): those for n, those in self.asks.items()}
@@ -335,6 +345,8 @@ class Wish:
             self.ways_in.insert(0, (next(iter(re.findall(r"\b(?:from|in|at) the (north|south|east|west)", " ".join(p for p in parts if not WAY_IN.search(p)))), None), None, None))
         if "road" in self.led and tiles >= 20 and not any(kind for _, kind, _ in self.ways_in):  # it comes from somewhere and leads on
             self.ways_in += [(way, None, None) for way in ("across", "beside", "across from that")[:3 if re.search(r"\bcross ?roads?\b", text) else 1]][max(0, len(self.ways_in) - 1):]
+        if self.through and len(self.ways_in) < 2:
+            self.ways_in.append(("across", None, None))
         self.ways_in.sort(key=lambda way: way[1] is not None)
         for number, room in enumerate(r for r in self.rooms if r.get("ground") == self.whole and self.whole):
             named = [e for e in self.pieces if any(word in room["said"].split() for word in plain(e["path"][-1]).split() if word != "room")]
@@ -480,6 +492,8 @@ class Wish:
                 self.people.append(part)
             if asks or somebody(part):
                 return None
+        if self.outside and self.lies_around(part):
+            return None
         if self.outside and self.floors and YARD.search(part) and not self.feature(part):
             self.yards += [{"size": None, "ground": self.floor(part), "called": "Smithy", "said": part, "kind": None, "side": 3} for _ in range(min(many(part, YARD.search(part)[0]), 3))]
             return None
@@ -524,8 +538,31 @@ class Wish:
                       for n in range(min(many(part, (asked or ROOM.search(part) or [""])[0]), 40))], among, at)
         elif whole and CAMP.search(part):  # "a goblin camp" is all of it: they live in the largest clearing
             self.people += [part] * somebody(part)
-        elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not LAYOUT.search(part):
-            self.unknown.append(still)
+        elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not LAYOUT.search(part) and not (whole and self.outside and (WILD.search(part) or any(said.search(part) for said, _ in SCENES))):  # what of it this tileset
+            self.unknown.append(still)  # hasn't is told by itself
+
+    def lies_around(self, part):
+        """Outdoors: "pines" are there as soon as the tileset has a wood, rocks and logs lie at the rim of the open ground, and an altar or three barrels stand in the clearing that they were said for
+        -> whether these words say no more than that"""
+        if any(said.search(part) for said in (ROOM, KINDS, CAMP, YARD, WAY_IN, *(those for those, _ in LED.values()))) or somebody(part) or self.feature(part) or any(re.search(rf"\b(?:{those})\b", part) for those in GAPS.values()):
+            return False
+        if self.wooded and TREES.fullmatch(part):
+            return True
+        asks = [ask for ask in self.counted(part) if ask[0] not in (*interiors.HANGING, *interiors.ON_TOP)]
+        one = self.now >= 0 and sum(room["said"] == self.rooms[self.now]["said"] for room in self.rooms) == 1  # "a clearing with rocks", and no "three clearings with rocks"
+        self.strewn += [ask for ask in asks if ask[0] in interiors.LYING and not ask[2] and not one]
+        if there := [ask for ask in asks if ask not in self.strewn]:
+            self.want(there)
+        return bool(asks)
+
+    def strewn_over(self, rooms, bare, ends):
+        """Which clearing gets how much of what lies around in all of the land -> {its number: asks}. rooms: {number: its tiles}, bare: those that shall be empty, ends: those in which one only comes in"""
+        out, those = {}, [n for n in rooms if n not in bare and n not in ends] or [n for n in rooms if n in ends] or [*rooms]
+        for role, many, where in self.strewn:
+            some = roomsense.shares(many, those, True) if isinstance(many, furniture.Only) else {n: max(2, min(6, len(rooms[n]) // 4)) for n in those} if many > 1 else {max(those, key=lambda n: len(rooms[n])): many}
+            for n, share in some.items():
+                out.setdefault(n, []).append((role, share, where))
+        return out
 
     def named(self, part):
         """The ground that belongs to the name of a room, such as the living room of a house, or None"""
@@ -1501,7 +1538,8 @@ def drawn(land, words, box):
             more, lost, hints = asked_there(draft, order)
             bare = {number for place in wish.bare for number in (rooms if place is True else numbers_of(place, meant_in(draft, order)))}
             bare |= {number for number, n in enumerate(order, 1) if draft.rooms[n].wished is not None and (wish.rooms[draft.rooms[n].wished].get("bare") or EMPTY.search(wish.rooms[draft.rooms[n].wished]["said"]))}
-            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), wish.there(draft.rooms[n].wished, more.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith("Way out"), wish.about, (*wish.place,)) for number, n in enumerate(order, 1)}
+            strewn = wish.strewn_over(rooms, bare, {number for number, n in enumerate(order, 1) if draft.rooms[n].name.startswith("Way out")}) if wish.strewn else {}
+            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.there(draft.rooms[n].wished, more.get(number, ())), *strewn.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith("Way out"), wish.about, (*wish.place,)) for number, n in enumerate(order, 1)}
             first = draft.rooms[order[0]]  # outdoors the way in is a room by itself, and has no door
             return Planned(told(draft, order, lost), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start

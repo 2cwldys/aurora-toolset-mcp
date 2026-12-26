@@ -16,6 +16,7 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
   council room, entrance hall, music room, living room, workshop, stable, camp, lair. Whole buildings by name: school, hospital, bank, monastery, town hall, ship, brewery, tailor ...
 - **Outside,** with a tileset such as Rural or Forest: village, hamlet, clearing, square, forest path. A village has houses around a green, which is as large as the area allows: three to six if nobody says how many. "a road", "a crossroads",
   "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains, snow or a pier, stands after LEFT OVER.
+  "A snowy pass with pines and rocks, an empty clearing in the middle": a pass has two ends, "pines" or "oaks" are the wood that the tileset has, and rocks, logs and bones lie at the rim of the ground, but not in the empty clearing.
 - **What one of the rooms is:** "a prison in the last chamber" and "the last one is a prison" are the same, and no room more. "two clearings by a lake, a camp in the last clearing" works outside.
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
 - **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Names of the palette work, too.

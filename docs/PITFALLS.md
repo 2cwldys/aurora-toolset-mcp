@@ -498,6 +498,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A snowy pass with pines and rocks" left all three over** (`libraries/rooms/rooms.py` hear, lies_around): outdoors only clearings, roads, water and buildings were known, so the answer named a wood
+  that stood there as missing, and the pass was a clearing with one way in. Now the land itself is a word ("a pass", "a glen", "a moor"), and a pass has two ends. Trees of any kind are the wood of the
+  tileset, if it has one. What lies on the ground, such as rocks, is shared out over the clearings that aren't empty, else over the ways out, and those keep the bushes that their tiles have. "A meadow
+  with flowers" is still told as left over: flowers stand on tables only. Test: test_a_pass_has_its_pines_and_its_rocks
 - **"A guard reads a book" was refused as a thing** (`libraries/people/people.py` is_somebody): whatever ends in a thing of the palette counted as that thing, so that "a guard helmet" and "a wolf
   cloak" become no people. With a deed and an article between them, "reads a", "polishes his", it is somebody. The list of what shows people without being them has "book" in it as well, for "a book of
   kings", so only the deed is held against that list. Test: test_who_does_something_with_a_thing_is_somebody

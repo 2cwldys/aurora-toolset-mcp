@@ -82,7 +82,8 @@ def furnished(plan, area, goal):
     recipes = interiors.recipes(goal, name)
     asks, none = interiors.shared_out(goal, recipes, name)
     recipes |= {n: False for n, those in asks.items() if those and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
-    plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes)))
+    grown = {n for n, those in asks.items() if recipes.get(n) is False and not goal.set.interior and all(role in interiors.LYING for role, *_ in those)}  # rocks lie among the bushes that the ground has
+    plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes.keys() - grown)))
     if not recipes:
         return []
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
