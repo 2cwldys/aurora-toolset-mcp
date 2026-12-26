@@ -463,6 +463,12 @@ class Insides(unittest.TestCase):
         self.assertEqual(sorted((link["from_area"], link["to_area"]) for link in links), [("deepcave", "oldcave"), ("oldcave", "deepcave"), ("oldcave", "village"), ("village", "oldcave")])
         self.assertFalse(wrong)
 
+    def test_the_level_below_is_as_large_as_its_rooms_need(self):
+        plan = self.village()
+        plan.begin("Old Cave", inside_of="village > Cave", rooms="a cave with four chambers, stairs down")
+        below, _ = plan.begin("Deep Cave", inside_of="oldcave > Stairs Down", rooms="a cave with nine chambers")
+        self.assertGreaterEqual(len(plan.indoors(below)), 9)
+
     def test_behind_a_door_is_no_meadow(self):
         plan = self.village()
         new, told = plan.begin("Home", inside_of="village > House at 5, 2", tileset="tmead", rooms="a living room with a spiral staircase")

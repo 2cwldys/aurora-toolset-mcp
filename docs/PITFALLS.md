@@ -225,6 +225,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   itself, only in the user's words, and what no library understands stays in the list as open. Test: `test_what_no_library_hears_stays_in_the_list`.
 - **The cook of the inn stands out in the snow** (`demands.py`): a wish with three places had one list, and each call went into the area that was made first. A demand has a `place` now, set by
   `demands.PLACED`, and its call goes there. Test: `test_it_is_only_looked_for_where_it_belongs`.
+- **"6 rooms don't fit into 3 x 3 tiles", though nobody gave a size** (`plans.py`): what lies behind a door got the usual size of such a place, also when its rooms were counted in the wish. Now it is as large as
+  they need. Test: `test_the_level_below_is_as_large_as_its_rooms_need`.
+- **"Not understood: a lighthouse", and there it stands** (`plans.py`): the ground did not know the word, but a library had built it from the same words. Test: `test_what_another_library_built_was_understood`.
 - **A call that is still a hint is made as it stands** (`ready.py`): `name="its name"` is for a reader. A program takes only calls that are whole. Test: `test_what_a_reader_has_to_fill_in_is_no_call`.
 - **A second wish in the same sentence is lost** (`grading.py`, `snares.py`): "fit for level 5, but the last chamber for level 8" gave all of it one level, "fit for level 5 and put two traps in the
   hall" only set the traps, "two traps without gas" none, and "level 5 and 3 traps" was level 4. A sentence is read clause by clause, each with its own rooms, level and number, and what a reader has

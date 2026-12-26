@@ -92,6 +92,23 @@ class Hamlet(unittest.TestCase):
         self.assertIn("Not understood: a purple zeppelin", told)
         self.assertEqual([line for line in told if "No room" in line], ["No room for: Zeppelin"])  # "No room for: Boat", and three of them lay there
 
+    def test_what_another_library_built_was_understood(self):
+        self.plan.shape = lambda area, steps: ["", "Not understood: a crooked lighthouse; a purple zeppelin"]
+        with mock.patch.object(jobs, "MORE", [lambda plan, area, words: ["Lighthouse at tile 3, 3"]]):
+            told = self.plan.begin("Skerry", "tgreen", 12, 12, "a crooked lighthouse, a purple zeppelin")[1]
+        self.assertIn("Not understood: a purple zeppelin", told)
+
+    def test_a_road_goes_through_open_ground(self):
+        self.assertEqual(hamlet.road(self.plan, self.area), [])  # this tileset has none, and nobody is told of one
+        self.assertTrue(hamlet.ROAD.search("a hamlet at an old trail"))
+        self.assertFalse(hamlet.ROAD.search("a roadside inn"))
+        self.assertIn((5, 5), hamlet.clear(self.plan.land(self.area)))
+
+    def test_where_no_hill_can_be_the_ground_stays(self):
+        before = dict(self.plan.drv.check.kept)
+        self.assertEqual(hamlet.hill(self.plan, self.area, "grotto"), [])  # this tileset has neither slopes nor a cave
+        self.assertEqual(self.plan.drv.check.kept, before)
+
     def test_a_building_is_found_by_everyday_words(self):
         self.plan.place(self.area, [{"kind": "building", "what": "Inn 2", "x": 3, "y": 3}, {"kind": "building", "what": "House 1", "x": 8, "y": 8}])
         for word, name, box in (("tavern", "Inn 2", (30, 30, 40, 40)), ("the alehouse", "Inn 2", (30, 30, 40, 40)), ("cottage", "House 1", (80, 80, 90, 90)), ("House 1", "House 1", (80, 80, 90, 90))):

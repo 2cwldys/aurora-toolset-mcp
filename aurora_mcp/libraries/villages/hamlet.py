@@ -1,5 +1,6 @@
 """Buildings from everyday words: which one of a tileset "a cottage" or "House 3" is, and those that the words for a new area outside speak of"""
 import json
+import math
 import re
 
 import furniture
@@ -10,7 +11,8 @@ import shelf
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
-    "bridge|footbridge")]
+    "bridge|footbridge", "cave|cavern|grotto", "city gate|castle gate|gate")]
+ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 UNLIKE = re.compile(r"\b(?:burned|destroyed|ruined|ruin|evil|breach|door|gate|webbed|wizard|floating|exit)\b", re.I)  # only who says so means such a one
 APART = re.compile(r"[,;.\n]|\b(?:and|with|around|beside|near|next to|behind|between|along|by|at|in|on|of)\b")
 LARGEST = 8  # of one kind, from one word
@@ -60,11 +62,80 @@ def lacking(wish, area, work):
             "each finds its spot by itself"] if lacks else []
 
 
+WOOD, SHUT = re.compile("tree|forest|wood", re.I), re.compile("water|building|cliff|chasm|pit|wall|castle|keep|sea", re.I)
+
+
+def clear(land):
+    """The tiles of open ground: no wood, no water, no wall"""
+    wide, deep = land.size
+    names = {spot: str(name) for spot, (name, _) in land.corner.items()}
+    shut = SHUT if not any(not WOOD.search(name) and not SHUT.search(name) for name in names.values()) else re.compile(f"{WOOD.pattern}|{SHUT.pattern}", re.I)  # in a forest one walks on what is called so
+    open_ = lambda x, y: not shut.search(names.get((x, y), "water"))
+    return [(x, y) for x in range(wide) for y in range(deep) if all(open_(x + i, y + j) for i in (0, 1) for j in (0, 1))]
+
+
+def hill(plan, area, what):
+    """A building that needs a slope, such as the mouth of a cave: a piece of ground at the edge of the open land is raised for it, away from the way in -> [what place() tells]"""
+    land, (_, x, y, *_) = plan.land(area), plan.entry(area)
+    wide, deep = land.size
+    names, kept = {spot: str(name) for spot, (name, _) in land.corner.items()}, dict(plan.drv.check.kept)
+    ground = next((name for name in names.values() if not WOOD.search(name) and not SHUT.search(name)), "")
+    houses = {(a + i, b + j) for one in plan.standing(area) for a, b in one["covers"] for i in (0, 1) for j in (0, 1)}
+    spots = []
+    for a in range(1, wide - 5):
+        for b in range(1, deep - 5):
+            around = {(a + i, b + j) for i in range(5) for j in range(5)}
+            opened = sum(names.get(one) == ground for one in around)
+            if opened >= 6 and not around & houses and not any(SHUT.search(names.get(one, "water")) for one in around):
+                spots.append((opened > 20, -min(math.dist((a * 10 + 20, b * 10 + 20), (x, y)), 90), a, b))
+    for *_, a, b in sorted(spots)[:24:2]:
+        try:
+            plan.shape(area, [{"do": "paint", "what": ground, "box": [a, b, a + 4, b + 4]}, {"do": "raise", "box": [a + 1, b + 1, a + 3, b + 3]}])
+            if done := [line for line in plan.place(area, [{"kind": "building", "what": what}])[0] if "NOT POSSIBLE" not in line]:
+                return done
+        except (ValueError, RuntimeError):
+            pass
+        plan.drv.check.kept.clear()
+        plan.drv.check.kept.update(kept)
+    return []
+
+
+def road(plan, area):
+    """A road from the way in past the buildings and on to another end of the area, where the tileset has one and none is there yet -> [what is told]"""
+    land = plan.land(area)
+    kind = next((name for name in land.set.crossers if re.search("road|street|path|trail", name, re.I)), "")
+    if not kind or sum(str(what).lower() == kind.lower() for what in land.edge.values()) > 4:  # a bridge has a piece of it
+        return []
+    free = {*clear(land)} - {tile for one in plan.standing(area) for tile in one["covers"]}
+
+    def steps(start):
+        """The open tiles in the order in which one comes to them: a road keeps to those"""
+        way, seen = [start], {start}
+        for a, b in way:  # which grows on the way
+            new = [one for one in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)) if one in free and one not in seen]
+            seen |= {*new}
+            way += new
+        return way
+    left, parts = {*free}, []
+    while left:
+        parts.append(steps(min(left)))
+        left -= {*parts[-1]}
+    ways = [[steps(part[-1])[-1 - n], part[-1]] for part in sorted(parts, key=len, reverse=True)[:3] if len(part) > 4 for n in range(0, min(12, len(part) - 2), 3)]
+    for tiles in ways:
+        try:
+            plan.shape(area, [{"do": "path", "what": kind, "tiles": [list(one) for one in tiles]}])
+        except (ValueError, RuntimeError):  # a wood, a hill or a house is in the way
+            continue
+        return [f"{kind} from tile {tiles[0]} to {tiles[1]}, for the words name a road"]
+    return []
+
+
 def built(plan, area, words):
     """For jobs.MORE: puts them into the new area, each with its door: what is in the middle first, the others around it"""
     land = plan.land(area)
-    if land.set.interior or not (those := named(land, words)):
+    if land.set.interior:
         return []
+    those = named(land, words)
     start, near = len(plan.notes), next((what for what, _, middle in those if middle), "")
     before = plan.standing(area)  # the plan of the ground has put those there that are called exactly so
     there = [one["name"] for one in before]
@@ -72,7 +143,11 @@ def built(plan, area, words):
     todo = [{"kind": "building", "what": what} | ({"next_to": near} if near and what != near else {}) for what, many, _ in those for _ in range(many - stand[what])]
     out = []
     for thing in todo:
-        out += plan.place(area, [thing])[0]
+        told = plan.place(area, [thing])[0]
+        if not told and re.search(r"cave|cavern|grotto", thing["what"]) and (told := hill(plan, area, thing["what"])):
+            plan.notes[start:] = [line for line in plan.notes[start:] if not ("NOT POSSIBLE" in line and thing["what"] in line)]
+        out += told
     doors = plan.hang_doors(area, {tuple(tile): shelf.planner().door(one["name"], land.set) for one in plan.standing(area) if one not in before for tile in one["covers"]}) if out and not re.search(r"\b(?:no|without) doors\b", words.lower()) else []
+    way = road(plan, area) if ROAD.search(words) else []
     lost, plan.notes = plan.notes[start:], plan.notes[:start]
-    return ([f"Buildings from the words: {'; '.join(out)}"] if out else []) + doors + [line for line in lost if "NOT POSSIBLE" in line]
+    return way + ([f"Buildings from the words: {'; '.join(out)}"] if out else []) + doors + [line for line in lost if "NOT POSSIBLE" in line]
