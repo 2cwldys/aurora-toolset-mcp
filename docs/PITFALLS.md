@@ -263,6 +263,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Whatever is kept in the server is emptied in `setUp`.
 - **A test is green here and red in the check** (`aurora_mcp/test_held.py`): the check sets `AURORA_PREVIEW=address`, so that no page opens on the screen of whoever works there. A test that wants to
   see a page open takes it out of `os.environ` first.
+- **`kept.py check --drawn` is red for each case: "it took too long to draw"** (`paper.py`, `told_there`): the page was muted on paper, since nobody looks at it there. But the hidden page that takes
+  the pictures of these results waits for its order, too, and got none. So it isn't about the processor: a page that never says what it shows was never told. Only `--drawn` opens it, so a change of
+  `paper.py`, `phone.py` or `browser.py` needs that check. Test: `test_the_hidden_page_hears_what_to_draw`.
 - **On paper "show me Tom" ends with an error if Tom is in the module already** (`paper.py`): the list of all there is tells the page that it is a new one, and on paper there is no page to tell.
   `paper.opened` answers for it now, so such a request can be kept, too. Test: `test_who_is_in_the_module_already_has_one_too`. And with the second module on paper it wrote into the folder of the
   first, for the list remembers where it lies: each module on paper has a list of its own. Test: `test_each_module_on_paper_has_a_list_of_its_own`.
