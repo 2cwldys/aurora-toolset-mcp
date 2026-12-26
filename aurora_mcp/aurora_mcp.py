@@ -4545,6 +4545,12 @@ def as_step(given):
     return json.loads(json.dumps({key: value for key, value in given.items() if value not in (None, "", [], {})}, default=str))
 
 
+def newly_said(words, before):
+    """What a step says that was played once more, in short: only what it didn't say the time before. Its first words are the same then, and who reads it wants to know what became of what is new"""
+    said = " ".join(line for line in words if line not in before)
+    return f"{said[:1200]} ..." if len(said) > 1200 else said or "as before"
+
+
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
     again, own = one.has_area(given["name"]) if name == "new_area" else 0, library_tool(name)
@@ -4580,7 +4586,7 @@ def joins(one, name, given, sure=False, changes=False):
             steps, anew = [step for n, step in enumerate(one.steps) if n not in later], rehearsal.Rehearsal(one.number, one.module)
             new, said, before = replayed(anew, [*steps, [name, given], *(one.steps[n] for n in later)], len(steps) + 1)
             if len(anew.steps) == len(one.steps) + 1:
-                again = "; ".join(f"{rehearsal.in_short(*anew.steps[n])}: {' '.join(anew.words[n])[:300]}" for n in range(len(steps) + 1, len(anew.steps)))
+                again = "; ".join(f"{rehearsal.in_short(*anew.steps[n])}: {newly_said(anew.words[n], one.words[had])}" for n, had in enumerate(later, len(steps) + 1))
                 return anew, (new, [*said, f"Then done once more, for it goes by what stands there. {again}"], before), True
     done = joined(one, name, given, sure, changes)
     return (one, done, False) if done else None

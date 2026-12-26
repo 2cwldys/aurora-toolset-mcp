@@ -103,6 +103,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **Four rooms got stronger goblins, and the answer told only of the first** (`aurora_mcp.py`): what is done once more behind a later step told its first 300 letters, and those are mostly the same as
+  before. Now it tells what it didn't say the time before. Test: `test_a_step_that_is_done_once_more_tells_what_is_new`
 - **"Made as shown", and the new sword had its old name, its old price and no magic** (`changed_look` and `acted` in `aurora_mcp.py`): of an item only its look was played on the stage, and after the
   yes just that file came in. What no picture shows stands in `plan.unseen` now. Such a step is done by itself after the yes, in the item's own window, with all that was said, and the answer names it
   before. The name is set on the stage, too, so whoever carries it later in the same wish finds it. Beside it lay a second item with the colors, and a copy called "King's Blade" was written as `king's

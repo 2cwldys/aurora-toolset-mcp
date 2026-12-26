@@ -400,6 +400,12 @@ class Wishes(Stage):
             self.fine("make_it", number=1)
         self.assertEqual((heard, sorted(there), aurora_mcp.at_first), ([(3, ["area1.git"])] * 4, ["area1.git", "new1.git", "new2.git", "new4.git"], {}))
 
+    def test_a_step_that_is_done_once_more_tells_what_is_new(self):
+        """Its first words are those from before, and the answer ended after them: of four rooms one heard only who was changed in the first"""
+        self.assertEqual(aurora_mcp.newly_said(["For level 5:", "- Chest: good", "- 3 x Goblin: level 2"], ["For level 5:", "- Chest: good"]), "- 3 x Goblin: level 2")
+        self.assertEqual(aurora_mcp.newly_said(["For level 5:"], ["For level 5:"]), "as before")
+        self.assertEqual(aurora_mcp.newly_said(["a" * 2000], [])[-6:], "aa ...")
+
     def test_an_area_that_fails_twice_ends_it(self):
         """The rest needs the area, so it was never left out. "Goes on with step 1" was tried 55 times, and each time the toolset showed the same window to the user"""
         self.camp()
