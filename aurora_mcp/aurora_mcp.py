@@ -3954,8 +3954,8 @@ def joined(one, name, given, sure=False, changes=False):
         with footprint.by_the_last():  # which library made it: after the yes all of it comes in at once
             after |= footprint.marked({file: data for file, data in after.items() if before.get(file) != data}, again=True)
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
-        for_hak = any(had.get(file) != data for file, data in stage.files.items())
-        new = new._replace(unknown=new.unknown or for_hak)  # what goes into a hak nobody has seen, even if the module itself only gets one thing more
+        for_hak = {file for file, data in stage.files.items() if had.get(file) != data}
+        new = rehearsal.with_models(new, for_hak, stage.belong, {file: after[file] for file in one.changes if file in after})
         about = bool(one.steps) and (one.about(given, before, after) or unseen and one.makes(given.get("name")))
         if not (sure or about) and (name in ALONG or not new and not for_hak):
             if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has

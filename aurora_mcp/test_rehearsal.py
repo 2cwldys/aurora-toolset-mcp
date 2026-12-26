@@ -874,6 +874,25 @@ class OwnLooks(unittest.TestCase):
             corners = [spot for node in modeltext.read(module.haks()["my_things"]["my_tower.mdl"]).nodes for spot in node.tables.get("verts", ())]
             self.assertEqual(max(float(spot[2]) for spot in corners), 4)  # what they saw last
 
+    def test_a_thing_that_changes_is_drawn_again(self):
+        """"No, of iron": the answer said iron, and the page still had the wooden one, by itself and in its hall. Its row in the table was the same as before, and only that was looked at"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            seen = lambda: {scene["title"]: [thing["model"] for thing in scene["things"] if thing["name"] == "Old Stool"] for scene in module.on_page()}
+            module.call("new_area", name="Old Hall", tileset="tkeep", width=4, height=4)
+            module.call("make_thing", what="a wooden stool", name="Old Stool", area="Old Hall", x=15, y=15)
+            wooden = seen()
+            self.assertEqual([len(found) for title, found in wooden.items()], [1, 1], wooden)
+            module.call("make_thing", what="an iron stool", name="Old Stool")
+            iron = seen()
+            self.assertEqual(iron.keys(), wooden.keys())
+            self.assertEqual([title for title in iron if iron[title] == wooden[title]], [])
+            module.yes()
+            before = len(module.scenes)
+            answer = module.call("make_thing", what="a stool of gold", name="Old Stool")  # it stands in the module by now
+            self.assertIn("NOTHING WAS MADE YET", answer[0])
+            self.assertEqual(len(module.scenes), before + 1)
+            self.assertNotEqual(seen()["Old Stool"], iron["Old Stool"])
+
     def test_nobody_who_makes_something_asks_the_disk_alone(self):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""
         here = Path(aurora_mcp.__file__).parent

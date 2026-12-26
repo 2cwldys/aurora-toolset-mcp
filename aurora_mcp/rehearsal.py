@@ -79,6 +79,14 @@ def news(before, after, first="", like=""):
     return News(tuple(sorted(areas, key=lambda one: (one != first, areas[one]))), tuple(looks), placed, ground, unknown)
 
 
+def with_models(new, for_hak, belong, changed):
+    """The News with what goes into a hak: nobody has seen that, even if the module itself only gets one thing more. A thing that is made once more keeps its row in the table, so nothing in its blueprint tells that it
+    looks other. for_hak: the files that are other than before, belong: {blueprint: [the files that were made with it]}, changed: {file: bytes} of the wish so far, whose areas are drawn already"""
+    again = [file for file, its in belong.items() if file not in new.looks and for_hak.intersection(its)]
+    where = [file[:-4] for file, data in changed.items() if file.endswith(".git") and file[:-4] not in new.areas and any(bytes([len(file_[:-4])]) + file_[:-4].encode("latin1") in data for file_ in again)]
+    return new._replace(looks=(*new.looks, *again), areas=(*new.areas, *where), unknown=new.unknown or bool(for_hak))
+
+
 def look_of(ending, data):
     return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key.startswith(SEEN[ending]))
 
