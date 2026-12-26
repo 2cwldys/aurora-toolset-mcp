@@ -20,6 +20,13 @@ def short(said):
     return [", ".join(filter(None, [f"{group.many or ''} {group.who}{' (boss)' * group.boss}".strip(), group.where, f"{group.when} {group.seconds or group.what}".strip(), group.says and f'"{group.says}"'])) for group in said.groups]
 
 
+WIKI = ("four bandits ambush the party at the bridge", "two archers behind the rocks", "six goblins, two of them from behind, the others from the front", "wolves from the left", "from the north",
+        "from both sides", "three waves of undead, 20 seconds between them, then a boss", "when somebody opens the chest, two ghosts appear",
+        "a spider every ten seconds until the nest is destroyed", "never more than five at once", "only at night, comes back every night", "whenever somebody crosses the bridge", "every time",
+        "from ten at night to four in the morning", "from dusk till dawn", "the leader shouts 'Your money or your life!'", "for level 5", "for two players of level 3",
+        "two wolves in each chamber")  # as its page in the wiki has them. GitHub does not run this test when only that page changes, so they stand here, too
+
+
 class Words(unittest.TestCase):
     def test_who_comes_how_many_from_where_and_when(self):
         for words, place, groups in (
@@ -119,10 +126,10 @@ class Words(unittest.TestCase):
         """What a guide says one can say was not always tried. All that stands in quotes there is read here: nothing may be left over, and nobody may have a name that is none"""
         people = set("bandit bandits undead goblin goblins archer archers necromancer skeleton skeletons wolf wolves troll mage shaman spider ghosts chief".split())
         names = lambda said: {word for group in said.groups for word in group.who.lower().split()} - people
-        guide, wiki = ((HERE / file).read_text("utf-8") for file in ("guides/ambushes.md", "study/ambushes.md"))
+        guide = (HERE / "guides/ambushes.md").read_text("utf-8")
         part = lambda text, begins, ends: text.partition(begins)[2].partition(ends)[0]
         quoted = lambda text: re.findall(r'"([^"]+)"', text)
-        for words in (*quoted(part(guide, "- **Where they wait", "## Change it")), *(re.sub(r"^\.\.\. ", "", words) for words in quoted("\n".join(row.split(" | ")[0] for row in part(wiki, "|---|---|\n", "\n\n").splitlines()[:-4])))):
+        for words in (*quoted(part(guide, "- **Where they wait", "## Change it")), *WIKI):
             said = ambushes.read(words) if ambushes.read(words) != ambushes.Said() else ambushes.read(f"four goblins attack, two wolves come {words}")  # "when somebody opens the chest" is a part of a sentence
             self.assertTrue(said not in (ambushes.Said(), ambushes.read("four goblins attack, two wolves come")) and not said.lost and not names(said), (words, said))
         before = ambushes.read("four goblins at the bridge, two archers behind the rocks, and when all are dead a mage comes, 20 seconds later their leader")
