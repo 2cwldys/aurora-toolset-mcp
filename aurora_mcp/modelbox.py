@@ -340,8 +340,8 @@ def walk_map(name, areas, low, high):
                       dummy(f"{name[-3:]}_pwk_use02", base, (middle, high[1] + 0.45, 0)), ""]).encode("ascii")
 
 
-def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True, comment=""):
-    """wanted: movements by numbers (see moving.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint
+def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True, comment="", was=None):
+    """wanted: movements by numbers (see moving.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint, was: the fields of the one that this changes
     -> ({file: bytes}, [what to say], [parts], a picture of its movements or None)"""
     import moves
     import moving
@@ -397,7 +397,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
                                              "BodyBag": 0, "LowGore": None, "Static": 1, **(cells or {})})
     files["placeables.2da"] = table.data()
     say = {"static": (1, 0, 0), "usable": (0, 1, 0), "container": (0, 1, 1)}[use]
-    how = {"Comment": comment}
+    how, theirs = {"Comment": comment} if comment else {}, str((was or {}).get("OnUsed", "")).lower() not in ("", *moving.SCRIPTS.values())
     if moved:  # what is static stands still in the game
         say = 0, say[1], say[2]
         if use == "static":
@@ -405,15 +405,15 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
             said.append("Its blueprint is not static, since static things don't move, and it can't be destroyed.")
         if opens or switches:
             how["AnimationState"] = 2 if opens else 5
-        if use == "usable" and (opens or switches):
+        if use == "usable" and (opens or switches) and not theirs:
             how["OnUsed"] = moving.SCRIPTS["open" if opens else "on"]
             said.append(f"A click {'opens it, the next closes it' if opens else 'switches it on, the next off'} (OnUsed: {how['OnUsed']}, a script of the game).")
         elif use == "container" and opens:
             said.append("The game opens and closes it by itself when somebody looks inside.")
         elif opens or switches:
             said.append(f"A script moves it: AssignCommand(oThing, ActionPlayAnimation({'ANIMATION_PLACEABLE_OPEN' if opens else 'ANIMATION_PLACEABLE_ACTIVATE'})).")
-    files[f"{code}.utp"] = blueprint("utp", code, title, {"Appearance": row, "Static": say[0], "Useable": say[1], "HasInventory": say[2], "PortraitId": 0, **how},
-                                     "x3_plc_alchem1", "LocName")
+    files[f"{code}.utp"] = blueprint("utp", code, title, {"Appearance": row, "Static": say[0], "Useable": say[1], "HasInventory": say[2], **how},
+                                     "x3_plc_alchem1", "LocName", None, was, {"PortraitId": 0})
     said.append(f"placeables.2da row {row}, blueprint {code}, {use}.")
     return files, said, parts, film
 
@@ -572,9 +572,10 @@ def taken(hak, haks):
     return hakbox.all_names(hak, *haks).union(game())
 
 
-def made_before(hak, code):
-    """The blueprint with this name in our hak, or None"""
-    data = hakbox.all_files(hak, like=rf"{re.escape(code)}\.uti$").get(f"{code}.uti")
+def made_before(hak, code, own=(), ending="uti"):
+    """The fields of the blueprint that has this name already, or None: the module's, or the one that lies in our hak. own: {file: bytes} of the module"""
+    file = f"{code}.{ending}"
+    data = own[file] if file in own else hakbox.all_files(hak, like=rf"{re.escape(file)}$").get(file)
     return load_gff(data)[0] if data else None
 
 
@@ -724,13 +725,12 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     weapon, on_body = kind.startswith("w"), kind == "helm"
     parts, said = opened(path, height, repair=repair, below=True, others=under_a_helmet() if on_body and repair and not height else ())
     held = weapon or kind.startswith("ashi") or kind in ("ashsw", "ashlw", "ashto") or kind.startswith("it_torch")
-    names, exists = {*taken(hak, haks), *also}, None
-    if before := was or made_before(hak, code):
-        exists = before["ModelPart1"] if before["BaseItem"] == row else None
+    before = was or made_before(hak, code)
+    before = before if before and before["BaseItem"] == row else None
     letters = ("_b", "_m", "_t") if made_as == 2 else ("",)
-    free = lambda n: not any(f"{pre}{kind}{part}_{n:03}.{end}" in names for part in letters for pre in ("", "i") for end in ("mdl", "tga", "dds", "plt"))
-    numbers = [shape * 10 + 1 for shape in range(1, 26)] if made_as == 2 else [*range(max(1, int(cell("MinRange") or 0)), 256)]  # as the toolset counts
-    number = exists or next((n for n in numbers if free(n)), None)
+    looks = lambda n, names: any(f"{pre}{kind}{part}_{n:03}.{end}" in names for part in letters for pre in ("", "i") for end in ("mdl", "tga", "dds", "plt"))
+    numbers, names = [shape * 10 + 1 for shape in range(1, 26)] if made_as == 2 else [*range(max(1, int(cell("MinRange") or 0)), 256)], {*taken(hak, haks), *also}  # as the toolset counts
+    number = before["ModelPart1"] if before and looks(before["ModelPart1"], {*hakbox.all_names(hak), *also}) else next((n for n in numbers if not looks(n, names)), None)  # its own, not one of the game
     if not number:
         raise ValueError(f"All numbers for the look of a {base} are taken")
     colors, numbers = checked_colors(colors, haks), None
@@ -770,12 +770,13 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
                                          "ITEM" if numbers is None else "CHARACTER")
     if not lies:
         files = {n: data for n, data in files.items() if n.endswith(".tga")}
-    values = {"BaseItem": gff.Int(row), "ModelPart1": gff.Byte(number), "Identified": gff.Byte(1), "AddCost": gff.Dword(0), "PropertiesList": gff.List([])}
+    values = {"BaseItem": gff.Int(row), "ModelPart1": gff.Byte(number)}
     if made_as == 2:
         values |= {"ModelPart2": gff.Byte(number), "ModelPart3": gff.Byte(number)}
     if made_as == 1:
         values |= color_fields(colors)
-    files[f"{code}.uti"] = blueprint("uti", code, title, values, plain_items().get(row) or next(iter(plain_items().values())), "LocalizedName", about)
+    files[f"{code}.uti"] = blueprint("uti", code, title, values, plain_items().get(row) or next(iter(plain_items().values())), "LocalizedName", about, before,
+                                     {"Identified": gff.Byte(1), "AddCost": gff.Dword(0), "PropertiesList": gff.List([])})
     said += [f"A {cell('label')} (base item {row}), look {number}, {slots[0]} x {slots[1]} squares in the inventory, blueprint {code}.",
              "On the ground it is the same model." if lies else f"On the ground it looks like every {cell('label')}: the game has only icons for those."]
     if numbers is not None:
@@ -946,8 +947,9 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     kept = gff.read(io.BytesIO(original_blueprint(f"{like}.uti")))[0]
     if ac and "chest" not in suits["m"]:
         raise ValueError("The chest decides the armor class, and this model has no chest. Use ac=0, or give over: an armor to change the parts of")
-    files[f"{code}.uti"] = blueprint("uti", code, title, {**values, **({n: v for n, v in color_fields(colors).items()} if dyes else {}), "AddCost": gff.Dword(0),
-                                                          "Identified": gff.Byte(1)}, like, "LocalizedName", about)
+    pieces = {**{k: gff.Byte(0) for k in before if k.startswith("ArmorPart_")}, **{k: v for k, v in kept.items() if k.startswith("ArmorPart_")}, **values}  # a coat that it doesn't have any more is off
+    files[f"{code}.uti"] = blueprint("uti", code, title, {**pieces, **(color_fields(colors) if dyes else {})}, like, "LocalizedName", about,
+                                     before if before.get("BaseItem") == kept["BaseItem"] else None, {"AddCost": gff.Dword(0), "Identified": gff.Byte(1)})
     missing = [p for p in BODY if p not in suits["m"]]
     said = [f"Armor class {ac}, {many} triangles, look {number}, fitted to {len(BODIES)} bodies: both sexes of six races, slim and heavy. Blueprint {code}.", *told, *more]
     if not ready:
@@ -1173,16 +1175,18 @@ def original_blueprint(file):
     return found_file(file)[0]
 
 
-def blueprint(ending, code, title, values, like, name_field, about=None):
-    """A blueprint made from one of the game's, as bytes. Every value keeps the kind the game wants."""
+def blueprint(ending, code, title, values, like, name_field, about=None, was=None, begins=None):
+    """A blueprint made from one of the game's, as bytes. Every value keeps the kind the game wants. was: the fields of the one that has this name already. It gets its name and these values, and all else that
+    somebody gave it since stays, such as its magic, its price and its scripts. begins: what only a new one gets"""
     fields, kind = gff.read(io.BytesIO(original_blueprint(f"{like}.{ending}")))
     said = lambda text: CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): text})
-    values = {"TemplateResRef": code, "Tag": code.upper(), name_field: said(title), "Comment": "", **values}
-    for field in ("Description", "DescIdentified"):
+    values = {**({} if was else {"TemplateResRef": code, "Tag": code.upper(), "Comment": "", **(begins or {})}), name_field: said(title), **values}
+    for field in ("Description", "DescIdentified") if about or not was else ():
         if field in fields:
-            fields[field] = said(about or "")
-    for field, value in values.items():
-        fields[field] = type(fields[field])(value) if field in fields and not isinstance(value, (list, CExoLocString)) else value
+            values[field] = said(about or "")
+    values = {field: type(fields[field])(value) if field in fields and not isinstance(value, (list, CExoLocString)) else value for field, value in values.items()}
+    fields = gff.Struct(fields.struct_id, **{**(was or fields), **values})
+    fields |= {f"x{field}": type(fields[f"x{field}"])(value) for field, value in values.items() if f"x{field}" in fields and f"x{field}" not in values}  # once the toolset has saved it, a look stands there twice
     out = io.BytesIO()
     gff.write(out, fields, kind)
     return out.getvalue()

@@ -60,6 +60,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
+| `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them |
 | `release.py` | A module made ready for others: what it points to, what is missing, folder, text and .zip |
 | `ingame.py` | Haks for the user's own game: the folder `development` and `userpatch.ini`, with a list of what was put there |
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
