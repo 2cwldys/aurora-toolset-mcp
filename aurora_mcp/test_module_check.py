@@ -1,7 +1,9 @@
 """Tests of how the files of the open module are read: from the disk only once for each call of a tool, and never in another state than they have there"""
+import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -26,6 +28,7 @@ class ReadOnce(unittest.TestCase):
     def setUp(self):
         self.path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "hall.mod"
         written(self.path, note=b"one")
+        os.utime(self.path, (1e9, 1e9))  # saved long ago
         self.read = self.enterContext(mock.patch.object(module_check, "read_module", wraps=module_check.read_module))
         self.check = module_check.ModuleCheck(self.path)
         self.read.reset_mock()
@@ -54,6 +57,15 @@ class ReadOnce(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "hall.mod hasn't been saved yet"):
                 self.check.files()
 
+    def test_two_saves_within_the_same_moment_are_told_apart(self):
+        """Somebody was level 1 again: his levels and what he got were written so quickly one after the other that the file had the same size and the same time"""
+        with module_check.read_once():
+            now = time.time() + 60  # as young as can be, however slow this computer is
+            for words in (b"one", b"two"):
+                written(self.path, note=words)
+                os.utime(self.path, (now, now))
+                self.assertEqual(self.check.files(), {"note.txt": words})
+
     def test_whoever_changes_what_he_got_changes_it_for_nobody_else(self):
         with module_check.read_once():
             self.check.ahead = {"new.txt": b"not saved yet"}
@@ -81,6 +93,7 @@ class ReadOnce(unittest.TestCase):
             disk, asked = module_check.ModuleCheck(module.module), []
             with mock.patch.object(type(module.check), "files", lambda _: asked.append(1) or disk.files()):
                 for calls in (1, 2):
+                    os.utime(module.module, (1e9, 1e9))  # paper writes it anew after each call
                     self.read.reset_mock()
                     asked.clear()
                     module.call("inspect_module")
