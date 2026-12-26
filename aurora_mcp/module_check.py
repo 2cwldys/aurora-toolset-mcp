@@ -47,6 +47,7 @@ def read_module(path, tries=10):
             time.sleep(0.5)
 
 
+SETTLED = 10**8  # nanoseconds: the clock of Windows gives two quick saves the same time, so a file as young as that may have changed though nothing about it tells
 AT_HAND = threading.local()  # .read: {the path of a module: (the state of its file, what is in it)}, only while one call of a tool goes on
 
 
@@ -163,7 +164,7 @@ class ModuleCheck:
             raise RuntimeError(f"{self.path.name} hasn't been saved yet") from None
         state, read = (about.st_mtime_ns, about.st_size, about.st_ino), getattr(AT_HAND, "read", {})
         if read.get(self.path, [None])[0] != state:  # asked before it is read: if the toolset saves just now, the state is another one the next time
-            read[self.path] = state, read_module(self.path)
+            read[self.path] = state if time.time_ns() - about.st_mtime_ns > SETTLED else None, read_module(self.path)
         return {**read[self.path][1], **self.ahead}
 
     def before_save(self):

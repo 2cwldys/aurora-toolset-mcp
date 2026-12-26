@@ -205,6 +205,26 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a tree"))
         self.assertEqual([args["on"] for name, args in self.tools.did if name == "fast_mode"], [True, False])
 
+    def test_in_fast_mode_calls_of_one_answer_are_done_in_one_go(self):
+        both = lambda *calls: {"message": {"tool_calls": [call["message"]["tool_calls"][0] for call in calls]}}
+        three = both(use("new_area", what="a hall"), use("make_person", what="a cook"), use("place", what="a well"))
+        done = "Step 1: OK: the hall\nStep 2: Made 'Cook'\nwith a hat\n"
+        for wish, says, did in (("quickly: a hall with a cook and a well", done + "Step 3: OK: a well\nAll 3 steps done.", ["do_steps"]),
+                                ("quickly: a hall with a cook and a well", done + "STOPPED at step 3 of 3: there is no well", ["do_steps"]),
+                                ("quickly: a hall with a cook and a well", "Step 1: OK: the hall\nPAUSED after step 1 of 3: the user has something to say. The rest was not done.", ["do_steps", "do_steps"]),
+                                ("a hall with a cook and a well", "", ["new_area", "make_person", "place"])):
+            it = self.make([[three], [words("Done.")]], more=("new_area", "make_person", "place", "do_steps", "fast_mode"))
+            it.looks, it.box.livelier, self.tools.says["do_steps"] = False, lambda words: (), says
+            asyncio.run(it.work(wish))
+            calls = [(name, args) for name, args in self.tools.did if name in ("new_area", "make_person", "place", "do_steps")]
+            self.assertEqual([name for name, _ in calls][:len(did)], did, says)
+            answers = [one["content"] for one in it.messages if one["role"] == "tool"][:3]
+            if says and "PAUSED" not in says:
+                self.assertEqual(calls[0][1], {"steps": [{"tool": "new_area", "what": "a hall"}, {"tool": "make_person", "what": "a cook"}, {"tool": "place", "what": "a well"}]})
+                self.assertEqual([answer.split("\n")[0] for answer in answers], ["OK: the hall", "Made 'Cook'", "OK: a well" if "All" in says else "there is no well"])
+            elif says:  # what it didn't come to is called again, without what is there already
+                self.assertEqual([step["tool"] for step in calls[1][1]["steps"]], ["make_person", "place"])
+
     def test_mobile_mode_is_heard_in_plain_words(self):
         for wish, on in (("I'm away from the PC now, build an inn", True), ("mobile mode please", True), ("I am on my phone. Go on", True), ("an innkeeper who says \"I'm away\"", False),
                          ("put the well away from the house", False), ("a merchant on the road", False)):

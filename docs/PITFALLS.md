@@ -27,6 +27,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Everything takes long in a big module, and nothing on paper shows why** (`module_check.py`): whoever wants to know anything asks for the files of the module (`check.files()`, `own_files()`,
   `module_haks()`), a `make_person` about a hundred times, and each time all of it came from the disk. During one call of a tool it is read once now, and again if its file has changed (`read_once`).
   On paper the module lies in memory, so measure such things with a real file: `test_so_does_every_tool_that_a_client_calls`.
+- **Now and then somebody is level 1 again, though the levels were just made** (`module_check.py`): two saves came within the same tick of the clock, the file had the same size and the same time, and
+  what was read before the second one counted on. What was read of a file younger than 0.1 s isn't kept (`SETTLED`): `test_two_saves_within_the_same_moment_are_told_apart`.
 - **A question about a big module takes seconds, and the same one again takes as long** (`module_check.load_gff`): each area and each blueprint was read anew for everybody who asked, in our kept
   results 28,778 times for 1,208 different files. What was read is put away by the contents of the file (`gfftree.py`, at most 32 MB of files), and each gets a tree of their own:
   `test_whoever_changes_what_he_got_changes_it_for_nobody_else`. Whoever reads them past `load_gff`, with `gff.read`, waits each time.
@@ -82,6 +84,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A model was changed in Blender, and "That is step 1 of preview 1 already"** (`aurora_mcp.py`): it is saved under its old name, so the call was the same to the letter, and nobody saw the new shape
   before the yes. A step also goes by what lies behind its words (`behind`): the files that it names, what the user said of their world, and what a maker adds with `shelf.Maker.behind`.
   `test_the_same_words_for_another_model_show_it_again`.
+
+- **In fast mode the toolset is closed, opened and imports more often than in the usual way** (`aurora_mcp.py`): after a yes a whole wish came in at once, but in fast mode each call, and each library
+  that took over some of its words, went by itself: six imports for four sailors, three haks for a king and his cook. A call is now played on paper first, `do_steps` takes whole tools and brings all of
+  them in at once, and `trips.py` counts it. `test_no_library_makes_a_trip_too_many` tells when a library gets more.
 
 ## On paper, kept results and tests
 - **Tests that wait until a game is closed are no fault** (`workflow_harness/as_github.py`): those with the real Blender leave themselves out beside a running game, and the harness said "skips tests
@@ -453,6 +459,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
 
 ## The toolset's windows
+- **"No toolset window takes input. It is busy", for ever, in the middle of a job** (`forms.py`): somebody minimized the toolset, and then all its windows are hidden. They are shown again behind all
+  others. Never with ShowWindow on the minimized window: the toolset then takes the focus from whoever is typing. Tried in the real toolset, `test_a_minimized_toolset_works_on_without_the_focus`.
 - **"A module must have at least one area to be valid" comes again and again** (`jobs.py`, `driver.py`, `handover.py`): the toolset never saves a module without an area. Something was imported before
   its first area was there, and from then on each step began with a save that can't work: 55 times the same window, on the user's screen. Without an area `Jobs.imported` writes into the closed module,
   `Driver.save` doesn't press again, and what isn't in the file yet goes along when the toolset is opened anew (`handover.loose`). Haks

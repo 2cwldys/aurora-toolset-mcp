@@ -18,6 +18,7 @@ import glb
 import hakbox
 import mender
 import modeltext
+import shelf
 from module_check import load_gff
 from terrain import found_file
 from tilebook import base as game
@@ -368,7 +369,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
         nodes, films = moving.written(code, bones, grouped, made, by_bone, lambda m: by_material[id(m)])
         said += told
         if moved:
-            film = moves.film(pieces, bones, {k: made[k][0] for k in ("default", "close2open", "off2on", "on") if k in made and (made[k][0].long > 0.1 or len(made) < 5)}
+            film = None if shelf.bench.hurried() else moves.film(pieces, bones, {k: made[k][0] for k in ("default", "close2open", "off2on", "on") if k in made and (made[k][0].long > 0.1 or len(made) < 5)}
                               or {"default": made["default"][0]})
             said.append(f"Its states: {', '.join(sorted(made))}. Moving objects: {', '.join(t.name for t in by_bone.values())}.")
     else:

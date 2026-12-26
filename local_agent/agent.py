@@ -92,7 +92,9 @@ TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
 NOT_FAST = re.compile(r"\b(no|not|without|stop|end|leave|disable|off|don'?t)\b[^.,;!?]{0,20}\b(fast|autopilot|auto pilot|quickly)\b"
                       r"|\b(fast mode|autopilot)\b[^.,;!?]{0,6}\boff\b|\b(slow down|slower|slowly|normal pace)\b", re.I)
-FAST_NOTE = "\n(Fast mode for this request: decide yourself what I left open, put everything into as few calls as possible, one short sentence at the end.)"
+FAST_NOTE = "\n(Fast mode for this request: decide yourself what I left open, put everything into as few calls as possible, and give all calls that you know already in one answer: they are done together. One short sentence at the end.)"
+ONE_STEP = re.compile(r"(?m)^Step (\d+): ([\s\S]*?)(?=^Step \d+: |^(?:STOPPED at|PAUSED after) step |^All \d+ steps done|\Z)")  # in the answer of do_steps
+BY_ITSELF = {"open_module", "make_it", "save_module", "make_release", "update_original", "install_custom_content"}  # what comes after these waits for their answer, or the user is asked first
 AWAY = re.compile(r"\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?(?:away|leaving now|on (?:my|the) (?:phone|mobile|bus|train|road))\b|\baway from (?:the|my) (?:pc|computer|desk|keyboard)\b", re.I)
 BACK = re.compile(r"\bmobile mode\b[^.,;!?]{0,6}\boff\b|\b(?:no|not|stop|end|leave|disable|off|without)\b[^.,;!?]{0,20}\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?back\b|\bback (?:at|on) (?:the|my) (?:pc|computer|desk)\b", re.I)
 AWAY_NOTE = "\n(I am on my phone now: answer in one or two short sentences, ask only what yes or no answers, and go on with all that needs no answer. \"#3\" is tag 3 for your tools.)"
@@ -797,6 +799,32 @@ class Agent:
         self.box.read(name, args, text)
         return text, [] if fine and (name in WHOLE_JOBS or name in self.box.whole) and not args.get("plan_only") else [c.data for c in answer.content if c.type == "image"], fine
 
+    async def in_one_go(self, calls, job):
+        """Fast mode: what the model calls in one breath goes to the server as one do_steps, so the toolset imports once and saves once -> {id of a call: (text, [], did it work?)}, {} if it is only one"""
+        steps, those = [], []
+        for call in calls if "do_steps" in self.box.known_names else ():
+            name, args = call["function"]["name"], call["function"].get("arguments") or {}
+            if name not in self.names or name not in WHOLE_JOBS | self.box.whole or name in BY_ITSELF or not isinstance(args, dict) or job.barred(name, args) or call in those:
+                break
+            if self.box.slip(name, given := self.box.called(name, args)):
+                break
+            steps.append({"tool": name, **given})
+            those.append(call)
+        if len(steps) < 2:
+            return {}
+        try:
+            answer = await self.server("do_steps", {"steps": steps}, progress_callback=self.goes_on)
+        except Exception:  # the connection: one by one it says why
+            return {}
+        text = self.for_phone("\n".join(c.text for c in answer.content if c.type == "text"))
+        self.asks = popup.read(text)
+        said = {int(hit[1]): hit[2].strip() for hit in ONE_STEP.finditer(text)}
+        stopped = re.search(r"(?m)^STOPPED at step (\d+) of \d+: ([\s\S]*)", text)
+        out = {id(call): (said[n], [], True) for n, call in enumerate(those, 1) if n in said}
+        if stopped and (n := int(stopped[1])) <= len(those):
+            out[id(those[n - 1])] = stopped[2].strip(), [], False
+        return out  # what came after that is called by itself
+
     async def goes_on(self, done, total, words):
         """The server says how far a call is that takes longer"""
         if words and not self.stop.is_set():
@@ -1149,6 +1177,7 @@ class Agent:
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
             if calls and (said := " ".join(" ".join(held).split())):
                 self.screen.note(f"  {said[:200]}")
+            at_once = {}  # {id of a call: its answer} of those that were done together with one before
             for call in calls:
                 if await self.users_turn(slow):  # first hear them, then plan anew
                     job.put_off.append(call["function"])
@@ -1166,8 +1195,11 @@ class Agent:
                     text, new, fine = "NOT RUN: what was missing came with your last call, and that is enough. Say in one sentence that you are done.", [], False
                 elif job.mended >= MENDS and name in job.whole and name != "save_module":
                     text, new, fine = f"NOT RUN: you mended {MENDS} things after you looked, and that is enough. Say in one or two sentences what is there now.", [], False
+                elif id(call) in at_once:
+                    text, new, fine = at_once.pop(id(call))
                 else:
-                    text, new, fine = await self.until_stopped(self.settled(name, args, " | ".join(job.wishes)))
+                    at_once = await self.until_stopped(self.in_one_go(calls[calls.index(call):], job)) if self.fast else {}
+                    text, new, fine = at_once.pop(id(call), None) or await self.until_stopped(self.settled(name, args, " | ".join(job.wishes)))
                 pictures += new
                 if self.stop.is_set():
                     raise Stopped
