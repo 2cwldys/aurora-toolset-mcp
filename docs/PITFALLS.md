@@ -396,6 +396,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Image help is offered to somebody who has just named a picture of their own** (`painting.fits`): the card went by the tool alone. It reads now whether a picture file is among the words.
+- **"A war hammer like hammer.png" is a hammer of the game, without a word about the picture** (`modeled.file_in`): only a whole path counted as a file, although the docs say that a name alone means
+  the folder `workspace`. The same had happened with songs before. Whoever reads a file out of a sentence takes names alone, too, and tells one that is not there.
 - **"A longsword 0.8 m long" is told as not done, though it was** (`modeled.as_said`): what `longer()` hears was also handed to the words for the painter. Whoever adds a second reader of the same
   sentence takes its words out of what is left for the others.
 - **A sword "with a much longer blade" is as long as every sword, and its grip is too short for a hand** (`painting.py`, `modeled.py`): each picture shows its thing as large as it fits, so a longer

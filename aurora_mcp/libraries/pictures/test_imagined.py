@@ -336,6 +336,7 @@ class Imagined(unittest.TestCase):
 
     def test_the_card_beside_a_preview(self):
         self.likes("ask")
+        self.assertEqual([painting.fits("make_thing", {"what": what}) for what in ("a war hammer like hammer.png", "a sword\na shield after 'C:/my pictures/Shield.JPG'")], ["", ""])  # they brought a picture of their own
         self.assertEqual(painting.fits("place", {"things": []}), "")
         self.assertEqual(painting.fits("make_thing", {"what": WISH}), f"Some pictures of “{WISH}” could be painted first, on your own computer. You take the one you like, and your agent builds after it.")
         self.painter.here = False

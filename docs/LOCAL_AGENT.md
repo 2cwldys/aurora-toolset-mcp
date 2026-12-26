@@ -163,7 +163,7 @@ it, and ends it again when the pictures are there. An agent that can't see pictu
 | 3 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
 | 4 | Look at the model beside the picture, say what shall be different, say yes | `make_thing`: a weapon or a shield is built after that very picture. It shows it, and makes it after your yes |
 
-**Your own picture works, too, also without the painter:** *"a war hammer like C:\pictures\hammer.png"*.
+**Your own picture works, too, also without the painter:** put it into the folder `workspace` and say *"a war hammer like hammer.png"*.
 
 Steps 2 and 3 are done by the agent's program itself, before its model begins to think: *"the second one"* and *"number 2, but with red runes"* need no large model. What isn't plain, such as *"the second or the third?"*, the model asks about.
 

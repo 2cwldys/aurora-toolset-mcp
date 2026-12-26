@@ -27,7 +27,8 @@ MARK = "after the picture: "  # in the comment of an item made here: MARK, the p
 KIND_OF = {cls: kind for some, kind in {
     "wblhw wblhl": "hammer", "waxbt waxgr waxhn wthax wdbax": "axe", "wblml wblms wblcl wdbma wblfl wblfh": "mace", "wswss wswls wswbs wswgs wswka wswrp wswsc wswdg wspku wspka wspsc wdbsw": "blade",
     "wplhb wplss wplsc wpltr": "pole", "wdbqs wmgst wmgrd wmgwn": "staff", "ashsw ashlw ashto": "shield"}.items() for cls in some.split()}  # how carved.py builds each ItemClass of baseitems.2da
-FILE = re.compile(r"""["'“]?((?:[A-Za-z]:[\\/]|/|~/)[^"'“”<>|*?\n]+?\.(?:png|jpe?g|webp|bmp))["'”]?""", re.I)
+FILE = re.compile(r"""["'“]?(?<![\w.])((?:[A-Za-z]:[\\/]|/|~/)[^"'“”<>|*?\n]+?\.(?:png|jpe?g|webp|bmp))["'”]?""", re.I)
+NAME = re.compile(r"""["'“]([^"'“”<>|*?:\n]+\.(?:png|jpe?g|webp|bmp))["'”]|([^"'“”<>|*?:\n]+?\.(?:png|jpe?g|webp|bmp))\b""", re.I)  # of one in the folder workspace, see allowed.place
 AFTER = r"\s*(?:,\s*)?\b(?:exactly |just )?(?:after|like|from|as (?:on|in)|modell?ed (?:after|on)|based on|by)\s+(?:the |my |this |that |their |her |his |a )?(?:picture|image|photo|drawing|sketch|painting)?\s*$"
 WITHOUT = r"\b(?:without|not (?:after|like|from)|no|instead of|rather than)\s+(?:the |my |that |this |any |a )?(?:picture|image|painting|sketch|drawing)\b|\b(?:shape|look)s? of the game\b|\bthe game'?s own\b"
 SIZES = ((r"huge|giant|gigantic|massive|enormous|oversized", 1.2), (r"large|big|long|great", 1.1), (r"small|little|short|tiny", 0.85))
@@ -73,14 +74,31 @@ def taken_for(text, cls, own, haks):
     return file if not was.get("used") or more or plain(was["what"]) <= noun else None
 
 
+def file_in(sentence):
+    """The picture file that a sentence names, by its whole path or, if it lies in the folder workspace, by its name alone -> (where it begins, where it ends, the file or None if there is none, its name), or None"""
+    if hit := FILE.search(sentence):
+        return *hit.span(), allowed.file(hit[1]), hit[1]
+    if not (hit := NAME.search(sentence)):
+        return None
+    if hit[1]:
+        return *hit.span(), allowed.file(hit[1]), hit[1]
+    starts = [0, *(space.end() for space in re.finditer(r"\s+", hit[2]))]
+    for start in starts:  # "a hammer like my old sword.png": the longest that is the name of a file
+        if file := allowed.file(hit[2][start:]):
+            return hit.start() + start, hit.end(), file, hit[2][start:]
+    return hit.start() + starts[-1], hit.end(), None, hit[2][starts[-1]:]
+
+
 def meant(name, sentence, own):
     """-> Meant, or None if this is nothing to be built after a picture"""
     haks, own = tuple(bench.module_haks()), own or {}
     old = next((one for one in those_of(own) if name and name.strip().lower() in (one.title.lower(), one.code)), None)
-    named = FILE.search(sentence)
-    said = " ".join(re.sub(AFTER, " ", sentence[:named.start()]).split() + sentence[named.end():].split()) if named else sentence
-    file = Path(path) if named and (path := allowed.file(named[1])) else None
+    begin, end, path, called = file_in(sentence) or (0, 0, None, "")
+    said = " ".join(re.sub(AFTER, " ", sentence[:begin]).split() + sentence[end:].split()) if called else sentence
+    file = Path(path) if path else None
     row, cls = item_in(said, own, haks) if said.strip() else (None, "")
+    if called and not file and (cls in KIND_OF or old):
+        raise ValueError(f"There is no picture {called!r}, so nothing was made. The user can put it into {allowed.WORKSPACE}: then its name is enough. Or name its whole path.")
     if old and (not row or not file and cls == old.cls and not re.search(WITHOUT, said, re.I)):  # what shall be different about it
         fresh = taken_for(said, old.cls, own, haks) if row else None
         return Meant(file or fresh or old.file, old.row, old.cls, said, old.code, old.history)

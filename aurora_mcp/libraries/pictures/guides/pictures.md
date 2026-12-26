@@ -28,13 +28,13 @@ After a no you never ask again, and go on without.
    | "a much bigger head and a longer handle" | the same with `different="a much bigger head and a longer handle"`. Sizes of a part are done at once and exactly, without the painter |
    | "a head like that of a dragon" | the same. The old head is taken out first, and another one is painted there |
    | "none of them, I want a curved blade" | `imagine(what=..., different="a curved blade")`: others are painted |
-   | "change my picture: a blue gem in the pommel" | `imagine(what=..., like="C:/pictures/sword.png", different="a blue gem in the pommel")` |
+   | "change my picture: a blue gem in the pommel" | `imagine(what=..., like="sword.png", different="a blue gem in the pommel")` |
 3. Read what the answer says about the picture. It is there for a model that sees nothing, too: how tall it is for its width, how wide each part of it is, its colors from top to bottom, and what to look for.
 4. **A weapon or a shield:** `make_thing(["a dwarven war hammer with glowing blue runes"])`, with the user's words. It takes the picture by itself. What shines on it shines in the dark, too. Its damage and its grip are those of the
    game's own of that kind. So is its length, unless they had its blade or its handle made longer, or say it: "a longsword 1.3 m long".
    - What shall be bigger, longer or thicker on the finished model is one more `make_thing` about it: `"a much bigger head"`, with its name.
    - Colors, gems and ornaments are those of the picture. The answer says NOT DONE for them, and the call that changes the picture first.
-   - A picture file of the user's: `make_thing(["a war hammer like C:/pictures/hammer.png"])`. No painter is needed for that.
+   - A picture file of the user's: `make_thing(["a war hammer like hammer.png"])`, for one in the folder `workspace` of this project. One that lies elsewhere has to be named with its whole path, and in a folder that you may read. No painter is needed for that.
    - "Without the picture" in the words gives one of the game's own shapes.
 5. **All else** you build after it with `sculpt`, `make_thing`, `make_armor`, `make_monster`, `build_into` or `new_area`. First the largest shape with these proportions, then the parts, then the colors. Say in the words for that tool what the
    picture shows and the user's words don't.

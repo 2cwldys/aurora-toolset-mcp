@@ -4,12 +4,14 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
 
 from PIL import ImageChops, ImageDraw, ImageStat  # noqa: E402
 
+import allowed  # noqa: E402
 import glb  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
@@ -134,6 +136,17 @@ class Modeled(unittest.TestCase):
         sword().save(own)
         text = self.said("make_thing", what=f"a longsword like {own}", name="Mine")
         self.assertIn("a Longsword after the picture my sword.png. Its outline", text)
+
+    def test_a_name_alone_is_a_file_in_the_workspace(self):
+        """The docs say so. "Like hammer.png" was a hammer of the game, without a word about the picture"""
+        self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.module.home))
+        sword().save(self.module.home / "my old sword.png")
+        for said in ("a longsword like my old sword.png", 'a longsword after the picture "my old sword.png"', "a longsword like workspace/my old sword.png, with blue runes"):
+            self.assertIn("a Longsword after the picture my old sword.png", self.said("make_thing", what=said, name="Mine"), said)
+        with self.assertRaisesRegex(Exception, "There is no picture 'sward.png', so nothing was made. The user can put it into"):
+            self.said("make_thing", what="a longsword like sward.png", name="Yours")
+        with self.assertRaisesRegex(Exception, "There is no picture '/nowhere/sword.png'"):
+            self.said("make_thing", what="a longsword like /nowhere/sword.png", name="Yours")
 
     def test_where_the_hand_holds_it(self):
         """(low, high) in meters from the hand, for a sword of 1 m whose grip has 0.2 m"""

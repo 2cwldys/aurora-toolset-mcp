@@ -78,15 +78,15 @@ has thousands of details, and a model of this game some hundred faces.
 
 ## With a picture of your own
 
-No painter, no graphics card and no switch is needed for that:
+No painter, no graphics card and no switch is needed for that. Put the picture into the folder `workspace` of this project, then its name is enough:
 
 | You say | What you get |
 |---|---|
-| *"a war hammer like C:\\pictures\\hammer.png"* | A war hammer built from your picture |
-| *"change my picture C:\\pictures\\sword.png: a longer blade"* | Your picture with a longer blade, to take or to change again |
-| *"change my picture C:\\pictures\\sword.png: a blue gem in the pommel"* | The same with a gem. For that the painter is needed |
+| *"a war hammer like hammer.png"* | A war hammer built from your picture |
+| *"change my picture sword.png: a longer blade"* | Your picture with a longer blade, to take or to change again |
+| *"change my picture sword.png: a blue gem in the pommel"* | The same with a gem. For that the painter is needed |
 
-It works best with a drawing of the whole weapon from its side, on a plain ground. What is see-through in a .png is left out.
+It works best with a drawing of the whole weapon from its side, on a plain ground. What is see-through in a .png is left out. A picture that lies elsewhere works with its whole path, once you have [allowed that folder](../../../../docs/SAFETY.md).
 
 ## What it paints
 
@@ -151,7 +151,7 @@ imagine(take=2, different="the runes glow red")                        # they sa
 imagine(take=2)                                                        # and that one they take
 make_thing(["a dwarven war hammer with glowing blue runes"], name="Hammer of Embers")     # a weapon or a shield is built from the picture by itself
 make_thing(["a much bigger head"], name="Hammer of Embers")            # bigger, longer, thicker also works on the model
-make_thing(["a war hammer like C:/pictures/hammer.png"])               # a picture file of the user's: no painter needed
+make_thing(["a war hammer like hammer.png"])                           # a picture of the user's in the folder workspace: no painter needed
 
 imagine(what="a watchtower of the elves", place="a snowy pass")
 imagine(what="a watchtower of the elves", different="no ivy, a stone foot")                # others are painted

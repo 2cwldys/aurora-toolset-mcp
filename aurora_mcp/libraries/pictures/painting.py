@@ -45,6 +45,8 @@ def fits(tool, given):
         return ""
     if PAINTER.it.unfit():  # without such a graphics card one picture takes many minutes
         return ""
+    if any(re.search(rf"\w(?:{'|'.join(map(re.escape, SEEN))})\b", text, re.I) for text in allowed.texts_in(given)):  # they brought a picture of their own
+        return ""
     what = " ".join(str(given.get(WORDS.get(tool, "")) or "").split("\n")[0].split())[:80]
     size = PAINTER.costs()
     return (f"Some pictures of {f'“{what}”' if what else 'it'} could be painted first, on your own computer. You take the one you like, and your agent builds after it."
