@@ -112,6 +112,7 @@ WINDOWS = (
 BEHIND = (  # the windows that the source of jobs.py reaches in the editor for files, too, and that nobody ever gets to there: (the function, a part of its statement, why)
     ("Jobs.free_creatures", "self.view(area)", "only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files saves it, and nobody is moved"),
     ("Jobs.expect", "self.desk.until(", "only while a second script is opened in the script editor. In the editor for files a script is opened by its name"),
+    ("Jobs.packs", 'self.do("menu", command="module properties")', "only after the toolset has left out of its save what it has never heard of, such as the colors of single pieces of an armor. The editor for files leaves nothing out"),
 )
 READ = {"stop_recording": "start_recording"}  # {what can't be measured: what comes first and needs a window already}
 NOWHERE = "It isn't on this computer."  # what each toolset says while this measures
