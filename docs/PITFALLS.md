@@ -144,6 +144,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"There is no building in the file: every object is called place_, door ..." though only the name of the model was wrong** (`hardplaces.py`): `modelbox.of_game` has an empty list for a name that
   the game does not know, and the next check was meant for a .glb with nothing but helps in it. Whoever asks it for a name that somebody typed raises `modelbox.not_there(name)`, which names similar
   ones (test_a_building_is_set_into_a_cliff).
+- **People in own armor take long in fast mode, and part of it goes into pictures that nobody gets** (`aurora_mcp.py`): each piece was drawn from both sides before he wore it, and only he himself
+  is shown. Whoever lends `made_for` to a library says whether anybody sees a picture (`tools.pictures`). `test_no_picture_is_drawn_that_nobody_sees`.
 
 ## Models from Blender
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.

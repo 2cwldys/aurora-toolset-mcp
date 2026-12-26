@@ -2725,7 +2725,9 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak, {**own_files()}, also=files)
+                if tools is None:
+                    tools = made_for(hak, {**own_files()}, also=files)
+                    tools.pictures = False  # they are shown when they wear it, not each thing before that
                 with footprint.by(shelf.of(giver.before), counts=False):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)

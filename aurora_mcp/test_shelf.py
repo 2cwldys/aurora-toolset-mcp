@@ -348,6 +348,11 @@ class Server(unittest.TestCase):
             self.assertEqual([shelf.bench.made_for("no_such_hak", {}, trying=trying).pictures for trying in (False, True)], [True, False])
             with mock.patch.object(aurora_mcp, "calm", True):
                 self.assertFalse(shelf.bench.made_for("no_such_hak", {}).pictures)
+            asked, one = [], shelf.Person("bob", "Bob", "base", {}, [], 1, [], [])  # nor of what somebody will wear: he is drawn with it
+            giver = shelf.Giver(None, None, None, None, lambda person, gift, old, tools: asked.append(tools.pictures) or (person, {}, {}, []))
+            with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict):
+                aurora_mcp.prepared([one], [("a red cloak",)], {}, "no_such_hak")
+            self.assertEqual(asked, [False])
 
     def test_words_of_a_library_hide_nobody(self):
         giver = shelf.Giver(lambda line, haks: (line.replace(" with a scar on the nose", ""), None), None, None, lambda line, names: ("Bob", "a scar") if line == "give Bob a scar" else None)
