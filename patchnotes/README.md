@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 331 | 2026-12-26 | [The tests on GitHub are done in half the time](0331-the-tests-on-github-are-done-in-half-the-time.md) |
+| 330 | 2026-12-26 | [The painter's setup is in the local agent's folder too, and its page shows how they work together](0330-the-painter-s-setup-is-in-the-local-agent-s-folder.md) |
 | 329 | 2026-12-26 | [The preview of a sentence comes two to three seconds sooner](0329-the-preview-of-a-sentence-comes-two-to-three-secon.md) |
 | 328 | 2026-12-26 | [What somebody wears stands around them, each thing with its picture](0328-what-somebody-wears-stands-around-them-each-thing.md) |
 | 327 | 2026-12-26 | [The goblins fit the level, too, and not only their chests](0327-the-goblins-fit-the-level-too-and-not-only-their-c.md) |
