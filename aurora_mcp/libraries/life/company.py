@@ -289,9 +289,11 @@ class Company:
 
     def near(self, x, y, reach=3.0, gap=GAP, body=BODY, group=None, ok=lambda x, y: True, way=False):
         """The nearest spot to there where somebody can stand -> (x, y) or None. First with the whole gap, then with less of it"""
-        many = math.ceil(reach / STEP)
-        offsets = sorted(((a * STEP, b * STEP) for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) * STEP <= reach), key=lambda one: (round(math.hypot(*one), 2), one))
-        for pocket in (False, True):  # behind an altar or between shelves only if nothing else is free
+        for far, pocket in ((reach, False), (2 * reach, False), (reach, True)) if reach >= 4 else ((reach, False),):  # behind an altar or between shelves only if nothing else is free, also a little farther off
+            many = math.ceil(far / STEP)
+            offsets = sorted(((a * STEP, b * STEP) for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) * STEP <= far), key=lambda one: (round(math.hypot(*one), 2), one))
+            if far > reach and self.can_be_met(x, y):
+                continue
             for less in dict.fromkeys((gap, max(min(gap, 1.0), gap * 0.6), min(gap, 0.9))):
                 for a, b in offsets:
                     if ok(x + a, y + b) and self.fits(x + a, y + b, less, body, group, way) and (pocket or self.can_be_met(x + a, y + b)):
@@ -311,7 +313,7 @@ class Company:
                     todo.append(near)
         return seen
 
-    def can_be_met(self, x, y, near=2.0):
+    def can_be_met(self, x, y, near=3.0):  # also over a bar
         """Whether players get close enough to talk with somebody there. Outside, and in a room without a doorway, everybody can be met"""
         if not self.inside or not self.walked:
             return True

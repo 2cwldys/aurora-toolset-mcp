@@ -440,7 +440,8 @@ class Places(World):
             far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
             self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
         with mock.patch.object(living, "roles_for", lambda *_: self.fail("the furniture of a trade was looked for, and not the water")), mock.patch.object(plan, "land", lambda _: mock.Mock(set=mock.Mock(interior=False), size=(9, 9), corner={}, edge={})):
-            living.where(plan, area, None, [mock.Mock(wish=mock.Mock(spots=()), title="Man")], [mock.Mock(stations=(), what="water", to="", do="work")], [], None, ())
+            wet = lambda known: living.where(plan, area, None, [mock.Mock(wish=mock.Mock(spots=()), title="Man")], [mock.Mock(stations=(), what="water", to="", do="work")], [], None, known)
+            self.assertEqual(wet([("Trough - Water", x + 60, y + 60, 1)]), wet(()))  # the trough of the smith is no shore
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 
