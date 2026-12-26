@@ -106,6 +106,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   script.
 - **Every test and kept result of a tool is green, and with the preview on it only answers with an error** (`kept.py`): it was never shown first, and that is the usual way. A library that draws a tool
   itself (`sees`) needs a kept result with `--shown-first`; `kept.lacks` and the check of the library name the tool that has none.
+- **Keeping a new result is stopped after ten minutes, and half a file is left** (`kept.py`): to find out what it shows, all of it was made once more for each part of a library that ran, to its very
+  end. Now the first answer that is another one is enough. A wish with two suits of armor still takes five minutes: keep it to what it has to show. `test_the_first_other_answer_is_enough`.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
