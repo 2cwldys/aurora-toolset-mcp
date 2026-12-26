@@ -102,7 +102,7 @@ Where you may go
 
 Rules
 - The toolset has its own pointer, shown in blue, and an orange frame around its windows while you are in control. The user keeps their mouse and keyboard and may be doing something else, also
-  in the game. They can stop you with Ctrl+Alt+End. You can work while other windows cover the toolset, but not if it is minimized.
+  in the game. They can stop you with Ctrl+Alt+End. You can work while other windows cover the toolset, and if they minimize it, too.
 - The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always before you
   end your turn. The server also saves by itself every two minutes, but only between steps and with no window open.
 - Stay where you are. Keep the toolset open between requests, and the same area, properties window or script tab for as long as
