@@ -49,13 +49,15 @@ FORMS = (  # those above count first
     Form(r"lids?", "box", (0.5, 0.5, 0.12), False, True),
     Form(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
 )
+THINGS = []  # [function(noun) -> (its code, (wide, deep, high)) or None]: begun.py puts in what the game has. "A sword on the front of the rack" is one of the game's own swords
 TALL = {"cylinder", "cone", "horn", "tube", "crystal", "spiral", "drop", "vase", "pyramid"}  # "0.5 m long" is their height
-SOME = r"(?:(?:some|an?|the|many|few|several|deep|fine|small|large|big|long|thin|visible|subtle|light|heavy|more|green|old|and) )*"
-WORN = r"(?:cracks?|scratch(?:es)?|dents?|chips?|nicks?|scars?|damages?|wear|weathering|erosion)"
+SOME = r"(?:(?:some|an?|the|one|two|three|four|five|six|\d|many|few|several|deep|fine|small|large|big|long|thin|visible|subtle|light|heavy|more|green|old|and) )*"
+WORN = r"(?:scratch(?:es)?|dents?|chips?|nicks?|scars?|damages?|wear|weathering|erosion)"
 GROWN = {"moss": "mossy", "rust": "rusty", "blood": "bloody", "snow": "snowy", "dirt": "dirty", "mud": "dirty", "soot": "dirty", "grime": "dirty"}  # what lies on a thing changes how it looks, and is no piece
 PUT = r"(?:add|put|make|cut|carve|draw|create|place|spread|give (?:the |it |its )?(?:[a-z0-9]+ )?)"
 DOES = (  # (what a step begins with, the verb)
-    (rf"{PUT} ?{SOME}{WORN}\b", "rough"), (r"make .{1,40}\b(?:cracked|chipped|damaged|eroded|scratched)(?: by .*)?$", "rough"), (rf"{PUT} ?{SOME}(?:{'|'.join(GROWN)})\b(?! ?(?:covered|colou?red))|make .{{1,40}}\b(?:{'|'.join(GROWN.values())})$", "grow"),
+    (rf"{PUT} ?{SOME}cracks?\b(?! open)|crack\b|make .{{1,40}}\bcracked$", "crack"), (r"make .{1,40}\b(?:round|circular|cylindrical)(?: (?:from above|all around|like a (?:drum|barrel|tower)))?$", "circle"),
+    (rf"{PUT} ?{SOME}{WORN}\b", "rough"), (r"make .{1,40}\b(?:chipped|damaged|eroded|scratched)(?: by .*)?$", "rough"), (rf"{PUT} ?{SOME}(?:{'|'.join(GROWN)})\b(?! ?(?:covered|colou?red))|make .{{1,40}}\b(?:{'|'.join(GROWN.values())})$", "grow"),
     (r"(?:cut|carve|bend|curve|turn|shape|form)\b.*\b(?:spiral|helix|helical|corkscrew)\b", "twist"),
     (r"undo\b", "undo"), (r"make (?:the )?(?:top|bottom|upper|lower)\b.*\b(?:narrower|thinner|smaller|slimmer|wider|broader|larger)\b", "taper"), (r"make .{1,40}\b(?:rough\w*|uneven|battered|dented|bumpy)(?: by .*)?$", "rough"),
     (r"make .{1,40}\b(?:round|rounder|rounded)(?: by .*)?$", "round"), (r"make .{1,40}\b(?:smooth\w*)(?: by .*)?$", "smooth"),
@@ -63,7 +65,7 @@ DOES = (  # (what a step begins with, the verb)
     (r"hollow\b|(?:make|let) .{1,40}\bhollow\b", "hollow"), (r"(?:bend|curve|arch|bow)\b(?! (?:called|of|over|with|on|at|made))", "bend"), (r"(?:twist|wring)\b", "twist"),
     (r"(?:taper|narrow|widen|sharpen|flare)\b|make .{1,40}\b(?:narrower|thinner|wider|pointed) (?:at|towards|to) the\b", "taper"), (r"(?:swell|bulge|belly|pinch|fatten)\b", "swell"),
     (r"(?:round|bevel|soften|chamfer)\b(?= (?:off |out |the |all |every|its |edges|corners|it))|take the edges off", "round"), (r"smooth(?:en)?\b", "smooth"),
-    (r"(?:rough(?:en)?|weather|dent|batter|crumple|wrinkle|deform|crack|erode)\b", "rough"), (r"(?:repeat|copy|duplicate|multiply|array)\b", "repeat"), (r"mirror\b", "mirror"),
+    (r"(?:rough(?:en)?|weather|dent|batter|crumple|wrinkle|deform|erode)\b", "rough"), (r"(?:repeat|copy|duplicate|multiply|array)\b", "repeat"), (r"mirror\b", "mirror"),
     (r"(?:hinge|open)\b|(?:the |its )?.{1,30}\b(?:opens?|swings?|is hinged|folds?)\b", "hinge"), (r"(?:the |its )?.{1,30}\b(?:turns|spins|rotates)\b", "spin"),
     (r"(?:rename|call)\b", "rename"), (r"(?:split|separate|divide)\b|make the (?:top|bottom|front|back|left|right|upper|lower)\b.*\b(?:a|its own|an own) (?:own )?piece", "split"),
     (r"(?:move|shift|lift|raise|lower|slide|push|pull)\b", "move"), (r"(?:turn|rotate|tilt|lean|lay|flip|spin)\b", "turn"),
@@ -73,7 +75,7 @@ DOES = (  # (what a step begins with, the verb)
 )
 FILL = r"\b(?:the|an?|of|with|and|it|its|is|be|to|in|on|at|by|for|that|as|so|piece|pieces|shape|shaped|made|make|out|from|new|please|then|also|now|all|every|each|whole|model|side|sides|edge|edges|" \
        r"corner|corners|face|surface|wall|walls|end|has|have|thing|part|parts|looks?|like|some|will|should|must|if|you|can|we|i|up|down|over|across|along|goes|go|which|size|sized|about|only|just|" \
-       r"simple|spiral|helical|helix|grooves?|corkscrew|into|hanging|vertical|horizontal|axis|create|creating|form|forming|pattern|slightly|diameter|high|rectangular|proper|visible|itself|long|flat|round|square|small|large|big|thin|thick|hole|holes|laid|lying|standing|centered|centred|center|centre|middle|exactly|completely|entirely|evenly|spaced|spread|row|degrees?|left|right|front|back|top|bottom|upwards?|downwards?|arched|hollow|undo|rough|smooth|narrower|wider|smaller|larger|own|between|them|their|color|colou?red|texture|material)\b"
+       r"simple|spiral|helical|helix|grooves?|corkscrew|into|hanging|vertical|horizontal|axis|create|creating|form|forming|pattern|slightly|diameter|high|rectangular|proper|visible|itself|long|flat|round|square|small|large|big|thin|thick|hole|holes|laid|lying|standing|centered|centred|center|centre|middle|exactly|completely|entirely|evenly|spaced|spread|row|degrees?|left|right|front|back|top|bottom|upwards?|downwards?|arched|hollow|undo|rough|smooth|narrower|wider|smaller|larger|rounder|rounded|own|between|them|their|color|colou?red|texture|material)\b"
 
 
 def words_of(text):
@@ -190,6 +192,9 @@ def place_in(text):
     if found := text.take(r"\b(?:one )?(on|at|in|under|below|beneath|on top of|above)? ?(?:each of )?(?:the |all |each |every |its )*(?:four |4 )?(top |upper |bottom |lower )?corners?\b(?: of)?"):
         where = "top" if found[1] == "on top of" or (found[2] or "").strip() in ("top", "upper") else "under" if found[1] in ("under", "below", "beneath") or (found[2] or "").strip() in ("bottom", "lower") else None
         return {"rel": "corners", "where": where, "to": text.piece() or "all"}
+    if limbs := "|".join(re.escape(n) for n in text.names if re.match(r"(?:left|right) \w+", n)):  # "in the right hand" is a piece, and no side
+        if m := text.take(rf"\b(in|into|on|onto|at|to|from) (?:the |its |his |her )?({limbs})\b"):
+            return {"rel": "top" if m[1] in ("on", "onto") and "hand" not in m[2] else "inside", "to": m[2]}
     if (m := re.search(r"\b(hanging |hangs |hung )?(from|under|at|on|to|below) (?:the )?(?:very )?(?:end|tip|bend|curve|hook|arm)(?: of)? ", text.text)) and (to := text.piece(re.escape(m[0]), False)):
         return {"rel": "tip", "to": to, "hangs": bool(m[1]) or m[2] in ("from", "under", "below")}
     if text.names and (m := text.take(r"\b(from|under|at|on|below) (?:the )?(?:top|end|tip) of (?:the |its )?(?:bend|curve|arch|hook|arm)\b")):
@@ -281,9 +286,23 @@ def named_in(text):
     return found[1].strip() if found else ""
 
 
+def thing_in(text):
+    """What of the game is to be added, for what no shape is named -> (Form with its code, how the sentence calls it) or (None, "")"""
+    head = re.split(r" (?:on|onto|under|at|around|in|inside|into|behind|beside|next to|left of|right of|above|below|against|across|along|to|of|from|hanging|leaning|standing|lying) | , ", f" {text.text} ")[0]
+    nouns = re.sub(rf"^ *(?:add|put|place|attach|set|hang|mount|stand|lay|lean|make|create|give it)?\b *(?:(?:{'|'.join(sorted(MANY, key=len, reverse=True))}|an?|the|\d+|small|large|big|little|tiny|old) +)*", "", head).split()
+    for n in range(len(nouns)):  # "iron candle holder", then "candle holder"
+        said = " ".join(nouns[n:])
+        for find in THINGS if len(said) > 2 else ():
+            if found := find(singular(said)):
+                return Form(re.escape(said), "thing", found[1], False, False, {"thing": found[0]}), said
+    return None, ""
+
+
 def shaped(text, for_cut=False):
     """What add and cut need"""
     name, (form, said), own = named_in(text), form_in(text), drawn(text)
+    if not form and not own and not for_cut:
+        form, said = thing_in(text)
     if own:
         form = Form("", own[0], (0.1, 0.1, 0.1))
     if not form:
@@ -357,6 +376,19 @@ def added(text):
             raise ValueError("a side has 0.002 to 40 m. People are about 1.9 m high")
         step.update(size=size, usual=usual)
     step.update(name=name or singular_name(said, form), flat=form.flat, **place)
+    if step["shape"] == "thing":
+        wide, deep, high = form.size
+        if deep > 2 * max(wide, high) and (place.get("rel") not in ("top", None) or text.take(r"\b(?:standing|upright|vertical(?:ly)?)\b")):  # a sword lies in the game's files, and at a wall or in a hand it stands
+            step["options"]["upright"] = True
+            step["size"], step["usual"] = [step["size"][n] for n in (0, 2, 1)], (wide, high, deep)
+        hand = re.search(r"\b(?:(left|right) )?hands?\b", text.whole)
+        if hand:
+            step["options"]["grip"] = hand[1] or "right"
+            text.take(r"\bhands?\b")
+            step.update(rel="inside", to=place.get("to") if "hand" in str(place.get("to")) else "all")
+            step.pop("free", None)
+        if "shield" in said:
+            step["options"]["faces"] = (hand and hand[1]) or "left"
     if step.get("rel") == "corners":
         many = 1
     if many > 1:
@@ -445,7 +477,7 @@ def plain(do):
         turn = text.take(rf"{NUMBER} degrees?")
         step = {"side": side_in(text), "share": share_in(text), "much": meters_in(text), "degrees": float(turn[1]) if turn else None}
         step["piece"] = text.piece() or "all"
-        if do == "rough" and (worn := text.take(rf"\b(?:{WORN}|cracked|chipped|damaged|eroded|scratched)\b(?: and {WORN})?") or re.match(r"(?:crack|dent)\b", text.whole)):
+        if do == "rough" and (worn := text.take(rf"\b(?:{WORN}|chipped|damaged|eroded|scratched)\b(?: and {WORN})?") or re.match(r"dent\b", text.whole)):
             step["worn"] = worn[0]
             look_in(text)  # "cracks, stone": it is of stone already
             text.take(r"\b(?:deep|fine|visible|subtle|light|heavy)\b")
@@ -548,6 +580,18 @@ def painted(text):
     return {"piece": piece or text.piece() or "all", "look": look}
 
 
+def cracked(text):
+    """Grooves: how many of them, and on which side"""
+    many = 1 if re.search(r"\b(?:an?|one) (?:\w+ )?crack\b", text.text) else number_before(text.text, "cracks?")
+    text.take(r"\b(?:cracks|crack|cracked)\b")
+    text.take(rf"^{PUT} ?{SOME}|^(?:make|crack)\b")
+    deep = text.take(r"\b(?:deep|wide|large|big|long)\b")
+    look_in(text)
+    text.take(r"\b(?:fine|small|visible|subtle|light|heavy|jagged|several|some|many|few|area|across|through|running)\b")
+    step = {"side": side_in(text), "piece": text.piece() or "all", "many": min(6, many) if many > 1 else 1 if many == 1 and re.search(r"\bcrack\b(?! the)", text.whole) and not text.whole.startswith("crack") else 3, "deep": bool(deep)}
+    return {key: value for key, value in step.items() if value}
+
+
 def grown(text):
     """Moss, rust, snow: they lie on what is there"""
     said = text.take(rf"\b({'|'.join([*GROWN, *GROWN.values()])})\b")
@@ -604,7 +648,7 @@ def back(text):
     return {"many": (int(found[1]) if found[1].isdigit() else MANY[found[1]]) if found else 1}
 
 
-READS = {"add": added, "grow": grown, "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
+READS = {"add": added, "grow": grown, "crack": cracked, "circle": plain("circle"), "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
          "smooth": plain("smooth"), "rough": plain("rough"), "repeat": repeated, "mirror": plain("mirror"), "move": moved_step, "turn": turned_step, "size": sized_step, "paint": painted, "hinge": hinged,
          "spin": spun, "rename": renamed, "split": split_step, "remove": removed, "simpler": fewer, "undo": back}
 NAMES = ["box", "cylinder", "cone", "ball", "dome", "bowl", "egg", "drop", "vase", "ring", "tube", "lattice", "grid", "bars", "frame", "plate", "disc", "pyramid", "roof", "wedge", "arch", "stairs", "star",
