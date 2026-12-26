@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 307 | 2026-12-26 | [The wiki explains armor, monsters, spells, sounds, tilesets, scripts and releases](0307-the-wiki-explains-armor-monsters-spells-sounds-til.md) |
 | 306 | 2026-12-26 | [The wiki explains its backend](0306-the-wiki-explains-its-backend.md) |
 | 305 | 2026-12-26 | [The wiki explains rooms, ways and doors, with a lesson for agents](0305-the-wiki-explains-rooms-ways-and-doors-with-a-less.md) |
 | 304 | 2026-12-26 | [The wiki explains people, voices and areas](0304-the-wiki-explains-people-voices-and-areas.md) |
