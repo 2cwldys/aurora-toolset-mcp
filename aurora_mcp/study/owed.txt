@@ -2,7 +2,6 @@
 add_haks
 change_2da
 change_script
-change_tileset
 check_haks
 compile_script
 custom_content
@@ -21,7 +20,6 @@ make_release
 make_rule
 make_script
 make_thing
-make_tileset
 memory
 merge_2da
 model_for_blender
@@ -49,11 +47,8 @@ spells
 store
 story
 study_2da
-study_places
 things
 think_tank
-tilesets
-use_tileset
 verify_custom_content
 web
 write_script
