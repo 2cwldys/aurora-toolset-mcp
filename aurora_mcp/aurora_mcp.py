@@ -1104,7 +1104,13 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
         if not values and not effects and not remove_effects:
             return ["\n".join(forged), *pictures]
     work = jobs()
-    return shown("\n".join([f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged])) + pictures
+    said = [f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged]
+    return shown("\n".join([*said, *outdone(f"{name}.{ENDINGS[kind]}")])) + pictures
+
+
+def outdone(file):
+    """What to say if the game never takes this file of the module"""
+    return guests.outdone([hak.lower() for hak in module_haks()], {name: data for name, data in own_files().items() if name == file.lower()})
 
 
 @tool
@@ -2322,7 +2328,7 @@ def check_haks(hak: str | None = None) -> str:
     shelf = rulebook.Shelf(haks, own_files())
     there = [h for h in haks if h in shelf.archives]
     gone = release.lacking(own_files(), shelf, content.in_module(session.check)[1])[0]
-    return "\n\n".join(["In this order: " + (", ".join(haks) or "no haks"), *rulebook.order(shelf), *(rulebook.check(shelf, h, 50 / len(there)) for h in there),
+    return "\n\n".join(["In this order: " + (", ".join(haks) or "no haks"), *rulebook.order(shelf), *guests.outdone(haks, own_files()), *(rulebook.check(shelf, h, 50 / len(there)) for h in there),
                         "The module itself: " + ("\n".join(["", *(f"MISSING: {one}" for one in gone)]) if gone else "nothing it points to is missing.")])
 
 
@@ -3822,7 +3828,8 @@ def acted(name, values):
             session.plan.kept(f"{code}{file[-4:]}", gff.Struct(plans.NOBODY, **{**fields, "TemplateResRef": gff.ResRef(code)}), FileMagic(f"{file[-3:].upper()} ".encode()))
             had, notes = old.get(f"{code}{file[-4:]}"), [*session.plan.notes]
             kind = next((kind for kind, ending in ENDINGS.items() if ending == file[-3:]), "")
-            return [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
+            said = [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
+            return [*said, *outdone(f"{code}{file[-4:]}")]
         if name in FOR_HAK or own and own.in_hak:
             with only_tried() as files:
                 said = (own.do if own else globals()[name])(**values)

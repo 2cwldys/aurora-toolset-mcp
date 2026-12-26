@@ -19,6 +19,7 @@ ROOM = Path(__file__).resolve().parent / "agent_data" / "guests"
 BLUEPRINT = re.compile(r"\w+\.ut[cdeimpstw]")
 WAITS, ON_ITS_WAY, MAY_GO = STATES = "", ".way", ".left"
 OVER = ".over"
+SOUGHT = re.compile(r"\w+\.(?:ut[cdeimpstw]|ncs|dlg)")  # what the game looks for by its name while it runs
 
 
 def known(hak, *states):
@@ -104,6 +105,25 @@ def back(hak, backups=None):
     if away := {file: path.read_bytes() for file, path in known(hak, ON_ITS_WAY).items()}:
         with contextlib.suppress(OSError, ValueError):
             put(hak, away, backups)
+
+
+def outdone(haks, own):
+    """What to say about files of a module that the game never takes, for one of its haks has another one of that name -> [str]. haks: those of the module, the highest first, own: {file: bytes} of it"""
+    said, seen = [], set()
+    for hak in haks:
+        path = hakbox.hak_folder() / f"{hak}.hak"
+        both = {file for file in {*own}.intersection(hakbox.files_of(path, missing=())) - seen if SOUGHT.fullmatch(file)}
+        seen |= both
+        there, going = Hak(path) if both else {}, known(hak, MAY_GO)
+        others = sorted(file for file in both if not footprint.same(there[file], own[file]))
+        for some, goes in (([file for file in others if (file in going) == goes], goes) for goes in (True, False)):
+            if some:
+                listed = ", ".join(some[:12]) + (f" and {len(some) - 12} more" if len(some) > 12 else "")
+                said.append(f"{hak}.hak still has {listed} as it was before. The game looks there first, until the toolset was closed once." if goes else
+                            f"LOOK: {hak}.hak has {listed}, too, and the game looks there first. " + ("What stands in an area already stays as it is there. " if any(map(BLUEPRINT.fullmatch, some)) else "") + (
+                                f"To let the module's count: close_toolset, make_hak({hak!r}, remove={some[:12]}), open_module. Ask first, for another module may need it." if hakbox.ours(path) else
+                                "That hak isn't yours to change: give the module's another name (edit_blueprint with copy_of)."))
+    return said
 
 
 def free(path):

@@ -8,7 +8,8 @@ what they include, conversations. It is shown first, as anything new, and says w
 that others set, quests. Tell the user all of that before they say yes, whose it is above all: before they publish the module, they ask its maker. What you place or link next joins the same preview.
 Taking from somebody else's work needs one yes for each source, also in fast mode; it is kept until that is cleared from the store. A tileset that is missing is named: `add_haks` first. What was
 taken before is only named: `keep=true` brings it once more, as a second one, if the user wants that. `store("give", "Old Mill")` keeps an area of this module in the store for the next one.
-**Which version counts:** the highest hak of the module that has the file, else the game's own. A table is always taken whole: two haks that
+**Which version counts:** the highest hak of the module that has the file, then the module itself, then the game's own. So a blueprint, a script or a conversation that
+a hak has, too, is changed in vain in the module: the toolset shows it, and the game looks into the hak first. `check_haks()` and `edit_blueprint` say LOOK then. A table is always taken whole: two haks that
 both have `appearance.2da` don't add up, the lower one is simply ignored. That is the usual reason for missing or wrong looking things. `merge_2da` fixes it.
 
 ## Find out

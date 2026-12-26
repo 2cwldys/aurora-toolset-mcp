@@ -3,6 +3,7 @@ import contextlib
 import functools
 import os
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -250,9 +251,38 @@ class Guests(unittest.TestCase):
                 make(module)
             self.assertEqual(add(module), "The module uses them already. In the module itself now, where they can be changed: my_tower")
             self.assertEqual(([*in_hak()], [*in_module()]), (["my_tower.utp"], ["my_tower.utp"]))
+            self.assertNotIn("my_things.hak still has", module.call("check_haks")[0])
+            module.take(paper.prints("placeable", {"my_tower": "Changed since"}))
+            self.assertIn("my_things.hak still has my_tower.utp as it was before. The game looks there first, until the toolset was closed once.", module.call("check_haks")[0])
             self.assertEqual(add(module), "The module uses them already")
             self.close()
             self.assertEqual(([*in_hak()], [*in_module()], [*guests.ROOM.rglob("*.*")]), ([], ["my_tower.utp"], []))
+
+    def test_what_the_game_never_takes_is_told(self):
+        """Somebody put a blueprint into a hak long ago. The toolset shows and changes the one of the module, and in the game nothing became of it"""
+        told = "LOOK: my_things.hak has {}, too, and the game looks there first. What stands in an area already stays as it is there. "
+        with paper.opened(world(), looks_first=True) as module:
+            hall(module)
+            module.call("make_person", who="My Guard: a guard")
+            module.yes()
+            module.take(paper.prints("placeable", {"my_tower": "Tower", "my_stall": "Stall"}))
+            guard, kind = load_gff(in_module()["my_guard.utc"])
+            older = {**paper.prints("placeable", {"my_tower": "Old Tower"}), "my_guard.utc": packed(gff.Struct(guard.struct_id, **{**guard, "Tag": gff.CExoString("OLD_GUARD")}), kind)}
+            hakbox.write("my_things", {name: (in_module() | older)[name] for name in ("my_guard.utc", "my_stall.utp", "my_tower.utp")})
+            add(module)
+            self.assertIn(told.format("my_guard.utc, my_tower.utp") + "To let the module's count: close_toolset, make_hak('my_things', remove=['my_guard.utc', 'my_tower.utp']), open_module. Ask first,",
+                          module.call("check_haks")[0])
+            self.assertEqual(guests.outdone(["my_things"], {"my_stall.utp": in_module()["my_stall.utp"], "talk.dlg": b"1"}), [])
+            hakbox.write("my_things", {"talk.dlg": b"2", "my_guard_2.utc": older["my_guard.utc"]})
+            self.assertRegex(*guests.outdone(["my_things"], {"talk.dlg": b"1"}), r"^LOOK: my_things\.hak has talk\.dlg, too, and the game looks there first\. To let the module's count: ")
+            copied = lambda name: str(module.call("edit_blueprint", name=name, copy_of="my_guard", values={"Tag": "GUARD"})[0])
+            with mock.patch.object(hakbox, "ours", lambda path: False), mock.patch.object(aurora_mcp, "agreed_until", 0):  # the hak is somebody else's, and the last yes was long ago
+                module.call("make_person", who="My Cook: a cook")  # copies join this wish, so nothing of them needs a window of the toolset
+                self.assertIn(told.format("my_guard_2.utc") + "That hak isn't yours to change: give the module's another name", copied("my_guard_2"))
+                self.assertNotIn("LOOK", copied("my_guard_3"))
+            work = types.SimpleNamespace(notes=[], called=lambda *_: ("placeable", "my_tower"), blueprint=lambda *_: ["Tag TOWER"])
+            with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "shown", lambda text, *_: [text]):  # changed in the windows of the toolset
+                self.assertIn(told.format("my_tower.utp"), aurora_mcp.edit_blueprint("my_tower", values={"Tag": "TOWER"})[0])
 
     def test_they_are_in_the_hak_again_if_it_can_not_be_added(self):
         """The toolset stumbled while it built the module anew"""
