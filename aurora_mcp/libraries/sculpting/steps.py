@@ -57,7 +57,7 @@ WORN = r"(?:scratch(?:es)?|dents?|chips?|nicks?|scars?|damages?|wear|weathering|
 GROWN = {"moss": "mossy", "rust": "rusty", "blood": "bloody", "snow": "snowy", "dirt": "dirty", "mud": "dirty", "soot": "dirty", "grime": "dirty"}  # what lies on a thing changes how it looks, and is no piece
 PUT = r"(?:add|put|make|cut|carve|draw|create|place|spread|give (?:the |it |its )?(?:[a-z0-9]+ )?)"
 DOES = (  # (what a step begins with, the verb)
-    (r"(?:add|put) (?:\w+ )?fittings (?:in|at|on|to) (?:the |all )?corners\b", "fittings"), (r"take off the weapons\b", "bare"), (r"(?:put|fit|add) .{0,30}\bplates on both sides\b", "plated"), (r"(?:take off|lose) (?:the |a )?(?:(?:left|right|front|back) )?wheel\b", "lose"), (r"change the number of\b", "count"),
+    (r"(?:add|put) (?:\w+ )?fittings (?:in|at|on|to) (?:the |all )?corners\b", "fittings"), (r"take off the weapons\b", "bare"), (r"(?:put|fit|add) .{0,30}\bplates on both sides\b", "plated"), (r"put .{0,30}\bbands around everything$", "bands"), (r"(?:take off|lose) (?:the |a )?(?:(?:left|right|front|back) )?wheel\b", "lose"), (r"change the number of\b", "count"),
     (rf"{PUT} ?{SOME}cracks?\b(?! open)|crack\b|make .{{1,40}}\bcracked$", "crack"), (r"make .{1,40}\b(?:round|circular|cylindrical)(?: (?:from above|all around|like a (?:drum|barrel|tower)))?$", "circle"),
     (rf"{PUT} ?{SOME}{WORN}\b", "rough"), (r"make .{1,40}\b(?:chipped|damaged|eroded|scratched)(?: by .*)?$", "rough"), (rf"{PUT} ?{SOME}(?:{'|'.join(GROWN)})\b(?! ?(?:covered|colou?red))|make .{{1,40}}\b(?:{'|'.join(GROWN.values())})$", "grow"),
     (r"(?:cut|carve|bend|curve|turn|shape|form)\b.*\b(?:spiral|helix|helical|corkscrew)\b", "twist"),
@@ -674,6 +674,12 @@ def plated(text):
     return {"name": "plates", "look": look_in(text), "piece": piece if piece and piece != "all" else "body"}
 
 
+def banded(text):
+    text.take(r"^put\b")
+    text.take(r"\bbands around everything$")
+    return {"name": "bands", "look": look_in(text), "piece": "all"}
+
+
 def lost(text):
     side = text.take(r"\b(left|right)\b")
     text.text = ""
@@ -689,7 +695,7 @@ def counted(text):
     return {"piece": piece, "many": min(40, int(many[1]))}
 
 
-READS = {"fittings": fitted_out, "bare": bared, "plated": plated, "lose": lost, "count": counted, "add": added, "grow": grown, "crack": cracked, "circle": plain("circle"), "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
+READS = {"fittings": fitted_out, "bare": bared, "plated": plated, "bands": banded, "lose": lost, "count": counted, "add": added, "grow": grown, "crack": cracked, "circle": plain("circle"), "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
          "smooth": plain("smooth"), "rough": plain("rough"), "repeat": repeated, "mirror": plain("mirror"), "move": moved_step, "turn": turned_step, "size": sized_step, "paint": painted, "hinge": hinged,
          "spin": spun, "rename": renamed, "split": split_step, "remove": removed, "simpler": fewer, "undo": back}
 NAMES = ["box", "cylinder", "cone", "ball", "dome", "bowl", "egg", "drop", "vase", "ring", "tube", "lattice", "grid", "bars", "frame", "plate", "disc", "pyramid", "roof", "wedge", "arch", "stairs", "star",
@@ -731,7 +737,7 @@ def understood(line, names):
 def named_after(step, names):
     """The pieces that are there after a step"""
     names = [*names]
-    if step["do"] in ("add", "split", "fittings", "plated"):
+    if step["do"] in ("add", "split", "fittings", "plated", "bands"):
         name = step["name"]
         n = 2
         while step["do"] == "add" and name in names:

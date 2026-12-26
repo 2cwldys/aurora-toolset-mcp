@@ -64,6 +64,36 @@ def region_of(picture, laid):
     return (0, 0, 1, 1), kind
 
 
+def regions(part):
+    """[(region, kind)] of its faces. Two triangles that make one flat side lie on one material: the lid of a pedestal was half of brass and half of silver"""
+    picture = part.material.name.lower()
+    found = [region_of(picture, [part.laid[i] for i in face]) for face in part.faces]
+    if picture not in SIDE_BY_SIDE:
+        return found
+    sides, out = {}, [*found]
+    for n, face in enumerate(part.faces):
+        spots = [(tuple(round(v, 3) for v in part.spots[i]), tuple(round(v, 3) for v in part.laid[i])) for i in face]
+        for a in range(3):
+            sides.setdefault(frozenset((spots[a], spots[a - 1])), []).append(n)
+    for both in sides.values():
+        if len(both) == 2 and found[both[0]] != found[both[1]] and level(part, *both):
+            large = max(both, key=lambda n: measured([(part, part.faces[n])])[0])
+            for n in both:
+                out[n] = found[large]
+    return out
+
+
+def level(part, one, two):
+    ways = []
+    for face in (part.faces[one], part.faces[two]):
+        a, b, c = (part.spots[i] for i in face)
+        ab, ac = [y - x for x, y in zip(a, b)], [y - x for x, y in zip(a, c)]
+        way = ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]
+        long = math.hypot(*way) or 1.0
+        ways.append([v / long for v in way])
+    return sum(a * b for a, b in zip(*ways)) > 0.99
+
+
 def told_apart(parts, first=0):
     """-> (the parts, each of one material, whose name is that of its Kind; {code: Kind}). What brings no picture stays as it is"""
     groups, out = {}, []  # {(picture, region): [kind, material, [(part, faces)]]}
@@ -71,8 +101,7 @@ def told_apart(parts, first=0):
         if part.material.picture is None:
             out.append(part)
             continue
-        for face in part.faces:
-            box, kind = region_of(part.material.name.lower(), [part.laid[i] for i in face])
+        for face, (box, kind) in zip(part.faces, regions(part)):
             group = groups.setdefault((part.material.name, id(part.material), box), [kind, part.material, {}])
             group[2].setdefault(id(part), (part, []))[1].append(face)
     kinds = {}

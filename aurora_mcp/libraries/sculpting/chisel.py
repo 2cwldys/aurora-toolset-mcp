@@ -1587,6 +1587,37 @@ def plated(step):
     bpy.context.scene.collection.objects.link(bpy.data.objects.new(step["name"], mesh))
 
 
+def bands(step):
+    """Two bands of metal around a thing, as wide as it is at that height"""
+    others = piece(step.get("piece"))
+    (low, high), bm, mesh = box_of(others), bmesh.new(), bpy.data.meshes.new(step["name"])
+    tall = high.z - low.z
+    wide = min(0.12, max(0.03, 0.05 * tall))
+    for share in (0.2, 0.8):
+        spots, z = [], low.z + share * tall
+        for o in others:
+            for a, b in ((o.data.vertices[i].co for i in e.vertices) for e in o.data.edges):
+                for at in (z - wide / 2, z + wide / 2):
+                    if min(a.z, b.z) <= at <= max(a.z, b.z) and abs(a.z - b.z) > 1e-5:
+                        spots.append(a.lerp(b, (at - a.z) / (b.z - a.z)))
+        if len(spots) < 3:
+            continue
+        middle, radius = outline_of(spots)
+        rings = [[bm.verts.new((middle.x + r * math.cos(t), middle.y + r * math.sin(t), at)) for t in (2 * math.pi * n / 24 for n in range(24)) for r in [radius(t) + out]]
+                 for at, out in ((z - wide / 2, -0.01), (z - wide / 2, 0.014), (z + wide / 2, 0.014), (z + wide / 2, -0.01))]
+        for one, two in zip(rings, rings[1:] + rings[:1]):
+            for n in range(24):
+                bm.faces.new((one[n], one[(n + 1) % 24], two[(n + 1) % 24], two[n]))
+    if not bm.faces:
+        bm.free()
+        raise Wrong("there is nothing around which a band could go")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(material(step["look"]))
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new(step["name"], mesh))
+
+
 def slope_of(others, side):
     """How far a wall leans away from who stands before it, in degrees"""
     way = Vector(SIDES[side])
@@ -1661,7 +1692,7 @@ def count(step):
     return f"There are {step['many']} now instead of {len(groups)}."
 
 
-VERBS = {"fittings": fittings, "bare": bare, "plated": plated, "lose": lose, "count": count, "add": add, "cut": cut, "hollow": hollow, "trim": trim, "bend": bend, "twist": twist, "taper": taper, "swell": swell, "round": soften, "smooth": smooth, "rough": rough, "crack": crack, "circle": circle, "repeat": repeat,
+VERBS = {"fittings": fittings, "bare": bare, "plated": plated, "bands": bands, "lose": lose, "count": count, "add": add, "cut": cut, "hollow": hollow, "trim": trim, "bend": bend, "twist": twist, "taper": taper, "swell": swell, "round": soften, "smooth": smooth, "rough": rough, "crack": crack, "circle": circle, "repeat": repeat,
          "mirror": mirror, "move": move, "turn": turn, "size": size, "paint": paint, "remove": remove, "rename": rename, "simpler": simpler, "split": split}
 
 

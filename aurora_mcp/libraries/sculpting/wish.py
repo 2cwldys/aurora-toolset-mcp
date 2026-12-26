@@ -30,13 +30,14 @@ class Plan(NamedTuple):
     asked: str     # the wish itself, in small letters
 
 
+ROUND = r"\b(?:pillar|column|post|vase|urn|pot|obelisk|pedestal|cannon|log)s?$"  # around what bands go
 OVENS = r"\b(?:oven|forge|furnace|fireplace|stove|hearth|kiln)s?\b"
 FLAT = r"\b(?:door|gate|window|banner|flag|sign|shield|tapestry|painting|carpet|rug)s?\b"  # what is put on such a thing without a place is on its front
 PLACES = r"\b(?:tower|inn|shop|store|storeroom|forest|wood|jungle|swamp|desert|oasis|beach|coast|harbou?r|port|dock|island|mountain|valley|field|meadow|clearing|garden|park|orchard|farm|barn|stable|mill|mine|quarry|cave|cavern|lair|den|dungeon|crypt|catacomb"          r"|cemetery|graveyard|battlefield|camp|outpost|fort|fortress|keep|castle|palace|manor|house|hut|cottage|home|village|town|city|street|alley|square|plaza|market|courtyard|yard|library|study|school|academy|laborator(?:y|ium)|workshop|smithy|bakery|brewery"          r"|kitchen|cellar|attic|bedroom|bedchamber|bathroom|chamber|room|hall|corridor|vault|treasury|prison|jail|cell|arena|tavern|pub|temple|church|chapel|cathedral|monastery|abbey|sanctuary|ruin|sewer|bridge|road|crossroads|area|place)s?$"
 CLIMBS = {"ivy", "vine", "creeper", "root", "web", "cobweb", "spiderweb", "slime", "flame", "fire", "smoke", "steam", "water"}  # no thing with a place, but what grows, burns or runs over all of it
 CLOTH = {"cloth", "blanket", "cushion", "curtain", "pillow", "sheet", "sail", "canvas", "upholstery", "cover"}
 SEEN_INTO = r"\b(?:cage|gibbet)s?\b"
-VERB = r" (?:glow|hang|shin|burn|dangl)(?:e?s|ing)?$"
+VERB = r" (?:glow|hang|shin|burn|dangl|sit|stand|li|rest|perch|sleep)(?:e?s|t?ing|ying)?$"
 
 
 def plain(text):
@@ -97,6 +98,8 @@ def title_of(name):
         head = f"{two[0]}-{two[1]} {two[2]}"
     before, of, stuff = head.partition(" of ")
     if of and (found := paintbox.materials_in(stuff)) and not re.sub(r"\b(?:an?|the|some)\b", "", stuff.replace(found[0][2], "")).strip():
+        for *_, less in paintbox.materials_in(before)[:len(before.split()) - 1]:  # "a wooden bench of dark oak" is of dark oak
+            before = re.sub(rf"\b{re.escape(less)}\b ?", "", before).strip() or before
         first = re.match(rf"((?:(?:{'|'.join([*SIZES, *PLAINLY])}) )*)(.+)", before)
         head = f"{first[1]}{found[0][2]} {first[2]}"
     return " ".join(w if w in ("of", "a", "an", "the") else w.title() if "-" in w else w.capitalize() for w in head.split())
@@ -121,6 +124,9 @@ def read(name, like=None):
     if two := two_colors(head):
         stuff = "cloth" if re.search(r"\b(?:tent|banner|flag|curtain|carpet|rug|pavilion|awning|stall)s?\b", head) else "wood" if not re.search(begun.OF_STONE, head) else "stone"
         out.append(f"paint everything {two[0]} {stuff} with {two[1]} stripes")
+    if row and re.search(r"\blong\b", head):
+        i = 0 if row["size"][0] > 0.8 * row["size"][1] else 1
+        out.append(f"make everything {1.3 * row['size'][i]:.2f} m {('wide', 'deep')[i]}")
     for word, much in SIZES.items() if row else ():
         if re.search(rf"\b{word}\b", head):
             size = max(row["size"]) if much < 1 or word not in ("tall", "high") else row["size"][2]
@@ -133,7 +139,7 @@ def read(name, like=None):
         thing = what[:m.start()].strip() if m else what
         if m and not thing:
             thing, place = what, ""
-        steps, why = part_of(verb, what, thing, place, many, noun, head, own, figure, hands, bool(row) and row["size"][2] > 1.6 * max(row["size"][:2]))
+        steps, why = part_of(verb, what, thing, place, many, noun, head, own, figure, hands, bool(row) and row["size"][2] > 1.3 * max(row["size"][:2]))
         out += steps
         left += [(said, why)] if why else []
     many = [n for n, step in enumerate(out) if re.fullmatch(r"add ([3-9]|\d\d+) .+ on top of everything", step)]
@@ -167,9 +173,18 @@ def part_of(verb, what, thing, place, many, noun, head, own, figure, hands, slim
     if last == "crack":
         return [f"add {many if many > 1 else 3} cracks to everything"], ""
     if last in ("trim", "band", "strap", "lock", "fitting", "ornament", "decoration") and stuff:
+        if last in ("band", "strap") and re.search(r"\b(?:barrel|keg|cask|tub|bucket)s?$", noun):
+            return [], "the original has its own already, painted on its wood"
+        if last in ("band", "strap") and re.search(ROUND, noun) and not has:
+            return [f"put {stuff} bands around everything"], ""
         return [f"paint the {'trim' if last in ('ornament', 'decoration') else last + 's' * (last in ('band', 'strap', 'fitting'))} {stuff}"], ""
+    if last == "book" and re.search(r"\bopen\b", thing) and known("book"):
+        steps, why = part_of(verb, what, re.sub(r"\bopen ", "", thing), place, many, noun, head, own, figure, hands, slim)
+        return steps, why or "it lies there closed, for the game has it only so"
     if last == "stripe":
         return [], "stripes go onto a thing of two colors: \"a red and white ...\""
+    if verb == "hangs" and re.search(r" (?:sit|stand|li|rest|perch|sleep)(?:e?s|t?ing|ying)?$", thing):  # "in which a stone lion sits"
+        return part_of("with", what, re.sub(VERB, "", thing), "on top", many, noun, head, own, figure, hands, slim)
     if verb == "hangs":
         thing = re.sub(VERB, "", thing)
         last = furniture.one_of(thing.split()[-1])
@@ -240,6 +255,8 @@ def known(thing):
     if words.form_in(text)[0]:
         return True
     form, said = words.thing_in(text)
+    if form and begun.PLAIN.get(said):  # a cup is the goblet of the game
+        return True
     like = form and begun.like_of(form.options["thing"])
     noun = furniture.one_of(said.split()[-1]) if form else ""
     said_so = [furniture.one_of(w) for w in re.findall(r"[a-z]+", re.split(r" - |, | \(| of ", like.name.lower())[0])] if like else []
@@ -261,7 +278,7 @@ def missing(asked, todo, own=(), left=()):
     for verb, said in parted(plain(asked))[1]:
         what = re.sub(PLACE, "", many_in(said)[1]).strip() or said
         last = furniture.one_of(re.sub(VERB, "", what).split()[-1])
-        names = {last, *{"corner": ("fitting",), "trim": ("band", "only"), "crack": ("crack",), **dict.fromkeys(("opening", "hole", "doorway"), ("cut",)), **{word: ("cloth", "only") for word in CLOTH}, "moss": ("mossy",)}.get(last, ())}
+        names = {last, *{"corner": ("fitting",), "trim": ("band", "only"), "crack": ("crack",), "strap": ("band",), **dict.fromkeys(("opening", "hole", "doorway"), ("cut",)), **{word: ("cloth", "only") for word in CLOTH}, "moss": ("mossy",)}.get(last, ())}
         if verb == "lost":
             fine = any(step["do"] == "lose" or step["do"] == "remove" and last in str(step.get("piece")) for step in todo)
         else:

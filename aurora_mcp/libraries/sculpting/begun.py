@@ -34,7 +34,7 @@ SHAPES = ((r"\b(?:round|circular)\b", r"\bround\b(?! the edges)", "make everythi
           (r"\b(?:leaning|crooked|tilted|lopsided)\b", r"\b(?:tilt|lean|turn)", "tilt everything 7 degrees to the left", False), (r"\b(?:tapering|tapered)\b", r"\btaper", "taper the top of everything to 65%", True),
           (r"\bbent\b", r"\b(?:bend|bent|curve)", "bend the top of everything forward 40 degrees", True), (r"\b(?:cracked|crumbling)\b", r"\bcrack", "add cracks to everything", False),
           (r"\b(?:broken|ruined|shattered|damaged)\b", r"\b(?:cut|remove|break|crack|trim|tilt|take off)", "add cracks to everything", False))
-SAME = {"gravestone": "headstone", "tombstone": "headstone", "grave": "headstone", "boat": "rowboat", "cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "pedestal", "stool": "chair", "bookcase": "bookshelf", "lantern": "lamp post",
+SAME = {"column": "pillar", "gravestone": "headstone", "tombstone": "headstone", "grave": "headstone", "boat": "rowboat", "cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "pedestal", "stool": "chair", "bookcase": "bookshelf", "lantern": "lamp post",
         "hearth": "fireplace", "candlestick": "candelabra", "urn": "vase"}  # what the game has under another name only
 
 

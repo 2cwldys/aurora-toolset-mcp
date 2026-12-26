@@ -84,7 +84,7 @@ class Wishes(unittest.TestCase):
 
     def test_a_wish_is_told_from_a_name(self):
         for text, title in (("a black marble throne with gold trim", "Black Marble Throne"), ("a tall bookshelf of dark walnut with brass corners", "Tall Dark Walnut Bookshelf"), ("a red and white tent with a domed roof", "Red-White Tent"),
-                            ("a war machine: a wagon with iron plates", "War Machine Wagon"), ("a golden altar with a skull", "Gold Altar"), ("a bronze statue of a warrior who holds a spear", "Bronze Statue of a Warrior")):
+                            ("a war machine: a wagon with iron plates", "War Machine Wagon"), ("a golden altar with a skull", "Gold Altar"), ("a wooden bench of dark oak with a skull", "Dark Oak Bench"), ("a bronze statue of a warrior who holds a spear", "Bronze Statue of a Warrior")):
             with self.subTest(text):
                 self.assertTrue(wish.is_wish(text))
                 self.assertEqual(title, wish.title_of(text))
@@ -110,6 +110,8 @@ class Wishes(unittest.TestCase):
             for asked, lines, left in (("a black marble throne with gold trim and a skull on each armrest", ["paint the trim gold", "add a skull on each armrest"], []),
                                        ("a broken wooden cart that lost a wheel", ["take off the left wheel"], []), ("a weapon rack of dark wood that holds three swords", ["take off the weapons", "add 3 swords on the front of everything"], []),
                                        ("an oak door with an iron lattice and three legs", ["add a iron lattice on the front of everything"], ["three legs"]), ("a red and white tent with a domed roof", ["paint everything red cloth with white stripes"], ["a domed roof"]),
+                                       ("a stone pillar with gold bands", ["put gold bands around everything"], []), ("an old barrel with rusty iron bands", [], ["rusty iron bands"]), ("an altar with a silver cup on top", ["add a silver cup on top of everything"], []),
+                                       ("a forge with a brick chimney", [], ["a brick chimney"]), ("a fountain in which a bronze dragon sits", ["add a bronze dragon statue called dragon on top of everything"], []),
                                        ("a fountain with a dragon on top", ["add a dragon statue called dragon on top of everything"], []), ("a bed with a red blanket", ["paint the cloth red"], [])):
                 with self.subTest(asked):
                     plan = wish.read(asked)
@@ -124,6 +126,11 @@ class Wishes(unittest.TestCase):
         self.assertLessEqual({"books", "wood"}, kinds("plc_bookshelf"))
         self.assertIn("books", dress.NEVER)
         self.assertLessEqual({"cloth", "wood"}, kinds("plc_bed"))
+
+    def test_one_flat_side_is_of_one_material(self):
+        """The top of a silver pedestal was brass on one side of its diagonal and silver on the other"""
+        square = glb.Part(types.SimpleNamespace(name="plc_rck"), [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)], [(0, 0, 1)] * 4, [(0.6, 0.4), (0.9, 0.4), (0.9, 0.6), (0.6, 0.6)], [(0, 1, 2), (0, 2, 3)], "top")
+        self.assertEqual(1, len({*dress.regions(square)}))
 
 
 class Played:
@@ -538,6 +545,11 @@ class Sculptures(base.WithToolset):
         with self.assertRaisesRegex(ValueError, "nothing that is called like"):
             studio.sculpted("a frobnicator of oak with a skull on top", "")
         self.game(plain_table=("Table", "tab1", {"body": ((-.6, -.4, 0), (.6, .4, .8))}))
+        said, picture = studio.sculpted("an oak table with a gold ball on it", "add a cube called base, 3 m wide, stone", "from scratch")  # what a small model says by itself, and then builds a block
+        self.assertIn("begun with the game's own thing all the same", said)
+        self.assertEqual("plain_table", studio.kept("Oak Table")["begin"])
+        self.assertTrue(said.rstrip().endswith('area="NAME OF THE AREA").'), "the next call is the last thing it reads")
+        shutil.rmtree(studio.folder())
         said, picture = studio.sculpted("an oak table with a gold ball on it", ["add a lattice on the front, steel"])
         self.assertTrue(picture)
         self.assertIn("Your steps were not needed", said)
@@ -874,6 +886,9 @@ class InBlender(base.WithToolset):
         self.assertEqual([], work.faults())
         with self.assertRaisesRegex(studio.NotDone, "no corners"):
             self.made("add a ball called body, 1 m across, oak", "add fittings in the corners of everything, brass")
+        pieces, _ = self.made("add a cylinder called body, 0.6 m across, 2 m high, stone", "put gold bands around everything")
+        self.assertAlmostEqual(0.63, pieces["bands"]["high"][0] - pieces["bands"]["low"][0], delta=0.02)
+        self.assertEqual(0, pieces["bands"]["open"])
         pieces, _ = self.made("add a box called body, 1 x 2 x 0.8 m, oak", "put iron plates on both sides of the body")
         self.assertLess(pieces["plates"]["high"][0] - pieces["plates"]["low"][0], 1.1)
         self.assertGreater(pieces["plates"]["high"][1] - pieces["plates"]["low"][1], 1.7)

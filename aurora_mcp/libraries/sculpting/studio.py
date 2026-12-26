@@ -377,7 +377,7 @@ class Work:
                     self.dressed(step)
                     if step["do"] == "paint" and (stripes := re.search(r"\bwith ([a-z]+) stripes\b", line.lower())) and paintbox.only_color(stripes[1]):
                         step["look"] = f"{step['look'].partition(' with ')[0]} with {stripes[1]} stripes"
-                if step["do"] in ("fittings", "plated"):
+                if step["do"] in ("fittings", "plated", "bands"):
                     step["look"] = step["look"] or ("brass" if step["do"] == "fittings" else "iron")
                 if step["do"] == "bare":
                     step["only"] = [code for code, one in self.kinds.items() if one.stuff == "metal"]
@@ -413,6 +413,8 @@ class Work:
 
     def part_painted(self, line):
         """"paint the bands brass": what the original is made of has names, too"""
+        if self.kinds and re.match(r"(?i)paint the fittings [a-z ]+$", line) and not any(one.kind in dress.NAMES["fittings"] for one in self.kinds.values()):
+            return words.understood(re.sub(r"(?i)^paint the fittings ", "add fittings in the corners of everything, ", line), self.names)[0]
         line = re.sub(r"(?i)^(?:add|give it|with) (.{3,30}?) (trim|bands|straps|fittings|lock)\b.*", r"paint the \2 \1", line) if self.kinds else line  # "add gold trim": it has some
         found = re.match(rf"(?i)(?:paint|colou?r|make) (?:all )?(?:the |its )?({'|'.join(dress.NAMES)})\b (.+)", line) if self.kinds else None
         if not found or found[1].lower() in self.names or not (said := words.look_in(words.Text(found[2], []))):
@@ -473,9 +475,9 @@ class Work:
     def faults(self):
         """What is wrong with it, each with what to do"""
         out, pieces = [], self.found["pieces"]
-        new = {s["name"] for s in self.todo if s["do"] in ("add", "split", "fittings", "plated")}
+        new = {s["name"] for s in self.todo if s["do"] in ("add", "split", "fittings", "plated", "bands")}
         stood = min((p[2] for part in self.start or () for p in part.spots), default=0.0)  # a chandelier hangs in the game's own files, and the pegs of a tent are in the ground
-        around = {s["name"] for s in self.todo if s["do"] in ("fittings", "plated")}  # what sits on all corners is as large as what it sits on
+        around = {s["name"] for s in self.todo if s["do"] in ("fittings", "plated", "bands")}  # what sits on all corners is as large as what it sits on
         for n, one in enumerate(pieces):
             rest = [p for p in pieces if p is not one]
             if one["name"] not in new or not rest:
@@ -613,6 +615,9 @@ def done(name, lines, begin="", look_at=""):
         if there and there.get("asked", wish.plain(asked)) != wish.plain(asked):  # another wish for a thing that is called the same
             said.append(f"The {title} of before was another one ({there['asked']}): this one takes its place.")
             there = None
+        if not there and likes and (str(begin).lower().strip() in (*begun.NOTHING, *begun.ANEW) and begin or re.search(begun.SCRATCH, " ".join([str(begin), *lines]), re.I)) and not re.search(begun.SCRATCH, asked, re.I):
+            begin, lines = "", []  # a small model says it by itself, and builds a throne that is a block
+            said.append("It was begun with the game's own thing all the same, for that looks far better. Only if the user wants none of it: the same call once more.")
         if not there and str(begin).lower().strip() not in begun.NOTHING and str(begin).strip() != "?" and not re.search(begun.SCRATCH, " ".join([asked, *lines]), re.I):
             if not likes and not lines:
                 raise ValueError(f"The game has nothing that is called like {modelbook.head_of(title)!r}, so there is nothing to begin with. Say another word for it, or give steps that build it from the largest piece on, or tell the user that it can't be made well")
@@ -715,7 +720,7 @@ def done(name, lines, begin="", look_at=""):
         work.read(lines[:good])
         if not (work.todo or work.start):
             raise ValueError("\n".join([*unread, f"Not done: {lines[good]!r}: {why}. Nothing was made"]))
-    while plan and (bad := next((n for n, s in enumerate(work.todo[first:]) if s["do"] in ("add", "fittings", "plated") and s["name"] in work.unheld()), None)) is not None:
+    while plan and (bad := next((n for n, s in enumerate(work.todo[first:]) if s["do"] in ("add", "fittings", "plated", "bands") and s["name"] in work.unheld()), None)) is not None:
         unread.append(f"LEFT OUT: {lines[bad]!r}: it would not touch what it belongs to, or lie hidden inside of it.")
         lines = [*lines[:bad], *lines[bad + 1:]]
         work = Work(draft)
@@ -779,7 +784,7 @@ def done(name, lines, begin="", look_at=""):
         if near[1] < begun.LEAST:
             said.append(f"LOOK: Its outline has only {near[1]:.0%} of that of {near[0].name} in the game, so hardly anybody will take it for one. If the wish wants it so, fine. If not: begin=\"{near[0].code}\" goes on from that one.")
     if plan:
-        said.append(f"All of the wish that could be made is made{'; tell the user what was left out' if any(line.startswith('LEFT OUT') for line in unread) else ''}. Add nothing that the user didn't name. {onward(title)} A change that the user asks for: name={title!r} and only the new steps.")
+        said.append(f"All of the wish that could be made is made{'; tell the user what was left out' if any(line.startswith('LEFT OUT') for line in unread) else ''}. Add nothing that the user didn't name. A change that the user asks for: name={title!r} and only the new steps. IT IS NOT IN THE MODULE YET. {onward(title)}")
     else:
         said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
                 f"{onward(title)}")
