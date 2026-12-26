@@ -32,7 +32,7 @@ def card(tool, given):
             asked[one.setting] = tool, given
             back = f"The switch {one.title} on this page turns it on whenever you like."
             return {"id": f"offer {one.setting}", "title": f"{one.title}?", "text": text, "beside": True, "words": "",
-                    "answers": [[ON, one.yes, f"{one.title} is on. The same switch turns it off again."], [LATER, "Not now", f"Not now. {back}"], [OFF, "Don't ask again", f"It won't ask again. {back}"]]}
+                    "answers": [[ON, one.yes, f"{one.title}: on. The same switch turns it off again."], [LATER, "Not now", f"Not now. {back}"], [OFF, "Don't ask again", f"It won't ask again. {back}"]]}
     return None
 
 
@@ -44,4 +44,4 @@ def answered(setting, answer):
     asked.setdefault(setting, ("", {}))  # whoever has used the switch needs no card any more
     if answer != LATER:
         settings.put(setting, answer)
-    return one.then(*asked[setting]) if answer == ON else f"{one.title} is off. Go on without it, and don't ask for it again." if answer == OFF else ""
+    return one.then(*asked[setting]) if answer == ON else f"{one.title}: off. Go on without it, and don't ask for it again." if answer == OFF else ""

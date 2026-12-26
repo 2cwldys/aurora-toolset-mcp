@@ -56,7 +56,7 @@ class Offers(base.WithToolset):
             self.assertIsNone(offers.card("make_thing", {"what": "a table"}), choice)
 
     def test_what_they_press_is_kept_and_their_agent_hears_it(self):
-        for answer, kept, told in (("later", "ask", ""), ("on", "on", "Now make a lamp for a table."), ("off", "off", "Lamp help is off. Go on without it, and don't ask for it again.")):
+        for answer, kept, told in (("later", "ask", ""), ("on", "on", "Now make a lamp for a table."), ("off", "off", "Lamp help: off. Go on without it, and don't ask for it again.")):
             with self.subTest(answer):
                 offers.asked.clear()
                 settings.FILE.unlink(missing_ok=True)

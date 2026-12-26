@@ -100,7 +100,7 @@ class Drawn(unittest.TestCase):
         self.assertEqual(saw["refused"][:2], ["false", "Lamp helpoff"])
         self.assertIn("The switch Lamp help on this page turns it on whenever you like.", saw["refused"][2])
         self.assertEqual(saw["later"], ["true", "Lamp helpon", True])
-        self.assertEqual((likes, aurora_mcp.on_the_page), ({"lamp help": "on"}, ["On the preview page: Lamp help is off. Go on without it, and don't ask for it again.", "On the preview page: Now make lamps."]))
+        self.assertEqual((likes, aurora_mcp.on_the_page), ({"lamp help": "on"}, ["On the preview page: Lamp help: off. Go on without it, and don't ask for it again.", "On the preview page: Now make lamps."]))
         aurora_mcp.on_the_page.clear()
         shades = [(Image.new("RGB", (640, 640), color), "") for color in ("#7a5230", "#40566e", "#6e4048")]
         self.page.tell(show=aurora_mcp.stage_for().choice("A lamp", shades, "take 7", "Paint others", said="Take the one that comes closest."))

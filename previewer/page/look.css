@@ -223,7 +223,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #ask input { width: 100%; margin: 0 0 14px; padding: 10px 12px; font: inherit; color: var(--ink); background: rgb(0 0 0 / 28%); border: 1px solid rgb(255 255 255 / 18%); border-radius: 9px; }
 #ask input::placeholder { color: #9aa1b2; }
 #ask:not(.beside) .offer, #ask.beside :is(.stop, #lookfirst) { display: none; }
-#ask.beside { left: auto; top: auto; right: 26px; bottom: 150px; transform: none; width: min(370px, calc(100vw - 24px)); padding: 15px 17px 14px; border-radius: 14px; box-shadow: 0 18px 50px rgb(0 0 0 / 55%); }
+#ask.beside { left: 156px; top: auto; right: auto; bottom: 150px; transform: none; width: min(370px, calc(100vw - 24px)); padding: 15px 17px 14px; border-radius: 14px; box-shadow: 0 18px 50px rgb(0 0 0 / 55%); }
 #ask.beside h2 { font-size: 19px; gap: 9px; }
 #ask.beside h2 svg { width: 24px; height: 24px; }
 #ask.beside p { margin: 7px 0 12px; font-size: 13.5px; }
@@ -255,13 +255,13 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .hand #earlier { display: none; }
 @media (min-width: 1101px) {
   .hand header { left: 380px; top: 70px; max-width: min(34vw, 620px); }
-  .hand #switches { left: 376px; }
+  .hand :is(#switches, #ask.beside) { left: 376px; }
   .hand :is(#tools, #say, #notice, #sounds, #read) { left: calc(50% + 177px); }
   .hand #say { width: min(680px, calc(100vw - 398px)); }
   .hand #sounds { width: min(900px, calc(100vw - 398px)); }
   .hand #read { width: min(860px, calc(100vw - 398px)); }
 }
-@media (max-width: 1080px) { #earlier { display: none; } }
+@media (max-width: 1080px) { #earlier { display: none; } #ask.beside { left: 26px; } }
 @media (pointer: coarse) { #all, #switches button, #hand .tabs button, #hand .close { min-height: 44px; } #hand .close { width: 44px; } #hand input { font-size: 16px; } }
 @media (max-width: 760px) {
   #all { left: 12px; top: 12px; }
