@@ -108,6 +108,7 @@ class Tool(NamedTuple):
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
     instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
     # instead(given) -> what there is only one of, if that is no area
+    onward: Callable | None = None  # onward(what the step before was called with, given) -> what both together are, for one that goes on from it: "with three moons" says nothing without the sky before
 
 
 class Made(NamedTuple):
@@ -320,9 +321,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward))
             return fn
         return add
 
@@ -412,6 +413,7 @@ class Where(dict):
     """Where words belong that a tool of the engine could not use: {"area": .., and "x", "y", "next_to" if they were said}, as they go on to a library's tool. What else is known stands beside that"""
     tool = ""  # the tool of the engine that got them: "for level 5" is about the place in the words for new_area, and about nobody in those for make_person
     room = ""  # "the last chamber", "room 3", if it was called for one room
+    beside = ""  # what else they say about the mood of the place, which the engine does: "dim light" beside a sky of its own
 
 
 def shared_out(pieces):

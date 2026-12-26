@@ -443,6 +443,20 @@ Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt
 The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
 1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
 
+## Skies of your own
+Say "a red evening sky with two moons over the Old Harbor", or "by night northern lights over the pass". The agent paints that sky, and you stand below it on the page and look up before anything is made. The light, the mist and the
+weather of the area go with it.
+
+- **What you can say:** a color for the sky, the clouds, the stars and each moon, how many moons, planets with rings, comets and suns, how large and where, an eclipse, the milky way, northern lights, falling stars, a rainbow,
+  storm, rain, snow, mist and lightning.
+- **On the horizon:** hills, mountains, woods, the sea, dunes, a moor, a town, a village, a castle or a volcano. If you don't say it, it fits the place: the sea at a harbor, snowy mountains in the winter.
+- **When:** "a red evening sky" stays, so there it is always evening. "By day blue with small clouds, by night full of stars" goes through the day.
+- **Not yet right?** "With three moons", "darker", "without clouds", "the moons bigger", "another one". All else stays where it was.
+- **Only the sky:** say so, and the light and the weather stay as they are.
+- **The game's own again:** "the game's own sky, a storm". For those nobody needs a hak, and every new place outside has one from the start.
+
+Players need your hak to see it. A sky that is always the same has 2.8 MB, one that goes through the day has 11 MB. It stands still, as the skies of the game do.
+
 ## Voices
 Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
 guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.

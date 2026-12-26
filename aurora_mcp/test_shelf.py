@@ -112,6 +112,7 @@ class Shelf(unittest.TestCase):
             self.assertEqual(its("set_properties", {"what": "Hall", "values": {"Mood": mood}}), ({"what": "Hall", "values": {"Mood": rest}} if rest else None, lost), mood)
             step = {"do": "raise", "at": [1, 1]}
             self.assertEqual(its("shape_terrain", {"area": "Hall", "steps": [step, {"do": "mood", "what": mood}]}), ({"area": "Hall", "steps": [step, *([{"do": "mood", "what": rest}] if rest else [])]}, lost), mood)
+            self.assertEqual({where.beside for _, where in aurora_mcp.without_their_mood("new_area", {"name": "Hall", "mood": mood})[1]}, {rest or ""} if lost else set(), mood)  # so a library doesn't undo what the engine does
         self.assertEqual([aurora_mcp.hands_on(*call) for call in (("set_properties", {"values": {"Mood": "a lantern"}}), ("set_properties", {"values": {"Name": "Hall"}}), ("set_properties", {}), ("new_area", {}))], [True, False, False, True])
 
     def test_who_got_the_words_and_for_which_room(self):

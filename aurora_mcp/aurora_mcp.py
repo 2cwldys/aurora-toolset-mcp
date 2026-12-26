@@ -4476,6 +4476,7 @@ def joins(one, name, given, sure=False, changes=False):
         if one.behind.get(again) in (None, behind(name, given)):
             raise ToolError(f"That is step {again} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again and own and own.instead:  # it comes last, so it goes by all that is there now
+        given = as_step(own.onward({**one.steps[again - 1][1]}, given)) if own.onward else given
         if again == len(one.steps) and one.earlier:
             anew = one.earlier.twin()
         else:
@@ -4607,7 +4608,9 @@ def without_their_mood(name, given):
                 lost.append((piece[cut.end():] if cut else piece, where))
                 piece = piece[:cut.start()] if cut else ""
             kept += [piece] * bool(piece)
-        return ", ".join(kept) if len(lost) > before else words
+        if len(lost) > before:
+            where.beside = words = ", ".join(kept)
+        return words
     if name == "new_area" and given.get("mood"):
         rest = ours(given["mood"])
         return {key: value for key, value in given.items() if key != "mood"} | ({"mood": rest} if rest else {}), lost

@@ -58,6 +58,7 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
 | `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
 | `instead` | An `area` has only one of it, such as a loading screen: called once more for that area while the wish is only shown, it takes the place of the step before |
+| `onward` | Beside `instead`: `onward(what the step before was called with, arguments) -> what both together are`. "With three moons" says nothing without the sky before, so both become one call |
 | `takes` | `takes(pieces, where) -> values or None`: words that a tool of the engine could make nothing of, such as "loot for level 5" in the words for a new hall. You give what your tool is called with for them, and it is done within the same call. `where` has `area`, and `x`, `y`, `next_to` if they were said, so it can go on to your tool as it is. Beside that stand `where.tool`, the tool that got the words, and `where.room`, "the last chamber" or "", if that was called for one room. Take only what is clearly yours, for if two libraries want the same words, none gets them and the user is asked |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
@@ -244,7 +245,7 @@ Import these files by their name, as any other.
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
 | `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
-| `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
+| `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks". `gamepictures.dds(picture)` writes a file of the game, with `soft=True` without stripes where colors change slowly, as in a sky or a glow |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
 | `furniture.py`, `arrange.py`, `placed.py` | Which blueprint is a throne of which style, and how large it is; a room in which each piece finds its place; what stands in a room already |
