@@ -343,6 +343,8 @@ SHAPES = {
     "horn": horn, "spiral": spiral, "rock": rock, "wheel": wheel, "stairs": stairs, "path": path, "outline": outline, "profile": profile,
 }
 STANDS = {"arch", "doorway", "outline", "horn"}  # what is made standing, seen from the front
+OPENS = {"arch", "doorway"}  # and of these what one goes through or looks through: at the side of a tower it opens to that side
+WALKS = 1.6  # m: from this height on somebody goes through it, so it stands at the foot of a wall. A lower one is a window
 
 
 # ---- pieces ---------------------------------------------------------------------------------------------------------------------
@@ -887,7 +889,8 @@ def fitted(step, size):
         return size, ""
     flat, long = step.get("flat"), max(x, y, z)
     most = {"corners": (0.2 * min(x, y), 0.2 * min(x, y), 0.35 * z), "tip": (0.18 * long,) * 3, "inside": (0.8 * x, 0.8 * y, 0.75 * z), "top": (0.9 * x, 0.9 * y, 0.6 * long), "under": (0.9 * x, 0.9 * y, long),
-            "front": (0.9 * x, 0.9 * z, long) if flat else (0.9 * x, long, 0.9 * z), "left": (0.9 * y, 0.9 * z, long) if flat else (long, 0.9 * y, 0.9 * z)}.get({"back": "front", "right": "left"}.get(rel, rel))
+            "front": (0.9 * x, 0.9 * z, long) if flat else (0.9 * x, long, 0.9 * z),
+            "left": (0.9 * y, 0.9 * z, long) if flat else (0.9 * y, long, 0.9 * z) if step["shape"] in OPENS else (long, 0.9 * y, 0.9 * z)}.get({"back": "front", "right": "left"}.get(rel, rel))
     if not most or not free:
         return size, ""
     if len(free) == 3:
@@ -928,7 +931,14 @@ def add(step):
         if step["shape"] in STANDS:
             o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
         outwards(o, rel)
+    elif rel in ("left", "right") and step["shape"] in OPENS and not step.get("low"):
+        o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
     placed(o, step)
+    if step["shape"] in OPENS and rel in ("front", "back", "left", "right") and step.get("at") is None and not any(step.get("moved") or ()) and not step.get("low"):
+        against(o, [p for p in piece(step.get("to")) if p is not o], rel)
+        if step.get("many", 1) > 1:
+            repeat({"piece": o.name, "many": step["many"], **(step.get("row") or {})})
+        return said
     if rel == "top" and step.get("at") is None and not any(step.get("moved") or ()) and (others := [p for p in piece(step.get("to")) if p is not o]):
         on_the_peak(o, others)
     many = step.get("many", 1)
@@ -1760,6 +1770,16 @@ def leant(mesh, side, others):
     mesh.transform(Matrix.Translation(way * (b - a).length))
     gaps = [hit[3] for v in mesh.vertices for tree in trees if (hit := tree.ray_cast(v.co, -way))[0]]
     mesh.transform(Matrix.Translation(-way * (min(gaps) + A_LITTLE if gaps else (b - a).length)))
+
+
+def against(o, others, side):
+    """An arch at a wall leans as that does and touches it, and one that somebody goes through stands at its foot"""
+    (low, high), slope = box_of([o]), slope_of(others, side)
+    if 1 < abs(slope) < 50:
+        turned(o, {"front": (-slope, 0, 0), "back": (slope, 0, 0), "left": (0, slope, 0), "right": (0, -slope, 0)}[side], (low + high) / 2)
+    if high.z - low.z > WALKS:
+        o.data.transform(Matrix.Translation(Vector((0, 0, box_of(others)[0].z - box_of([o])[0].z))))
+    leant(o.data, side, others)
 
 
 def rest(some, heavy, most=40):
