@@ -24,7 +24,7 @@ If you send a change, you hear sooner whether it is all right, and you don't hav
 - `test.cmd Tests.test_transitions` still runs only that one.
 - A test may lean on no fixed port and on no file in the project's folder, for others run beside it.
 - **Local agents** that build a library have one step less, too: their test runs as soon as it lies beside the library.
-- **Pitfalls** six new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, a job that waits for somebody else's server, a program that doesn't find the file beside it, a test that needs git, a limit that forgot how slow the computer is, and a test in a hurry.
+- **Pitfalls** seven new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, a job that waits for somebody else's server, a program that doesn't find the file beside it, a test that needs git, a limit that forgot how slow the computer is, a test in a hurry, and a script that got no turn for half a minute.
 
 ## Commits in it
 
@@ -33,3 +33,4 @@ If you send a change, you hear sooner whether it is all right, and you don't hav
 - A test asks whether git is there before it starts it
 - A check may take longer where it gets only a little of the processor
 - A test gives a busy computer time, and the harness names one that is in a hurry
+- A program that a test starts gets two minutes, and the harness finds every short wait
