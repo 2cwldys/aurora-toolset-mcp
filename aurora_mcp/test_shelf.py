@@ -218,8 +218,6 @@ class Shelf(unittest.TestCase):
         shelf.load()
         with mock.patch.object(kept, "cases", lambda *_: []):
             self.assertIn("no kept result shows its make_rule, so nobody", "\n".join(shelving.check("rules")))
-            with mock.patch.object(kept, "STILL", {"rules"}):
-                self.assertNotIn("no kept result", "\n".join(shelving.check("rules")))
 
     def test_the_check_says_what_is_missing(self):
         shelving.new("lamps", self.dir)

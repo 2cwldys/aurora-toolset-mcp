@@ -197,7 +197,7 @@ def around(library, home=HOME):
 def unseen(name):
     """What of it no kept result shows yet"""
     import kept  # it opens the whole server's shelf: only who asks for this waits for that
-    return [] if name in kept.STILL else kept.lacks(name)
+    return kept.lacks(name)
 
 
 def sample(name, kind, words):

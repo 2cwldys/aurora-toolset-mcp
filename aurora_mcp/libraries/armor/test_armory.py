@@ -213,9 +213,18 @@ def plain(body, kind):
     return forms.suit(shells.Body(body), forms.Look(kind))
 
 
+FEW = ["pmh0", "pfh0", "pmd2"]
+
+
 def few_bodies():
     """For what isn't about the bodies: with these three of 24 it takes an eighth of the time"""
-    return mock.patch.object(modelbox, "BODIES", ["pmh0", "pfh0", "pmd2"])
+    return mock.patch.object(modelbox, "BODIES", FEW)
+
+
+def world():
+    """The small made-up game with these three bodies, for a kept result"""
+    game = test_smallgame.world()
+    return game._replace(instead=(*game.instead, (modelbox, "BODIES", FEW)))
 
 
 @unittest.skipUnless(GAME, "needs the models of the installed game")

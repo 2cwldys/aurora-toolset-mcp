@@ -74,13 +74,9 @@ class Results(unittest.TestCase):
 
     def test_each_library_shows_what_it_adds(self):
         every = kept.cases()
-        self.assertLessEqual(kept.STILL, {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "tilesets", "wishes"}, "A new library keeps a result for each thing that it adds")
         for name in shelf.SHELF:
             missing = kept.lacks(name, every)
-            if name in kept.STILL:
-                self.assertTrue(missing, f"{name} shows all that it adds: take it out of STILL in kept.py")
-            else:
-                self.assertFalse(missing, "\n  ".join([f"The library {name}:", *missing]))
+            self.assertFalse(missing, "\n  ".join([f"The library {name}:", *missing]))
 
     def test_a_process_of_its_own_makes_the_same(self):
         case, = kept.cases(["engine/meadow"])
