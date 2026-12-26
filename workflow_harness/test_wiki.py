@@ -159,10 +159,11 @@ class Compared(unittest.TestCase):
             Path(out).mkdir()
             (Path(out) / "Home.md").write_text(says, "utf-8")
             return ""
-        with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(folder / "page.md")}), contextlib.redirect_stdout(io.StringIO()) as said:
+        maker = mock.Mock(**{"written_in.return_value": {"Home": wiki.ROOT / "docs" / "front.py"}, "study.owed.return_value": [], "study.topics.return_value": ["mill"], "study.tools.return_value": []})
+        with mock.patch.dict(sys.modules, make_wiki=maker), mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(folder / "page.md")}), contextlib.redirect_stdout(io.StringIO()) as said:
             with mock.patch.object(wiki, "made", made):
                 self.assertTrue(wiki.compare(folder / "wiki"))
-            self.assertIn("It is made from `docs/wiki_look.py`", (folder / "page.md").read_text("utf-8"))
+            self.assertIn("It is made from `docs/front.py`", (folder / "page.md").read_text("utf-8"))
             with mock.patch.object(wiki, "made", lambda source, out: made(source, out, "another\n")):
                 self.assertFalse(wiki.compare(folder / "wiki"))
             with mock.patch.object(wiki, "made", return_value="broken link: x"):

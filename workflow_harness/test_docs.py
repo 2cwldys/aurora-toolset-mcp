@@ -139,6 +139,13 @@ class Pages(unittest.TestCase):
                                str(folder), str(ROOT / "docs" / "make_wiki.py")], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertEqual((Path(done.stdout.strip()), done.stderr), (ROOT / "aurora_mcp" / "study.py", ""))
 
+    def test_each_page_of_the_wiki_knows_the_file_it_is_made_from(self):
+        """python workflow_harness/wiki.py compare names it when a page in the wiki says something else"""
+        files = make_wiki.written_in()
+        self.assertEqual([name for name in the_wiki()[0] if name not in files], [])
+        self.assertEqual([str(path) for path in files.values() if not path.is_file()], [])
+        self.assertEqual({name for name in make_wiki.study.owed()} - {*make_wiki.study.topics(), *make_wiki.study.tools()}, set())
+
     def test_docs_make_a_whole_wiki(self):
         pages, broken = the_wiki()
         self.assertEqual(broken, [])
