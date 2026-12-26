@@ -292,8 +292,8 @@ class Module(plans.Still):
 
 class Work(plans.Plan):
     """The jobs in such a module: a Plan puts into the files what the toolset would click together, and all else is done as in the toolset"""
-    haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in = (
-        getattr(Jobs, name) for name in ("haks", "place", "furnish", "begin", "fitted_out", "furnished", "resize", "bring_in", "start", "start_in"))
+    haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks = (
+        getattr(Jobs, name) for name in ("haks", "place", "furnish", "begin", "fitted_out", "furnished", "resize", "bring_in", "start", "start_in", "add_haks"))
 
     def __init__(self, module):
         super().__init__(tileset=aurora_mcp.tileset_named)
@@ -351,16 +351,11 @@ class Work(plans.Plan):
             info[f"Mod_Entry_{name}"] = gff.Float(value)
         self.drv.check.kept["module.ifo"] = packed(info, kind)
 
-    def add_haks(self, haks, on_top=False):
-        there = [hak.lower() for hak in self.haks()]
-        new = [hak for hak in dict.fromkeys(hak.lower().removesuffix(".hak") for hak in haks) if hak not in there]
-        if missing := [hak for hak in new if not hakbox.hak_path(hak).is_file()]:
-            raise ValueError(f"Not in the game's hak folder: {', '.join(missing)}. Copy them there with install_custom_content first.")
+    def haks_by_window(self, new, there, on_top):
         info, kind = load_gff(self.drv.check.kept["module.ifo"])
         info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(hak)) for hak in (new + there if on_top else there + new)])
         self.drv.check.kept["module.ifo"] = packed(info, kind)
         self.drv.palettes()
-        return new
 
     def choose_blueprint(self, kind, what, then=None):
         """Only one of its commands can be done to files: all copies become like their blueprint"""

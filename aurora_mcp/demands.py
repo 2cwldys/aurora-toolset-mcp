@@ -11,6 +11,7 @@ from module_check import load_gff
 from shelf import Hook
 
 HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked three times, and the last answer counts
+WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before all others: nobody else hears anything inside of these words. In "greets dwarves with 'Well met!'" are neither dwarves to be made nor a well
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
@@ -83,10 +84,11 @@ def heard(wish):
 
 def each_heard(wish, before):
     """What the libraries hear, each once, in the user's own words"""
-    out = []
-    for hears in HEARS:
+    out, left = [], wish
+    for hears in [*WHOLE, *HEARS]:
+        alone = any(hears is one for one in WHOLE)
         try:
-            found = [*hears(wish, before)]
+            found = [*hears(wish if alone else left, before)]
         except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
             continue
         for one in found:
@@ -94,6 +96,8 @@ def each_heard(wish, before):
             if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in out):
                 continue  # words that the user never said are no demand of theirs
             out.append(one._replace(start=start))
+            if alone:  # every other word keeps its place
+                left = left[:start] + " " * len(one.words) + left[start + len(one.words):]
     return out
 
 

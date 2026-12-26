@@ -4,37 +4,113 @@ from collections import Counter
 
 import find_game  # noqa: F401  must come before nwn.environ is used
 
+from unittest import mock
+
+from mcp.server.mcpserver.exceptions import ToolError
+
+import aurora_mcp
+import module_check
+import paper
+import shelf
 import test_kept
+import test_smallgame
 import trips
 
 
 class Counted(unittest.TestCase):
-    def test_a_wish_is_counted_in_both_ways(self):
+    def test_a_wish_is_counted_in_each_way(self):
         calls = [("new_area", {"name": "Green", "tileset": "tmead", "width": 3, "height": 2}), ("place", {"area": "Green", "things": [{"kind": "placeable", "what": "Well", "x": 15, "y": 10}]})]
-        usual, fast = (trips.played(test_kept.world(), calls, fast) for fast in (False, True))
+        usual, fast, at_once = (trips.played(test_kept.world(), calls, how) for how in trips.HOW)
         self.assertEqual([one.tool for one in usual], ["new_area", "place", "make_it"])
         self.assertEqual([one.refused for one in (*usual, *fast)], [""] * 5)
         self.assertEqual((trips.together(usual[:2])["opened"], usual[2].counts["opened"]), (0, 1))  # only shown first, and after the yes it comes in once
         self.assertEqual(trips.together(fast)["opened"], 1)
+        self.assertEqual([(one.tool, one.refused, one.counts["opened"], one.counts["import"], one.counts["save"]) for one in at_once], [("do_steps", "", 1, 0, 0)])
 
     def test_what_stood_in_the_place_of_a_function_is_gone_again(self):
         import hakbox
         import paper
         before = hakbox.write, paper.Module.open
-        trips.played(test_kept.world(), [], True)
+        trips.played(test_kept.world(), [], trips.FAST)
         self.assertEqual((hakbox.write, paper.Module.open), before)
 
     def test_what_changed_is_told(self):
         went = lambda **counts: [trips.Went("place", Counter(counts), 0, "")]
-        found = {"inn/a": (went(hak=1), went(hak=2, table=9)), "inn/b": (went(), went())}
-        page = {name: {way: "1 / 2" if way == "hak" and name == "inn/a" else "" for way, _ in trips.WAYS} for name in found}
+        found = {"inn/a": (went(hak=1), went(hak=2, table=9), went(hak=1)), "inn/b": (went(), went(), went())}
+        page = {name: {way: "1 / 2 / 1" if way == "hak" and name == "inn/a" else "" for way, _ in trips.WAYS} for name in found}
         self.assertEqual(trips.others(found, page), [])  # tables that are read are no trip
-        page["inn/a"]["hak"] = "1 / 1"
-        self.assertEqual(trips.others(found, page), ["inn/a: haks written 1 / 2, the page has 1 / 1"])
+        page["inn/a"]["hak"] = "1 / 1 / 1"
+        self.assertEqual(trips.others(found, page), ["inn/a: haks written 1 / 2 / 1, the page has 1 / 1 / 1"])
         self.assertEqual(trips.others({"inn/c": found["inn/b"]}, page), ["inn/c isn't on the page yet"])
 
 
+class InOneDoSteps(unittest.TestCase):
+    """do_steps with whole tools: in fast mode all of it comes into the module in one go"""
+    def steps(self, *steps, fast=True, world=None):
+        out = []
+        with paper.opened(world or test_kept.world(), looks_first=not fast) as module, trips.counted() as counts:
+            if fast:
+                module.call("fast_mode", on=True)
+            for some in steps:
+                out.append(module.call("do_steps", steps=some))
+            self.areas = [name for name in module.files() if name.endswith(".are")]
+            self.git = {name: data for name, data in module.files().items() if name.endswith(".git")}
+        return ["\n".join(one for one in answer if isinstance(one, str)) for answer in out], counts, out
+
+    AREA = {"tool": "new_area", "name": "Green", "tileset": "tmead", "width": 3, "height": 2}
+    WELL = {"tool": "place", "area": "Green", "things": [{"kind": "placeable", "what": "Well", "x": 15, "y": 10}]}
+
+    def test_what_works_is_made_and_it_stops_at_what_does_not(self):
+        dragon = {"tool": "place", "area": "Green", "things": [{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}]}
+        (text,), _, _ = self.steps([self.AREA, self.WELL, dragon, self.WELL])
+        self.assertRegex(text, r"(?s)^Step 1: .*\nStep 2: .*Well.*\nSTOPPED at step 3 of 4: .*Dragon")
+        self.assertEqual(self.areas, ["green.are"])
+        self.assertEqual(len(module_check.load_gff(self.git["green.git"])[0]["Placeable List"]), 1)
+
+    def test_what_only_looks_sees_what_came_before_it(self):
+        (text,), counts, _ = self.steps([self.AREA, {"tool": "area_map", "area": "Green"}, self.WELL])
+        self.assertIn("All 3 steps done.", text)
+        self.assertEqual((counts["opened"], counts["import"]), (1, 0))  # and the way in one go isn't lost by it
+
+    def test_a_hak_that_is_added_between_them_costs_no_trip(self):
+        """The guide says make your models, then add_haks, then place. All before it came in alone, and what follows was one more opening"""
+        tower = {"tool": "make_placeable", "hak": "my_things", "code": "my_tower", "name": "Small Tower", "model": "tower.glb"}
+        hall, stands = {"tool": "new_area", "name": "Hall", "tileset": "tkeep", "width": 4, "height": 4, "rooms": "an empty hall"}, {"tool": "place", "area": "Hall", "things": [{"kind": "placeable", "what": "Small Tower", "x": 15, "y": 25}]}
+        for haks, trip in ((["my_things"], (1, 2, 1)), (["others"], (1, 2, 1))):
+            (text,), counts, _ = self.steps([hall, tower, {"tool": "add_haks", "haks": haks, "on_top": True}, stands], world=test_smallgame.world())
+            self.assertRegex(text, r"(?s)Step 3: Nothing to do: that hak comes into the module with these steps\.\nStep 4: .*All 4 steps done" if haks == ["my_things"] else r"(?s)STOPPED at step 3 of 4: .*Not in the game's hak folder: others")
+            self.assertEqual(tuple(counts[way] for way in ("hak", "opened", "import")), trip)
+
+    def test_in_the_usual_way_it_is_one_wish_that_waits_for_a_yes(self):
+        (text,), counts, _ = self.steps([self.AREA, self.WELL], fast=False)
+        self.assertEqual((text.count("SHOWN ONLY"), self.areas, counts["opened"]), (2, [], 0))
+        self.assertIn("Preview 1, step 2", text)
+
+    def test_nothing_is_done_if_a_step_is_wrong(self):
+        for step, why in (({"tool": "make_it", "user_said": "yes"}, "make_it needs a call of its own"), ({"tool": "bake_cake"}, "there is no tool bake_cake"), ({"tool": "place", "aera": "Green"}, "place has no aera")):
+            with self.assertRaisesRegex(ToolError, f"(?s)Step 2.*{why}.*Nothing was done"):
+                self.steps([self.AREA, step])
+
+    def test_a_maker_shows_no_picture_in_fast_mode(self):
+        with mock.patch.object(aurora_mcp, "fast_until", 0):
+            self.assertFalse(shelf.bench.hurried())
+        with mock.patch.object(aurora_mcp, "fast_until", 1):
+            self.assertTrue(shelf.bench.hurried())
+
+
 class ThePage(unittest.TestCase):
+    def test_no_library_makes_a_trip_too_many(self):
+        """Also one that has no such test of its own"""
+        page = trips.on_page()
+        for library in sorted({name.split("/")[0] for name in page}):
+            with self.subTest(library):
+                self.assertEqual(trips.too_many(library, page), [])
+
+    def test_one_too_many_is_told(self):
+        page = {"inn/a": {way: "1 / 3 / 2" if way == "import" else "" for way, _ in trips.WAYS}}
+        with mock.patch.object(trips, "of_case", lambda name, how: [trips.Went("do_steps", Counter({"import": 3}), 0, "")]):
+            self.assertEqual([one.split(".")[0] for one in trips.too_many("inn", page)], ["inn/a: imports 2 in one do_steps, and only 1 in the usual way", "inn/a: imports 3 in one do_steps, the page says 2"])
+
     def test_every_kept_wish_is_on_it(self):
         self.assertEqual(sorted(trips.on_page()), sorted(case.name for case in trips.cases()), "trips.py write makes docs/SPEED.md anew")
 

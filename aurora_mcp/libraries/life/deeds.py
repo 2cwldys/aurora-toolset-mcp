@@ -9,6 +9,7 @@ import demands
 import dialogs
 import doing
 import furniture
+import reacted
 import speaking
 from demands import MISSING, THERE, WRONG, Demand
 
@@ -229,4 +230,6 @@ def talk(demand, files, areas):
 
 
 def checks(demand, files, areas):
+    if demand.kind == "doing" and reacted.heard_in(demand.words)[0]:  # reacted.py looks at those
+        return None
     return None if not demand.about else deed(demand, files, areas) if demand.kind == "doing" else talk(demand, files, areas) if demand.kind == "talk" else None

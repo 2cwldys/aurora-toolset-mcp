@@ -13,12 +13,14 @@ import doing
 import furniture
 import parcel
 import placed
+import reacting
 import roomsense
 import speaking
 import jobs
 import walk
 import whereto
 import whole
+import wiring
 from jobs import names_of, spot_of
 from module_check import load_gff, packed, variables_of, with_variables
 from shelf import Wish, own_face
@@ -220,7 +222,9 @@ def understood(wishes, names=(), ruled=False, here=()):
     """-> [Part]. ruled: a king is there already, here: see doing.understood"""
     out = []
     for wish in wishes:
-        rest, does = doing.understood(wish.who, names, here=here)
+        rest, does, reacts = reacting.read(wish.who, names, here)
+        if reacts.does and not (does.day and does.day.do):  # until responding.py knows whom to follow or where to lead
+            does = does._replace(day=doing.Act("stand", "near", reacts.does[2]) if reacts.does[0] == "follow" else doing.Act("stand"))
         trade = doing.trade_of(rest) or doing.trade_of(wish.title)
         if trade == "child" and does.day is not None and does.day.do == "play" and not re.search(doing.MUSIC, wish.who, re.I):  # who plays is no bard then
             does = does._replace(day=does.day._replace(do="cheer"))
@@ -265,9 +269,9 @@ def there_already(files, area, sentences):
     root, out = load_gff(files[f"{area}.git"])[0], []
     names = [name for name, *_ in names_in(root)]
     for sentence in sentences:
-        rest, does = doing.understood(sentence, names)
+        rest, does, reacts = reacting.read(sentence, names)
         who = rest.strip(" .:")
-        if not (does.day or does.says) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who)):
+        if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who)):
             return None
         out.append(Wish(sentence, "", len(entries), who, (), tuple(entries)))
     return out or None
@@ -312,22 +316,22 @@ def for_players(line):
     return bool(re.match(r"\W*(?:the |all )?players?\b.*\bsit\b", line, re.I))
 
 
-def settle(plan, area, wishes):
-    """Puts people into an area and lets them live there. plan: a plans.Plan, its files are changed. -> [what is told], and the module needs the scripts that are in its files then"""
+def settle(plan, area, wishes, placed=None):
+    """Puts people into an area and lets them live there. plan: a plans.Plan, its files are changed. placed: a dict that gets {number of a wish: [the numbers of its people in the Creature List]}. -> [what is told], and the module needs the scripts that are in its files then"""
     if len(people := [wish for wish in wishes if wish.title != PLAYERS]) < len(wishes):
-        told = settle(plan, area, people) if people else []
+        told = settle(plan, area, people, placed) if people else []
         many = seats_for_players(plan, area)
         return told + [f"Players can sit on {many} chairs, with a click" if many else "NOT as said: no chair, stool or throne stands there on which a player could sit"]
     kept = plan.drv.check.kept
     root, kind = load_gff(kept[f"{area}.git"])
     creatures = list(root.get("Creature List", ()))
-    seated = {str(value) for entry in creatures for name, value in variables_of(entry).items() if name in ("AU_AT", "AU_AT_N")}
+    seated = {str(value) for entry in creatures for name, value in variables_of(entry).items() if name.startswith("AU_AT")}
     moved = {n for wish in wishes for n in wish.entries}
     ruled = any(doing.trade_of(" ".join(name for name, *_ in names_in({"Creature List": [entry]}))) == "ruler" for n, entry in enumerate(creatures) if n not in moved)
     rows = [] if plan.land(area).set.interior else [(one["name"], ()) for one in plan.standing(area)]
     here = [word for word in dict.fromkeys(re.findall(rf"\b(?:{doing.WHERE}) the ([a-z]+)\b", " ".join(wish.who for wish in wishes).lower())) if rows and plan.called_so(area, word, rows)]
     parts = understood(wishes, called([*(name for name, *_ in names_in(root)), *(wish.title for wish in wishes if wish.title)]), ruled, here)
-    old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name in ("AU_AT", "AU_AT_N")}
+    old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name.startswith("AU_AT")}
     taken = [spot_of(thing) for thing in root.get("Placeable List", ()) if str(thing.get("Tag", "")) in seated - old]
     days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
     nights, away = [None] * len(parts), {}
@@ -367,6 +371,9 @@ def settle(plan, area, wishes):
         says += [line for word, line in (("laugh", "*laughs*"), ("drink", "*raises a cup*"), ("cheer", "*cheers*")) if (word in part.does.also or part.does.day and part.does.day.do == word and says) and line not in says]
         night = nights[n] and (nights[n][0], nights[n][1][k % len(nights[n][1])]) if nights[n] and nights[n][1] else None
         writer.live(entry, part, place, night if night and night[1] else None, says, f"talk{groups[m]}" if together else "", 12 if together else 30)
+    if placed is not None:
+        for n, _, _, entry in lives:
+            placed.setdefault(n, []).append(next(k for k, one in enumerate(writer.git(area)["Creature List"]) if one is entry))
     writer.done()
     for n, part in enumerate(parts):
         its = [place for place in days[n] if place]
@@ -495,7 +502,14 @@ class Writer:
         return tag, up
 
     def live(self, entry, part, place, night, says, group, every):
-        """All that one of them needs. night: (area, Place) or None"""
+        """All that one of them needs. night: (area, Place) or None. How they react stays as it is"""
+        held = wiring.off(entry)
+        self.does(entry, part, place, night, says, group, every)
+        if held:
+            wiring.on(entry, held)
+            self.needs |= wiring.scripts(entry)
+
+    def does(self, entry, part, place, night, says, group, every):
         ground = self.ground(self.area)
         self.cleared(entry)
         stood(entry, place.x, place.y, ground.up(place.x, place.y) or 0.0, place.turn)
@@ -693,10 +707,10 @@ def heard(lines, name, files, home, others, together=None):
         if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said]))), None):
             known.append(there)
             continue
-        rest, does = doing.understood(line, [*known_in(files, home), *before])
+        rest, does, reacts = reacting.read(line, [*known_in(files, home), *before])
         before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
-        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
+        if does.day and (does.day.do or usual) or does.night or does.also or does.says or reacts:
             lives[len(out)], line = Wish(line), rest
         elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
             lives[len(out)] = Wish(line, title=USUAL)
@@ -705,5 +719,6 @@ def heard(lines, name, files, home, others, together=None):
 
 
 def without(line):
-    """The sentence without what somebody does"""
-    return doing.understood(line)[0] or line
+    """The sentence without what somebody does, or None if it makes nobody: "when it rains they go inside" """
+    text, reacts = reacting.opened(line)
+    return None if reacts and (not text or re.fullmatch(rf"{reacting.EVERY}|whoever keeps the shop", text.strip(" .,"), re.I)) else doing.understood(text)[0] or text

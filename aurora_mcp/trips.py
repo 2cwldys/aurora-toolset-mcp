@@ -8,6 +8,7 @@ counted, on paper, in the usual way (shown first, made after a yes) and in fast 
 What is called are the calls of the kept results (kept.py) that need no installed game, so a new library is in the table as soon as it has one. Engine: it knows no library."""
 import contextlib
 import functools
+import itertools
 import sys
 import time
 from collections import Counter
@@ -63,11 +64,25 @@ def counted():
             setattr(kind, name, fn)
 
 
-def played(world, calls, fast=False):
+USUAL, FAST, AT_ONCE = HOW = ("the usual way", "in fast mode", "in fast mode, all in one do_steps")
+
+
+def in_one_go(calls):
+    """The same calls in as few do_steps as they fit into"""
+    import aurora_mcp
+    out = []
+    for alone, some in itertools.groupby(calls, lambda call: aurora_mcp.by_itself(call[0])):
+        some = [*some]
+        out += some if alone or len(some) == 1 else [("do_steps", {"steps": [{"tool": tool, **values} for tool, values in some]})]
+    return out
+
+
+def played(world, calls, how=USUAL):
     """Each of these calls [(tool, {value})] in a module on paper -> [Went]. The usual way ends with the user's yes, if anything waits for one"""
     import paper
     from mcp.server.mcpserver.exceptions import ToolError
-    out = []
+    out, fast = [], how != USUAL
+    calls = in_one_go(calls) if how == AT_ONCE else calls
     with paper.opened(world, looks_first=not fast) as module, counted() as counts:
         if fast:
             module.call("fast_mode", on=True)
@@ -76,8 +91,9 @@ def played(world, calls, fast=False):
                 counts.clear()
                 began, refused = time.perf_counter(), ""
                 try:
-                    if not do():
+                    if not (said := do()):
                         continue
+                    refused = next((line for line in str(said[0]).splitlines() if tool == "do_steps" and line.startswith("STOPPED")), "")[:300]
                 except ToolError as err:
                     refused = " ".join(str(err).split())[:160]
                 out.append(Went(name, Counter(counts), time.perf_counter() - began, refused))
@@ -95,13 +111,13 @@ def cases(names=()):
 
 
 def measured(names=(), say=lambda *_: None):
-    """{case: ([Went] the usual way, [Went] in fast mode)}"""
+    """{case: one [Went] for each of HOW}"""
     import kept
     out = {}
     for case in cases(names):
         calls = [kept.meant(call) for call in case.calls]
-        out[case.name] = tuple(played(kept.world_of(case.name.split("/")[0], case.world), calls, fast) for fast in (False, True))
-        say(f"{case.name}: " + ", in fast mode ".join(f"{sum(one.seconds for one in went):.1f} s {in_short(together(went))}" for went in out[case.name]))
+        out[case.name] = tuple(played(kept.world_of(case.name.split("/")[0], case.world), calls, how) for how in HOW)
+        say(f"{case.name}: " + "; ".join(f"{how} {sum(one.seconds for one in went):.1f} s {in_short(together(went))}" + "".join(f" REFUSED {one.refused}" for one in went if one.refused) for how, went in zip(HOW, out[case.name])))
     return out
 
 
@@ -110,20 +126,20 @@ def in_short(counts):
 
 
 def rows(all_of_it):
-    """The table: one line for each case, the usual way / fast mode in each column"""
+    """The table: one line for each case, and in each column one number for each of HOW"""
     head = ["What was called", "Tools", *(says for _, says in WAYS)]
     lines = [f"| {' | '.join(head)} |", f"|{'---|' * len(head)}"]
-    for name, (usual, fast) in all_of_it.items():
-        a, b = together(usual), together(fast)
+    for name, went in all_of_it.items():
+        sums, fast = [together(one) for one in went], went[1]
         tools = ", ".join(f"{tool} x {many}" if many > 1 else tool for tool, many in Counter(one.tool for one in fast).items())
-        lines.append(f"| {name} | {tools} | {' | '.join('' if not a[way] and not b[way] else f'{a[way]} / {b[way]}' for way, _ in WAYS)} |")
+        lines.append(f"| {name} | {tools} | {' | '.join(' / '.join(str(one[way]) for one in sums) if any(one[way] for one in sums) else '' for way, _ in WAYS)} |")
     return lines
 
 
 def by_tool(all_of_it, mine):
     """The second table: what one call of each tool of a library costs in fast mode at most. mine: {tool: its library}"""
     most = {}
-    for name, (_, fast) in all_of_it.items():
+    for name, (_, fast, *_) in all_of_it.items():
         for one in fast:
             weigh = lambda went: ([sum(went.counts[way] for way in SLOW)] + [went.counts[way] for way, _ in WAYS])
             if one.tool in mine and not one.refused and (one.tool not in most or weigh(one) > weigh(most[one.tool][1])):
@@ -137,7 +153,7 @@ def by_tool(all_of_it, mine):
 
 
 def on_page():
-    """The first table of docs/SPEED.md: {case: {one of WAYS: "1 / 2"}}"""
+    """The first table of docs/SPEED.md: {case: {one of WAYS: "1 / 2 / 1"}}"""
     names = [way for way, _ in WAYS]
     lines = PAGE.read_text("utf-8").partition(BEGINS)[2].partition(ENDS)[0].strip().split("\n\n")[0].split("\n")[2:]
     return {cells[0]: dict(zip(names, cells[2:])) for line in lines for cells in [[cell.strip() for cell in line.split("|")[1:-1]]]}
@@ -148,6 +164,27 @@ def others(found, page):
     now = {name: dict(zip((way for way, _ in WAYS), (cell.strip() for cell in line.split("|")[3:-1]))) for name, line in zip(found, rows(found)[2:])}
     said = [f"{name} isn't on the page yet" for name in found if name not in page]
     return said + [f"{name}: {says} {now[name][way] or 'none'}, the page has {page[name][way] or 'none'}" for name in found if name in page for way, says in WAYS if way in SLOW and now[name][way] != page[name][way]]
+
+
+def too_many(library, page=None):
+    """For the test of a library: what it costs more in fast mode, with all of a wish in one do_steps, than docs/SPEED.md says or than the usual way -> [lines]. Of its wishes only the two that go the
+    slow ways most often are counted anew, for this is done in each run of the tests. page: on_page()"""
+    page, out, weigh = page or on_page(), [], {}
+    number = lambda cell, n: int(cell.split(" / ")[n]) if cell else 0
+    for name, its in page.items():
+        if name.split("/")[0] == library:
+            out += [f"{name}: {says} {number(its[way], 2)} in one do_steps, and only {number(its[way], 0)} in the usual way" for way, says in WAYS if way in SLOW and number(its[way], 2) > number(its[way], 0)]
+            weigh[name] = sum(number(its[way], 2) for way in SLOW)
+    for name in sorted(weigh, key=weigh.get, reverse=True)[:2]:
+        now = together(of_case(name, AT_ONCE))
+        out += [f"{name}: {says} {now[way]} in one do_steps, the page says {number(page[name][way], 2)}. Find out why, or if it has to be: trips.py write" for way, says in WAYS if way in SLOW and now[way] > number(page[name][way], 2)]
+    return out
+
+
+def of_case(name, how):
+    import kept
+    case = next(iter(cases([name])))
+    return played(kept.world_of(name.split("/")[0], case.world), [kept.meant(call) for call in case.calls], how)
 
 
 def main(given):

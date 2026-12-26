@@ -29,6 +29,7 @@ from PIL import Image
 import aurora_mcp
 import browser
 import changes
+import digests
 import doll
 import flags
 import following
@@ -43,6 +44,7 @@ import people
 import plans
 import scenes
 import settings
+import shelf
 import stage
 import terrain
 import tryout
@@ -213,6 +215,28 @@ class Tried(unittest.TestCase):
 
     def scene(self, code):
         return json.loads((self.folder / "scenes" / f"{code}.json").read_text("utf-8"))
+
+
+class Told(Tried):
+    """What libraries know about somebody that one doesn't see, and words that only they shall read"""
+    def test_the_card_says_it(self):
+        self.enterContext(mock.patch.object(scenes, "TELLS", [lambda fields: [("Greets dwarves", fields["says"])] if "says" in fields else []]))
+        on, box = self.stage(), ((0, 0, 0), (1, 1, 2))
+        guard, cook = (scenes.Piece({"model": "models/x.glb", "name": name}, *box, [["Height", "1.80 m"]], tells=scenes.told_of(fields)) for name, fields in (("Guard", {"says": "Hail!"}), ("Cook", {})))
+        self.assertEqual(self.scene(on.together("one", "One", [guard]))["facts"], [["Height", "1.80 m"], ["Greets dwarves", "Hail!"]])
+        self.assertEqual(digests.on_page(self.scene(on.together("three", "One", [guard]))), ["One: 1 other thing", "  told of Guard: Greets dwarves: Hail!"])
+        self.assertEqual(self.scene(on.together("two", "Two", [guard, cook]))["facts"], [["Guard", "1.80 m"], ["Cook", "1.80 m"], ["Guard", "Greets dwarves: Hail!"]])
+
+    def test_hidden_words_come_back_where_nobody_lives(self):
+        """A library hides its words from all other readers. Without an area for them they are told as every other word is"""
+        mark = chr(0xF0041)
+        life = shelf.Life(*[lambda *_: ([], {}, [])] * 4, first=lambda who: who.replace("greets dwarves", mark), plain=lambda line: line.replace(mark, "greets dwarves"))
+        self.enterContext(mock.patch.object(shelf, "LIVES", [life]))
+        lines, _ = aurora_mcp.lines_about("a guard, greets dwarves\na cook")
+        self.assertEqual(lines, [f"a guard, {mark}", "a cook"])
+        self.assertEqual(aurora_mcp.who_lives(lines, "", "", {})[0], ["a guard, greets dwarves", "a cook"])
+        self.enterContext(mock.patch.object(shelf, "LIVES", []))
+        self.assertEqual(aurora_mcp.who_lives(["a guard, greets dwarves"], "", "", {})[0], ["a guard, greets dwarves"])
 
 
 class Models(Tried):

@@ -503,6 +503,12 @@ class OnPaper(unittest.TestCase):
 @unittest.skipIf(why_not(), why_not() or "-")
 class Dressed(base.WithToolset):
     """What a thing of the game is made of. Its pictures are made up here, with the names and the places of the game's own"""
+    def setUp(self):
+        super().setUp()
+        self.enterContext(mock.patch.object(paintbox, "opened", lambda name, noise=Image.effect_noise((64, 64), 40).convert("RGBA"): noise))
+        paintbox.made_of.cache_clear()  # it keeps what it made of the game's own
+        self.addCleanup(paintbox.made_of.cache_clear)
+
     def chest(self):
         wood, side = Image.new("RGBA", (64, 64), (110, 80, 50, 255)), Image.new("RGBA", (100, 100), (150, 140, 140, 255))
         side.paste((70, 85, 85, 255), (49, 0, 56, 100))

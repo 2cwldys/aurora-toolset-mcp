@@ -4,11 +4,13 @@ call: new_area(name="Throne Room", tileset="tkeep", width=6, height=6, rooms="a 
 call: make_person(who="a king with a golden crown who sits on the throne\nthe queen\nfour noble guests who sit at the table and talk with each other\ntwo guards in plate at the door\na jester who dances\na maid who sweeps between the table and the fireplace, at night sleeps in the bedroom", area="Throne Room")
 call: preview(area="Throne Room")
 also: shown first, and made after a yes
+drawn: Throne Room | people 3 of 10, the tallest 36 %, blocked 7 %, bright 82, black 0 %, darkest corner 34, fills 100 x 81 %
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 217, 2026-12-25, fbc54803: the first one
 accepted: after update 232, 2026-12-25, 70d4406c: the answer now says which room is meant by the user's own word for it
 accepted: after update 253, 2026-12-25, a0998b1e: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 279, 2026-12-26, f664da77: people wear plain and royal clothes now that are put together from the game's own pieces, and each of the four guests has a face, a sex and colors of their own. Nobody asked for a seat beside the throne, so that isn't told as something that failed
+accepted: after update 279, 2026-12-25, c5a17868: how its preview looks is kept, too
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles

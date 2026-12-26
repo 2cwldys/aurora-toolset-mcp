@@ -692,7 +692,7 @@ class Wishes(Stage):
         did = lambda *_: mock.patch.object(aurora_mcp.Jobs, "place", lambda work, area, things: [type(work).__name__])
         five = {"area": "area1", "things": [{"what": "Barrel", "x": 5 + n, "y": 15} for n in range(5)]}
         with did(), mock.patch.object(aurora_mcp, "fast_until", time.time() + 60):
-            self.assertEqual(self.fine("place", **five), "Jobs")
+            self.assertEqual(self.fine("place", **five), "Staged")  # played on paper and brought in at once, but nobody is asked
         settings.FILE.write_text("preview: off\n", "utf-8")
         with did():
             self.assertEqual(self.fine("place", **five), "Jobs")

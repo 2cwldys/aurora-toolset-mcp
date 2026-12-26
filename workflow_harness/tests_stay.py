@@ -68,10 +68,10 @@ def in_script(text, file):
 
 
 def in_case(text, file):
-    """A kept result (aurora_mcp/kept.py) is a test, too: rules/ice_burst checks each call, and each part of a library that it shows"""
+    """A kept result (aurora_mcp/kept.py) is a test, too: rules/ice_burst checks each call, how each preview looks if that is kept, and each part of a library that it shows"""
     head, (*_, before, folder, name) = text.partition("\n---\n")[0], file.split("/")
     library = folder if folder != "kept" else "engine" if before == "aurora_mcp" else before
-    yield Test(f"{library}/{name.removesuffix('.txt')}", file, len(re.findall(r"^call: ", head, re.M)) + sum(len(row.split(", ")) for row in re.findall(r"^shows: (.+)", head, re.M)), False)
+    yield Test(f"{library}/{name.removesuffix('.txt')}", file, len(re.findall(r"^(?:call|drawn): ", head, re.M)) + sum(len(row.split(", ")) for row in re.findall(r"^shows: (.+)", head, re.M)), False)
 
 
 def tests_of(commit):

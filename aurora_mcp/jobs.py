@@ -20,6 +20,7 @@ import dialogs
 import footprint
 import furniture
 import gameplay
+import guests
 import hakbox
 import handover
 import levels
@@ -2430,14 +2431,43 @@ class Jobs:
             raise ValueError(f"Not in the game's hak folder: {', '.join(missing)}. Copy them there with install_custom_content first.")
         if not new:
             return []
-        wanted = new + there if on_top else there + new
-        if self.drv.areas():
-            self.haks_by_window(new, there, on_top)
-        else:  # that window keeps nothing then
-            self.renewed(lambda: content.use_haks(self.drv.module, wanted))
-        if (now := [h.lower() for h in self.haks()]) != wanted:
-            raise RuntimeError(f"The saved module uses {now}, not {wanted}")
+        wanted, backups = new + there if on_top else there + new, self.drv.log_file.parent / "backups"
+
+        def closed():
+            for hak in wanted:
+                guests.leave(hak, backups=backups)
+            content.use_haks(self.drv.module, wanted)
+            if mine := self.lodging(wanted):
+                handover.into_module(self.drv.module, footprint.marked(mine))
+        try:
+            if self.drv.areas():
+                for hak in new:  # the toolset has it open from then on
+                    guests.leave(hak, backups=backups)
+                self.haks_by_window(new, there, on_top)
+            else:  # that window keeps nothing then
+                self.renewed(closed)
+            if (now := [h.lower() for h in self.haks()]) != wanted:
+                raise RuntimeError(f"The saved module uses {now}, not {wanted}")
+        except Exception:
+            for hak in new:
+                guests.back(hak, backups)
+            raise
         return new
+
+    def lodging(self, haks=None):
+        """{file: bytes} of the blueprints that wait in the module's haks until they can come into it, see guests.py. haks: it will have these, the highest first"""
+        there, out = self.drv.check.files(), {}
+        for hak in reversed(self.haks() if haks is None else haks):
+            out |= guests.due(hak, there)
+        return out
+
+    def settled(self):
+        """Whoever waited in one of its haks and is in the module by now leaves that hak"""
+        there = self.drv.check.files()
+        for hak in self.haks():
+            due = guests.due(hak, there)
+            guests.arrived(hak, [file for file in there if file not in due])
+        guests.let_go(self.drv.log_file.parent / "backups")
 
     def haks_by_window(self, new, there, on_top):
         self.do("menu", command="module properties")
@@ -2465,7 +2495,9 @@ class Jobs:
 
     def show_blueprints(self, folder):
         """The palettes show the blueprints in haks, but only since the module was last built. Importing one makes the toolset read all of them
-        anew, in seconds. The module gets no copy of it. Without an area there is no palette yet, and brought() comes back to this. -> the names that were missing"""
+        anew, in seconds. The module gets no copy of it. Those that only wait in a hak come into it with that. Without an area there is no palette yet, and brought() comes back to this. -> the names that
+        were missing"""
+        self.settled()
         if not self.drv.areas():
             return []
         listed_now = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind) if r["tab"] == "Custom"}
@@ -2474,14 +2506,16 @@ class Jobs:
             path = hakbox.hak_path(hak)
             if path.is_file() and hakbox.ours(path):
                 missing |= {n: path for n in hakbox.files_of(path) if n[-4:] in kinds and n[:-4] not in listed_now}
-        if not missing:
+        waits = self.lodging()
+        if not (missing or waits):
             return []
-        name = sorted(missing)[0]
-        self.imported({name: hakbox.contents(missing[name])[name]}, folder, replace=False)
+        name = min(missing, default="")
+        self.imported(waits or {name: hakbox.contents(missing[name])[name]}, folder, replace=bool(waits))
+        self.settled()
         there = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind)}
-        if lost := [n for n in missing if n[:-4] not in there]:
+        if lost := [n for n in {**missing, **waits} if n[:-4] not in there]:
             raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
-        return sorted(missing)
+        return sorted({**missing, **waits})
 
     def imported(self, files, folder, replace=True, first=None, ours=True):
         """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
@@ -2677,9 +2711,10 @@ class Jobs:
             self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
             said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
-            if prints := {name: data for name, data in {**before, **files}.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
-                self.any_area()  # nobody finds these people in its palette, and they keep their first level
+            if prints := {name: data for name, data in {**self.lodging(), **before, **files}.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported
+                self.any_area()  # itself: without that nobody finds these people in its palette, and they keep their first level
                 self.imported(prints, self.drv.log_file.parent / "import", ours=False)
+                self.settled()
             elif self.haks():
                 self.any_area()
                 self.show_blueprints(self.drv.log_file.parent / "import")
