@@ -77,7 +77,7 @@ import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed, ready
 from land import Land
-from module_check import digest, load_gff, normal_code, objects_in, packed
+from module_check import digest, load_gff, normal_code, objects_in, packed, read_once
 import popups
 import preview as pictures_of
 import progress
@@ -279,7 +279,7 @@ def tool(fn, library=None):
         given = {**dict(zip(names, args)), **kwargs}
         if own and own.beside:
             return beside_all(own, given, permission, call)
-        with lock, progress.told_to(far(call)):
+        with lock, progress.told_to(far(call)), read_once():
             helper, begun = drafts.who.get(), time.time()  # helper: it isn't the user's agent who calls, see drafts.py
             calling = calling if helper else told_along(call)
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace

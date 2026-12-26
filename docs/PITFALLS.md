@@ -11,7 +11,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   different right after it was made. Whoever compares how two things look counts a 0 like nothing.
 - **A file of the game holds what belongs to another one**, such as "There is no class 'fighter'. There are: Acid Fog, Aid ..." (`terrain.py`): the readers of the library `nwn` go to a place and then
   read, and two threads share one open file. All of them read in turn now, `test_two_who_read_at_once_get_what_they_asked_for`. Whoever opens game files past these readers needs a lock, too.
-- **"my_things.hak is in use by the toolset or the game", though neither runs** (`stage.py`, `hakbox.py`): a stage keeps the haks open that it reads. Let go of `bench.stage_for()` before you write into one: `on = None`.
 - **A blueprint isn't found although it was just made** (`rehearsal.py`): it lies in a hak, or is only shown so far, and is no file of the module. Ask the palette's list, which has them all.
 - **What only the user has counts as a part of the game** (`release.py`, `rulebook.py`): the game's own way to find a file also looks into the user's folders. Ask where it lies before you leave it out of something.
 - **"Blacklake" isn't found in the game's own modules** (`parcel.py`): names there are numbers of the game's texts. `palette.spoken` gives the words.
@@ -25,6 +24,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `into_hak(..., blueprints=...)` brings it into the module both times; `test_a_blueprint_comes_into_the_module_and_only_the_rest_into_the_hak`.
 - **"No tileset is called ..." for one that was made a moment ago** (`tilebook.py`, `tilesets/library.py`): the module does not have its hak yet, or it is only shown so far. `tilebook.every` counts
   what stands on the stage, too, and `with_own` puts the hak that is written into before those of the module (test_a_new_tileset_and_what_is_built_in_it_are_one_wish).
+- **Everything takes long in a big module, and nothing on paper shows why** (`module_check.py`): whoever wants to know anything asks for the files of the module (`check.files()`, `own_files()`,
+  `module_haks()`), a `make_person` about a hundred times, and each time all of it came from the disk. During one call of a tool it is read once now, and again if its file has changed (`read_once`).
+  On paper the module lies in memory, so measure such things with a real file: `test_so_does_every_tool_that_a_client_calls`.
+- **A question about a big module takes seconds, and the same one again takes as long** (`module_check.load_gff`): each area and each blueprint was read anew for everybody who asked, in our kept
+  results 28,778 times for 1,208 different files. What was read is put away by the contents of the file (`gfftree.py`, at most 32 MB of files), and each gets a tree of their own:
+  `test_whoever_changes_what_he_got_changes_it_for_nobody_else`. Whoever reads them past `load_gff`, with `gff.read`, waits each time.
+- **Going through all areas takes twice as long as soon as somebody keeps what was read** (`gfftree.py`): Python's collector comes by after every 2,000 new objects, so in the middle of a file, and
+  each of its full rounds goes through all that is kept. It rests now while a file is read (`at_rest`), and what is kept lies in few and flat tuples:
+  `test_the_collector_of_python_waits_until_a_file_is_read`. A sampler that looks from another thread points to the wrong lines, those that let go of the lock; `gc.callbacks` tells it.
+- **With a big hak in the module everything takes long, or the hak is "in use by the toolset or the game" though neither runs** (`terrain.found_file`, `stage.py`): for each file that somebody looked
+  for, the list of all files in each hak was read again, `name in erf.Reader(...)` reads even the file itself, and a preview held its haks open. `hakfile.Hak` reads the list once for as long as the
+  hak stays as it is, and opens it only to take something out: `test_its_list_is_read_once_for_all_who_look_for_a_file`, `test_nobody_finds_it_in_use`.
 
 ## Shown first, then made
 - **What is a picture was lost on the way to the phone** (`phone.py`): of the facts beside a preview its page takes a name and words. A picture among them, such as what players see while an area
@@ -126,6 +137,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   itself (`sees`) needs a kept result with `--shown-first`; `kept.lacks` and the check of the library name the tool that has none.
 - **Keeping a new result is stopped after ten minutes, and half a file is left** (`kept.py`): to find out what it shows, all of it was made once more for each part of a library that ran, to its very
   end. Now the first answer that is another one is enough. A wish with two suits of armor still takes five minutes: keep it to what it has to show. `test_the_first_other_answer_is_enough`.
+- **On paper each file that is opened costs a little, and together they are the most** (`paper.fence`, `kept.parts`): the hook that hears of each file asked Windows again where the folder for
+  temporary files lies, and who hung what up was looked for in the folders of all libraries. Such a look (`allowed.real`, `Path.resolve`) takes 0.2 ms: do it once, before anybody listens (`SHARED`,
+  `library.hung`).
 
 ## Models and pictures
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes
@@ -410,6 +424,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **No wish of a library can place a new thing in a trial run: "can't be the name of a hak"** (`trials.py`): the hak was named after "lib-..." with its hyphen. All such wishes were 0 of 17 because of it. `hak_of`, looked at by `test_agent.py`.
 - **"Missing ; on the line above" for a function that does not exist** (`compiler.py`): the game's compiler has one name for both, PARSING VARIABLE LIST, and a small model does the first thing that an
   answer names. The commoner cause stands first now, and a mistake is tried with the real compiler; `test_the_cause_that_is_named_first_is_the_real_one`.
+- **The first call that is refused after a start is answered a second later than the next one** (`slips.py`): the logbook wants a checksum of each function in the file that refused, and
+  `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
 - **"Blender doesn't start: The system cannot find the file specified", though it is in its place** (`blender.py`): seen once, in the middle of a run, and never again by itself. Most likely its bridge looked for the line
