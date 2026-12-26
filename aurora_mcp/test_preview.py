@@ -395,6 +395,11 @@ class Figures(Tried):
         made, seen = self.shape(Equip_ItemList=[plate], Appearance_Head=12)
         self.assertEqual((set(seen), seen["chest007_mesh"].dyes["metal1"]), ({"chest007_mesh", "head012_mesh"}, 3))
         self.assertTrue(any("pmh0_pelvis001" in note for note in made.notes))
+        item = {name: value for name, value in plate.items()}
+        self.on.item = {"red_plate": item}.get
+        for own, metal in ({}, 3), ({"Metal1Color": gff.Byte(9)}, 9):  # one of a crowd names the item of all and wears it in a color of their own
+            made, seen = self.shape(Equip_ItemList=[self.wearing(doll.CHEST, EquippedRes=gff.ResRef("red_plate"), **own)])
+            self.assertEqual((seen["chest007_mesh"].dyes["metal1"], int(item["Metal1Color"])), (metal, 3))
         robe = self.wearing(doll.CHEST, BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(7), ArmorPart_Robe=gff.Byte(3))
         self.assertEqual(set(self.shape(Equip_ItemList=[robe])[1]), {"robe003_mesh", "head001_mesh"})  # the robe hides the chest
         helmet = self.wearing(doll.HEAD, BaseItem=gff.Int(17), ModelPart1=gff.Byte(4))

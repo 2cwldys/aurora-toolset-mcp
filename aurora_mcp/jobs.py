@@ -552,9 +552,13 @@ class Jobs:
             for n, entry in enumerate(root.get("Creature List", [])):
                 if not (old := before.get(code := str(entry.get("TemplateResRef", "")).lower())):
                     continue
-                new, stays = load_gff(kept[f"{code}.utc"])[0], []
-                if face := shelf.face_given(entry, old, haks):  # one of a crowd, each with a face that came by itself: it follows, too
-                    entry.update({key: old[key] for key in shelf.folk().another(old, face, haks)})
+                new, stays, mine = load_gff(kept[f"{code}.utc"])[0], [], {}
+                if face := shelf.face_given(entry, old, haks):  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
+                    its = shelf.another(old, face, haks, kept)
+                    first = lambda key: key[1:] if key[0] == "x" and key[1:] in its else key  # the second number of a head goes with the first, also where only the first was given once
+                    mine = {key: value for key, value in its.items()
+                            if (carried(entry) == carried({key: value}) if key == "Equip_ItemList" else entry.get(first(key)) == its[first(key)])}
+                    entry.update({key: old[key] for key in mine if key in old})
                 for key, value in new.items():
                     worn = key == "Equip_ItemList"
                     if key in NOT_COPIED or (carried(new) == carried(old) if worn else value == old.get(key)):
@@ -563,7 +567,7 @@ class Jobs:
                         entry[key] = value
                     elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
                         stays.append(key)
-                entry.update(shelf.folk().another(new, face, haks) if face else {})
+                entry.update({key: value for key, value in shelf.another(new, face, haks, kept).items() if key in mine} if face else {})
                 said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
                 touched = True
             if touched:
@@ -736,11 +740,13 @@ class Jobs:
         wish = {**({"Color": next(iter(dyes.values()))} if dyes else {}), **{name.strip().capitalize(): text for name, text in parts.items()}}
         return {**{name: value for name, value in values.items() if name not in dyes and name not in parts}, **wardrobe.weapon_fields(item, wish, self.haks())}
 
-    def wishes(self, wears):
-        """[(Wear, (wardrobe.Cut, its wish))]: one of them for each phrase, both if a color may be meant for what is worn or for a new one"""
-        out, rows = [], self.blueprints("item")
+    def wishes(self, wears, who=None):
+        """[(Wear, (wardrobe.Cut, its wish))]: one of them for each phrase, both if a color may be meant for what is worn or for a new one. who: the fields of whoever wears it"""
+        out, rows, haks, who = [], self.blueprints("item"), self.haks(), who or {}
         for phrase in [wears] if isinstance(wears, str) else wears:
             cut, wear = wardrobe.cut_for(phrase), None
+            fits = lambda one: (cut[0], cut[0].fitted(cut[1], one)) if cut and cut[0].fitted else cut
+            cut = fits(who)
             try:
                 wear = wardrobe.understood(phrase, rows)
             except ValueError:
@@ -748,6 +754,11 @@ class Jobs:
                     raise
             if cut and wear and wear.dyes:
                 wear = wear._replace(row=None, slot=cut[1].slot)  # "a blue cloak" is not the red one that somebody else wears
+            elif cut and wear and wear.row:
+                item = wardrobe.blueprint(wear.row["resref"], self.files(), haks)
+                others = cut[0].fitted and not cut[0].same(item, cut[1], haks) and any(cut[0].same(item, fits({**who, "Gender": other})[1], haks) for other in (0, 1))
+                if others or cut[1].slot not in wardrobe.kind_of(item, haks)[2]:
+                    wear = None  # those that were made for a woman aren't for a man, and the "Rags" of the palette are something to carry
             out.append((wear, None if wear and not wear.dyes else cut))
         return out
 
@@ -757,7 +768,7 @@ class Jobs:
         rows, haks = self.blueprints("item"), self.haks()
         worn = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in creature.get("Equip_ItemList", [])}
         plan, puts = [], {}
-        for wish, new in self.wishes(wears):  # everything is looked up before anything is made
+        for wish, new in self.wishes(wears, {**creature, **({"Gender": str(values["Gender"]).lower() == "female"} if "Gender" in (values or {}) else {})}):  # everything is looked up before anything is made
             cut, own = new or (None, None)
             if cut and not own.said and worn.get(own.slot):  # one of its own keeps its shape, and its trim unless that is meant
                 mine = wardrobe.blueprint(worn[own.slot], self.files(), haks)

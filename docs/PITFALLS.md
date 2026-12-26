@@ -322,6 +322,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The eighth villager changed clothes between the picture and the yes** (`shelf.py`): `face_given` took the first number whose looks fit, and "a woman" fits many. Of several that fit it takes the
+  one that says most.
+- **"A beggar in rags" ends in "A miscsmall can't be worn there"** (`jobs.py`): the "Rags" of the palette are something to carry. What can't be worn there isn't meant if a library makes such clothes:
+  `test_the_rags_of_the_palette_are_nothing_to_wear`.
+- **A man stands there in the robe of a woman** (`jobs.py`): "Gray Rags" were there already, made for her. An item of the same name only counts if it was made for somebody like the wearer, see
+  `Cut.fitted`: `test_what_was_made_for_a_woman_is_not_for_a_man`.
+- **A whole crowd has one face, and its women stand there without a head** (`shelf.py`): a head stands in a file twice, and the game goes by `xAppearance_Head` where it is there. The copies got only
+  the first number. `shelf.another` says of the second one what a library says of the first, for all libraries. `test_a_crowd_is_men_and_women_young_and_old`, and a crowd from before is mended when it
+  changes.
 - **"Cook Marta" and "Old Marta: an innkeeper" are men, "Captain Elsbeth" is an Elsbeth Captain, and a captain without a name a Stranger** (`people.py`, `first_name`, `titled`): a name such as Marta
   was only looked at when it stood at the very beginning, and Elsbeth not at all, for only the last letter counted. The first word of a name that is no trade, no rank and no age counts now, and a list
   has the usual names that end otherwise. What the sentence says of somebody always comes first. Tests: `test_a_first_name_tells_a_woman_wherever_it_stands`, `test_a_name_after_a_title`.

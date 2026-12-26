@@ -54,7 +54,7 @@ def creature(fields, on, wanted=None):
     for entry in fields.get("Equip_ItemList", []):
         code = str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower()
         if item := entry if "BaseItem" in entry else on.item(code):
-            worn[entry.struct_id] = item
+            worn[entry.struct_id] = item if item is entry else {**item, **{name: value for name, value in entry.items() if name != "EquippedRes"}}  # one of a crowd has it in a color of their own
         elif code:
             notes.append(f"The item {code} was not found")
     if is_whole(look):
