@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
@@ -35,6 +36,7 @@ import outside
 import paintbox
 import paper
 import skeletons
+import tilebook
 import walk
 import wavebox
 import whole
@@ -623,6 +625,17 @@ class Small(unittest.TestCase):
             self.assertGreaterEqual(min(z for *_, z in spots), 0)
             if role in SIZES:
                 self.assertEqual([round(max(v) - min(v), 2) for v in zip(*spots)], [*SIZES[role]], code)
+
+    def test_a_sentence_reads_no_tileset_that_it_does_not_name(self):
+        """The real game has three dozen, and each sentence for a preview used to read them all, to find out whether it is the name of one: three seconds, every time"""
+        read, real = [], tilebook.read
+        with mock.patch.object(tilebook, "read", lambda name, *given: read.append(name) or real(name, *given)), paper.opened(world(), looks_first=True) as module:
+            tilebook._load.cache_clear()
+            module.call("preview", what="a black wooden box")
+            self.assertEqual(read, [])
+            title = tilebook.title("tkeep")
+            self.assertIn(title, module.call("preview", what=title.lower())[0])
+            self.assertEqual({*read}, {"tkeep"})
 
     def test_a_game_like_it_leaves_it_as_it_is(self):
         """It is made only once for all tests. One that put its own tables in there changed what came out in the next"""

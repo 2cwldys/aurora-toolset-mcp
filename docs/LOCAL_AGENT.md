@@ -98,6 +98,8 @@ A quick one, under 4 seconds an answer, just keeps working.
 and it is made. Say what should be different, and only that changes. "Forget it" drops it. Without your yes nothing is made, whatever the model believes. Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
 [Using it](USING.md#see-it-before-it-is-made).
 
+**Pictures first:** turn on *image help*, and before something gets a look of its own you see some pictures of it and take one. See [below](#image-help-pictures-before-models).
+
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.
@@ -126,6 +128,38 @@ After a stop, just type how to go on.
 
 **Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
+
+## Image help: pictures before models
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
+
+**It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
+
+- The switch **Image help** stays at the top of the preview page, also after a no.
+- Or say "turn image help on", or "off".
+- Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+
+**The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `tools\install_pictures.cmd`. What else that script can do, such as
+trying it once or deleting all of it, stands in [tools](../tools).
+
+| Graphics memory | Download |
+|---|---|
+| 4 to 9 GB | 5.3 GB |
+| 10 GB or more | 7.2 GB |
+
+**The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
+Nothing is painted while a game runs.
+
+**It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
+
+## Natural voices
+Conversations can be spoken aloud ([how](USING.md#voices)). At first the plain voice of Windows does that. With natural voices on, everybody in your module has a voice of their own, mixed from 27 that come with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX).
+Claude and the local agent share them, and they speak English.
+
+**They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 379 MB, into
+`tools\voices`, by your agent or with `tools\install_voices.cmd`.
+
+**They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
 
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).

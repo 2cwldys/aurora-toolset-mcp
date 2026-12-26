@@ -141,6 +141,15 @@ def opened(name):
     return gamepictures.opened(name, ())
 
 
+SORTS = {"wood": "wood", "metal": "metal", "stone": "stone", "polished": "stone", "cloth": "cloth|fabric"}
+
+
+def end_of(found, text, kind):
+    """Where the words for a material end. "Birch wood" is birch: the word behind it only says what sort of thing that is, and names no other one"""
+    more = re.compile(rf" (?:{SORTS[kind]})\b").match(text, found.end()) if kind in SORTS else None
+    return more.end() if more else found.end()
+
+
 def stuff(words):
     """The material that somebody means"""
     known()
@@ -157,7 +166,7 @@ def made_of(words):
         swatch = gamepictures.swatches().get(found[1])
         kind = swatch.kind if swatch and swatch.kind in KINDS else "stone"
         return Stuff(words, opened(found[1]).convert("RGB"), swatch.meters if swatch else 2.0, kind, "", glows, wear, over)
-    rows = [(m.end(), m.end() - m.start(), row) for pattern, *row in known().stuff for m in pattern.finditer(text) if (m.start() == 0 or not text[m.start() - 1].isalpha())
+    rows = [(end := end_of(m, text, row[1]), end - m.start(), row) for pattern, *row in known().stuff for m in pattern.finditer(text) if (m.start() == 0 or not text[m.start() - 1].isalpha())
             and (m.end() == len(text) or not text[m.end()].isalpha())]
     color, rest = color_in(text)
     if rows:
@@ -188,7 +197,7 @@ def made_of(words):
 
 def materials_in(text):
     """[(start, end, words)] of the materials that a text names, with their colors and age: "old oak", "dark red leather" """
-    rows = [(m.end(), m.end() - m.start(), m.start()) for pattern, *_ in known().stuff for m in re.finditer(rf"(?<![a-z]){known().adjectives}*(?:{pattern.pattern})(?![a-z])", text)]
+    rows = [(end := end_of(m, text, kind), end - m.start(), m.start()) for pattern, _, kind, *_ in known().stuff for m in re.finditer(rf"(?<![a-z]){known().adjectives}*(?:{pattern.pattern})(?![a-z])", text)]
     rows += [(m.end(), m.end() - m.start(), m.start()) for m in re.finditer(r"game:\s*\w+", text)]
     out = []
     for end, _, start in sorted(rows, key=lambda row: (-row[1], row[0])):

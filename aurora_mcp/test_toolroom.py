@@ -48,6 +48,7 @@ class Room(unittest.TestCase):
         lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
         self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. Rest: guide(\'make_lamp\').')
         self.assertLessEqual(len(toolroom.first_of("word " * 100)), toolroom.MOST + 1)
+        self.assertEqual(toolroom.first_of("Set a building into a difficult place of a tileset (cliff, castle wall, water) as a new one of it", 75), "Set a building into a difficult place of a tileset.")
         self.assertEqual(toolroom.first_of("Makes a lamp that shines at night; " + "and then on and on " * 20), "Makes a lamp that shines at night.")
 
     def test_only_as_many_as_needed_are_shortened(self):

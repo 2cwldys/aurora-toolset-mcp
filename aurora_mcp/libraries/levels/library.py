@@ -1,9 +1,10 @@
-"""Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, the engine's ways.py knows how people walk, spoils.py and depths.py hear these things in a wish"""
+"""Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, newcomers.py after those who stand there, the engine's ways.py knows how people walk, spoils.py and depths.py hear these things in a wish"""
 import re
 
 import demands
 import depths
 import grading
+import newcomers
 import rising
 import roomsense
 import spoils
@@ -52,14 +53,16 @@ def for_the_level(pieces, where):
     if all((lies(piece) or rises(piece)) and not grading.ASKS.search(piece) for piece in pieces):
         what = ", ".join(pieces)
         room = f" in {where.room}" if where.room and not roomsense.place_in(what) else ""
-        return {"area": where["area"], "what": f"{'make this fit, ' if grading.only_looks(what) else ''}{what}{room}"}
+        whole = where.tool in ("new_area", "shape_terrain") and any(yardstick.levels_in(piece) and not roomsense.place_in(piece) for piece in pieces) and any(map(lies, pieces)) and not (
+            grading.WHOLE.search(what) or rising.BIT in rising.stepwise(what))  # "loot for a level 5 party" also says who plays there, and so for whom its monsters are
+        return {"area": where["area"], "what": f"{'make this fit, ' if whole or grading.only_looks(what) else ''}{what}{room}"}
 
 
 @here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.only_looks(given.get("what") or ""))
 def grade(area: str, what: str = "how hard is it?") -> str:
     """Make an area or some of its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "harder from chamber to chamber, level
     3 to 8", "better loot, the chest at the back is the best one", "fill the chests again after 20 minutes", "three traps in the first chamber and one on the chest, no gas", "how hard is it?".
-    "leave the altar as it is"."""
+    "leave the altar as it is", "also the goblins" who stood there before."""
     now, lost, those = bench.now(), [], []
     what, there = bench.rooms_named(rising.stepwise(what), area, lost=lost, told=those, anywhere=True)
     if not there:
@@ -72,11 +75,17 @@ def grade(area: str, what: str = "how hard is it?") -> str:
     if grading.only_looks(what):
         return "\n".join(grading.measured(area, what, files, bench.module_haks(), every=every, order=order) + those)
     work = bench.jobs()
-    plan = work.plan()  # which saves what the user has open
-    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground, entry=plan.entry, every=every, order=order)
-    said += those
+    plan, haks = work.plan(), bench.module_haks()  # which saves what the user has open
+    guests = newcomers.Guests(*bench.this_wish(), newcomers.grown(work, yardstick.Yard(haks)))
+    fit = lambda plan: grading.graded(area, what, plan.drv.check.files(), haks, bench.seen_first(), ground=work.ground, entry=plan.entry, every=every, order=order, guests=guests)
+    changed, scripts, said = fit(plan)
     if scripts and (failed := bench.scripts_made(scripts)):
         return f"NOT DONE, nothing in the area was changed: {'; '.join(failed)}"
+    if guests.changes:  # first they get their levels, and then all goes by them as they are now
+        plan, stays = newcomers.carried_out(guests, grading.area_called(area, files)[0], work, yardstick.Yard(haks))
+        changed, _, said = fit(plan)
+        said += stays
+    said += those
     if changed:
         plan.drv.check.kept |= changed
         said += work.brought(plan, next(iter(changed))[:-4])

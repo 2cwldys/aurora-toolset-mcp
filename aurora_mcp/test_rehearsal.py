@@ -380,6 +380,32 @@ class Wishes(Stage):
         self.assertIn("LEFT OUT: step 2, place Barrel, Barrel, Barrel, Barrel, Barrel (Goblin Camp). the toolset is busy\nChair done", text)
         self.assertIn("made already", self.call("make_it", number=1)[1])
 
+    def test_a_library_knows_what_was_there_before_a_wish(self):
+        """Also when it goes on after a stop: what the first steps made is in the module by then, and came with the wish all the same"""
+        self.camp()
+        with aurora_mcp.on_stage(aurora_mcp.wish):
+            steps, before = aurora_mcp.shelf.bench.this_wish()
+        self.assertEqual(([tool for tool, _ in steps], "goblincamp.git" in before, "area1.git" in before), (["new_area", "place", "place"], False, True))
+        there, heard = {"area1.git": as_gff(struct(), b"GIT ")}, []
+
+        def made_so(name, values, where=()):
+            heard.append((len(aurora_mcp.this_wish()[0]), sorted(aurora_mcp.this_wish()[1])))
+            if len(heard) == 3:
+                raise ValueError("The toolset is busy")
+            there[f"new{len(heard)}.git"] = there["area1.git"]
+            return ["done"]
+        with mock.patch.multiple(aurora_mcp, made_so=made_so, own_files=lambda: there, at_once=lambda *_: (0, [])):
+            self.assertIn("STOPPED at step 3 of 3", self.call("make_it", user_said="yes")[1])
+            self.assertEqual(aurora_mcp.this_wish(), ([], there))  # nothing is made now
+            self.fine("make_it", number=1)
+        self.assertEqual((heard, sorted(there), aurora_mcp.at_first), ([(3, ["area1.git"])] * 4, ["area1.git", "new1.git", "new2.git", "new4.git"], {}))
+
+    def test_a_step_that_is_done_once_more_tells_what_is_new(self):
+        """Its first words are those from before, and the answer ended after them: of four rooms one heard only who was changed in the first"""
+        self.assertEqual(aurora_mcp.newly_said(["For level 5:", "- Chest: good", "- 3 x Goblin: level 2"], ["For level 5:", "- Chest: good"]), "- 3 x Goblin: level 2")
+        self.assertEqual(aurora_mcp.newly_said(["For level 5:"], ["For level 5:"]), "as before")
+        self.assertEqual(aurora_mcp.newly_said(["a" * 2000], [])[-6:], "aa ...")
+
     def test_an_area_that_fails_twice_ends_it(self):
         """The rest needs the area, so it was never left out. "Goes on with step 1" was tried 55 times, and each time the toolset showed the same window to the user"""
         self.camp()
@@ -730,7 +756,7 @@ class Wishes(Stage):
         def spell(what, name="", hak="my_things"):
             aurora_mcp.dry["spells.2da"] = what.encode()  # neither a blueprint nor an area
             return "Made the spell Ice Burst: row 840"
-        own = SimpleNamespace(do=spell, sees=lambda what, name="", hak="my_things": (f"light of {what}", "Ice Burst", ["..."]), in_hak=False, tags=False, looks=None, instead=False)
+        own = SimpleNamespace(do=spell, sees=lambda what, name="", hak="my_things": (f"light of {what}", "Ice Burst", ["..."]), in_hak=False, tags=False, looks=None, instead=False, goes_by=None)
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "make_rule" else None):
             text = self.fine("make_rule", what="blue fire")
         self.assertIn("Preview 1: 1. rule blue fire.\nShown: the spell Ice Burst: row 840", text)
@@ -742,7 +768,7 @@ class Wishes(Stage):
         def screen(area, how=""):
             aurora_mcp.dry[f"{area}.tga"] = how.encode()
             return f"{area}: painted {how}"
-        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True, onward=None)
+        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True, onward=None, goes_by=None)
         self.camp()
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "screen" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
             do = lambda **given: aurora_mcp.shown_first("screen", given, lambda: "in earnest")
@@ -763,12 +789,31 @@ class Wishes(Stage):
             drv = aurora_mcp.now()
             drv.check.kept["area1.git"] = drv.check.kept["area1.git"].replace(b"goblin", b"gobbin", 1) if b"goblin" in drv.check.kept["area1.git"] else drv.check.kept["area1.git"] + b" "
             return f"{who}: voice 1"
-        own = SimpleNamespace(do=voice, sees=lambda who: (f"voices of {who}", "Voices", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=False, whole=True)
+        own = SimpleNamespace(do=voice, sees=lambda who: (f"voices of {who}", "Voices", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=False, whole=True, goes_by=None)
         self.camp()
         shown = len(self.pages)
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "voice" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
             aurora_mcp.shown_first("voice", {"who": "Grik"}, lambda: "in earnest")
         self.assertEqual(self.pages[shown:], ["voices of Grik"])
+
+    def test_the_same_words_are_new_once_they_go_by_something_else(self):
+        """The user turned on natural voices while the plain one was on the page. Their agent called for the voice again, and heard that it is shown already"""
+        speaks = ["a plain voice"]
+
+        def voice(who):
+            aurora_mcp.dry[f"{who}.wav"] = speaks[0].encode()
+            return f"{who} has {speaks[0]}"
+        own = SimpleNamespace(do=voice, sees=lambda who: (f"{who} has {speaks[0]}", "Voices", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=False, whole=True,
+                              goes_by=lambda given: speaks[0])
+        self.camp()
+        with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "voice" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
+            do = lambda: aurora_mcp.shown_first("voice", {"who": "Grik"}, lambda: "in earnest")
+            do()
+            with self.assertRaisesRegex(aurora_mcp.ToolError, r"That is step \d of preview 1 already, so nothing was added"):
+                do()
+            speaks[0], steps = "a natural voice", len(aurora_mcp.wish.steps)
+            do()
+        self.assertEqual((self.pages[-1], len(aurora_mcp.wish.steps)), ("Grik has a natural voice", steps))  # it takes the place of the one before
 
     def test_what_goes_through_the_work_of_the_user_is_always_shown(self):
         """A tool of a library with looks: one that only measures sees the stage, one that changes a single variable is shown all the same"""
@@ -785,7 +830,7 @@ class Wishes(Stage):
                 failed = aurora_mcp.scripts_made({"loot": "void main()\n{\n}"})
                 self.assertEqual((failed, kept["loot.nss"]), ([], b"void main()\r\n{\r\n}"))
             return "Tell the user: made by hand, and changed: the altar.\nLevel 5" if what != "nothing" else "Nothing had to change."
-        own = SimpleNamespace(do=grade, sees=None, in_hak=False, tags=False, looks=lambda given: given["what"] == "how hard", whole=True, instead=False)
+        own = SimpleNamespace(do=grade, sees=None, in_hak=False, tags=False, looks=lambda given: given["what"] == "how hard", whole=True, instead=False, goes_by=None)
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "measure" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
             do = lambda what, area="area1", **more: aurora_mcp.shown_first("measure", {"area": area, "what": what, **more}, lambda: "in earnest")
             self.assertIsNone(do("how hard"))  # nothing is shown yet, so it looks at the module

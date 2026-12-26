@@ -323,6 +323,25 @@ class Here(unittest.TestCase):
             done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", "A.b"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
             self.assertEqual(done.stdout.splitlines(), ["Could not locate NWN; try setting NWN_ROOT", end], done.stderr)
 
+    def test_the_folder_for_a_while_has_a_short_name_as_there(self):
+        """C:\\Users\\RUNNER~1 on GitHub is C:\\Users\\runneradmin, too. A path that was compared with the other name was red there, and green here"""
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "get_install_directory = get_user_directory = None\n")
+        self.write("aurora_mcp/outside.py")
+        self.write("aurora_mcp/test_x.py", "import os, tempfile\nfrom pathlib import Path\nhere = Path(tempfile.mkdtemp())\nprint('~' in here.parent.name, 'runneradmin_' in here.resolve().parent.name, here.is_relative_to(os.environ['TEMP']))\nprint(here.resolve().parent)\n"
+                   "import sys\ndef guard(event, given):\n    if event in ('os.remove', 'os.rmdir', 'shutil.rmtree'):\n        raise RuntimeError('a guard of the server, which nobody can take back')\nsys.addaudithook(guard)\n")
+        has = {}
+        for system in ("windows", "linux"):
+            done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
+            has[system], there = done.stdout.splitlines()
+            self.assertEqual((Path(there).exists(), done.returncode), (system == "linux", 0), done.stderr)  # and nothing of it is left, whatever the test's own guards refuse
+        with tempfile.TemporaryDirectory(prefix="runneradmin_") as long, mock.patch.dict(sys.modules):
+            import as_github
+            its = "~" in as_github.short(long)  # a disk can do without such names, and then there is nothing to imitate
+        self.assertEqual(has["windows"], f"{its} {its} True")
+        self.assertNotIn("runneradmin", has["linux"])
+
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_a_test_that_opens_what_its_job_does_not_name_is_red(self):
         """Or GitHub would skip it when that file changes"""
@@ -507,7 +526,7 @@ class Workflows(unittest.TestCase):
         done = {"Which jobs have something to do", "The version before and this one, measured in turns", "The engine works without any library, and each library is whole", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts",
                 "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "Old wishes come out as they did, and what was tested before still is", "No key, no address and no private name, in the files and in the commits",
                 "Every example is a valid design", "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
-        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
+        only_there = {"Moonglow in the state that this project names, for the next step reads it", "Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
 
 

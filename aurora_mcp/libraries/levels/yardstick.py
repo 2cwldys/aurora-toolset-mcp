@@ -49,10 +49,16 @@ class Fight(NamedTuple):
     hard: float      # all of them together, in steps
     calls: tuple = ()  # the encounters that begin at that spot, or the trigger that calls them. (): they stand there
 
+    @property
+    def led(self):
+        return any(CHIEFS.search(name) for name, _ in self.foes) and not self.calls
+
 
 NEAR = 15.0       # meters: whoever stands so near to one another fights together. With 5 or 30 the campaigns of the game come out the same within one level
 CALLS = "AU_HARD"  # a variable on a trigger that calls enemies with a script: how hard that fight is, in steps. Without it nobody could tell that somebody waits there
 WEAK, STRONG = -4, 4  # steps from a fair fight: four more is a boss
+CHIEFS = re.compile(r"\b(?:sub-?chief|chief(?:tain)?|leader|lord|king|queen|captain|commander|hero|champion|elder|mother|greater|high|ancient|venerator|general|master)\b", re.I)
+LEADS = 2         # steps: so much harder is a fight with a leader meant to be than the others there, and it makes the place no harder. In the campaigns of the game it is four
 
 
 def steps(cr):
@@ -265,7 +271,7 @@ def at_a_time(encounter):
 
 def hardest(there):
     """How hard the fights of an area are, in steps, or None if nobody fights there. The easier half doesn't count: they are there to be many"""
-    strong = sorted(one.hard for one in there if one.hard > -math.inf)
+    strong = sorted(one.hard - LEADS * one.led for one in there if one.hard > -math.inf)
     strong = strong[len(strong) // 2:]
     return sum(strong) / len(strong) if strong else None
 

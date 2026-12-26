@@ -942,6 +942,20 @@ class InBlender(base.WithToolset):
         self.assertGreater(max(p[0] for p in mouth), 0.42)
         self.assertLess(max(p[2] for p in mouth if abs(p[0]) > 0.45), 1.15, "it is round above")
 
+    def test_an_arch_at_a_tower_opens_to_its_side_and_stands_at_its_foot(self):
+        """At the right side it still looked to the front, half a meter before the wall, and began at the height of a knee"""
+        body = "add a box called body, 2.6 x 2.6 x 3.6 m, stone", "taper the top of the body to 80%"
+        for side, i, way in (("front", 1, -1), ("back", 1, 1), ("left side", 0, -1), ("right side", 0, 1)):
+            with self.subTest(side=side):
+                pieces, work = self.made(*body, f"add an arch called door on the {side} of the body, 1.1 m wide, 2.2 m high, stone", f"add an arch called window on the {side} of the body, 0.5 m wide, 0.8 m high, stone")
+                low, high = pieces["door"]["low"], pieces["door"]["high"]
+                self.assertAlmostEqual(high[1 - i] - low[1 - i], 1.1, delta=0.03)
+                self.assertLess(high[i] - low[i], 0.8)
+                self.assertAlmostEqual(low[2], 0, delta=0.02)
+                self.assertAlmostEqual(way * (low[i] + high[i]) / 2, 1.2, delta=0.2)
+                self.assertGreater(pieces["window"]["low"][2], 1)
+                self.assertEqual(work.found["loose"], [])
+
     def test_cracks_are_dark_grooves_and_add_no_piece(self):
         """Cracks were only an uneven surface, and nobody saw a crack"""
         pieces, work = self.made("add a box called body, 1 x 1 x 1 m, stone", "add cracks to the body, stone")

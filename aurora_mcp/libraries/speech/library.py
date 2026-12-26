@@ -2,17 +2,29 @@
 import shelf
 import speaker
 import speech
-from shelf import Library
+from shelf import Library, Net, Offer
 
 here = Library(__file__, "1.0", "conversations spoken aloud: a voice for each person that fits who they are, made on this computer",
                words=r"\b(?:voices?|spoken|aloud|out loud|voice-?over)\b", parts=[["a voice", r"\b(?:voices?|aloud|out loud)\b", "give_voice, the names of those who shall speak"]],
+               settings={speaker.SETTING: ({"ask": "the plain voice of this computer speaks, and the preview page asks once in a talk whether you want natural ones", "on": "natural voices, another one for each person, in English",
+                                            "off": "the plain voice of this computer, and no question about it"}, "Which voices speak the conversations. The switch Natural voices on the preview page changes this, too"),
+                         speaker.UPDATES: ({"on": "once a week they look for newer programs, try them, and take them only if they speak as well", "off": "they stay as they are"}, "Whether the natural voices keep themselves up to date")},
+               online={speaker.NET: Net("fetch the voices", "fetch natural voices once, about 380 MB, and look once a week for newer programs",
+                                        "The Aurora agent wants to fetch natural voices from huggingface.co and files.pythonhosted.org, about 380 MB, once. They speak on your computer, and nothing you write is sent anywhere. Is that all right?",
+                                        instead="the plain voice of this computer")},
                traps={"give_voice": "It speaks what stands in their conversation, so that comes first: make_person(\"... who says 'Welcome!'\") or write_conversation"},
                tries=[("an old innkeeper who says 'Come in, the soup is hot!', and I want to hear his voice", {
                    "the innkeeper": lambda old, new: bool(new.who(".*innkeeper")),
                    "his voice": lambda old, new: any(line.sound for name, data in new.files.items() if name.endswith(".dlg") for line in speech.dialogs.said_in(data))})])
 
 
-@here.tool(doing="Gives a voice: {who}", whole=True, sees=speech.seen, looks=lambda given: not speaker.now())  # shown first in any case, unless nothing can speak here: then it only says so
+shelf.OFFERS.append(Offer(speaker.SETTING, "Natural voices", "The people of your module speak with natural voices, another one for each of them. They are made on your computer, in English.",
+                          speaker.offered, "Yes, fetch them", speaker.wanted))
+shelf.NEWS.append(speaker.NATURAL.told)
+
+
+@here.tool(asks=(speaker.NET, lambda given: speaker.lacking()), doing="Gives a voice: {who}", whole=True, sees=speech.seen,
+           goes_by=lambda given: speaker.now().name if speaker.now() else "", looks=lambda given: speaker.lacking() or not speaker.now())  # shown first in any case, unless nothing can speak yet: then it only says so
 def give_voice(who: str, area: str = "", hak: str = "my_things"):
     """Speaks conversations aloud: "the king", "Marta: older".
 

@@ -86,6 +86,7 @@ OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk shou
 TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that a step changes, the tool) -> [what the user should know of them, a line each]: that somebody else works there. Asked at each step, so it is quick
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
+OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -110,6 +111,17 @@ class Tool(NamedTuple):
     instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
     # instead(given) -> what there is only one of, if that is no area
     onward: Callable | None = None  # onward(what the step before was called with, given) -> what both together are, for one that goes on from it: "with three moons" says nothing without the sky before
+    goes_by: Callable | None = None  # goes_by(given) -> what it goes by besides its words, such as the voice that speaks here. The same words are a new wish once that is another one, else they are the step that is shown already
+
+
+class Offer(NamedTuple):
+    """Something that a library does only for a user who has turned it on. Its switch stands on the preview page, and once in each talk a small card beside a preview asks about it, see offers.py"""
+    setting: str    # one of the library's own settings, with the choices ask, on and off: "image help"
+    title: str      # of its switch and its card: "Image help"
+    about: str      # what the switch does, in one sentence
+    fits: Callable  # fits(the name of a tool, what it got) -> what the card says about it, or "": it can't help there
+    yes: str        # the first button of the card: "Yes, paint some"
+    then: Callable  # then(the same) -> what the user's agent hears after a yes. ("", {}) if they used the switch and nothing was asked
 
 
 class Made(NamedTuple):
@@ -323,9 +335,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward, goes_by))
             return fn
         return add
 

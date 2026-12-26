@@ -45,8 +45,13 @@ grade(area, "three traps in the corridor and one on the chest, for level 5, no g
 - "make this fit for level 5" sets no new ones. A kind that is too strong for the level is refused, and the answer says from which level on it fits.
 
 ## Fights
-"make this fit for level 5" and "stronger monsters, for level 8" look at the encounters, too. Whoever in a list is far too weak or too strong makes room for others of the same race who fight players, first from the same
-folder of the palette. Who stands somewhere is never changed, only named: a boss may be meant that way.
+"make this fit for level 5" and "stronger monsters, for level 8" look at everybody who fights the player.
+- **Who came with the same wish** gets levels until the fight is fair, or somebody stronger of the same sort from the palette takes the place: a Goblin becomes a Goblin Elite. Whoever bears a weapon
+  learns to fight, a wolf gets more of its own. A leader gets a fight that is a little harder. Put them in before or after grade, as you like: in one wish it is done once more behind them.
+- **Who stood there before** stays, and the answer names them: they may be the user's own work. "make this fit for level 5, also the goblins and the chief" changes them, too. Without previews each call is
+  a wish of its own and nobody can tell who is new, so name in what whom you have just placed.
+- A level that somebody was given by name stays ("a level 3 goblin"), and so does "leave the chief as it is".
+- Encounters: whoever in a list is far too weak or too strong makes room for others of the same race who fight players, first from the same folder of the palette.
 
 ## What the user made by hand
 "Tell the user: made by hand, and changed by this" names all of it, before anything is made: read it to them. What they want left alone goes into the same call: "make this fit for level 5, but leave the

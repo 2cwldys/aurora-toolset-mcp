@@ -44,6 +44,7 @@ class Page(http.server.ThreadingHTTPServer):
         self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
         self.asked = None  # the question that lies over each page until the user answers it
         self.unseen = set()  # hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
+        self.switches = None  # what the user can turn on there
         self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
@@ -54,7 +55,7 @@ class Page(http.server.ThreadingHTTPServer):
 
     def tell(self, what):
         with self.at_open:
-            self.shown = what.get("show") or self.shown
+            self.shown, self.switches = what.get("show") or self.shown, what.get("switches") or self.switches
             if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
                 self.asked = what["ask"]
             for page in (*self.open, *self.cameras, *self.unseen):
@@ -123,6 +124,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pages.add(mine)
             if server.shown:
                 mine.put({"show": server.shown})
+            if server.switches:
+                mine.put({"switches": server.switches})
             if server.asked:
                 mine.put({"ask": server.asked})
             server.told()

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import test_harness as base  # first: it keeps the tests away from the user's own files
+from PIL import Image
 
 import allowed
 import aurora_mcp
@@ -30,6 +31,7 @@ import shelving
 import study
 import test_smallgame
 import wardrobe
+from nwn import gff
 
 LANTERNS = '''from shelf import Library, Net, Place, bench
 import lanterns
@@ -233,6 +235,17 @@ class Shelf(unittest.TestCase):
             self.assertEqual(wardrobe.fine("royal robes"), "royal robes")
         self.assertEqual(wardrobe.fine("royal robes"), "purple robes with gold trim")
 
+    def test_birch_wood_is_birch(self):
+        """The last word won, so everything of birch wood, walnut wood or gold metal was plain brown wood or gray metal"""
+        self.addCleanup(paintbox.made_of.cache_clear)
+        self.enterContext(mock.patch.object(paintbox, "opened", lambda name: Image.new("RGB", (8, 8), (len(name) * 5, sum(map(ord, name)) % 200, 90))))  # GitHub has no game
+        paintbox.made_of.cache_clear()
+        for sort, some in (("wood", ("birch", "pine", "walnut", "mahogany", "ebony", "dark oak")), ("metal", ("brass", "gold", "copper", "black iron")), ("stone", ("marble", "granite", "white marble"))):
+            for one in some:
+                with self.subTest(material=one):
+                    self.assertEqual(paintbox.stuff(f"{one} {sort}").mean, paintbox.stuff(one).mean)
+                    self.assertEqual([said for _, _, said in paintbox.materials_in(f"a table of old {one} {sort} and glass")], [f"old {one} {sort}", "glass"])
+
     def test_a_fault_in_one_stops_nobody(self):
         self.library("a_syntax", "here = = 1")
         self.library("b_nothing", "x = 1")
@@ -413,6 +426,20 @@ class Server(unittest.TestCase):
             self.assertEqual((later, brought[-1]), ({"zz_shell": b"u"}, ("h", {"x.mdl": b"m", "y.mdl": b"n"}, {})))
             crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
             self.assertEqual(([one.code for one in crafted.things], crafted.of[0].code), (["zz_shell"], "zz_shell"))
+
+    def test_a_library_sees_what_somebody_gets_by_its_name(self):
+        """edit_blueprint(wears=["boots_night"]) went past what makes the clothes fit them, and make_person didn't"""
+        asked, brought = [], []
+
+        def before(person, gift, old, tools):
+            asked.append((person.code, person.title, person.wears, gift, old))
+            return person._replace(wears=["zz_coat", *person.wears]), {"x.mdl": b"m"}, {"zz_coat.uti": b"u"}, ["the coat shows it"]
+        ida = {"FirstName": gff.CExoLocString(0xFFFFFFFF, {0: "Ida"}), "Tag": "IDA"}
+        with mock.patch.object(shelf, "GIVERS", [shelf.Giver(None, None, None, None, before), shelf.Giver(None, None, None)]), mock.patch.object(shelf, "MAKERS", []), mock.patch.object(aurora_mcp, "own_files", dict), \
+                mock.patch.object(aurora_mcp, "module_haks", list), mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp, "brought_in", lambda *a, **_: brought.append(a) or "In."):
+            self.assertEqual(aurora_mcp.armed(["zz_boots"], "h", who=("IDA", lambda: ida))[:2], (["zz_coat", "zz_boots"], ["the coat shows it", "In."]))
+            self.assertEqual((asked, brought), ([("ida", "Ida", ["zz_boots"], None, ida)], [("h", {"x.mdl": b"m"}, {"zz_coat.uti": b"u"})]))
+            self.assertEqual(aurora_mcp.armed([], "h", who=("ida", lambda: 1 / 0)), ([], [], []))
 
     def test_things_of_one_step_have_names_of_their_own(self):
         with mock.patch.object(aurora_mcp, "module_haks", list):

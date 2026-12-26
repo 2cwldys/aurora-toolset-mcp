@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
@@ -16,7 +17,10 @@ from PIL import Image, ImageChops, ImageStat
 
 import aurora_mcp
 import browser
+import offers
 import paper
+import settings
+import shelf
 import test_smallgame
 
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))
@@ -71,22 +75,26 @@ class Drawn(unittest.TestCase):
             (red, _, blue), (was_red, _, was_blue) = (ImageStat.Stat(page, where).mean for page in (seen, before))
             self.assertGreater(blue - red, was_blue - was_red + 5, name)
 
-    def test_who_was_asked_can_look_first(self):
-        """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""
+    def used(self, script, *more):
+        """Somebody uses the page in a real browser -> what they saw"""
         program = browser.on_windows()
         if not NODE or not program or subprocess.run([NODE, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
             self.assertFalse(SURE, "needs Node.js 22 and a browser")
             self.skipTest("needs Node.js 22 and a browser")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            got = subprocess.run([NODE, str(Path(__file__).with_name(script)), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url, *more], capture_output=True, text=True, encoding="utf-8",
+                                 creationflags=browser.NO_WINDOW, timeout=300)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        return json.loads(got.stdout)
+
+    def test_who_was_asked_can_look_first(self):
+        """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""
         came, pressed = threading.Event(), []
         self.page.clicked = lambda *what: (pressed.append(what), came.set())
         self.page.start()
         self.page.tell(show=self.scene)
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            got = subprocess.run([NODE, str(Path(__file__).with_name("page_card.mjs")), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url], capture_output=True, text=True, encoding="utf-8",
-                                 creationflags=browser.NO_WINDOW, timeout=300)
-        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
-        saw = json.loads(got.stdout)
+        saw = self.used("page_card.mjs")
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
         self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
                          {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})
@@ -95,6 +103,34 @@ class Drawn(unittest.TestCase):
         self.assertEqual((saw["again"]["kept"], saw["gone"]), ("smaller", {"card": True, "body": "hand"}))  # the list that they opened meanwhile stays open
         self.assertTrue(came.wait(60))
         self.assertEqual(pressed, [("stop", "on", "smaller")])
+
+    def test_what_a_library_can_do_besides_is_offered_beside_the_picture(self):
+        """A small card that lies over nothing, a switch that is there after a no, too, and several pictures of which the user takes one"""
+        likes, of = {}, settings.of
+        lamps = shelf.Offer(setting="lamp help", title="Lamp help", about="Lamps come along by themselves.", fits=lambda tool, given: "A lamp could stand beside the throne. You take the one you like.", yes="Yes, some light",
+                            then=lambda tool, given: "Now make lamps.")
+        for what in (mock.patch.object(shelf, "OFFERS", [lamps]), mock.patch.dict(offers.asked, clear=True), mock.patch.object(settings, "of", lambda name: likes.get(name, "ask") if name == "lamp help" else of(name)),
+                     mock.patch.object(settings, "put", likes.__setitem__), mock.patch.object(aurora_mcp, "page", self.page), mock.patch.object(aurora_mcp, "on_the_page", []), mock.patch.object(aurora_mcp, "PAGE_SAID", None),
+                     mock.patch.object(self.page, "clicked", aurora_mcp.pressed_there), mock.patch.object(self.page, "switches", offers.switches), mock.patch.dict(aurora_mcp.choices, {"take 7": ("A lamp", "lamp(take={})")})):
+            self.enterContext(what)
+        self.page.start()
+        self.page.tell(show=self.scene)
+        self.page.switch()
+        self.page.ask(offers.card("make_thing", {}))
+        saw = self.used("page_offers.mjs", "offer")
+        free = {"all": True, "yes": True, "middle": True, "fits": True}
+        self.assertEqual((saw["errors"], saw["large"], saw["narrow"], saw["answers"]), ([], free, free, ["Yes, some light", "Not now", "Don't ask again"]))
+        self.assertEqual((saw["before"], saw["lines"]), (["false", "Lamp helpoff"], "0px"))  # and no line stands above the first card at the right
+        self.assertEqual(saw["refused"][:2], ["false", "Lamp helpoff"])
+        self.assertIn("The switch Lamp help on this page turns it on whenever you like.", saw["refused"][2])
+        self.assertEqual(saw["later"], ["true", "Lamp helpon", True])
+        self.assertEqual((likes, aurora_mcp.on_the_page), ({"lamp help": "on"}, ["On the preview page: Lamp help: off. Go on without it, and don't ask for it again.", "On the preview page: Now make lamps."]))
+        aurora_mcp.on_the_page.clear()
+        shades = [(Image.new("RGB", (640, 640), color), "") for color in ("#7a5230", "#40566e", "#6e4048")]
+        self.page.tell(show=aurora_mcp.stage_for().choice("A lamp", shades, "take 7", "Paint others", said="Take the one that comes closest."))
+        saw = self.used("page_offers.mjs", "choice")
+        self.assertEqual((saw["errors"], saw["wide"], saw["large"], saw["taken"], saw["fits"]), ([], True, True, ["false", "true", "false", "false"], True))
+        self.assertEqual(aurora_mcp.on_the_page, ["On the preview page the user takes number 2 of 'A lamp': lamp(take=2)"])
 
 
 if __name__ == "__main__":

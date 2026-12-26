@@ -10,7 +10,9 @@ from pathlib import Path
 from nwn import erf, gff
 from nwn.types import FileMagic
 
-from module_check import load_gff, read_module
+from module_check import load_gff, packed, read_module
+
+UNKNOWN = "APart_"  # the colors of single pieces of an armor, see doll.own_dyes. The game has this word in it, and nwtoolset.exe hasn't: it leaves these fields out of all that it writes
 
 
 def there(folder):
@@ -52,6 +54,43 @@ def put(folder, files):
         if name.lower() in inside:
             os.chmod(file, 0o666)
         file.write_bytes(data)
+
+
+def armors(tree):
+    """All that has the pieces of an armor in the tree of an area: what people wear and carry, what shops sell, what lies in chests"""
+    for value in tree.values():
+        for one in value if isinstance(value, list) else ():
+            if isinstance(one, dict):
+                yield from (one,) if "ArmorPart_Torso" in one else ()
+                yield from armors(one)
+
+
+def left_out(before, after):
+    """{name: bytes} of what goes back into a module that the toolset has just saved: a blueprint gets the colors of its single pieces that it had before, and a copy that somebody wears, carries or sells gets
+    those of its blueprint, as far as the piece is still the same one. before, after: {name: bytes}"""
+    own, word = lambda one: {key: value for key, value in one.items() if key.startswith(UNKNOWN)}, UNKNOWN.encode()
+    out, prints = {}, {}
+    for name, data in after.items():
+        if name.endswith(".uti") and (word in data or word in before.get(name, b"")):
+            fields, kind = load_gff(data)
+            if not own(fields):
+                fields.update(own(load_gff(before.get(name, data))[0]))
+                out[name] = packed(fields, kind)
+            prints[name[:-4]] = fields
+    for name, data in after.items() if prints else ():
+        if not name.endswith(".git") or not any(code.encode() in data for code in prints):  # most areas have none of them
+            continue
+        import doll  # knows which number is which piece. It is large, and hardly any module needs this
+        (root, kind), touched = load_gff(data), False
+        for one in armors(root):
+            its = prints.get(str(one.get("TemplateResRef", "")).lower(), {})
+            same = {f"{UNKNOWN}{n}_": one.get(f"ArmorPart_{piece}") == its.get(f"ArmorPart_{piece}") for n, piece in enumerate(doll.PLACES)} if its and not own(one) else {}
+            if lost := {key: value for key, value in own(its).items() if same.get(key[:key.index("Col_")])}:
+                one.update(lost)
+                touched = True
+        if touched:
+            out[name] = packed(root, kind)
+    return out
 
 
 def into_module(module, files, start=None, gone=()):

@@ -36,6 +36,41 @@ def by_tone(lines):
 TONE = speaker.Speaker("tone", "a tone in place of a voice", lambda: True, by_tone)
 
 
+class Kokoro:
+    """What tools/extra_voices.py would do"""
+    title, mixed, nature = "The speaker", staticmethod(lambda sex, who, born, whispers: {f"{sex} {who} {born} {whispers}": 1.0}), staticmethod(lambda voice, born: 0.9 if born < 0.95 else 1.0)
+
+    def __init__(self):
+        self.here, self.fails, self.kept, self.wanted = False, "", {}, []
+
+    def installed(self):
+        return self.here
+
+    def unfit(self):
+        return ""
+
+    def to_download(self):
+        return 379_000_000
+
+    def costs(self):
+        return "379 MB from files.pythonhosted.org and huggingface.co"
+
+    def install(self, tells):
+        if self.fails:
+            raise ValueError(self.fails)
+        self.here = True
+
+    def notes(self):
+        return self.kept
+
+    def is_due(self):
+        return False
+
+    def speak(self, lines):
+        self.wanted += lines
+        return [wavebox.written(wavebox.Sound(24000, array.array("h", [900, -900] * 12000))) for _ in lines]
+
+
 def world():
     """The small game, where a tone speaks"""
     return test_smallgame.world()._replace(instead=((speaker, "SPEAKERS", [TONE]),))
@@ -101,6 +136,25 @@ class Sounds(unittest.TestCase):
         for one in speaker.SPEAKERS:
             self.assertTrue(one.license and one.about, one.name)
             self.assertFalse(one.size and "ask" not in one.about, f"{one.name} has to be fetched, so what the user hears about it says that they are asked")
+
+    def test_what_was_spoken_before_keeps_its_name(self):
+        """A .wav is called after the voice, among others. A new field of it would have renamed all that users have in their haks"""
+        self.assertEqual(repr(casting.Voice("woman", 1.05, 0.95, 1.0, 0.2, 3, "abc", 1.1)), "Voice(sex='woman', high=1.05, large=0.95, fast=1.0, rough=0.2, number=3)")
+
+    def test_who_gets_deeper_stays_the_same_person(self):
+        dwarf, deeper, other = casting.voice("Tom", "", race=0, sex=0), casting.voice("Tom", "deeper 1", race=0, sex=0), casting.voice("Tom", "2", race=0, sex=0)
+        self.assertEqual((dwarf.who, dwarf.born), (deeper.who, deeper.born))
+        self.assertLess(deeper.high, dwarf.high)
+        self.assertLess(dwarf.born, 1)
+        self.assertNotEqual(dwarf.who, other.who)  # "another voice" is another one
+
+    def test_what_kokoro_is_told(self):
+        kokoro = Kokoro()
+        with mock.patch.object(speaker.NATURAL, "extra", kokoro):
+            sounds = speaker.by_kokoro([speaker.Line("Little people.", casting.Voice(high=0.8, large=1.25, who="grom", born=0.8), saying.USUAL), speaker.Line("Hush.", casting.Voice("woman", who="sera"), saying.way_of("whispers"))])
+        self.assertEqual([one["voice"] for one in kokoro.wanted], [{"man grom 0.8 False": 1.0}, {"woman sera 1.0 True": 1.0}])
+        self.assertAlmostEqual(kokoro.wanted[0]["high"], 0.8 * 1.25 / 0.9)  # his voice is deep already, and his large body makes it deeper afterwards
+        self.assertEqual({one.rate for one in sounds}, {24000})
 
     def test_what_windows_is_told(self):
         """One start for all lines, and no text of a user becomes a part of the program"""
@@ -229,6 +283,43 @@ class InAModule(unittest.TestCase):
         with mock.patch.object(speaker, "spoken", side_effect=AssertionError("spoken again")):
             module.yes()
         self.assertEqual(module.haks()["my_things"][f"{dialogs.said_in(module.files()[talk])[0].sound}.wav"], heard[1])
+
+    def test_natural_voices_come_once_the_user_wants_them(self):
+        """Until then the plain voice speaks. Then they are fetched, and heard before anything is made"""
+        module, kokoro = self.opened(looks_first=True), Kokoro()
+        self.said(module, "make_person", who="Bess: a cook who says 'Eat!'", area="Royal Hall", x=20, y=20)
+        module.yes()
+        self.enterContext(mock.patch.multiple(speaker.NATURAL, extra=kokoro, download=None))
+        self.enterContext(mock.patch.object(speaker, "given_up", []))
+        self.enterContext(mock.patch.object(speaker, "SPEAKERS", [speaker.SPEAKERS[0]._replace(name="Kokoro", there=speaker.natural, speak=speaker.by_kokoro), TONE]))
+        self.enterContext(mock.patch.object(speaker.allowed, "online", lambda what: None))
+        self.assertEqual((speaker.now().name, speaker.lacking()), ("tone", False))
+        self.assertIn("The plain voice of this computer speaks here.", speaker.offered("give_voice", {"who": "Bess"}))
+        self.assertIn("379 MB from files.pythonhosted.org and huggingface.co", speaker.offered("give_voice", {"who": "Bess"}))
+        self.assertEqual(speaker.offered("make_thing", {"what": "a lamp"}), "")
+        speaker.os.environ["AURORA_NATURAL_VOICES"] = "on"  # paper.opened puts it back
+        kokoro.fails = "huggingface.co does not answer"
+        self.assertIn("The speaker isn't ready: huggingface.co does not answer\nUntil that works, the plain voice of this computer speaks", self.said(module, "give_voice", who="Bess"))
+        self.assertIn("NOTHING WAS MADE YET", self.said(module, "give_voice", who="Bess"))  # and so it does
+        self.assertEqual(kokoro.wanted, [])
+        kokoro.fails = ""
+        speaker.given_up.clear()
+        self.assertIn("The natural voices are here now. Call this again", self.said(module, "give_voice", who="Bess"))
+        self.assertIn("NOTHING WAS MADE YET", self.said(module, "give_voice", who="Bess"))
+        self.assertEqual(({one["text"] for one in kokoro.wanted}, speaker.offered("give_voice", {})), ({"Eat!"}, ""))
+        kokoro.kept = {"fault": "DLL load failed"}  # they are here and don't work: nobody has to be silent for that
+        self.assertEqual(speaker.now().name, "tone")
+        kokoro.kept = {}
+        speaker.os.environ["AURORA_NATURAL_VOICES"] = "off"
+        self.assertEqual(speaker.now().name, "tone")
+
+    def test_a_yes_on_the_card_is_a_yes_to_what_it_names(self):
+        allowed, kokoro = [], Kokoro()
+        with mock.patch.object(speaker.allowed, "go_online", lambda *given: allowed.append(given)), mock.patch.object(speaker.NATURAL, "extra", kokoro), mock.patch.object(speaker, "given_up", ["no network"]):
+            self.assertIn("Call give_voice again with the same words", speaker.wanted("give_voice", {"who": "Bess"}))
+            self.assertEqual((allowed, speaker.given_up), ([("speaker", True)], []))
+            speaker.wanted("", {})  # the switch alone names no size, so they are asked for that when it is needed
+            self.assertEqual(len(allowed), 1)
 
     def test_nothing_is_missing(self):
         self.assertEqual(shelving.check("speech"), [])

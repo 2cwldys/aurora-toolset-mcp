@@ -44,6 +44,14 @@ class Tests(unittest.TestCase):
         tools = ["submodules/baku", "limits.ini", "workflow_harness/harness.py", "patchnotes/notes.py", ".githooks/pre-push", ".github/workflows/checks.yml"]
         self.assertEqual(notes.unexplained(tools, "Newer"), tools)
 
+    def test_the_newest_state_of_another_project_needs_none(self):
+        """GitHub's dependabot moves it by itself, and can write no note"""
+        for title in ("Bump submodules/moonglow-toolset from `3b21e74` to `acb1bee`", "build(deps): bump submodules/moonglow-toolset from `3b21e74` to `acb1bee`"):
+            said = f"{title}\n\nBumps [submodules/moonglow-toolset](https://github.com/x/y) from `3b21e74` to `acb1bee`.\n"
+            self.assertEqual(notes.unexplained(["submodules/moonglow-toolset"], said), [])
+            self.assertEqual(notes.unexplained(["submodules/moonglow-toolset", CODE], said), ["submodules/moonglow-toolset", CODE])
+        self.assertEqual(notes.unexplained(["submodules/nwnx"], "NWNX for another build of the game"), ["submodules/nwnx"])
+
     def test_nothing_slips_in_with_a_merge(self):
         rows, missing, wrong = notes.ledger(MERGED, {60: "# Update 60: old"})
         self.assertEqual([one.id for one in missing], ["c3", "d4"])

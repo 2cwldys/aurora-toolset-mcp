@@ -690,10 +690,13 @@ class Fights(Made):
         self.assertIn("nobody of that kind has a challenge of 7 to 13", self.grade("fit the encounters for level 12"))
 
     def test_who_stands_there_is_only_told(self):
+        """Whoever stood there before may be somebody's own work. Who comes with a wish is in test_newcomers.py"""
         self.root["Creature List"] = gff.List([monster("Dragon", 20)])
-        before = [*self.root["Creature List"]]
-        self.assertIn("isn't changed. Out of line with level 5: Dragon (20)", self.grade("make the monsters fit level 5"))
-        self.assertEqual(self.root["Creature List"], before)
+        self.assertIn('- Dragon at 5, 5: stays, though too strong: as hard as one of 20, a fair fight is one of 5. Stood there before. To change them say "also the Dragon" in what', self.grade("make this fit for level 5"))
+        self.assertIn("a fair fight is one of 5. As the user wants it", self.grade("make this fit for level 5, but leave the dragon as it is"))
+        self.assertNotIn("VarTable", self.root["Creature List"][0])
+        self.assertIn("a fair fight is one of 5. Nobody of that kind fits better", self.grade("make the monsters fit level 5"))  # a table for it isn't there
+        self.assertEqual([(yardstick.name_of(one), float(one["ChallengeRating"])) for one in self.root["Creature List"]], [("Dragon", 20)])
 
 
 class Roads(unittest.TestCase):
@@ -849,6 +852,7 @@ class TooEarly(unittest.TestCase):
         takes = library.tools[0].takes
         hall, person, room = (aurora_mcp.belongs(name, {"name": "Hall", "area": "Hall", "where": "last chamber"}) for name in ("new_area", "make_person", "furnish"))
         for pieces, where, what in ((["for level 5"], hall, "make this fit, for level 5"), (["harder from chamber to chamber", "level 3 to 8"], hall, "harder from chamber to chamber, level 3 to 8"), (["loot", "a trap in each chamber"], hall, "loot, a trap in each chamber"),
+                                    (["loot for a level 5 party", "two traps"], hall, "make this fit, loot for a level 5 party, two traps"), (["a level 8 trap in the last chamber"], hall, "a level 8 trap in the last chamber"), (["better loot from room to room, level 3 to 8"], hall, "better loot from room to room, level 3 to 8"),
                                     (["for level 5"], person, None), (["harder from chamber to chamber"], person, None), (["loot for level 5"], room, "loot for level 5 in the last chamber"), (["a trap in the first room"], room, "a trap in the first room"),
                                     (["a duck"], hall, None), (["loot", "a duck"], hall, None), (["how hard is the loot"], hall, None)):
             with self.subTest(pieces):

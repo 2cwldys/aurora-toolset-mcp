@@ -123,7 +123,9 @@ function about() {
   const listen = Boolean(scene.sounds);
   document.body.classList.toggle('listening', listen || Boolean(scene.read));
   $('read').hidden = !scene.read;
-  leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key), false, play);
+  $('read').classList.toggle('choose', Boolean(scene.choose));
+  $('read').style.setProperty('--many', Math.max(1, (scene.read ?? []).filter(({ picture }) => picture).length));
+  leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key), false, play, scene.choose ? taken : null);
   $('sounds').hidden = !listen;
   list($('sounds'), scene.sounds ?? [], (take, name) => {
     send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));
@@ -132,7 +134,7 @@ function about() {
   $('heard').hidden = !scene.heard?.length;
   buttons($('heard').querySelector('.list'), scene.heard ?? []);
   $('state').hidden = !scene.state;
-  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}: nothing is made yet`, made: scene.where ? `Made in ${scene.where}` : 'It is made', game: 'From the game', sounds: 'Listen, and take the one you like',
+  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}: nothing is made yet`, made: scene.where ? `Made in ${scene.where}` : 'It is made', game: 'From the game', sounds: 'Listen, and take the one you like', choose: 'Look, and take the one you like',
     saved: `As it was last saved${scene.where ? ` in ${scene.where}` : ''}`, live: `Live from ${scene.where}` }[scene.state] ?? '';
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
@@ -160,6 +162,36 @@ function about() {
   moves();
   tagged();
   under();
+}
+
+/** One of several pictures. The others can still be looked at, and the agent hears only of the last one */
+function taken(which, button) {
+  send('said', JSON.stringify({ ask: scene.choose, answer: which }));
+  for (const other of $('read').querySelectorAll('.take')) other.setAttribute('aria-pressed', String(other === button));
+  notice(`${which === 'more' ? 'Others are painted.' : `You took number ${which}.`} If your agent has stopped, tell it in the chat.`, 5200);
+}
+$('read').addEventListener('click', (event) => {
+  if (!scene?.choose || !event.target.matches('img')) return;
+  Object.assign($('large').querySelector('img'), { src: event.target.src, alt: event.target.alt });
+  $('large').showModal();
+});
+
+/** What the user can turn on, such as pictures before a model: a switch for each, always in sight, also after they said no to it once */
+function switches(rows) {
+  $('switches').hidden = !rows.length;
+  $('switches').replaceChildren(...rows.map(({ name, title, on, about: does }) => {
+    const button = element('button', undefined, { type: 'button', title: `${does} A click turns it ${on ? 'off' : 'on'}.` });
+    button.setAttribute('role', 'switch');
+    button.setAttribute('aria-checked', String(on));
+    button.append(element('i'), element('span', title), element('b', on ? 'on' : 'off'));
+    button.addEventListener('click', () => {
+      send('said', JSON.stringify({ ask: `offer ${name}`, answer: on ? 'off' : 'on' }));
+      if ($('ask').dataset.id === `offer ${name}`) ask(null);
+      switches(rows.map((row) => (row.name === name ? { ...row, on: !on } : row)));
+      notice(`${title} is ${on ? 'off' : 'on'} now.`, 4000);
+    });
+    return button;
+  }));
 }
 
 /** A fact that is a wide picture: a click shows it as large as the window */
@@ -376,7 +408,8 @@ $('yes').addEventListener('click', () => {
   notice('Said yes. If your agent has stopped, tell it in the chat.', 5200);
 });
 
-/** A question that lies over the page until the user answers it: how it goes on after they stopped everything, or whether something may be done that can't be shown first */
+/** A question that lies over the page until the user answers it: how it goes on after they stopped everything, or whether something may be done that can't be shown first.
+ *  beside: only an offer, in a small card that stands in nobody's way. An answer can bring its own words for what comes of it */
 const THEN = { on: 'It goes on.', back: 'The last step is taken back. That takes a moment.', other: 'Your agent hears it.', yes: 'It may.', no: 'Then it does not.' };
 /** The question waits at the top, small, and all behind it can be looked at and clicked: who shall decide has to see what is there */
 function lookfirst(on) {
@@ -391,8 +424,10 @@ function ask(what) {
   const same = !form.hidden && what && form.dataset.id === what.id;
   if (!same) lookfirst(false);
   form.hidden = !what;
-  document.body.classList.toggle('asked', Boolean(what));
-  if (!what) return;
+  document.body.classList.toggle('asked', Boolean(what) && !what.beside);
+  if (!what) { form.dataset.id = ''; return; }
+  form.classList.toggle('beside', Boolean(what.beside));
+  form.setAttribute('role', what.beside ? 'dialog' : 'alertdialog');
   form.dataset.id = what.id;
   $('asktitle').textContent = what.title;
   $('asktext').textContent = what.text;
@@ -400,15 +435,15 @@ function ask(what) {
   words.hidden = !what.words;
   Object.assign(words, { placeholder: what.words });
   words.setAttribute('aria-label', what.words || 'Your words');
-  form.querySelector('.answers').replaceChildren(...what.answers.map(([key, label]) => {
+  form.querySelector('.answers').replaceChildren(...what.answers.map(([key, label, then]) => {
     const button = element('button', label, { type: 'button' });
     button.dataset.answer = key;
-    button.addEventListener('click', () => pressed_it(key));
+    button.addEventListener('click', () => pressed_it(key, then));
     return button;
   }));
   if (!same && what.words) words.focus();
 }
-function pressed_it(key) {
+function pressed_it(key, then) {
   const form = $('ask');
   const words = form.elements.words.value.trim();
   if (key === 'other' && !words) { // the next question would only be: what?
@@ -418,7 +453,7 @@ function pressed_it(key) {
   }
   send('said', JSON.stringify({ ask: form.dataset.id, answer: key, words }));
   ask(null);
-  notice(`${THEN[key] ?? 'Your agent hears it.'} If your agent has stopped, tell it in the chat.`, 6000);
+  notice(then ?? `${THEN[key] ?? 'Your agent hears it.'} If your agent has stopped, tell it in the chat.`, then ? 9000 : 6000);
 }
 $('ask').addEventListener('submit', (event) => { event.preventDefault(); if ($('ask').elements.words.value.trim()) pressed_it('other'); }); // Enter in the line: what stands there
 
@@ -494,6 +529,7 @@ if (hand) heard.addEventListener('message', (event) => {
   hand.heard(what);
   if (what.lost && what.ask === hand.me) notice(what.lost, 6000);
   if ('ask' in what && (what.ask === null || what.ask.answers)) ask(what.ask);
+  if (what.switches) switches(what.switches);
   if (what.show && before) { // after a reload the user is where they were
     const [id, key] = JSON.parse(before);
     before = '';

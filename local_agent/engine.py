@@ -88,10 +88,14 @@ def room(needed, place=None):
 told = None  # who shows how far something is, instead of the console: told(its name, bytes done, bytes in all or 0, words)
 
 
+def large(size):
+    return f"{size / GB:.1f} GB" if size >= 0.95 * GB else f"{size / 1e6:.0f} MB" if size >= 0.95e6 else f"{size / 1e3:.0f} KB"
+
+
 def bar(name, done, total, words=""):
     if told:
         return told(name, done, total, words)
-    print(f"\r  {name}: {f'{done / total:4.0%} of {total / GB:.1f} GB' if total else words[:60]:<60}", end="", flush=True)
+    print(f"\r  {name}: {f'{done / total:4.0%} of {large(total)}' if total else words[:60]:<60}", end="", flush=True)
 
 
 def download(name, size, checksum, site=SITE, home=None, tells=None):

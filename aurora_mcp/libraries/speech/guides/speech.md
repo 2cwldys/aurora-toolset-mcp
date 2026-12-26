@@ -10,8 +10,22 @@
 - A name that sounds wrong: `say Xvim as Zvim`, once for all.
 - `Marta: silent` takes the voice away. A line that already has a sound of the user's own keeps it, unless they say "instead of their own".
 
+## Plain or natural
+At first the plain voice of the computer speaks. **Natural voices** are the user's choice: 27 of them, mixed so that each person has another one, in English. They are fetched once, 379 MB, and speak on the user's computer.
+
+| The user | What you do |
+|---|---|
+| says yes on the page, or uses the switch **Natural voices** there | You hear of it with the next answer. Call `give_voice` again with the same words: they are fetched, and then everything is spoken with them |
+| says "better voices", "it sounds like a machine" | Offer them once, with their size. After a yes: `prefer("natural voices", "on")`, then `give_voice` again |
+| says "the plain ones", "turn them off" | `prefer("natural voices", "off")` |
+| has lines that the plain voice spoke | `give_voice("everybody")` speaks them anew |
+
+- *They are being fetched:* go on with something else, and call it again in a minute or two.
+- *They aren't ready:* the answer says why. Tell the user in one sentence. The plain voice speaks meanwhile.
+- After a no you never ask again.
+
 What often goes wrong:
 - *"Nobody with a conversation is called ..."*: the person has no conversation yet, or stands in another area.
-- *The voices sound like a machine:* they are those that Windows or Linux has, and speak English only if the computer has no other. Say so before the user wonders. Nothing leaves the computer.
+- *The voices sound like a machine:* they are those that Windows or Linux has. Say so before the user wonders, and that there are natural ones. Nothing leaves the computer.
 - *Players hear nothing:* the sounds are in the hak (`my_things`), and players need that one.
 - Never promise the voice of a real person, an actor or one of the game's speakers: all voices here are made up.
