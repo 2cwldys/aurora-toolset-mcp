@@ -38,6 +38,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **With a big hak in the module everything takes long, or the hak is "in use by the toolset or the game" though neither runs** (`terrain.found_file`, `stage.py`): for each file that somebody looked
   for, the list of all files in each hak was read again, `name in erf.Reader(...)` reads even the file itself, and a preview held its haks open. `hakfile.Hak` reads the list once for as long as the
   hak stays as it is, and opens it only to take something out: `test_its_list_is_read_once_for_all_who_look_for_a_file`, `test_nobody_finds_it_in_use`.
+- **After the yes the new one is in the palette, and in the game it is still the old one** (`at_once` in `aurora_mcp.py`): a hak of ours had its blueprint from an earlier version. The module got the
+  new one, the hak kept the old one, and the game looks into the haks first. `brought_in(..., later=...)` changes both.
+  `test_what_a_hak_has_from_before_is_made_anew_there_too_when_a_whole_wish_comes_in`.
 
 ## Shown first, then made
 - **What is a picture was lost on the way to the phone** (`phone.py`): of the facts beside a preview its page takes a name and words. A picture among them, such as what players see while an area

@@ -2517,9 +2517,9 @@ def goes_into(steps):
     return list(dict.fromkeys(str(name).lower().removesuffix(".hak") for name in names if name and name is not inspect.Parameter.empty))
 
 
-def brought_in(hak, files, blueprints=None, meanwhile=None):
+def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
     """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
-    blueprints: {file: bytes} that go into the module itself. meanwhile: is called with the module while no program has it open"""
+    blueprints: {file: bytes} that go into the module itself. later: those that the caller brings into it afterwards. meanwhile: is called with the module while no program has it open"""
     if dry is not None:
         if dry is terrain.over:
             session.added(files, blueprints)
@@ -2535,8 +2535,9 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         files = files | (blueprints or {})
         path, fresh = write()
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
-    if blueprints:  # one that this hak has from before is changed there, too: the toolset takes that of the module, and a script in the game is said to take that of the hak (not tried in the game yet)
-        files = files | {file: blueprints[file] for file in hakbox.files_of(hakbox.hak_path(hak), missing=()) if file in blueprints}
+    # One that this hak has from before is changed there, too: the toolset takes that of the module, and the game that of the hak (nwn.wiki, "Content Load Order"; not tried in the game yet)
+    mine = {**(later or {}), **(blueprints or {})}
+    files = files | {file: mine[file] for file in (hakbox.files_of(hakbox.hak_path(hak), missing=()) if mine else ()) if file in mine}
     if not files:
         jobs().imported(blueprints, DATA / "import")
         return "The blueprint is in the module and in the palette under Custom. It needed no hak."
@@ -4344,7 +4345,7 @@ def at_once(number, steps, seen=None):
         return 0, []
     if seen.files:
         try:
-            in_hak = brought_in(*seen.into, {**seen.files})
+            in_hak = brought_in(*seen.into, {**seen.files}, later=seen.changes)
         except (ToolError, ValueError, RuntimeError):
             return 0, []  # one by one it says why
         work = jobs()  # the toolset opened the module anew for that
