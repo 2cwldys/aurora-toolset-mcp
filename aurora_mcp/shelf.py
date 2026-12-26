@@ -412,6 +412,8 @@ class Where(dict):
     """Where words belong that a tool of the engine could not use: {"area": .., and "x", "y", "next_to" if they were said}, as they go on to a library's tool. What else is known stands beside that"""
     tool = ""  # the tool of the engine that got them: "for level 5" is about the place in the words for new_area, and about nobody in those for make_person
     room = ""  # "the last chamber", "room 3", if it was called for one room
+    before = ""  # what stood before these words in the same sentence: which room "there" and "the second one" are
+    alone = False  # they are one thing by themselves: two ambushes in one sentence are two calls
 
 
 def shared_out(pieces):
@@ -422,7 +424,7 @@ def shared_out(pieces):
         some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
         if len(some) == 1:
             library, tool, given = some[0]
-            mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given})), (library, tool, where, []))[3].append(piece)
+            mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given}), len(mine) if where.alone else -1), (library, tool, where, []))[3].append(piece)
         elif some:
             open_.append((piece, [ownscripts.in_words(tool.do.__name__, given) for _, tool, given in some]))
         else:

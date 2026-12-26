@@ -4609,6 +4609,48 @@ def without_their_mood(name, given):
     return given, lost
 
 
+SENTENCES = {"new_area": "rooms", "furnish": "what", "make_person": "who"}  # where these tools get a whole sentence. place has one for each thing, shape_terrain in its steps for rooms
+
+
+def without_whole(name, given):
+    """Takes out what is the work of one library from beginning to end, as the count of a wish hears it: of "a mine with three chambers, four goblins ambush the party in the last one" the engine would make goblins
+    who stand there -> (what its tool is called with, or None if nothing is left for it, [(words, where)])"""
+    lost = []
+
+    def ours(text, **spot):
+        theirs = []
+        for one in demands.apart(text)[0]:
+            where = belongs(name, given, {key: value for key, value in spot.items() if value not in (None, "")})
+            where.update(area=where["area"] or session and session.front_area() or "")
+            where.alone, where.before = True, text[:one.start]
+            if one.many and not one.about and any(library in map(shelf.of, demands.WHOLE) for library, *_ in shelf.shared_out([(one.words, where)])[0]):  # "no ambush" and what somebody does stay with the rest
+                theirs.append(one)
+                lost.append((one.words, where))
+        return demands.without(text, theirs) if theirs else text
+    key = {"place": "things", "shape_terrain": "steps"}.get(name) or SENTENCES.get(name)
+    if isinstance(rows := given.get(key), list):
+        rows = [{**one, "what": ours(one["what"], **{key: one.get(key) for key in ("x", "y", "next_to")})} if isinstance(one, dict) and isinstance(one.get("what"), str) and (name == "place" or one.get("do") == "rooms") else one for one in rows]
+        rows = [one for one in rows if not isinstance(one, dict) or one.get("what") != ""]
+        return ({**given, key: rows} if rows else None) if lost else given, lost
+    if isinstance(rows, str):
+        rest = ours(rows, **{key: given.get(key) for key in ("x", "y", "next_to")})
+        if lost:
+            return {one: value for one, value in given.items() if one != key} | ({key: rest} if rest else {}) if rest or name == "new_area" else None, lost
+    return given, lost
+
+
+def for_the_engine(name, given):
+    """What a tool of the engine is called with once the libraries have what is theirs alone -> (that, or None if nothing is left for it, [(words, where)])"""
+    left, lost = without_their_mood(name, given)
+    left, more = without_whole(name, left) if left else (None, [])
+    return left, lost + more
+
+
+def not_made(err, lost):
+    """The same error with what was to come after it: whoever mends the rest and calls again knows then that this is still to be done"""
+    return type(err)(f"{err}\nSo this was not made either: {', '.join(repr(words) for words, _ in lost)}.") if lost else err
+
+
 def handed(text, lost, where, play):
     """Gives words that were left over to the libraries whose work they are. text: what the tool of the engine said. lost: [(words, where)] that it doesn't name. where: its area. play(tool, what it is called
     with) -> its lines -> ([what to say], whether a library made something of them)"""
@@ -4639,7 +4681,7 @@ def handed(text, lost, where, play):
 def handed_on(one, name, given, sure):
     """joins for a tool of the engine, and what it could not use then becomes a step of the library that claims it"""
     begun, first_, fault = one.twin(), None, None
-    left, lost = without_their_mood(name, given)
+    left, lost = for_the_engine(name, given)
     nothing = begun, (rehearsal.News((), (), 0, False), [], {}), False
     try:
         first_ = joins(one, name, left, sure, sure) if left else nothing
@@ -4647,12 +4689,13 @@ def handed_on(one, name, given, sure):
     except (ToolError, ValueError) as err:
         said, fault = str(err), err
     if name == "place" and ("NOT PLACED" in said or "Nothing was placed" in said):
-        left, lost = without_theirs(given, said)
-        if lost:
+        left, more = without_theirs(left, said)
+        if more:
+            lost += more
             first_ = joins(begun, name, left, sure, sure) if left else nothing
             fault = None
     if fault:
-        raise fault
+        raise not_made(fault, lost)
     if not first_ or first_[1][0] is None:
         return first_
     one, (new, said, before), _ = first_
@@ -4724,19 +4767,20 @@ def done_and_handed_on(name, given, do):
     """The same for what is made at once"""
     if not hands_on(name, given) or isinstance(session, rehearsal.OnStage):
         return do()
-    left, lost = without_their_mood(name, given)
+    left, lost = for_the_engine(name, given)
     try:
         answer = do(left) if left else ""
     except (ToolError, ValueError) as err:
-        left, lost = without_theirs(given, str(err)) if name == "place" and "Nothing was placed" in str(err) else (given, [])
-        if not lost:
-            raise
+        left, more = without_theirs(left, str(err)) if name == "place" and "Nothing was placed" in str(err) else (left, [])
+        if not more:
+            raise not_made(err, lost) from err
+        lost += more
         answer = do(left) if left else ""
     text = answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str))
     if name == "place" and "NOT PLACED" in text:
-        lost += without_theirs(given, "\n".join(re.findall(r"^NOT PLACED.*", text, re.M)))[1]
+        lost += without_theirs(left, "\n".join(re.findall(r"^NOT PLACED.*", text, re.M)))[1]
         lines = [line for line in text.split("\n") if not (line.startswith("NOT PLACED") and any(repr(words) in line for words, _ in lost))]
-        still = [one for one in given["things"] if any(line.startswith("NOT PLACED") and repr(one["what"]) in line for line in lines)]
+        still = [one for one in left["things"] if any(line.startswith("NOT PLACED") and repr(one["what"]) in line for line in lines)]
         text = "\n".join(re.sub(r"(?<=once put right: ).*", lambda _: json.dumps(still), line) for line in lines if still or not line.startswith("All else is there.")) if lost else text
 
     def play(tool_, values):

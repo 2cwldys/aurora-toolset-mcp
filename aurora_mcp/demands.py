@@ -102,6 +102,27 @@ def apart(wish, before=()):
     return out, left
 
 
+JOINTS = r"(?:and|with|but|then|plus|also|where|in which|on which|at which|of|for|there|while)"
+
+
+def without(text, some):
+    """A wish without these demands and what joined them to the rest: "a crypt where four skeletons ambush the party, and an old priest" -> "a crypt, and an old priest" """
+    for one in sorted(some, key=lambda one: -one.start):
+        before, after = re.sub(rf"(?:[ \t,;]*\b{JOINTS})*[ \t,;]*$", "", text[:one.start], flags=re.I), text[one.end:]
+        if before.endswith(":"):  # "Last chamber: four goblins ambush the party, a chest": that name goes only if nothing else stands behind it
+            if after.strip(" \t")[:1] in ("", ".", ";", "!", "?", "\n"):
+                before = before[:max(before.rfind(sign) for sign in ".;!?\n") + 1]
+            else:
+                before, after = f"{before} ", re.sub(rf"^(?:[ \t,;:]*\b{JOINTS}\b)*[ \t,;:]*", "", after, flags=re.I)
+        if not before or before[-1] in ".!?\n":
+            after = re.sub(rf"^(?:[ \t,;:.!?]*\b{JOINTS}\b)*[ \t,;:.!?]*", "", after, flags=re.I)
+            after = after.removeprefix("\n") if before[-1:] in ("", "\n") else f" {after}"
+        elif after.strip() and before[-1] != " " and after.lstrip(" \t")[0] not in ",.;:!?\n":
+            before += ","
+        text = before + after
+    return text.strip() if any(word.lower() not in SMALL for word in re.findall(r"[^\W_][\w'’-]*", text)) else ""  # not "please" alone
+
+
 def heard_by(hears, text, before, wish, so_far):
     """What one library hears in this text, each with its place in the wish"""
     try:

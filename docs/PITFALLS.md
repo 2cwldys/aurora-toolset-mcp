@@ -401,6 +401,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **One sentence for a whole place lost what a library should have done with it** (`aurora_mcp.py`): of "a crypt with three rooms, four skeletons ambush the party in the last one" the engine made a
+  crypt in which four skeletons stand, and the ambush was never heard of again. Words went to a library only if the engine had made nothing of them. Now what a library hears as a whole
+  (`demands.WHOLE`) and takes for its own tool is taken out before the engine reads the sentence (`without_whole`), and done after it. If it can't be done, the answer names the words and why, also
+  when the engine's own part fails (`not_made`). What is somebody's (`about`) and what shall not be there stays in the sentence. Tests:
+  `test_what_is_the_work_of_one_library_from_beginning_to_end_never_reaches_the_engine`, `test_a_wish_without_what_goes_to_somebody_else`.
 - **The enemies of an ambush are missing people** (`aurora_mcp.py`, `demands.py`): after "four goblins ambush the party" `review_area` asked for four goblins who stand there, since the libraries that
   look for missing people read the whole wish by themselves. What one library hears as a whole is taken out before they look (`demands.apart`), and the call that brings it is named if it is missing.
   Test: test_what_belongs_together_is_heard_by_one
