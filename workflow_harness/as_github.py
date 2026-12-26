@@ -43,17 +43,21 @@ def forget():
         os.environ.pop(name, None)
 
 
+def removed(folder):
+    """By another program: the guards of the server (allowed.py, paper.py) can't be taken back once a test has called for them, and refuse to delete what isn't theirs"""
+    subprocess.run([sys.executable, "-I", "-c", "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)", folder], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+
+
 @contextlib.contextmanager
 def nobody():
-    """Meanwhile an empty folder is the user's, and the server may not change anything in the game's either. Its guard for that (allowed.py) can't be taken back and leaves this folder alone, too,
-    so another program removes it"""
+    """Meanwhile an empty folder is the user's, and the server may not change anything in the game's either"""
     os.environ.pop("NWN_USER_DIRECTORY", None)
     home = os.environ["NWN_HOME"] = tempfile.mkdtemp(prefix="nobody_")
     os.environ["AURORA_TRIAL"] = os.environ.get("AURORA_TRIAL") or "zz_"
     try:
         yield
     finally:
-        subprocess.run([sys.executable, "-I", "-c", "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)", home], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        removed(home)
 
 
 def short(path):
@@ -68,16 +72,16 @@ def short(path):
 @contextlib.contextmanager
 def short_folder():
     """Meanwhile the folder for what is only needed for a while has a name as on GitHub's Windows"""
-    with tempfile.TemporaryDirectory(prefix="runneradmin_", ignore_cleanup_errors=True) as there:
-        before = {name: os.environ.get(name) for name in ("TEMP", "TMP")}
-        if "~" in (name := short(there)):
-            os.environ["TEMP"], os.environ["TMP"], tempfile.tempdir = name, name, name
-        try:
-            yield
-        finally:
-            tempfile.tempdir = None
-            for name, was in before.items():
-                os.environ.pop(name, None) if was is None else os.environ.update({name: was})
+    there, before = tempfile.mkdtemp(prefix="runneradmin_"), {name: os.environ.get(name) for name in ("TEMP", "TMP")}
+    if "~" in (name := short(there)):
+        os.environ["TEMP"], os.environ["TMP"], tempfile.tempdir = name, name, name
+    try:
+        yield
+    finally:
+        tempfile.tempdir = None
+        for name, was in before.items():
+            os.environ.pop(name, None) if was is None else os.environ.update({name: was})
+        removed(there)
 
 
 def opened(root):

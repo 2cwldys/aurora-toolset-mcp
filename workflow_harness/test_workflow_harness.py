@@ -329,12 +329,13 @@ class Here(unittest.TestCase):
         self.write("aurora_mcp/nwn/__init__.py")
         self.write("aurora_mcp/nwn/environ.py", "get_install_directory = get_user_directory = None\n")
         self.write("aurora_mcp/outside.py")
-        self.write("aurora_mcp/test_x.py", "import os, tempfile\nfrom pathlib import Path\nhere = Path(tempfile.mkdtemp())\nprint('~' in here.parent.name, 'runneradmin_' in here.resolve().parent.name, here.is_relative_to(os.environ['TEMP']))\nprint(here.resolve().parent)\n")
+        self.write("aurora_mcp/test_x.py", "import os, tempfile\nfrom pathlib import Path\nhere = Path(tempfile.mkdtemp())\nprint('~' in here.parent.name, 'runneradmin_' in here.resolve().parent.name, here.is_relative_to(os.environ['TEMP']))\nprint(here.resolve().parent)\n"
+                   "import sys\ndef guard(event, given):\n    if event in ('os.remove', 'os.rmdir', 'shutil.rmtree'):\n        raise RuntimeError('a guard of the server, which nobody can take back')\nsys.addaudithook(guard)\n")
         has = {}
         for system in ("windows", "linux"):
             done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
             has[system], there = done.stdout.splitlines()
-            self.assertEqual(Path(there).exists(), system == "linux", done.stderr)  # and nothing of it is left
+            self.assertEqual((Path(there).exists(), done.returncode), (system == "linux", 0), done.stderr)  # and nothing of it is left, whatever the test's own guards refuse
         with tempfile.TemporaryDirectory(prefix="runneradmin_") as long, mock.patch.dict(sys.modules):
             import as_github
             its = "~" in as_github.short(long)  # a disk can do without such names, and then there is nothing to imitate
