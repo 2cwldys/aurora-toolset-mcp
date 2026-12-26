@@ -55,6 +55,16 @@ class Homes(unittest.TestCase):
         self.plan.place(self.area, [{"kind": "building", "what": "Temple", "x": 3, "y": 4}])
         self.assertEqual([demands.spot(one)[:2] for _, one in homes.meant_by("the church", self.plan.drv.check.files(), (self.area,))], [(35, 45)])
 
+    def test_a_house_with_a_sign_is_a_warehouse(self):
+        """No tileset has a warehouse, so it was a yard with crates, and nobody who came there knew what it is"""
+        town, shed = demands.Demand("a port", "area", place="Port"), demands.Demand("a warehouse", "room", place="Port", how='furnish(area="AREA", what="a warehouse")')
+        how = homes.settles("", [town, shed])[1].how
+        self.assertRegex(how, r'"what": "house".*, then make_thing\(what="a shop sign", name="Warehouse", .*next_to="house"\), then furnish\(')
+        self.assertEqual(homes.settles("", [town, shed._replace(place="Cellar")])[1].how, shed.how)  # inside it is a room
+        self.assertEqual(self.states("a warehouse"), [(MISSING, "0 of 1 stand there")])
+        with mock.patch.object(homes.creatures, "called", lambda one: "Warehouse"), mock.patch.object(homes.demands, "opened", lambda _: {"Placeable List": [{}]}):
+            self.assertEqual(self.states("a warehouse"), [(THERE, "")])
+
     def test_the_ground(self):
         self.assertEqual(self.states("a river"), [(MISSING, "the ground has none")])
         self.assertEqual(self.states("no river"), [(THERE, "")])
