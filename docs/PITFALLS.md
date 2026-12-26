@@ -36,6 +36,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   tilesets became a library (test_a_building_is_shown_before_it_is_made).
 
 ## On paper, kept results and tests
+- **A test is red only on GitHub: "stopped after 4 s" instead of 3** (`test_helper.py`, `harness.py`): since all tests run side by side, a computer there is busy with others. What has to happen at
+  once gets 10 s at least, and is compared with something that would take a minute. `harness.hasty` names a test that is in more of a hurry.
 - **"Timed out after 300 seconds", and the test is sound** (`harness.py`): beside a game the checks get 5 % of the processor, and what takes one minute takes ten. How long something may take depends
   on how much of the computer it gets: `patience()` asks for that.
 - **All tests are green on Windows, and the job for Linux is red: "[WinError 2] File not found"** (`test_workflow_harness.py`): the test began git, and under Wine there is none. A test that starts a

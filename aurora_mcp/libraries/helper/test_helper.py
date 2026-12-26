@@ -190,14 +190,15 @@ class Jobs(Lent):
 
     def test_a_game_that_starts_gets_the_graphics_card_at_once(self):
         self.allowed()
-        self.model([1.0, words("Too late.")])
+        self.model([3.0, words("Too late.")])
         self.fine("helper", task="look for barrels")
-        until = time.monotonic() + 10
+        until = time.monotonic() + 30
         while errands.jobs[0].now != "Thinks" and time.monotonic() < until:
             time.sleep(0.02)
         with mock.patch.object(lending.turns, "game", lambda: "nwmain.exe"):
             text = self.fine("helper", number=1)
-            self.assertRegex(text, r"helper 1 was stopped, after [0-3] s .*\nWhat stopped it: A game is running \(nwmain\.exe\)")
+            self.assertRegex(text, r"helper 1 was stopped, after \d+ s .*\nWhat stopped it: A game is running \(nwmain\.exe\)")
+            self.assertNotIn("Too late", text)
             while lending.loan.model and time.monotonic() < until:
                 time.sleep(0.02)
             self.assertIsNone(lending.loan.model)

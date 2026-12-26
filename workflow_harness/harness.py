@@ -43,6 +43,7 @@ API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # it is run in parts
 PARTS = 5
 MOST = 300  # seconds for one check
+SOON = 10  # seconds that a test gives at least to what shall be done at once
 LITTLE = 10  # percent of the processor. With so little, beside a game, a check may take four times as long
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 FAILED = re.compile(r"^(?:FAIL|ERROR): .+", re.M)
@@ -153,11 +154,27 @@ def unasked(folder):
     return out
 
 
+def hasty(folder):
+    """Tests that want something done in less than SOON seconds. On GitHub as many files run at once as the computer has room for, and there 3 s of work once took 4"""
+    out = []
+    for file in test_files(folder):
+        text = (folder / file).read_text("utf-8")
+        for call in ast.walk(ast.parse(text)):
+            few = None
+            if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr in ("assertLess", "assertLessEqual") and len(call.args) > 1 and isinstance(call.args[1], ast.Constant):
+                few = call.args[1].value if re.search(r"\btime\.(?:time|monotonic|perf_counter)\(\)", ast.unparse(call.args[0])) and call.args[1].value < SOON else None
+            elif isinstance(call, ast.Constant) and isinstance(call.value, str) and (hit := re.search(r"\[\d-(\d)\](?!\+|\{) ?s(?:econds)?\b", call.value)):
+                few = int(hit[1])
+            if few is not None:
+                out.append(f"{file}, line {call.lineno}, gives something only {few:g} s, and GitHub's computer is busy with other tests: let it wait for something that would take a minute, and give it {SOON} s at least")
+    return out
+
+
 def left_out(folder):
     """What no program finds: tests that nobody runs, files beside a program that it doesn't look for there, programs that a test takes for granted, and packages whose checksum isn't the locked one"""
     run = {*test_files(folder)}
     out = [f"{file} is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder" for file in git("ls-files", ":(glob)**/test_*.py", folder=folder).splitlines() if file not in run]
-    out += [*lost(folder), *unasked(folder)]
+    out += [*lost(folder), *unasked(folder), *hasty(folder)]
     lock = folder / "vendor/requirements.lock"
     known = lock.read_text("utf-8") if lock.is_file() else ""
     return out + [f"{path.name} isn't in requirements.lock" for path in sorted((folder / "vendor/wheels").glob("*.whl")) if not path.name.startswith("pip-") and hashlib.sha256(path.read_bytes()).hexdigest() not in known]
