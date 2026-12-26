@@ -19,7 +19,7 @@ FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\
 PLACE = re.compile(rf"\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are)\b)[\w'’-]+)?)", re.I)
 OBJECT = re.compile(r"\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
-TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks? for|complains?|explains?)\b[^.;:!?\n]*", re.I)
+TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks? for|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
 SHE = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|aunt|witch|bride)$", re.I)
 HIM = re.compile(r"\b(?:him|her)$", re.I)

@@ -17,10 +17,10 @@ WOMAN = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|wi
 BEAST = re.compile(r"\b(?:dogs?|cats?|horses?|chickens?|animals?|birds?|sheep|goats?|cows?|pigs?|hens?|golems?)$", re.I)
 CHILD = re.compile(r"\b(?:child|children|boys?|girls?|kids?)$", re.I)
 GIVES = re.compile(r"\bgives? (?:the|a|his|her) quest\b", re.I)
-GREETS = re.compile(r"\bgreets?\s+(?:the\s+)?(?:players?|visitors?|guests?|everybody|everyone)\b", re.I)
+GREETS = re.compile(r"\b(?:greets?|invites?|welcomes?)\s+(?:the\s+)?(?:players?|visitors?|guests?|everybody|everyone)\b", re.I)
 BEGS = re.compile(r"\bbegs?\s+for\s+(?P<what>[\w' -]+?)(?=\s*(?:[,.;:]|\band\b|$))", re.I)
 AFTER = {"the way": "how it happened"}
-ABOUT = re.compile(r"\b(?:tells?|telling|speaks?|talks?|warns?|says?|explains?|complains?)\s+(?:(?:to\s+)?(?:the\s+)?(?:players?|everybody|everyone|him|her|them|visitors?)\s+)?(?:(?P<of>of|about)\s+)?(?P<topic>.+)$", re.I)
+ABOUT = re.compile(r"\b(?:tells?|telling|speaks?|talks?|warns?|says?|explains?|complains?|confess(?:es)?|admits?|reveals?|whispers?|suspects?|knows?|wants?|demands?)\s+(?:(?:to\s+)?(?:the\s+)?(?:players?|everybody|everyone|him|her|them|visitors?)\s+)?(?:(?P<of>of|about)\s+)?(?P<topic>.+)$", re.I)
 SCRIPTS = {
     "quest_at": 'int StartingConditional()\n{\n    // The parameters: quest, the tag in the journal, and step, how far the player is with it. 0: not begun\n    object oPC = GetPCSpeaker();\n'
                 '    return GetLocalInt(oPC, "NW_JOURNAL_ENTRY" + GetScriptParam("quest")) == StringToInt(GetScriptParam("step"));\n}\n',
@@ -98,6 +98,12 @@ class Talk:
 def answer(topic, wish, some, who):
     """What they say about something: (their words, what the player asks before that)"""
     words = topic.strip(" .")
+    if price := re.match(r"(?P<many>[\w-]+)\s+(?P<coin>gold|coins)\s+for\s+(?:his|her|their|the|an?)\s+(?P<what>[\w' -]+)$", words, re.I):
+        return f"{capital(price['many'])} {price['coin']} for my {price['what']}, and not one less.", f"What do your {price['what']} cost?"
+    if re.match(r"that\s+(?:he|she|they|it)\b", words, re.I):  # "confesses that he took the ring"
+        own = "her" if re.match(r"that\s+she\b", words, re.I) else "his"
+        own = re.sub(rf"\b{own}\b", "my", re.sub(r"^that\s+(?:he|she|they|it)\s+", "I ", words, flags=re.I))
+        return f"I have to tell somebody: {re.sub(r'^I (?:is|has)', lambda hit: {'is': 'I am', 'has': 'I have'}[hit[0][2:]], own)}.", "What weighs on you?"
     enemies, _ = foes(wish, some, who.words)
     if re.match(r"what happened\b", words, re.I):
         fled = re.search(r"\b(?:fled|escaped|ran away|survived)\b", wish[who.start:who.end + 60], re.I)

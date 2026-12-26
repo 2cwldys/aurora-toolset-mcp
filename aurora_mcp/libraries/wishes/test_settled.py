@@ -216,6 +216,10 @@ class Settled(unittest.TestCase):
     def test_whose_they_are_takes_nothing_from_what_they_do_and_wear(self):
         self.assertIn("a wife in a gray dress dances", self.lines("An innkeeper stands behind the bar. His wife in a gray dress dances"))
 
+    def test_what_somebody_knows_confesses_or_wants_for_it_is_said(self):
+        for wish, said in (("A page confesses that he stole the seal", "I stole the seal"), ("A monk knows of a hidden door", "a hidden door"), ("A trader wants ninety gold for his furs", "Ninety gold for my furs")):
+            self.assertTrue([one for one in self.of(wish, "talk") if said in one.how], wish)
+
 
 if __name__ == "__main__":
     unittest.main()
