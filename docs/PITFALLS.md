@@ -277,6 +277,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A knight in spiked black plate with a sword" wears the plate of the game** (`armory.py`): a sword is also a sign of ours for the chest, so the armor was about a sword, and then it was no armor.
   "With a ragged cloak and a sword" had the sword on the cloak and nothing in the hand, "with blue eyes" an eye on the chest. What somebody can also hold, wear or have is an emblem only where the
   words say so (`is_theirs`); new signs of that sort belong into `BESIDE`.
+- **A knight "in runed steel plate" wears the plate of the game, dyed, and "a jeweled longsword" is a plain one** (`armory.py`, `smithy.py`): our own names say "Runed", "Jeweled" and "Gold Trimmed",
+  and nobody had looked whether these words are understood when somebody says them back. Tests give each name back to the library that made it; `paintbox.RUNED` is the one list of such words for
+  runes.
 
 ## People and their things
 - **"Cook Marta" and "Old Marta: an innkeeper" are men, "Captain Elsbeth" is an Elsbeth Captain, and a captain without a name a Stranger** (`people.py`, `first_name`, `titled`): a name such as Marta

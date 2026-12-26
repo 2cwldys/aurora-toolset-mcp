@@ -14,6 +14,7 @@ import dyelayers
 import glb
 import hakbox
 import modelbox
+import paintbox
 import robes
 import shells
 import wardrobe
@@ -29,7 +30,7 @@ NEAR = 0.2, 0.03  # colors that can share a field, in light and in hue: steel an
 BLACK = 2  # the row of the chart that is black and still shows light and shadow: 3, which the game calls black, is 0 in every shade
 ORNAMENTS = {
     "spikes": r"spik(?:es?|ed|y)|thorn(?:s|ed|y)?|barbed|cruel|menacing|evil|wicked", "studs": r"studs?|studded|riveted|rivets", "scrolls": r"engrav\w+|scroll\w*|filigree|ornate|etch\w+|decorated|embossed|royal|ceremonial|vines?|knotwork",
-    "runes": r"runes?|runic|glyphs?|sigils?", "fur": r"furs?|furry|fur[- ]lined|fur[- ]trimmed|pelts?", "chains": r"chains", "straps": r"straps?|bandoleers?|baldrics?|harness", "pouches": r"pouch(?:es)?|bags?", "ridges": r"ridge[sd]?|fluted",
+    "runes": rf"{paintbox.RUNED}|runes?|glyphs?|sigils?", "fur": r"furs?|furry|fur[- ]lined|fur[- ]trimmed|pelts?", "chains": r"chains", "straps": r"straps?|bandoleers?|baldrics?|harness", "pouches": r"pouch(?:es)?|bags?", "ridges": r"ridge[sd]?|fluted",
 }
 CHEST = {name: words for name, (words, _) in forms.SIGNS.items()}
 OWN = r"\b(?:own|custom|unique|new shape|hand[- ]?made|one of a kind|special)\b"
@@ -214,10 +215,10 @@ def understood(sentence, name="", like="", piece="", taken=None):
             if re.search(rf"(?<![\w-])(?:{words})(?![\w-])", part) and not (extra == "fur" and slot == "sho") and not (extra == "studs" and kind == "studded"):
                 extras.add(extra)
                 left = eat(words)
-        if "runes" in extras and re.search(rf"\b(?:{ORNAMENTS['runes']})\b", part):
-            lit = re.search(r"\b(?:glow\w*|shin\w*|burning|lit)\b", part)
-            glow = glow or (re.sub(r"^dark ", "", color) if color and not color.endswith(METALS) and not (part.index(re.search(ORNAMENTS["runes"], part)[0]) > 40) else "white" if lit else "")
-            if color and re.search(rf"{re.escape(color)}[\w ]* (?:{ORNAMENTS['runes']})\b", part):
+        if "runes" in extras and (runes := re.search(rf"\b(?:{ORNAMENTS['runes']})\b", part)):
+            lit, theirs = re.search(r"\b(?:glow\w*|shin\w*|burning|lit)\b", part), not re.fullmatch(paintbox.RUNED, runes[0])  # "runed black plate": the plate is black
+            glow = glow or (re.sub(r"^dark ", "", color) if theirs and color and not color.endswith(METALS) and runes.start() <= 40 else "white" if lit else "")
+            if theirs and color and re.search(rf"{re.escape(color)}[\w ]* (?:{ORNAMENTS['runes']})\b", part):
                 left = re.sub(rf"\b(?:{SHADES}|glow\w*|shin\w*|burning|lit)\b", " ", left)
                 if color.endswith(METALS):
                     dye("Metal 2", color, "runes")
@@ -301,7 +302,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
                 dye("Metal 2" if color.endswith(METALS) or hard.startswith("metal") else "Leather 2", color, thing)
         if found and found[1][0] in part:
             left = left.replace(found[1][0], " ")
-        left = re.sub(rf"\b(?:{forms.KINDS[kind].words})\b(?:'s)?", " ", left)
+        left = re.sub(rf"\b(?:{forms.KINDS[kind].words}{'|leather' if kind == 'studded' else ''})\b(?:'s)?", " ", left)  # "studded black leather"
         unused += [w for w in re.sub(FILL, " ", re.sub(r"[^\w' -]|(?<!\w)'s\b", " ", left)).split() if len(w) > 1 and w not in ("own", "custom", "unique", "special")]
     if whole and not name and (hit := re.search(r"\bthe ((?:[A-Z][\w'-]+ ?)+)set\b", text)):
         name = hit[1].strip()

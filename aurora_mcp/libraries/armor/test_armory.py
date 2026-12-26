@@ -141,6 +141,17 @@ class Words(unittest.TestCase):
         self.assertEqual(armory.in_one("only new shoulders", "layered bronze"), ("", "only new shoulders: layered bronze"))
         self.assertEqual(armory.in_one("Thorn", "spiked plate"), ("Thorn", "spiked plate"))
 
+    def test_what_our_own_names_say_is_understood(self):
+        """A suit with runes is called "Runed Steel Plate", and nobody knew that word: a knight in runed steel plate wore the game's plate, dyed"""
+        for sentence in ("steel plate with runes", "a blue robe with silver runes", "rune-covered red plate", "spiked black plate", "a fur-lined leather", "studded black leather"):
+            order = armory.understood(sentence)
+            again = armory.understood(armory.named(order, "armor"))
+            self.assertEqual((again.look.kind, again.look.extras, again.main, again.unused, order.unused), (order.look.kind, order.look.extras, order.main, (), ()), sentence)
+        for sentence, glow in (("runed black plate", ""), ("runic black plate", ""), ("glowing runed black plate", "white"), ("black plate with blue runes", "blue")):  # the plate is black, not its runes
+            order = armory.understood(sentence)
+            self.assertEqual((order.look.extras, order.main, order.glow), ({"runes"}, "black", glow), sentence)
+        self.assertEqual(armory.worn_in("an old knight in runed steel plate, with a sword")[1], "runed steel plate")
+
     def test_a_crown_is_an_emblem_only_where_the_words_say_so(self):
         self.assertIsNone(armory.worn_in("an old king in a crimson robe and a crown"))
         self.assertEqual(armory.worn_in("a king in spiked black plate and a golden crown")[1], "spiked black plate")
