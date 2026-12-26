@@ -18,6 +18,7 @@ drive(async ({ call, run, until, shot }) => {
     /** Nothing of the card lies over the middle of the picture, and what is below it can still be pressed */
     const beside = async () => ({ all: await hits('all'), yes: await hits('yes'), middle: await run("return !document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#ask')"), fits: await fits() });
     await until("!$('ask').hidden");
+    out.lines = await run("return [...document.querySelectorAll('#about section:not([hidden])')].map((one) => getComputedStyle(one).borderTopWidth)[0]");
     Object.assign(out, { large: await beside(), before: await toggle(), answers: await run("return [...document.querySelectorAll('.answers button')].map((one) => one.textContent)") });
     await shot('offer');
     await size(390, 760);

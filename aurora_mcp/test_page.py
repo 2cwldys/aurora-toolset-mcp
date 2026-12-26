@@ -96,7 +96,7 @@ class Drawn(unittest.TestCase):
         saw = self.used("page_offers.mjs", "offer")
         free = {"all": True, "yes": True, "middle": True, "fits": True}
         self.assertEqual((saw["errors"], saw["large"], saw["narrow"], saw["answers"]), ([], free, free, ["Yes, some light", "Not now", "Don't ask again"]))
-        self.assertEqual(saw["before"], ["false", "Lamp helpoff"])
+        self.assertEqual((saw["before"], saw["lines"]), (["false", "Lamp helpoff"], "0px"))  # and no line stands above the first card at the right
         self.assertEqual(saw["refused"][:2], ["false", "Lamp helpoff"])
         self.assertIn("The switch Lamp help on this page turns it on whenever you like.", saw["refused"][2])
         self.assertEqual(saw["later"], ["true", "Lamp helpon", True])
