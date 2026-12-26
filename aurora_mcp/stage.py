@@ -42,12 +42,12 @@ class Look(NamedTuple):
     flows: bool = False  # water
 
 
-def keep(path, data, same=True):
+def keep(path, data, same=True, tries=20):
     """Writes a file at once and whole: the page, another thread or another agent may read it at any moment. data: bytes or text. same: the name says what is in it, so one that
-    is there already is as good"""
+    is there already is as good. tries: so many times a hundredth of a second it waits for whoever has it open"""
     part = path.with_name(f"{path.name}.{os.getpid()}-{threading.get_ident()}.partial")
     part.write_bytes(data.encode() if isinstance(data, str) else data)
-    for left in range(20, -1, -1):
+    for left in range(tries, -1, -1):
         try:
             part.replace(path)
             return

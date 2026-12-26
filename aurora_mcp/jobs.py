@@ -2,6 +2,7 @@
 
 Every step still goes through Driver.act, so the stop key, the log and the questions of the toolset work as always."""
 import collections
+import contextlib
 import difflib
 import functools
 import io
@@ -43,6 +44,7 @@ import ways
 import whereto
 import whole
 from copies import back_up
+from driver import Halted
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in, packed
 from palette import FILES
@@ -1028,6 +1030,8 @@ class Jobs:
         area, done, self.new_ones, self.claimed = self.area(area), [], [], []
         todo, lost, self.somebody = meant.Sorting(self, area).sort(things)
         before = getattr(self.drv, "half", None) or ("", [])  # what a call placed that couldn't place all: who sends all of it again means the rest
+        if before[0] == area and before[2:]:  # the user had stopped it, and nothing could be saved any more. What stands there has to be in the file, or the same would be placed once more
+            self.saved()
         before, called = list(before[1]) if before[0] == area else [], {}
         houses = [thing["kind"] == "building" for _, thing in todo]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
@@ -1051,18 +1055,26 @@ class Jobs:
             except ValueError as err:
                 lost.append((asked, str(err)))
             except Exception as err:
+                kept, self.drv.half = "", (area, [asked for asked, *_ in done], "not saved")  # first of all: after a stop saving is refused, too
+                with contextlib.suppress(Exception):
+                    if done:
+                        self.saved()
+                        kept, self.drv.half = " and saved", self.drv.half[:2]
                 if done:
-                    self.saved()
-                    self.drv.half = area, [asked for asked, *_ in done]
-                    raise RuntimeError(f"Placed and saved: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
+                    raise RuntimeError(f"Placed{kept}: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
                 raise
         lost = [(asked, " ".join(why.replace("Nothing was placed.", " ").replace("Nothing was placed there.", " ").split())) for asked, why in lost]
         if lost and not done and not self.somebody:
             raise ValueError("Nothing was placed. " + " ".join(f"{asked.get('what')!r}: {why}" for asked, why in lost))
-        self.drv.half = (area, [asked for asked, *_ in done]) if lost else None
+        rest = (area, [asked for asked, *_ in done]) if lost else None
         if not done:
+            self.drv.half = rest
             return self.not_placed(lost) + self.notes
-        self.saved()
+        self.drv.half = area, [asked for asked, *_ in done], "not saved"  # until it is: the user may stop everything right here, and then all of it stands there and is in no file
+        try:
+            self.saved()
+        except Halted as err:
+            raise Halted(f"Placed: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
         if any([self.put_right(area, *new) for new in self.new_ones]):  # all of them, not only the first
             self.saved()
         gone = [n for n, (*_, check) in enumerate(done) if houses[n] and not check()]
@@ -1071,6 +1083,7 @@ class Jobs:
             for n in gone:
                 done[n] = *done[n][:2], *self.place_one(area, done[n][1])
             self.saved()
+        self.drv.half = rest
         if doors is not None and not any(thing["kind"] == "door" for _, thing in todo):
             if came := [one for one in self.objects(area, "door") if one not in doors]:
                 tag, x, y = came[0]

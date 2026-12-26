@@ -124,7 +124,7 @@ class Browser:
     """heard: is called with what the user writes on the page, and whether they said yes to what is shown"""
     def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened):
         self.folder, self.heard, self.opens = Path(folder), heard, opens
-        self.server, self.url, self.pages, self.opened, self.scene, self.since = None, "", 0, 0.0, "", float("-inf")  # since: when the page began to show this scene
+        self.server, self.url, self.pages, self.opened, self.scene, self.since = None, "", 0, 0.0, "", float("-inf")  # since: when the page had drawn this scene. Until then the one before it is still seen
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
         self.captured = lambda what: None  # what a hidden page took for the phone
@@ -173,40 +173,51 @@ class Browser:
             raise RuntimeError("The preview page didn't start")
 
     def listen(self, server, ready):
+        """Hears all that the page says, until it ends. Whatever goes wrong with one click, the next one is heard: a page whose buttons do nothing looks like any other"""
         for line in server.stdout:
             try:
                 what = json.loads(line)
             except ValueError:
                 continue
-            if "ready" in what:
-                self.url = what["ready"]
-                ready.set()
-            elif "pages" in what:
-                self.cameras = what.get("cameras", 0)
-                self.pages = what["pages"] + (self.cameras if self.camera_counts else 0)
-                continue
-            elif "wants" in what:
-                self.wants(what["wants"])
-                continue
-            elif "captured" in what:
-                self.captured(what["captured"])
-                continue
-            elif "answer" in what:  # a button of the question that lies over the page
-                self.clicked(what.get("ask", ""), what["answer"], what.get("said", ""))
-                continue
-            elif "said" in what:
-                self.answered.add(what.get("scene", ""))
-                self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
-            elif "flags" in what:  # the user has put numbers on things
-                flags.changed(self.folder, what.get("scene", ""), flags=flags.clean(what["flags"]))
-            elif "picture" in what and what.get("scene") == self.news:  # the user went from the open question to what is built meanwhile
-                self.scene, self.news = self.news, ""
-            self.said.put(what)
-            if "picture" in what:
-                try:
-                    self.pictured(what.get("scene", ""), Path(what["picture"]))
-                except (OSError, ValueError, KeyError):  # nothing depends on a small picture
-                    pass
+            try:
+                self.hears(what, ready)
+            except Exception as err:
+                print(f"The preview page said something that could not be done: {type(err).__name__}: {err}", file=sys.stderr)
+                if "said" in what or "answer" in what:
+                    with contextlib.suppress(Exception):
+                        self.says(f"That could not be kept just now ({err}). Press it once more." if isinstance(err, OSError) else "Something went wrong with that. Tell your agent in the chat.")
+
+    def hears(self, what, ready):
+        """One thing that the page says"""
+        if "ready" in what:
+            self.url = what["ready"]
+            ready.set()
+        elif "pages" in what:
+            self.cameras = what.get("cameras", 0)
+            self.pages = what["pages"] + (self.cameras if self.camera_counts else 0)
+            return
+        elif "wants" in what:
+            self.wants(what["wants"])
+            return
+        elif "captured" in what:
+            self.captured(what["captured"])
+            return
+        elif "answer" in what:  # a button of the question that lies over the page
+            self.clicked(what.get("ask", ""), what["answer"], what.get("said", ""))
+            return
+        elif "said" in what:
+            self.answered.add(what.get("scene", ""))
+            self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
+        elif "flags" in what:  # the user has put numbers on things
+            flags.changed(self.folder, what.get("scene", ""), flags=flags.clean(what["flags"]))
+        elif "picture" in what and what.get("scene") == self.news:  # the user went from the open question to what is built meanwhile
+            self.scene, self.news = self.news, ""
+        if ("picture" in what or "trouble" in what) and what.get("scene") == self.scene:
+            self.since = min(self.since, time.monotonic())
+        self.said.put(what)
+        if "picture" in what:
+            with contextlib.suppress(OSError, ValueError, KeyError):  # nothing depends on a small picture
+                self.pictured(what.get("scene", ""), Path(what["picture"]))
 
     def tell(self, **what):
         self.server.stdin.write(json.dumps(what).encode() + b"\n")
@@ -225,7 +236,7 @@ class Browser:
         self.start()
         while not self.said.empty():
             self.said.get_nowait()
-        self.since = self.since if self.scene == scene else time.monotonic()
+        self.since = self.since if self.scene == scene else float("inf")
         self.scene, said, unseen = scene, "", None
         self.tell(show=scene)
         self.showing()
@@ -304,7 +315,7 @@ class Browser:
                 self.news = scene
                 self.tell(news=scene)
             else:
-                self.scene = scene
+                self.scene, self.since = scene, self.since if self.scene == scene else float("inf")
                 self.tell(show=scene, live=True)
 
     def says(self, words):
@@ -363,15 +374,20 @@ class Recipes:
         self.turn = threading.RLock()  # a click comes from the thread that listens to the page
         self.name = f"{os.getpid()}-{id(self)}"  # which server this is
 
-    def all(self):
-        for left in range(20, -1, -1):
+    def all(self, sure=False):
+        """sure: for whoever writes it afterwards. A list that is there and can't be read is no empty one: all previews of all servers were gone after that"""
+        for left in range(300 if sure else 20, -1, -1):
             try:
                 return json.loads(self.path.read_text("utf-8"))
             except FileNotFoundError:
                 return []
-            except (OSError, ValueError):  # another server writes it at this very moment, or somebody looks through all files
+            except (OSError, ValueError) as err:  # another server writes it at this very moment, or somebody looks through all files
                 if left:
                     time.sleep(0.01)
+                elif sure and isinstance(err, OSError):
+                    raise OSError(f"The list of all previews, {self.path.name}, is held by another program. Nothing was changed") from err
+                elif sure:  # it was damaged long ago, for each server writes it whole: it is put aside, and a new one begins
+                    self.path.replace(self.path.with_suffix(".damaged"))
         return []
 
     @contextlib.contextmanager
@@ -391,16 +407,16 @@ class Recipes:
     def changed(self):
         """The rows, to be changed in place, and written when it ends. One after another: else the last one to write would undo what the others wrote meanwhile"""
         with self.alone():
-            rows = self.all()
+            rows = self.all(sure=True)
             yield rows
-            stage.keep(self.path, json.dumps(rows, ensure_ascii=False), same=False)
+            stage.keep(self.path, json.dumps(rows, ensure_ascii=False), same=False, tries=300)  # a click of the user may hang on it
 
     def next(self):
         """The number for a new one. While it is being drawn it stands in no row yet, and another server that begins one meanwhile must not get the same: its own would push this one out"""
         if self.now:
             return self.now
         with self.alone():
-            top, note = max((one["number"] for one in self.all()), default=0), self.path.with_suffix(".numbers")
+            top, note = max((one["number"] for one in self.all(sure=True)), default=0), self.path.with_suffix(".numbers")
             try:
                 given = {int(number): whose for number, whose in json.loads(note.read_text("utf-8")).items() if int(number) > top}
             except (OSError, ValueError, AttributeError):
@@ -416,7 +432,7 @@ class Recipes:
         with self.changed() as rows:
             said = next((one.get("wishes", []) for one in rows if one["number"] == number), []) if number else []
             said = [*dict.fromkeys([*said, *([wish] if wish else [])])] if number else []
-            one = {"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()), **({"module": str(module)} if module else {}),
+            one = {"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()), **({"module": str(module)} if module else {"by": self.name}),
                    **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {}), **({"asked": [*asked]} if asked else {})}
             rows[:] = [*(row for row in rows if row["number"] != number), one][-self.most:]
         if one.get("asked"):
@@ -435,15 +451,17 @@ class Recipes:
         if "asked" in what and (one := self.get(number)):
             self.told(one)
 
-    def call_off(self, module=""):
-        """The user wants something else: a yes to what is not made yet counts no longer -> the numbers of those"""
+    def call_off(self, its=lambda module: True):
+        """The user wants something else: a yes to what is not made yet counts no longer -> the numbers of those. its: whether a module is the one that they mean. What belongs to none counts as well: one
+        question too many does less harm than something made that they didn't want any more"""
         with self.changed() as rows:
-            gone = [one for one in rows if one.get("yes") and not one.get("made") and one.get("module", "") in ("", module)]
+            gone = [one for one in rows if one.get("yes") and not one.get("made") and (not one.get("module") or its(one["module"]))]
             for one in gone:
                 one |= {"yes": "", "own": False}
         return [one["number"] for one in gone]
 
     def get(self, number=0, scene="", module=None):
-        """The one with this number or scene, or the last one. None if there is none. module: the last one that was shown for this one, or for any"""
-        found = [one for one in self.all() if (scene in (one["scene"], *one.get("scenes", ())) if scene else one["number"] == number if number else module is None or one.get("module", "") in ("", module))]
+        """The one with this number or scene, or the last one. None if there is none. module: the last one that was shown for this one, or by this server while none was open"""
+        found = [one for one in self.all() if (scene in (one["scene"], *one.get("scenes", ())) if scene else one["number"] == number if number else
+                                               module is None or (one["module"] == module if one.get("module") else one.get("by", self.name) == self.name))]
         return found[-1] if found else None
