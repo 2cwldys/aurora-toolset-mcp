@@ -352,7 +352,7 @@ class Open(plans.Still):
                     folder["LIST"] = put_in(folder.get("LIST", ()), row)
                 elif not by_number:  # the palette of a made-up game may have no folders. Else the toolset shows it nowhere, and says nothing
                     tree = put_in(tree, row)
-            kept[f"{file}palcus.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(tree)), FileMagic(b"ITP "))
+            kept[f"{file}palcus.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(slim(tree))), FileMagic(b"ITP "))
 
     def row(self, kind, code, fields):
         """How a palette lists a blueprint"""
@@ -376,6 +376,14 @@ def lists_of(tree):
         entries = todo.pop()
         yield entries
         todo += [one["LIST"] for one in entries if "LIST" in one]
+
+
+def slim(entries):
+    """A palette as the toolset writes it: a folder in which nothing lies has no list"""
+    for one in entries:
+        if "LIST" in one and not slim(one["LIST"]):
+            del one["LIST"]
+    return entries
 
 
 def put_in(entries, row):
@@ -403,9 +411,9 @@ class Work(sheets.Sheets):
     def __init__(self, module):
         super().__init__(tileset=lambda name: tilebook.load(name, tuple(self.haks())), driver=module)
 
-    def add(self, area, kind, fields, at, turn):
-        """With a click the toolset puts a whole thing there, and all that it wears or holds is whole, too"""
-        super().add(area, kind, whole.with_things(fields, whole.finder(self.drv.check.kept, tuple(self.haks()))), at, turn)
+    def as_placed(self, name, entry):
+        """With a click the toolset puts a whole thing there, and all that it wears or holds is whole, too. What else it adds when it saves the area is there at once"""
+        return whole.placed(name, entry, whole.finder(self.drv.check.kept, tuple(self.haks())))
 
     def trained(self, later, ready, files, look=True, go_on=False):
         """Nobody opens a window only for its picture here"""

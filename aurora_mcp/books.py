@@ -212,5 +212,5 @@ def faction(name, values, files):
                 elif whom:
                     raise ValueError("What the players think of others is up to them. Nothing was changed.")
         told.append(f"{key} = {value}")
-    root["FactionList"], root["RepList"] = numbered(rows), numbered(thinks.values())
+    root["FactionList"], root["RepList"] = numbered(rows), numbered(thinks[pair] for pair in sorted(thinks, key=lambda pair: pair[::-1]))  # in the order in which the toolset writes them
     return {"repute.fac": packed(root, kind)}, told

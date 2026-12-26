@@ -367,6 +367,14 @@ class Places(World):
                 self.assertEqual(living.where(plan, "a", None, *zip(*[come[0]] * 9, come[2]), things + [thing("long table", 8, 5)])[-1], kitchen)
                 come[2:] = [(part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
 
+    def test_the_middle_is_the_same_however_the_turn_of_the_throne_is_written(self):
+        """Two servants swept on one side of the hall, and on the other one after the toolset had saved it: it writes 270 degrees as -90, and four spots are equally near"""
+        floor = {(a, b): 0.0 for a in range(160, 230) for b in range(20, 100)}
+        room = SimpleNamespace(high=floor, away=dict.fromkeys(floor, 9.0), spot=lambda cell: ((cell[0] + 0.5) / 4, (cell[1] + 0.5) / 4))
+        for bearing in (4.71238899230957, -1.5707963705062866, -1.5707963267948966, 1.5 * math.pi):
+            hall = SimpleNamespace(things=[(0, SimpleNamespace(role="throne", x=53.0, y=15.0, turn=math.degrees(bearing)))], room=room, layout=SimpleNamespace(taken=set()), doorways=set())
+            self.assertEqual(company.Company.open_spot(hall), (47.875, 14.875), bearing)
+
     def test_a_cook_in_the_kitchen_is_no_reason_to_stand_there_too(self):
         """"Two guards at the door, a cook in the kitchen and a merchant": the merchant stood in the kitchen, for the stove there counted for all of them"""
         hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}

@@ -249,11 +249,10 @@ class InAModule(Tools):
         self.assertEqual([str(one.get("Comment")) for one in load_gff(self.home.check.kept["hall.gic"])[0]["Placeable List"]], ["note 2"])
 
     def test_the_picture_of_a_thing_that_was_brought_in_stays(self):
-        """Its blueprint calls it by its name. Beside that stood the number of none, and the toolset believed the number"""
-        self.set("Hall", values={"No Rest": True})
-        self.assertEqual({key: value for key, value in self.thing("CHEST_1").items() if "Portrait" in key}, {"Portrait": "po_plc_a08_"})
-        self.set("Hall > CHEST_1", values={"Hardness": 9})
-        self.assertEqual({key: value for key, value in self.thing("CHEST_1").items() if "Portrait" in key}, {"PortraitId": 2})
+        """Its blueprint calls it by its name. Beside that stood the number of none, and the toolset believed the number. With the name alone it wrote the number of none itself"""
+        for what, values in (("Hall", {"No Rest": True}), ("Hall > CHEST_1", {"Hardness": 9})):
+            self.set(what, values=values)
+            self.assertEqual({key: value for key, value in self.thing("CHEST_1").items() if "Portrait" in key}, {"PortraitId": 2})
 
     def test_a_trigger_is_as_the_toolset_leaves_it(self):
         self.set("Hall > SNARE_1", values={"Trigger Type": "Trap", "Trap Type": "Deadly Fire Trap"})
@@ -296,6 +295,21 @@ class InAModule(Tools):
         said = "\n".join(map(str, self.home.call("edit_blueprint", name="chest", values={"Hardness": 7, "HP": 99})))
         self.assertIn("2 placed copies of chest changed, too\nBut SAFE of its own keeps Hardness: set_properties changes that", said)
         self.assertEqual([(int(self.thing(tag)["Hardness"]), int(self.thing(tag)["HP"])) for tag in ("CHEST_1", "SAFE")], [(7, 99), (30, 99)])
+
+    def test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset(self):
+        """The number of its picture and a rank for each skill of today stand in each copy as soon as the area is saved, but not in an old blueprint. They looked like something of its own, so the
+        copy kept its old picture and learned nothing"""
+        self.home.call("edit_blueprint", name="tom", copy_of="nw_commale", values={"Hide": 1})
+        (tom, kind), (root, its) = (load_gff(self.home.check.kept[name]) for name in ("tom.utc", "hall.git"))
+        tom["SkillList"] = gff.List(tom["SkillList"][:1])
+        root["Creature List"] = gff.List([gff.Struct(4, **{**tom, "Tag": gff.CExoString("TOM_1"), "XPosition": Float(5), "YPosition": Float(5), "ZPosition": Float(0), "XOrientation": Float(0), "YOrientation": Float(1)})])
+        self.home.check.kept |= {"tom.utc": packed(tom, kind), "hall.git": packed(root, its)}
+        self.set("Hall", values={"No Rest": True})
+        self.assertEqual([len(one["SkillList"]) for one in (self.fields("tom.utc"), self.thing("TOM_1", "Creature List"))], [1, 2])
+        self.assertEqual([("PortraitId" in one, "Portrait" in one) for one in (self.fields("chest.utp"), self.thing("CHEST_1"))], [(False, True), (True, False)])
+        said = "\n".join(str(part) for name, values in (("tom", {"Hide": 3}), ("chest", {"Appearance": "Chest 2"})) for part in self.home.call("edit_blueprint", name=name, values=values))
+        self.assertNotIn("of its own keeps", said)
+        self.assertEqual((int(self.thing("TOM_1", "Creature List")["SkillList"][0]["Rank"]), int(self.thing("CHEST_1")["PortraitId"])), (3, 3))
 
     def test_nothing_is_written_if_one_of_several_values_is_wrong(self):
         before = dict(self.home.check.kept)

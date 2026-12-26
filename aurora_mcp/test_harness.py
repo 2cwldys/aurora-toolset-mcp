@@ -1886,7 +1886,7 @@ class Tests(WithToolset):
         sword = lambda **own: gff.Struct(0, **{**dict(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(1)), **own})
         guard = lambda *items: gff.Struct(4, TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Equip_ItemList=gff.List(list(items)))
         shop = gff.Struct(11, ResRef=gff.ResRef("shop"), Tag=gff.CExoString("SHOP"), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([sword(StackSize=gff.Word(3), Cost=gff.Dword(15))]))]))
-        area = {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
+        area = {"module.ifo": as_gff(struct(), b"IFO "), "a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
         self.assertEqual([kind for kind, _ in jobs.copies_in(module_check.load_gff(area["a.git"])[0])], ["creature", "item", "merchant", "item", "item"])
         work, did = jobs.Jobs(self.drv, None, None), []
         asked = [("", "Finished updating instances", ["OK"]), ("", "Do you wish to update all items, even those inside a container (creature, placeable, store)?", ["Yes", "No", "Cancel"]),
@@ -3280,7 +3280,7 @@ endnode
     def test_placed_copies_follow_their_blueprint(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
-        area = lambda *there: {"a.git": as_gff(struct(**{"Creature List": gff.List(list(there))}), b"GIT ")}
+        area = lambda *there: {"module.ifo": as_gff(struct(), b"IFO "), "a.git": as_gff(struct(**{"Creature List": gff.List(list(there))}), b"GIT ")}
         old = dict(TemplateResRef="guard", Tag="GUARD", Color_Hair=1, Comment="x", Equip_ItemList=[one()["Equip_ItemList"][0]])
         asked = [("", "Finished updating instances", ["OK"]), ("", "Do you wish to see a list of instances", ["Yes", "No"]), ("", "Update all instances in all areas?", ["Yes", "No", "Cancel"])]
         work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None

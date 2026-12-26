@@ -344,8 +344,12 @@ class Plan(Jobs):
             entry["Bearing"] = gff.Float(way)
         else:
             entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(way)), gff.Float(math.cos(way))
-        root[LISTS[kind]] = gff.List([*root.get(LISTS[kind], []), entry])
+        root[LISTS[kind]] = gff.List([*root.get(LISTS[kind], []), self.as_placed(LISTS[kind], entry)])
         self.kept(f"{area}.git", root, file)
+
+    def as_placed(self, name, entry):
+        """What the toolset would add to it comes when the whole area goes there: whole.area_files. name: of its list"""
+        return entry
 
     def place(self, area, things):
         """-> ([what is said about each], [those that can stand there]). What can't is told in self.notes, and the others are placed all the same"""

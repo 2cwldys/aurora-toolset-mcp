@@ -570,12 +570,17 @@ class Jobs:
         changed by hand. before: {file name: its old fields}, signed: see brought -> [what to say]"""
         plan, said = self.plan(), {}
         kept, haks = plan.drv.check.kept, plan.haks()
+        find = whole.finder(kept, tuple(haks))
+        saved = lambda fields: whole.as_saved(kind, gff.Struct(0, **fields), find)  # what a blueprint of old lacks isn't something that its copy has of its own
         for name in [one for one in kept if one.endswith(".git")]:
             (root, form), touched = load_gff(kept[name]), False
             for its_kind, entry in copies_in(root):
                 if its_kind != kind or not (old := before.get(code := str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower())):
                     continue
-                new, stays, mine = load_gff(kept[f"{code}.{ENDINGS[kind]}"])[0], [], {}
+                now, old = saved(entry), saved(old)
+                entry.clear()
+                entry.update(now)
+                new, stays, mine = saved(load_gff(kept[f"{code}.{ENDINGS[kind]}"])[0]), [], {}
                 if face := shelf.face_given(entry, old, haks) if kind == "creature" else None:  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
                     its = shelf.another(old, face, haks, kept)
                     first = lambda key: key[1:] if key[0] == "x" and key[1:] in its else key  # the second number of a head goes with the first, also where only the first was given once
@@ -611,13 +616,16 @@ class Jobs:
         has something of its own, a tag, a chair, another cloak, a stack of ten or a variable, that stays, and it gets the rest: see anew()"""
         same, others = {}, {}
         own = {"Equip_ItemList", *NOT_COPIED, *(("Dropable", "Pickpocketable", "Infinite") if kind == "item" else ())}
-        for name, data in self.drv.check.files().items():
+        files = self.drv.check.files()
+        find = functools.cache(lambda: whole.finder(files, tuple(self.haks())))
+        apart = lambda old, its: {key for key, value in old.items() if key in its and key not in own and its[key] != value} or its.get("VarTable", []) != old.get("VarTable", []) or carried(its) != carried(old)
+        for name, data in files.items():
             for its_kind, entry in copies_in(load_gff(data)[0]) if name.endswith(".git") else ():
                 code = str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower()
                 if its_kind != kind or (old := before.get(code)) is None:
                     continue
-                apart = {key for key, value in old.items() if key in entry and key not in own and entry[key] != value} or entry.get("VarTable", []) != old.get("VarTable", [])
-                (others if apart or carried(entry) != carried(old) else same).setdefault(code, []).append(str(entry.get("Tag", "")))
+                alone = apart(old, entry) and apart(*(whole.as_saved(kind, gff.Struct(0, **one), find()) for one in (old, entry)))  # see anew()
+                (others if alone else same).setdefault(code, []).append(str(entry.get("Tag", "")))
         same = {code: tags for code, tags in same.items() if code not in others}  # its list would have to be ticked one by one, and equal tags look alike there
         said = []
         if same:

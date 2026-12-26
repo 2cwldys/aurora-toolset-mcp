@@ -201,6 +201,7 @@ class Lists(Opened):
         del self.open.check.kept["lamp.utp"]
         self.open.palettes({"lamp.utp"})
         self.assertEqual(self.rows(), [("Mine", "Zither"), ("Mine", "Anvil")])
+        self.assertNotIn("LIST", load_gff(self.open.check.kept["placeablepalcus.itp"])[0]["MAIN"][1]["LIST"][0], "The toolset writes no list for a folder in which nothing lies")
 
     def test_somebody_is_listed_with_their_people(self):
         faction = lambda name: gff.Struct(0, FactionName=gff.CExoString(name))

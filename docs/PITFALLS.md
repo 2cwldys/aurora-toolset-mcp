@@ -453,6 +453,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"But tom of its own keeps SkillList", though nobody gave him anything of his own** (`jobs.py`, `digests.py`): the toolset gives each copy in an area more than an old blueprint has: a rank of 0 for
+  each skill of today, the number of its picture, a second number for each part of its body. So the copy was another one than its blueprint and didn't follow it any more. A copy and its blueprint are
+  only held against each other once both are as the toolset would save them: `whole.as_saved`. Test: `test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset`.
 - **A wizard of level 8 with an Intelligence of 30 has 32** (`sheets.py`): the toolset's Levelup Wizard is done first, with the abilities that are there, and what somebody said is typed in after it.
   On files the number was set first, and the levels put two points on top. What was said is what stands there in the end. Somebody new from make_person begins with that number, in both, and their
   levels add to it. Test: `test_what_was_said_is_what_somebody_has_after_the_levels_too`.
@@ -592,10 +595,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two servants sweep on one side of the hall, and on the other one after the toolset has saved it** (`company.py` in `life`): four spots before the throne are equally near to where they shall be,
+  and the last digits decided. The toolset writes a turn of 270 degrees as one of -90, and those have other last digits. Distances are rounded before they are compared, and of two that are equal the
+  first one is taken. Test: `test_the_middle_is_the_same_however_the_turn_of_the_throne_is_written`.
 - **The note about the bed is on the chest now** (`whole.py`, `jobs.py`, `byfiles.py`): the notes of an area (.gic) have no name on them, the third one belongs to the third thing of its list. Whoever
   takes things away or furnishes a room anew has to take the notes along: `whole.in_step(notes, was, now)`. Test: `test_notes_go_with_their_things_when_a_room_is_furnished_anew`.
 - **Chests of an area that was brought in have lost their pictures** (`whole.py`): a picture stands there by its name, or by its number. The toolset takes the number if both are there, also a 0, and
-  that one was written into each thing that lacked it. Test: `test_the_picture_of_a_thing_that_was_brought_in_stays`.
+  that one was written into each thing that lacked it. The name alone is no help: as soon as the toolset saves the area, it writes a 0 and the name is gone. So the number is looked up in portraits.2da. It
+  was found by letting the real toolset save a module that was made here, and comparing both with `roundtrip.py`. Tests: `test_the_picture_of_a_thing_that_was_brought_in_stays`,
+  `test_what_the_toolset_adds_to_an_area_is_there_from_the_start`.
 - **"Next to the bar": "nothing in the tavern is called 'the bar'", or the barkeep stands by the barrels** (`jobs.py`, `called_so`): nothing was found with the word "the", which everybody puts before
   it. Without it "bar" was found, but as the beginning of "Barrel", and "hearth" is what `furnish` calls a fireplace. A name is looked for as it was said, then without "the" or "a", by whole words;
   then as furniture that goes by that word or another for it, and last by parts of words. Test: `test_what_furnish_calls_a_thing_finds_it`.

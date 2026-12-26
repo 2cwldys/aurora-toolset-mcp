@@ -85,6 +85,8 @@ class Factions(unittest.TestCase):
         self.assertEqual([self.thinks(*pair) for pair in (("Orcs", "PC"), ("Orcs", "Commoner"), ("Commoner", "Orcs"), ("Orcs", "Merchant"), ("Merchant", "Orcs"), ("Orcs", "Defender"))],
                          [self.thinks("Hostile", "PC"), [50], [50], [60], self.thinks("Merchant", "Hostile"), self.thinks("Hostile", "Defender")])
         self.assertEqual(self.thinks("Hostile", "Commoner"), [0], "The one it comes from has changed, too")
+        pairs = [(int(one["FactionID1"]), int(one["FactionID2"])) for one in load_gff(self.files["repute.fac"])[0]["RepList"]]
+        self.assertEqual(pairs, sorted(pairs), "The toolset writes them in another order")
         self.faction("orcs", {"Name": "Black Orcs", "Global Effect": "no"})
         self.assertEqual([(str(one["FactionName"]), int(one["FactionGlobal"])) for one in load_gff(self.files["repute.fac"])[0]["FactionList"]][-1], ("Black Orcs", 0))
 

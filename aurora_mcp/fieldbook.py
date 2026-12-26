@@ -225,11 +225,7 @@ def picture(said, on, *_):
 
 def picture_called(name, on):
     """The number of a portrait with this name in portraits.2da, or None"""
-    try:
-        rows = hakbox.read_table("portraits", on.haks)[0]
-    except ValueError:
-        return None
-    return next((n for n, row in enumerate(rows.rows) if name and str(row[rows.column("BaseResRef")] or "").lower() == name.lower()), None)
+    return whole.picture_called(name, on.haks)
 
 
 def shape_of_thing(said, on, _, field):
@@ -640,7 +636,7 @@ SOMEBODY = ("Race, Gender, Appearance, Phenotype, Portrait, Sound Set, Alignment
 
 
 ADDED = {  # what a thing has once somebody has closed its window with OK, for a file from before the game had it lacks it
-    "creature": {"IsImmortal": Byte(0), "Lootable": Byte(0), "StartingPackage": Byte(0), "DecayTime": Dword(5000)}, "item": {"Cursed": Byte(0)}, "placeable": {"Static": Byte(0), "BodyBag": Byte(0)},
+    "creature": {"IsImmortal": Byte(0), "Lootable": Byte(0), "StartingPackage": Byte(0), "DecayTime": Dword(5000)}, "placeable": {"Static": Byte(0), "BodyBag": Byte(0)},
     "merchant": {"WillNotBuy": gff.List([]), "WillOnlyBuy": gff.List([])}, "waypoint": {"Appearance": Byte(1)}}
 LOUDER = {(1, 0): 2, (1, 1): 3, (0, 0): 19, (0, 1): 20}  # (it never ends, it has a place): its row in prioritygroups.2da. The game's own sounds still have those of an older one
 FIRST = (sky, shape_of_thing)  # these set what others set, too, and what somebody says of that counts
@@ -704,10 +700,7 @@ def closed(kind, fields, on):
         fields["PortraitId"] = Word(its)
         del fields["Portrait"]
     if kind == "item":
-        if any(name.startswith("ArmorPart_") for name in fields):
-            fields.setdefault("ArmorPart_Robe", Byte(0))
-        for name in [name for name in fields if name.startswith(("ModelPart", "ArmorPart_"))]:
-            fields.setdefault(f"x{name}"[:16], Word(int(fields[name])))
+        whole.newest(fields)
     if kind == "sound":
         fields["Priority"] = Byte(LOUDER[bool(fields.get("Looping")), bool(fields.get("Positional"))])
         fields["Sounds"] = gff.List([gff.Struct(0, **one) for one in fields.get("Sounds", ())])

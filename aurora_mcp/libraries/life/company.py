@@ -312,7 +312,7 @@ class Company:
         else:
             goal = self.frame.at(self.frame.long * 0.55)
         clear = [cell for cell in free if not cells(*self.room.spot(cell), 2.2, 2.2) & self.layout.taken]
-        return min(map(self.room.spot, clear or free), key=lambda spot: math.dist(spot, goal))
+        return min(map(self.room.spot, clear or free), key=lambda spot: round(math.dist(spot, goal), 3))  # of two that are equally near the first: a turn of 270 and one of -90 differ in the last digits
 
     def focus(self):
         """What matters in the room: where one looks who has nothing else to look at"""

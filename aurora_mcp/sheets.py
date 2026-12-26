@@ -119,7 +119,7 @@ class Sheets(plans.Plan):
                 notes[rows] = gff.List([*notes.get(rows, ()), *(gff.Struct(whole.LISTS[rows], Comment=gff.CExoString("")) for _ in range(len(notes.get(rows, ())), len(root[rows])))])
                 notes[rows][n]["Comment"] = now
                 kept[f"{area}.gic"] = packed(notes, form)
-            root[rows][n] = whole.with_things(new, whole.finder(self.files(), tuple(self.haks())))
+            root[rows][n] = whole.placed(rows, new, whole.finder(self.files(), tuple(self.haks())))
             kept[f"{area}.git"] = packed(root, magic)
             self.drv.in_step(area)
         code = str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower()
