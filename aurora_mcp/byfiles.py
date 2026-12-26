@@ -1,0 +1,423 @@
+"""An editor without windows: the module that is open is its files, held in here. The jobs change these and saving writes them into the module, so nothing is clicked and nothing has to be drawn.
+
+    Files    the Editor (editors.py)
+    Open     the Session: a module that is open
+    Work     its jobs: a Plan writes what the Aurora toolset would click together, and all else is done as there
+
+Two are made from it: the module on paper (paper.py), for wishes that are only tried, and Moonglow (libraries/moonglow), which hands the files to another program. Whoever makes one more says how a file
+is written (Open.written) and how a script is compiled (Open.compiled), if it does that its own way. See "Editors" in docs/ENGINE.md. Engine."""
+import functools
+import math
+import os
+import re
+import time
+from pathlib import Path
+
+import find_game  # noqa: F401  (must come before nwn.environ is used)
+from nwn import erf, gff
+from nwn.types import FileMagic
+
+import content
+import copies
+import creatures
+import editors
+import hakbox
+import levels
+import online
+import palette
+import pitfalls
+import plans
+import skills
+import terrain
+import tilebook
+import whole
+from jobs import ENDINGS, NOT_COPIED, Jobs, copies_in
+from module_check import digest, load_gff, packed, read_module
+from panic import PanicKey
+from roomsense import Known
+
+KIND_OF = {ending: kind for kind, ending in ENDINGS.items()}  # of the files that a palette lists
+
+
+class NoWindow(AttributeError, RuntimeError):
+    """A tool wants something of the toolset's windows"""
+
+
+class Nobody(PanicKey):
+    """Nobody presses it here, and nothing takes its time"""
+    def sleep(self, seconds):
+        pass
+
+
+class Desk:
+    """Stands where the windows of an editor would be. The only one that is there is the script editor, with one script in it"""
+    fast, takes_mouse, shielded = False, False, True  # nobody's mouse is touched
+    pid, panic = 1, Nobody()
+    script, said, compiled = "", None, ()  # which one is open there, and what the compiler said about it
+
+    def __init__(self, owner):
+        self.owner = owner  # who has no windows, in the middle of a sentence
+
+    def form(self):
+        return {"class": "TdlgScriptEditor" if self.script else "TfrmFrame", "title": "On paper"}
+
+    def tabs(self):
+        return [(0, [self.script], 0)] if self.script else []
+
+    def until(self, true, seconds=0):
+        return true()
+
+    def none(self, name):
+        return NoWindow(f"This is done in a window of the toolset ({name}), and {self.owner} has none")
+
+    def __getattr__(self, name):
+        raise self.none(name)
+
+
+class Open(plans.Still):
+    """A module that is open in here. It answers all that tools and jobs ask of a module that is open, see editors.Session and driver.Driver"""
+    opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
+    halted, save_trouble = False, ""
+    windowless = "a module that is open as files"  # who is meant when somebody looks for a window
+
+    def __init__(self, module, data):
+        super().__init__(read_module(module))
+        self.module, self.desktop, self.front, self.skeletons = Path(module), Desk(self.windowless), None, {}
+        data = Path(data)
+        self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(data), data / "actions.jsonl", [], [], {}, {}, set()
+        self.pitfalls, self.rooms = pitfalls.Logbook(data / "pitfalls.json", self.library(data)), Known(data / "rooms.json", self.module.stem.removesuffix("_agent"))
+        self.backups, self.backed_up, self.on_disk, self.state = data / "backups", time.time(), dict(self.check.kept), state_of(self.module)
+        vars(self.check).update(path=self.module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
+
+    def library(self, data):
+        """What others wrote about faults"""
+        return pitfalls.Library(data / "known_faults.json", functools.partial(online.fetch, what="faults"))
+
+    def files(self):
+        return self.check.files()
+
+    def stamp(self):
+        """Another one after each change, for whoever follows the work"""
+        return digest(self.check.kept)
+
+    # ---- what tools ask the driver -------------------------------------------------------
+    def front_area(self):
+        return self.front or next(iter(self.areas()), None)
+
+    def show_area(self, area):
+        self.front = area
+
+    def question(self):
+        return self.asked
+
+    def start_lost(self):
+        return False
+
+    def act(self, name, data):
+        desk = self.desktop
+        if name == "button" and self.asked:
+            self.asked = None  # it was answered
+        elif desk.script and name == "write_script":
+            self.codes[data["script"].lower().removesuffix(".nss")] = data["code"]
+        elif desk.script and name == "key" and data["keys"] == "f7":
+            desk.said = self.compiled(desk.script, self.codes.get(desk.script, ""))
+        elif desk.script and name == "button" and data["text"] == "Exit":
+            desk.script = ""
+        else:
+            raise desk.none(name)
+        return 0
+
+    # ---- its scripts ---------------------------------------------------------------------
+    def verdict(self, script, within=0):
+        """What the compiler said about the script that is open"""
+        return self.desktop.said
+
+    def finds(self, name):
+        """A script of the module, its haks or the game"""
+        try:
+            return self.check.kept.get(name.lower()) or terrain.found_file(name.lower(), content.in_module(self.check)[0])[0]
+        except ValueError:
+            return None
+
+    def edits(self, script):
+        """Opens it in the script editor"""
+        if not self.finds("nwscript.nss"):
+            raise NoWindow("The game here has no nwscript.nss, so no script can be compiled in it")
+        self.desktop.script, self.desktop.said = script, None
+
+    def compiled(self, script, code):
+        """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
+        from nwn.nwscript import comp
+        self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
+        try:
+            self.check.kept[f"{script}.ncs"] = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
+        except comp.CompilationError as err:
+            return self.answer(script, re.sub(r" \[[^]]*\]", "", err.message.split("\n")[0]).strip())  # where its reading of the code stood says nothing to people
+        return self.answer(script)
+
+    @staticmethod
+    def answer(script, *faults):
+        """faults: a line for each, such as "gate_open.nss(5): ERROR: NO SEMICOLON AFTER EXPRESSION" """
+        return (f"{len(faults)} Errors. Script '{script}' " + ("isn't compiled" if faults else "compiled successfully"), [one for one in faults if one], ())
+
+    # ---- its file ------------------------------------------------------------------------
+    def written(self, files, path):
+        """Makes a module of these files. path is nobody's yet -> what to say about it, or "" """
+        with path.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
+            for name, data in files.items():
+                out.add_file_data(name, data)
+        return ""
+
+    def nothing_to_save(self, seconds=0):
+        return self.check.kept == self.on_disk  # the same objects as a rule, so this takes no time
+
+    def save_often(self):
+        """Nothing that a call has changed stays only in here"""
+        if not self.halted and not self.nothing_to_save():
+            passed, said = self.save()
+            self.save_trouble = "" if passed else said
+        return False
+
+    def save(self):
+        """A new file is made beside the old one, looked at, and then takes its place. So whatever goes wrong on the way, the old one is whole"""
+        name, kept = self.module.name, self.check.kept
+        if self.nothing_to_save():
+            return True, f"Nothing to save: {name} has no changes since the last save."
+        if self.state != state_of(self.module):
+            return False, (f"another program has changed {name} since it was opened here, so nothing was written over it. close_toolset(keep_changes=false) and open_module take it as it is now. "
+                           "What was made in here since the last save is lost then: do it again")
+        new = self.module.with_name(f"{self.module.stem}.new.mod")  # a program that is given it goes by its ending
+        try:
+            said = self.written(kept, new)
+            there = read_module(new)
+            if wrong := sorted(one for one in {*kept, *there} if kept.get(one) != there.get(one)):
+                return False, f"{len(wrong)} files didn't come out as they are in here: {', '.join(wrong[:8])}. {name} is as it was at the last save"
+            os.replace(new, self.module)
+        except (OSError, RuntimeError) as err:
+            return False, f"{name} couldn't be written: {err}. It is as it was at the last save"
+        finally:
+            new.unlink(missing_ok=True)
+        self.check.baseline, self.on_disk, self.state, self.last_save = digest(self.on_disk), dict(kept), state_of(self.module), time.time()
+        self.backed_up = copies.keep(self.module, self.backups, self.backed_up)
+        return True, f"{name} saved. {said}In it: {self.check.changes()}"
+
+    def close(self):
+        """What is in here is in the file"""
+        passed, why = self.save()
+        if not passed:
+            raise RuntimeError(why)
+
+    def open(self):
+        """What is in the file is in here"""
+        before, self.check.kept = self.check.kept, read_module(self.module)
+        self.on_disk, self.state = dict(self.check.kept), state_of(self.module)
+        self.palettes({name for name in {*before, *self.check.kept} if before.get(name) != self.check.kept.get(name)})
+        self.palettes()
+
+    def take(self, files):
+        """Files come into the module as the toolset's import brings them: it enters new areas into its list, and lists new blueprints in the palette"""
+        self.check.kept |= {name: self.came(name, data) for name, data in files.items()}
+        info, kind = load_gff(self.check.kept["module.ifo"])
+        there = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
+        if new := [name[:-4] for name in files if name.endswith(".are") and name[:-4] not in there]:
+            info["Mod_Area_list"] = gff.List([*info.get("Mod_Area_list", []), *(gff.Struct(6, Area_Name=gff.ResRef(area)) for area in new)])
+            self.check.kept["module.ifo"] = packed(info, kind)
+        self.palettes(files)
+
+    def came(self, name, data):
+        """A file as it is once it came in"""
+        return data
+
+    # ---- its palettes --------------------------------------------------------------------
+    def folders(self, file):
+        """The folders of a palette of the game, without what is in them -> [entries], fresh ones each time"""
+        def bare(entries):
+            return [gff.Struct(entry.struct_id, **{key: value for key, value in entry.items() if key != "LIST"}, **({"LIST": gff.List(bare(entry["LIST"]))} if "LIST" in entry else {}))
+                    for entry in entries if "RESREF" not in entry]
+        if file not in self.skeletons:
+            try:
+                self.skeletons[file] = load_gff(terrain.found_file(f"{file}palstd.itp", self.its_haks())[0])[0].get("MAIN", [])
+            except ValueError:  # a made-up game needs none
+                self.skeletons[file] = []
+        return bare(self.skeletons[file])
+
+    def its_haks(self):
+        return tuple(content.in_module(self.check)[0])
+
+    def in_haks(self):
+        """{blueprint: (its .hak, whether this program wrote that)} of the haks of the module. Of two the upper one counts"""
+        out = {}
+        for path in map(hakbox.hak_path, self.its_haks()):
+            if mine := [name for name in hakbox.files_of(path, missing=()) if name[-3:] in KIND_OF]:
+                ours = hakbox.ours(path)
+                out |= {name: (path, ours) for name in mine if name not in out}
+        return out
+
+    def palettes(self, names=None):
+        """The rows of these blueprints become as the blueprints are: new, changed or gone, each at its place by name in the folder with its number. All other rows stay. Without names it is what the
+        toolset's Refresh Palette is for: what the module and its haks have, and no palette lists. A hak of ours may have other things under the same names by now, so its rows are made anew"""
+        kept = self.check.kept
+        haks = self.in_haks() if names is None or any(name[-3:] in KIND_OF and name not in kept for name in names) else {}
+        for kind, file in palette.FILES.items():
+            its = f".{ENDINGS[kind]}"
+            if not (some := [name for name in (names if names is not None else {**haks, **kept}) if name.endswith(its)]):
+                continue
+            there = kept.get(f"{file}palcus.itp")
+            tree = load_gff(there)[0].get("MAIN", gff.List()) if there else self.folders(file)
+            if names is None:
+                listed = {str(row["RESREF"]).lower() for entries in lists_of(tree) for row in entries if "RESREF" in row}
+                some = [name for name in some if name[:-4] not in listed or name not in kept and haks[name][1]]
+            if not some:
+                continue
+            read = {path: hakbox.contents(path) if ours else hakbox.Hak(path) for path, ours in {haks[name] for name in some if name not in kept and name in haks}}
+            fields = {name[:-4]: load_gff(data)[0] if (data := kept.get(name) or name in haks and read[haks[name][0]][name]) else None for name in some}
+            old, by_number = {}, {}
+            for entries in lists_of(tree):
+                old |= {str(one["RESREF"]).lower(): one for one in entries if "RESREF" in one and str(one["RESREF"]).lower() in fields}
+                entries[:] = [one for one in entries if str(one.get("RESREF", "")).lower() not in fields]
+                by_number |= {int(one["ID"]): one for one in entries if "RESREF" not in one and "ID" in one}
+            for code, its_fields in sorted(fields.items()):
+                if its_fields is None:
+                    continue
+                row, number = self.row(kind, code, its_fields), int(its_fields.get("ID" if kind == "merchant" else "PaletteID", -1))
+                if folder := by_number.get(number):
+                    folder["LIST"] = put_in(folder.get("LIST", ()), row)
+                elif not by_number:  # the palette of a made-up game may have no folders. Else the toolset shows it nowhere, and says nothing
+                    tree = put_in(tree, row)
+            kept[f"{file}palcus.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(tree)), FileMagic(b"ITP "))
+
+    def row(self, kind, code, fields):
+        """How a palette lists a blueprint"""
+        name = next((fields[field] for field in ("FirstName", "LocName", "LocalizedName") if field in fields), None)
+        text = next(filter(None, getattr(name, "entries", {}).values()), "")
+        row = gff.Struct(0, STRREF=gff.Dword(name.strref)) if not text and palette.text_of(getattr(name, "strref", 0xFFFFFFFF)) else gff.Struct(0, NAME=gff.CExoString(text or code))
+        row["RESREF"] = gff.ResRef(code)
+        if kind == "creature":
+            row["CR"], row["FACTION"] = gff.Float(fields.get("ChallengeRating", 0)), gff.CExoString(self.faction(int(fields.get("FactionID", 0))))
+        return row
+
+    def faction(self, number):
+        those = load_gff(data)[0].get("FactionList", ()) if (data := self.check.kept.get("repute.fac")) else ()
+        return str(those[number].get("FactionName", "")) if number < len(those) else ""
+
+
+def lists_of(tree):
+    """All lists of a palette: the first one, and those of its folders. They may be changed on the way"""
+    todo = [tree]
+    while todo:
+        entries = todo.pop()
+        yield entries
+        todo += [one["LIST"] for one in entries if "LIST" in one]
+
+
+def put_in(entries, row):
+    """The entries of a folder and a new one before the first that comes after it by its name. The others keep their order, whoever made it"""
+    by = lambda one: (re.sub(r"[-']", "", palette.shown(one).lower()), str(one["RESREF"]).lower())
+    at = next((n for n, one in enumerate(entries) if "RESREF" in one and by(one) > by(row)), len(entries))
+    return gff.List([*entries[:at], row, *entries[at:]])
+
+
+def state_of(path):
+    """Another one as soon as somebody has written the file"""
+    return (about.st_mtime_ns, about.st_size) if (about := path.stat() if path.exists() else None) else None
+
+
+class Work(plans.Plan):
+    """The jobs in such a module: a Plan puts into the files what the toolset would click together, and all else is done as in the toolset"""
+    haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks = (
+        getattr(Jobs, name) for name in ("haks", "place", "furnish", "begin", "fitted_out", "furnished", "resize", "bring_in", "start", "start_in", "add_haks"))
+
+    def __init__(self, module):
+        super().__init__(tileset=lambda name: tilebook.load(name, tuple(self.haks())), driver=module)
+
+    def do(self, name, **data):
+        self.drv.act(name, data)
+
+    def add(self, area, kind, fields, at, turn):
+        """With a click the toolset puts a whole thing there, and all that it wears or holds is whole, too"""
+        super().add(area, kind, whole.with_things(fields, whole.finder(self.drv.check.kept, tuple(self.haks()))), at, turn)
+
+    def people(self, wanted, look=False, more=None):
+        done = super().people(wanted)
+        if more:
+            self.bring_in(more)
+        return done
+
+    def trained(self, later, ready, files, look=False, go_on=False):
+        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
+        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
+        out = super().trained(later, ready, files, look, go_on)
+        for code, _, climb, *_ in later:
+            if code in before:
+                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
+                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
+                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
+        return out
+
+    def by_import(self, files, folder, replace, first, ours):
+        """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
+        if ours and not replace:
+            self.drv.palettes()
+        else:
+            self.drv.take(files if replace else {name: data for name, data in files.items() if name not in self.drv.check.kept})
+
+    def handed(self, files):
+        self.drv.take(files)
+    slipped_in = handed
+
+    def taken_in(self, area, made, start=None):
+        self.drv.take(made)
+        if start:
+            self.start_at(area, *start)
+        return []
+
+    def renewed(self, between=None):
+        self.drv.close()
+        if between:
+            between()
+        self.drv.open()
+
+    def start_at(self, area, x, y, facing=0.0):
+        info, kind = load_gff(self.drv.check.kept["module.ifo"])
+        info["Mod_Entry_Area"] = gff.ResRef(area)
+        for name, value in zip(("X", "Y", "Z", "Dir_X", "Dir_Y"), (x, y, self.on_ground(area, x, y), -math.sin(math.radians(facing)), math.cos(math.radians(facing)))):
+            info[f"Mod_Entry_{name}"] = gff.Float(value)
+        self.drv.check.kept["module.ifo"] = packed(info, kind)
+
+    def haks_by_window(self, new, there, on_top):
+        info, kind = load_gff(self.drv.check.kept["module.ifo"])
+        info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(hak)) for hak in (new + there if on_top else there + new)])
+        self.drv.check.kept["module.ifo"] = packed(info, kind)
+        self.drv.palettes()
+
+    def choose_blueprint(self, kind, what, then=None):
+        """Only one of its commands can be done to files: all copies become like their blueprint"""
+        if then != "Update Instances":
+            raise NoWindow(f"{what} would be changed in a window of the toolset, and {self.desk.owner} has none. preview(tool=\"edit_blueprint\", values={{...}}) works")
+        new = load_gff(self.drv.check.kept[f"{what}.{ENDINGS[kind]}"])[0]
+        for name in [one for one in self.drv.check.kept if one.endswith(".git")]:
+            root, form = load_gff(self.drv.check.kept[name])
+            for its_kind, entry in copies_in(root):
+                if its_kind == kind and str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower() == what:
+                    entry.update({key: value for key, value in new.items() if key not in NOT_COPIED - {"Equip_ItemList"}})
+            self.drv.check.kept[name] = packed(root, form)
+        self.drv.asked = "", "Finished updating", ["OK"]
+
+
+class Files(editors.Editor):
+    """An editor that works on files alone. Whoever makes one says who it is and what it lacks, and gives it an Open of its own"""
+    opens = Open
+
+    def lacking(self):
+        return ""
+
+    def opened(self, module, data, attach=False, mouse=False):
+        return self.opens(module, data)
+
+    def jobs(self, session, tileset, fit):
+        return Work(session)
+
+    def closed(self, session, keep):
+        if keep:
+            session.close()
+        return ""

@@ -227,7 +227,7 @@ The engine plans, draws, checks and remembers by itself, on files. Only what hap
 
 ```text
 a tool, or a library  >  now()   a Session: the module that is open     >  the Aurora toolset, in its windows    toolset.py, driver.py, jobs.py, background.py
-                      >  jobs()  its jobs: whole pieces of work         >  a module on paper, which is only files  paper.py
+                      >  jobs()  its jobs: whole pieces of work         >  the files of the module, held in here    byfiles.py, and paper.py for a module on paper
                                                                         >  one more that a library brings along    editors.EDITORS.append(...)
 ```
 

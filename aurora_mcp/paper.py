@@ -14,9 +14,7 @@ import contextlib
 import functools
 import inspect
 import json
-import math
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -31,26 +29,21 @@ from PIL import Image, ImageDraw
 import allowed
 import aurora_mcp
 import browser
-import content
-import creatures
-import editors
+import byfiles
 import hakbox
-import levels
 import newmodule
 import online
 import outside
 import palette
 import pitfalls
-import plans
 import rehearsal
 import shelf
-import skills
 import terrain
 import turns
 import whole
-from jobs import ENDINGS, Jobs
-from module_check import digest, load_gff, packed, read_module
-from panic import PanicKey
+from byfiles import NoWindow
+from jobs import ENDINGS
+from module_check import load_gff, packed, read_module
 
 HOME = Path(__file__).resolve().parent.parent
 SCRIPTS_MADE = aurora_mcp.scripts_made  # as it is while something is only shown
@@ -85,54 +78,16 @@ class Elsewhere(Exception):
     """A tool wants to change a file that isn't the module's: a fault, no refusal"""
 
 
-class NoWindow(AttributeError, RuntimeError):
-    """A tool wants something of the toolset's windows"""
-
-
-class Nobody(PanicKey):
-    """Nobody presses it here, and nothing takes its time"""
-    def sleep(self, seconds):
-        pass
-
-
-class Desk:
-    """Stands where the toolset's windows would be. The only one that is there is the script editor, with one script in it"""
-    fast, takes_mouse, shielded = False, False, True  # nobody's mouse is touched
-    pid, panic = 1, Nobody()
-    script, said, compiled = "", None, ()  # which one is open there, and what the compiler said about it
-
-    def form(self):
-        return {"class": "TdlgScriptEditor" if self.script else "TfrmFrame", "title": "On paper"}
-
-    def tabs(self):
-        return [(0, [self.script], 0)] if self.script else []
-
-    def until(self, true, seconds=0):
-        return true()
-
-    def __getattr__(self, name):
-        raise NoWindow(f"This is done in a window of the toolset ({name}), and a module on paper has none")
-
-
-class Module(plans.Still):
-    """Stands where the driver of the toolset would, with a module in a file"""
-    opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
-    halted = False
+class Module(byfiles.Open):
+    """A module in a file that nobody else sees. What the toolset does to it on the way is done to it here, too"""
+    windowless = "a module on paper"
 
     def __init__(self, module, home):
-        super().__init__(read_module(module))
-        self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
-        self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
-        self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json", pitfalls.Library(home / "data" / "known_faults.json", lambda *given, **more: ""))  # its own, and nothing from the web
-        self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
-        vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
+        self.home, self.scenes = home, []  # scenes: what the page of the previews got, in turn, by their names
+        super().__init__(module, home / "data")
 
-    def files(self):
-        return self.check.files()
-
-    def stamp(self):
-        """Another one after each change, for whoever follows the work"""
-        return digest(self.check.kept)
+    def library(self, data):
+        return pitfalls.Library(data / "known_faults.json", lambda *given, **more: "")  # nothing from the web
 
     def haks(self):
         """{its name: {file: bytes}} of all haks that lie there"""
@@ -155,93 +110,30 @@ class Module(plans.Still):
         """[what the page got, as it reads it], the newest one of each title"""
         return [*{one["title"]: one for one in (json.loads((aurora_mcp.page.folder / "scenes" / f"{name}.json").read_text("utf-8")) for name in self.scenes)}.values()]
 
-    # ---- what tools ask the driver -------------------------------------------------------
-    def front_area(self):
-        return self.front or next(iter(self.areas()), None)
-
-    def show_area(self, area):
-        self.front = area
-
-    def question(self):
-        return self.asked
-
+    # ---- its file: there is nobody whose work could get lost ------------------------------
     def nothing_to_save(self, seconds=0):
         return True
 
     def save_often(self):
         return False
 
-    def start_lost(self):
-        return False
-
-    def act(self, name, data):
-        desk = self.desktop
-        if name == "button" and self.asked:
-            self.asked = None  # it was answered
-        elif desk.script and name == "write_script":
-            self.codes[data["script"].lower().removesuffix(".nss")] = data["code"]
-        elif desk.script and name == "key" and data["keys"] == "f7":
-            desk.said = self.compiled(desk.script, self.codes.get(desk.script, ""))
-        elif desk.script and name == "button" and data["text"] == "Exit":
-            desk.script = ""
-        else:
-            raise NoWindow(f"This is done in a window of the toolset ({name}), and a module on paper has none")
-        return 0
-
-    # ---- its scripts ---------------------------------------------------------------------
-    def verdict(self, script, within=0):
-        """What the compiler said about the script that is open"""
-        return self.desktop.said
-
-    def finds(self, name):
-        """A script of the module, its haks or the game"""
-        try:
-            return self.check.kept.get(name.lower()) or terrain.found_file(name.lower(), content.in_module(self.check)[0])[0]
-        except ValueError:
-            return None
-
-    def edits(self, script):
-        """Opens it in the script editor"""
-        if not self.finds("nwscript.nss"):
-            raise NoWindow("This made-up game has no nwscript.nss, so no script can be compiled in it")
-        self.desktop.script, self.desktop.said = script, None
-
-    def compiled(self, script, code):
-        """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
-        from nwn.nwscript import comp
-        self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
-        try:
-            self.check.kept[f"{script}.ncs"] = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
-        except comp.CompilationError as err:
-            told = re.sub(r" \[[^]]*\]", "", err.message.split("\n")[0]).strip()  # where its reading of the code stood says nothing to people
-            return f"1 Errors. Script '{script}' isn't compiled", [told] if told else [], ()
-        return f"0 Errors. Script '{script}' compiled successfully", [], ()
-
-    # ---- its file ------------------------------------------------------------------------
     def save(self):
         """Whoever saves wants to read the file, or hands it to a program"""
         self.close()
-        return super().save()
+        return True, ""
 
     def close(self):
-        """The file becomes what is in here"""
-        with self.module.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
-            for name, data in self.check.kept.items():
-                out.add_file_data(name, data)
+        self.written(self.check.kept, self.module)
 
     def open(self):
         self.check.kept = read_module(self.module)
         self.palettes()
 
-    def take(self, files):
-        """Files come into the module as the toolset's import brings them: it enters new areas into its list, and lists new blueprints in the palette"""
-        self.check.kept |= {name: self.opened(data) if name.endswith(".git") else data for name, data in files.items()}
-        info, kind = load_gff(self.check.kept["module.ifo"])
-        there = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
-        if new := [name[:-4] for name in files if name.endswith(".are") and name[:-4] not in there]:
-            info["Mod_Area_list"] = gff.List([*info.get("Mod_Area_list", []), *(gff.Struct(6, Area_Name=gff.ResRef(area)) for area in new)])
-            self.check.kept["module.ifo"] = packed(info, kind)
-        self.palettes()
+    def in_haks(self):
+        return super().in_haks() if self.areas() else {}  # without an area the toolset has no palette
+
+    def came(self, name, data):
+        return self.opened(data) if name.endswith(".git") else data
 
     @staticmethod
     def opened(data):
@@ -252,132 +144,18 @@ class Module(plans.Still):
             items[:] = [item if "BaseItem" in item else gff.Struct(item.struct_id, TemplateResRef=gff.ResRef(""), BaseItem=gff.Int(0), Tag=gff.CExoString("")) for item in items]
         return packed(root, kind) if named else data
 
-    def folders(self, file):
-        """The folders of a palette of the game, without what is in them -> [entries], fresh ones each time"""
-        def bare(entries):
-            return [gff.Struct(entry.struct_id, **{key: value for key, value in entry.items() if key != "LIST"}, **({"LIST": gff.List(bare(entry["LIST"]))} if "LIST" in entry else {}))
-                    for entry in entries if "RESREF" not in entry]
-        if file not in self.skeletons:
-            try:
-                self.skeletons[file] = load_gff(terrain.found_file(f"{file}palstd.itp")[0])[0].get("MAIN", [])
-            except ValueError:  # a made-up game needs none
-                self.skeletons[file] = []
-        return bare(self.skeletons[file])
 
-    def palettes(self):
-        """The toolset lists the blueprints of the module and of its haks under Custom, each in the folder with its number"""
-        every = {}
-        for hak in reversed(content.in_module(self.check)[0]) if self.areas() else ():  # without an area the toolset has no palette
-            every |= hakbox.contents(path) if (path := hakbox.hak_path(hak)).is_file() else {}
-        every |= self.check.kept
-        for kind, file in palette.FILES.items():
-            if not (own := {name[:-4]: load_gff(data)[0] for name, data in sorted(every.items()) if name.endswith(f".{ENDINGS[kind]}")}):
-                continue
-            tree, by_number = self.folders(file), {}
-            todo = [*tree]
-            while todo:
-                entry = todo.pop()
-                todo += entry.get("LIST", [])
-                by_number[int(entry.get("ID", -1))] = entry
-            for code, fields in own.items():
-                name = next((text for field in ("FirstName", "LocName", "LocalizedName") for text in getattr(fields.get(field), "entries", {}).values()), code)
-                row = gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(code), **({"CR": gff.Float(fields.get("ChallengeRating", 0))} if kind == "creature" else {}))
-                if folder := by_number.get(int(fields.get("PaletteID", -1))):
-                    folder["LIST"] = gff.List([*folder.get("LIST", []), row])
-                elif not {*by_number} - {-1}:  # the palette of a made-up game may have no folders. Else the toolset shows it nowhere, and says nothing
-                    tree.append(row)
-            self.check.kept[f"{file}palcus.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(tree)), FileMagic(b"ITP "))
-
-
-class Work(plans.Plan):
-    """The jobs in such a module: a Plan puts into the files what the toolset would click together, and all else is done as in the toolset"""
-    haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks = (
-        getattr(Jobs, name) for name in ("haks", "place", "furnish", "begin", "fitted_out", "furnished", "resize", "bring_in", "start", "start_in", "add_haks"))
-
-    def __init__(self, module):
-        super().__init__(tileset=aurora_mcp.tileset_named)
-        self.drv, self.desk = module, module.desktop
-
-    def do(self, name, **data):
-        self.drv.act(name, data)
-
-    def add(self, area, kind, fields, at, turn):
-        """With a click the toolset puts a whole thing there, and all that it wears or holds is whole, too"""
-        super().add(area, kind, whole.with_things(fields, whole.finder(self.drv.check.kept, tuple(self.haks()))), at, turn)
-
-    def people(self, wanted, look=False, more=None):
-        done = super().people(wanted)
-        if more:
-            self.bring_in(more)
-        return done
-
-    def trained(self, later, ready, files, look=False, go_on=False):
-        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
-        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
-        out = super().trained(later, ready, files, look, go_on)
-        for code, _, climb, *_ in later:
-            if code in before:
-                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
-                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
-                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
-        return out
-
+class Work(byfiles.Work):
     def by_import(self, files, folder, replace, first, ours):
-        """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
+        """The toolset takes it, and then can't save a module that has no area yet"""
         if not self.drv.areas() and not any(name.endswith(".are") for name in files):
             raise RuntimeError(f"Built, but NOT SAVED: the toolset said: 'A module must have at least one area to be valid.' {', '.join(files)} came in before there was an area")
-        self.drv.take(files if replace else {} if ours else {name: data for name, data in files.items() if name not in self.drv.check.kept})
-
-    def handed(self, files):
-        self.drv.take(files)
-    slipped_in = handed
-
-    def taken_in(self, area, made, start=None):
-        self.drv.take(made)
-        if start:
-            self.start_at(area, *start)
-        return []
-
-    def renewed(self, between=None):
-        self.drv.close()
-        if between:
-            between()
-        self.drv.open()
-
-    def start_at(self, area, x, y, facing=0.0):
-        info, kind = load_gff(self.drv.check.kept["module.ifo"])
-        info["Mod_Entry_Area"] = gff.ResRef(area)
-        for name, value in zip(("X", "Y", "Z", "Dir_X", "Dir_Y"), (x, y, self.on_ground(area, x, y), -math.sin(math.radians(facing)), math.cos(math.radians(facing)))):
-            info[f"Mod_Entry_{name}"] = gff.Float(value)
-        self.drv.check.kept["module.ifo"] = packed(info, kind)
-
-    def haks_by_window(self, new, there, on_top):
-        info, kind = load_gff(self.drv.check.kept["module.ifo"])
-        info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(hak)) for hak in (new + there if on_top else there + new)])
-        self.drv.check.kept["module.ifo"] = packed(info, kind)
-        self.drv.palettes()
-
-    def choose_blueprint(self, kind, what, then=None):
-        """Only one of its commands can be done to files: all copies become like their blueprint"""
-        if then != "Update Instances":
-            raise NoWindow(f"{what} would be changed in a window of the toolset, and a module on paper has none. preview(tool=\"edit_blueprint\", values={{...}}) works")
-        from jobs import NOT_COPIED, copies_in
-        new = load_gff(self.drv.check.kept[f"{what}.{ENDINGS[kind]}"])[0]
-        for name in [one for one in self.drv.check.kept if one.endswith(".git")]:
-            root, form = load_gff(self.drv.check.kept[name])
-            for its_kind, entry in copies_in(root):
-                if its_kind == kind and str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower() == what:
-                    entry.update({key: value for key, value in new.items() if key not in NOT_COPIED - {"Equip_ItemList"}})
-            self.drv.check.kept[name] = packed(root, form)
-        self.drv.asked = "", "Finished updating", ["OK"]
+        super().by_import(files, folder, replace, first, ours)
 
 
-class Paper(editors.Editor):
-    """The second editor: it writes a file, and there is no program. It is for whoever opens a module here, so it isn't among those that a user can take"""
+class Paper(byfiles.Files):
+    """It is for whoever opens a module here, so it isn't among those that a user can take"""
     name, title = "paper", "a module on paper"
-
-    def lacking(self):
-        return ""
 
     def opened(self, module, data, attach=False, mouse=False):
         return Module(module, Path(data).parent)

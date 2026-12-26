@@ -24,6 +24,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `editors.py` | What the engine asks of the program that has the module open, with a name for each: [Editors](ENGINE.md#editors) |
 | `toolset.py` | The Aurora toolset, the first of these programs: how it starts, gets ready and closes |
+| `byfiles.py` | A module that is open without any such program: its files are held here, the jobs change them, and saving writes them. `paper.py` is made from it |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
@@ -165,6 +166,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `trips.py` | Counts how often a wish makes the toolset write a hak, open the module anew, import and save, in the usual way and in fast mode. See [Speed](SPEED.md) |
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
+| `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, no library works in the windows of one editor, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |

@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
 # Where the engine works in the windows of the Aurora toolset. Everything else asks its session and its jobs
 BY_HAND = {"aurora_mcp", "background", "compiler", "driver", "file_window", "forms", "jobs", "tables", "toolset"}
-STANDS_IN = {"paper", "rehearsal"}  # they have something in the place of the windows
+STANDS_IN = {"byfiles", "rehearsal"}  # they have something in the place of the windows
 
 
 def names_in(kind):

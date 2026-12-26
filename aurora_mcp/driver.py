@@ -216,11 +216,7 @@ class Driver(editors.Session):
             self.damaged = f"THE TOOLSET SAVED THE MODULE BROKEN: {'; '.join(sorted(broken)[:6])}." + (
                 f" The disk is full, only {room >> 20} MB are left: the user has to make room first." if room < 2 * self.module.stat().st_size + 2**24 else "")
             raise RuntimeError(self.damaged)
-        self.backups.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(self.module, copies.last_whole(self.module, self.backups))
-        if time.time() - self.backed_up > copies.OFTEN:
-            copies.back_up(self.module, self.backups)
-            self.backed_up = time.time()
+        self.backed_up = copies.keep(self.module, self.backups, self.backed_up)
 
     def saved_at(self):
         return time.strftime("%H:%M:%S", time.localtime(self.last_save))

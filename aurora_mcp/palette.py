@@ -52,6 +52,11 @@ def spoken(value):
     return " ".join((next(iter(value.entries.values()), "") or (game_text(value.strref) if 0 <= value.strref < 0x1000000 else "")).split())
 
 
+def shown(entry):
+    """What a folder or a row of a palette is called"""
+    return plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF)))
+
+
 def folders(kind, files, haks=()):
     """{(folder, folder in it): its number} of a palette: where a blueprint shows"""
     out, name = {}, f"{FILES[kind]}palcus.itp"
@@ -59,10 +64,9 @@ def folders(kind, files, haks=()):
     def walk(entries, path):
         for entry in entries:
             if "RESREF" not in entry:
-                shown = plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF)))
                 if "ID" in entry:
-                    out[(*path, shown)] = int(entry["ID"])
-                walk(entry.get("LIST", []), [*path, shown])
+                    out[(*path, shown(entry))] = int(entry["ID"])
+                walk(entry.get("LIST", []), [*path, shown(entry)])
     walk(load_gff(files.get(name) or found_file(name.replace("cus", "std"), haks)[0])[0].get("MAIN", []), [])
     return out
 
@@ -86,9 +90,9 @@ def rows_of(data, texts):
 
     def walk(entries, path):
         for entry in entries:
-            shown = plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF))) or str(entry.get("RESREF", ""))
+            name = shown(entry) or str(entry.get("RESREF", ""))
             if "RESREF" in entry:
-                out.append({"path": [*path, shown], "resref": str(entry["RESREF"]), **({"cr": round(float(entry["CR"]), 2)} if "CR" in entry else {})})
-            walk(entry.get("LIST", []), [*path, shown])
+                out.append({"path": [*path, name], "resref": str(entry["RESREF"]), **({"cr": round(float(entry["CR"]), 2)} if "CR" in entry else {})})
+            walk(entry.get("LIST", []), [*path, name])
     walk(load_gff(data)[0].get("MAIN", []), [])
     return out
