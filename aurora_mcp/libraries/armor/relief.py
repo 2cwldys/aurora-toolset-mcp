@@ -41,9 +41,14 @@ def shifted(picture, right, down):
 
 def soft(picture, dots):
     """Blurred, and it goes on at the left and right edge"""
-    if dots < 0.3:
+    if dots < 0.3 or not (there := picture.getbbox()):
         return picture
-    side, (w, h) = min(picture.width, math.ceil(dots * 3)), picture.size
+    side, (w, h), far = min(picture.width, math.ceil(dots * 3)), picture.size, math.ceil(dots * 3) + 3  # nothing gets further than that
+    left, top, right, low = there[0] - far, max(0, there[1] - far), there[2] + far, min(h, there[3] + far)
+    if left >= 0 and right <= w and (right - left) * (low - top) < 0.6 * w * h:  # a rivet on a large page: only around it something changes
+        out = Image.new(picture.mode, picture.size)
+        out.paste(picture.crop((left, top, right, low)).filter(ImageFilter.GaussianBlur(dots)), (left, top))
+        return out
     page = Image.new(picture.mode, (w + 2 * side, h))
     for x in (side - w, side + w, side):
         page.paste(picture, (x, 0))

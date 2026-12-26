@@ -2,6 +2,8 @@
 import functools
 import inspect
 import io
+import math
+import random
 import re
 import sys
 import unittest
@@ -10,7 +12,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 from nwn import gff
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 import armorforms as forms
 import armory
@@ -23,6 +25,7 @@ import modelbox
 import paper
 import people
 import plans
+import relief
 import shelf
 import shells
 import test_rehearsal
@@ -198,6 +201,21 @@ class Forms(unittest.TestCase):
         for words, shapes in forms.SIGNS.values():
             re.compile(words)
             self.assertTrue(shapes)
+
+    def test_a_blur_is_worked_out_only_where_something_is(self):
+        """For each rivet the whole page was blurred, a tenth of the time of a suit. It looks the same to the dot, also at the edges, where the page goes on at its other side"""
+        chance = random.Random(7)
+        for n in range(60):
+            (w, h), dots = chance.choice(((256, 128), (100, 300), (64, 64))), chance.choice((0.4, 1.3, 2.7, 6.0, 11.5))
+            mask, side = Image.new("L", (w, h)), min(w, math.ceil(dots * 3))
+            for _ in range(chance.choice((0, 1, 1, 2))):
+                x, y = chance.randrange(-5, w), chance.randrange(-5, h)
+                ImageDraw.Draw(mask).ellipse((x, y, x + chance.randrange(1, 40), y + chance.randrange(1, 40)), fill=chance.randrange(40, 256))
+            page = Image.new("L", (w + 2 * side, h))
+            for x in (side - w, side + w, side):
+                page.paste(mask, (x, 0))
+            whole = page.filter(ImageFilter.GaussianBlur(dots)).crop((side, 0, side + w, h))
+            self.assertEqual(relief.soft(mask, dots).tobytes(), whole.tobytes(), (n, w, h, dots))
 
 
 try:
