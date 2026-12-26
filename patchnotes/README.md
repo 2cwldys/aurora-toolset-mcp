@@ -11,6 +11,16 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 272 | 2026-12-25 | [The local model stops at once](0272-the-local-model-stops-at-once.md) |
+| 271 | 2026-12-25 | [Openings, cracks and tips of a sculpture go where you say](0271-openings-cracks-and-tips-of-a-sculpture-go-where-y.md) |
+| 270 | 2026-12-25 | [A sculpture has to look like the thing it is](0270-a-sculpture-has-to-look-like-the-thing-it-is.md) |
+| 269 | 2026-12-25 | [A cook goes to the stove](0269-a-cook-goes-to-the-stove.md) |
+| 268 | 2026-12-25 | [Harmless traps first, and none at the entrance](0268-harmless-traps-first-and-none-at-the-entrance.md) |
+| 267 | 2026-12-25 | [Pickaxes, shovels and ore](0267-pickaxes-shovels-and-ore.md) |
+| 266 | 2026-12-25 | [The local agent takes a long wish in the right order](0266-the-local-agent-takes-a-long-wish-in-the-right-ord.md) |
+| 265 | 2026-12-25 | [What is missing is told before you say yes](0265-what-is-missing-is-told-before-you-say-yes.md) |
+| 264 | 2026-12-25 | [A tick for each thing that you asked for](0264-a-tick-for-each-thing-that-you-asked-for.md) |
+| 263 | 2026-12-25 | [Everything in your wish is counted, not only the people](0263-everything-in-your-wish-is-counted-not-only-the-pe.md) |
 | 262 | 2026-12-25 | [A sculpture that you change before your yes is shown again](0262-a-sculpture-that-you-change-before-your-yes-is-sho.md) |
 | 261 | 2026-12-25 | [A cloak in another color keeps its magic, its hood and its trim](0261-a-cloak-in-another-color-keeps-its-magic-its-hood.md) |
 | 260 | 2026-12-25 | [A new tileset and the buildings in it are one wish](0260-a-new-tileset-and-the-buildings-in-it-are-one-wish.md) |
