@@ -8,6 +8,7 @@ call: make_thing(what="with a red lining and a fur collar", name="Ragged Black C
 also: shown first, and made after a yes
 shows: armor shelf.GIVERS, armor shelf.GIVERS 2, armor shelf.MAKERS, armor shelf.MAKERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 262, 2026-12-25, 386253e8: the first one
+accepted: after update 279, 2026-12-26, 0a312405: No free seat is no longer told as a wish that failed, for nobody had asked for one
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -34,7 +35,7 @@ said 3
   - In hall and saved, nothing more to do:
   - Sir Bran: stand guard at the door, (23.2, 15.6)
   - Odo: stand in the open, (12.9, 24.9)
-  - NOT as said: no free seat for Odo: stands instead. furnish(area, 'chairs') brings some
+  - no free seat for Odo: stands. furnish(area, 'chairs') brings some
   - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
 said 4
   - Changed 'Thorn', blueprint thorn: plate, armor class 8; shoulders round; a skull on the chest; colors metal 1 dark red, metal 2 gold, cloth 1 dark gray, cloth 2 red, leather 1 dark brown, leather 2 brown.

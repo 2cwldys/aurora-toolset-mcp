@@ -85,7 +85,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence. `listened.py` hears sounds and music in a wish and says whether they are there |
-| `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), and the game's heads, portraits and voices in words, so that they fit (`faces.py`) |
+| `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), the game's heads, portraits and voices in words, so that they fit (`faces.py`), and a crowd from one sentence: men and women, young and old, each in clothes of their own (`crowds.py`). Several people in one sentence are taken apart first: "a bandit chief and five of his men", "an old couple" (`groups.py`) |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
 | `libraries/loading` | Loading screens that show the area itself. `strips.py` reads how one is wished and finishes the picture, `waiting.py` brings it into the hak and the area and says when the area looks different now, `awaited.py` hears of one in a wish |
 | `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `phrases.py` cuts the words into parts, each with the room that it is about. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room. `fittings.py` hears rooms, furniture and doors in a wish and says whether they are there |
@@ -245,6 +245,8 @@ Tiles that bring furniture of their own are swapped for barer ones of the same s
 ## People from a sentence
 `people.py` takes the sentence apart: who, looks, clothes, weapons, place. What is left out is chosen to fit, and always the same for the same words, so that a
 second try doesn't bring somebody else. `faces.py` knows each head and portrait by a few words of somebody who looked at it.
+Of a crowd the module has one blueprint. Each copy that is placed gets what `people.another` says for its number: sex, head, hair, voice, and the clothes of all in other colors. The same rule
+finds them again later, so a crowd follows when its blueprint changes, and who was changed by hand stays as they are.
 
 The blueprint is written as a file and comes in through the toolset's own import, together with new weapons and clothes: a third of the time that typing into the
 windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window. That window is the

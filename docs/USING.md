@@ -292,9 +292,14 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 - **A portrait of their own face:** "an old smith with a portrait of his own", or later "paint portraits of everybody in the Royal Hall". They show hair, clothes, armor and crown as they really are, and you see them before you say yes.
   "Closer", "without helmet" and "on dark red" work, too, or a picture of your own.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
-- **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
-- **A crowd has many faces:** "four servants" are four different people. What you said about them is the same on each: red beards are red on every guard.
-- **Change somebody:** "give Old Marta long red hair and a blue dress". Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
+- **Several in one sentence:** "the king and his four loyal servants", "a bandit chief and five of his men", "an old couple", "a family of four", "six guards, two of them with crossbows". Everybody you name stands there.
+  Also with what they do: "the king and queen sit on their thrones while servants bring wine". Without a number, "servants" are three. A list with one of them in each line works, too.
+- **Or as a story:** "The king sits on his throne. Two guards stand at the door. The guards wear red cloaks. A cook works in the kitchen. She is old and grumpy." Each sentence goes to those it is about,
+  and "a jester dances before him", "two guards stand behind them" work, too.
+- **Who belongs to somebody stays with them:** "a merchant with her daughter", "a hunter and his dog", "a knight and his squire" stand side by side, unless you say another place.
+- **A crowd is many people:** "twelve villagers" are men and women, young and old, each with a face, a voice and clothes of their own. What you say holds for all of them:
+  "six women", "four old dwarves with red beards", "six guests in red robes". Who works in armor or an apron looks alike and still has a face of their own.
+- **Change somebody:** "give Old Marta long red hair and a blue dress", "the guards in red cloaks", "the king should wear a blue robe". Those who stand there are meant, and "a guard in a red cloak" is one more. Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
 
 ### Where things and people stand
 "At 40, 30", "next to the well", "facing the gate", "a table and four chairs around it". Nobody is put onto something else: they get the nearest free spot.
@@ -309,6 +314,8 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 <img src="images/people.jpg" alt="Five people in the toolset, each with the words that made them: a red skinned Blackguard in black armor with gold trim, a ranger in green leather, a Paladin in blue full plate with silver trim, a drow wizard in a purple robe, a half-orc barbarian in dark red leather" width="100%">
 
 - **Clothes:** any item of the palette, with a color before it or after "with": "black full plate with gold trim". Colored ones become items of your module.
+- **Plain clothes,** in any colors: "a brown vest over a cream shirt and dark green trousers", "a long gray coat over a white shirt", "a leather apron", "a burgundy doublet with gold sleeves", "rags".
+  They are put together from the game's own pieces, so nobody needs a hak for them. A woman gets a dress, unless you say trousers, a shirt, a vest, a coat or an apron.
 - **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
 - **Armor of an own shape:** "spiked black plate with a red skull on the chest", "only new shoulders: layered bronze, a lion's head on the left". You can dye it in the toolset like the game's own.
 - **A whole set:** "the Frostguard set: heavy ice blue plate with runes, for a paladin" makes suit, helmet, weapon, shield, cloak, boots, gauntlets, belt and ring. Then: "a knight in the full Frostguard set".

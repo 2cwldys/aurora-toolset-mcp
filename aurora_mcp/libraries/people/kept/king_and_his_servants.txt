@@ -1,0 +1,291 @@
+# Several people in one sentence, each of them made and dressed, with what each does, and then who is meant by 'the king', 'the servants' and 'both guards' who stand there already
+world: test_smallgame.world
+call: new_area(name="Throne Hall", tileset="tkeep", width=6, height=6, rooms="a throne hall and a kitchen")
+call: make_person(who="the king, his wife and his four loyal servants. Two of the servants sweep the floor and the others bow to the king", area="Throne Hall")
+call: make_person(who="two guards at the door, a cook in the kitchen and a merchant with her daughter", area="Throne Hall")
+call: make_person(who="Three guests talk beside the throne. The guests wear dark green robes. A jester juggles before them. He is old and fat.", area="Throne Hall")
+call: make_person(who="the king should wear a dark red cloak. Both guards in red cloaks", area="Throne Hall")
+also: shown first, and made after a yes
+shows: clothes wardrobe.CUTS, clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 279, 2026-12-26, 2fa5a87c: the first one
+---
+said 1
+  - Made and saved: thronehall (Throne Hall), Keep, 6 x 6 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 25, to 2
+  - 2: Throne hall, about 3 x 3 tiles, middle at x 45, y 15, to 1, 3
+  - 3: Kitchen, about 3 x 2 tiles, middle at x 15, y 50, to 2
+  - Exit 1 at tile (0, 2), turned 2x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a throne room, royal: 1 great banner, 12 banners, 1 rug, 1 throne, 2 standing lights, 10 statues, 2 braziers, 2 runners, 6 benches, 3 plants, 12 torches. Spots: throne 53, 15; open floor 13 x 18 m around 46, 15
+  - Room 3 is furnished as a kitchen, royal: 1 stove, 1 cauldron, 1 table, 2 sideboards, 1 side table, 3 kegs, 2 sacks, 1 crate, 3 pots, 1 firewood, 1 meat, 2 barrels, 4 torches. Spots: stove 5.5, 50; open floor 10 x 6 m around 10.6, 50.8
+  - Every room can be reached on foot.
+  - Players begin in Throne Hall at 5.0, 25.0, looking south
+  - 1 door in Throne Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 29.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King', blueprint king: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Purple Regalia.
+  - Made 'Queen', blueprint queen: Human woman, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair dark blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Dark Red Regalia.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Red Vest and White Shirt. Placed, the 2 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these. 'loyal' can show only in what they say.
+  - In thronehall and saved, nothing more to do:
+  - King: sit on the throne, (53.0, 15.0)
+  - Queen: stand next to the throne, (52.8, 13.8)
+  - Servant: 2, sweep at the middle, (47.9, 14.9), (46.4, 13.9)
+  - Servant: 2, stand along the wall, (54.1, 17.6), (54.1, 21.1), says 1 line
+  - no seat is free beside the throne for Queen: stands there. furnish(area, 'a second throne') brings one
+  - new item purple_regalia (Purple Regalia), put together from pieces of the game
+  - new item dark_red_regalia (Dark Red Regalia), put together from pieces of the game
+  - new item dark_red_vest (Dark Red Vest and White Shirt), put together from pieces of the game
+  - Silent when a player clicks on them: King, Queen, Servant. Shall they speak? make_person("everybody has something to say", area="thronehall")
+said 3
+  - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 4; skin normal; hair black; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
+  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
+  - Made 'Merchant', blueprint merchant: Human woman, Commoner 1, True Neutral. Chosen or said: head 5; skin normal; hair black; faction Merchant; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Green Tunic.
+  - Made 'Daughter', blueprint daughter: Human woman, Commoner 1, True Neutral. Chosen or said: head 24; skin tan; hair dark brown; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Conjurer's Robe.
+  - In thronehall and saved, nothing more to do:
+  - Guard: 2, stand guard at the door, (35.4, 14.0), (36.6, 12.9)
+  - Cook: work at the stove, (6.4, 50.0)
+  - Merchant: stand in the open, (46.9, 15.6)
+  - Placed in thronehall and saved, nothing more to do: OK: creature Daughter at (45.38, 15.62) m.
+  - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
+  - new item green_tunic (Green Tunic), put together from pieces of the game
+  - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+  - Silent when a player clicks on them: Guard, Cook, Merchant, Daughter. Shall they speak? make_person("everybody has something to say", area="thronehall")
+  - 'the kitchen' is room 3 at 15, 50 m
+said 4
+  - Made 'Guest', blueprint guest: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin tan; hair blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Dark Green Conjurer's Robe. Placed, the 3 are men and women, young and old, each with a face of their own; say 'men' or 'women' for only these.
+  - Made 'Jester', blueprint jester: Human man, Bard 3, True Neutral. Chosen or said: head 1; skin fair; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Jester's Outfit.
+  - In thronehall and saved, nothing more to do:
+  - Guest: 3, talk beside the throne, (54.0, 13.8), (52.2, 13.0), (53.0, 16.2), talk
+  - Jester: dance before the guests, (52.0, 15.3)
+  - new item dark_green (Dark Green Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 107 (dark green)
+  - Silent when a player clicks on them: Guest, Jester. Shall they speak? make_person("everybody has something to say", area="thronehall")
+said 5
+  - Changed 'King', blueprint king: Human, Commoner 1, True Neutral. Wears: Purple Regalia, Dark Red Cloak.
+  - Changed 'Guard', blueprint guard: Human, Fighter 3, True Neutral. Wears: Chainmail, Longsword, Large Shield, Red Cloak.
+  - King: 1 in thronehall already, at (53.9, 15) m. For another one say only the name and a new place.
+  - Guard: 2 in thronehall already, at (35.38, 14), (36.62, 12.95) m. For another one say only the name and a new place.
+  - new item dark_red_cloak (Dark Red Cloak), a cloak without magic. The toolset draws no cloaks on people, the game does
+  - new item red_cloak (Red Cloak), a cloak without magic. The toolset draws no cloaks on people, the game does
+  - 1 placed copy of king changed, too
+  - 2 placed copies of guard changed, too
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, talk
+  blue_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  cook.utc
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: white_apron
+    FeatList: 0
+    SkillList
+  dark_green.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 107, Cloth2Color 107, Leather1Color 107, Leather2Color 107, LocalizedName "Dark Green Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  dark_red_cloak.uti: BaseItem 7, Cloth1Color 103, Cloth2Color 103, Identified 1, Leather1Color 103, Leather2Color 103, LocalizedName "Dark Red Cloak", ModelPart1 1
+  dark_red_regalia.uti
+    fields: BaseItem 2, Cloth1Color 103, Cloth2Color 166, Identified 1, Leather1Color 58, Leather2Color 58, LocalizedName "Dark Red Regalia", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 1, LShin 63, LThigh 63, Neck 1, Pelvis 63, RBicep 4, RFArm 4, RFoot 6, RHand 1, RShin 63, RThigh 63, Robe 6, Torso 50
+  dark_red_vest.uti
+    fields: BaseItem 2, Cloth1Color 23, Cloth2Color 103, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Red Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  daughter.utc
+    fields: Appearance_Head 24, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Daughter", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: blue_conjurers
+    FeatList: 0
+    SkillList
+  green_tunic.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 31, Identified 1, Leather1Color 31, Leather2Color 3, LocalizedName "Green Tunic", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 1, LShin 63, LThigh 63, Neck 1, Pelvis 63, RBicep 4, RFArm 4, RFoot 6, RHand 1, RShin 63, RThigh 63, Torso 50
+  guard.utc
+    fields: Appearance_Head 4, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001, red_cloak
+    FeatList: 0, 4
+    SkillList
+  guest.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Guest", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_green
+    FeatList: 0
+    SkillList
+  jester.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 6, Dex 12, FactionID 2, FirstName "Jester", GoodEvil 50, HitPoints 6, Int 10, LawfulChaotic 50, MaxHitPoints 6, PaletteID 3, Phenotype 2, PortraitId 2, Race 6, SoundSetFile 4, StartingPackage 6, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 6, ClassLevel 3
+    Equip_ItemList: nw_cloth013
+    FeatList: 0
+    SkillList
+  king.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: purple_regalia, dark_red_cloak
+    FeatList: 0
+    SkillList
+  merchant.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 3, FirstName "Merchant", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: green_tunic
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area thronehall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 25.00
+  purple_regalia.uti
+    fields: BaseItem 2, Cloth1Color 41, Cloth2Color 55, Identified 1, Leather1Color 58, Leather2Color 58, LocalizedName "Purple Regalia", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 3, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 3, RThigh 4, Robe 4, Torso 50
+  queen.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Queen", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_red_regalia
+    FeatList: 0
+    SkillList
+  red_cloak.uti: BaseItem 7, Cloth1Color 37, Cloth2Color 37, Identified 1, Leather1Color 37, Leather2Color 37, LocalizedName "Red Cloak", ModelPart1 1
+  servant.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_red_vest
+    FeatList: 0
+    SkillList
+  thronehall.are: "Throne Hall", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 2, turned 2
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1 0/2 0/2
+      | 6/2 14/2 7/3 2/2 0/3 0/0
+      | 0/0 0/1 0/3 3/0 0/3 0/2
+      | 39/2 0/1 0/1 8/1 14/0 6/0
+      | 2/0 3/1 3/3 15/1 33/1 14/3
+      | 0/0 0/1 0/3 6/2 14/2 6/3
+    lights: a is 4 14 3 3
+  thronehall.git
+    creature cook: at 6.4 50.0, 90°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    creature daughter: at 45.4 15.6, 0°
+    creature guard: at 35.4 14.0, 270°, Tag GUARD_1
+    creature guard: at 36.6 12.9, 270°, Appearance_Head 5, Color_Hair 9, Tag GUARD_2
+    creature guest: at 52.2 13.0, 339°, Color_Hair 12, Color_Skin 1, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag GUEST_2
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "And then the horse sat down. In the river!", AU_SAY_3 "No, no, it was the other brother who inherited.", AU_SAY_4 "To the health of our host!"
+    creature guest: at 53.0 16.2, 180°, Appearance_Head 7, Color_Hair 6, ScriptHeartbeat au_life, Tag GUEST_3
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "More wine, if you please!", AU_SAY_2 "They say the northern pass is closed again.", AU_SAY_3 "*raises a cup*", AU_SAY_4 "Is it true what they say about the old tower?"
+    creature guest: at 54.0 13.8, 39°, ScriptHeartbeat au_life, Tag GUEST_1
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "My cousin swears he saw a dragon. He swears a lot.", AU_SAY_2 "Have you tried the roast? Magnificent.", AU_SAY_3 "*chuckles*", AU_SAY_4 "*leans over and whispers*"
+    creature jester: at 52.0 15.3, 232°, ScriptHeartbeat au_life
+      VarTable: AU_DO dance, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "Why do kings never lose at cards? Nobody tells them!", AU_SAY_2 "*juggles three apples*", AU_SAY_3 "A song, a dance, a coin, perchance?", AU_SAY_4 "*does a cartwheel*"
+    creature king: at 53.9 15.0, 90°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_1, AU_DO sit, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "I have heard worse counsel from better men.", AU_SAY_2 "*raises a cup*", AU_SAY_3 "Tell me, how does the harvest look?", AU_SAY_4 "Drink, my friends! Tonight nobody speaks of war."
+    creature merchant: at 46.9 15.6, 264°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "Fresh wares, fair prices!", AU_SAY_2 "*counts coins*", AU_SAY_3 "For you? A special price.", AU_SAY_4 "Look, touch, buy! In that order, please."
+    creature queen: at 52.8 13.8, 90°, ScriptHeartbeat au_life
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*smiles at the guests*", AU_SAY_2 "The musicians were better last year.", AU_SAY_3 "You have hardly touched your plate, my dear.", AU_SAY_4 "Be kind to them. They rode for three days."
+    creature servant: at 46.4 13.9, 280°, Color_Hair 3, Color_Skin 2, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag SERVANT_2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 103, Cloth2Color 166, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO sweep
+    creature servant: at 47.9 14.9, 271°, ScriptHeartbeat au_life, Tag SERVANT_1
+      VarTable: AU_DO sweep
+    creature servant: at 54.1 17.6, 90°, Appearance_Head 7, Color_Hair 15, Color_Skin 1, ScriptHeartbeat au_life, Tag SERVANT_3
+      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 1, AU_SAY_1 "*bows*"
+    creature servant: at 54.1 21.1, 90°, Appearance_Head 7, Color_Hair 23, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag SERVANT_4
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 103, Cloth2Color 166, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 1, AU_SAY_1 "*bows*"
+    door nw_door_normal: at 5.0 29.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_barrel: at 18.0 54.5, 0°
+    placeable plc_barrel: at 19.0 45.5, 180°
+    placeable plc_box1: at 16.2 46.0, 189°
+    placeable plc_cabinet: at 15.0 45.5, 180°
+    placeable plc_cabinet: at 15.0 54.5, 0°
+    placeable plc_candelabra: at 53.0 12.7, 0°
+    placeable plc_candelabra: at 53.0 17.3, 0°
+    placeable plc_keg: at 12.0 54.3, 0°
+    placeable plc_keg: at 12.9 54.2, 3°
+    placeable plc_keg: at 13.4 54.8, 357°
+    placeable plc_sacks: at 17.0 45.5, 180°
+    placeable plc_sacks: at 17.9 45.1, 180°
+    placeable plc_thronegood: at 53.0 15.0, 270°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
+    placeable plc_woodoven: at 5.4 50.0, 90°
+    placeable plc_woodpile: at 5.4 51.0, 90°
+    placeable tm_pl_meatrack1: at 14.2 54.7, 0°, 0.60 times as large
+    placeable tm_pl_potclaylg: at 16.0 53.8, 8°
+    placeable tm_pl_potclaylg: at 16.0 54.5, 0°
+    placeable tm_pl_potclaylg: at 17.0 54.4, 357°
+    placeable tm_pl_vasefrnblu: at 35.4 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 54.6 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 54.6 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 16.3 50.0, 0.9 up, 10°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 17.7 50.0, 0.9 up, 117°, 0.45 times as large
+    placeable x0_cauldron: at 10.6 47.5, 0°, 0.70 times as large
+    placeable x0_rugoriental: at 51.6 15.0, 0°
+    placeable x0_rugoriental2: at 38.2 15.0, 270°
+    placeable x0_rugoriental2: at 43.8 15.0, 270°
+    placeable x3_plc_bench003: at 41.0 5.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 41.0 24.7, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 45.0 5.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 45.0 24.7, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 49.0 5.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 49.0 24.7, 0°, 0.80 times as large
+    placeable x3_plc_brazier: at 39.0 11.9, 0°
+    placeable x3_plc_brazier: at 39.0 18.1, 0°
+    placeable x3_plc_statuec: at 35.6 6.5, 90°
+    placeable x3_plc_statuec: at 35.6 9.5, 90°
+    placeable x3_plc_statuec: at 35.6 12.5, 90°
+    placeable x3_plc_statuec: at 39.5 5.6, 180°
+    placeable x3_plc_statuec: at 39.5 24.4, 0°
+    placeable x3_plc_statuec: at 46.5 5.6, 180°
+    placeable x3_plc_statuec: at 46.5 24.4, 0°
+    placeable x3_plc_statuec: at 53.4 10.8, 270°
+    placeable x3_plc_statuec: at 53.4 19.2, 270°
+    placeable x3_plc_statuec: at 54.4 20.2, 270°
+    placeable x3_plc_table001: at 13.2 45.7, 180°
+    placeable x3_plc_table001: at 17.0 50.0, 180°
+    placeable x3_plc_torch003: at 15.0 45.4, 180°
+    placeable x3_plc_torch003: at 15.0 54.6, 0°
+    placeable x3_plc_torch003: at 24.4 44.5, 90°
+    placeable x3_plc_torch003: at 24.6 50.5, 270°
+    placeable x3_plc_torch003: at 32.5 15.6, 0°
+    placeable x3_plc_torch003: at 35.4 10.8, 90°
+    placeable x3_plc_torch003: at 35.4 20.0, 90°
+    placeable x3_plc_torch003: at 35.5 5.4, 180°
+    placeable x3_plc_torch003: at 35.6 27.5, 270°
+    placeable x3_plc_torch003: at 44.0 5.4, 180°
+    placeable x3_plc_torch003: at 44.0 24.6, 0°
+    placeable x3_plc_torch003: at 48.5 5.4, 180°
+    placeable x3_plc_torch003: at 48.5 24.6, 0°
+    placeable x3_plc_torch003: at 53.0 5.4, 180°
+    placeable x3_plc_torch003: at 54.6 12.5, 270°
+    placeable x3_plc_torch003: at 54.6 17.0, 270°
+    placeable x3_plc_wbanner2: at 54.6 15.0, 270°
+    placeable x3_plc_wbanner3: at 34.5 14.4, 180°
+    placeable x3_plc_wbanner3: at 34.5 24.4, 180°
+    placeable x3_plc_wbanner3: at 38.2 5.4, 180°
+    placeable x3_plc_wbanner3: at 45.0 5.4, 180°
+    placeable x3_plc_wbanner3: at 45.0 24.6, 0°
+    placeable x3_plc_wbanner3: at 49.5 5.4, 180°
+    placeable x3_plc_wbanner3: at 49.5 24.6, 0°
+    placeable x3_plc_wbanner3: at 54.0 24.6, 0°
+    placeable x3_plc_wbanner3: at 54.6 11.0, 270°
+    placeable x3_plc_wbanner3: at 54.6 13.5, 270°
+    placeable x3_plc_wbanner3: at 54.6 16.0, 270°
+    placeable x3_plc_wbanner3: at 54.6 18.5, 270°
+    waypoint nw_waypoint001: at 35.4 14.0, 270°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+    waypoint nw_waypoint001: at 36.6 12.9, 270°, Appearance 1, LocalizedName "POST_GUARD_2", Tag POST_GUARD_2
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  white_apron.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 1, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50

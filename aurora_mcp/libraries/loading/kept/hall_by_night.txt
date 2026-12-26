@@ -6,6 +6,7 @@ call: loading_screen(area="Royal Hall", how="by night, with its name")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, loading loading_screen, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-25, 7ebe1098: the first one
+accepted: after update 279, 2026-12-26, 13d995eb: people wear plain and royal clothes now that are put together from the game's own pieces, and the two servants are a man and a woman
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -19,8 +20,9 @@ said 1
   - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Full Plate.
-  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Tunic.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Red Vest and White Shirt. Placed, the 2 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these.
   - Placed in royalhall and saved, nothing more to do: OK: creature King Aldric at (20, 20) m; OK: 2 x creature Servant at (21.6, 20), (23.2, 20) m.
+  - new item dark_red_vest (Dark Red Vest and White Shirt), put together from pieces of the game
   - Silent when a player clicks on them: King Aldric, Servant. Shall they speak? make_person("everybody has something to say", area="royalhall")
 said 3
   - Royal Hall: players see a picture of its own while it loads.
@@ -32,6 +34,9 @@ said 3
     | #272524 #3a3833 #393733 #272624
 module
   au_barred.nss: as in libraries/life/scripts
+  dark_red_vest.uti
+    fields: BaseItem 2, Cloth1Color 23, Cloth2Color 103, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Red Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
   king_aldric.utc
     fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -55,7 +60,9 @@ module
   royalhall.git
     creature king_aldric: at 20.2 20.1, 0°
     creature servant: at 21.6 20.0, 0°
-    creature servant: at 23.2 20.0, 0°, Appearance_Head 15, Color_Hair 15, Color_Skin 2
+    creature servant: at 23.2 20.0, 0°, Color_Hair 15, Color_Skin 2, Gender 1, PortraitId 3, SoundSetFile 2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 103, Cloth2Color 166, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   servant.utc
@@ -63,7 +70,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth001
+    Equip_ItemList: dark_red_vest
     FeatList: 0
     SkillList
 hak my_things
