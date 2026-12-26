@@ -35,7 +35,7 @@ All that puts something somewhere knows them: `rooms` of a new area, `make_perso
 
 ## Words for the mood
 Light: dark, pitch black, torchlight, cozy, evil, poisonous, frozen, magic. Fog: "blue mist", "thick green fog". What glows: mushrooms, crystals, lava, slime, moonlight. Sounds and music:
-cave, mine, crypt, sewer, underdark, tavern, "dripping water", wind, silent. Outdoors also rain, storm, snow, night, sunset. "like NAME" copies an area of the module or of the game.
+cave, mine, crypt, sewer, underdark, tavern, "dripping water", wind, silent. Outdoors also rain, storm, snow, sunset; "day", "noon" and "night" hold the time there, while after "a sunny day" night comes as well. "like NAME" copies an area of the module or of the game.
 What `inside_of` chooses is listed in the answer. Not what the user wants? Say it in `mood`, or change one thing: `set_properties(area, {"Moon - Fog Amount": 20})`.
 
 ## What makes a cave look real

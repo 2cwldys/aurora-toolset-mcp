@@ -24,6 +24,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"Where could a cave mouth go?"* | Every tile and turn where it fits |
 | *"What does this tileset have for a mine?"* | The tiles that show timber, with pictures |
 | *"A stormy night"* | Light, fog, weather, music and sounds to match |
+| *"By day"*, *"noon"* or *"night"* | The time stands still there. *"A sunny day"* is clear weather, and night comes as well |
 
 ## Step by step
 

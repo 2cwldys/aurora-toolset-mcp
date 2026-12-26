@@ -46,6 +46,19 @@ class Skies(unittest.TestCase):
         self.assertIn("blue light", moods.mood("blue light", True, {}).told)
         self.assertIn("aqua light", " ".join(moods.mood("an icy cave", False, {}).told))
 
+    def test_day_is_a_mood_as_well(self):
+        """new_area(mood="day") was refused with "No mood is known", and with it the whole area"""
+        for words in ("day", "by day", "daylight", "in broad daylight", "daytime", "during the day", "at noon", "a hot afternoon", "it is day", "birds, day"):
+            self.assertEqual(self.fields(words).get("DayNightCycle"), 0, words)
+            self.assertEqual(self.fields(words, DayNightCycle=0, IsNight=1).get("IsNight"), 0, words)
+        for words in ("sunny", "a sunny day", "a nice day", "a rainy day", "a clear morning", "day and night"):  # weather, and night comes as well
+            self.assertEqual(moods.mood(words, True, {"DayNightCycle": 0, "IsNight": 1}).fields | {"SkyBox": 0}, moods.mood(words, True, {"DayNightCycle": 0, "IsNight": 1}).fields | {"DayNightCycle": 1, "IsNight": 0, "SkyBox": 0}, words)
+        self.assertEqual((moods.mood("day", True, {"DayNightCycle": 0, "IsNight": 0}).fields, moods.mood("night", True, {"DayNightCycle": 0, "IsNight": 1, "MoonDiffuseColor": 255}).fields), ({}, {}))  # it is so already
+        self.assertEqual([moods.mood(words, False, {}).scheme for words in ("day", "a bright morning", "at night", "evening", "a cozy evening", "night, torches")], [12, 12, 14, 14, 13, 21])  # inside there is no sky
+        self.assertEqual([moods.known(words) for words in ("a day", "today", "Thursday", "daylight")], [True, False, False, True])
+        for words in ("blurb", "today"):
+            self.assertRaisesRegex(ValueError, "No mood is known", moods.mood, words, True, {"DayNightCycle": 1})
+
     def test_the_ground_says_which_sky_a_new_area_has(self):
         self.assertEqual([moods.sky_over(name) for name in ("Rural", "Rural Winter", "Desert", "City Exterior", "Frozen Wastes")], [1, 4, 3, 1, 4])
         with mock.patch.object(moods, "table", mock.Mock(side_effect=ValueError)):
@@ -60,7 +73,10 @@ class NewAreas(unittest.TestCase):
             M.call("new_area", name="Green", tileset="tmead", width=3, height=2)
             M.call("new_area", name="Bare", tileset="tmead", width=3, height=2, mood="no sky, dark")
             M.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty chamber")
-            self.assertEqual([int(load_gff(M.files()[f"{name}.are"])[0].get("SkyBox", 0)) for name in ("green", "bare", "hall")], [1, 0, 0])
+            M.call("new_area", name="Noon", tileset="tmead", width=3, height=2, mood="day")
+            fields = lambda name: load_gff(M.files()[f"{name}.are"])[0]
+            self.assertEqual([int(fields(name).get("SkyBox", 0)) for name in ("green", "bare", "hall", "noon")], [1, 0, 0, 1])
+            self.assertEqual([(int(fields(name)["DayNightCycle"]), int(fields(name)["IsNight"])) for name in ("green", "noon")], [(1, 0), (0, 0)])
 
 
 if __name__ == "__main__":

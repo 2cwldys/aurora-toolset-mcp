@@ -494,6 +494,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **`new_area(mood="day")` was refused, and the whole area with it** (`moods.py`): "No mood is known for 'day'", though "night", "noon" and "daytime" were known. "Noon" was refused, too, wherever it
+  is always day already, for whatever changed nothing counted as not understood. "Day and night" was always night. Now "day", "daylight" and "afternoon" hold the time as "night" does, both together
+  let it change, and only words of which none is known are refused. "A sunny day" and "a nice day" stay weather, and night comes as well. Inside, where the game knows no day, they say how light it is.
+  Test: test_day_is_a_mood_as_well
 - **"She has gray hair" went to the two dwarves, and Marta lost her trade** (`libraries/people/groups.py`, `people.py`): each sentence about people went on with whoever was told of last, whatever the
   word for them was. So "Marta, a stout barkeep, stands behind the bar. Two dwarves drink. She has gray hair." gave the dwarves gray hair, and as soon as a second sentence followed, "Marta, a stout
   barkeep" was a Marta without a trade and a barkeep without a name. Now "she", "he" and "they" are turned into the name of the last who fits: one or several, a woman or not, a person before their
