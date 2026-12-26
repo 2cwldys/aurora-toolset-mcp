@@ -30,6 +30,11 @@ class Words(unittest.TestCase):
             "A king. He bows to the queen": ["sees @queen | *bows*"],
             "Marta: an old woman, greets members of the thieves guild with 'Shh.' and whoever wears a red cloak with 'Nice cloak!'": ["sees member:thieves_guild | Shh.", "sees wears:red_cloak | Nice cloak!"],
             "a brown dog that barks at strangers": ["sees | *barks*"],
+            "a dog that barks at cats and wizards": ["sees @cat | *barks*", "sees wizard | *barks*"],
+            "a smith who greets orcs with 'Get out!' and attacks them after 5 seconds": ["sees half-orc | Get out! | -> attacks after 5"],
+            "the guards greet women in red cloaks with 'My lady', knights with a salute and everybody else with 'Move along'": ["sees woman wears:red_cloak | My lady.", "sees @knight | *salutes*", "sees | Move along."],
+            "the guards greet everybody with 'Halt!'": ["sees | Halt!"],
+            "an archer with a bow who greets elves with a deep bow": ["sees elf | *bows*"],
         }.items():
             with self.subTest(said):
                 self.assertEqual(self.rows(said), rows)
@@ -49,6 +54,8 @@ class Words(unittest.TestCase):
             "when a player comes near, she waves and says 'Hello' or 'Hi there'": ["sees | *waves* | Hello! | Hi there!"],
             "she says 'Bye' when somebody leaves": ["leaves | Bye."],
             "When a thief comes in, the guards attack at once": ["sees thief | -> attacks"],
+            "When a dwarf comes in, Marta says 'Mind the door!'": ["sees dwarf | Mind the door!"],
+            "the guards react to a drawn weapon: they shout 'Drop it!' and attack after 5 seconds": ["weapon | Drop it! | -> attacks after 5"],
         }.items():
             with self.subTest(said):
                 self.assertEqual(self.rows(said), rows)
@@ -60,6 +67,9 @@ class Words(unittest.TestCase):
     def test_rain_hours_and_the_shop(self):
         self.assertEqual(read("When it rains they go inside"), [("everybody", Reacts(times=(("rain", "stand", "in", "inside"),)))])
         self.assertEqual(read("at noon they all come to the long table."), [("everybody", Reacts(times=(("12-14", "sit", "at", "long table"),)))])
+        for said, rest in (("at night Marta goes home", "Marta"), ("two guards who go home at night", "two guards")):
+            self.assertEqual(read(said), [(rest, Reacts(times=(("20-6", "stand", "in", "home"),)))])
+        self.assertEqual(read("a farmer who sleeps at night and works at the field from 6 to 18"), [("a farmer who sleeps at night", Reacts(times=(("6-18", "work", "at", "field"),)))])
         for said, hours in (("The shop is open from eight to six.", "8-18"), ("a trader at the stall, open from 9 to 5", "9-17"), ("a smith, open from 10 am to 8 pm", "10-20")):
             self.assertEqual(read(said)[0][1].shop, hours, said)
 
@@ -75,7 +85,7 @@ class Words(unittest.TestCase):
 
     def test_what_nobody_understands_is_named(self):
         self.assertEqual(read("a ghost who laughs when nobody looks"), [("a ghost", Reacts(lost=("laughs when nobody looks",)))])
-        self.assertEqual(read("the guard greets plumbers with 'Leaky?'")[0][1].lost, ("greets plumbers with 'Leaky?'",))
+        self.assertEqual(read("the guard greets tall plumbers with 'Leaky?'")[0][1].lost, ("greets tall plumbers with 'Leaky?'",))
 
     def test_reactions_go_again(self):
         self.assertEqual(read("the guard no longer greets dwarves"), [("the guard", Reacts(stops=("sees dwarf",)))])

@@ -1,11 +1,14 @@
 """Life in an area: what this library brings along. It has no tool of its own: make_person asks it what people do, and each area that is made or changed whether its doors lead somewhere.
-doing.py knows what people do and the words for it, one more is one more entry there; company.py finds everybody a place that fits; living.py puts them there; speaking.py has what they answer when a player clicks on them; scripts/ is what they run in the game"""
+doing.py knows what people do and the words for it, one more is one more entry there; company.py finds everybody a place that fits; living.py puts them there; speaking.py has what they answer when a player clicks on them; reacting.py reads how they react, responding.py and wiring.py write it; scripts/ is what they run in the game"""
 import deeds
 import demands
 import jobs
 import living
+import reacting
+import responding
 import scenes
 import speaking
+import wiring
 from shelf import LIVES, LOOSE, Library, Life
 
 here = Library(__file__, "1.0", "where people sit, stand and walk, what they do by day and at night, and doors that lead nowhere yet",
@@ -14,9 +17,10 @@ here = Library(__file__, "1.0", "where people sit, stand and walk, what they do 
                        "a maid": lambda old, new: bool(new.who(".*maid")),
                        "a table": lambda old, new: bool(new.what(".*table")),
                        "nobody stands in somebody else": lambda old, new: bool(new.people) and not new.heaped()})])
-LIVES.append(Life(living.heard, living.without, living.lived, living.unbarred, speaking.asked, speaking.voiced))
+LIVES.append(Life(responding.heard, living.without, responding.lived, living.unbarred, speaking.asked, speaking.voiced, reacting.taken, reacting.quiet, wiring.seen))
 jobs.FINISHES.append(living.finish)
 scenes.POSERS.append(living.pose_of)
+scenes.TELLS.append(wiring.tells)
 LOOSE.append(living.loose_ends)
 demands.HEARS.append(deeds.hears)
 demands.CHECKS.append(deeds.checks)

@@ -29,6 +29,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | levels/rooms | new_area, grade x 4 |  | 1 / 1 |  | 1 / 1 |  |  | 1 / 1 | 2345 / 1232 |
 | levels/trap | new_area, place, grade |  | 1 / 1 |  | 0 / 1 |  |  | 6 / 6 | 383 / 407 |
 | life/kings_court | new_area, make_person, preview | 1 / 1 | 2 / 2 | 1 / 1 |  |  |  | 162 / 161 | 798 / 811 |
+| life/market | new_area, make_person x 4, preview |  | 1 / 1 | 1 / 3 |  |  |  | 118 / 126 | 949 / 939 |
 | memory/decided | new_area, story x 4 |  | 1 / 1 |  |  |  |  |  | 139 / 111 |
 | monsters/green_wolf | new_area, make_monster, place | 1 / 1 | 2 / 2 | 1 / 1 | 0 / 1 | 7 / 11 | 1 / 2 | 3 / 3 | 222 / 194 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 |  |  |  |  |  | 6 / 6 |

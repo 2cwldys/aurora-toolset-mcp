@@ -23,6 +23,7 @@ import footprint
 import jobs
 import living
 import people
+import responding
 import shelf
 import space
 import speaking
@@ -693,7 +694,7 @@ class Calls(World):
         super().setUp()
         self.plan, self.area, *_ = self.hall()
         plan, kept = self.plan, self.plan.drv.check.kept
-        known = {"king": "noble", "queen": "noble", "guard": "guard", "jester": "commoner", "maid": "commoner"}
+        known = {"king": "noble", "queen": "noble", "guard": "guard", "jester": "commoner", "maid": "commoner", "baker": "commoner", "trader": "commoner", "dog": "dog", "knight": "guard", "squire": "guard", "old man": "noble"}
 
         def crowd_of(lines, name, own, haks, *_):
             self.lines, out = list(lines), []
@@ -716,7 +717,7 @@ class Calls(World):
 
         def lived(_, area, wishes):
             self.lived.append((area, len(wishes)))
-            return living.settle(plan, area, wishes)
+            return responding.settle(plan, area, wishes)
         self.placed, self.lived = [], []
         for name, does in (("people", make), ("place", place), ("room_of", lambda *_: 0.6), ("shown", lambda area: "The Hall"), ("renew", lambda *_: [])):
             setattr(plan, name, does)
