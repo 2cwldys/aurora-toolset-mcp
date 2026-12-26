@@ -103,6 +103,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **The user turned on natural voices, and the preview says "that is step 2 already"** (`aurora_mcp.py`, `behind`): the same call twice adds nothing, for small models call once more to be sure. But
+  the words were the same and the voice was not. A tool of a library says with `goes_by` what else it goes by, and when that has changed, its step is done anew. Test:
+  `test_the_same_words_are_new_once_they_go_by_something_else`.
 - **Whoever said no can't find the way back** (`offers.py`): the first draft asked never again and told nobody how to turn it on later. Now a switch stays on the page, and the answer to a no names it.
 - **A question that covers what it asks about** (`previewer/page/look.css`): the offer of help lies beside the picture and over nothing, with the class `beside`. Only what stops everything may lie
   over the page, and has a button to look first.
@@ -332,9 +335,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
-- **A picture that shows nothing counts as painted** (`local_agent/pictures.py`): on some graphics cards the program ends without an error and leaves one gray or black sheet. Each picture is looked
+- **A picture that shows nothing counts as painted** (`tools/extra_pictures.py`): on some graphics cards the program ends without an error and leaves one gray or black sheet. Each picture is looked
   at: hardly any difference in it, and it is none.
-- **The painter writes over the pictures of the last round** (`local_agent/pictures.py`): `picture_%d.png` begins at 0 in each run. It is told where to begin with `--output-begin-idx`, and only what
+- **The painter writes over the pictures of the last round** (`tools/extra_pictures.py`): `picture_%d.png` begins at 0 in each run. It is told where to begin with `--output-begin-idx`, and only what
   is new in the folder counts.
 - **`TypeError: can only concatenate str` after a monster was written into the hak** (`into_hak` in `aurora_mcp.py`): in fast mode, with no module open, it gave a text instead of a list, and the tool
   added its film to it. For whoever hands it a model it is a list in any case now, and a text for all others. Test: `test_fast_and_with_no_module_open_it_answers_too`.
@@ -704,6 +707,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A new field of a voice would have renamed every line that users have in their haks** (`libraries/speech/casting.py`): the name of a sound is made from all that makes it sound as it does, and so
+  from every field of the voice. What was spoken before would count as new. `who` and `born` follow from the same words as the others, so they are left out of it. Test:
+  `test_what_was_spoken_before_keeps_its_name`.
 - **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
   without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. `ratings.py` works it out as the toolset does, by BioWare's own description of the
   file, and whoever comes out more than two steps harder than their file says counts like that (`yardstick.challenge`): of the 647 creatures of the game that is a single one. Tests:
@@ -939,6 +945,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"May be hard to understand", and everybody understands it** (`libraries/speech/speaker.py`): the speech recognition of Windows only knows clear American English. It missed half of what natural
+  British voices said, and 4 of 10 words even of its own. For the natural voices nobody listens: they are only played a little slower or faster than they were made, and not bent as the plain ones are.
+- **A long sentence is spoken only up to its middle** (`tools/kokoro.py`): the model takes about 500 sounds in one go, and what was longer was cut off without a word. The text is taken apart at the
+  ends of sentences, else at a comma or between two words. Test: `test_nothing_of_a_long_text_is_lost`.
+- **"Error processing file D:/a/.../phontab", and the whole program is gone** (`tools/kokoro.py`): without a folder, espeak-ng looks for its data where it was built, and ends the process that asked.
+  It gets its folder as seen from the current one, for it can't read a long path or one with an umlaut. And `en-gb` is no voice of it: `en` is the British one.
+- **"Access is denied" for a program that was only just fetched** (`tools/extras.py`): its files are whole and its rights are right, and still Windows does not start it. Something holds it back,
+  mostly the virus scanner, because hardly anybody has that file yet. A start can even hang for a minute first. The answer names the file and where to look; allowing it is the user's decision, and
+  nothing here goes around that. Each extra is used once right after it was fetched, so this shows at once and beside the talk. Test: `test_what_keeps_a_program_from_starting_is_named`.
 - **"Blender doesn't start: The system cannot find the file specified", though it is in its place** (`blender.py`): seen once, in the middle of a run, and never again by itself. Most likely its bridge looked for the line
   to Blender where nobody answered yet, or found the entry of an ended one with the same number. It is tried three times, and entries of our own are taken away; `test_a_start_that_fails_once_is_tried_again_and_its_entry_is_gone_at_the_end`.
 - **A black window flashes up** (`outside.py`, `browser.py`): each program that is started needs `creationflags=NO_WINDOW`.

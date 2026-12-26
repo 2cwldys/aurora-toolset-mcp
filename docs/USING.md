@@ -497,8 +497,14 @@ guards don't sound alike. You hear every line on the page before anything is mad
 - **A name sounds wrong?** "Say Xvim as Zvim", once for all.
 - **You changed a conversation?** Say "speak the new lines". Those you had stay. "Marta: silent" takes her voice away, and a line that already has a sound of your own keeps it.
 
-The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
-Players need your hak to hear it: about 0.2 MB for five seconds.
+**Plain or natural?** At first the voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Natural ones are one yes away.
+
+- **Turn them on** with the switch **Natural voices** on the preview page, or say "turn natural voices on". The page also asks once in a talk, in a small card. They are fetched once, 379 MB.
+- **Everybody gets a voice of their own,** mixed from 27 of them: a giant a deep one, a goblin a high one. It stays with that person. They speak English only.
+- **You have spoken lines already?** "Give everybody a voice" speaks them anew with the natural ones. Until then they stay as they are.
+- **Back to the plain ones:** "turn natural voices off", or the same switch.
+
+Everything is made on your computer, and nothing leaves it. Players need your hak to hear it: about 0.2 MB for five seconds.
 
 ## Working together
 Two or more people build the same module, each with an agent of their own. To begin, everybody needs the same module: give the others a copy of it.

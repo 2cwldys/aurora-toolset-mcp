@@ -3302,9 +3302,10 @@ def makers(without=None):
 
 
 def behind(name, given):
-    """What this call goes by besides its words: the user's files that it names, as they are now, what the user said of their world, and what the makers go by, see shelf.Maker.behind"""
-    said, module = str(given.get("what") or "") if name == "make_thing" else "", worlds.named[-1]()
-    return [allowed.stamps(given), worlds.read(module).lines if module else [], *(found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None)]
+    """What this call goes by besides its words: the user's files that it names, as they are now, what the user said of their world, and what the makers and a library's tool go by, see shelf.Maker.behind and
+    shelf.Tool.goes_by"""
+    said, module, own = str(given.get("what") or "") if name == "make_thing" else "", worlds.named[-1](), library_tool(name)
+    return [allowed.stamps(given), worlds.read(module).lines if module else [], own.goes_by(given) if own and own.goes_by else "", *(found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None)]
 
 
 def new_look(values, what=""):

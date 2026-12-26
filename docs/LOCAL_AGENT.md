@@ -139,15 +139,8 @@ A name says little about a look. With image help on, your agent paints a few pic
 - Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
 
 **The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
-The first time your agent says how large the download is and asks. It goes into `local_agent\pictures`, and nothing is installed into Windows. You can also get it yourself:
-
-| | |
-|---|---|
-| `install_pictures.cmd` | Says how large it is, asks once, then downloads. What was stopped goes on where it was |
-| `install_pictures.cmd --yes` | The same without asking |
-| `install_pictures.cmd --try "a tavern sign with a silver raven"` | Paints something, to see whether it works |
-| `install_pictures.cmd --newer` | Looks for a newer painter now |
-| `install_pictures.cmd --remove` | Asks once, then deletes all of it |
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `tools\install_pictures.cmd`. What else that script can do, such as
+trying it once or deleting all of it, stands in [tools](../tools).
 
 | Graphics memory | Download |
 |---|---|
@@ -158,6 +151,15 @@ The first time your agent says how large the download is and asks. It goes into 
 Nothing is painted while a game runs.
 
 **It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
+
+## Natural voices
+Conversations can be spoken aloud ([how](USING.md#voices)). At first the plain voice of Windows does that. With natural voices on, everybody in your module has a voice of their own, mixed from 27 that come with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX).
+Claude and the local agent share them, and they speak English.
+
+**They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 379 MB, into
+`tools\voices`, by your agent or with `tools\install_voices.cmd`.
+
+**They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
 
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).
