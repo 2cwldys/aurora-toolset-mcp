@@ -142,6 +142,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `library.hung`).
 - **"0 of 0 kept results are as they were", and all is green** (`kept.py`): the one that was named needs no game, and `--with-game` was asked for, so nobody looked at anything. Now that is refused,
   with the reason. `test_it_begins_when_somebody_wants_it`.
+- **A new kept result is there, and `test_every_kept_wish_is_on_it` is red** (`trips.py`): docs/SPEED.md has a line for each of them. `trips.py write` makes the page anew, which takes a few minutes.
+  `kept.py new` says it now.
 
 ## Models and pictures
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes

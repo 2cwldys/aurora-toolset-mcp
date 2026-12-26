@@ -566,7 +566,8 @@ def new(name, words, calls, world=NONE, say=print, shown_first=False, user="", d
         raise
     written(case)
     own = "" if library in APART or any(one.split()[0] == library for one in case.shows) else f"\nIt would be the same without the library {library}. If it shows something of the engine, it belongs there: engine/{short}."
-    say(f"{path.read_text('utf-8')}\nKept in {path.relative_to(HOME).as_posix()}. Read it: is all of it right, is what matters in it, and nothing of the game but names and numbers?{own}")
+    say(f"{path.read_text('utf-8')}\nKept in {path.relative_to(HOME).as_posix()}. Read it: is all of it right, is what matters in it, and nothing of the game but names and numbers?{own}"
+        + ("" if world == INSTALLED else "\nThen: runtime\\python.exe aurora_mcp\\trips.py write. docs/SPEED.md has a line for each of them, and a test looks whether it does"))
     return case
 
 

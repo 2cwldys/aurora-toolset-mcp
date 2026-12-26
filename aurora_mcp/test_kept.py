@@ -449,6 +449,7 @@ class Keeping(unittest.TestCase):
         self.assertRegex(case.path.read_text("utf-8"), r"^# A meadow with a well\nworld: test_meadow_of_lamps\.world\ncall: new_area\(.*\ncall: place\(.*\nshows: rooms shelf\.PLANNERS\naccepted: after update 0, \d{4}-\d\d-\d\d, [0-9a-f]{8}: the first one\n---\nsaid 1\n  - Made and saved: green")
         self.assertIn("placeable plc_well: at 15.0 10.0, 0°", case.digest)
         self.assertIn("It would be the same without the library lamps", self.said[-1])
+        self.assertIn("trips.py write. docs/SPEED.md has a line for each", self.said[-1])
         self.assertEqual(self.check(), (True, self.said[0] + "\n" + self.said[-1]))
         self.assertRegex(self.said[0], r"^  green +\d+\.\d s  lamps/meadow$")
 
