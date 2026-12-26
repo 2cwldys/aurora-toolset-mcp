@@ -46,6 +46,8 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
          "all": ("🏰", "Better for all", "small models and large")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
+SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
+         "join": ("🧩", "Put together", "piece by piece"), "ask": ("⚖️", "A question", "both sides, you decide"), "both": ("🏰", "The same again", "with all of it")}
 
 SENTENCE = {"you": ("\U0001f9d1", "You", "one sentence"), "agent": ("\U0001f916", "The agent", "calls tools"), "stage": ("\U0001f3ad", "On stage", "a copy in memory"),
             "page": ("\U0001f440", "Preview", "you look"), "make": ("\U0001f528", "make_it", "after your yes"), "saved": ("\U0001f4e6", "NAME_agent.mod", "saved"), "check": ("\U0001f50e", "Checks", "read the file")}
@@ -138,6 +140,14 @@ CHARTS = {
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),
         "tall": ((360, 560), {"say": (64, 60, 112, 92), "again": (180, 60, 112, 92), "lib": (296, 60, 112, 92), "eng": (180, 262, 176, 92), "new": (64, 400, 112, 84), "mod": (214, 484, 150, 88)}, [
             ("say.b", "eng.t-20", "", "right"), ("again.b", "eng.t", "", "right"), ("lib.b", "eng.t+20", "", "right"), ("new.t", "eng.l", "whenever|you like", (18, 300, "start")), ("eng.b", "mod.t", "", "right")])}),
+    "share": (SHARE, "Anna and Ben begin with the same module. Anna builds the harbor, Ben builds the inn, and each gives the other a pack. The packs are put together piece by piece: what only one of them changed comes in by "
+              "itself, and what both changed is a question with both sides. In the end both have the same module again, with all of it", {
+                  "": ((830, 306), {"same": (80, 152, 144, 88), "anna": (252, 58, 140, 80), "ben": (252, 246, 140, 80), "pack": (418, 152, 146, 88), "join": (588, 152, 134, 88), "ask": (738, 56, 156, 80), "both": (742, 246, 146, 84)}, [
+                      ("same.t", "anna.l", "", "over"), ("same.b", "ben.l", "", "over"), ("anna.r", "pack.t", "", "over"), ("ben.r", "pack.b", "", "over"), ("pack.r", "join.l", "", "over"),
+                      ("join.t", "ask.l", "both|changed it", (572, 50, "end")), ("join.b", "both.l", "only one|changed it", (572, 238, "end")), ("ask.b", "both.t", "your word", "right")]),
+                  "tall": ((360, 640), {"same": (180, 50, 156, 76), "anna": (92, 166, 148, 80), "ben": (268, 166, 148, 80), "pack": (180, 286, 168, 80), "join": (180, 402, 150, 80), "ask": (96, 562, 158, 84), "both": (276, 562, 146, 84)}, [
+                      ("same.l", "anna.t", "", "right"), ("same.r", "ben.t", "", "right"), ("anna.b", "pack.l", "", "right"), ("ben.b", "pack.r", "", "right"), ("pack.b", "join.t", "", "right"),
+                      ("join.l", "ask.t", "both|changed it", (84, 458, "end")), ("join.r", "both.t", "only one|changed it", (288, 458, "start")), ("ask.r", "both.l", "", "over")])}),
     "fault": (FAULT, "A fault of the toolset is told apart by its kind. A harmless one is closed, and the work goes on. If the toolset is damaged or gone, it is started again from the last save, and the step is "
               "done once more. One that isn't known yet is looked up, if you allow it. Each is remembered for the next time", {
                   "": ((830, 306), {"fault": (64, 152, 96, 80), "kind": (206, 152, 124, 80), "close": (424, 56, 136, 80), "anew": (424, 152, 142, 80), "ask": (424, 248, 136, 80), "again": (596, 152, 146, 80), "book": (756, 152, 122, 80)}, [

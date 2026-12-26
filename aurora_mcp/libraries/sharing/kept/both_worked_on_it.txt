@@ -1,0 +1,65 @@
+# Two people had the same module: he made a yard, a guard and another greeting for Bob, I made a guard, too, and yet another greeting. What only he did comes in, his guard gets another name, and the greeting is a question that the user answers
+world: test_sharing.world
+call: share_work(what="take in bens_mill.zip")
+call: share_work(what="take in bens_mill.zip: his for 1")
+also: shown first, and made after a yes
+shows: sharing share_work
+accepted: after update 288, 2026-12-26, 5b699e77: the first one
+accepted: after update 288, 2026-12-26, ab6cab11: with an open question nobody has the same yet
+accepted: after update 288, 2026-12-26, d0732840: one sentence instead of four arguments
+accepted: after update 301, 2026-12-26, f8761863: The new name follows from the thing itself now, so a third person comes to the same one
+---
+said 1
+  - bens_mill.zip, from Ben: all of it
+  - New: guard (conversation), Guard (somebody), Yard (area)
+  - Changed by both of you, and both changes are in it: Old Mill (area) (changed: Bob at 20, 20, + Guard at 22, 20)
+  - Both of you made something called guard. Yours is guarn from now on, and all that speaks of it follows
+  - 1. BOTH CHANGED bob (conversation), the line 'Good morning, traveler.', text: yours 'Good morning, traveler.' | theirs 'Welcome to the mill!'
+  - Ask the user about 1 question, both sides of each, then share_work("take in bens_mill.zip: theirs for 1, mine for the rest"). Until then theirs is left out there, and nothing of it is lost.
+  - As it was before: open_module('on_paper', back_to="last"), if they want that
+said 2
+  - bens_mill.zip, from Ben: all of it
+  - Changed by them: bob (conversation) (changed: the line 'Good morning, traveler.', + the line 'Goodbye.')
+  - 1. BOTH CHANGED bob (conversation), the line 'Good morning, traveler.', text: yours 'Good morning, traveler.' | theirs 'Welcome to the mill!' -> theirs
+  - If you hand it all back to them now, both of you have the same
+  - As it was before: open_module('on_paper', back_to="last"), if they want that
+module
+  bob.dlg
+    | Welcome to the mill!
+    |   you: Goodbye.
+  guard.dlg
+    | Who goes there?
+  guard.utc: Appearance_Head 1, Appearance_Type 1, Color_Hair 3, Color_Skin none, Race 1, SoundSetFile 1, StartingPackage 5
+    ClassList 2: Class 5, ClassLevel 3
+    Equip_ItemList: nw_aarcl001
+    FeatList: 0, 3
+  guarn.dlg
+    | Halt!
+  guarn.utc
+    fields: Appearance_Head 5, ArmorPart_RFoot 1, Cha 10, Con 12, Conversation guarn, CurrentHitPoints 10, Dex 12, FactionID 2, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 4, SoundSetFile 3, Str 13, Tag GUARD, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: nw_aarcl004, nw_wswls001
+    FeatList: 0, 4
+    SkillList
+  module.ifo
+  oldmill.git
+    creature bob: at 20.2 20.1, 0°
+    creature guard: at 22.0 20.0, 0°
+    creature guarn: at 18.0 20.0, 0°
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  yard.are: "Yard", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/2 0/1 0/2 0/0
+      | 0/2 0/2 0/3 0/2 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/0
+      | 6/2 14/2 14/2 6/3 0/2
+    lights: a is 4 14 3 3
+  yard.git
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"

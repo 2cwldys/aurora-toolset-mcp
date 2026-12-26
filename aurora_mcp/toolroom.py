@@ -30,9 +30,9 @@ def first_of(text):
 
 
 def brief(tool):
-    """The short text"""
+    """The short text. A single argument isn't named: the tool's own form asks for it"""
     needs = tool.parameters.get("required") or ()
-    return " ".join(filter(None, (first_of(tool.description), f"Needs {', '.join(needs)}." if needs else "", f"guide('{tool.name}') has the rest.")))
+    return " ".join(filter(None, (first_of(tool.description), f"Needs {', '.join(needs)}." if len(needs) > 1 else "", f"Rest: guide('{tool.name}').")))
 
 
 def fitted(tools, last=(), room=LIBRARIES, taken=0):

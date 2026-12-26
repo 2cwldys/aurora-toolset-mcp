@@ -5,9 +5,11 @@ call: make_person(who="a guard in chainmail, level 3\na level 6 guard in chainma
 shows: people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, 7d40a1dd: the first one
 accepted: after update 253, 2026-12-25, 2e3dadec: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
+accepted: after update 288, 2026-12-26, 22f47c7c: a hall without rooms says that it has no floor yet
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 1; skin fair; hair auburn; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.

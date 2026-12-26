@@ -54,9 +54,9 @@ def put(folder, files):
         file.write_bytes(data)
 
 
-def into_module(module, files, start=None):
+def into_module(module, files, start=None, gone=()):
     """Writes files into a module that no program has open: new areas are entered into its list. start: (area, x, y, z, east, north), where players begin and which way they
-    look. Nothing else changes"""
+    look. gone: names that go out of it. Nothing else changes"""
     before = read_module(module)
     info, kind = load_gff({**before, **files}["module.ifo"])
     areas = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
@@ -68,7 +68,7 @@ def into_module(module, files, start=None):
             info[f"Mod_Entry_{name}"] = gff.Float(value)
     out = io.BytesIO()
     gff.write(out, info, kind)
-    after = {**{name: data for name, data in before.items() if name.lower() not in {n.lower() for n in files}}, **files, "module.ifo": out.getvalue()}
+    after = {**{name: data for name, data in before.items() if name.lower() not in {*(n.lower() for n in files), *gone}}, **files, "module.ifo": out.getvalue()}
     partial = Path(module).with_name(f"{Path(module).name}.partial")
     try:
         with partial.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as pack:

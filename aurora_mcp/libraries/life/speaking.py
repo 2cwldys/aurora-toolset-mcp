@@ -7,6 +7,7 @@ from nwn import gff
 import creatures
 import dialogs
 import doing
+import footprint
 from module_check import load_gff
 
 ALL = r"(?:they|every ?(?:body|one)(?: here| there)?|all(?: of them| people| the people)?|each(?: of them| one| person)?|the others)"
@@ -104,7 +105,7 @@ def voiced(work, area, who, before=None):
         code = str(one.get("TemplateResRef", "")).lower()
         print_, its = load_gff(kept[f"{code}.utc"]) if f"{code}.utc" in kept else (None, None)
         name = name_of(one)
-        pool = words_for(f"{(print_ or {}).get('Comment', '')}") or words_for(name) or WORDS[""]
+        pool = words_for(footprint.own_words((print_ or {}).get("Comment", ""))) or words_for(name) or WORDS[""]
         count = used.setdefault(pool, {})
         first = sum(map(ord, name)) % len(pool)  # not all guards of the world begin with the same one
         line = min(pool[first:] + pool[:first], key=lambda one_: count.get(one_, 0))

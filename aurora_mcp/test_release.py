@@ -117,6 +117,8 @@ class Finding(unittest.TestCase):
             self.settings.write_text(self.settings.read_text("utf-8") + "\ngame folder: D:\\Games\\NWN  # mine\n", "utf-8")
             settings.put("sounds", "made")  # the file is written anew, and the line of the user stays
             self.assertEqual((settings.of("game folder"), settings.of("development"), settings.of("sounds"), settings.of("user folder")), ("D:\\Games\\NWN", "on", "made", ""))
+            self.settings.write_text("user folder: \ngame folder:   # not yet\npreview:off\n", "utf-8")  # an empty line is no answer, and no blank either
+            self.assertEqual(settings.said(), {"preview": "off"})
 
 
 class Game(unittest.TestCase):

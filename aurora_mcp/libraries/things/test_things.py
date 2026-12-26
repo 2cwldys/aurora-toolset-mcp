@@ -19,10 +19,15 @@ import maker  # noqa: E402
 import mender  # noqa: E402
 import naming  # noqa: E402
 import paintbox  # noqa: E402
+import paper  # noqa: E402
 import recipes  # noqa: E402
 import shapebox  # noqa: E402
+import test_smallgame  # noqa: E402
 import workshop  # noqa: E402
 import worlds  # noqa: E402
+from hakbox import Table  # noqa: E402
+from module_check import load_gff, packed  # noqa: E402
+from test_guests import hall, nobody_opened_one  # noqa: E402
 from test_harness import HOME  # noqa: E402
 
 
@@ -143,7 +148,7 @@ class Things(base.WithToolset):
         one, drawn = workshop.Made("crate", "Crate", "a crate", [], (1, 1, 1), "static", [], [], None, Path("crate.glb"), True), []
         with mock.patch.multiple(workshop, built=lambda *_, **__: ({}, [one, one]), picture_of=lambda out: drawn.append(len(out)) or "a picture"):
             for pictures, there in ((True, "a picture"), (False, None)):
-                tools = SimpleNamespace(hak="zz_things", haks=(), table=None, parts=None, look={}, trying=False, pictures=pictures)
+                tools = SimpleNamespace(hak="zz_things", haks=(), table=None, parts=None, look={}, trying=False, pictures=pictures, own={})
                 self.assertEqual([thing.picture for thing in workshop.all_made([("", "two crates")], tools)[2]], [there, None])
         self.assertEqual(drawn, [2])
 
@@ -153,6 +158,65 @@ class Things(base.WithToolset):
         self.assertEqual([name for name, *_ in paintbox.PATTERNS if name != "text" and name not in text], [])
         named = [words for words, *_ in paintbox.STUFF if not words.search(text)]
         self.assertLess(len(named), 10, [w.pattern for w in named])  # the rest are other words for the same
+
+
+class InAModule(unittest.TestCase):
+    """make_thing as an agent calls it, on paper. The blueprint lay in the hak. There the toolset can't open it, edit_blueprint took it for one of the game, and made once more it was as on its first day"""
+    def make(self, module, what, **more):
+        said = str(module.call("make_thing", what=what, **more)[0])
+        return re.search(r"blueprint (\w+)", said)[1]
+
+    def prints(self, files):
+        return {name: load_gff(data)[0] for name, data in files.items() if name.endswith(".utp") and "stoo" in name}
+
+    def test_made_once_more_it_keeps_what_it_got(self):
+        found = []
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(test_smallgame.world(), looks_first=first) as module:
+                hall(module)
+                code = self.make(module, "Old Stool: a wooden stool")
+                module.yes()
+                self.assertEqual((code, [*self.prints(module.files())], self.prints(module.haks()["my_things"])), ("old_stool", ["old_stool.utp"], {}))
+                fields, kind = load_gff(module.files()["old_stool.utp"])
+                fields |= {"Tag": gff.CExoString("SEAT"), "OnUsed": gff.ResRef("my_seat")}
+                module.take({"old_stool.utp": packed(fields, kind)})
+                shape = module.haks()["my_things"]["old_stool.mdl"]
+                self.assertEqual(self.make(module, "Old Stool: a wooden stool, 1 m high", use="usable"), code)
+                module.yes()
+                hak, now = module.haks()["my_things"], self.prints(module.files())
+                self.assertNotEqual(hak["old_stool.mdl"], shape)
+                self.assertEqual({name: {field for field in one if one[field] != fields.get(field)} for name, one in now.items()}, {"old_stool.utp": {"Comment", "Static", "Useable"}})
+                rows = Table(hak["placeables.2da"])
+                self.assertEqual(([row[rows.column("ModelName")] for row in rows.rows].count("old_stool"), rows.rows[now["old_stool.utp"]["Appearance"]][rows.column("ModelName")]), (1, "old_stool"))
+                found.append((hak, module.files()["old_stool.utp"]))
+        self.assertEqual(*found)
+
+    def test_in_another_module_the_same_name_is_another_thing(self):
+        """Both have the hak, and each its own old stool. The second one took the shape of the first"""
+        with paper.opened(test_smallgame.world()) as module:
+            hall(module)
+            self.make(module, "Old Stool: a wooden stool")
+            before = module.haks()["my_things"]
+            with module.another("mill") as mill:
+                hall(mill)
+                self.assertIn('store("take", "my_things > Old Stool")', str(mill.call("add_haks", haks=["my_things"], on_top=True)[0]))
+                self.assertEqual(self.make(mill, "Old Stool: a red iron stool"), "old_stool2")
+                self.assertEqual([*self.prints(mill.files())], ["old_stool2.utp"])
+            after = module.haks()["my_things"]
+            self.assertEqual({name for name in before if after[name] != before[name]}, {"placeables.2da"})
+            self.assertEqual([*self.prints(module.files())], ["old_stool.utp"])
+            with nobody_opened_one():  # then it is the one that there is
+                self.assertEqual(self.make(module, "Old Stool: a wooden stool, 1 m high"), "old_stool")
+
+    def test_one_that_lies_in_the_hak_from_before_is_changed_there_too(self):
+        """Another module may use it from there"""
+        with paper.opened(test_smallgame.world()) as module:
+            hall(module)
+            self.make(module, "Old Stool: a wooden stool")
+            hakbox.write("my_things", {"old_stool.utp": module.check.kept.pop("old_stool.utp")})  # as it was until this update
+            self.assertEqual(self.make(module, "a wooden stool", use="usable"), "old_stool")  # the same sentence means the same thing
+            for files in (module.haks()["my_things"], module.files()):
+                self.assertEqual({name: one["Useable"] for name, one in self.prints(files).items()}, {"old_stool.utp": 1})
 
 
 if __name__ == "__main__":

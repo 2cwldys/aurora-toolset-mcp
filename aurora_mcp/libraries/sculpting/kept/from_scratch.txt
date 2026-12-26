@@ -7,9 +7,11 @@ shows: rooms shelf.PLANNERS, sculpting sculpt
 accepted: after update 233, 2026-12-25, e4daa2aa: the first one
 accepted: after update 233, 2026-12-25, 5fc9f3f6: the first piece is never too large for what lies on it, and the played Blender knows how thick a lattice is
 accepted: after update 233, 2026-12-25, 526d96d9: only from scratch does without the game's own thing, for a small model says nothing without meaning it
+accepted: after update 288, 2026-12-26, e6386cff: a hall without rooms says that it has no floor yet
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
   - For its proportions, of the game: plc_chest1 (plc_chest1): 1.00 x 0.60 x 0.70 m (wide, deep, high), 10 triangles. body 1 x 0.6 x 0.7, z 0 to 0.7, brown. begin="plc_chest1" goes on from that one instead.

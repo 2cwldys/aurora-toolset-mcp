@@ -130,6 +130,7 @@ class Module(plans.Still):
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
         self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json", pitfalls.Library(home / "data" / "known_faults.json", lambda *given, **more: ""))  # its own, and nothing from the web
         self.scenes, self.questions = [], []  # what the page of the previews got, in turn: the names of its scenes, and the questions with buttons, None when one was taken away
+        self.front_one = [self]  # which module is open, see another
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
@@ -162,6 +163,22 @@ class Module(plans.Still):
     def on_page(self):
         """[what the page got, as it reads it], the newest one of each title"""
         return [*{one["title"]: one for one in (json.loads((aurora_mcp.page.folder / "scenes" / f"{name}.json").read_text("utf-8")) for name in self.scenes)}.values()]
+
+    @contextlib.contextmanager
+    def another(self, name):
+        """Meanwhile another module is open on the same computer, with the same haks and notes: a new one, or the one of this name as it was left"""
+        self.save()
+        path = self.home / "modules" / f"{name}.mod"
+        if not path.is_file():
+            newmodule.make(path)
+        aurora_mcp.session = other = Module(path, self.home)
+        other.front_one = self.front_one
+        self.front_one[0] = other
+        try:
+            yield other
+            other.save()
+        finally:
+            aurora_mcp.session = self.front_one[0] = self
 
     # ---- what tools ask the driver -------------------------------------------------------
     def front_area(self):
@@ -569,20 +586,20 @@ def opened(world=None, module=None, looks_first=False):
         if world and world.module:
             open_one.take(world.module)
             open_one.close()
-        staged = aurora_mcp.jobs  # while something is only shown, its own jobs do it
-        aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(open_one)
+        staged, now = aurora_mcp.jobs, open_one.front_one  # while something is only shown, its own jobs do it
+        aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(now[0])
         aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
-        aurora_mcp.page.show = lambda scene, *given, **more: (open_one.scenes.append(scene), (None, ""))[1]  # nobody looks at it
-        aurora_mcp.page.ask = lambda question, how="": open_one.questions.append(question) or ""
+        aurora_mcp.page.show = lambda scene, *given, **more: (now[0].scenes.append(scene), (None, ""))[1]  # nobody looks at it
+        aurora_mcp.page.ask = lambda question, how="": now[0].questions.append(question) or ""
         aurora_mcp.held.SOON.update(stop=0, yes=0)  # who answers here needs no time to think
         aurora_mcp.let_go()
         aurora_mcp.hold.over()
         aurora_mcp.step_before.taken()
-        aurora_mcp.scripts_made, aurora_mcp.open_script = scripts_made, open_one.edits
-        compiler.result = lambda pid, script, within=15, before=(): open_one.desktop.said
-        aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
-        handover.folder_of, handover.put = lambda *given: open_one, lambda place, new: place.take(new)
+        aurora_mcp.scripts_made, aurora_mcp.open_script = scripts_made, lambda script: now[0].edits(script)
+        compiler.result = lambda pid, script, within=15, before=(): now[0].desktop.said
+        aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: now[0].close(), lambda module, **more: now[0].open()
+        handover.folder_of, handover.put = lambda *given: now[0], lambda place, new: place.take(new)
         online.fetch = refused("Nothing is fetched from the internet")
         allowed.go_online = refused("Nobody goes to the internet")
         with fenced(home):
