@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 115, 2026-12-25, f318430f: the first one
 accepted: after update 230, 2026-12-25, ed625bb0: how large a thing is stands in words now, nothing else is different
 accepted: after update 225, 2026-12-25, 17d4c5fd: players begin at the way in that the plan tells, no longer in the middle
+accepted: after update 288, 2026-12-26, e7622cc4: the bar and the counter are called so, so that a wish finds them by their name
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -225,7 +226,7 @@ module
     placeable x3_plc_barrel2: at 56.9 1.8, 0°
     placeable x3_plc_barrel2: at 58.0 2.9, 0°
     placeable x3_plc_dartbrd: at 58.5 15.9, 270°
-    placeable x3_plc_table002: at 55.2 11.1, 270°
+    placeable x3_plc_table002: at 55.2 11.1, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
     placeable x3_plc_torch003: at 30.0 18.4, 0°
     placeable x3_plc_torch003: at 47.3 15.6, 90°

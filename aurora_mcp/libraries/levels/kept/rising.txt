@@ -7,6 +7,7 @@ shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, c575d22f: the first one
 accepted: after update 253, 2026-12-25, 9bbc37fa: the first one
 accepted: after update 276, 2026-12-25, 9ac108d3: In a room with two traps the worse one lies deeper, since traps get harder on the way in
+accepted: after update 288, 2026-12-26, 6ca63ae6: traps are a little harder to find farther in
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -280,13 +281,13 @@ module
     placeable x3_plc_torch003: at 108.2 24.6, 0°
     placeable x3_plc_torch003: at 109.8 5.4, 180°
     placeable x3_plc_torch003: at 114.6 14.8, 270°
-    trigger AU_TRAP: at 6.6 28.2, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+    trigger AU_TRAP: at 6.6 28.2, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 11, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
       Geometry 1: PointX -1.80, PointY 1.00, PointZ 0.03
       Geometry 2: PointX -1.80, PointY -1.00, PointZ 0.03
       Geometry 3: PointX 1.80, PointY -1.00, PointZ 0.03
       Geometry 4: PointX 1.80, PointY 1.00, PointZ 0.03
       VarTable: AU_TRAP 6
-    trigger AU_TRAP: at 22.2 106.2, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+    trigger AU_TRAP: at 22.2 106.2, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 11, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
       Geometry 1: PointX 1.26, PointY 0.92, PointZ 0.03
       Geometry 2: PointX -0.68, PointY 1.41, PointZ 0.03
       Geometry 3: PointX -1.26, PointY -0.92, PointZ 0.03
@@ -304,7 +305,7 @@ module
       Geometry 3: PointX -0.75, PointY 1.00, PointZ 0.03
       Geometry 4: PointX -0.75, PointY -1.00, PointZ 0.03
       VarTable: AU_TRAP 4
-    trigger AU_TRAP: at 27.0 94.2, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+    trigger AU_TRAP: at 27.0 94.2, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 11, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
       Geometry 1: PointX 1.26, PointY 0.92, PointZ 0.03
       Geometry 2: PointX -0.68, PointY 1.41, PointZ 0.03
       Geometry 3: PointX -1.26, PointY -0.92, PointZ 0.03
@@ -322,7 +323,7 @@ module
       Geometry 3: PointX 1.25, PointZ 0.03
       Geometry 4: PointX -0.35, PointY 1.20, PointZ 0.03
       VarTable: AU_TRAP 7
-    trigger AU_TRAP: at 82.2 6.6, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+    trigger AU_TRAP: at 82.2 6.6, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 11, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
       Geometry 1: PointX -1.26, PointY -0.92, PointZ 0.03
       Geometry 2: PointX 0.68, PointY -1.41, PointZ 0.03
       Geometry 3: PointX 1.26, PointY 0.92, PointZ 0.03
@@ -334,7 +335,7 @@ module
       Geometry 3: PointX 1.00, PointY 0.75, PointZ 0.03
       Geometry 4: PointX -1.00, PointY 0.75, PointZ 0.03
       VarTable: AU_TRAP 8
-    trigger AU_TRAP: at 106.2 7.8, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+    trigger AU_TRAP: at 106.2 7.8, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 11, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
       Geometry 1: PointX 0.92, PointY -1.26, PointZ 0.03
       Geometry 2: PointX 1.41, PointY 0.68, PointZ 0.03
       Geometry 3: PointX -0.92, PointY 1.26, PointZ 0.03

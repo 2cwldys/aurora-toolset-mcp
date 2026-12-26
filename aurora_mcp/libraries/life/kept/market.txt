@@ -10,6 +10,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 276, 2026-12-25, 0a52676f: the first one
 accepted: after update 291, 2026-12-26, 7455dbfb: people wear plain and royal clothes now that are put together from the game's own pieces: a noble's trader has a doublet and trousers, and 'noble's' and 'squire's' are no longer told as not used
+accepted: after update 288, 2026-12-26, d81b653c: the bar and the counter are called so, so that a wish finds them by their name
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -167,7 +168,7 @@ module
     placeable x0_ruglarge: at 20.0 29.0, 270°
     placeable x0_scales: at 20.6 7.7, 0.9 up, 279°, 0.60 times as large
     placeable x3_plc_barrel1: at 33.7 13.0, 269°
-    placeable x3_plc_table001: at 20.0 7.7, 180°
+    placeable x3_plc_table001: at 20.0 7.7, 180°, LocName "Counter"
       VarTable: AU_GOES_FOR counter
     placeable x3_plc_table002: at 20.0 25.0, 270°
     placeable x3_plc_torch003: at 5.4 26.2, 90°

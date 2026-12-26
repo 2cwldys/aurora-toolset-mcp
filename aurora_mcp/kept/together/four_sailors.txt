@@ -8,6 +8,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 231, 2026-12-25, 4e90dedf: the first one
 accepted: after update 233, 2026-12-25, 70e72474: in the small game all races have a body now, and its clothes cover the chest and take their colors
+accepted: after update 288, 2026-12-26, a666aa8f: the bar and the counter are called so, so that a wish finds them by their name
 ---
 said 1
   - Made and saved: harbortavern (Harbor Tavern), Keep, 8 x 8 tiles
@@ -178,7 +179,7 @@ module
     placeable x3_plc_barrel1: at 15.6 26.8, 270°
     placeable x3_plc_barrel1: at 24.4 15.5, 0°
     placeable x3_plc_dartbrd: at 5.4 19.5, 90°
-    placeable x3_plc_table002: at 22.4 20.0, 270°
+    placeable x3_plc_table002: at 22.4 20.0, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
     placeable x3_plc_torch003: at 5.4 19.0, 90°
     placeable x3_plc_torch003: at 8.5 24.6, 0°
