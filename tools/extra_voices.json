@@ -1,6 +1,6 @@
 {
   "what": "What extra_voices.py fetches, each file with its size and its checksum (SHA-256). These were tried together. Newer programs are tried on your computer before they take the place of these.",
-  "about": "The voices of Kokoro-82M (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3)",
+  "about": "the voices of Kokoro-82M (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3)",
   "ready": "Say \"give the innkeeper a voice\", and you hear it before anything is made.",
   "version": "onnxruntime 1.32.0, numpy 2.5.5, espeakng-loader 0.2.4",
   "program": [

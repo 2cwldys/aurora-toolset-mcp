@@ -1,7 +1,7 @@
 {
   "what": "What extra_moonglow.py fetches, with its size and its checksum (SHA-256). A newer one is tried on your computer before it takes the place of this one.",
-  "about": "The Moonglow toolset by jadzziaa and those who help (GPLv3)",
-  "ready": "Say \"check it with Moonglow\", and your agent hears what a second toolset thinks of your module.",
+  "about": "the Moonglow toolset by jadzziaa and those who help (GPLv3)",
+  "ready": "Let it look over a module of yours: install_moonglow.cmd --try \"MY MODULE.mod\"",
   "repository": "jadzziaa/moonglow-toolset",
   "version": "v5.40.0",
   "program": {"file": "Moonglow-5.40.0-windows-x64.zip", "size": 62978608, "checksum": "a61f8cac654361d6fff20ef2397fad3c36900e62414e5b163b2573c34eb16704", "newer": "Moonglow-\\d[\\d.]*-windows-x64\\.zip"}

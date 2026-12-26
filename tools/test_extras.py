@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -95,6 +96,13 @@ class Installing(Pretended):
         self.assertGreater(self.lamp.remove(), 0)
         self.assertFalse(self.home.exists())
 
+    def test_a_small_file_is_told_in_a_small_unit(self):
+        """A file of 14 MB was "100% of 0.0 GB" """
+        self.assertEqual([extras.large(size) for size in (1500, 14.2e6, 379e6, 7.24e9)], ["2 KB", "14 MB", "379 MB", "7.2 GB"])
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            engine.bar("onnxruntime.whl", 7.1e6, 14.2e6)
+        self.assertEqual(said.getvalue().strip(), "onnxruntime.whl:  50% of 14 MB")
+
     def test_where_it_is_of_no_use_it_is_not_fetched(self):
         self.lamp.fits = False
         with self.assertRaisesRegex(engine.Problem, "needs a socket"):
@@ -126,7 +134,7 @@ class Asking(Pretended):
     def test_nothing_is_fetched_or_deleted_without_a_yes(self):
         code, asked, said = self.run_it("no")
         self.assertEqual((code, asked, self.got), (1, 1, []))
-        self.assertRegex(said, r"This downloads A lamp \(MIT\), 0 MB in all from github\.com and lamps\.example, into .*lamp\. While it is in use it looks for a newer program once a week(?s:.*)Nothing was downloaded\.")
+        self.assertRegex(said, r"This downloads A lamp \(MIT\), 1 KB in all from github\.com and lamps\.example, into .*lamp\. While it is in use it looks for a newer program once a week(?s:.*)Nothing was downloaded\.")
         self.assertIn("Let there be light.", self.run_it("yes")[2])
         self.assertTrue(self.lamp.notes()["weekly"])  # that yes counts for the newer ones, too
         self.assertEqual(self.run_it("")[:2], (0, 0))  # it is here already
@@ -143,7 +151,7 @@ class Asking(Pretended):
 
     def test_it_can_be_tried_and_looked_at(self):
         self.assertIn("It shines on a table", self.run_it("", "--try", "a table")[2])
-        self.assertRegex(self.run_it("", "all")[2], r"lamp +It shines\n +not here, 0 MB")
+        self.assertRegex(self.run_it("", "all")[2], r"lamp +It shines\n +not here, 1 KB")
         self.lamp.install()
         self.assertRegex(self.run_it("", "all")[2], r"lamp +It shines\n +here, 1\.0")
 
@@ -201,6 +209,15 @@ class Newer(Pretended):
 
 
 class Real(unittest.TestCase):
+    def test_the_server_can_open_each_of_them_alone(self):
+        """It knows nothing of the folder local_agent. The painter looked for a file from there one line too early, so nobody would have been asked about image help"""
+        for name in extras.names():
+            code = f"import sys; sys.path[:0] = [sys.argv[1]]; import fetching; one = fetching.Fetched({name!r}, 'x'); print(one.it.title); one.costs()"
+            with self.subTest(extra=name):
+                done = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(HERE.parent / "aurora_mcp")], cwd=tempfile.gettempdir(), capture_output=True, text=True, encoding="utf-8", timeout=120,
+                                      stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                self.assertEqual((done.returncode, done.stdout.strip()), (0, extras.named(name).title), done.stderr[-600:])
+
     """What stands in this folder"""
     def test_each_names_what_it_fetches(self):
         """Each file has an address that doesn't change, a size and a checksum: nobody can put something else into its place"""

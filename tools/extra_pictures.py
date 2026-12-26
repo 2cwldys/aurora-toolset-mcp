@@ -12,8 +12,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+import extras  # first: it knows where the others lie
 import engine
-import extras
 import turns
 from extras import NotThere, Piece, Problem
 from PIL import Image, ImageStat

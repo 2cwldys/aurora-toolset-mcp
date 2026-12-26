@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 sys.path += [folder for folder in (str(HERE), str(HERE.parent / "aurora_mcp"), str(HERE.parent / "local_agent")) if folder not in sys.path]  # behind all others: the server opens this, too
 import engine  # noqa: E402  it downloads, checks, and shows how far that is
 import turns  # noqa: E402
-from engine import GB, Problem  # noqa: E402
+from engine import GB, Problem, large  # noqa: E402
 
 WEEK = 7 * 24 * 3600
 HELD_BACK = 5, 225, 1260  # what Windows says when something on the computer doesn't let a program start
@@ -54,10 +54,6 @@ class Piece(NamedTuple):
     @property
     def packed(self):
         return self.name.endswith((".zip", ".whl"))
-
-
-def large(size):
-    return f"{size / GB:.1f} GB" if size >= 0.95 * GB else f"{size / 1e6:.0f} MB"
 
 
 def asked(url):
