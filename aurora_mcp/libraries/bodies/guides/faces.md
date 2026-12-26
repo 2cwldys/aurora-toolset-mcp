@@ -1,4 +1,4 @@
-<!-- wiki: 🧔 | Hair, beards and faces | New heads from words: braids, a mohawk, a braided beard, scars, war paint, a crown | Things to find -->
+<!-- wiki: 🧔 | Hair, beards and faces | New heads from words: braids, a mohawk, a braided beard, scars, war paint, a crown | Who lives there -->
 # Hair, beards and faces
 `make_person("a dwarf with a braided red beard and a mohawk")`. No tool of its own is needed: the words stand in the sentence about somebody. `preview` shows them first.
 

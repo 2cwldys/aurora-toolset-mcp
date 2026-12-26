@@ -1,4 +1,4 @@
-<!-- wiki: 🦎 | Peoples with a body of their own | Lizardfolk that players can be: snout, scales, claws and a tail, in all armor of the game | Things to find -->
+<!-- wiki: 🦎 | Peoples with a body of their own | Lizardfolk that players can be: snout, scales, claws and a tail, in all armor of the game | Who lives there -->
 # Peoples with a body of their own
 `make_rule("a race of lizardfolk: green scales, a long tail, a snout, clawed feet, +2 strength")`. `preview` shows it first. Then `make_person("a lizardfolk ranger with a longbow")` makes somebody of it.
 

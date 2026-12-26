@@ -1,4 +1,4 @@
-<!-- wiki: ✨ | Spells of your own | From a sentence: light, sound, rules, script and scroll | Things to find -->
+<!-- wiki: ✨ | Spells of your own | From a sentence: light, sound, rules, script and scroll | Rules and magic -->
 # Spells of your own
 
 `preview("Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground")`, show it to the user, and after their yes `make_it`.

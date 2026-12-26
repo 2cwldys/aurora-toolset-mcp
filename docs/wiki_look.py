@@ -46,12 +46,9 @@ GUIDE_GROUPS = {
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
-        "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
-        "models": Page("", "🛠️", "New models", "Placeables, items, armor and monsters modeled in Blender", "models.jpg"),
-        "custom_content": Page("", "📦", "Custom content", "CEP, haks, and files to share"),
+        "objects": Page("", "🪑", "Placing objects", "People, furniture, doors, sounds and stores"),
     },
     "Who lives there": {
-        "objects": Page("", "🪑", "Placing objects", "People, furniture, doors, sounds and stores"),
         "creatures": Page("", "🧙", "Creatures", "Classes, skills, spells and equipment", "character.gif"),
         "monsters": Page("", "🐺", "Monsters", "Finding the right creature for a party's level"),
         "encounters": Page("", "⚔️", "Encounters", "Ambushes, balance and experience"),
@@ -59,7 +56,9 @@ GUIDE_GROUPS = {
     "Things to find": {
         "items": Page("", "💎", "Items and shops", "Magic items, armor and merchants", "item.gif"),
         "loot": Page("", "🗝️", "Loot", "Chests, locks and random treasure"),
+        "models": Page("", "🛠️", "New models", "Placeables, items, armor and monsters modeled in Blender", "models.jpg"),
     },
+    "Rules and magic": {},
     "Stories and scripts": {
         "conversations": Page("", "📜", "Conversations", "Talking, quests and the journal", "conversation.gif"),
         "scripts": Page("", "🧩", "Scripts", "Writing, compiling and changing scripts", "script.gif"),
@@ -72,6 +71,8 @@ GUIDE_GROUPS = {
         "start": Page("", "🧭", "How the agent works", "The first thing it reads before each job"),
         "pitfalls": Page("", "🩹", "When the toolset stumbles", "Faults, what they mean, and the ways around them"),
         "windows": Page("", "🪟", "Step by step", "Working in the toolset's own windows, by names"),
+        "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
+        "custom_content": Page("", "📦", "Custom content", "CEP, haks, and files to share"),
     },
 }
 TOOL_GROUPS = {
@@ -228,7 +229,7 @@ def home(alts, guides, updates, more):
     seen = lambda name, words, page: (f'[<img src="images/{name}" alt="{escape(alts.get(name, words))}" width="100%">]({page})\n\n'
                                       f"*“{words}”*<br>[How it does that]({page})")
     out = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', "",
-           '<div align="center">', "", "### Say what you want. It is built in the real Aurora toolset.", "",
+           '<div align="center">', "", '<img src="images/wiki_book.webp" alt="A giant book with a golden goblet, scrolls, ink and quill, and coins" width="440">', "", "### Say what you want. It is built in the real Aurora toolset.", "",
            "It works in the background with its own cursor, so your mouse and keyboard stay yours.", "",
            "**[🚀 Set it up](Setup)**  ·  **[💬 What to say](Using-it)**  ·  **[🎬 Take the full tour](Full-tour)**", "", "</div>", "",
            "## Where do you want to go?", "", grid([show(page) for page in cards()], 3),
@@ -251,6 +252,17 @@ def home(alts, guides, updates, more):
     return "\n".join(out)
 
 
+def by_the_hundred(updates, newest=20):
+    """[(what the list is called, [its updates])]: the newest by themselves, for nobody looks through three hundred lines"""
+    out, older = [("The newest updates", updates[:newest])], updates[newest:]
+    while older:
+        first = int(re.search(r"\d+", older[0][0])[0])
+        many = sum(int(re.search(r"\d+", title)[0]) > (first - 1) // 100 * 100 for title, _ in older)
+        out.append((f"Updates {int(re.search(r'\d+', older[many - 1][0])[0])} to {first}", older[:many]))
+        older = older[many:]
+    return out
+
+
 def sidebar(guides, updates, more):
     row = lambda page: f"{page.icon} [{page.title}]({page.name})<br>"
     fold = lambda head, rows, is_open=False: ["<details open>" if is_open else "<details>", f"<summary><b>{head}</b></summary>", "", *rows, "", "</details>", ""]
@@ -258,7 +270,8 @@ def sidebar(guides, updates, more):
     for head, pages in guides.items():
         out += fold(head, [row(page) for page in pages])
     out += [f"**{NEWS}**", "", "📰 [Patch notes](Patch-notes)", ""]
-    out += fold("Each update", [f"[{title.removeprefix('Update ')}]({name})<br>" for title, name in updates])
+    for head, some in by_the_hundred(updates):
+        out += fold(head, [f"[{title.removeprefix('Update ')}]({name})<br>" for title, name in some])
     out += [f"**{MORE_ON_IT}**", "", *[row(page) for page in PAGES[MORE_ON_IT].values()], ""]
     if more:
         out += ["**More**", "", *[f"[{title}]({name})<br>" for title, name in more], ""]

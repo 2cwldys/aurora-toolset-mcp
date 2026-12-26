@@ -1,4 +1,4 @@
-<!-- wiki: 🐉 | Tails, wings and horns | In the colors of skin and hair, with movements of their own | Things to find -->
+<!-- wiki: 🐉 | Tails, wings and horns | In the colors of skin and hair, with movements of their own | Who lives there -->
 # Tails, wings and horns
 `make_person("a red skinned tiefling with a long forked tail with a black tip and ram horns")`. No tool of its own is needed: the words stand in the sentence about somebody. `preview` shows them first.
 

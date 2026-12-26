@@ -1,4 +1,4 @@
-<!-- wiki: 🪄 | Things from a sentence | Say what it looks like, and it stands in your area | The world | things.jpg -->
+<!-- wiki: 🪄 | Things from a sentence | Say what it looks like, and it stands in your area | Things to find | things.jpg -->
 # New things from a sentence
 `make_thing("a box of black metal with an X lattice")`: one call, and the module has a new placeable. Shape, texture, walk map, a lid that opens, sounds, light, its
 own hak and its place in the palette come by themselves. No Blender. Give it the user's own words first, then look at the picture in the answer.
