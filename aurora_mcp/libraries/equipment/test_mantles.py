@@ -12,6 +12,7 @@ import mantles
 import modelbox
 import modeltext
 import plans
+import shelf
 from module_check import load_gff
 from relief import DYE
 
@@ -59,6 +60,13 @@ class Words(unittest.TestCase):
             for joint in (" and ", ", ", ", with "):
                 self.assertEqual(mantles.worn_in(f"a knight in plate with a ragged black cloak{joint}{more}")[1], "a ragged black cloak")
         self.assertEqual(mantles.worn_in("a knight with a ragged black cloak with a sword on the back and a sword")[1], "a ragged black cloak with a sword on the back")
+
+    def test_what_is_worn_is_heard_before_what_grows_on_somebody(self):
+        """Both hear "a pair of white wings" and "a tail". With bodies in front, the cloak lost its own words to them, and "spiked black plate" was no longer own armor"""
+        order = [shelf.of(giver.heard).name for giver in shelf.GIVERS]
+        self.assertNotIn("equipment", order[order.index("bodies"):] if "bodies" in order else ())
+        for sentence, worn in (("a knight with a ragged black cloak with a pair of white wings on the back", "a ragged black cloak"), ("a knight in spiked black plate with a tail of a fox on the belt", "spiked black plate")):
+            self.assertIn(worn, [gift[1] for gift in aurora_mcp.gifts_in([sentence], ())[1][0] if isinstance(gift, tuple)], sentence)
 
 
 @unittest.skipUnless(GAME, "needs the bones of the game's cloaks")

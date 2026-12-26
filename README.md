@@ -878,7 +878,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/images/flow_engine_tall.svg">
-  <img src="docs/images/flow_engine.svg" alt="A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows how to build: it has the toolset, files, backups, safety, preview and checks" width="100%">
+  <img src="docs/images/flow_engine.svg" alt="A shelf with a book for each library: rooms, people, equipment, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows how to build: it has the toolset, files, backups, safety, preview and checks" width="100%">
 </picture>
 
 - **The engine** works the toolset and the game's files, and keeps your module safe. It has never heard of a tavern or a goblin.

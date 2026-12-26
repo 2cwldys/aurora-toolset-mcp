@@ -6,7 +6,7 @@ call: make_person(who="Sir Bran: an old knight in runed steel plate with a sword
 call: make_thing(what="dark red, without spikes", name="Thorn")
 call: make_thing(what="with a red lining and a fur collar", name="Ragged Black Cloak")
 also: shown first, and made after a yes
-shows: armor shelf.GIVERS, armor shelf.GIVERS 2, armor shelf.MAKERS, armor shelf.MAKERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+shows: equipment shelf.GIVERS, equipment shelf.GIVERS 2, equipment shelf.MAKERS, equipment shelf.MAKERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 262, 2026-12-25, 386253e8: the first one
 accepted: after update 279, 2026-12-26, 0a312405: No free seat is no longer told as a wish that failed, for nobody had asked for one
 ---

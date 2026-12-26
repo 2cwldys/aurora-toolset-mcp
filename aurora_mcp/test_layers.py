@@ -59,7 +59,7 @@ class Layers(unittest.TestCase):
     def test_a_name_that_is_taken_says_whose_it_is(self):
         """The library that can't be opened may be an old one, because a new one took its name first"""
         with mock.patch.dict(shelf.BROKEN, lamps="ValueError: these are there already: file armory, file jobs"):
-            self.assertEqual(shelving.why_closed("lamps"), "it takes names that are there already: file armory of the library armor, file jobs of the engine. Each name is there only once: call the new one differently")
+            self.assertEqual(shelving.why_closed("lamps"), "it takes names that are there already: file armory of the library equipment, file jobs of the engine. Each name is there only once: call the new one differently")
 
     def test_every_name_comes_from_somewhere(self):
         """A file that was moved forgets an import easily, and only the one sentence that needs it would show that"""

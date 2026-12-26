@@ -29,9 +29,9 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  |  |  | 41 / 42 / 41 | 822 / 645 / 529 |
 | together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 65 / 70 / 65 | 580 / 564 / 452 |
 | together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 50 / 51 / 50 | 409 / 440 / 351 |
-| armor/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 93 / 117 / 92 | 482 / 527 / 391 |
-| clothes/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 0 / 1 / 0 |  |  | 85 / 88 / 85 | 587 / 528 / 449 |
-| clothes/plain_clothes | new_area, make_thing, make_person x 2 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 149 / 150 / 149 | 674 / 577 / 533 |
+| equipment/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 0 / 1 / 0 |  |  | 85 / 88 / 85 | 587 / 528 / 449 |
+| equipment/plain_clothes | new_area, make_thing, make_person x 2 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 149 / 150 / 149 | 674 / 577 / 533 |
+| equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 93 / 117 / 92 | 482 / 527 / 391 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 4 / 4 | 198 / 195 / 195 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
 | levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 21 / 12 / 18 | 821 / 559 / 681 |

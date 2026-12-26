@@ -5,7 +5,7 @@ call: make_thing(what="Work Vest: a brown vest over a white shirt and gray trous
 call: make_person(who="Jon: a farmer in a gray vest over a white shirt\nMartha: a farmer woman in a gray vest over a white shirt\nPip: a beggar in olive rags\nBerta: a cook with a white apron over a blue dress\nSir Edwin: an old nobleman in a dark red doublet with gold trim", area="Hall")
 call: make_person(who="a dark blue vest over a white shirt", name="Jon")
 also: shown first, and made after a yes
-shows: clothes shelf.MAKERS, clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+shows: equipment shelf.MAKERS 3, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-26, 7a0cbf44: the first one
 ---
 said 1

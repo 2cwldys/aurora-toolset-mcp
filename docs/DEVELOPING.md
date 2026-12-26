@@ -169,7 +169,7 @@ on this computer, so what you add stands in the list by itself.
 told: whoever mends for what was missing there has no wish left that shows how it does with a new one. Below it stands what the libraries themselves hear in that wish and find of it (`demands.py`).
 
 ## Which version made this
-What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
+What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | equipment 2.0 | 2026-12-25`, so that a fault can be traced to the version it came from.
 
 - **Only `footprint.py` writes and reads the line.** The update is the number of the newest patch note. It goes on when files leave for the module or a hak: `Jobs.imported`, `Jobs.brought`, `hakbox.write` and `write_script`.
 - **Where it stands:** in the comment of a blueprint or an area, at the end of a script, at the top of a model that is written as text, in the description of a hak, and in the variable `aurora_mcp` of a module made here, since
