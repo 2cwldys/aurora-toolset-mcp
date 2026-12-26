@@ -325,9 +325,9 @@ class Places(World):
     def test_servants_come_to_the_king_and_a_cook_stays_in_the_kitchen(self):
         """The king sat in his hall alone, and all who came later sat at the table in the kitchen"""
         hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}
-        thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y)
+        thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y, piece=SimpleNamespace(wide=2.0, deep=1.0))
         things = [thing("throne", 5, 5), thing("bench", 15, 5), thing("fireplace", 16, 5), thing("long table", 55, 55), thing("stove", 56, 55)]
-        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who, many=1, spots=(), rooms=()))
+        part = lambda trade, who: SimpleNamespace(trade=trade, title=trade.title(), wish=SimpleNamespace(who=who, many=1, spots=(), rooms=()))
         act = lambda do: SimpleNamespace(do=do, what="", to="", stations=())
         git = lambda *spots: packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List(gff.Struct(4, XPosition=gff.Float(x), YPosition=gff.Float(y)) for x, y in spots)}), FileMagic(b"GIT "))
         come = [(part("servant", "a servant sits"), act("sit")), (part("guest", "a guest"), None), (part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
@@ -339,6 +339,30 @@ class Places(World):
                 come[2:] = [(part("cook", "a cook"), SimpleNamespace(do="work", what="stove", to="", stations=()))]  # the king's fireplace is no stove, however many sit there
                 self.assertEqual(living.where(plan, "a", None, *zip(*[come[0]] * 9, come[2]), things + [thing("long table", 8, 5)])[-1], kitchen)
                 come[2:] = [(part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
+
+    def test_who_sits_goes_where_seats_are_at_the_table(self):
+        """The first table was a small one at the wall of a store, and two players stood beside it"""
+        store, den = {(0, 0)}, {(5, 5)}
+        thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y, piece=SimpleNamespace(wide=1.5, deep=1.5))
+        things = [thing("table", 5, 5), thing("table", 55, 55), thing("chair", 56, 55), thing("chair", 54, 55)]
+        part = SimpleNamespace(trade="", title="Gambler", wish=SimpleNamespace(who="two gamblers", many=2, spots=(), rooms=()))
+        act = SimpleNamespace(do="sit", what="table", to="", stations=())
+        git = packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([])}), FileMagic(b"GIT "))
+        plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), rooms_in=lambda area, things: {1: (store, "store"), 2: (den, "den")}, drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": git})))
+        with mock.patch.object(company, "there", lambda *_: (None, None, [])):
+            self.assertEqual(living.where(plan, "a", None, [part], [act], things), [den])
+            leaves = SimpleNamespace(do="guard", what="exit", to="", stations=())
+            self.assertEqual(living.where(plan, "a", None, [part], [leaves], things, None, [("exit", 52.0, 55.0, 3.0)]), [den])
+
+    def test_nobody_stands_where_no_player_gets_to(self):
+        """A chief stood behind an altar with a statue at his back: he was seen, and nobody could go up to him"""
+        room = object.__new__(company.Company)
+        floor = {(x, y): 0.0 for x in range(40) for y in range(60)}  # 10 x 15 m
+        room.room = SimpleNamespace(high=floor, away={(x, y): min(x + 1, 40 - x, y + 1, 60 - y) * company.STEP for x, y in floor}, cell=company.space.Room.cell, spot=company.space.Room.spot)
+        room.inside, room.doorways, room.layout = True, {(x, y) for x in range(16, 24) for y in range(8)}, SimpleNamespace(taken={(x, y) for x in range(40) for y in (40, 41)})  # a wall of shelves
+        self.assertEqual([room.can_be_met(5, y) for y in (3, 9, 14)], [True, True, False])
+        room.inside = False
+        self.assertTrue(room.can_be_met(5, 14))
 
     def test_who_only_plays_makes_music(self):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
@@ -419,6 +443,11 @@ class Places(World):
             living.where(plan, area, None, [mock.Mock(wish=mock.Mock(spots=()), title="Man")], [mock.Mock(stations=(), what="water", to="", do="work")], [], None, ())
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
+
+    def test_the_shore_is_one_where_somebody_can_stand(self):
+        plan = SimpleNamespace(shore=lambda area: [(20, 20), (50, 20)])
+        for free, spot in ((lambda x, y: x > 40, (50, 20)), (lambda x, y: False, (20, 20)), (lambda x, y: True, (20, 20))):
+            self.assertEqual(living.at_shore(plan, "quay", SimpleNamespace(free=free)), [spot])
 
     def test_a_trough_of_water_is_no_shore(self):
         """Three fishermen mended their nets at the smith's trough, which is called "Trough - Water" """
@@ -865,6 +894,16 @@ class Calls(World):
         king, = [entry for entry in self.root["Creature List"] if str(entry["TemplateResRef"]) == "king"]
         self.assertEqual((len(self.lived), [what for what, *_ in self.placed]), (1, ["maid"]))
         self.assertLess(math.dist(self.placed[0][1:], spot_of(king)), 5)
+
+    def test_beside_others_who_come_with_the_same_call(self):
+        """"A jester plays beside the guards": they had no place yet, and he stood alone in another corner"""
+        self.call("a jester who plays beside the guards\ntwo guards at the door")
+        spots = {who: [spot_of(one) for one in self.root["Creature List"] if str(one["TemplateResRef"]) == who] for who in ("jester", "guard")}
+        self.assertLess(min(math.dist(spots["jester"][0], guard) for guard in spots["guard"]), 5)
+        self.assertNotIn("no guards", self.text)
+        self.assertEqual([living.spoken_of(line)[-1:] for line in ("two dwarf guards at the door", "Tom: a fat cook", "dancing")], [["guards"], ["toms"], []])
+        for words, title, same in (("soldiers", "Soldier", True), ("the soldier", "Soldier", True), ("soldiers' tent", "Soldier", False), ("", "Soldier", False), ("boss", "Boss", True)):
+            self.assertEqual(company.is_called(words, title), same, words)
 
 
 class Pictures(unittest.TestCase):
