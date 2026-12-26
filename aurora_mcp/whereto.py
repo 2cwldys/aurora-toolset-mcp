@@ -77,29 +77,73 @@ def area_called(name, shown):
     return None
 
 
+class People:
+    """Tells apart what a line says of several people: the "own" of apart, with somebody(words) for whether words are about somebody. "His squire", "the queen" and "loyal servants" begin somebody else, too.
+    That was no number and no "a", and "the king and the queen" were a king alone"""
+    NAME = r"\s*[A-ZÀ-Þ][\w'’-]+(?:\s+(?:(?:the|of|von|van|de)\s+)?[A-ZÀ-Þ][\w'’-]+){0,3}\s*"
+    ANOTHER = rf"(?:his|her|its|their|the)\s+(?=[^\W\d])|(?:[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:s|men|women|children|people|folk)\b"
+    JOINED = r"with(?:out)?|in|on|of|at|by|for|from|next|near|beside|behind|before|around|between|to|towards|under|over|inside|outside|like|as|and|or|who|that|which|called|named|[\w'’-]+ing"
+
+    def __init__(self, somebody, folk=None):
+        """folk: the shelf.Folk, whose beside and whom are asked"""
+        self.somebody, self.beside, self.whom = somebody, folk and folk.beside or (lambda words, joint: words), folk and folk.whom or (lambda lines: lines)
+
+    def __call__(self, words, before, joint):
+        """Whether these words are somebody else than those before them"""
+        if re.match(rf"(?:{COUNTS}|an?|one)\s", words, re.I):
+            return self.somebody(words) and self.somebody(before)
+        return self.somebody(words) and (bool(re.fullmatch(self.NAME, before)) or self.somebody(before) and (self.begins_anew(words) or not self.about_others(before)))
+
+    def behind(self, words):
+        """The words behind those that say who it is: ["sits", "down"] of "the old queen sits down" """
+        said = words.replace(",", " ").split()
+        n = next((n for n in range(1, len(said) + 1) if self.somebody(" ".join(said[:n]))), len(said))
+        while n < len(said) and not re.fullmatch(self.JOINED, said[n], re.I) and self.somebody(said[n]):  # "the guard captain"
+            n += 1
+        return said[n:]
+
+    def names_of(self, words):
+        """What others may call whoever a line is about: ["old queen", "queen"] of "the old queen sits down" """
+        said = words.replace(",", " ").split()
+        head = re.sub(rf"^(?:(?:{COUNTS}|the|an?|one|his|her|its|their)\s+)+", "", " ".join(said[:len(said) - len(self.behind(words))]), flags=re.I)
+        return list(dict.fromkeys(one for one in (head, head.split()[-1]) if len(one) > 2)) if head and len(head.split()) < 6 else []
+
+    def begins_anew(self, words):
+        """"The king greets each guest, and the queen smiles": what they do is said, too"""
+        rest = self.behind(words)
+        return bool(rest) and not re.fullmatch(self.JOINED, rest[0], re.I)
+
+    def about_others(self, words):
+        """"The guard greets dwarves", "two guards beside the king": this is about others already, and "and the queen" goes on about them"""
+        rest = re.sub(r"\b(stand\w*|keep\w*|on) guard\b", r"\1", " ".join(self.behind(words))).split()
+        return any(self.somebody(one) for one in rest[1:] if one[0].isalpha() and not re.fullmatch(rf"(?:{THEY})\W*", one, re.I))  # "his wife beside him and their daughter"
+
+
 def apart(lines, own=None):
     """"A table and four chairs around it" are two lines: the table, and four chairs around it. So are "a king with two guards next to him", and, if own says that the
-    second one is something of its own, "a chest and a table". own(words, those before them, "and", "with" or ",")"""
+    second one is something of its own, "a chest and a table". own(words, those before them, "and", "with" or ","): People for lines about people"""
     out = []
     for line in lines:
         found, last = re.match(rf"(.+)[\s,]+(?:and|with|plus)\s+((?:{COUNTS}|an?|one)\s+[^,.;:\"“]+?\s+(?:(?:standing|sitting|placed|waiting|lying)\s+)?(?:next to|beside|close to|near|in front of|around)\s+(?:{THEY}))(?!\w)(.*)$", line, re.I | re.S), []
         if found and (re.match(COUNTS, found[2], re.I) or not re.search(r"\baround\b", found[2], re.I)):  # but "a man with a cloak around him" is one
             line, last = found[1] + found[3], [found[2]]
         out += [*(listed(line, own, bool(last)) if own else [line]), *last]
-    return out
+    return own.whom(out) if isinstance(own, People) else out
 
 
 def listed(line, own, goes_on=False):
     """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\"". "A drunk at the bar, a cook at the stove" are two, for each
     has a place of its own"""
-    if re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", line):
+    named = re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", line)
+    if named and not isinstance(own, People):
         return [line]
-    parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s)", line, flags=re.I)
+    parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s{f'|{People.ANOTHER}' if isinstance(own, People) else ''})", line, flags=re.I)
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]
-    for joint, between, piece in zip(joints, parts[1::2], parts[2::2]):
-        if (joint != "," or goes_on or joints[-1] == "and" or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and own(piece, out[-1], joint):
-            out.append(piece)
+    for n, (joint, between, piece) in enumerate(zip(joints, parts[1::2], parts[2::2])):
+        if (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
+            piece = own.beside(piece, joint) if isinstance(own, People) else piece
+            out.append(re.sub(rf"^(?:his|her|its|their)\s+", lambda hit: "" if re.match(rf"(?:{COUNTS})\s", piece[hit.end():], re.I) else "the ", piece, flags=re.I))
         else:
             out[-1] += between + piece
     return out
@@ -113,6 +157,52 @@ def fits(said, name):
     """Whether "the well" may be the "Stone Well", and "the guards" the "Dwarf Guard" """
     said, name = (re.sub(r"(?<=[^s\W])s\b", "", plain(text)) for text in (said, name))
     return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", ""))
+
+
+def meant_by(said, named):
+    """The numbers of those whom these words mean: "king" is King Aldric, too, and "guards" are all of them. named: [the names of each]. Who is called exactly so comes before the others. Of several with
+    different names one can't be told"""
+    said = str(said).lower()
+    one = re.sub(r"(?<=[^s])s$", "", said)
+    if exact := [n for n, names in enumerate(named) if said in names]:
+        return exact
+    found = [n for n, names in enumerate(named) if any(fits(said, called) or one in plain(called).split() for called in names)]
+    return found if len(found) < 2 or one != said or len({min(named[n]) for n in found}) == 1 else []
+
+
+HOW = "old|young|fat|thin|tall|small|poor|rich|wounded|bald|ugly|handsome|beautiful|pretty|drunk|loyal|brave|angry|sad|happy|wise|proud"  # what somebody may be called besides
+GOES_ON = ((r"wears?|dressed(?=\s+in\b)", "in"), (r"has|have|had|gets?|needs?|carr(?:y|ies)|holds?", "with"), (r"is|are|was|were|should|shall|must|becomes?|looks?|now|also|both|all|in(?=\s+in\b)", ""), (r"says?|dressed|armed", None))  # what is said about them next, and in which words it is a part of a description
+THESE = re.compile(rf"\s*(?:(?:now|also)\s+)?(?:(?:all\s+(?:of\s+)?|(?P<both>both)\s+(?:of\s+)?)?(?:the|his|her|its|their)|(?P<two>both))\s+(?:(?P<many>{COUNTS})\s+)?(?P<how>(?:(?:{HOW})\s+)*)(?P<rest>\S.*)$", re.I)
+
+
+def those_said(line, named):
+    """"The old guards in red cloaks", where guards are already -> (the numbers of those who are meant, "old, in red cloaks", or None for the words if it is about one of several and nobody knows
+    which), or None: it is about nobody of these. named: see meant_by"""
+    if not (hit := THESE.match(line)):
+        return None
+    how, words, number = " ".join(hit["how"].split()), hit["rest"].split(), (hit["many"] or "").lower()
+    many = 2 if hit["both"] or hit["two"] else int(number) if number.isdigit() else 2 + COUNTS.split("|").index(number) if number in COUNTS.split("|")[:11] else 0
+    for said, how in ((f"{how} ", ""), ("", how)) if how else (("", ""),):
+        for n in range(min(5, len(words)), 0, -1):
+            called, rest = " ".join(words[:n]).rstrip(",:."), words[n:]
+            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard
+                continue
+            called = re.sub(r"(?<=\w)\s+(?:m[ae]n|wom[ae]n)$", "", called) if not meant_by(called, named) else called
+            those = meant_by(f"{said}{called}", named)
+            if those:
+                exact = [n for n in those if re.sub(r"(?<=[^s])s$", "", f"{said}{called}".lower()) in named[n]]
+                those = exact if many and len(those) != many == len(exact) else those  # "both guards" are the two whose name is Guard, and not the dwarf guard
+                return those, ", ".join(filter(None, (how, described(" ".join(rest))))) if len(those) == 1 or re.search(r"(?:[^s]s|men)$", called, re.I) else None
+    return None
+
+
+def described(words):
+    """"should wear a red cloak" -> "in a red cloak" """
+    while hit := next(((hit, put) for verbs, put in GOES_ON if put is not None and (hit := re.match(rf"(?:{verbs})(?:\s+|$)", words, re.I))), None):
+        words = f"{hit[1]} {words[hit[0].end():]}".strip()
+        if hit[1]:
+            break
+    return words
 
 
 def called_by(line):
