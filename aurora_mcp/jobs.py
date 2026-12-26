@@ -1422,7 +1422,7 @@ class Jobs:
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
-        if not best(rows, [name], lambda row: row[:1]):  # nothing is really called "The Bar", so it is about a bar
+        if not best(rows, [name], lambda row: row[:1], as_said=True):  # nothing is really called "The Bar", so it is about a bar
             name = re.sub(r"^\s*(?:the|an?|this|that|my|our|his|her|their)\s+(?=\S)", "", name, flags=re.I)
         asked = set(re.findall(r"\w+", name.lower()))
         hits = best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]  # a long table is a "Table, Long"
@@ -3285,8 +3285,9 @@ def listed(rows, most=40):
     return text + (f"; and {len(rows) - most} more" if len(rows) > most else "")
 
 
-def best(rows, path, names=lambda row: row):
-    """The rows whose end fits the path best: the same words, then the same beginning, then containing it as a word, then as part of one: "King" is no "Crow - Walking"."""
+def best(rows, path, names=lambda row: row, as_said=False):
+    """The rows whose end fits the path best: the same words, then the same beginning, then containing it as a word, then as part of one: "King" is no "Crow - Walking". as_said: with its article, or not
+    at all, for whoever has better words for a thing than the beginning of another one: "the bar" is no barrel"""
     plain = lambda text: " ".join(re.sub(r"0*(\d+)", r" \1 ", text.lower().replace("_", " ")).split())  # Garden01 is Garden 1
     wanted, folders = plain(path[-1]), [plain(p) for p in path[:-1]]
     rows = [r for r in rows if all(f in [plain(n) for n in names(r)[:-1]] for f in folders)]
@@ -3294,7 +3295,7 @@ def best(rows, path, names=lambda row: row):
         if hits := [r for r in rows if fits(plain(names(r)[-1]))]:
             return hits
     bare = re.sub(r"^(?:an?|the|one|some) (?=\D)", "", wanted)  # people say "a cocoon", and it is called Cocoon
-    return best(rows, [bare], names) if bare != wanted else []
+    return best(rows, [bare], names) if bare != wanted and not as_said else []
 
 
 def ready(desk, areas, name, seconds=90):
