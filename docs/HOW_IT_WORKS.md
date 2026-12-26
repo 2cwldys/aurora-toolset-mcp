@@ -48,6 +48,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
 | `takeover.py` | Parts of another module for the open one: whose they are, free names, factions, doors, haks, and what can't come along |
 | `merging.py` | Two versions of the same file become one: thing by thing, line by line, and only what both changed is a question |
+| `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |

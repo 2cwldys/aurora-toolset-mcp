@@ -360,7 +360,8 @@ def merged(name, base, mine, theirs, choose=None):
     if name.endswith(".nss"):
         text = lambda data: None if data is None else footprint.bare(data).rstrip()
         data = lines(text(base), text(mine), text(theirs), merge).encode("latin1")
-        return Same(data, merge.clashes, merge.news)
+        from_whom = sorted(b"\r\n\r\n// " + hit[0].encode("latin1").strip() + b"\r\n" for one in (mine, theirs) if (hit := footprint.ORIGIN.search(one.decode("latin1"))))
+        return Same(data.rstrip() + from_whom[0] if from_whom else data, merge.clashes, merge.news)  # that it is somebody else's work must not get lost
     (one, kind), (other, _) = map(load_gff, (mine, theirs))
     was = load_gff(base)[0] if base is not None else gff.Struct(one.struct_id)
     out = merge.talk(was, one, other) if name.endswith(".dlg") else merge.structs(was, one, other, "")
