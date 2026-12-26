@@ -3149,6 +3149,8 @@ endnode
         fire = (20, 10, 0, (-0.5, -0.5, 0.5, 0.5))
         tents = self.field(fire).beside(fire, 1.5, 8, close=False)  # who sits at the fire was shut in between them
         self.assertTrue(len(tents) == 8 and all(walk.math.dist(spot, (20, 10)) >= 4.5 for spot in tents) and min(walk.math.dist(a, b) for a in tents for b in tents if a != b) > 2 * 1.5 + 1.4, tents)
+        rock = (20, 16, 0, (-1, -1, 1, 1))
+        self.assertGreater(min(walk.math.dist(a, b) for tents in [self.field(fire, rock).beside(fire, 1.5, 5, close=False)] for a in tents for b in (*tents, rock[:2]) if a != b), 2.4)
         self.assertEqual(len(self.field(chest).beside(chest, 1.5, 8, close=False)), 8)  # in a corner there is no room for a circle
         work = jobs.Jobs(self.drv, None, None)
         work.ground = lambda area: self.field(chest, guard)

@@ -207,14 +207,16 @@ class Walk:
         return out + self.row(many, *out[0], room, told=False)[:many - len(out)]
 
     def ring(self, thing, room, many):
-        """So many big things in a circle, tents around a fire: wide enough that people sit inside, and one walks in between any two. [] if there is no floor for that"""
+        """So many big things in a circle, tents around a fire: wide enough that people sit inside, and one walks in between any two. What stands there already has its place in the circle, which is
+        wider then. [] if there is no floor for that"""
         half, wide = max(map(abs, thing[3])) + 2.5 + room, 1.35 * room + 0.7  # with their corners: they don't stand square to each other
-        for far in (max(half, wide / math.sin(math.pi / many)) + more for more in (0, 1, 2, 3)):
-            for turn in range(0, 360 // many, 10):
-                ways = [math.radians(turn + 360 / many * n) for n in range(many)]
-                spots = [(round(thing[0] + far * math.sin(way), 2), round(thing[1] + far * math.cos(way), 2)) for way in ways]
-                if all(self.free(*spot, room) for spot in spots):
-                    return spots
+        for far in (max(half, wide / math.sin(math.pi / many)) + more for more in range(9)):
+            slots = int(math.pi / math.asin(wide / far) + 1e-6)
+            for turn in range(0, 360 // slots, 10):
+                ways = [math.radians(turn + 360 / slots * n) for n in range(slots)]
+                spots = [spot for way in ways if self.free(*(spot := (round(thing[0] + far * math.sin(way), 2), round(thing[1] + far * math.cos(way), 2))), room)]
+                if len(spots) >= many:
+                    return [spots[n * len(spots) // many] for n in range(many)]
         return []
 
     def row(self, many, x, y, room=ROOM, told=True):
