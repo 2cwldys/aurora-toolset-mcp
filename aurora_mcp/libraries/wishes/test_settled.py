@@ -1,4 +1,5 @@
 """Tests of the calls that a whole wish leads to: who comes and how, what they say, what they sell and what they need for it. The palette is made up, neither the game nor the toolset is needed"""
+import io
 import re
 import sys
 import unittest
@@ -7,13 +8,18 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
 
+import creatures
 import demands
 import ready
 import shelf
 
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
+import props  # noqa: E402
+import trimmings  # noqa: E402
+from demands import Demand  # noqa: E402
 
 ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Bear", "Troll", "Ghoul")]
 
@@ -100,6 +106,28 @@ class Settled(unittest.TestCase):
     def test_what_they_need_stands_there_before_they_come(self):
         calls = self.calls("A cook works at an anvil. Three monks sit at a table with a map.", "thing")
         self.assertEqual([given["what"] for _, given in calls], ["an anvil", "a table and 3 chairs", "a map on the table"])
+
+    def test_a_table_for_three_has_three_seats(self):
+        """A small table at the wall was right for "three monks play cards at a table" """
+        thing = lambda name, x: gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("T"), TemplateResRef=gff.ResRef("x"), X=gff.Float(x), Y=gff.Float(5), Z=gff.Float(0))
+        def state(*those):
+            out, root = io.BytesIO(), gff.Struct(0xFFFFFFFF)
+            root["Placeable List"] = gff.List([*those])
+            gff.write(out, root, b"GIT ")
+            wanted = Demand("at a table", "thing", how='furnish(area="AREA", what="a table and 3 chairs")')
+            with mock.patch.object(demands, "meant", lambda words, files, areas: [("hall", one) for one in those if words in creatures.called(one).lower()]):
+                return (props.checks(wanted, {"hall.git": out.getvalue()}, ("hall",)) or ("",))[0]
+        table = thing("Table", 5)
+        self.assertEqual([state(table), state(table, thing("Chair", 4), thing("Chair", 6), thing("Chair", 30)), state(table, thing("Chair", 4), thing("Chair", 6), thing("Stool", 5))], [demands.MISSING, demands.MISSING, demands.THERE])
+        self.assertIsNone(props.checks(Demand("a table", "thing", how='furnish(area="AREA", what="a table")'), {}, ()))
+
+    def test_chains_are_those_beside_who_is_bound(self):
+        """A chain at the wall of the cellar was right for a scout who stood free in the hall"""
+        thing = lambda name, x: gff.Struct(9, LocName=creatures.text(name), X=gff.Float(x), Y=gff.Float(5), Z=gff.Float(0))
+        scout, wanted = gff.Struct(4, FirstName=creatures.text("Scout"), XPosition=gff.Float(5), YPosition=gff.Float(5), ZPosition=gff.Float(0)), next(one for one in self.of("A captured scout in chains sits in a corner") if one.words == "in chains")
+        for x, state in ((6, demands.THERE), (40, demands.MISSING)):
+            with mock.patch.object(demands, "meant", lambda *_: [("hall", scout)]), mock.patch.object(trimmings, "named", lambda *_: [thing("Shackles", x)]):
+                self.assertEqual(trimmings.checks(wanted, {}, ("hall",))[0], state)
 
     def test_what_is_known_is_not_made_again(self):
         self.assertEqual(self.calls("A monk sits at the table. A smith works at his anvil.", "thing"), [])

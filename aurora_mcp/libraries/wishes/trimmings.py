@@ -1,6 +1,7 @@
 """What belongs to somebody or something in a wish and has no name of its own in the palette: the chains of whoever is bound, the colors of banners, the cards of those who play, the nets of fishermen, the tracks of wolves.
 For demands.PLACED and demands.CHECKS."""
 import json
+import math
 import re
 
 import demands
@@ -81,5 +82,8 @@ def checks(demand, files, areas):
         words = [{"net": "net", "car": "card", "dic": "dice"}.get(demand.words.lower()[:3], "tracks")]
     else:
         return None
-    there = len(named(files, areas, words))
-    return (THERE, "") if there >= demand.many else (MISSING, f"{there} of {demand.many} are there")
+    there = named(files, areas, words)
+    if BOUND.fullmatch(demand.words) and demand.about:  # his own chains, and not the chain mail of a guard or what hangs in a cellar
+        folk = [demands.spot(one)[:2] for _, one in demands.meant(demand.about, files, areas) if "FirstName" in one]
+        there = [one for one in there if any(math.dist(demands.spot(one)[:2], spot) < 3 for spot in folk)]
+    return (THERE, "") if len(there) >= demand.many else (MISSING, f"{len(there)} of {demand.many} are there", True)

@@ -18,5 +18,5 @@ jobs.LACKS += [wanted.told, wanted.filled]
 demands.HEARS += [asked.hears, air.hears, titles.hears, tasks.hears]
 demands.PLACED += [props.settles, telling.settles, wares.settles, trimmings.settles]
 demands.MEANT.append(proof.meant_by)
-demands.CHECKS[:0] = [wares.checks, trimmings.checks]  # before those who only look for a thing of this name
+demands.CHECKS[:0] = [props.checks, wares.checks, trimmings.checks]  # before those who only look for a thing of this name
 demands.CHECKS += [titles.checks, proof.checks, air.checks, tasks.checks]
