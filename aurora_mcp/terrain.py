@@ -8,6 +8,7 @@ from pathlib import Path
 
 from nwn import erf, environ, key, resman
 
+from hakfile import Hak
 from module_check import load_gff
 
 TILE = 10.0  # meters
@@ -216,11 +217,9 @@ def found_file(name, haks=()):
     if name in over:
         return over[name], "what is only shown so far"
     for hak in haks:
-        path = Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak"
-        if path.is_file():
-            archive = erf.Reader(path)
-            if name in archive:
-                return archive[name], f"the hak {hak}"
+        archive = Hak(Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak")
+        if name in archive:
+            return archive[name], f"the hak {hak}"
     try:
         base = game_files()
     except OSError as err:

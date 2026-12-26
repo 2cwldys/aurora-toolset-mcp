@@ -38,6 +38,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2345 / 1508 / 1840 |
 | levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 6 / 6 / 6 | 383 / 381 / 352 |
 | life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 162 / 164 / 164 | 812 / 776 / 709 |
+| loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 57 / 55 / 56 | 401 / 374 / 330 |
 | memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 139 / 117 / 119 |
 | monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 3 / 3 / 3 | 224 / 212 / 172 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 / 1 |  |  |  |  |  | 6 / 6 / 6 |
@@ -54,16 +55,17 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 98 / 81 / 81 |
 | sounds/old_crypt | new_area, find_sounds, make_sound x 3 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 3 / 2 | 1 / 1 / 1 |  |  | 6 / 5 / 5 | 848 / 476 / 461 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
-| tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 220 / 208 / 194 |
-| tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  |  | 168 / 161 / 132 |
+| tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 222 / 210 / 196 |
+| tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  |  | 170 / 163 / 134 |
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  |  | 304 / 297 / 297 |
-| villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 |  | 235 / 169 / 156 |
+| villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 |  | 237 / 171 / 158 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
 | helper | helper |  |  |  |  | 2 | 2 | 4 | 123 | helper/a_well |
 | think_tank | helper |  |  |  |  |  |  |  |  | helper/names_for_a_mill |
 | grade | levels |  |  |  | 1 |  |  | 6 | 359 | levels/grade |
+| loading_screen | loading | 1 | 1 |  |  |  | 1 | 1 | 62 | loading/hall_by_night |
 | story | memory |  |  |  |  |  |  |  |  | memory/decided |
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 28 | monsters/green_wolf |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 1 | nwnx/old_harbor |

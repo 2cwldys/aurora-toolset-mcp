@@ -302,6 +302,9 @@ class OnPaper(unittest.TestCase):
                 nowhere.write(b"x")
             self.assertEqual((len(paper.WENT), {Path(one).parent for one in paper.WENT}), (7, {allowed.real(other), allowed.real(paper.HOME)}))
             hakbox.write("mine", {"a.txt": b"x"})
+            with mock.patch.object(allowed, "real", wraps=allowed.real) as looked:
+                (module.home / "one.txt").write_bytes(b"x")
+            self.assertLessEqual(looked.call_count, 2)  # where this file lies, for this fence and for that of a trial. Where the temporary files lie was asked again with each file, 20,000 times in one check
             with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as file:
                 file.write(b"x")
                 (Path(folder) / "for a while").write_text("x")

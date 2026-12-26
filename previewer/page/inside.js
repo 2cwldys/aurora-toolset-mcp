@@ -6,6 +6,23 @@ const MOST = 90;
 const HEART = /throne|altar|shrine|dais|stage|(^|\W)(bar|counter|statue of)(\W|$)|portal|coffin|sarcophag/i; // what a room is about, even with nobody there. The same as in viewpoint.py
 const ONE = 3; // somebody with a name of their own. Of two guards or three servants each counts half as much
 
+/** The places of an area that one looks at from within -> [[number, what it is, its tiles]]: its rooms, or outside the spot where most people are, as if it was a room. The strip of a scene (see Album.strip)
+    may name one room or a spot, and it has a place where nobody is, too: where most things are, else the middle of it all. rooms: those of the area, first the one that matters, or none */
+export function places({ strip, things = [], size, tiles = [], inside, eye }, rooms) {
+  const tile = ({ at }) => at.slice(0, 2).map((v) => Math.floor(v / 10));
+  const own = rooms.find(([n, , some]) => (strip?.room ? n === strip.room : strip?.at && some.some((one) => String(one) === String(tile(strip)))));
+  if (own) return [own];
+  if (!strip?.at && (rooms.length || inside || eye)) return rooms;
+  let some = strip?.at ? [tile(strip)] : things.filter(({ is }) => is?.[0] === 'creature').map(tile);
+  if (!some.length && strip) some = things.filter(({ is }) => is).map(tile);
+  if (!some.length && strip) some = [tile({ at: [0, 1].map((k) => (size[0][k] + size[1][k]) / 2) })];
+  if (!some.length) return [];
+  const close = ([x, y]) => some.filter(([a, b]) => Math.hypot(a - x, b - y) < 1.5).length;
+  const [x, y] = some.reduce((best, one) => (close(one) > close(best) ? one : best));
+  const there = new Set(tiles.flatMap(({ spots }) => spots.map((at) => String(tile({ at })))));
+  return [[0, '', [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [x + a, y + b])).filter((one) => there.has(String(one)))]];
+}
+
 /** What stands in a room -> [[x, y, z, how much it counts, where it looks to or null, half its width, its height]]. boxes: [half its width, its height] of each thing, tiles: [[x, y]] */
 export function standing(things, boxes, tiles) {
   const own = new Set(tiles.map(String));
@@ -30,14 +47,14 @@ function left([side, far], line) {
 }
 
 /** [{eye, to, rank}], the best first. there: see standing, tiles: [[x, y, z]] in tiles and meters up, wide: the width of the picture / its height, open: half of that height / distance. Somebody counts most, more from the front, and more when they are near */
-export function eyes(there, tiles, wide = 1.25, open = 0.52) {
+export function eyes(there, tiles, wide = 1.25, open = 0.52, goal = null) {
   const middles = tiles.map(([x, y, z]) => [x * 10 + 5, y * 10 + 5, z]);
   const seen = there.length ? there : middles.map(([x, y, z]) => [x, y, z, 1, null, 1, 1]);
   const weighed = (some) => { const all = some.reduce((sum, one) => sum + one[3], 0); return [0, 1, 2].map((k) => some.reduce((sum, one) => sum + one[k] * one[3], 0) / all); };
   const close = (spot) => seen.filter((one) => Math.hypot(one[0] - spot[0], one[1] - spot[1]) < 7);
   const heart = weighed(close(seen.reduce((best, one) => { const sum = close(one).reduce((all, { 3: more }) => all + more, 0); return sum > best[1] ? [one, sum] : best; }, [seen[0], 0])[0]));
   const whole = weighed(seen);
-  const goals = [heart, whole, heart.map((v, k) => (v * 2 + whole[k]) / 3)];
+  const goals = goal ? [goal] : [heart, whole, heart.map((v, k) => (v * 2 + whole[k]) / 3)];
   const out = [];
   for (const [mx, my, z] of middles) {
     for (const a of GAPS) {

@@ -79,7 +79,7 @@ import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed, ready
 from land import Land
-from module_check import digest, load_gff, normal_code, objects_in, packed
+from module_check import digest, load_gff, normal_code, objects_in, packed, read_once
 import popups
 import preview as pictures_of
 import progress
@@ -284,7 +284,7 @@ def tool(fn, library=None):
         given = {**dict(zip(names, args)), **kwargs}
         if own and own.beside:
             return beside_all(own, given, permission, call)
-        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)):
+        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once():
             helper, begun = drafts.who.get(), time.time()  # helper: it isn't the user's agent who calls, see drafts.py
             calling = calling if helper else told_along(call)
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
@@ -3283,6 +3283,28 @@ def stage_for(files=None, own=None, hak=""):
     return scenes.Stage(DATA / "stage", haks, {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
 
 
+def photographed(area, size, of="", light="day", people=True):
+    """What somebody sees who stands in an area of the open module, from where one sees most of it, in its own light and fog and with nothing written on it. The preview page draws it unseen.
+    size: (wide, high) of the picture, of: what shall be in its middle, a room or something that stands there, light: day, dusk or night, people: False leaves them out, or people(the fields of one) says
+    who is in it -> a PIL.Image"""
+    work = jobs()
+    code = work.area(area)
+    files, found, strip = work.drv.check.files(), work.tileset(code), {"light": light}
+    are, git = (load_gff(files[f"{code}.{kind}"])[0] for kind in ("are", "git"))
+    if of:
+        room, _, spot = work.room_called(code, of)
+        strip |= {"room": room} if room else {}
+        strip |= {"at": [*spot, walk.Walk(files[f"{code}.are"], found, work.haks()).up(*spot) or 0]} if spot else {}
+    if people is not True:
+        git["Creature List"] = [one for one in git.get("Creature List", ()) if people and people(one)]
+    rooms = following.rooms_of(work, code) if found.interior else None
+    scene = stage_for(own=files).area(code, work.shown(code), are, git, found, shot=[*size], strip=strip, rooms=rooms)
+    try:
+        return phone.strip(scene)
+    except (RuntimeError, OSError) as err:
+        raise ValueError(f"No picture of {work.shown(code)} could be drawn: {err}. Nothing was changed.") from None
+
+
 def called_so(name, values):
     """The arguments of a tool, checked as if it had been called with them"""
     model = mcp._tool_manager.get_tool(name).fn_metadata.arg_model
@@ -3909,11 +3931,20 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
-    again = one.has_area(given["name"]) if name == "new_area" else 0
+    again, own = one.has_area(given["name"]) if name == "new_area" else 0, library_tool(name)
+    if own and own.instead:
+        code = lambda had: rehearsal.code_of(area_file(had.get("area") or ""))
+        again = next((n for n, (tool, had) in enumerate(one.steps, 1) if tool == name and code(had) == code(given)), 0)
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         again = one.steps.index([name, given]) + 1
         if one.behind.get(again) in (None, behind(name, given)):
             raise ToolError(f"That is step {again} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
+    if again and own and own.instead:  # it comes last, so it goes by all that is there now
+        if again == len(one.steps) and one.earlier:
+            anew = one.earlier.twin()
+        else:
+            replayed(anew := rehearsal.Rehearsal(one.number, one.module), [step for n, step in enumerate(one.steps, 1) if n != again])
+        return anew, joined(anew, name, given, sure=True), True
     if again:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
@@ -4818,7 +4849,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first)
+LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

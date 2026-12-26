@@ -13,6 +13,8 @@ import time
 import webbrowser
 from pathlib import Path
 
+from PIL import Image
+
 import flags
 import outside
 import stage
@@ -220,6 +222,7 @@ class Browser:
         self.scene, said, unseen = scene, "", None
         self.tell(show=scene)
         self.showing()
+        flat = self.as_it_is(scene) if picture else None
         if not self.pages:
             why = in_the_way() if how == "browser" else ""
             if how == "browser" and not why:
@@ -229,12 +232,12 @@ class Browser:
                         why = "no browser is set as the usual one"
             if why or how == "address":
                 said = f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}"
-            if picture and (said or how == "off"):
+            if picture and not flat and (said or how == "off"):
                 unseen = hidden(self.url, self.folder, gently=bool(why))
             if not unseen and (said or how in ("off", "")):
-                return None, said
-        if not picture:
-            return None, said
+                return flat, said
+        if flat or not picture:
+            return flat, said
         try:
             shot, trouble = self.drawn(scene, seconds)
         finally:
@@ -242,6 +245,22 @@ class Browser:
                 unseen.kill()
                 self.pages = 0  # nobody looks at anything, so nothing has to follow the building
         return shot, " ".join(filter(None, (said, trouble)))
+
+    def as_it_is(self, scene):
+        """The file of a scene that is a picture itself, such as a loading screen: nobody has to draw it. Several are put below each other. None for any other"""
+        files = [self.folder / part["picture"] for part in self.about(scene).get("read") or () if part.get("picture")]
+        if len(files) < 2:
+            return files[0] if files else None
+        pages = []
+        for file in files[:8]:
+            with Image.open(file) as page:
+                pages.append(page.convert("RGB"))
+        whole = Image.new("RGB", (max(page.width for page in pages), sum(page.height + 6 for page in pages) - 6), "#17191f")
+        for n, page in enumerate(pages):
+            whole.paste(page, (0, sum(one.height + 6 for one in pages[:n])))
+        (shots := self.folder / "shots").mkdir(exist_ok=True)
+        stage.saved(whole, shots / f"{scene}-all.jpg", "JPEG", quality=88)
+        return shots / f"{scene}-all.jpg"
 
     def drawn(self, scene, seconds):
         """Waits for the page's picture -> (its file or None, what went wrong)"""

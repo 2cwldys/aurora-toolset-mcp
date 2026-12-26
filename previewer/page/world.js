@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
-import { eyes, standing } from './inside.js';
+import { eyes, places, standing } from './inside.js';
 import { Card, Model } from './model.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
@@ -286,28 +286,21 @@ export class World {
     return inside && !eye && this.ground && rooms ? [...rooms].sort((one, other) => (other[0] === room) - (one[0] === room)) : [];
   }
 
-  /** The places that one looks at from within: those rooms, or outside the spot where most people are, as if it was a room */
+  /** The places that one looks at from within, see inside.js */
   get stages() {
-    if (this.rooms.length || !this.ground || this.about.inside || this.about.eye) return this.rooms;
-    const folk = (this.about.things ?? []).filter(({ is }) => is?.[0] === 'creature').map(({ at }) => at.map((v) => Math.floor(v / 10)));
-    if (!folk.length) return [];
-    const close = ([x, y]) => folk.filter(([a, b]) => Math.hypot(a - x, b - y) < 1.5).length;
-    const [x, y] = folk.reduce((best, one) => (close(one) > close(best) ? one : best));
-    const there = new Set(this.about.tiles.flatMap(({ spots }) => spots.map(([a, b]) => `${Math.floor(a / 10)},${Math.floor(b / 10)}`)));
-    const tiles = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [x + a, y + b])).filter((tile) => there.has(String(tile)));
-    return [[0, '', tiles]];
+    return this.ground ? places(this.about, this.rooms) : [];
   }
 
-  /** Looks into a room from within, from where one sees most of what it is about: the people, a throne, an altar. wide: the width of the picture / its height */
-  into(room, wide) {
+  /** Looks into a room from within, from where one sees most of what it is about: the people, a throne, an altar. wide: the width of the picture / its height, goal: what shall be in its middle */
+  into(room, wide, goal = null) {
     this.seats ??= new Map();
-    const [key] = room; // the same for each form of picture, so that all show one and the same
+    const key = wide > 2 || goal ? `${[room[0], wide, goal]}` : room[0]; // the same for each form of picture, so that all show one and the same. Only a strip is something else
     if (!this.seats.has(key)) {
       const up = new Map(this.about.tiles.flatMap(({ spots }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z])));
       const boxes = this.models.map(({ root }) => { const { x, y, z } = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); return Number.isFinite(y) ? [Math.max(x, z) / 2, y] : null; });
       const there = standing(this.about.things, boxes, room[2]);
       const heavy = there.reduce((sum, one) => sum + one[3], 0) || 1;
-      const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide, Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))).map(({ eye, to, rank }) => {
+      const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide, Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), goal).map(({ eye, to, rank }) => {
         const [from, at] = [spot(...eye), spot(...to)];
         return { from, at, rank: rank / heavy - this.blocked(from, at, 9) * 1.5 };
       }).sort((one, other) => other.rank - one.rank).slice(0, 30); // to look for each single thing takes longer

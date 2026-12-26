@@ -126,10 +126,11 @@ function about() {
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
-  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture]) => {
+  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture, form]) => {
     const told = element('dd');
     if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
     told.append(value);
+    if (form === 'wide') return wide(name, picture);
     if (picture) told.append(Object.assign(element('img'), { src: picture, alt: name ? `Portrait of ${name}` : 'Portrait', className: name ? 'small portrait' : 'portrait' }));
     return name ? [element('dt', name), told] : [told];
   }));
@@ -147,6 +148,20 @@ function about() {
   moves();
   tagged();
 }
+
+/** A fact that is a wide picture: a click shows it as large as the window */
+function wide(name, picture) {
+  const told = element('dd', undefined, { className: 'wide' });
+  const button = element('button', undefined, { type: 'button', title: 'Show it large' });
+  button.append(element('img', undefined, { src: picture, alt: name }), element('span', name));
+  button.addEventListener('click', () => {
+    Object.assign($('large').querySelector('img'), { src: picture, alt: name });
+    $('large').showModal();
+  });
+  told.append(button);
+  return [told];
+}
+$('large').addEventListener('click', () => $('large').close());
 
 /** What the user asked for. It is counted after the picture, so it may come later than the scene */
 const counts = new Map(); // scene -> the newest list
