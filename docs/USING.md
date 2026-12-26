@@ -403,6 +403,14 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 
+## How large, how full, and how far it leads
+Ask before you build, and again when it stands. A question changes nothing.
+- **Before:** "how large should a crypt for level 5 be?", "what belongs in a village?". The answer is what the game's own campaigns have: tiles, rooms, fights, containers, traps, people. It is what is usual, and no rule.
+- **A whole module:** "how many areas do I need for levels 1 to 5?" tells it level by level.
+- **When it stands:** "is the old crypt too empty?" lays it beside others of its kind and names what it lacks.
+- **How far it leads:** "is my module enough for levels 1 to 5?", "how far do two players get?". Every area in its order, what each fight is worth, and the level at the end. If it isn't enough, the answer names what would do: a higher
+  XP Scale, quests that give experience, or more fights. You choose.
+
 ## Ambushes and waves
 Say who lies in wait. The rest is worked out from your area: the spot where everybody has to pass, places from which nobody sees them coming, who of the game's creatures comes, and how hard the fight will be.
 
