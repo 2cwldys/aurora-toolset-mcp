@@ -56,8 +56,13 @@ FIRST_TEN = (
 
 
 def understood(lines, names):
-    """The steps of these sentences, for a thing with such pieces"""
-    out = []
+    """The steps of these sentences, for a thing with such pieces. Its things are made up, for GitHub has no game"""
+    out, things = [], {"piece", "shelf", "shield", "spear", "pedestal", "mechanism", "ballista", "skull"}
+    with mock.patch.object(steps, "THINGS", [lambda noun: ("made_up", (0.3, 0.3, 0.3)) if noun in things else None]):
+        return read_on(lines, names, out)
+
+
+def read_on(lines, names, out):
     for line in lines:
         step, _ = steps.understood(line, names)
         out.append(step)
@@ -85,6 +90,14 @@ class Wishes(unittest.TestCase):
                 self.assertEqual(title, wish.title_of(text))
         for text in ("Black Iron Chest", "the oak table", "Statue of a Wolf"):
             self.assertFalse(wish.is_wish(text), text)
+
+    def test_the_place_is_no_part_of_the_thing(self):
+        """A small model hands over "a crypt with a stone coffin with a candle on it", and the game has no crypt to begin with: seven of ten fresh wishes ended there"""
+        with mock.patch.object(begun, "nearest", lambda title, lines=(): ["it"] if "Coffin" in title or "Bust" in title else []):
+            self.assertEqual("stone coffin with a candle on it", wish.plain(wish.thing_of("a crypt with a stone coffin with a candle on it")))
+            self.assertEqual("stone coffin", wish.plain(wish.thing_of("a castle with an old crypt with a stone coffin")))
+            for same in ("a stone coffin with a candle on it", "a house with a red roof", "a bust with a stone coffin"):
+                self.assertEqual(same, wish.thing_of(same))
 
     def test_words_are_parted_where_the_wish_parts_them(self):
         self.assertEqual(("cart", [("lost", "a wheel")]), wish.parted("cart that lost a wheel"))

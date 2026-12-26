@@ -12,7 +12,7 @@ import steps as words
 from shelf import bench
 
 LINKS = ((r"without|missing|lacking|(?:that|which|who)(?: has| have)? (?:lost|misses|lacks|is missing)", "lost"), (r"holding|carrying|bearing|wielding|(?:that|which|who) (?:holds?|carr(?:y|ies)|bears?|wields?|lifts?)", "holds"), (r"(?:standing |sitting |lying )?on(?= an? )", "upon"), (r"(?:from|on|in) (?:which|whose [a-z]+)|from whose [a-z]+", "hangs"),
-         (r"with|having|(?:that|which|who) (?:has|have|is|are|wears?|stands?)", "with"))  # what joins a part of the wish to the thing
+         (r"covered (?:in|with|by)|overgrown with|with|having|(?:that|which|who) (?:has|have|is|are|wears?|stands?)", "with"))  # what joins a part of the wish to the thing
 LINK = rf"\s*,?\s*(?<![a-z])(?:{'|'.join(f'(?P<{name}>{pattern})' for pattern, name in LINKS)})(?![a-z])\s*|\s*:\s*"
 PLACE = r"\b(?:beside\b.*|next to\b.*|on (?:each|both|the|its|his|her|top|it|them)\b.*|on$|in (?:each|both|the|its|his|her|a circle)\b.*|(?:around|behind|under|above|over|inside|across|at|from|in front of)\b.*)$"
 SIZES = {"tiny": 0.5, "small": 0.7, "little": 0.7, "low": 0.8, "tall": 1.25, "high": 1.25, "big": 1.3, "large": 1.3, "great": 1.3, "huge": 1.6, "giant": 1.6, "massive": 1.4}  # against the original
@@ -32,6 +32,7 @@ class Plan(NamedTuple):
 
 OVENS = r"\b(?:oven|forge|furnace|fireplace|stove|hearth|kiln)s?\b"
 FLAT = r"\b(?:door|gate|window|banner|flag|sign|shield|tapestry|painting|carpet|rug)s?\b"  # what is put on such a thing without a place is on its front
+PLACES = r"\b(?:tower|inn|shop|store|storeroom|forest|wood|jungle|swamp|desert|oasis|beach|coast|harbou?r|port|dock|island|mountain|valley|field|meadow|clearing|garden|park|orchard|farm|barn|stable|mill|mine|quarry|cave|cavern|lair|den|dungeon|crypt|catacomb"          r"|cemetery|graveyard|battlefield|camp|outpost|fort|fortress|keep|castle|palace|manor|house|hut|cottage|home|village|town|city|street|alley|square|plaza|market|courtyard|yard|library|study|school|academy|laborator(?:y|ium)|workshop|smithy|bakery|brewery"          r"|kitchen|cellar|attic|bedroom|bedchamber|bathroom|chamber|room|hall|corridor|vault|treasury|prison|jail|cell|arena|tavern|pub|temple|church|chapel|cathedral|monastery|abbey|sanctuary|ruin|sewer|bridge|road|crossroads|area|place)s?$"
 CLIMBS = {"ivy", "vine", "creeper", "root", "web", "cobweb", "spiderweb", "slime", "flame", "fire", "smoke", "steam", "water"}  # no thing with a place, but what grows, burns or runs over all of it
 CLOTH = {"cloth", "blanket", "cushion", "curtain", "pillow", "sheet", "sail", "canvas", "upholstery", "cover"}
 SEEN_INTO = r"\b(?:cage|gibbet)s?\b"
@@ -41,6 +42,17 @@ VERB = r" (?:glow|hang|shin|burn|dangl)(?:e?s|ing)?$"
 def plain(text):
     text = re.sub(r"\bgolden\b", "gold", re.sub(r"\bsilvern?\b", "silver", str(text), flags=re.I), flags=re.I)
     return re.sub(r"\s+", " ", re.sub(r"^\W*(?:(?:make|sculpt|build|model|create|give) (?:me )?)?(?:(?:an?|the|my|one) )?", "", str(text).lower().replace("_", " "))).strip(" .!")
+
+
+def thing_of(name):
+    """The thing alone, of "a chapel with a white marble altar with a gold cup on top": a small model hands over the place, too, and a chapel is an area"""
+    text = plain(name)
+    head, more = parted(text)
+    rest = re.search(LINK, text)
+    if not more or not rest or more[0][0] != "with" or not re.search(PLACES, head):
+        return name
+    rest = text[rest.end():]
+    return thing_of(rest) if re.search(PLACES, parted(plain(rest))[0]) or begun.nearest(title_of(rest)) else name
 
 
 def is_wish(name):

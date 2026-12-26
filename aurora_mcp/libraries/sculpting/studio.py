@@ -602,6 +602,9 @@ def sculpted(name, lines, begin="", look_at=""):
 
 def done(name, lines, begin="", look_at=""):
     title, lines, said, plan = " ".join(str(name or begin).split()), words.lines_of(lines), [], None
+    if name and (thing := wish.thing_of(name)) != name:
+        name, title = thing, thing
+        said.append(f"The place is an area and no thing: this is only the {wish.title_of(thing)}.")
     if name and wish.is_wish(name):  # the user's own words: the steps are made of them
         asked, title = title, wish.title_of(name)
         there, likes = kept(title), begun.nearest(title)
@@ -711,7 +714,7 @@ def done(name, lines, begin="", look_at=""):
         work.unused, work.told, work.missing = [], [], []
         work.read(lines[:good])
         if not (work.todo or work.start):
-            raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
+            raise ValueError("\n".join([*unread, f"Not done: {lines[good]!r}: {why}. Nothing was made"]))
     while plan and (bad := next((n for n, s in enumerate(work.todo[first:]) if s["do"] in ("add", "fittings", "plated") and s["name"] in work.unheld()), None)) is not None:
         unread.append(f"LEFT OUT: {lines[bad]!r}: it would not touch what it belongs to, or lie hidden inside of it.")
         lines = [*lines[:bad], *lines[bad + 1:]]

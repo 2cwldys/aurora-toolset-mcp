@@ -48,7 +48,7 @@ FORMS = (  # those above count first
     Form(r"discs?|disks?|coins?|round (?:plates?|tops?|slabs?|lids?|bases?|foot|feet)|(?:round |circular )?(?:holes?|openings?)|(?:rivets?|nails?|buttons?)", "cylinder", (0.4, 0.4, 0.05), True),
     Form(r"plates?|panels?|sheets?|tiles?|shutters?", "box", (0.6, 0.6, 0.03), True, True), Form(r"(?:square |rectangular )?(?:slots?|slits?|windows?|notch(?:es)?|grooves?|recess(?:es)?|niches?)|square (?:holes?|openings?)|rectangular (?:holes?|openings?)", "box", (0.3, 0.3, 0.3), True),
     Form(r"lids?", "box", (0.5, 0.5, 0.12), False, True),
-    Form(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
+    Form(r"box(?:es)?|cubes?|(?:rectangular )?(?:prisms?|cuboids?)|blocks?|bricks?|slabs?|boards?|planks?|beams?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
 )
 THINGS = []  # [function(noun) -> (its code, (wide, deep, high)) or None]: begun.py puts in what the game has. "A sword on the front of the rack" is one of the game's own swords
 TALL = {"cylinder", "cone", "horn", "tube", "crystal", "spiral", "drop", "vase", "pyramid"}  # "0.5 m long" is their height
