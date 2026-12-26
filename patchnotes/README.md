@@ -11,6 +11,18 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 321 | 2026-12-26 | [The wiki follows by itself, whoever merges and however](0321-the-wiki-follows-by-itself-whoever-merges-and-howe.md) |
+| 320 | 2026-12-26 | [A sword that you see first keeps its name, its price and its magic](0320-a-sword-that-you-see-first-keeps-its-name-its-pric.md) |
+| 319 | 2026-12-26 | [Armor and clothes are one library, and one table knows every place of equipment](0319-armor-and-clothes-are-one-library-and-one-table-kn.md) |
+| 318 | 2026-12-26 | [A fight is measured as a fight: four goblins by one fire are harder than one](0318-a-fight-is-measured-as-a-fight-four-goblins-by-one.md) |
+| 317 | 2026-12-26 | [Ambushes, nests and waves from a sentence](0317-ambushes-nests-and-waves-from-a-sentence.md) |
+| 316 | 2026-12-26 | [A sky of its own over your world](0316-a-sky-of-its-own-over-your-world.md) |
+| 315 | 2026-12-26 | [A tune of its own for every place](0315-a-tune-of-its-own-for-every-place.md) |
+| 314 | 2026-12-26 | [You hear a new voice before you say yes](0314-you-hear-a-new-voice-before-you-say-yes.md) |
+| 313 | 2026-12-26 | [Say what no list has, such as a raven on a tree stump, and it is built and stands in its place](0313-say-what-no-list-has-such-as-a-raven-on-a-tree-stu.md) |
+| 312 | 2026-12-26 | [Nothing and nobody ends up inside a wall any more](0312-nothing-and-nobody-ends-up-inside-a-wall-any-more.md) |
+| 311 | 2026-12-26 | [Your own things keep what you gave them, in every module that has your hak](0311-your-own-things-keep-what-you-gave-them-in-every-m.md) |
+| 310 | 2026-12-26 | [Several people on one module: hand over your part, take in theirs, and nothing is lost](0310-several-people-on-one-module-hand-over-your-part-t.md) |
 | 309 | 2026-12-26 | [After a stop nothing is made twice, and the right agent stands still](0309-after-a-stop-nothing-is-made-twice-and-the-right-a.md) |
 | 308 | 2026-12-26 | [The wiki explains busy people, textures, a story that stays, helpers and Linux servers](0308-the-wiki-explains-busy-people-textures-a-story-tha.md) |
 | 307 | 2026-12-26 | [The wiki explains armor, monsters, spells, sounds, tilesets, scripts and releases](0307-the-wiki-explains-armor-monsters-spells-sounds-til.md) |
