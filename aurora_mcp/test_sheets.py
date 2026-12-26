@@ -307,6 +307,18 @@ class InAModule(Tools):
                 self.assertEqual((told(info["Mod_Name"]), str(info["Mod_Entry_Area"]), round(float(info["Mod_Entry_Dir_Y"]))), (f"Fast: {fast}", "hall", -1))
                 self.assertLess(math.dist((float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"])), (14 + 4 * fast,) * 2), 3)
 
+    def test_a_look_that_is_written_whole_is_done_at_each_pace(self):
+        """Played on a stage first, a new skin ended with an AttributeError: nothing was left for a window, and what nobody had asked for was looked for there. The page of the previews called it a fault"""
+        root, kind = load_gff(self.home.check.kept["hall.git"])
+        tom = load_gff(aurora_mcp.found_file("nw_commale.utc", ())[0])[0]
+        root["Creature List"] = gff.List([gff.Struct(4, **{**tom, "Tag": gff.CExoString("TOM"), "XPosition": Float(5), "YPosition": Float(5), "ZPosition": Float(0), "XOrientation": Float(0), "YOrientation": Float(1)})])
+        self.home.check.kept["hall.git"] = packed(root, kind)
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(fast)
+                self.assertNotIn("fault", self.set("Hall > TOM", values={"Skin": 5 + fast, "Tag": "TOM"}))
+                self.assertEqual(int(self.thing("TOM", "Creature List")["Color_Skin"]), 5 + fast)
+
     def test_a_new_blueprint_and_its_copies(self):
         said = "\n".join(map(str, self.home.call("edit_blueprint", name="strongbox", copy_of="chest", values={"Name": "Strongbox", "Hardness": 20, "Appearance": "Chest 2"})))
         self.assertIn("Saved strongbox", said)

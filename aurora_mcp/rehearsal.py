@@ -354,6 +354,7 @@ class OnStage(plans.Still):
 class Staged(Jobs):
     """The jobs of the toolset on the files of a plan. What its windows would do is written by the plan"""
     planned = property(lambda self: self.its.planned)
+    dyes = {}  # what is written here has its colors already, so nobody looks after them in a window
 
     def __init__(self, plan):
         super().__init__(plan.drv, plan.tileset, None)
