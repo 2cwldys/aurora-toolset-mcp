@@ -14,7 +14,7 @@ here = Library(__file__, "1.0", "several people on the same module: work handed 
                tries=[("pack the harbor for Anna, she works on the same module", {"a pack": lambda old, new: any(sharing.folder().glob("*.zip"))})])
 
 
-@here.tool(doing="Shares the work: {what}", whole=True, looks=lambda given: not sharing.taking(given.get("what", "")), instead=lambda given: sharing.taking(given.get("what", ""))[:1])
+@here.tool(doing="Shares the work: {what}", whole=True, looks=lambda given: not sharing.taking(given.get("what", "")), instead=lambda given: sharing.pack_of(given.get("what", "")))
 def share_work(what: str):
     """Several people on one module: "pack the harbor for Anna", "take in bens.zip", "I work on the harbor".
 

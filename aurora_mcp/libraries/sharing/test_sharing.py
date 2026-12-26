@@ -4,11 +4,14 @@ import datetime
 import functools
 import html
 import io
+import json
+import os
 import sys
 import tempfile
 import time
 import types
 import unittest
+import zipfile
 from pathlib import Path
 from typing import NamedTuple
 from unittest import mock
@@ -52,6 +55,29 @@ class Words(unittest.TestCase):
         for words, meant in (("take in bens.zip", ("bens.zip", "")), ("take in bens mill.zip: his for 1, mine for 2", ("bens mill.zip", "his for 1, mine for 2")), ("C:\\x\\bens.zip", ("C:\\x\\bens.zip", "")),
                              ("take in Ben's pack", ("Ben's pack", "")), ("pack the harbor for Anna", ()), ("everything", ()), ("hand over the inn", ())):
             self.assertEqual(sharing.taking(words), meant, words)
+
+    def test_whose_pack_is_meant(self):
+        """Hers for Ben is called .._for_ben.zip, and his for her .._for_anna.zip: "Ben's pack" is what Ben has made"""
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(sharing, "folder", lambda write=False: home))
+        self.enterContext(mock.patch.object(allowed, "WORKSPACE", home / "none"))
+        for n, (name, by, to, what) in enumerate((("tale_all_for_anna", "Ben Miller", "Anna", "all of it"), ("tale_the_inn_for_anna", "Ben Miller", "Anna", "the inn"), ("tale_harbor_for_anna", "Cleo", "Anna", "the harbor"),
+                                                  ("dans_mill", "", "", "the mill"), ("tale_all_for_ben", "Anna", "Ben", "all of it"), ("tale_all_for_dan", "Anna", "Dan", "all of it"))):
+            with zipfile.ZipFile(home / f"{name}.zip", "w") as out:
+                out.writestr("about.json", json.dumps({"format": exchange.FORMAT, "by": by, "for": to, "what": what}))
+            os.utime(home / f"{name}.zip", (1_800_000_000 + n, 1_800_000_000 + n))
+        (home / "holiday.zip").write_bytes(b"no pack")
+        for me in ("Anna", ""):  # also of somebody who has never said her name
+            with mock.patch.object(settings, "of", lambda name, me=me: me if name == "my name" else ""):
+                for words, file in (("Ben's pack", "tale_the_inn_for_anna"), ("the pack from Ben", "tale_the_inn_for_anna"), ("the inn", "tale_the_inn_for_anna"), ("Cleo's harbor", "tale_harbor_for_anna"), ("the harbor from Cleo", "tale_harbor_for_anna"),
+                                    ("Ben", "tale_the_inn_for_anna"), ("Dan's pack", "dans_mill"), ("tale_all_for_anna.zip", "tale_all_for_anna"), ("the file tale_all_for_ben", "tale_all_for_ben")):
+                    self.assertEqual(sharing.found(words).stem, file, (me, words))
+                for words in ("Eve's pack", "Ben's harbor"):
+                    with self.assertRaisesRegex(Exception, "There is no pack .*, only .*tale_harbor_for_anna.zip by Cleo"):
+                        sharing.found(words)
+                self.assertEqual(sharing.found("holiday").stem, "holiday")  # whoever reads it says that it is no pack
+        with mock.patch.object(settings, "of", lambda name: "Anna" if name == "my name" else ""):
+            self.assertEqual([sharing.found(words).stem for words in ("the pack", "their newest work")], ["dans_mill"] * 2)
 
     def test_who_works_where_is_understood(self):
         works = lambda words: (hit := crew.WORKS.fullmatch(words)) and (hit["one"], bool(hit["anyway"]))
@@ -251,7 +277,9 @@ class TwoPeople(unittest.TestCase):
             self.assertEqual(anna.files(), before)
             page = next(one for one in anna.on_page() if one["title"] == "What Ben did")
             self.assertEqual([part["by"] for part in page["read"][:2]][1], "Ben")
+            self.said(anna, "share_work", what="take in Ben's pack")
             self.said(anna, "share_work", what=f"take in {his.name}: theirs for 1")
+            self.assertEqual(len(base.aurora_mcp.open_wish().steps), 1)  # each takes the place of the one before, whatever the pack is called
             anna.yes()
             self.assertNotEqual(anna.files()["bob.utc"], before["bob.utc"])
             self.assertTrue([*(anna.home / "data" / "backups").glob("*.mod")])  # a copy before

@@ -364,6 +364,16 @@ def write(path, state, history, items, full, by="", to="", what="", page=""):
 KEY = re.compile(r"(?:hak/)?[\w-]{1,32}\.\w{2,4}|words\.json")
 
 
+def about(path):
+    """What a pack says about itself, without all that is in it -> {} if it is none, or a broken one"""
+    try:
+        with zipfile.ZipFile(path) as held:
+            said = json.loads(held.read("about.json")) if held.getinfo("about.json").file_size < MOST else {}
+        return said if isinstance(said, dict) and said.get("format") == FORMAT and sound(said) else {}
+    except (OSError, KeyError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+
+
 def read(path):
     """A Pack. It came from somebody else, so nothing in it is believed: only names that can be files of the game, and no more than a module can hold"""
     try:
@@ -376,7 +386,7 @@ def read(path):
             items = {name[4:]: held.read(name) for name in held.namelist() if name.startswith("now/") and KEY.fullmatch(name[4:])}
             before = {name[7:]: held.read(name) for name in held.namelist() if re.fullmatch(r"before/[0-9a-f]{40}", name)}
     except (KeyError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError):
-        raise ValueError(f"{Path(path).name} is no pack that this tool made: hand_over makes one. For an .erf: install_custom_content. Nothing was taken.") from None
+        raise ValueError(f"{Path(path).name} is no pack that this tool made. For an .erf: install_custom_content. Nothing was taken.") from None
     if not sound(about):
         raise ValueError(f"{Path(path).name} is broken: what it says about itself has another form than it should. Ask for it once more. Nothing was taken.")
     return Pack(about, items, before)

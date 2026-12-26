@@ -32,6 +32,7 @@ KINDS = {**parcel.PARTS, "utc": "somebody", "utp": "a thing that stands", "utt":
 ONE = {"repute.fac": "the factions", "module.jrl": "the journal", "module.ifo": "the settings of the module", exchange.WORDS: "texts of your own .tlk"}
 THEIRS, MINE = r"their(?:s|\s+(?:one|version|way))?|hers?|his|them", r"mine|ours?|my(?:\s+(?:one|version|way))?|yours?|keep"
 MOST = 14  # lines of a kind that an answer names
+NOTHING = {"the", "a", "my", "his", "her", "their", "it", "this", "that", "new", "newest", "latest", "last", "pack", "file", "work", "part", "version", "changes"}  # words that name no pack
 
 
 def folder(write=False):
@@ -241,18 +242,45 @@ def taking(what):
 
 
 def found(words):
-    """The file that is meant"""
-    words = re.sub(r"(?i)^(?:the |my )?(?:pack|file)\s+|(?:'s)?\s+pack$", "", words.strip()) or words
+    """The file that is meant: by its name, by who made it, or by what is in it"""
+    words = re.sub(r"(?i)^(?:(?:the|my|his|her|their)\s+)?(?:pack|file)\s+(?!from\b|of\b|by\b)", "", words.strip()) or words
     path = allowed.opened(words) if re.search(r"[\\/:]", words) else None
     if path and path.is_dir():
         there = sorted(path.glob(f"*{exchange.ENDING}"), key=lambda one: one.stat().st_mtime)
         path = there[-1] if there else path
+    there = []
     if not path:
-        there = [one for place in dict.fromkeys((folder(), allowed.WORKSPACE / "together", allowed.WORKSPACE)) for one in sorted(place.glob(f"*{exchange.ENDING}"), key=lambda one: -one.stat().st_mtime)]
-        path = next((one for one in there if words.lower() in (one.name.lower(), one.stem.lower())), None) or next((one for one in there if plain(words) in plain(one.stem)), None)
+        there = sorted((one for place in {folder(), allowed.WORKSPACE / "together", allowed.WORKSPACE} for one in place.glob(f"*{exchange.ENDING}")), key=lambda one: (-one.stat().st_mtime, one.name))
+        path = next((one for one in there if words.lower() in (one.name.lower(), one.stem.lower())), None) or meant(words, there)
     if not path or not path.is_file():
-        raise ValueError(f"There is no pack {words!r}. The user can put it into {folder()}, or tell its whole path. Nothing was taken.")
+        are = few([f"{one.name}{f' by {by}' if (by := exchange.about(one).get('by')) else ''}" for one in there], 6)
+        raise ValueError(f"There is no pack {words!r}{f', only {are}' if there else ''}. The user can put it into {folder()}, or tell its whole path. Nothing was taken.")
     return path
+
+
+def pack_of(what):
+    """The name of the pack that is to be taken in, however it is said: with their answer an agent says "take in bens.zip" where it has said "take in Ben's pack" before. "" if none is"""
+    words = (taking(what) or ("",))[0]
+    if not words or re.search(r"[\\/]", words):
+        return re.split(r"[\\/]", words)[-1].lower()
+    try:
+        return found(words).name.lower()
+    except (ValueError, OSError):
+        return words.lower()
+
+
+def meant(words, there):
+    """The newest of these packs that is meant with "Ben's pack", "the harbor from Ben" or "the pack". What the user has packed FOR Ben is none of his, though the file is called so"""
+    hit = re.fullmatch(r"(?i)(?P<who>[^'\u2019]+)['\u2019]s?\s+(?P<what>.+)|(?P<what_>.*?)\s*\b(?:from|of|by)\s+(?P<who_>.+)", words)
+    who, what = (plain(hit[name] or hit[f"{name}_"] or "") for name in ("who", "what")) if hit else ("", plain(words))
+    what, me = "_".join(word for word in what.split("_") if word not in NOTHING), plain(settings.of("my name") or "")
+    about = {one: said for one in there if (said := exchange.about(one))}
+    by = {one: plain(said.get("by", "")) for one, said in about.items()}
+    made = lambda one, name: by[one] == name or by[one].startswith(f"{name}_")
+    has = lambda one: what in plain(one.stem) or what in plain(about[one].get("what", ""))
+    theirs, said = [one for one in about if by[one] != me] + [one for one in about if not me and not by[one]], who or what
+    return (next((one for one in about if who and made(one, who) and has(one)), None) or next((one for one in about if what and not who and made(one, what)), None)
+            or next((one for one in theirs if said in plain(one.stem) and has(one) and (not said or plain(about[one].get("for", "")) != said)), None))  # whoever made it has not said their name
 
 
 def choices(words, asked):
