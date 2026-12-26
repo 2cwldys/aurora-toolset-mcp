@@ -3,7 +3,6 @@ add_haks
 armor
 armor_pieces
 calibrate_view
-caves
 change_2da
 change_armor
 change_script
@@ -27,7 +26,6 @@ events
 find_sounds
 find_textures
 fit_view
-furnish
 grade
 haks
 helper
@@ -83,7 +81,6 @@ read_script
 read_table
 recipes
 repair_model
-rooms
 rules
 run_skill
 save_note
