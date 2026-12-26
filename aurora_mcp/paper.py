@@ -184,6 +184,7 @@ class Work(byfiles.Work):
 class Paper(byfiles.Files):
     """It is for whoever opens a module here, so it isn't among those that a user can take"""
     name, title = "paper", "a module on paper"
+    in_one_go = False  # as with the toolset: kept results, and the trips on docs/SPEED.md, show what its way makes
 
     def opened(self, module, data, attach=False, mouse=False):
         return Module(module, Path(data).parent)

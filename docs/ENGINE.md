@@ -252,6 +252,7 @@ if one does, and `test_editors.py` names the few files of the engine that work i
 | Is it still open | `shows(session)` | Its title says so: the user may have closed it | as long as the file is there |
 | Its files | `check`, `module`, `areas()` of the session | The saved `.mod`: what a window shows proves nothing | The files in memory, as they will be saved |
 | Bring files in, change what is there | `jobs(session, tileset, fit)` gives a `jobs.Jobs` | Its import, its folder `temp0`, its windows | The files take their place |
+| Does all that a call brings come in together | `in_one_go` | Only in fast mode: at the usual pace one can watch how one thing comes after the other | Always, for there is nothing to watch. What is new is still shown first, and asked for once |
 | What the user sees | `front_area()`, `show_area(area)` of the session | The tab in front | The area that was named last |
 | What it asks | `question()` of the session | Its windows with a question | Nothing |
 | Save | `save()`, `nothing_to_save()`, `save_often()` of the session | File > Save, and the file is looked at | After each call: a new file beside the old one is written, read back and then put in its place |

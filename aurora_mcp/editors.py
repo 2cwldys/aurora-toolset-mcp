@@ -38,6 +38,7 @@ class Editor:
     title = ""       # in the middle of a sentence: "the Aurora toolset"
     about = ""       # what speaks for it, and what it lacks, in one line for the user, who chooses by it
     windows = False  # whether the tools that click, type and read forms find something to work on
+    in_one_go = False  # whether all that a call brings comes into the module together at the usual pace, too, as in fast mode: nobody could watch how one thing comes after the other
 
     def lacking(self):
         """"" if this computer has it, else what is missing and what the user can do about that"""

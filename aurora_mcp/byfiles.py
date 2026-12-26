@@ -460,6 +460,7 @@ class Files(editors.Editor):
     """Works on files alone. Whoever makes one from it says who it is and what it lacks, and gives it an Open of its own"""
     name, title = "files", "the editor for files"
     about = "it needs no toolset at all, and changes the files in your module by itself, on every computer. It has no window to watch or to click in"
+    in_one_go = True
     opens = Open
 
     def lacking(self):

@@ -202,6 +202,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_it_comes_with_the_words_for_the_area`.
 - **The voices are made, and nobody could listen to them first** (`aurora_mcp.py`): who stands in the hall gets the voice, too, so the area had changed, and the preview showed the hall once more in
   place of the page where each line is heard. A tool with `sees` that isn't for a hak alone always shows its own page now. Test: `test_a_page_of_its_own_comes_also_if_something_there_changes`.
+- **Without a toolset the usual pace did less than fast mode, and wrote the module once for each step** (`editors.py`, `byfiles.py`, `aurora_mcp.py`): only fast mode played a call on paper and brought
+  all of it in together, because with the toolset one can watch otherwise how it grows. An editor says with `in_one_go` that there is nothing to watch. What is new is still shown first. Test:
+  `test_steps_that_belong_together_come_in_at_once`.
 - **A conversation on the preview page covers its own title** (`look.css`): in windows under 1560 points the text begins in the middle, right where a long title still stands. It begins lower there.
   Look at each page of the preview at 1280 points as well, for that is what a laptop has. Test: `test_preview.py`, the rules of look.css.
 - **"Preview 1, step 8: portrait ."** (`rehearsal.py`, `in_short`): a step is named after who or what it is about, and `portrait` calls that `of`, which nobody had thought of. A tool whose first

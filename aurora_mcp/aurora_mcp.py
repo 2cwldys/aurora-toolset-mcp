@@ -1758,8 +1758,8 @@ def call_in(step):
 
 
 def tools_done(calls):
-    """The first of these calls [[tool, what it is called with]], and in fast mode as many after it as can come into the module together -> (how many, [what to say] for each)"""
-    if hurried() and len(calls) > 1 and its_module() and not open_wish() and not left_over() and not held.only_click():
+    """The first of these calls [[tool, what it is called with]], and as many after it as can come into the module together, if nobody has to see them first -> (how many, [what to say] for each)"""
+    if in_one_go() and not looks_first() and len(calls) > 1 and its_module() and not open_wish() and not left_over() and not held.only_click():
         calls = [*itertools.takewhile(lambda one: not (one[0] in TAGGED and flags.mentioned(one[1])), calls)]
         steps = [[name, mishaps().meant(name, as_step(given))[0]] for name, given in calls]
         for _, given in steps:
@@ -4360,6 +4360,11 @@ def hurried():
     return bool(fast_until)
 
 
+def in_one_go():
+    """Whether all that a call brings comes into the module together: in fast mode, and always where no window would show how one thing comes after the other"""
+    return hurried() or bool((editor := windowless()) and editor.in_one_go)
+
+
 def looks_first():
     """Whether something new is shown before it is made, and made only after a yes. Not in fast mode, and not for who wants no previews"""
     return not free_to_make()
@@ -4845,9 +4850,11 @@ def handed_on(one, name, given, sure):
 
 
 def in_one_trip(name, given):
-    """Fast mode: a call is played on paper first, with what the libraries make of the rest of its words, and all of that comes into the module at once: one hak is written, the module is closed and
-    opened once and saved once, however many libraries have a part in it. None: it can only be done in the toolset's windows, or not at all, and then the usual way says why"""
-    if not hurried() or isinstance(session, rehearsal.OnStage) or not its_module() or open_wish() or left_over():
+    """Fast mode, or no windows: a call is played on paper first, with what the libraries make of the rest of its words, and all of that comes into the module at once: one hak is written, the module is
+    closed and opened once and saved once, however many libraries have a part in it. None: it can only be done in the toolset's windows, or not at all, and then the usual way says why"""
+    if not in_one_go() or isinstance(session, rehearsal.OnStage) or not its_module() or open_wish() or left_over():
+        return None
+    if name in ("edit_blueprint", "change_armor") and not hurried():  # its own job does all of it at once without a window, too, and says what is set now
         return None
     many, said, _ = made_together([[name, as_step(given)]])
     return "\n".join(said[0]) if many else None

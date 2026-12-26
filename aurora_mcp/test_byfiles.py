@@ -280,6 +280,23 @@ class Taken(unittest.TestCase):
         self.assertIsNone(aurora_mcp.session)
         self.assertIn("1 areas: green (Green, tkeep, 4 x 4 tiles)", OPEN("lamp_shop")[0])
 
+    def test_steps_that_belong_together_come_in_at_once(self):
+        """Nobody could watch how one thing comes after the other, so the file is only written once for all of them. What is new is shown first here, too, as long as the user wants that"""
+        OPEN("lamp_shop", create=True)
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+            self.call("new_area", name="Green", tileset="tkeep", width=4, height=4)
+        steps = [{"tool": "new_area", "name": "Blue", "tileset": "tkeep", "width": 4, "height": 4}, {"tool": "place", "area": "Blue", "things": [{"what": "Chest", "x": 15, "y": 15}]},
+                 {"tool": "make_person", "who": "Ada: a commoner"}]
+        with mock.patch.object(os, "replace", side_effect=os.replace) as put:
+            with mock.patch.object(aurora_mcp, "looks_first", lambda: True):
+                self.assertIn("SHOWN ONLY", self.call("do_steps", steps=steps))
+            self.assertNotIn("blue.are", self.files())
+            aurora_mcp.wish = None
+            with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+                self.assertIn("All 3 steps done", self.call("do_steps", steps=steps))
+            self.assertEqual([Path(one.args[1]).name for one in put.call_args_list].count("lamp_shop.mod"), 1)
+            self.assertLessEqual({"blue.are", "blue.git", "ada.utc"}, self.files().keys())
+
     def test_the_users_own_module_stays_as_it_is(self):
         newmodule.make(self.home / "modules" / "old_mill.mod")
         before = (self.home / "modules" / "old_mill.mod").read_bytes()
