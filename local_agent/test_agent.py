@@ -898,6 +898,28 @@ class Tests(unittest.TestCase):
         self.assertIn("do none of them again", told)
         self.assertIn("isn't there yet as I said it:\n- a riddle\n", told)
 
+    def test_the_ready_calls_wait_for_a_module(self):
+        """Without one each of them failed, three times over, and the model heard that they were done"""
+        class Closed(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                there = [tool for tool, _ in self.did]
+                fine = "open_module" in there or name == "guide"
+                stands = "open_module" in there and "new_area" in there[there.index("open_module"):]
+                some = [demands.Demand("a mill", "room", start=0, state="there" if stands else "missing", how='new_area(name="Mill", rooms="a mill")')]
+                some += [demands.Demand(f"wheel {n}", "thing", start=9 + n, state=some[0].state) for n in range(demands.LONG)]
+                return SimpleNamespace(is_error=not fine, content=[SimpleNamespace(type="text", text=f"Made {name}" if fine else "No module is open. Did the user name one?")],
+                                       meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
+        it = self.make([[use("open_module", module="mill", create=True), use("new_area", name="Another")], *([words("There it is.")] for _ in range(4))], more=("guide", "new_area"))
+        it.client, it.looks = Closed(), False
+        asyncio.run(it.work("a mill by a slow river " * 15))
+        built = [(name, args.get("name")) for name, args in it.client.did if name in ("new_area", "open_module")]
+        self.assertEqual(built, [("new_area", "Mill"), ("open_module", None), ("new_area", "Mill")])  # and the area that the model wanted beside it is not made
+        self.assertIn("Call only open_module now", next(one["content"] for one in it.messages if one["role"] == "user"))
+        opened, other = [one["content"] for one in it.messages if one["role"] == "tool"][:2]
+        self.assertIn("All that can be counted is there", opened)
+        self.assertIn("NOT RUN: the program has made the ready steps", other)
+
     def test_what_is_missing_is_asked_for_in_small_groups(self):
         """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
         def rows(cook):

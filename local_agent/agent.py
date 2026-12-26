@@ -76,6 +76,7 @@ AGREED = re.compile(r"^\W*(?:(?:y|yes|yep|yeah|yup|sure|ok|okay|perfect|great|go
 ON_THE_PAGE = re.compile(r"Yes, make it: make_it\((\d+)\)")  # its button
 A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'?t|no,? (?:thanks|thank you|don'?t))\W*$", re.I)
 FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
+NONE_OPEN = "No module is open"  # so a tool of the server says that it has nothing to work on
 HEARD = "THE USER SAYS, WHILE YOU WORK"  # so the server hands on what they said on the page or with tell.cmd
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
 WORDY = 30  # words: a wish of so many can hold more than a small model keeps in its head
@@ -538,6 +539,7 @@ class Agent:
         self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
         self.wished = ""  # the wish that is worked on, in the user's words: the server writes the story of a module with it
+        self.owed = False  # whether the program still has to make the ready calls of the wish, as soon as a module is open
         self.wanted = []  # what the server hears in the wish, each demand with its state in the files, see demands.py
         self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
@@ -1027,10 +1029,11 @@ class Agent:
         said = demands.outline([one for one in self.wanted if one.state != demands.THERE])
         return f"\n(No wish, only an order for it. Take these parts one after another, and leave none out:\n{said})" if said else ""
 
-    async def does_ready_calls(self, job):
+    async def does_ready_calls(self, job, order=""):
         """Of a long wish the program makes all calls itself that the libraries have written out for it, one after another, and counts after each what the files show. A small model needs a minute for each of
-        them, and forgets some. All of it stands in one preview, for one yes. -> what the model hears of it: what is done, and what is left for it"""
-        tries, done, stop = {}, [], False
+        them, and forgets some. All of it stands in one preview, for one yes. Which module it is, only the model finds out: without one the wish keeps its order, and this comes right after open_module.
+        -> what the model hears of it: what is done, and what is left for it"""
+        tries, done, stop, self.owed = {}, [], False, False
         while not stop and len(done) < STEPS and time.time() - job.began < MOST_TIME:
             todo, _ = own_calls.next_calls(self.wanted, tries, job.area)
             if not (todo := [(name, args) for name, args in todo if name in self.box.known_names]):
@@ -1045,6 +1048,9 @@ class Agent:
                 if self.stop.is_set():
                     raise Stopped
                 self.screen.did(fine, text)
+                self.owed = not fine and NONE_OPEN in text
+                if self.owed:
+                    return f"{order}\n(No module is open yet, so nothing is made. Call only open_module now: if I named a module, that one, else a new one with create=true. The program does the ready steps after it.)"
                 job.ran_now(name, args, text, fine, words)
                 done.append(f"{brief(name, args)}{'' if fine else ' -> it failed'}"[:120])
                 if fine and name == "new_area" and not self.followed and not self.waiting:
@@ -1076,10 +1082,10 @@ class Agent:
             await self.heard(wish)
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
-            order, job = await self.in_order(wish), None
+            order, job, self.owed = await self.in_order(wish), None, False
             if order and own_calls.next_calls(self.wanted, {})[0]:
                 job = Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole)
-                order = await self.does_ready_calls(job)
+                order = await self.does_ready_calls(job, order)
             await self._work(await self.pitfalls() + order, job)
         except Stopped:
             self.close_calls()
@@ -1186,7 +1192,11 @@ class Agent:
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
             if calls and (said := " ".join(" ".join(held).split())):
                 self.screen.note(f"  {said[:200]}")
+            made = False  # by the program, after the call before
             for call in calls:
+                if made:
+                    self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "NOT RUN: the program has made the ready steps of this wish by now. Look at what is left."})
+                    continue
                 if await self.users_turn(slow):  # first hear them, then plan anew
                     job.put_off.append(call["function"])
                     self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content":
@@ -1214,6 +1224,8 @@ class Agent:
                 hard = job.ran_now(name, args, text, fine, words) == HARD
                 if fine and name == "new_area" and not self.followed and not self.waiting:  # what is only shown stands on that page already
                     await self.until_stopped(self.page_opens(job.area))
+                if fine and name == "open_module" and self.owed:
+                    text, made = text + await self.does_ready_calls(job), True
                 if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
                 elif before:
