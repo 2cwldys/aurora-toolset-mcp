@@ -1,10 +1,7 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
 add_haks
-change_script
 check_haks
-compile_script
 custom_content
-events
 find_textures
 haks
 helper
@@ -12,11 +9,9 @@ install_custom_content
 life
 list_custom_content
 look_in_hak
-look_up
 make_hak
 make_placeable
 make_release
-make_script
 make_thing
 memory
 model_for_blender
@@ -24,15 +19,11 @@ models
 module
 nwnx
 nwnx_server
-nwscript
 objects
 pitfalls
 read_fields
-recipes
 repair_model
 save_note
-script_help
-scripts
 sculpt
 sculpting
 sharpen_textures
@@ -42,5 +33,3 @@ story
 things
 think_tank
 verify_custom_content
-web
-write_script

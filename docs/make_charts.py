@@ -64,6 +64,9 @@ SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbo
 TABLES = {"game": ("\U0001f4e6", "The game", "its table"), "haks": ("\U0001f5c2\ufe0f", "Haks", "higher wins"), "read": ("\U0001f50e", "read_2da", "what counts"),
           "yours": ("\u270f\ufe0f", "change_2da", "your hak"), "add": ("\u2795", "add_haks", "on top"), "module": ("\U0001f3f0", "Your module", "reads it")}
 
+SCRIPTS = {"want": ("\U0001f4ac", "Your wish", "in words"), "write": ("\U0001f4dd", "make_script", "the whole text"), "compile": ("\u2699\ufe0f", "Compiler", "of the game"),
+           "fix": ("\U0001fa79", "change_script", "only a line"), "event": ("\U0001f514", "An event", "or never runs"), "check": ("\U0001f50e", "verify_script", "reads it back")}
+
 TESTS = {"commit": ("\U0001f4be", "A commit", "one thing"), "here": ("\U0001f50e", "harness.py", "all checks here"), "try": ("\U0001f9ea", "try/next", "a branch to try"),
          "hub": ("\U0001f916", "GitHub", "without the game"), "main": ("\U0001f3f0", "main", "for everybody"), "red": ("\U0001f6d1", "Red", "mend it")}
 NEWS = {"change": ("\U0001f528", "A change", "code and test"), "note": ("\U0001f4dd", "Patch note", "numbered"), "pit": ("\U0001f480", "Pitfall", "if it was a mend"),
@@ -190,6 +193,14 @@ CHARTS = {
                        ("game.r", "read.l-18", "", "over"), ("haks.r", "read.l+18", "", "over"), ("read.r", "yours.l", "", "over"), ("yours.r", "add.l", "", "over"), ("add.r", "module.t", "", "over")]),
                    "tall": ((360, 620), {"game": (94, 46, 130, 80), "haks": (266, 46, 130, 80), "read": (180, 176, 144, 84), "yours": (180, 302, 144, 84), "add": (180, 428, 130, 80), "module": (180, 550, 144, 80)}, [
                        ("game.b", "read.l", "", "right"), ("haks.b", "read.r", "", "right"), ("read.b", "yours.t", "", "right"), ("yours.b", "add.t", "", "right"), ("add.b", "module.t", "", "right")])}),
+    "scripts": (SCRIPTS, "Your wish becomes a script that is written and compiled with the game's own compiler. An error is mended by changing only the wrong line, and compiled again. Then the script is set on an event, "
+                "or it never runs. At the end what was saved is read back and compared", {
+                    "": ((830, 300), {"want": (72, 90, 116, 88), "write": (236, 90, 146, 88), "compile": (416, 90, 130, 88), "event": (600, 90, 138, 88), "check": (760, 90, 124, 88), "fix": (416, 236, 146, 84)}, [
+                        ("want.r", "write.l", "", "over"), ("write.r", "compile.l", "", "over"), ("compile.r", "event.l", "compiled", "over"), ("event.r", "check.l", "", "over"),
+                        ("compile.b", "fix.t", "error", "right"), ("fix.r", "compile.r+26", "again", (500, 200, "start"))]),
+                    "tall": ((360, 640), {"want": (120, 50, 130, 80), "write": (120, 176, 150, 84), "compile": (120, 302, 140, 84), "event": (120, 450, 150, 84), "check": (120, 576, 150, 84), "fix": (302, 302, 108, 84)}, [
+                        ("want.b", "write.t", "", "right"), ("write.b", "compile.t", "", "right"), ("compile.b", "event.t", "compiled", "right"), ("event.b", "check.t", "", "right"),
+                        ("compile.r-18", "fix.l-18", "error", (206, 262, "start")), ("fix.l+18", "compile.r+18", "again", (206, 356, "start"))])}),
     "tests": (TESTS, "A commit is checked on your computer with the same jobs as on GitHub. Then it goes to a branch to try, GitHub checks it without the game, and only what is green goes to main. What is red is mended and checked again", {
                   "": ((830, 300), {"commit": (72, 74, 112, 88), "here": (240, 74, 136, 88), "try": (420, 74, 136, 88), "hub": (600, 74, 140, 88), "main": (758, 74, 110, 88), "red": (420, 232, 120, 84)}, [
                       ("commit.r", "here.l", "", "over"), ("here.r", "try.l", "green", "over"), ("try.r", "hub.l", "pushed", "over"), ("hub.r", "main.l", "green", "over"),
