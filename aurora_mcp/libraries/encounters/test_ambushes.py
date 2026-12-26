@@ -65,6 +65,35 @@ class Words(unittest.TestCase):
         self.assertEqual(short(ambushes.on_top(before, "and two wolves with him")), ["4 goblins", "1 skeleton (boss), dead", "2 wolves"])
         self.assertEqual(short(ambushes.on_top(before, "and two wolves")), ["4 goblins", "2 wolves", "1 skeleton (boss), dead"])
 
+    def test_from_which_side_they_come(self):
+        """The guide said "from behind", and "four goblins from behind" looked for somebody called "goblins from behind"; "from the left" was a thing that nobody had built"""
+        for words, groups, place in (
+            ("four goblins from behind", ["4 goblins, from behind"], ""), ("four goblins attack the party from behind at the bridge", ["4 goblins, from behind"], "at the bridge"), ("bandits sneak up behind them", ["bandits, from behind"], ""),
+            ("when they are in the room, goblins close in from the rear", ["goblins, from behind"], ""), ("from behind, four goblins and two archers attack", ["4 goblins, from behind", "2 archers, from behind"], ""), ("goblins jump out in front of the party", ["goblins, from the front"], ""),
+            ("4 archers on the left and 4 on the right", ["4 archers, from the left", "4, from the right"], ""), ("goblins from their left flank", ["goblins, from the left"], ""), ("a troll from the south-west and two ogres from the east", ["1 troll, from the southwest", "2 ogres, from the east"], ""),
+            ("goblins on the left side of the road", ["goblins, from the left"], ""), ("goblins on the left side of the bridge", ["goblins, from the left"], "at the bridge"), ("two archers behind the rocks on the left", ["2 archers, behind the rocks from the left"], ""),
+            *((words, ["wolves, from both sides"], "") for words in ("wolves from all directions", "wolves surround the party", "surround the party with wolves", "wolves from ahead and behind", "wolves from the front and the back", "wolves on both sides of the road", "wolves from north and south")),
+            ("wolves on both sides of the bridge", ["wolves, from both sides"], "at the bridge"), ("an ambush at the bridge from both sides: four goblins, two archers", ["4 goblins, from both sides", "2 archers, from both sides"], "at the bridge"),
+            # a place is a place, whatever it is called
+            ("goblins from behind the rocks", ["goblins, from behind the rocks"], ""), ("four goblins from the east gate", ["4 goblins, from the east gate"], ""), ("an ambush at the back of the cave", [], "at the back of the cave"), ("an ambush at the right door", [], "at the right door"),
+            ("four goblins, two archers behind them", ["4 goblins", "2 archers"], ""), ("goblins block the way to the crypt", ["goblins"], "on the way to the crypt"),
+            # some of them
+            ("four bandits at the bridge, two of them from behind", ["2 bandits", "2 bandits, from behind"], "at the bridge"), ("four bandits, two of them from behind, the others from the front", ["2 bandits, from behind", "2 bandits, from the front"], ""),
+            ("six goblins: three from the left, three from the right", ["3 goblins, from the left", "3 goblins, from the right"], ""), ("six goblins, two from behind, the rest from the front", ["2 goblins, from behind", "4 goblins, from the front"], ""),
+            ("four goblins, and two from behind", ["4 goblins", "2, from behind"], ""), ("two goblins, two of them from behind", ["2 goblins, from behind"], ""), ("goblins and wolves at the bridge, twenty of them", ["10 goblins", "10 wolves"], "at the bridge")):
+            said = ambushes.read(words)
+            self.assertEqual((short(said), said.place, said.lost), (groups, place, ()), words)
+        self.assertEqual(ambushes.read("two spiders drop from above").lost, ("from above",))  # nobody here can do that, and that is said
+        before = ambushes.read("four goblins at the bridge, two archers behind the rocks")
+        for words, after in (("from behind", ["4 goblins, from behind", "2 archers, from behind"]), ("the archers come from the left", ["4 goblins", "2 archers, from the left"]), ("move the archers to the left", ["4 goblins", "2 archers, from the left"]),
+                             ("the goblins attack from behind instead", ["4 goblins, from behind", "2 archers, behind the rocks"]), ("the archers stand on the left and the goblins on the right", ["4 goblins, from the right", "2 archers, from the left"]),
+                             ("two more from behind", ["4 goblins", "2 archers, behind the rocks", "2 goblins, from behind"]), ("two of them from behind", ["2 goblins", "2 goblins, from behind", "2 archers, behind the rocks"]),
+                             ("one of the archers should come from the right", ["4 goblins", "1 archers, behind the rocks", "1 archers, from the right"]),
+                             ("two of the goblins come from behind, the others from the front", ["2 goblins, from the front", "2 goblins, from behind", "2 archers, from the front"])):
+            self.assertEqual(short(ambushes.on_top(before, words)), after, words)
+        for where, parts in (("behind the rocks from the left", ("behind the rocks", "from the left")), ("from behind the rocks", ("from behind the rocks", "")), ("from behind", ("", "from behind")), ("from the southeast", ("", "from the southeast")), ("", ("", ""))):
+            self.assertEqual(ambushes.apart(where), parts)
+
     def test_that_somebody_comes_is_nothing_new(self):
         """An ambush begins when somebody comes, so "when the party walks by" says nothing more. Where they come to is its place"""
         for words, place, who in (("four goblins at the bridge when the party walks by", "at the bridge", "4 goblins"), ("when players get close, two ogres", "", "2 ogres"), ("two thugs jump out when somebody passes by", "", "2 thugs"),
@@ -240,6 +269,35 @@ class Lies(unittest.TestCase):
         for one in around[:2]:
             self.assertTrue(all(abs((one - other + 180) % 360 - 180) >= 80 for other in around[2:]), around)
         self.assertEqual([den.side(0), den.side(3)], [0, 1])
+
+    def test_they_come_from_the_side_that_is_said(self):
+        where = lambda place, said, many=4: self.lairs.dens(self.lairs.strip(place), many, said)
+        for said, fits in (("from behind", lambda x, y: x < 12), ("from the west", lambda x, y: x < 12), ("from the front", lambda x, y: x > 18), ("from the east", lambda x, y: x > 18)):
+            den = where("at 15, 15", said)  # in the corridor, which people enter from the west
+            self.assertTrue(all(fits(x, y) for x, y, *_ in den.spots), (said, den.spots))
+            self.assertTrue(den.told.startswith(f"{said}, ") and "no open ground" not in den.told, den.told)
+        self.assertNotIn("in plain view", where("at 15, 15", "from behind").told)  # nobody looks there
+        self.assertIn("there is no open ground to their left", where("at 15, 15", "from the left").told)
+        room = self.lairs.strip("in room 2")
+        for said, side in (("from the left", 1), ("from the right", -1)):
+            self.assertTrue(all((y - room.y) * side > 2 for _, y, *_ in where("in room 2", said).spots), said)
+        self.assertIn("behind the crates from the right", where("in room 2", "behind the crates from the right", 2).told)
+        self.assertIn("no crates to their left", where("in room 2", "behind the crates from the left", 2).told)
+
+    def test_what_lies_behind_the_wall_is_no_side(self):
+        """A way that turns back: what is three meters to the left of it is reached around the corner, so whoever waits there comes from the front"""
+        class Bend(Corridor):
+            stands = staticmethod(lambda x, y: 0 < x < 28 and (4 < y < 8 or 11 < y < 15) or 24 < x < 28 and 4 < y < 15)
+        bend = lairs.Lairs(ways.Ways(Bend(), [(1.0, 6.0)]), lambda name: [], {}, "The Bend")
+        strip = bend.strip("at 20, 6")
+        self.assertIn("there is no open ground to their left", bend.dens(strip, 2, "from the left").told)
+        self.assertTrue(all(y > 11 or x > 24 for x, y, *_ in bend.dens(strip, 2, "from the front").spots))
+        self.assertTrue(all(x < 15 and y < 8 for x, y, *_ in bend.dens(strip, 2, "from behind").spots))
+
+    def test_a_part_of_the_area_by_the_compass(self):
+        for words, fits in (("in the east", lambda x, y: x > 19), ("in the northern part of the dungeon", lambda x, y: y > 19), ("in the south-west", lambda x, y: x < 11 and y < 15)):
+            strip = self.lairs.strip(words)
+            self.assertTrue(fits(strip.x, strip.y) and strip.told == words, (words, strip))
 
 
 if __name__ == "__main__":

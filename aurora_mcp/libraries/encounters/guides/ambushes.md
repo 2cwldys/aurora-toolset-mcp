@@ -14,8 +14,8 @@ Tell the user what the answer says: where it begins, who comes, how hard it is, 
 
 ## What can be said
 - **Who:** any name in the module or the game, or a kind: bandits, undead, goblin archers, a necromancer, "their leader", "a boss". Nobody said how many? Then so many as fit the level.
-- **Where they wait:** "at the bridge", "at the gate", "in the last chamber", "on the way to the crypt", "in the middle of the graveyard". Not said: where the way through the area is narrowest.
-- **Where they come from:** "behind the rocks", "from the coffins", "from both sides", "from behind". Not said: out of sight, 8 to 28 m on foot. Until a nest, a portal or a grave is gone: out of it.
+- **Where they wait:** "at the bridge", "at the gate", "in the last chamber", "on the way to the crypt", "in the middle of the graveyard", "in the north of the forest". Not said: where the way through the area is narrowest.
+- **Where they come from:** "behind the rocks", "from the coffins", "from both sides", "from behind", "from the left", "from the north", "six goblins, two of them from behind, the others from the front". Left and behind are as players see it who come from where the area begins. Not said: out of sight, 8 to 28 m on foot. Until a nest, a portal or a grave is gone: out of it.
 - **When:** at once when a player walks in ("when the party reaches the bridge" is that, and names the place), "when somebody opens the chest", "when the chest is destroyed", "when the guard dies", "when they raise the alarm", "after 20 seconds", "when all are dead".
 - **Waves:** "three waves of undead, 20 seconds between them, then a boss", "each wave is stronger", "a spider every ten seconds until the nest is destroyed", "never more than five at once".
 - **How often:** once, unless they say "comes back after ten minutes", "every time", "every night". "Only at night", "only when it rains", "from ten to four".
@@ -25,7 +25,7 @@ Tell the user what the answer says: where it begins, who comes, how hard it is, 
 ## Change it
 Say it the same way, about the one that is there: "make it harder", "add two wolves to the ambush", "without the archers", "move the ambush to the chest", "only at night".
 - **Others instead:** "the goblins should be skeletons", "make them wolves", "a troll instead of the mage", "one of them should be a shaman", "make it six bandits", "only two goblins". They come from where and when those came.
-- **From elsewhere, or at another time:** "the archers stand behind the crate", "the leader comes from the altar", "the second wave comes when somebody opens the chest", "the mage comes with them".
+- **From elsewhere, or at another time:** "the archers stand behind the crate", "the leader comes from the altar", "two of them from behind", "the second wave comes when somebody opens the chest", "the mage comes with them".
 
 Call them as the user did or as the answer does: undead who came out as skeletons and a zombie are "the zombie", too. Two changes in one sentence are fine, "another ambush" makes a new one.
 "which are there?" lists them, also those that somebody made by hand, and changes nothing. "remove the ambush at the bridge", "remove all ambushes" only take away our own.

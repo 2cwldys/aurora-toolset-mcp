@@ -467,6 +467,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Four goblins from behind" looked for somebody called "goblins from behind", though the guide said that one can say it, and "from the left" was a thing that nobody had built** (`ambushes.py`,
+  `lairs.py`): what a guide promises was never said to the tool. A side is one of fixed forms now, never a place and never part of a name. The spot has to lie on that side, and so has the last of the
+  way on foot from there: behind the wall to the left of a corridor may be the next corridor, and whoever waits there comes around the corner, from the front. Each example of a guide belongs in a
+  test. Test: `test_from_which_side_they_come`, `test_they_come_from_the_side_that_is_said`, `test_what_lies_behind_the_wall_is_no_side`
 - **"An ambush at the gate by four wolves" had no wolves, "a tough fight" looked for somebody called tough, and "when the goblins are dead" waited for goblins that stood there before**
   (`ambushes.py`): the readings were made from sentences of ours. Thirty as other people say them went through `ambushes.read` alone, and each that was wrong is a row of a test now. A place ends
   before "by" and "at once", how hard a fight is stands before any word for a fight, and whoever comes in the same ambush is meant before somebody who stands there. "From both sides" is a direction

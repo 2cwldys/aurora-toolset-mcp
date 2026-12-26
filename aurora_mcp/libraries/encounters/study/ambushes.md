@@ -9,6 +9,7 @@
 |---|---|
 | "four bandits ambush the party at the bridge" | An ambush at the bridge that begins when a player walks onto it |
 | "... two archers behind the rocks" | They come from there, if rocks stand close by. If not, the answer says so |
+| "six goblins, two of them from behind, the others from the front", "wolves from the left", "from the north", "from both sides" | They come from that side, as players see it who walk in, or by the compass |
 | "three waves of undead, 20 seconds between them, then a boss" | Three groups, one after the other, and then somebody stronger |
 | "when somebody opens the chest, two ghosts appear" | The chest calls them. What it did before, it still does |
 | "a spider every ten seconds until the nest is destroyed" | A nest: more and more of them, until the party burns it down |
@@ -72,6 +73,7 @@ They don't stand around until they notice somebody: they go for the party at onc
 |---|---|---|
 | "Nobody in this module, its haks or the game is called kraken" | There is no such creature | Say another one, or first *"make a kraken"* |
 | "in plain view, for nothing there hides them" | The ground is open and flat | *"Put some rocks and bushes beside the road"*, then say the ambush again |
+| "there is no open ground to their left" | A wall is there, or the next corridor, and they would come around the corner | Another side, or another place: *"in the last chamber"* |
 | "the crate is too far from there" | You named something that stands elsewhere | Name the place, too: *"at the gate, two archers behind the cart"* |
 | Nobody comes | It is day, and you said "only at night". Or you walk there as a dungeon master | Wait for the night, or play a character |
 | They come, and they are far too weak | It fits another level than yours | *"for level 8"*, or *"make it harder"* |

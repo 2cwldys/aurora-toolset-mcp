@@ -302,7 +302,12 @@ class Tool(unittest.TestCase):
             module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers")
             self.assertRegex(self.say(module, "an ambush in the second chamber by four goblins"), r"New in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin ")
             self.assertRegex(self.say(module, "from both sides, please"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin .*, from both sides, ")
-            self.assertRegex(self.say(module, "and when the goblins are dead a troll comes"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin .*\n- When all before them are dead: 1 x Troll ")
+            said = self.say(module, "two of them from behind, the others from the front")
+            self.assertRegex(said, r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 2 x Goblin .*, from the front, .*\n- With them: 2 x Goblin .*, from behind, ")
+            self.assertIn("Ahead, behind, left and right are as players see it who come from where the area begins.", said)
+            ahead, behind = [math.degrees(math.atan2(one["Y"] - part["YPosition"], one["X"] - part["XPosition"])) for part in self.root(module)["Encounter List"] for one in part["SpawnPointList"][:1]]
+            self.assertGreater(abs((ahead - behind + 180) % 360 - 180), 90, (ahead, behind))
+            self.assertRegex(self.say(module, "and when the goblins are dead a troll comes"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 2 x Goblin .*\n- With them: 2 x Goblin .*\n- When all before them are dead: 1 x Troll ")
 
     def test_nothing_is_changed_when_something_is_missing(self):
         with paper.opened(world()) as module:

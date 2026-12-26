@@ -133,7 +133,7 @@ def meant(root, words, place, spot_of):
 def names(text):
     """The words in it that can tell one ambush from another"""
     return {word.rstrip("s") for word in re.findall(r"[a-z]{4,}", text.lower())} - {"ambush", "ambushe", "encounter", "that", "with", "from", "thi", "there", "area", "make", "comes", "come", "back", "after", "when", "only", "night", "level", "more",
-                                                                                     "hard", "harder", "easier", "minute", "second", "every", "never", "than", "once", "dead", "move", "remove", "delete", "ones", "fight", "wave", "nest", "they", "both", "side", "behind"}
+                                                                                     "hard", "harder", "easier", "minute", "second", "every", "never", "than", "once", "dead", "move", "remove", "delete", "ones", "fight", "wave", "nest", "they", "both", "side", "behind", "left", "right", "front"}
 
 
 def came(old, kind):
@@ -311,7 +311,7 @@ def rings(root, thing, how, tag, n):
 def places(said, lairs_):
     """The strip that somebody walks into: where they said, else at what it is about"""
     if not said.place:
-        about = [said.until, *(group.what for group in said.groups), *(group.where for group in said.groups if not re.search(r"\bsides\b", group.where))]
+        about = [said.until, *(group.what for group in said.groups), *(thing for group in said.groups if (thing := ambushes.apart(group.where)[0]) and not re.search(r"\bsides\b", thing))]
         for one in filter(None, about):
             name = lairs.LEAD.match(one)["name"]
             try:
@@ -498,6 +498,8 @@ def answer(site, said, bands, strip, dens, level, why, number, old, simple):
         where = band.group.where.lower()
         lines.append(f"- {when_of(band.group, n, bands[:n]).capitalize()}: {who}{', the leader' if band.boss else ''}, {'from the same place' if where in shown else dens[where].told}" + (f". The first one calls \"{band.group.says}\"" if band.group.says else ""))
         shown.add(where)
+    if any(ambushes.apart(band.group.where)[1] in lairs.TURNED for band in bands):
+        lines.append("Ahead, behind, left and right are as players see it who come from where the area begins.")
     lines.append(how_hard(said, bands, level))
     if said.every:
         lines.append(f"They come once more every {span(said.every)}, never more than {said.most} at once" + (f", until {said.until} is gone." if said.until else ", as long as players are near."))
