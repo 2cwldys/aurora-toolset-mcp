@@ -4,6 +4,7 @@ It moves the mouse and keyboard in nwtoolset.exe, and reads the saved module onl
 Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 """
 from collections import namedtuple
+import collections
 import contextlib
 import copy as copying
 import difflib
@@ -2786,6 +2787,20 @@ def called_in(lines, name, own):
     return next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
 
 
+THAT_ONE = r"\s*(?:the|his|her|their)\s+((?:(?:old|young|fat|thin|tall|small|poor|rich|wounded)\s+)*){name}(?:\s+(?:man|woman))?(?=\s+(?:in|with|wearing|dressed)\s)"
+
+
+def that_one(lines, name, stood):
+    """"the king in a blue robe" is the king who stands in this area, if he is the only one there, and no second king -> (his name, [what was said of him]). stood: the .git file"""
+    if name or len(lines) != 1 or not stood:
+        return name, lines
+    names = collections.Counter(called for entry in load_gff(stood)[0].get("Creature List", ()) for called in {str(one).lower() for one in plans.names_of(entry)})
+    for called in sorted((one for one, many in names.items() if many == 1), key=len, reverse=True):
+        if hit := re.match(THAT_ONE.format(name=re.escape(called)), lines[0], re.I):
+            return called, [f"{hit[1]}{lines[0][hit.end():].strip()}"]
+    return name, lines
+
+
 def lines_about(who):
     """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
     heard = []
@@ -2901,6 +2916,8 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     name, lines = called_in(lines, name, own)
+    if x is None and not next_to:  # a name with a place puts one more there
+        name, lines = that_one(lines, name, stood)
     lines, those, does = (lines, [], []) if name else of_them(lines, area, own)
     if not lines and not does:
         return shown("\n".join(those))

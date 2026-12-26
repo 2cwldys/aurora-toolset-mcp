@@ -35,6 +35,13 @@ class Ready(unittest.TestCase):
         self.assertEqual([one.words for one in without], ["a bell"])
         self.assertEqual({*tries.values()}, {1})
 
+    def test_who_is_there_already_is_not_made_again(self):
+        """A second round said "a monk sweeps", and two monks stood there"""
+        sweeps = Demand("sweeps", "doing", start=9, state=MISSING, how='make_person(area="AREA", who="a monk, without weapons sweeps the floor")')
+        monk = Demand("a monk", "person", start=0, state=MISSING, how='make_person(area="AREA", who="a monk")')
+        self.assertEqual(ready.next_calls([sweeps], {}, "abbey")[0], [("make_person", {"area": "abbey", "who": "the monk sweeps the floor"})])
+        self.assertIn("a monk", ready.next_calls([monk, sweeps], {}, "abbey")[0][0][1]["who"].split("\n"))
+
     def test_a_new_area_is_counted_before_it_is_furnished(self):
         some = [Demand("a school", "room", start=0, state=MISSING, how='new_area(name="School", rooms="a library")'), Demand("a library", "room", start=9, state=MISSING, how='furnish(area="AREA", what="a library")')]
         self.assertEqual([tool for tool, _ in ready.next_calls(some, {}, "")[0]], ["new_area"])

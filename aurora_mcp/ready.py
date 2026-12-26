@@ -43,6 +43,8 @@ def next_calls(some, tries, area="", most=MOST):
         ready = calls(demands.filled(one, tries.get((one.start, one.words), 0), area))
         without += [] if ready else [one]
         for tool, given in ready:
+            if tool == "make_person" and one.kind == "doing" and not any(other.kind == "person" for other in those):  # they are there: "a thief kneels" would be a second one
+                given = given | {"who": re.sub(r"^(?:an?|one)\s+", "the ", re.sub(r",? without weapons", "", str(given.get("who", ""))), flags=re.I)}
             if tool == "make_person" and "name" not in given and one.kind == "person":
                 if given.get("area") in folk:
                     folk[given["area"]]["who"] += "\n" + given["who"]

@@ -834,6 +834,15 @@ class Calls(World):
             self.assertEqual((len(self.root["Creature List"]), len(self.lived), self.placed), (1, 1, []), more)
             self.call("the king dances")
 
+    def test_the_king_in_other_clothes_is_that_king(self):
+        """"The king in a blue robe sits on the throne" made a second king beside the first one"""
+        self.call("a king who dances\ntwo guards at the door")
+        there = str(self.call("the king in a blue robe sits on the throne")["king"]["AU_DO"])
+        self.assertEqual((self.lines, there, len(self.root["Creature List"])), (["in a blue robe"], "sit", 3))
+        stood = self.plan.drv.check.kept[f"{self.area}.git"]
+        for line, name in (("the old king with a crown", "king"), ("the guard in red", ""), ("a king in red", ""), ("the other king in red", ""), ("the king's jester in red", ""), ("the king of the north in red", "")):
+            self.assertEqual(aurora_mcp.that_one([line], "", stood)[0], name, line)
+
     def test_without_a_word_about_it_nothing_changes(self):
         self.call("a maid", x=15, y=15)
         self.assertEqual((self.placed, self.lived), ([("maid", 15, 15)], []))
