@@ -232,6 +232,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"6 rooms don't fit into 3 x 3 tiles", though nobody gave a size** (`plans.py`): what lies behind a door got the usual size of such a place, also when its rooms were counted in the wish. Now it is as large as
   they need. Test: `test_the_level_below_is_as_large_as_its_rooms_need`.
 - **"Not understood: a lighthouse", and there it stands** (`plans.py`): the ground did not know the word, but a library had built it from the same words. Test: `test_what_another_library_built_was_understood`.
+- **The bar of a tavern is called "Table"** (`placed.py`): the game has no bar, so a table is one, and only a variable said so. It has the name of what it is there. Test: `test_somebody_can_stand_behind_a_bar`.
 - **A call that is still a hint is made as it stands** (`ready.py`): `name="its name"` is for a reader. A program takes only calls that are whole. Test: `test_what_a_reader_has_to_fill_in_is_no_call`.
 - **A second wish in the same sentence is lost** (`grading.py`, `snares.py`): "fit for level 5, but the last chamber for level 8" gave all of it one level, "fit for level 5 and put two traps in the
   hall" only set the traps, "two traps without gas" none, and "level 5 and 3 traps" was level 4. A sentence is read clause by clause, each with its own rooms, level and number, and what a reader has
