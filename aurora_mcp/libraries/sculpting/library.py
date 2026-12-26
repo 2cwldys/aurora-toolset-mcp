@@ -23,7 +23,7 @@ MAKERS.append(studio.MAKER)
 @here.tool(looks=True, doing="Sculpts {name} in Blender")
 def sculpt(name: str = "", steps: list[str] | str = "", begin: str = "", look_at: str = ""):
     """Model a thing in Blender. name: ALL of the user's words for it, as they were said, and NO steps: name="a wooden signpost with a skull on top and rusty fittings". The steps are made of these words, on the nearest thing of the game. The answer
-    shows it, and names what was LEFT OUT because the game has no such thing or no place for it: tell the user, and add no ideas of your own. Then make_thing("sculpted NAME", next_to=...).
+    shows it, and names what was LEFT OUT because the game has no such thing or no place for it: tell the user, and add no ideas of your own. With its place in the words ("a crypt with a stone coffin") it is brought there at once, else: make_thing("sculpted NAME", area=...).
 
     steps: only for a change of it that the user asks for (name: as the answer calls it), or to build what the game has nothing like, the largest piece first. One sentence each, NAME is a piece:
     "add a cylinder called body, 0.5 m across, 1.2 m high, green glass", "add a ring around the top of the NAME, bronze", "add four legs under the corners of the NAME, 0.1 x 0.1 x 0.2 m, oak", "add 8 spikes in a circle around the NAME, steel",
@@ -32,5 +32,5 @@ def sculpt(name: str = "", steps: list[str] | str = "", begin: str = "", look_at
     "repeat the NAME 3 times to the right, 0.5 m apart", "mirror the NAME from left to right", "paint the NAME dark red leather", "paint the bands brass", "the lid opens at the back", "the wheel turns", "undo".
     begin: only to choose it yourself: a blueprint or name of the game ("plc_chest2"), a .glb file, or a sentence for make_thing; "?" shows the three nearest things of the game; "from scratch" only if the user wants no original.
     look_at: "back", "top", or a piece by its name, for another picture."""
-    text, picture = studio.sculpted(name, steps, begin, look_at)
+    text, picture = studio.sculpted(name, steps, begin, look_at, lambda what, area: bench.then("make_thing", what=what, area=area))
     return [text, bench.picture(picture)] if picture else text

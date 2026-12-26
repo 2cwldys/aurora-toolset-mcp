@@ -53,8 +53,10 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 146 / 74 / 74 | 97 / 67 / 67 |
 | scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 10 / 10 / 10 |
 | sculpting/black_chest | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 6 / 0 / 0 | 1 / 0 / 0 | 5 / 4 / 4 | 377 / 146 / 131 |
-| sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  | 4 / 3 / 3 | 375 / 144 / 129 |
-| sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 98 / 81 / 81 |
+| sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  | 4 / 3 / 3 | 391 / 160 / 145 |
+| sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 138 / 121 / 121 |
+| sculpting/whole_wish | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  |  |  | 8 / 7 / 7 | 429 / 198 / 183 |
+| sculpting/wish_with_its_place | new_area, sculpt | 1 / 1 / 0 | 2 / 2 / 1 |  |  |  |  | 4 / 3 / 3 | 444 / 213 / 171 |
 | sounds/old_crypt | new_area, find_sounds, make_sound x 3 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 3 / 2 | 1 / 1 / 1 |  |  | 6 / 5 / 5 | 848 / 476 / 461 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
 | tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 222 / 210 / 196 |
@@ -73,7 +75,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 1 | nwnx/old_harbor |
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 1 | 62 | portraits/king_and_cook |
 | make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 67 | rules/storm_knight |
-| sculpt | sculpting |  |  |  |  |  |  | 1 | 25 | sculpting/black_chest |
+| sculpt | sculpting | 1 | 1 |  |  |  |  | 3 | 172 | sculpting/wish_with_its_place |
 | find_sounds | sounds |  |  |  |  |  |  | 3 | 6 | sounds/old_crypt |
 | make_sound | sounds | 1 | 1 | 1 |  |  |  | 1 | 97 | sounds/old_crypt |
 | find_textures | textures |  |  |  |  |  | 1 |  | 4 | textures/sharper_keep |
