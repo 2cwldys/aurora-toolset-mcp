@@ -3,6 +3,7 @@ pretend cave of test_insides.py, and every piece of furniture is a made-up box: 
 import io
 import math
 import random
+import re
 import sys
 import tempfile
 import unittest
@@ -251,6 +252,25 @@ class Furnishing(unittest.TestCase):
         self.assertFalse({"rug", "round rug", "runner"} & {thing.role for thing in things})
         self.assertTrue(any(thing.role == "chest" for thing in things))
 
+    def test_a_number_that_was_said_holds(self):
+        """A treasury brings chests by itself: "three chests" were over twenty"""
+        for words, roles, many in (("a treasury with three chests", ("chest",), 3), ("a treasury with three chests in the corner", ("chest",), 3), ("a guest room with two beds", ("bed", "large bed", "bunk"), 2), ("a royal bedroom with one bed", ("bed", "large bed", "bunk"), 1),
+                                   ("a royal throne room with one throne, two statues beside the throne", ("statue", "great statue"), 2), ("a crypt with three coffins", ("coffin",), 3), ("a library with 6 bookcases", ("bookcase",), 6), ("a tavern with ten stools", ("stool",), 10),
+                                   ("a tavern with two round tables and a pair of barrels", ("round table", "long table", "table"), 2), ("a tavern with two round tables and a pair of barrels", ("barrel", "barrels", "keg"), 2), ("a study with one chair", ("chair",), 1),
+                                   ("a dining hall with two long tables with six chairs", ("chair",), 6), ("a dining hall with two long tables with six chairs", ("long table",), 2), ("a storage room with exactly 4 crates", ("crate",), 4)):
+            with self.subTest(words=words, roles=roles):
+                _, _, layout, said = self.hall(words)
+                self.assertEqual((sum(thing.role in roles for thing in layout.things), "NO ROOM" in said), (many, False), said)
+                self.well(layout)
+        for words, role, more in (("a treasury", "chest", 6), ("a treasury with a chest", "chest", 6), ("a treasury with a few chests", "chest", 6), ("a throne room with one throne", "statue", 2)):  # no number, or that of another thing
+            self.assertGreaterEqual(sum(thing.role == role for thing in self.hall(words)[2].things), more, words)
+        plan, area, layout, _ = self.hall("a treasury with two chests, two statues")
+        self.assertGreater(sum(thing.role not in ("chest", "statue") for thing in layout.things), 12)  # it stays a treasury
+        for words, others in (("a tavern with ten stools", "stool"), ("a crypt with four chambers, three coffins", "coffin")):  # said of all the place: in the room that it is about, and in no other
+            layouts = [layout for (_, n), layout in self.planned(words)[0].layouts.items()]
+            many = [sum(thing.role == others for thing in layout.things) for layout in layouts]
+            self.assertEqual((sorted(many)[:-1], max(many), layouts[many.index(max(many))].kind), ([0] * (len(many) - 1), 10 if others == "stool" else 3, "tavern" if others == "stool" else "crypt"), words)
+
     def test_words_for_furniture(self):
         roles = lambda words: [(ask.role, ask.more, ask.where) for ask in furniture.asked(words)]
         self.assertEqual(roles("a long table"), [("long table", False, "")])
@@ -347,8 +367,16 @@ class Furnishing(unittest.TestCase):
             self.assertEqual(len(tops), len(layout.room.tiles))
             self.assertTrue(all(math.isclose(high, 0.9) and (wide, deep) == (1.0, 1.0) for _, _, high, wide, deep in tops))
             empty = arrange.Layout(layout.room, "plain", random.Random(1), layout.store)
-            self.assertGreater(empty.own_tables(), 0)
+            many = empty.own_tables()
+            self.assertGreater(many, 0)
+            self.assertLess(sum(one.role == "stool" for one in empty.things), 4 * many)  # an inn of 3 x 2 tiles had 61 stools, four at each, and the answer named three tables
+            _, _, layout, said = self.hall("a tavern with four tables, a pair of kegs")
+            own = int(re.search(r"stools[^\n]*, with seats at (\d+) tables? of the tileset", said)[1])
+            self.assertEqual(own + sum(one.role == "round table" for one in layout.things), 4, said)  # those of the tileset count
         self.assertTrue({"stool", "candle"} <= {one.role for one in empty.things})
+        for n in range(4):
+            layout = self.hall(f"a tavern, plan {n + 1}")[2]
+            self.assertLessEqual(sum(one.role == "round table" for one in layout.things), 4 + len(layout.room.tiles) // 2)
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
 

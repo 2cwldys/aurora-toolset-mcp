@@ -2,6 +2,7 @@
 import re
 
 import palette
+import ratings
 import wardrobe
 import whereto
 import whole
@@ -172,11 +173,13 @@ def monsters(files, area):
     return {"creatures": [creature(c) for c in git.get("Creature List", [])], "encounters": encounters}
 
 
-def verify_creature(files, area, match, level=None, low=None, high=None, equipped=None):
+def verify_creature(files, area, match, level=None, low=None, high=None, equipped=None, haks=()):
     hits = [c for c in monsters(files, area)["creatures"] if match.lower() in (c["tag"].lower(), c["resref"].lower())]
     if not hits:
         return False, f"No creature with tag or resref {match!r} in {area}."
-    problems = []
+    problems, rate = [], ratings.of(haks)
+    if level is not None:  # who asks for a level wants what comes with it
+        problems += [line for one in git_of(files, area).get("Creature List", []) if match.lower() in (str(one.get("Tag", "")).lower(), str(one.get("TemplateResRef", "")).lower()) and (line := rate.too_few(one))]
     for c in hits:
         if level is not None and c["level"] != level:
             problems.append(f"level is {c['level']}, not {level}")

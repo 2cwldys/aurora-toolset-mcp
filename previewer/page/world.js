@@ -5,7 +5,7 @@ import { pale } from './coming.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
 import { Heaven } from './heaven.js';
-import { eyes, places, standing } from './inside.js';
+import { eyes, places, standing, weight } from './inside.js';
 import { Card, Model } from './model.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
@@ -315,7 +315,7 @@ export class World {
       const up = new Map(this.about.tiles.flatMap(({ spots }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z])));
       const boxes = this.models.map(({ root }) => { const { x, y, z } = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); return Number.isFinite(y) ? [Math.max(x, z) / 2, y] : null; });
       const there = standing(this.about.things, boxes, room[2]);
-      const heavy = there.reduce((sum, one) => sum + one[3], 0) || 1;
+      const heavy = weight(there, room[2]);
       const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide, Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), goal).map(({ eye, to, rank }) => {
         const [from, at] = [spot(...eye), spot(...to)];
         return { from, at, rank: rank / heavy - this.blocked(from, at, 9) * 1.5 };

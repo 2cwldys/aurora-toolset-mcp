@@ -283,7 +283,7 @@ FUNCTIONS = {
         "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK) "
         "ActionAttack(object,int=FALSE) ActionForceFollowObject(object,float=0.0f) ActionMoveAwayFromObject(object,int=FALSE,float=40.0f) DeleteLocalObject(object,string) "
         "OpenStore(object,object,int=0,int=0) SetCampaignInt(string,string,int,object=OBJECT_INVALID) SetIsTemporaryEnemy(object,object=OBJECT_SELF,int=FALSE,float=180.0f) "
-        "SetItemStackSize(object,int) ChangeToStandardFaction(object,int)",
+        "SetItemStackSize(object,int) ChangeToStandardFaction(object,int) SpeakOneLinerConversation(string='',object=OBJECT_INVALID)",
     "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "

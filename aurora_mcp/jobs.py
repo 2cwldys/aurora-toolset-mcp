@@ -486,7 +486,7 @@ class Jobs:
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
         not placed yet. What needs no room, such as a sound, is right where the other thing is"""
-        grounds, out, before, gits = {}, [], set(), {}
+        grounds, out, before, gits, paths = {}, [], set(), {}, {}
         for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
@@ -528,9 +528,23 @@ class Jobs:
             except ValueError as err:
                 self.notes += [why] if (why := f"Not placed: {err}") not in self.notes else []  # once is enough for all that this call makes
                 spots = []
-            out.append([(*spot, facing or None) for spot in spots])
+            out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def comes_from(self, area, spot, paths):
+        """Where somebody looks if nobody said it: a few steps back on the way on which one comes to them. Who stands right at the way in looks to the middle, as all do while nobody knows a way in, and
+        whoever is there already to the south, from where the toolset and most pictures look. paths: {area: its ways}, for the next one"""
+        if area not in paths:
+            try:
+                paths[area] = self.ways(area)
+            except (KeyError, ValueError):  # nobody knows how one gets there
+                paths[area] = None
+        if not paths[area]:
+            return None
+        ground, back = paths[area].ground, [] if paths[area].guessed else reversed(paths[area].way(*spot))
+        middle = ground.width * TILE / 2, ground.height * TILE / 2
+        return next((step for step in back if math.dist(step, spot) > 4), None) or (middle if math.dist(middle, spot) > 1 else (spot[0], spot[1] - 5))
 
     def no_room(self, area, ground, room=0.0):
         """Why nothing finds a place in an area, and the call that makes one"""
@@ -1371,9 +1385,9 @@ class Jobs:
         return walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks(), files[f"{area}.git"])
 
     def ways(self, area):
-        """How one walks through the saved area from where one comes in, see ways.py"""
+        """How one walks through the saved area from where one comes in, see ways.py. While a module is only shown its plan knows where that will be"""
         files = self.drv.check.files()
-        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files))
+        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files, getattr(self, "entry", None)))
 
     def ground_without(self, area, spot):
         """The same without what stands at this spot, for it goes away from there"""
@@ -1440,6 +1454,10 @@ class Jobs:
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
             kin[one] = entry["path"][-1]
         return [row for row in rows if row[0] in kin or row[0] in kin.values()]
+
+    def finds(self, area, name):
+        """Whether next_to finds something by these words, see meant: what is called so, the building that a library knows by another name, or the edge of the water"""
+        return bool(self.called_so(area, name, [[n, thing] for n, thing in self.all_in(area)]) or WATERSIDE.fullmatch(name.strip()) and self.shore(area))
 
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
@@ -2238,7 +2256,7 @@ class Jobs:
                 self.locate(area, kind, path, number, {**over, **exact}, spot)
                 spot = there
                 done = [f"{name} {value if isinstance(value, str) else format(value, 'g')}" for name, value in exact.items()]
-            if not values and not puts:
+            if not values and not puts and not climb:  # the levels alone are a change, too
                 self.saved()
                 return done
             done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)

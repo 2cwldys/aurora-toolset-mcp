@@ -2,85 +2,71 @@
 world: installed
 call: new_area(name="Millbrook", tileset="Rural", width=16, height=16, rooms="a village with six houses, a well, and a road to the gate")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS
-accepted: after update 115, 2026-12-25, 03b82eef: the first one
-accepted: after update 225, 2026-12-25, d2f5528b: what nobody could use is told as LEFT OVER, with who may know it
 accepted: after update 225, 2026-12-25, 76d49796: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 234, 2026-12-25, 9f6bb0a0: two changes came together: LEFT OVER is told, and players begin at the way in
 accepted: after update 308, 2026-12-26, c73b02de: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
+accepted: after update 308, 2026-12-26, 449336b0: a village is one green with houses around the well, and the road that was asked for is drawn
+accepted: after update 321, 2026-12-26, db144f7e: two changes came together: the sky of its ground, and a village with one green
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 16 x 16 tiles
-  - 17 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
-  - 1 (way in): Way out in the east, about 2 x 3 tiles, middle at x 160, y 145, to 2
-  - 2: Grass, about 5 x 5 tiles, middle at x 140, y 120, to 1, 3, 4
-  - 3: Grass, about 4 x 5 tiles, middle at x 130, y 75, to 2, 5, 7, 8, 9
-  - 4: Grass, about 5 x 3 tiles, middle at x 105, y 145, to 2, 6
-  - 5: Grass, about 2 x 2 tiles, middle at x 150, y 50, to 3, 9, 10
-  - 6: Grass, about 3 x 2 tiles, middle at x 85, y 120, to 4, 11
-  - 7: Grass, about 2 x 2 tiles, middle at x 110, y 90, to 3
-  - 8: Grass, about 4 x 5 tiles, middle at x 110, y 25, to 3, 10
-  - 9: Grass, about 2 x 2 tiles, middle at x 130, y 40, to 3, 5, 10
-  - 10: Grass, about 3 x 4 tiles, middle at x 145, y 20, to 5, 8, 9
-  - 11: Grass, about 4 x 5 tiles, middle at x 60, y 115, to 6, 12, 13, 14
-  - 12: Grass, about 2 x 2 tiles, middle at x 60, y 150, to 11
-  - 13: Grass, about 4 x 4 tiles, middle at x 20, y 90, to 11, 15
-  - 14: Grass, about 4 x 5 tiles, middle at x 30, y 140, to 11
-  - 15: Grass, about 6 x 4 tiles, middle at x 60, y 60, to 13, 16
-  - 16: Grass, about 3 x 5 tiles, middle at x 25, y 35, to 15, 17
-  - 17: Grass, about 2 x 3 tiles, middle at x 50, y 15, to 16, 18
-  - 18: Grass, about 2 x 3 tiles, middle at x 70, y 25, to 17
-  - House 1 at tile (10, 2), turned 2x
-  - House 2 at tile (10, 1), turned 1x
-  - House 1 at tile (11, 1)
-  - House 2 at tile (13, 7), turned 1x
-  - House 1 at tile (13, 8)
-  - House 2 at tile (14, 7)
-  - Well at tile (12, 6), turned 2x
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Way out in the south, about 3 x 2 tiles, middle at x 135, y 0, to 2
+  - 2: Grass, about 11 x 11 tiles, middle at x 65, y 75, to 1, 3
+  - 3 (way in): Way out in the north, about 3 x 2 tiles, middle at x 15, y 160, to 2
+  - A road from x 125, y 5 over x 55, y 65 to x 25, y 155
+  - Well at tile (6, 7), turned 3x
+  - House 1 at tile (6, 4), turned 2x
+  - House 2 at tile (9, 7)
+  - House 1 at tile (6, 10)
+  - House 2 at tile (3, 7)
+  - House 1 at tile (9, 4), turned 1x
+  - House 2 at tile (3, 4), turned 1x
   - Doors: in 6 doorways
   - Every room can be reached on foot.
-  - Players begin in Millbrook at 153.1, 142.7, looking southwest
-  - 6 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (106.0, 12.3), NormalDoor at (112.3, 17.0), NormalDoor at (107.7, 23.0), NormalDoor at (136.0, 72.3), NormalDoor at (142.3, 74.0), NormalDoor at (132.3, 87.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
-  - LEFT OVER: 'a road to the gate'. No tool knows these words: say them another way, or tell the user. guide('who') names who does what
+  - Players begin in Millbrook at 132.9, 7.1, looking northwest
+  - 6 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (36.0, 42.3), NormalDoor at (67.7, 43.0), NormalDoor at (93.0, 42.3), NormalDoor at (32.3, 74.0), NormalDoor at (92.3, 74.0), NormalDoor at (62.3, 107.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+  - LEFT OVER: 'gate'. No tool knows these words: say them another way, or tell the user. guide('who') names who does what
 module
   au_barred.nss: as in libraries/life/scripts
   millbrook.are: "Millbrook", tileset ttr01, 16 x 16 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
-      House 1: at 10 2, turned 2
-      House 1: at 11 1, turned 0
-      House 1: at 13 8, turned 0
-      House 2: at 10 1, turned 1
-      House 2: at 13 7, turned 1
-      House 2: at 14 7, turned 0
-      Well: at 12 6, turned 2
+      House 1: at 6 10, turned 0
+      House 1: at 6 4, turned 2
+      House 1: at 9 4, turned 1
+      House 2: at 3 4, turned 1
+      House 2: at 3 7, turned 0
+      House 2: at 9 7, turned 0
+      Well: at 6 7, turned 3
     tiles, north on top: number/turns^height
-      | 49/3 49/2 201/1 36/1 201/0 35/1 201/0 49/0 49/3 35/1 202/1 36/1 201/0 49/2 201/1 36/1
-      | 49/2 201/1 38/0 116/2 38/3 204/0 38/3 201/0 35/1 204/0 123/2 120/2 36/0 201/1 38/0 122/3
-      | 49/1 36/2 204/2 36/3 204/1 38/2 204/1 36/0 202/2 109/3 204/2 38/1 202/0 36/2 204/2 36/3
-      | 49/0 202/2 38/3 201/0 36/2 204/3 38/0 204/3 38/0 204/2 35/3 202/2 38/3 204/0 38/3 201/0
-      | 49/3 35/2 202/3 35/3 202/2 123/2 204/2 36/3 202/3 35/3 49/1 36/2 109/1 122/1 204/2 35/3
-      | 35/1 202/1 36/1 202/1 38/0 124/1 38/3 201/0 49/2 49/1 49/0 202/2 116/1 204/2 35/3 49/3
-      | 202/2 115/3 121/1 38/2 202/3 36/3 202/3 35/3 49/1 49/0 201/1 38/0 121/1 38/3 201/0 49/2
-      | 36/2 125/2 38/2 201/3 49/0 49/3 49/2 49/1 49/0 49/3 35/2 202/3 38/1 213/0 38/3 201/0
-      | 201/2 38/1 204/3 35/0 201/1 36/1 202/1 36/1 201/0 49/2 49/1 35/1 204/0 233/1 233/0 36/0
-      | 49/2 202/2 120/3 204/3 38/0 119/3 38/2 202/3 35/3 49/1 49/0 202/2 117/2 204/2 38/1 202/0
-      | 49/1 36/2 125/1 120/1 119/3 121/1 202/0 49/2 49/1 49/0 49/3 36/2 114/0 38/3 204/0 36/0
-      | 49/0 202/2 124/1 204/2 36/3 202/3 35/3 49/1 49/0 49/3 35/1 204/0 122/0 115/3 124/3 202/0
-      | 49/3 36/2 119/0 38/3 201/0 49/2 201/1 35/0 49/3 35/1 204/0 38/2 202/3 36/3 204/1 36/0
-      | 49/2 202/2 114/3 120/3 38/3 202/1 38/0 202/0 49/2 202/2 213/2 204/3 36/1 202/1 38/0 202/0
-      | 49/1 35/2 202/3 36/3 204/1 38/2 202/3 35/3 49/1 36/2 233/1 213/0 204/2 36/3 204/1 36/0
-      | 49/0 49/3 49/2 49/1 35/2 201/3 49/2 49/1 49/0 201/2 36/3 202/3 35/3 49/3 35/2 201/3
+      | 201/2 38/1 68/2 36/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0
+      | 49/2 202/2 65/0 202/0 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3
+      | 49/1 36/2 209/2 36/0 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2
+      | 49/0 202/2 209/0 204/3 36/1 202/1 36/1 202/1 36/1 202/1 36/1 201/0 49/0 49/3 49/2 49/1
+      | 49/3 36/2 65/2 123/1 125/1 123/2 123/2 123/1 109/1 119/1 124/0 36/0 49/3 49/2 49/1 49/0
+      | 49/2 202/2 64/2 209/3 209/1 208/0 213/0 109/3 114/2 115/3 114/3 202/0 49/2 49/1 49/0 49/3
+      | 49/1 36/2 121/1 109/1 121/0 65/0 116/0 126/1 114/0 124/1 125/3 36/0 49/1 49/0 49/3 49/2
+      | 49/0 202/2 120/1 123/0 120/0 209/2 115/0 116/1 125/2 116/1 121/2 202/0 49/0 49/3 49/2 49/1
+      | 49/3 36/2 109/2 233/0 115/2 209/0 117/3 126/2 119/0 233/0 116/0 36/0 49/3 49/2 49/1 49/0
+      | 49/2 202/2 120/3 119/2 119/1 65/2 122/0 116/1 119/0 119/3 119/1 202/0 49/2 49/1 49/0 49/3
+      | 49/1 36/2 125/1 120/1 119/3 65/0 123/0 109/1 109/3 124/1 119/1 36/0 49/1 49/0 49/3 49/2
+      | 49/0 202/2 124/1 233/1 121/1 209/2 213/2 114/1 114/2 213/1 109/3 204/3 36/1 201/0 49/2 49/1
+      | 49/3 36/2 119/0 115/1 124/1 64/2 65/3 65/1 209/3 209/1 65/3 65/1 208/0 38/3 201/0 49/0
+      | 49/2 201/2 36/3 202/3 36/3 202/3 36/3 202/3 36/3 202/3 36/3 204/1 209/0 204/2 35/3 49/3
+      | 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 36/2 65/2 38/3 201/0 49/2
+      | 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 202/2 68/0 122/3 36/0 49/1
     lights: a is 0 0 0 0
   millbrook.git
-    door nw_door_normal: at 106.0 12.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 32.3 74.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 107.7 23.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 36.0 42.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 112.3 17.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 62.3 107.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 132.3 87.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 67.7 43.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 136.0 72.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 92.3 74.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 142.3 74.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 93.0 42.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X -0.64, Mod_Entry_Dir_Y -0.77, Mod_Entry_X 153.07, Mod_Entry_Y 142.70
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 132.88, Mod_Entry_Y 7.12, Mod_Entry_Z 0.26

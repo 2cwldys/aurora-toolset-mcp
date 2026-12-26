@@ -422,6 +422,11 @@ class Sounds(unittest.TestCase):
                                 ("a door, creaking in the wind", 1), ("a bell, a zither", 1), ("a bell and a horn", 1)):
                 self.assertEqual(len(ambience.several(said)), parts, said)
             self.assertEqual(ambience.several("seagulls, a zither, waves"), ["seagulls, a zither", "waves"])
+            # where it comes from is none: the example of make_sound itself, "a waterfall, heard 30 m far, next to the mill", made a turning mill as well
+            for said, parts in (("waves, heard 30 m far, next to the door", ["waves, heard 30 m far, next to the door"]), ("a bell, in the tower, a horn, at the old door", ["a bell, in the tower", "a horn, at the old door"]),
+                                ("from the tower a bell, in the yard a horn", ["from the tower a bell", "in the yard a horn"]), ("a bell, at the door seagulls calling", ["a bell", "at the door seagulls calling"]),
+                                ("near the door, a bell, behind the building, a horn", ["near the door, a bell", "behind the building, a horn"]), ("a bell, a horn, near the door", ["a bell", "a horn, near the door"])):
+                self.assertEqual(ambience.several(said), parts, said)
 
     def test_of_several_sounds_the_one_that_is_there(self):
         """Small models put a whole evening into one call"""

@@ -32,6 +32,7 @@ EVERYWHERE = r"\b(?:to be |can be )?(?:heard )?(?:everywhere|all over(?: the (?:
 HOW_FAR = r"\b(?:(?:and|is|to be|can be|one|you|people)\s+)*(?:hears? it |heard |hearable |audible )?(?:from |up to |within |for |as far as |over |in a radius of |radius )*(\d+(?:\.\d+)?)\s*m(?:eters?|etres?)?\b(?:\s*(?:far|away|around|wide|radius))*"
 LOUDNESS = ((r"\bvery (?:quiet|soft|faint)(?:ly)?\b|\b(?:barely|hardly) (?:audible|heard|to be heard)\b", 45), (r"\bquiet(?:ly)?\b|\bsoft(?:ly)?\b|\bfaint(?:ly)?\b|\bhushed\b|\bquieter\b|\bsofter\b", 75), (r"\bvery loud(?:ly)?\b|\bloud(?:ly|er)?\b|\bfull volume\b", 127))
 LARGE = ((r"\b(?:huge|giant|gigantic|enormous|mighty)\b", 2.2), (r"\b(?:big|large|great|heavy|deep)\b", 1.5), (r"\b(?:small|little|high)\b", 0.7), (r"\b(?:tiny)\b", 0.5))
+AT = r"(?:(?:right|just|somewhere|coming|heard) )*(?:next to|close to|near(?: to| by)?|beside|by|at|in(?:side)?|on|around|behind|under|below|over|above|along|among|between|opposite|outside|in front of|from|across)\b"
 STILL = r"bell|gong|music|horn|flute|harp|drum|song|sing|voice|whisper|chant|speak|talk"  # these sound wrong if each time is a little higher or lower
 FILLERS = set("heard hear hears audible play plays playing please make makes making add put place want need should shall be are was that which who there here only just also sounds sounding noise few each all time "
               "can get goes go going comes come coming give gives something someone somebody around near by at as but not so sounds loudness volume area map me us i we you".split())
@@ -100,20 +101,30 @@ def understood(sentence, title=""):
     return Wish(title.strip() or title_of(words), str(sentence).strip(), " ".join(words), goes, every, when, far, everywhere, loud, large, tuple(unused))
 
 
+def only_where(part):
+    """Whether it says where a sound comes from, "next to the mill", and names none of its own as "in the yard a hammer" and "at the gate guards talking" do"""
+    hit = re.match(AT, part, re.I)
+    return bool(hit) and not re.search(r"\w\s+(?:an?|some)\s|\b(?!(?:building|clearing|landing|railing|wing|spring|crossing|ceiling|lodging|mooring|opening|dwelling|king|ring)\b)\w+ing\b", part[hit.end():], re.I)
+
+
 def several(sentence):
     """"Seagulls calling, waves on the shore, a distant horn" are three sounds, but "a bell, quietly, every 20 seconds" is one -> [sentence]. As one, a beggar called out for all three"""
     parts = [part.strip() for part in re.split(r",(?:\s*and\b)?", str(sentence)) if part.strip()]
     if len(parts) < 2 or any(re.match(r"(?:\w+(?:ing|ly|ed)(?:$|\s+(?:in|at|on|by|from|through|over|and|the|an?|\w+ly)\b)|or|but|which|that|then|every)", part, re.I) for part in parts):
         return [sentence]
-    out, heard = [], set()
+    out, heard, waits, first = [], set(), "", only_where(parts[0])
     for part in parts:
-        some = soundbook.chosen(wish.words)[0] if (wish := understood(part)).words else []
+        if first and only_where(part):  # "in the tower, a bell": who begins like that says each place before what is heard there
+            waits += f"{part}, "
+            continue
+        some = soundbook.chosen(wish.words)[0] if not only_where(part) and (wish := understood(part)).words else []
         if some and some[0] not in heard:
-            out.append(part)
+            out.append(waits + part)
             heard.add(some[0])
-        else:  # how the one before goes, or something that nobody has: built() tells of it
-            out = [*out[:-1], f"{out[-1]}, {part}"] if out else [part]
-    return out
+        else:  # how the one before goes, where it comes from, or something that nobody has: built() tells of it
+            out = [*out[:-1], f"{out[-1]}, {waits}{part}"] if out else [waits + part]
+        waits = ""
+    return [*out[:-1], f"{out[-1]}, {waits[:-2]}"] if waits and out else out or [sentence]
 
 
 def title_of(words):

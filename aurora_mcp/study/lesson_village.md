@@ -4,7 +4,7 @@
 A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
 
 <div align="center">
-<img src="../../docs/images/lesson_wellby.webp" alt="Wellby on the preview page: a woman with gray hair and a smith stand in front of a timbered house, a sandy road runs beside it" width="100%">
+<img src="../../docs/images/lesson_wellby.webp" alt="Wellby on the preview page: an old woman in a brown dress, a baker in a white apron and a child at a well, between a timbered house and a sandy road" width="100%">
 </div>
 
 ## The task
@@ -26,17 +26,9 @@ new_area(name="Wellby", tileset="ttr01", width=5, height=5, rooms="a village wit
 review_area(area="Wellby", wish="Make a small village with a road, a well and a house, where a smith, a baker, a child and an old woman live. Under the house there is a secret: a cellar with a chest.")
 ```
 
-The answer says `LEFT OVER: 'a road'`. A sentence of rooms plans rooms and buildings; a road is a step of the ground.
+The answer says where each thing is: `Well at tile (1, 1)`, `House 1 at tile (2, 2)`, and `A road from x 45, y 35 over x 15, y 35 to x 5, y 25`, from the east border to the west one. A word that no plan can draw stands after `LEFT OVER`. Here is none.
 
-**2. The road,** along the east side:
-
-```python
-shape_terrain(area="Wellby", steps=[{"do": "path", "what": "Road", "tiles": [[3, 4], [3, 1]]}])
-```
-
-Not every pair of tiles works, because a road can't leave a wood. A refused road changes nothing and says so. Try another pair.
-
-**3. The four people,** one sentence each:
+**2. The four people,** one sentence each:
 
 ```python
 make_person(who="Harl, a smith in a leather apron who stands by the house", area="Wellby")
@@ -45,7 +37,7 @@ make_person(who="a child who plays", area="Wellby", next_to="the well")
 make_person(who="Gran Oda, an old woman with gray hair in a brown dress", area="Wellby")
 ```
 
-**4. The secret.** Behind the house is a home with stairs, and below them a cellar. `inside_of` makes each, with doors and links.
+**3. The secret.** Behind the house is a home with stairs, and below them a cellar. `inside_of` makes each, with doors and links.
 
 ```python
 new_area(name="Gran's House", inside_of="wellby > House 1", rooms="a kitchen, a bedroom, stairs down")
@@ -58,7 +50,7 @@ new_area(name="The Secret Cellar", inside_of="grans_house > Stairs Down", rooms=
 
 The list on the right counts the whole preview, so it finds the chest in the cellar: nine of eleven. A small village with one house is not quite what was said, and whether something under a house is a secret is for the user.
 
-**5. Look, and check the ways.**
+**4. Look, and check the ways.**
 
 ```python
 review_area(area="Wellby", wish="Make a small village with a road, a well and a house, where a smith, a baker, a child and an old woman live. Under the house there is a secret: a cellar with a chest.")
@@ -71,7 +63,7 @@ verify_transitions()
 |---|---|
 | The list of the wish | 7 of 11. `review_area` of one area looks only there: the chest is in the cellar, so it is "missing" here. A small village with one house is `Not as they said`, and the secret and the cellar are for your own eyes |
 | The links | `PASSED: 4 links.` From the village into the house and down into the cellar, and back |
-| The road | It runs from tile (3, 4) to tile (3, 1) |
+| The road | It comes in at the east border, passes behind the house and leaves in the west |
 | The people | Each stands in the village, nobody in a tree |
 | What you tell the user | What was made, what the check could not find, and that nothing exists before their yes |
 
@@ -79,7 +71,8 @@ verify_transitions()
 
 | It happens | Why | Better |
 |---|---|---|
-| "A road" is taken for granted | It was in the sentence | Read `LEFT OVER`. Add it as a ground step |
+| The road is drawn a second time with `shape_terrain` | The agent knows the tool and did not read the answer | The answer says where the road runs. Move it only if the user wants it elsewhere |
+| "Mountains around it" is taken for granted | It was in the sentence | Rural has none. Read `LEFT OVER`, and tell the user before they look for them |
 | The agent says the chest is missing | It asked only about the village | Look at the list of the whole preview, or check the cellar too |
 | `a small village` is called done | The words were close enough | One house is one house. Say it, and ask whether more shall come |
 | The inside of the house is described with rooms the user never said | The model likes to add | Keep to the words; what they didn't name comes by itself |

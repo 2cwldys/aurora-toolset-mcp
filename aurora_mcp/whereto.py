@@ -131,6 +131,10 @@ def apart(lines, own=None):
     return own.whom(out) if isinstance(own, People) else out
 
 
+ELSE = r"(?:man|woman|boy|girl|child|baby|kid|dog|hound|puppy|wolf|cat|kitten|horse|pony|donkey|mule|bear|hawk|falcon|raven|crow|parrot|rat|goat|pig|cow|ox|sheep|chicken|panther|pet)"  # nobody is that besides a trade
+ALSO = re.compile(rf"{People.NAME},\s*an?\s+(?:[\w'’-]+\s+){{0,2}}?[\w'’-]+\s+and\s+an?\s+(?!(?:[\w'’-]+\s+){{0,3}}?{ELSE}\b)")  # "Marta, a baker and a widow" is one
+
+
 def listed(line, own, goes_on=False):
     """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\"". "A drunk at the bar, a cook at the stove" are two, for each
     has a place of its own"""
@@ -141,7 +145,8 @@ def listed(line, own, goes_on=False):
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]
     for n, (joint, between, piece) in enumerate(zip(joints, parts[1::2], parts[2::2])):
-        if (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
+        new = (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and not (isinstance(own, People) and ALSO.match(f"{out[-1]}{between}{piece}"))
+        if new and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
             piece = own.beside(piece, joint) if isinstance(own, People) else piece
             out.append(re.sub(rf"^(?:his|her|its|their)\s+", lambda hit: "" if re.match(rf"(?:{COUNTS})\s", piece[hit.end():], re.I) else "the ", piece, flags=re.I))
         else:

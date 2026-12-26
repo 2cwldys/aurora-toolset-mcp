@@ -224,7 +224,7 @@ def parted(text):
 
 def shares(many, rooms, among=False):
     """How many of them each room gets: "two guards in each cell" are two in each, "four guards in the kitchen and the last chamber" are two and two, and "a guard in" both is one in each"""
-    return {n: max(1, many // len(rooms) + (k < many % len(rooms))) if among and many else many for k, n in enumerate(rooms)}
+    return {n: type(many)(max(1, many // len(rooms) + (k < many % len(rooms)))) if among and many else many for k, n in enumerate(rooms)}
 
 
 class Known(dict):

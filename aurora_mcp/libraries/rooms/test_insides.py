@@ -15,6 +15,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
 
+import demands
 import gameplay
 import housing
 import insides
@@ -90,6 +91,18 @@ def meadow():
     grass = ("Grass",) * 4
     front = [(0, -5, 0, 0)]
     return pretend("tmead", [(grass, ("",) * 4, [])] + [(grass, ("",) * 4, front)] * 3, [("Cave", 1), ("House", 2), ("Odd Stone", 3)], ("Grass",), (), False)
+
+
+def ford(crossers=("Road", "Stream"), built=()):
+    """Outside: grass between trees, with roads and streams on plain grass, and one tile where a road leads over a stream. built: [(name of a building, its doors)]"""
+    tiles = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass", "Water"), repeat=4)]
+    for what in crossers:
+        tiles += [(("Grass",) * 4, tuple(what if side in those else "" for side in range(4)), []) for many in range(1, 5) for those in itertools.combinations(range(4), many)]
+        tiles += [(corners, (what, "", "", ""), []) for corners in itertools.product(("Trees", "Grass"), repeat=4) if corners[:2] == ("Grass",) * 2 and "Trees" in corners]
+    if len(crossers) > 1:
+        tiles.append((("Grass",) * 4, ("Road", "Stream", "Road", "Stream"), []))
+    many = len(tiles)
+    return pretend("tford", tiles + [(("Grass",) * 4, ("",) * 4, doors) for _, doors in built], [(name, many + n) for n, (name, _) in enumerate(built)], ("Trees", "Grass", "Water"), crossers, False)
 
 
 def deep():
@@ -169,12 +182,42 @@ class Insides(unittest.TestCase):
     # ---- rooms ---------------------------------------------------------------------------------------------------
     def test_a_harbor_has_water(self):
         """"A small harbor" meant nothing: three boats cut three holes into the street, and most people stood where nobody can walk"""
-        for words in ("three chambers, a small harbor", "three chambers and a wooden pier"):
+        for words, lost in (("three chambers, a small harbor", ""), ("three chambers and a wooden pier", "a wooden pier"), ("three chambers, a small harbor, two jetties", "two jetties")):
             told = "\n".join(self.planned(words)[2])
             self.assertRegex(told, r"Water: \d+ corners", words)
-            self.assertNotIn("Not understood", told, words)
+            self.assertEqual(re.findall(r"Not understood: ([^.\n]*)", told), [lost] * bool(lost), words)  # the water was there, and nobody heard that nothing leads out into it
         many = [int(re.search(r"Water: (\d+)", "\n".join(self.planned(f"three chambers, {words}")[2]))[1]) for words in ("a small pool", "a small harbor")]
         self.assertLess(*many)  # small is the harbor, not its water
+        outside = rooms.Wish("a small harbor with a pier, a fisherman who stands on the pier, two sailors at the water", ford(), 100)
+        self.assertEqual((outside.unknown, bool(outside.gap)), (["a pier", "a fisherman who stands on the pier", "two sailors at the water"], True))  # whoever makes people gets them. They had become water, too
+        self.assertEqual([entry["path"][-1] for entry, _ in rooms.Wish("a harbor with a pier", ford(built=[("Pier 1x2", ())]), 100).landmarks], ["Pier 1x2"])
+        for words in ("a harbor tavern with a bar", "a dock warehouse with crates"):  # it was furnished, and still "Not understood: a harbor tavern"
+            self.assertEqual(rooms.Wish(words, CAVE, 100).unknown, [], words)
+
+    def test_a_camp_and_a_lake_lie_where_they_were_said_for(self):
+        """A camp in the last clearing lay in the first one, and the way out got the cages. "A clearing with a camp" had one, and was told as not understood. "A clearing by a lake" had no lake, and nobody said so"""
+        import interiors
+        for words, called, wet in (("a clearing with a camp", ["Camp"], False), ("two clearings, a camp in the last clearing", [None, None], False), ("two clearings, one of them is a camp", ["Camp", None], False), ("a clearing by a lake", [None], True),
+                                   ("three clearings along the river, a camp in the second", [None] * 3, True), ("a goblin camp", None, False), ("two clearings, the last one is a camp", None, False)):
+            wish = rooms.Wish(words, ford(), 100)
+            self.assertEqual((wish.unknown, bool(wish.gap)), ([], wet), words)
+            if "the last" in words:
+                self.assertEqual([(room.get("called"), room["at"].which) for room in wish.rooms if "at" in room], [("Camp", "-1")], words)
+            if called and "Camp" in called or called and "in the" not in words:
+                self.assertEqual([room.get("called") for room in wish.rooms], called, words)
+        bear = rooms.Wish("two clearings, a bear in the last clearing, the first clearing has a wolf", ford(), 100)  # "has a wolf" made a third clearing
+        self.assertEqual((len(bear.rooms), bear.unknown), (2, ["a bear in the last clearing", "a wolf in the first clearing"]))  # in the user's words, for whoever makes them
+        with mock.patch.dict(SETS, tford=ford()):
+            for words, here in (("two clearings, a camp in the last clearing", -1), ("two clearings, a camp in the first clearing", 0), ("a clearing with a camp", 0), ("a goblin camp", None)):
+                plan, _, said = self.planned(words, 14, 14, base="tford")
+                goal, inner = plan.shaped, [int(number) for number, called in re.findall(r"^(\d+)[^:\n]*: ([\w ]+),", "\n".join(said), re.M) if not called.startswith("Way out")]
+                self.assertLess(len(inner), len(goal.rooms))  # outdoors one comes in by a room of its own
+                recipes = {number: recipe for number, recipe in interiors.recipes(goal, "").items() if recipe}
+                self.assertFalse(recipes.keys() - {*inner}, words)
+                if here is not None:
+                    self.assertEqual(recipes, {inner[here]: interiors.den}, words)
+                else:  # cages stood in seven of ten clearings
+                    self.assertEqual(sorted(recipe.__name__ for recipe in recipes.values()), ["den", "prison", "storage"])
 
     def test_a_stream_is_water_and_a_bridge_leads_to_its_other_side(self):
         for word in ("stream", "brook", "creek", "canal"):
@@ -195,6 +238,109 @@ class Insides(unittest.TestCase):
                     plan, *_ = self.planned(f"{words}, plan {plan_number}", 14, 14, base="tford")
                     self.assertTrue(any(block(set(tiles), side) for tiles in plan.shaped.rooms.values()), (words, plan_number))
         self.assertEqual([rooms.Wish("a village with a square", green, tiles).rooms[0]["side"] for tiles in (196, 30, 16, 9)], [5, 4, 3, 0])  # a tiny area has a tiny one
+
+    def test_a_village_stands_around_one_green(self):
+        """"A village" was nine clearings in a wood, and its houses would have stood each in another one"""
+        green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)
+        for words, many, side in (("a village", 1, 7), ("a small village with a well", 1, 6), ("a village with a square", 1, 5), ("a village with three clearings", 3, None), ("a forest", 9, None), ("a clearing near a village", 1, None)):
+            some = rooms.Wish(words, green, 144).rooms
+            self.assertEqual((len(some), some[0].get("side")), (many, side), words)
+        self.assertEqual(rooms.Wish("a village", green, 16 * 16).rooms[0]["side"], 10)  # a large one isn't a small one with more wood around it
+        self.assertEqual(len(rooms.Wish("a village", green, 30 * 30).rooms), 3)  # a very large one has more than one
+
+    def test_houses_stand_apart_around_the_well(self):
+        """Six houses stood wall to wall in the middle of the village, and pushed the well to its edge"""
+        with mock.patch.dict(SETS, tford=ford(built=(("House 1", [(0, -4, 0, 0)]), ("Well", [])))):
+            plan, area, said = self.planned("a village with a road, five houses and a well", 14, 14, base="tford")
+            stand = [(one["name"], tuple(one["covers"])[0]) for one in plan.standing(area)]
+            houses, wells, green = [at for name, at in stand if name == "House 1"], [at for name, at in stand if name == "Well"], max(plan.shaped.rooms.values(), key=len)
+            self.assertEqual((len(houses), len(wells)), (5, 1), said)
+            self.assertGreaterEqual(min(math.dist(a, b) for a, b in itertools.combinations([*houses, *wells], 2)), 2, stand)
+            middle = [sum(v) / len(green) for v in zip(*green)]
+            self.assertEqual(min((name for name, _ in stand), key=lambda name: math.dist(next(at for one, at in stand if one == name), middle)), "Well", stand)
+
+    def lanes(self, plan, what):
+        """{(tile, side)}: where this road or stream leaves a tile of the planned area"""
+        return {(tile, side) for tile in plan.shaped.tiles() for side, one in enumerate(plan.shaped.edges_of(*tile)) if one == what}
+
+    def test_a_road_runs_through_the_village(self):
+        """"A village with a road" had none: LEFT OVER, and an agent had to try tiles until one worked"""
+        for words, wide, high, ways in (("a village with a road", 12, 12, 2), ("a village with a road", 5, 5, 2), ("a village at a crossroads", 14, 14, 4), ("a village with a road from the north to the east", 12, 12, 2), ("a forest path with two clearings", 12, 12, 2)):
+            with self.subTest(words, wide=wide), mock.patch.dict(SETS, tford=ford()):
+                plan, area, said = self.planned(words, wide, high, base="tford")
+                told, lanes, land = "\n".join(said), self.lanes(plan, "road"), plan.shaped
+                self.assertRegex(told, r"\nA road")
+                self.assertNotRegex(told, "Not understood|No room for")
+                net, todo = set(), [min(lanes)[0]]
+                while todo:  # it is one road
+                    x, y = todo.pop()
+                    net.add((x, y))
+                    todo += [to for side, (dx, dy) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))) if ((x, y), side) in lanes and (to := (x + dx, y + dy)) not in net]
+                self.assertEqual(net, {tile for tile, _ in lanes})
+                rims = {side for x, y in net for side, there in (("west", x == 0), ("east", x == wide - 1), ("south", y == 0), ("north", y == high - 1)) if there}
+                self.assertGreaterEqual(len(rims), ways, told)
+                green = max(plan.shaped.rooms.values(), key=len)
+                self.assertTrue(net & green, told)  # and through its middle, not around it
+                sides = {tile: sum(one == tile for one, _ in lanes) for tile in net}
+                self.assertFalse([(x, y) for (x, y), many in sides.items() if many == 1 and 0 < x < wide - 1 and 0 < y < high - 1], told)  # it ends nowhere
+                self.assertEqual(max(sides.values()), 4 if "crossroads" in words else 2, told)
+                self.assertEqual(sum(x in (0, wide - 1) or y in (0, high - 1) for x, y in net), ways, told)  # nor along the border
+                if "path" in words:
+                    self.assertTrue(all(net & some for some in plan.shaped.rooms.values()), told)  # through each clearing
+                self.assertFalse(land.missing())
+                if "north" in words:
+                    self.assertLessEqual({"north", "east"}, rims)
+
+    def test_a_stream_runs_from_side_to_side(self):
+        """It was a pond, and nothing said so"""
+        with mock.patch.dict(SETS, tford=ford()):
+            for words in ("a village by a stream", "a mill, a brook and a clearing"):
+                plan, area, said = self.planned(words, 12, 12, base="tford")
+                told, lanes = "\n".join(said), {tile for tile, _ in self.lanes(plan, "stream")}
+                self.assertRegex(told, r"\nA stream")
+                self.assertNotRegex(told, "Water: |No room for")
+                xs, ys = [x for x, _ in lanes], [y for _, y in lanes]
+                self.assertTrue({min(xs), max(xs)} == {0, 11} or {min(ys), max(ys)} == {0, 11}, sorted(lanes))
+                self.assertFalse(plan.shaped.missing())
+            plan, area, said = self.planned("a village with a bridge over a stream", 12, 12, base="tford")
+            both = {tile for tile, _ in self.lanes(plan, "stream")} & {tile for tile, _ in self.lanes(plan, "road")}
+            self.assertTrue(both, said)  # a road leads over it
+            self.assertIn("bridge", "\n".join(said))
+        with mock.patch.dict(SETS, tford=ford(("Wall1",))):  # a tileset without any
+            told = "\n".join(self.planned("a village by a stream", 12, 12, base="tford")[2])
+            self.assertRegex(told, r"Water: \d+ corners instead of .*stream")
+            self.assertIn("Not understood: a road", "\n".join(self.planned("a village with a road", 12, 12, base="tford")[2]))
+
+    def test_mountains_that_a_tileset_does_not_have_are_told(self):
+        """"A mountain village" was built on a meadow, and the answer didn't say a word about it"""
+        with mock.patch.dict(SETS, tford=ford()):
+            for words, lost in (("a mountain village with a well", "mountain"), ("a village in the mountains", "mountains"), ("a snowy village", "snowy"), ("a desert village", "desert"), ("a village", None), ("a village on a meadow", None)):
+                told = "\n".join(self.planned(words, 12, 12, base="tford")[2])
+                self.assertEqual([part for part in "".join(re.findall(r"Not understood: (.*)", told)).split("; ") if part not in ("", "a well")], [lost] * bool(lost), told)
+
+    def test_a_pass_has_its_pines_and_its_rocks(self):
+        """"A snowy pass with pines and rocks" left all three over, and was a clearing with one way in. The wood of a tileset is its pines, and rocks lie at the rim of the ground"""
+        wood, dry = ford(), pretend("tdry", [(corners, ("",) * 4, []) for corners in itertools.product(("Sand", "Water"), repeat=4)], (), ("Sand", "Water"), (), False)
+        wood.title, words = "Rural Winter", "a snowy pass with pines and rocks, an empty clearing in the middle"
+        wish = rooms.Wish(words, wood, 144)
+        self.assertEqual((wish.unknown, len(wish.ways_in), len(wish.rooms), [role for role, *_ in wish.strewn]), ([], 2, 1, ["rock"]))
+        for said, lost, strewn, stands in (("a mountain pass", ["mountain"], 0, []), ("a quiet glen with a pond", [], 0, []), ("a forest with three clearings, oaks and rocks", [], 1, []), ("two clearings, tall firs around, logs", [], 1, []),
+                                           ("a clearing with a stone altar and three barrels", [], 0, ["altar", "barrel"]), ("a clearing with rocks", [], 0, ["rock"]), ("a meadow with flowers", ["flowers"], 0, []), ("a forest where hunters pass by", [], 0, [])):
+            wish = rooms.Wish(said, wood, 144)
+            self.assertEqual((wish.unknown, len(wish.strewn), [role for those in wish.asks.values() for role, *_ in those]), (lost, strewn, stands), said)
+        self.assertEqual(rooms.Wish("two clearings with pines and rocks", dry, 144).unknown, ["pines"])  # no tree grows there
+        with mock.patch.dict(SETS, tford=wood):
+            for plan_number in range(1, 4):
+                plan, _, told = self.planned(f"{words}, plan {plan_number}", 12, 12, base="tford")
+                kinds, ends = plan.shaped.kinds, {int(n) for n in re.findall(r"^(\d+)[^:\n]*: Way out", "\n".join(told), re.M)}
+                self.assertNotIn("Not understood", "\n".join(told))
+                self.assertEqual(({n for n, kind in kinds.items() if kind.asks}, len(ends)), (ends, 2), told)  # nothing lies in the clearing that shall be empty
+            kinds = self.planned("three clearings, six rocks", 14, 14, base="tford")[0].shaped.kinds
+            self.assertEqual(sum(many for kind in kinds.values() for role, many, _ in kind.asks if role == "rock"), 6)
+            for said, cleared in (("a clearing with rocks and logs", False), ("a clearing with rocks and three barrels", True)):  # rocks lie among the bushes that the ground has, and barrels want room
+                with mock.patch.object(Pretend, "bared") as bared:
+                    self.planned(said, 12, 12, base="tford")
+                self.assertEqual(any(call.args[2] for call in bared.call_args_list), cleared, said)
 
     def test_a_smithy_works_under_the_open_sky(self):
         """No tileset for outside has a building of that name, so "a smithy" was not understood"""
@@ -615,20 +761,44 @@ class Insides(unittest.TestCase):
                 "in the last chamber a chest, two barrels": [("in the last chamber a chest", last, False), ("two barrels in the last chamber", last, False)]}.items():
             self.assertEqual(parts(f"a cave with three chambers, {words}"), those, words)
         self.assertEqual(phrases.in_full("a tavern with three bedrooms with a bed each"), "a tavern with three bedrooms, a bed in each bedroom")
+        self.assertEqual(phrases.in_full("three guest rooms with two beds each, a tavern"), "three guest rooms, two beds in each guest room, a tavern")  # the taproom had two as well
+        self.assertEqual(phrases.in_full("four cells with a bed each"), "four cells, a bed in each cell")
 
     def test_a_place_in_the_words_is_no_room_more(self):
         """Each "in the last chamber" had made one more room, and who or what should be there was lost without a word"""
         for words, many in {"two ogres in the last chamber": 3, "a chest in each chamber": 3, "the last chamber is a prison": 3, "one of them is a prison": 3, "a throne in the largest room, a trap at the entrance of the second": 3,
                             "a kitchen, a cook in the kitchen": 4, "a cook in the kitchen": 4, "harder from chamber to chamber, level 3 to 8": 3, "each chamber harder than the one before": 3, "a throne room at the end": 4,
-                            "a guard who patrols from the first room to the last": 3}.items():
+                            "a guard who patrols from the first room to the last": 3, "a prison in the last chamber": 3, "a camp in the last chamber": 3, "a bandit camp in the second": 3, "the last one is a camp": 3,
+                            "a kitchen at the entrance of the first chamber": 4}.items():
             wish = rooms.Wish(f"a cave with three chambers, {words}", CAVE, 200)
             self.assertEqual(len(wish.rooms), many, words)
+        for words, called, where, who in (("a camp in the last chamber", "Camp", "-1", []), ("a prison in the last chamber", "Prison", "-1", []), ("a bandit camp in the second", "Camp", "1", ["a bandit camp in the second chamber"]),
+                                          ("a king, two guards and a few courtiers, three pilgrims", None, "", ["a king", "two guards", "a few courtiers", "three pilgrims"])):
+            wish = rooms.Wish(f"a cave with three chambers, {words}", CAVE, 200)  # "a camp in the last chamber" was not understood, and "a few courtiers" was nobody
+            self.assertEqual(([(room["called"], room["at"].which) for room in wish.rooms if room.get("called")], wish.people, wish.unknown), ([(called, where)] if called else [], who, []), words)
         some = lambda words: [room.get("called") for room in rooms.Wish(words, CAVE, 200).rooms]
         self.assertEqual(some("a crypt with five chambers: an entrance hall, a guard room, a prison"), ["Entrance hall", "Guard room", "Prison", None, None])  # they are some of the five
         self.assertEqual(some("a crypt with four chambers, two of them are prisons, another is a kitchen"), ["Prison", "Prison", "Kitchen", None])
         self.assertGreater(len(some("an old crypt, two cooks in the kitchen")), 2)  # there is more than the kitchen
         said = rooms.Wish("a cave with three chambers, harder from chamber to chamber, level 3 to 8, loot in the last chamber", CAVE, 200)
         self.assertEqual(said.unknown, ["harder from chamber to chamber", "level 3 to 8", "loot in the last chamber"])  # whole, for the library whose work it is
+
+    def test_what_somebody_says_and_does_is_one_piece(self):
+        """Of "an innkeeper who sells ale and wine" the wine was gone, of "a cook who stirs the soup and sings" the cook only stirred, and a king who says 'Come into the Kitchen and sit down' got a kitchen"""
+        trade = lambda wish, before=(): [demands.Demand(hit[0], "talk", start=hit.start()) for hit in re.finditer(r"who sells? \w+ and \w+", wish)]
+        with mock.patch.object(demands, "WHOLE", [trade]):
+            for words, who, lost, many in (
+                    ("a king who says 'Come into the Kitchen, my friend, and sit down', two guards", ["a king who says 'Come into the Kitchen, my friend, and sit down'", "two guards"], [], 3),
+                    ("an innkeeper who sells ale and wine, two guards in the last chamber", ["an innkeeper who sells ale and wine", "two guards in the last chamber"], [], 3),
+                    ("a cook who stirs the soup and sings in the last chamber", ["a cook who stirs the soup and sings in the last chamber"], [], 3),
+                    ("a guard who has a halberd and wears chain mail and three guards", ["a guard who has a halberd and wears chain mail", "three guards"], [], 3),
+                    ("a guard who sleeps and barrels", ["a guard who sleeps"], [], 3), ("a king who sits there and guards", ["a king who sits there", "guards"], [], 3),
+                    ("a guard who sleeps and a kitchen", ["a guard who sleeps"], [], 4), ("a guard who sleeps and stairs down", ["a guard who sleeps"], [], 3)):
+                wish = rooms.Wish(f"a cave with three chambers, {words}", CAVE, 200)
+                self.assertEqual((wish.people, wish.unknown, len(wish.rooms)), (who, lost, many), words)
+        self.assertEqual(phrases.sealed("a guard's dog and the dogs' food, says \"No.\" and 'It's late.'")[0], "a guard's dog and the dogs' food, says \ue301 and \ue300")
+        text, back = phrases.sealed("a king who says 'Come in.', two guards", [(7, 26)])  # what lies inside of a span is in there already
+        self.assertEqual((text, back(text)), ("a king \ue300, two guards", "a king who says 'Come in.', two guards"))
 
     def test_everything_comes_into_the_room_it_was_said_for(self):
         plan, _, said = self.planned("a crypt with four chambers, a king on his throne in the last chamber, two guards with halberds in the first, a chest and two barrels in the second chamber, a zeppelin in the last one", 14, 14)
@@ -643,6 +813,21 @@ class Insides(unittest.TestCase):
         self.assertEqual([(kind.bare, [ask[:2] for ask in kind.asks]) for n, kind in plan.shaped.kinds.items() if n in order], [(n == order[0], [("chest", 2)]) for n in order])
         self.assertIn("NOT DONE, for there is no such room: an altar in the sixth chamber; an ogre in the ninth chamber. There are 4 rooms", "\n".join(said))
         self.assertNotIn("Nobody is in it yet", "\n".join(said))
+
+    def test_a_number_for_one_room_goes_before_that_for_each(self):
+        """"Three in the last" said nothing to it, and "three chests in the last" were four"""
+        def asked(words):
+            kinds = [kind for kind in self.planned(words, 14, 14)[0].shaped.kinds.values() if not kind.ready]
+            return [[tuple(ask[:2]) for ask in kind.asks] for kind in kinds]
+        for words, each, last in (("a crypt with four chambers, a chest in each, three in the last", ("chest", 1), ("chest", 3)), ("a crypt with four chambers, two chests in each, one in the last", ("chest", 2), ("chest", 1)),
+                                  ("a crypt with four chambers, a chest in each, none in the last", ("chest", 1), ("chest", 0)), ("a crypt with four chambers, two boxes in each, only one in the last", ("crate", 2), ("crate", 1)),
+                                  ("a crypt with four chambers, a chest in each, three chests in the last", ("chest", 1), ("chest", 3))):
+            self.assertEqual(asked(words), [[each]] * 3 + [[last]], words)
+        plan, _, said = self.planned("a crypt with four chambers, a guard with a halberd in each, two in the last", 14, 14)
+        self.assertIn(f"two guards with a halberd in room {max(plan.shaped.kinds)}", "\n".join(said))
+        self.assertEqual(asked("a crypt with four chambers: a treasury with three chests, a chest in each").count([("chest", 3)]), 1)
+        self.assertEqual(sorted(sorted(those)[0] for those in asked("a crypt with three guest rooms, seven beds, a stove")), [("bed", 2), ("bed", 2), ("bed", 3)])  # one of them had all, and the others brought their own
+        self.assertEqual([type(many).__name__ for kind in self.planned("a crypt with four chambers, a chest and a torch in each", 14, 14)[0].shaped.kinds.values() if not kind.ready for _, many, _ in kind.asks], ["Only", "int"] * 4)
 
     def test_a_room_lies_where_it_was_asked_for(self):
         """One plan in ten has the kitchen in the first of ten chambers, one in a thousand all three. Rooms on the same ground trade their places"""

@@ -354,7 +354,7 @@ class React(unittest.TestCase):
         for hours, open_at in (("8-18", {8, 12, 17}), ("20-4", {20, 23, 0, 3})):
             for hour in (0, 3, 4, 7, 8, 12, 17, 18, 20, 23):
                 world = World({"name": "Trader", "vars": {"AU_OPEN": hours, "AU_CLOSED": "We are closed.", "AU_SHOP": "BREAD", "AU_NEXT_TALK": "nw_c2_default4"}}, player(), {"tag": "BREAD", "x": 1.0}, hour=hour)
-                self.assertEqual(world.happens(TALK, who=HERO), [("OpenStore", Object(3), HERO, 0, 0)] if hour in open_at else [("says", "We are closed.")], (hours, hour))
+                self.assertEqual(world.happens(TALK, who=HERO), [("OpenStore", Object(3), HERO, 0, 0), ("SpeakOneLinerConversation", "", HERO)] if hour in open_at else [("says", "We are closed.")], (hours, hour))
         world = World({"name": "Trader", "vars": {"AU_OPEN": "8-18", "AU_NEXT_TALK": "nw_c2_default4"}}, player())  # without a store its conversation begins as ever
         self.assertEqual(world.happens(TALK, who=HERO), [("script", "nw_c2_default4")])
 

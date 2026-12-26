@@ -11,6 +11,9 @@ import zlib
 import hakbox
 
 GLOOM = r"dark\w*|gloom\w*|shadow\w*|dim|murky|black"
+# when it is. "A sunny day" is weather, and night comes as well; "day" alone, or as one of several words, is the time
+NIGHT = r"nights?|midnight|moonlit|starry|night ?time"
+DAY = r"always day|midday|(?:after|fore)?noon|(?:broad )?day ?(?:time|light)|(?:by|during(?: the)?|in the|full|it is|it's) day|(?:^|(?<=[,;.] )|(?<=\band ))(?:a |the )?day(?=$| ?[,;.]| and\b)"
 # words: the scheme outdoors, the scheme indoors, by row. The first that fits counts, so what is special stands first: a sunny morning is no sunrise
 LIGHTS = (("pitch ?black|lightless|no lights?", 22, 22), (r"hell\w*|infern\w*", 23, 23), ("wild magic|chaos", 20, 20), (r"magic\w*|enchant\w*|arcane|fey|fairy|mystic\w*", None, 19),
           (r"evil|cursed|haunted|sinister|unholy|demonic|blood\w*|creepy|scary|spooky", 5, 16), (r"poison\w*|toxic|sickly|rot\w*|diseased|foul|swamp\w*|bog|marsh\w*|slim[ey]\w*", 4, 15),
@@ -18,7 +21,8 @@ LIGHTS = (("pitch ?black|lightless|no lights?", 22, 22), (r"hell\w*|infern\w*", 
           (r"torch\w*|candle\w*|fire ?(?:lit|light)|lanterns?|lamps?", None, 21), (r"(?:sunny|sunlit|bright|clear|lovely|beautiful|cheerful|friendly|summer)(?: \w+){0,2} (?:morning|afternoon|day)|(?:morning|afternoon) sun(?:light|shine)?|sunshine", 0, 12),
           (r"sun(?:set|rise)|dawn|dusk|evening|morning|golden", 3, None), (r"muggy|humid|jungle|tropic\w*|sultry", 24, None),
           (r"dry|hot|desert|arid|scorch\w*", 6, None), (r"overcast|cloud\w*|gr[ae]y|dull|dreary|bleak|autumn\w*", 1, 13), (GLOOM, 2, 14),
-          (r"sunny|clear|blue sky|bright\w*|sunlit|cheerful|friendly|summer|lovely|beautiful", 0, 12), ("co[sz]y|homely|warm|normal|usual", 0, 13))
+          (r"sunny|clear|blue sky|bright\w*|sunlit|cheerful|friendly|summer|lovely|beautiful|(?:nice|fine|fair|good|pleasant|perfect|spring) (?:day|weather|(?:after|fore)?noon)", 0, 12), ("co[sz]y|homely|warm|normal|usual", 0, 13),
+          (f"{DAY}|morning|dawn|sunrise", None, 12), (f"{NIGHT}|evening|dusk|sunset", None, 14))  # inside it is always night for the game: what one sees of a day there is how light it is
 WEATHER = ((r"storm\w*|thunder\w*|lightning", 10), (r"rain\w*|downpour|drizzl\w*|wet", 8), (r"snow\w*|blizzard", 9), (r"wind\w*|breez\w*|gust\w*", 11))
 FOG = r"(?:fog\w*|mist\w*|haz[ey]\w*|smok\w*|fumes?|vapou?rs?|steam\w*|spores?)"
 GLOW = r"(?:lights?|lit|glow\w*|shin\w*|shimmer\w*|crystals?|mushrooms?|fungus|fungi|lamps?|torch\w*|candle\w*|flames?|fires?|moon\w*|sun\w*)"
@@ -49,7 +53,6 @@ SKIES = ((r"ic[ey] sky|aurora|northern lights", 5), (r"winter\w*|snow\w*", 4), (
 OVER = (r"desert\w*|dunes?|sands?", 3), (r"winter\w*|snow\w*|frozen|ic[ey]|frost\w*|arctic|tundra", 4)  # the ground of a tileset: the sky of a new area on it. Over any other there are clear ones
 NO_SKY = r"no sky|without (?:an? |any |the )?sky"
 DULL = 1, 2, 4, 5, 7, 8, 10  # rows of light schemes under which a bright blue sky would look wrong
-NIGHT, DAY = r"nights?|midnight|moonlit|starry|night ?time", r"always day|noon|midday|day ?time|by day"
 EVERY = (NO_SKY, *(row[0] for row in (*LIGHTS, *WEATHER, *SKIES, *SOUNDS, *MUSIC)), *COLORS, *SELF, FOG, GLOW)  # all words that say something about what one sees and hears
 # the field of the file: the control in the window "Customize Environment"
 WINDOW = {"SunAmbientColor": "pSunAmbientColor", "SunDiffuseColor": "pSunDiffuseColor", "SunFogAmount": "eSunFogAmount", "SunFogColor": "pSunFogColor", "SunShadows": "xbSunShadows",
@@ -209,8 +212,8 @@ def mood(words, outside, now=None, haks=(), place=""):
             if here["WindPower"]:
                 plan["WindPower"] = 1 if little else 2
         if night or day:
-            plan |= {"DayNightCycle": 0, "IsNight": int(night and not day)}
-            out.told.append("always night" if night and not day else "always day")
+            plan |= {"DayNightCycle": int(night and day), "IsNight": int(night and not day)}
+            out.told.append("day and night" if night and day else "always night" if night else "always day")
             if night and not packed_sum(plan.get("MoonDiffuseColor", 0)) > 60:
                 plan |= {"MoonAmbientColor": packed((24, 28, 48)), "MoonDiffuseColor": packed((90, 95, 170))}
     skies = [sky for sky in ("Sun", "Moon") if sky == "Moon" or outside]  # indoors it is always night
@@ -262,8 +265,8 @@ def mood(words, outside, now=None, haks=(), place=""):
         left[a:b] = "," * (b - a)
     out.unknown = [part for part in re.findall(r"[a-z]{4,}", "".join(left)) if part not in ("with", "very", "from", "that", "there", "like", "over", "everywhere", "sounds", "sound", "music", "light", "lights", "water", "atmosphere", "mood")]
     out.fields = {name: value for name, value in plan.items() if (now or {}).get(name) != value}
-    if not out.fields and not out.sounds and not out.lights and out.scheme is None:
-        raise ValueError(f"No mood is known for {words!r}. Words such as: dark, torchlight, cold, magical, evil, sunset, rain, storm, snow, thick green fog, blue glow, night, dripping, wind, haunted, tavern, silent")
+    if not out.told:  # what is so already was understood all the same
+        raise ValueError(f"No mood is known for {words!r}. Words such as: dark, torchlight, cold, magical, evil, sunset, rain, storm, snow, thick green fog, blue glow, day, night, dripping, wind, haunted, tavern, silent")
     return out
 
 

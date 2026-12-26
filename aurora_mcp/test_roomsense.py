@@ -15,6 +15,7 @@ import paper
 import roomsense
 import test_smallgame
 import whereto
+from module_check import load_gff
 from terrain import TILE
 from whereto import Where
 
@@ -212,6 +213,32 @@ class OnPaper(unittest.TestCase):
         self.work.notes = []
         self.assertLess(len(many((6,), 900)), 900)
         self.assertRegex(self.work.notes[0], r"Only \d+ of 900 found room at \(110, 15\) m")
+
+    def test_who_is_told_no_direction_looks_to_where_one_comes_from(self):
+        """Everybody beside something, and whoever stood in the open, looked north, also at a wall"""
+        doors = self.work.ways("oldkeep").starts
+        for where in (Where("oldkeep", next_to="altar"), Where("oldkeep"), Where("oldkeep", 110, 15)):
+            with mock.patch.object(self.work, "meant", lambda *_: (110, 15, 0, (-0.5, -0.5, 0.5, 0.5))):
+                (x, y, looks), = self.work.spots_for([(where, 1, 0.6, True)])[0]
+            way = self.work.ways("oldkeep").way(x, y)
+            self.assertIn(looks, way, where)
+            self.assertTrue(4 < math.dist(looks, (x, y)) < 6 and way.index(looks) < len(way) - 1, (where, looks))
+        (x, y, looks), = self.work.spots_for([(Where("oldkeep", *doors[0]), 1, 0.6, True)])[0]  # right at the way in
+        self.assertGreater(math.dist(looks, (x, y)), 1)
+        self.assertEqual([self.work.spots_for([(Where("oldkeep", 110, 15, facing="north"), 1, 0.6, True)])[0][0][2], self.work.spots_for([(Where("oldkeep", 110, 15), 1, 0.6, False)])[0][0][2]], ["north", None])
+
+    def test_who_is_only_shown_looks_where_they_look_once_made(self):
+        """The plan knows where one will come in, but nobody asked it before the yes, so whoever was shown looked into a corner. And where nothing leads into an area yet, they look to its middle"""
+        seen = []
+        for first in (False, True):
+            with paper.opened(test_smallgame.world(), looks_first=first) as module:
+                for name in ("Near Hall", "Far Hall"):
+                    module.call("new_area", name=name, tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+                    module.call("make_person", who="a smith", area=name, x=20, y=20)
+                if first:
+                    module.yes()
+                seen.append([tuple(round(float(one[f"{axis}Orientation"]), 1) for axis in "XY") for name in ("nearhall", "farhall") for one in load_gff(module.files()[f"{name}.git"])[0]["Creature List"]])
+        self.assertEqual(seen, [[(1.0, -0.1), (0.7, 0.7)]] * 2)
 
     def test_a_sound_is_in_the_middle_of_its_room(self):
         self.assertEqual(self.work.spots_for([(Where("oldkeep", rooms=(4, 6)), 1, 0, False)]), [[(20, 40, None), (110, 15, None)]])

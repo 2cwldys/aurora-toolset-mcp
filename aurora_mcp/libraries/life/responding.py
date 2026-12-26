@@ -22,6 +22,12 @@ CALLS = "Follow me, please.", "Come along, it isn't far.", "Here we are."
 SPOKEN = {n: word for word, n in reversed(reacting.NUMBERS.items()) if n < 13}
 
 
+def open_from(hours):
+    """The variables of whoever keeps a shop that is open in these hours only: "8-18" """
+    first = int(hours.split("-")[0])
+    return {"AU_OPEN": hours, "AU_CLOSED": f"We are closed. Come back at {SPOKEN.get(first % 12 or 12, first)}{' in the evening' * (first > 12)}."}
+
+
 # ---- what the engine calls ------------------------------------------------------------------------------
 def heard(lines, name, files, home, others, together=None):
     """shelf.Life.heard: like living.heard, with those lines that are about everybody, about the shop, or say only "she" """
@@ -192,13 +198,13 @@ class Answers:
         first, last = hours.split("-")
         for number in numbers:
             entry, stores = self.those[number], sorted(self.root.get("StoreList", ()), key=lambda one: math.dist(spot_of(one), spot_of(self.those[number])))
-            self.held[number] |= {"AU_OPEN": hours, "AU_CLOSED": f"We are closed. Come back at {SPOKEN.get(int(first) % 12 or 12, first)}{' in the evening' * (int(first) > 12)}."}
+            self.held[number] |= open_from(hours)
             talk = f"{str(entry.get('Conversation') or '').lower()}.dlg"
             lines = dialogs.lines_in(self.plan.drv.check.kept[talk]) if talk in self.plan.drv.check.kept else []
             if stores and (talk == ".dlg" or len(lines) == 1 and not lines[0]["replies"]):  # a whole conversation opens the store by itself
                 self.held[number]["AU_SHOP"] = str(stores[0].get("Tag", ""))
             elif not stores:
-                self.notes.append(f"no store stands there, so {self.name(number)} has nothing to sell yet. A store beside them opens with a click then, see guide('items')")
+                self.notes.append(f"no store stands there, so {self.name(number)} has nothing to sell yet. Say what they sell, \"{self.name(number).title()} sells bread and ale\", or place a store beside them")
         homes = [n for n in numbers if self.home(n) and "AU_DO_N" not in variables_of(self.those[n])]
         return ((f"{last}-{first}", "stand", "in", "home"),) if homes and homes == list(numbers) else ()
 

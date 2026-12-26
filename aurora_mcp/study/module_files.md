@@ -51,7 +51,7 @@ verify_object(area="area001", match="INNKEEPER")
 verify_script(name="my_load")
 ```
 
-**Without the toolset.** `paper.py` runs the real tools on a module that is only files. That is how tests and this wiki's pictures are made. What only the toolset does, such as the hit points of a class, is not there.
+**Without the toolset.** `paper.py` runs the real tools on a module that is only files. That is how tests and this wiki's pictures are made. What only the toolset does, such as the spells of a class, is not there. Hit points and the challenge rating are worked out by its rules.
 
 ## Add to it
 

@@ -12,7 +12,7 @@ While an area loads, players see a picture. Without a word it is one of the game
 | Words | What they do |
 | :-- | :-- |
 | "of the throne", "of the well", "of room 2" | It looks there. Else it looks at whoever and whatever matters most in the largest room with people |
-| "by night", "at dusk" | Its light |
+| "by night", "at dusk" | Its light, also where it is always day in the game. Inside it stays as it is: ask for "darker" |
 | "without people", "with the monsters" | Who is in it. Enemies are left out, or the picture would give them away |
 | "closer", "darker", "brighter" | |
 | "like an old painting", "sepia", "black and white" | Its look |

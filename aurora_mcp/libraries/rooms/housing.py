@@ -80,20 +80,23 @@ def furnished(plan, area, goal):
     """Furniture into the rooms of a plan, each in the way its words ask for. Ready-made ones have their own. -> [what is told about each]"""
     name, mood, kept, store = plan.shown(area), goal.mood or "", plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
     recipes = interiors.recipes(goal, name)
-    recipes |= {n: False for n, kind in goal.kinds.items() if kind.asks and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
-    plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes)))
+    asks, none = interiors.shared_out(goal, recipes, name)
+    recipes |= {n: False for n, those in asks.items() if those and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
+    grown = {n for n, those in asks.items() if recipes.get(n) is False and not goal.set.interior and all(role in interiors.LYING for role, *_ in those)}  # rocks lie among the bushes that the ground has
+    plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes.keys() - grown)))
     if not recipes:
         return []
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
     ground, out = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), []
     for n, recipe in sorted(recipes.items(), key=lambda one: one[0]):
-        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.for_all(goal)} {mood}", store, first or None, asks=goal.kinds[n].asks, recipe=recipe):
+        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.for_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
             left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
-            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
+            own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
+            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
     return out
 
 

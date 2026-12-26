@@ -7,6 +7,7 @@ call: grade(area="Keep", what="how hard is it?")
 also: shown first, and made after a yes
 shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 309, 2026-12-26, d9ea4734: the first one
+accepted: after update 331, 2026-12-26, 96384eb2: Goblins that get levels for the party have the hit points of these levels, as the toolset counts them: they stood at the 5 of a plain goblin
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -77,7 +78,7 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   module.ifo: Mod_Entry_Area keep, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 115.00
   t_chief_11.utc
-    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 7.00, Con 10, Dex 10, FactionID 1, FirstName "Goblin Chief", GoodEvil 50, HitPoints 5, Int 10, LawfulChaotic 50, PaletteID 3, Race 6, Str 10, Tag t_chief, Wis 10
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 7.00, Con 10, CurrentHitPoints 57, Dex 10, FactionID 1, FirstName "Goblin Chief", GoodEvil 50, HitPoints 57, Int 10, LawfulChaotic 50, MaxHitPoints 57, PaletteID 3, Race 6, Str 10, Tag t_chief, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 1, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 1: Class 3, ClassLevel 1
@@ -86,7 +87,7 @@ module
     FeatList: 0, 10, 2, 9
     SkillList
   t_goblin_3.utc
-    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 10, Dex 10, FactionID 1, FirstName "Goblin", GoodEvil 50, HitPoints 5, Int 10, LawfulChaotic 50, PaletteID 3, Race 6, Str 10, Tag t_goblin, Wis 10
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 10, CurrentHitPoints 13, Dex 10, FactionID 1, FirstName "Goblin", GoodEvil 50, HitPoints 13, Int 10, LawfulChaotic 50, MaxHitPoints 13, PaletteID 3, Race 6, Str 10, Tag t_goblin, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 1, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 1: Class 3, ClassLevel 1

@@ -11,10 +11,12 @@ from nwn.types import FileMagic
 
 import gameplay
 import jobs
+import levels
 import meant
 import moods
 import palette
 import placed
+import ratings
 import shelf
 import tilebook
 import worlds
@@ -24,7 +26,8 @@ from module_check import ModuleCheck, load_gff
 from scenes import sized
 from terrain import TILE, door_slots, found_file
 
-Undone = collections.namedtuple("Undone", "classes left climb puts dyes")  # what the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted
+Undone = collections.namedtuple("Undone", "classes left climb puts dyes was", defaults=({},))  # what the toolset's windows still have to do for somebody: the classes before, the rest as in Jobs.drafted, and
+# what was there of ratings.COUNTED: the toolset begins from that, or each level would count twice
 LISTS = {"creature": "Creature List", "placeable": "Placeable List", "door": "Door List", "item": "List", "waypoint": "WaypointList", "sound": "SoundList", "merchant": "StoreList"}
 LIGHTS = (4, 14, 3, 3)  # rows of lightcolor.2da for the two main and the two source lights of a new tile inside
 NOBODY = 0xFFFFFFFF
@@ -80,21 +83,29 @@ class Plan(Jobs):
 
     # ---- people ----------------------------------------------------------------------------
     def people(self, wanted, look=False, more=None):
-        """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone. more: other files that
-        come with them, such as what they say"""
+        """Their files with the classes they will have, and the hit points and the challenge of these. Spells and templates come from the toolset later, and nobody sees them: they stand in self.undone.
+        more: other files that come with them, such as what they say"""
         ready, later = self.drafted(wanted)
         self.bring_in(ready | (more or {}))
-        self.undone |= {code: Undone(load_gff(ready[f"{code}.utc"])[0].get("ClassList"), left, climb, puts, dyes) for code, left, climb, puts, dyes in later if left is not None}
+        for code, left, climb, puts, dyes in later:
+            if left is not None:
+                now = load_gff(ready[f"{code}.utc"])[0]
+                self.undone[code] = Undone(now.get("ClassList"), left, climb, puts, dyes, {name: now[name] for name in ratings.COUNTED if name in now} if climb else {})
         return self.trained(later, ready, {})
 
     def trained(self, later, ready, files, look=False, go_on=False):
-        """What the toolset's windows do for them afterwards, as far as files can tell: which classes they have"""
-        for code, left, climb, *_ in later:
-            if left is not None and climb:
-                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
-                fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
-                self.kept(f"{code}.utc", fields, kind)
+        """What the toolset's windows do for them afterwards, as far as files can tell: their classes, and the hit points and the challenge of these"""
+        climbs = [(code, climb) for code, left, climb, *_ in later if left is not None and climb]
+        settle, rate = (levels.Feats(self.haks()), ratings.of(self.haks(), self.files())) if climbs else (None, None)
+        for code, climb in climbs:
+            fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
+            feats = settle.settled(fields, fields, climb)
+            self.kept(f"{code}.utc", self.with_feats(ratings.risen(fields, [(number, level) for _, number, level in climb.levels], rate, feats), feats), kind)
         return [(None if left is None else [], None) for _, left, *_ in later]
+
+    def with_feats(self, fields, feats):
+        """Which ones they get is only counted with: the toolset's window gives them"""
+        return fields
 
     def bring_in(self, more=None):
         self.drv.check.kept |= {**{f"{code}.uti": data for code, data in self.made.items()}, **(more or {})}
@@ -242,8 +253,9 @@ class Plan(Jobs):
 
     def shape_as(self, area, goal, notes, plan_only=False):
         said = super().shape_as(area, goal, notes, plan_only=True)
-        if not plan_only:
-            self.lay(area, *self.planned)
+        if plan_only:
+            return said
+        self.lay(area, *self.planned)
         return ["OK, as planned.", *said[1:-1]]
 
     def furnish(self, area, things):

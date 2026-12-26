@@ -198,10 +198,13 @@ def understood(sentence, names=(), speech=True, here=()):
         joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))}|{ROOMS}|{WATER}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
-            if hit["how"].lower() not in ("next to", "close to", "over") and not re.search(r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|belt|robe|cloak|shield|hammer|dress|tattoo|picture)s?$", text[:hit.start()], re.I):
-                acts.append(("", hit["how"].lower(), shorter(hit["what"]), "", (), ""))
-                text = text[:hit.start()] + " " + text[hit.end():]
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
+            how, before = hit["how"].lower(), text[:hit.start()]
+            lies = hit["thing"] and how in ("on", "in", "inside", "along", "against") and re.search(  # "with a hammer on the anvil": it lies there. "In a red cloak on the throne", "with a sword at the door": that is where somebody is
+                r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|shield|hammer)s?$|\bwith (?:(?!in\b|wearing\b)[\w'-]+ )*(?:belt|robe|cloak|dress)s?$", before, re.I)
+            if how not in ("next to", "close to", "over") and not lies and not re.search(r"\b(?:an?|his|her|its|their|with) [\w ]*(?:tattoo|picture)s?$", before, re.I):
+                acts.append(("", how, shorter(hit["what"]), "", (), ""))
+                text = before + " " + text[hit.end():]
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
     return text, settled(acts, says, huddle)

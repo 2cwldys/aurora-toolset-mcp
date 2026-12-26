@@ -9,6 +9,7 @@ accepted: after update 214, 2026-12-25, 5ba8cc34: the first one
 accepted: after update 231, 2026-12-25, 4f0cbc84: the small game has a wolf now, whose portrait is one more row, so new ones come one later
 accepted: after update 233, 2026-12-25, 952f7a6b: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 279, 2026-12-26, 3f8be145: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron. No free seat is no longer told as a wish that failed, for nobody had asked for one
+accepted: after update 321, 2026-12-26, 74a2eb16: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -48,7 +49,7 @@ module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
   cook.utc
-    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 7, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 7, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -73,7 +74,7 @@ module
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   king_aldric.utc
-    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 6, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 6, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
