@@ -11,13 +11,11 @@ find_textures
 haks
 helper
 install_custom_content
-items
 life
 list_custom_content
 look_in_hak
 look_up
 make_hak
-make_item
 make_placeable
 make_release
 make_rule
