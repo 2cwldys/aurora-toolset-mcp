@@ -49,6 +49,7 @@ ROUGH = r"(?:(?:like|about|around|roughly|maybe|say|just|only|another|at least|a
 TIME = rf"{ROUGH}(?P<n>\d+(?:\.\d+)?|{'|'.join(sorted(map(re.escape, TIMES), key=len, reverse=True))})?\s*-?\s*(?P<unit>s(?:ec(?:ond)?s?)?|m(?:in(?:ute)?s?)?|h(?:(?:ou)?rs?)?)\b(?P<half>\s+and\s+a\s+half)?"
 A_WHILE = r"(?:(?:quite\s+)?a\s+(?:while|bit|time|moment)|some\s+time)"
 LATER = {"again": 600, "group": 20}  # what "after a while" is
+FEW_AT_ONCE = 5  # what "not too many at the same time" is
 
 
 def number(word):
@@ -66,7 +67,7 @@ def seconds(hit):
 AT_ONCE = r"(?:at\s+(?:once|a\s+time|the\s+same\s+time|one\s+time|any\s+(?:one\s+)?time)|together|(?:in\s+)?total)"
 THEY = r"(?:(?:that|which|who|and|but|they|it|these|those|will|would|should|can|must|to|also|always|keeps?|then|only|just|make|them|sure|so)\s+)*"
 BACK = rf"{THEY}(?:(?:comes?|coming|came|are|is|be|gets?|rises?|pops?)\s+back|return(?:s|ing)?|re-?spawn(?:s|ing|ed)?|re-?set(?:s|ting)?|re-?appear(?:s|ing)?|repeat(?:s|ing)?|(?:comes?|spawns?|appears?|attacks?|rises?)\s+again|again)(?:\s+again)?"
-NEVER = re.compile(rf"\b{THEY}(?:never|do(?:es)?n't|do(?:es)? not|won't|not|no)\s+(?:comes?\s+back|return|re-?spawn(?:s|ing)?|again)\b|(?<!\bat )\b(?:only\s+|just\s+)?once(?=\s*(?:$|[,.;!]|and\b|but\b))|\bone\s+time\s+only\b", re.I)
+NEVER = re.compile(rf"\b{THEY}(?:never|do(?:es)?n't|do(?:es)? not|won't|not|no)\s+(?:comes?\s+back|return|re-?spawn(?:s|ing)?|again)\b|(?<!\bat )\b(?:only\s+|just\s+)?once(?=\s*(?:$|[,.;!]|and\b|but\b))|\b(?:only|just)\s+(?:(?:triggers?|happens?|works?|begins?|starts?|spawns?|appears?|attacks?|comes?)\s+)?once\b(?!\s+(?:the|an?|they|somebody|someone|it|you|we|i)\b)|\b(?:triggers?|happens?)\s+(?:only\s+|just\s+)?once\b|\bone\s+time\s+only\b", re.I)
 AGAIN = (re.compile(rf"\b{BACK}(?:\s+(?:after|every|each|in|within|once(?:\s+an)?)(?=\s))?\s+{TIME}(?:\s+later)?", re.I), re.compile(rf"\b(?:after|every|each|in)\s+{TIME}\s+{BACK}\b", re.I),
          re.compile(rf"\b{BACK}(?:\s+(?:after|in)\s+{A_WHILE}|\s+later)?(?!\w)", re.I))
 EVERY = re.compile(rf"\b(?:every|each)\s+{TIME}", re.I)
@@ -75,6 +76,7 @@ UNTIL = re.compile(r"\b(?:until|till|as\s+long\s+as|while)\s+(?:(?:somebody|some
 LIMIT = re.compile(rf"\b(?:limit|keep|cap|restrict)(?:s|ed)?\s+(?:the\s+)?(?:(?:number|count|amount)s?\s+of\s+)?(?P<who>(?!it\b|them\b)[\w' -]+?)(?:\s+(?:count|numbers?|amounts?))?(?P<where>\s+(?:in|on|at|near)\s+(?:the|this|our)\s+[\w' -]+?)?"
                    rf"\s+(?:to|at|under|below)\s+(?:(?:just|only|about)\s+)*(?P<n>{N})(?:\s+big\s+guy)?(?:\s+(?:max(?:imum)?|{AT_ONCE}))?\b", re.I)
 MOST = tuple(re.compile(said, re.I) for said in (
+    rf"\b(?:(?:but|and|just|only|please)\s+)*not\s+(?:too|so|that)\s+(?P<n>many)(?:\s+of\s+them)?\s+{AT_ONCE}",
     rf"\b{THEY}(?:there\s+)?(?:(?:are|is|be)\s+)?(?:never|not|no)\s+more\s+than\s+(?P<n>{N})\b(?:\s+(?:of\s+(?:them|those|these)|enem(?:y|ies)|creatures?|monsters?)\b)?(?:\s+{AT_ONCE})?",
     rf"\b(?:but\s+|with\s+|like\s+|and\s+)*(?:at\s+most|up\s+to|max(?:imum)?\.?(?:\s+of)?|an?\s+(?:max(?:imum)?|(?:enemy\s+)?limit)\s+of)\s+(?P<n>{N})\b(?:\s+of\s+(?:them|those))?(?:\s+{AT_ONCE})?",
     rf"\b(?:just\s+|only\s+)?(?P<n>{N})\s+(?:(?:of\s+them\s+)?(?:max(?:imum)?|at\s+most)\b|(?:of\s+them\s+)?at\s+(?:once|a\s+time|the\s+same\s+time)\b)(?:\s+{AT_ONCE})?",
@@ -82,17 +84,20 @@ MOST = tuple(re.compile(said, re.I) for said in (
 TOTAL = re.compile(rf"\b{THEY}(?:there\s+(?:are|should\s+be)\s+)?{ROUGH}(?P<n>{N})\s+(?:of\s+them(?:\s+(?:in\s+)?(?:total|all\s+together|altogether|in\s+all))?|in\s+(?:total|all)|altogether|all\s+together)\b", re.I)
 STRONGER = re.compile(r"\b(?:(?:and|but|that|which|who|they|each|every|the|one|wave|group|time|of|them|is|are|gets?|getting|becom(?:es?|ing)|grows?|growing|a|bit|little|always|with|then)\s+)*(?:stronger|harder|tougher|deadlier|more\s+(?:dangerous|difficult))"
                       r"(?:\s+(?:(?:each|every)\s+(?:time|wave|round)|than\s+(?:the\s+)?(?:last|one\s+before|previous|before)(?:\s+(?:one|wave))?|with\s+(?:each|every)\s+(?:wave|time|round)|and\s+(?:stronger|harder|tougher)|from\s+(?:wave|time)\s+to\s+(?:wave|time)))*", re.I)
+A_FIGHT = r"(?:(?:surprise|boss|little|small|big)\s+)?(?:ambush|encounter|fight|battle|attack|surprise|trap)(?:e?s)?"
+IT_IS = r"(?:it|they|this|that|the\s+[\w'-]+)\s+(?:shall|should|must)\s+be"
 VERY = r"(?:(?:very|really|quite|rather|pretty|all)\s+)*"
 EASY, HARD = rf"{VERY}(?:easy|weak|simple|harmless)", rf"{VERY}(?:hard|tough|difficult|dangerous|deadly|strong|challenging)"
-TOO = ((-2, re.compile(r"\b(?:(?:and|but|that|they|is|are|it|a|bit|little|much|far|still|now|make|get|gets)\s+)*(?:easier|weaker|less\s+(?:hard|difficult|dangerous|deadly)|too\s+(?:hard|strong|difficult|dangerous|deadly|tough))\b(?!\s+(?:to|for\s+them\s+to)\b)", re.I)),
-       (2, re.compile(r"\b(?:(?:and|but|that|they|is|are|it|a|bit|little|much|far|still|now)\s+)*too\s+(?:easy|weak|simple|boring)\b", re.I)),
-       (-2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{EASY}\b", re.I)), (2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{HARD}\b", re.I)))
+TOO = ((-2, re.compile(r"\b(?:(?:and|but|that|nothing|not|they|is|are|it|a|bit|little|much|far|still|now|make|get|gets)\s+)*(?:easier|weaker|less\s+(?:hard|difficult|dangerous|deadly)|too\s+(?:hard|strong|difficult|dangerous|deadly|tough))\b(?!\s+(?:to|for\s+them\s+to)\b)", re.I)),
+       (2, re.compile(r"\b(?:(?:and|but|that|nothing|not|they|is|are|it|a|bit|little|much|far|still|now)\s+)*too\s+(?:easy|weak|simple|boring)\b", re.I)),
+       (-2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{EASY}\b", re.I)), (2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{HARD}\b", re.I)),
+       (-2, re.compile(rf"\b{IT_IS}\s+{EASY}\b|\b{EASY}\s+(?={A_FIGHT}\b)", re.I)), (2, re.compile(rf"\b{IT_IS}\s+{HARD}\b|\b{HARD}\s+(?={A_FIGHT}\b)", re.I)))  # "a tough fight at the gate": nobody is called tough
 SEA = r"(?!\s+(?:of|on|from)\s+the\s+(?:sea|ocean|lake|water|shore|beach))"  # those waves are water
 WAVES = re.compile(rf"\bwave\s+(?:after|upon)\s+wave(?:\s+of)?\b|\b(?:in\s+|with\s+|as\s+)?(?:(?P<n>{N})\s+)?(?:(?:big|small|separate|different|enemy)\s+)?(?:waves?|rounds){SEA}\b{SEA}(?:\s+(?:of|with))?", re.I)
 PAUSE = re.compile(rf"\b(?:(?:and|with|every|each)\s+)*(?:(?:a|an)\s+(?:break|pause|delay|gap)\s+of\s+)?{TIME}\s+(?:in\s+between|between|apart|after\s+(?:each|one\s+an)other)(?:\s+(?:them|each(?:\s+(?:one|wave|group|of\s+them))?|(?:the\s+)?(?:waves|groups|two)))?", re.I)
 # Which of several: "the first wave is four goblins, the second two ogres". The mark stands between them then
 NEXT = "\ue0ff"
-ORDER = re.compile(rf"\b(?:and\s+|then\s+)*(?:the|a|in\s+the|for\s+the|as\s+the)\s+(?P<which>first|second|third|fourth|fifth|sixth|next|last|final)\s*(?:(?:waves?|groups?|rounds?|ones?)\s*(?:(?:is|are|has|have|brings?|consists?\s+of|of|with|comes?\s+with)\b|:)?|(?=\s(?:{N}|an?)\s))", re.I)
+ORDER = re.compile(rf"\b(?:and\s+|then\s+)*(?:(?:the|a|in\s+the|for\s+the|as\s+the)\s+|(?=\w+\s+(?:waves?|groups?|rounds?)\b))(?P<which>first|second|third|fourth|fifth|sixth|next|last|final)\s*(?:(?:waves?|groups?|rounds?|ones?)\s*(?:(?:is|are|has|have|brings?|consists?\s+of|of|with|comes?\s+with)\b|:)?|(?=\s(?:{N}|an?)\s))", re.I)
 ONCE = r"(?:(?:only|just|but|and|always|them|it|that|so|make|happen|happens)\s+)*"
 A_TIME = {
     "rain": rf"{ONCE}(?:(?:when|if|while|during|in)\s+(?:it(?:'s|\s+is)?\s+rain(?:s|ing)|(?:the\s+|a\s+)?(?:rain(?:y\s+weather)?|storms?|stormy\s+weather)|raining)(?:\s+only)?|(?:stormy|rainy)(?=\s+(?:nights?|days?)))",
@@ -138,14 +143,15 @@ HIDES = r"(?:hid(?:es?|ing|den)|lurk(?:s|ing)?|crouch(?:es|ed|ing)?|conceal(?:ed
 COVER = re.compile(r"\b(?:rocks?|boulders?|stones|trees?|trunks?|bush(?:es)?|shrubs?|hedges?|woods|undergrowth|thicket|shadows?|grass|reeds?|barrels?|crates?|carts?|wagons?|walls?|roofs?|hills?|cliffs?|ledges?|ridges?|pillars?|columns?|curtains?|statues?|coffins?|graves?|tombs?|sarcophag\w+|holes?|nests?|webs?)\b", re.I)
 A_WAY = re.compile(r"\b(?:bridges?|roads?|paths?|ways?|pass|passages?|corridors?|crossings?|crossroads?|ford|trails?|streets?|tracks?|alleys?|gates?|doors?|entrances?|entry|exits?|stairs?|steps)\b", re.I)
 STOP = (rf"(?:{FROM}|{AT}|when|once|after|if|until|while|who|that|which|with|and|or|but|then|comes?|coming|arrives?|appears?|attacks?|attacking|waits?|waiting|jumps?|leaps?|rises?|rush(?:es)?|spawns?|shows?|are|is|only|never|not|as|please|pls|"
-        r"to|for|during|because|every|again|shall|should|must|will|would|can|may|has|have|had|needs?|gets?|becomes?|each\s+(?:with|of)|area(?=\s*$)|spot(?=\s*$)|scene(?=\s*$)|encounter(?=\s*$))")
+        r"at|by|to|for|during|because|every|again|shall|should|must|will|would|can|may|has|have|had|needs?|gets?|becomes?|each\s+(?:with|of)|area(?=\s*$)|spot(?=\s*$)|scene(?=\s*$)|encounter(?=\s*$))")
 A_PLACE = rf"(?:(?:the|a|an|our|my|its|their|each|every|both|this|that|some|all)\s+)?(?:very\s+)?(?:(?!{STOP}\b)[\w'\ue100\ue101.+-]+)(?:\s+(?!{STOP}\b)[\w'\ue100\ue101.+-]+){{0,4}}(?:\s+(?:of|to|into)\s+(?:the|a|an|this|that|our|my|its|their)\s+(?!{STOP}\b)[\w'-]+(?:\s+(?!{STOP}\b)[\w'-]+){{0,3}})?"
 WHERE = re.compile(rf"(?:\b(?P<hides>{HIDES})\s+)?\b(?:(?P<from>{FROM})|(?P<at>{AT}))\s+(?P<what>{A_PLACE})(?:\s+(?:ambush\s+)?(?:area|spot|scene|encounter)\b)?", re.I)
 TO = re.compile(r"(?:to|into|onto|for|towards?)\b", re.I)
 NO_THING = re.compile(r"(?:(?:the|a|an|one|each|every|its|some|far|dark|very)\s+)*(?:corners?|middle|cent(?:er|re)|walls?|sides?|ends?|back|front|floor|ground|edges?|air|open|distance)(?:\s+of\s+(?:the|this|that|it|a)\b(?:\s+(?:room|area|chamber|map))?)?", re.I)  # "in the corner": nothing is called so
 FOR_IT = re.compile(r"\s+(?:ambush(?:es)?|encounters?|fights?|scene|defen[cs]e|area|spot|system)$", re.I)  # "for the bridge ambush area" is about the bridge
 SCENE = re.compile(r"^(?:an?\s+|the\s+|make\s+)*(?P<what>[\w' -]+?)\s+scene$", re.I)
-SIDES = re.compile(rf"\b(?:{N}\s+)?(?:from|on)\s+(?:both|two|all|each|either)\s+sides?\b(?!\s+of)|\b(?:left\s+and\s+right|right\s+and\s+left)\b", re.I)
+SIDES = re.compile(rf"\b(?:(?P<n>{N})\s+)?(?:from|on)\s+(?:both|two|all|each|either)\s+sides?\b(?!\s+of)|\b(?:left\s+and\s+right|right\s+and\s+left)\b", re.I)
+BOTH_SIDES = "from both sides"
 PASSING = re.compile(r"\b(?:somewhere\s+)?(?:on|along)\s+(?:the|their|our|its|his|her)\s+(?:way|road|path|route|journey)(?:\s+through(?:\s+(?:here|there|it|the\s+(?:area|map)))?)?(?=\s*(?:$|[,.;:!]|(?:and|with|by|when|at|in|for|from|then|but|who|that)\b))", re.I)  # which is where they lie in any case
 SPOT = re.compile(r"(?:(?<=\bat )|(?<=\bnear )|(?<=\bby )|(?<=\baround )|(?<=\bfrom )|(?<=[a-z] to )|(?=\())\(?\s*(?:x\s*=?\s*)?(\d+(?:\.\d+)?)\s*(?:m\s*)?[,/]\s*(?:y\s*=?\s*)?(\d+(?:\.\d+)?)(?:\s*m\b)?\s*\)?"
                   r"(?!\s*(?:s|secs?|seconds?|mins?|minutes?|h|hours?)\b)", re.I)  # "at 45, 30": no two parts of a sentence, as in "in room 3, 20 seconds between them"
@@ -183,6 +189,7 @@ VERBS = re.compile(r"\b(?:(?:who|that|which|they|it|he|she|only|also|always|just
                    r"jump(?:s|ing)?|leap(?:s|ing)?|ris(?:es?|ing)|spawn(?:s|ing|ed)?|show(?:s|ing)?\s+up|pop(?:s|ping)?(?:\s+(?:up|out))?|crawl(?:s|ing)?|climb(?:s|ing)?|charg(?:es?|ing)|storm(?:s|ing)?|rush(?:es|ing)?|ambush(?:es|ing|ed)?|stand(?:s|ing)?|sit(?:s|ting)?|sleep(?:s|ing)?|guard(?:s(?=\s+(?:the|an?|it|our|my|his|her|their|this)\b)|ing)|emerg(?:es?|ing)|"
                    r"enter(?:s|ing)?|join(?:s|ing)?|help(?:s|ing)?|follow(?:s|ing)?|gather(?:s|ing)?|liv(?:es?|ing)|reinforc(?:es?|ing)|block(?:s|ing)?|roam(?:s|ing)?|prowl(?:s|ing)?|exist(?:s|ing)?|fight(?:s|ing)?|happen(?:s|ing)?|set[ -]?up|placed?|there|here|"
                    r"drop(?:s|ping)?|descend(?:s|ing)?|swoop(?:s|ing)?|burst(?:s|ing)?|lung(?:es?|ing)|pounc(?:es?|ing)|creep(?:s|ing)?|sneak(?:s|ing)?|slither(?:s|ing)?|march(?:es|ing)?|pour(?:s|ing)?|dash(?:es|ing)?|surround(?:s|ing)?|encircl(?:es?|ing)|walk(?:s|ing)?|awak(?:es?|ens?|ing)|"
+                   r"land(?:s|ing)|harass(?:es|ing)?|hunt(?:s|ing)?|chas(?:es?|ing)|stalk(?:s|ing)?|circl(?:es?|ing)|threaten(?:s|ing)?|approach(?:es|ing)?|pretend(?:s|ing)?(?:\s+to)?|"
                    r"materiali[sz](?:es?|ing)|surpris(?:es?|ing)|(?:fl(?:y|ies|ying)|swarm(?:s|ing)?|break(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|fall(?:s|ing)?|dig(?:s|ging)?|turn(?:s|ing)?|wak(?:es?|ing)|li(?:es?|ying))\s+(?:in(?:\s+wait)?|out|down|over|up|around|through|forward)|fall(?:s|ing)?(?=\s*$))\b"
                    r"(?:\s+(?:out|in|up|down|over|forth|together|suddenly|running|rushing|charging|flying|storming|crawling|us|the\s+(?:party|players?|heroes)|them|him|her|you|me|people|travell?ers|passers-?by|(?:whoever|(?:any|every)(?:one|body)\s+who)\s+\w+(?:\s+(?:in|by|along|there|here|through|near|past|it|that\s+way|this\s+way|the\s+\w+))?|any(?:one|body)|every(?:one|body)))*(?![\w'-])", re.I)
 FILLER = re.compile(r"\b(?:(?:an?\s+)?mix(?:ed|ture)?(?:\s+of)?|please|pls|plz|maybe|just|like|really|very|actually|basically|kind\s+of|sort\s+of|also|too|at\s+first|first|at\s+least|about|around|suddenly|only|even|enemies(?=\s+(?:too|as\s+well))|as\s+well|to\s+make\s+it\s+(?:fair|fun|interesting|exciting|hard(?:er)?|easi?er|a\s+challenge)|"
@@ -196,6 +203,8 @@ MARKED = r"(?:[\"“”]([^\"“”]+)[\"“”]|(?<!\w)'((?:[^'\"]|(?<=\w)'(?=\
 TITLED = re.compile(rf"\b((?:at|in|on|near|to|by|from|behind|before|beside|into|of|the|called|named|to\s+as)\s+){MARKED}", re.I)  # "at the 'Rusty Anchor'": a name, and nobody says it
 QUOTE = re.compile(r"(?:\b(?:(?:and|who|which|that|they|he|she|it|one|the\s+first|of\s+them|with|the|a)\s+)*(?:shout(?:s|ing)?|cr(?:y|ies|ying)|yell(?:s|ing)?|call(?:s|ing)?|say(?:s|ing)?|scream(?:s|ing)?|roar(?:s|ing)?|words?|battle\s*cry)(?:\s+(?:out|at|to|towards?|the|party|players?|heroes|them|you|loudly))*\s*[:,]?\s*)?" + MARKED, re.I)
 KEPT = re.compile("\ue000(\\d+)\ue001")
+AT_ONCE_THEN = re.compile(r"\b(?:all\s+)?(?:at\s+once|(?:right|straight)\s+away|immediately|at\s+the\s+same\s+time)\b", re.I)  # which they do anyway if nobody says more
+THEIR_END = re.compile(rf"\b({WHEN})(?:both\s+|all\s+)?(?:the|these|those)\s+[\w'-]+(?:\s+[\w'-]+)?(?:\s*,\s*(?:the\s+)?[\w'-]+(?:\s+[\w'-]+)?)*\s*,?\s+and\s+(?:the\s+)?[\w'-]+(?:\s+[\w'-]+)?\s+(?:are|have\s+been|were)\s+(?:all\s+|both\s+)?{DEAD}\b", re.I)  # "when the goblins and the archers are dead"
 # How somebody looks: an encounter takes its people as they are in the palette or in the module
 CLOTHES = (r"(?:armou?r|cloth(?:es|ing)?|outfits?|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|helmets?|helms?|hats?|hoods?|crowns?|cloaks?|capes?|boots|shoes|gloves|gauntlets|masks?|rags|leathers?|furs?|silks?|velvet|chain|chain\s?mail|scale\s?mail|half\s?plate|"
            r"full\s?plate|plate|mail|shirts?|coats?|jackets?|scar(?:f|ves)|veils?|turbans?|beards?|hair|eyes?|scars?|tattoos?|wings|horns|red|blue|green|white|black|brown|gold|silver|purple|yellow|gr[ae]y|orange)")
@@ -259,7 +268,7 @@ def settings(text, said, lost):
     for pattern in MOST:
         if not hits:
             hits, text = cut(pattern, text)
-    more |= {"most": min(number(hits[0]["n"]), 40)} if hits else {}
+    more |= {"most": min(number(hits[0]["n"]), 40) if hits[0]["n"].lower() != "many" else FEW_AT_ONCE} if hits else {}
     hits, text = cut(STRONGER, text)
     more["stronger"] = bool(hits)
     for shift, pattern in TOO:
@@ -269,7 +278,7 @@ def settings(text, said, lost):
     text = ORDER.sub(in_turn, text)
     hits, text = cut(WAVES, text)
     if hits:
-        waves = max(1, min(next((number(hit["n"]) for hit in hits if hit["n"]), 3), 10))
+        waves = max(1, min(next((number(hit["n"]) for hit in hits if hit["n"]), 3), 10)) * (1 if re.search(r"\b(?:of|with)$", hits[0][0], re.I) else -1)  # below 0: what each of them is may be said one after the other
     return text, said._replace(**more), waves, pause
 
 
@@ -295,7 +304,7 @@ def place_of(clause):
         end = hit.end()
         if not cover and not at and (room := IN_ROOM.match(clause, end)):
             words, end = f"{words} in {room[1]}", room.end()
-        clause = " ".join(f"{clause[:hit.start()]} {clause[end:]}".split())
+        clause = BY.sub(r"\1 of", " ".join(f"{clause[:hit.start()]} {clause[end:]}".split()))
         if not says_something(what) or re.fullmatch(r"(?:(?:the|an?|this|our)\s+)?(?:ambush|encounter|fight)", what, re.I):  # "for an encounter"
             continue
         if NO_THING.fullmatch(what):
@@ -368,8 +377,9 @@ def read(what, more_=False):
     text = COMING.sub(lambda hit: " in " if hit["into"] else " at " if hit["onto"] else " ", text)
     text = PASSING.sub(" ", BY.sub(r"\1 of", SUFFER.sub("ambushed by", ONE_MORE.sub("an ambush", WHOM.sub(whom, text)))))
     text = BOTH_WAYS.sub(r"\1_and_\2", SPOT.sub(lambda hit: ("" if re.search(r"\b(?:at|near|by|around|from|to)\s$", hit.string[:hit.start()], re.I) else " at ") + f"{hit[1]}\ue100{hit[2]}".replace(".", "\ue101"), text))
-    text, said, waves, pause = settings(text, Said(), lost)
-    groups, place, waiting, once, bare = [], "", None, bool(BOSS_LAST.search(text)), False
+    text, said, waves, pause = settings(THEIR_END.sub(r"\1all of them are dead", text), Said(), lost)
+    text = AT_ONCE_THEN.sub(" ", text)
+    groups, place, waiting, once, bare, nobodys = [], "", None, bool(BOSS_LAST.search(text)), False, ""
     hits, text = cut(TOTAL, text)
     total, at = number(hits[0]["n"]) if hits else 0, 0
     for joint in [*JOINT.finditer(text), None]:
@@ -378,13 +388,14 @@ def read(what, more_=False):
         if by_first:  # the first of all who come, wherever that is said
             begins, says = begins or says, ""
         clause = KEPT.sub(" ", clause)
-        sides, clause = cut(SIDES, clause)
+        sides, clause = cut(SIDES, clause)  # where they come from, and never where the ambush is
+        on_each = 2 * next((number(hit["n"]) for hit in sides if hit["n"]), 0)  # "bandits, three on each side"
         when, after, its, clause = comes(clause)
         if odd := UNKNOWN_WHEN.search(clause):
             lost.append(odd[0])
             clause = clause[:odd.start()]
         there, out, clause, others = place_of(clause)
-        out = "from both sides" if sides and not out else out
+        out = BOTH_SIDES if sides and not out else out
         fight = FIGHT.search(clause)
         who, many, boss, more, left = somebody(FIGHT.sub(" ", clause))
         boss, lost = boss or bool(fight and re.search(r"\bboss\b", fight[0], re.I)), [*lost, *others, *left]
@@ -406,10 +417,10 @@ def read(what, more_=False):
                 if when in ALL_WAIT and all(not group.when for group in groups):  # "four goblins and a wolf, only when somebody opens the chest": all of them wait for that
                     groups[0], when = groups[0]._replace(when=when, seconds=after, what=its), ""
                 old = groups[last]
-                groups[last] = old._replace(where=old.where or out or (there if there != place else ""), says=old.says or says, **({"when": when, "seconds": after, "what": its} if when and not old.when else {}))
+                groups[last] = old._replace(many=old.many or on_each, where=old.where or out or (there if there != place else ""), says=old.says or says, **({"when": when, "seconds": after, "what": its} if when and not old.when else {}))
             elif out:
                 waiting = waiting or ("", 0, "")
-                place = place or out
+                place, nobodys = place or ("" if out == BOTH_SIDES else out), out
             continue
         if waiting and not when:
             when, after, its = waiting
@@ -422,14 +433,22 @@ def read(what, more_=False):
             when = "alarm" if REINFORCED.search(clause) and not said.every else ""
         if bare and (out or there) and not (when or groups[-1].where) and re.search(r"\b(?:and|plus)\s*$|,\s*$" if sides else r"\b(?:and|plus)\s*$", before, re.I):  # "three wolves and two bandits from both sides": all of them. "Four bandits, two archers behind the rocks": only these
             groups[-1] = groups[-1]._replace(where=out or there)
+        many = many or on_each
         groups.append(Group("" if more and not says_something(who) else who, many, out or there, when, after, its, says, boss, bool(re.search(r"\bwith\s*$", before, re.I)) and not boss and not many))
         bare = not VERBS.search(clause)
     if some := [n for n, group in enumerate(groups) if not group.many] if total else []:  # "thirty in all": all who have no number share them
         left = max(len(some), total - sum(group.many for group in groups))
         for n, at in enumerate(some):
             groups[at] = groups[at]._replace(many=left // len(some) + (n < left % len(some)))
+    if not groups and nobodys and (more_ or nobodys != place):  # "an ambush at the bridge from both sides": whoever that will be
+        groups = [Group(where=nobodys)]
+    if len([group for group in groups if group.boss]) > 1:  # "a boss fight: an ogre chief with four goblins" has one
+        groups = [group for group in groups if group.who or not group.boss] if any(group.who and group.boss for group in groups) else groups
+    groups = their_end(groups)
+    if waves < 0 and len(heaps(groups)) == -waves:  # "two waves: first four goblins, then two ogres"
+        waves = 0
     if waves:
-        groups = in_waves(groups, waves, pause)
+        groups = in_waves(groups, abs(waves), pause)
     elif pause >= 0:
         groups = [group._replace(when="after", seconds=pause) if n and group.when in ("", "dead") else group for n, group in enumerate(groups)]
     if begins and groups and not groups[0].says:
@@ -627,7 +646,7 @@ def moves(words):
             to = re.sub(r"^(?:to|into)\b", "at", hit["to"], flags=re.I)
             now = read(to, True)
             if now.place or pattern is MOVES[0]:
-                return hit["which"], now._replace(place=now.place or to)
+                return hit["which"], now._replace(place=now.place or to, groups=tuple(group for group in now.groups if group.who or group.boss))
     return None
 
 
@@ -648,7 +667,7 @@ def firm(words, group):
 
 def of(groups, group, they=None):
     """Which groups one is that a sentence speaks of"""
-    return which(groups, they["whom"] if they and group.who == FELLOWS else " ".join(filter(None, (group.who, "leader" * group.boss))))
+    return which(groups, they["whom"] if they and group.who == FELLOWS else "them" if group == Group(where=group.where) else " ".join(filter(None, (group.who, "leader" * group.boss))))
 
 
 def both(before, words):
@@ -701,9 +720,36 @@ def nobody(words):
     return ""
 
 
+def told_anew(groups, at, new, at_once):
+    """The groups with what is said of some of them. What they call, and when they come, is about the first one of these: other waves of the same come after it. Who came together with it still comes when he did"""
+    out = [taking(one, new._replace(who="", when="", says=new.says if n == at[0] else "")) if n in at else one for n, one in enumerate(groups)]
+    heap = next(heap for heap in heaps(groups) if at[0] in heap)
+    if at_once:  # "the mage comes with them"
+        rest, late = less(out, at), [out[n]._replace(when="", seconds=0, what="") for n in at]
+        end = len(heaps(rest)[0]) if rest else 0
+    elif new.when and set(heap) - set(at):
+        rest, late, end = less(out, at[:1]), [taking(out[at[0]], new._replace(who=""))], heap[-1]
+    else:
+        return [taking(one, new._replace(who="")) if n == at[0] else one for n, one in enumerate(out)]
+    return [*rest[:end], *late, *rest[end:]]
+
+
+def joined(groups, new, beside, last):
+    """One group more: with the first ones, or with those it is said to come with, "and two wolves with the leader", or after all others"""
+    new = new._replace(who=new.who or next((one.who for one in groups[::-1] if one.who), ""))
+    heap = [heap for heap in heaps(groups) if set(beside) & set(heap)] or ([] if last else heaps(groups)[:1])
+    end = heap[0][-1] + 1 if heap else len(groups)
+    return [*groups[:end], new, *groups[end:]]
+
+
+def their_end(groups):
+    """"When the goblins are dead": if some of them come in the same ambush, it is about these and not about somebody who stands there"""
+    return [one._replace(when="dead", what="") if one.when == "dies" and any(alike(other.who, one.what) for other in groups[:n]) else one for n, one in enumerate(groups)]
+
+
 def on_top(before, words):
     """What is said now of an ambush, "without the archers" or "it comes back after ten minutes", on top of all that was said before -> Said"""
-    words, they, at_once = plain(words), None, False
+    words, moved, other, they, at_once = plain(words), None, None, None, False
     groups = list(before.groups or (Group(),))  # nobody said yet who comes: then these are whoever fights there
     before = before._replace(groups=tuple(groups))
     if two := both(before, words):
@@ -712,39 +758,30 @@ def on_top(before, words):
         if not (at := which(groups, hit["who"])):
             raise ValueError(f"No {hit['who']} come in that ambush, only {named(groups)}. Nothing was changed.")
         return before._replace(groups=tuple(less(groups, at)), lost=())
+    stands = PUTS.match(words)
     if moved := moves(words):
         before, new = before._replace(place=moved[1].place), moved[1]
     elif other := swap(groups, words):
         groups, new = other
     else:
-        puts = PUTS.match(words)
         new, at_once, they, words = heard(words)
-    there = new.place if they or not moved and not other and (puts or any(words[hit.end():].lstrip().lower().startswith(new.place.lower()) for hit in (*VERBS.finditer(words), *re.finditer(rf"\b{BE}\b", words, re.I)))) else ""
-    later = False
+    stands = stands or they or any(words[hit.end():].lstrip().lower().startswith(new.place.lower()) for hit in (*VERBS.finditer(words), *re.finditer(rf"\b{BE}\b", words, re.I)))  # "the archers wait at the altar", not "the archers at the bridge"
+    beside, last = which(groups, hit[1]) if (hit := re.search(rf"\bwith\s+({ONE}|{THE}[\w' -]+?)\W*$", words, re.I)) else [], False
     for group in new.groups:
         at = of(groups, group, they)
         if not at and group.who == FELLOWS:
             raise ValueError(f"There is no {re.sub(THE, '', they['whom'], flags=re.I)} in that ambush. There come {named(groups)}. Nothing was changed.")
-        if not at or group.many and not firm(words, group):
-            later = later or bool(group.when) or group.boss or not groups
-            groups.insert(len(groups) if later else heaps(groups)[0][-1] + 1, group._replace(who=group.who or next((one.who for one in groups[::-1] if one.who), "")))  # "and two wolves": with the first ones
-            continue
-        heap, now = next(heap for heap in heaps(groups) if at[0] in heap), group._replace(who="", where=group.where or there)
-        for n in at:  # what they call, and when they come, is about the first of them: other waves come after these
-            groups[n] = taking(groups[n], now if n == at[0] else now._replace(when="", says=""))
-        if at_once:  # "the mage comes with them"
-            late, rest = [groups[n]._replace(when="", seconds=0, what="") for n in at], less(groups, at)
-            first = len(heaps(rest)[0]) if rest else 0
-            groups = [*rest[:first], *late, *rest[first:]]
-        elif group.when and any(n not in at for n in heap):  # who came with them still comes when he did
-            was = before.groups[heap[0]] if at[0] == heap[0] else None
-            rest = [groups[n]._replace(when=was.when, seconds=was.seconds, what=was.what) if was and n == next(n for n in heap if n not in at) else groups[n] for n in heap if n != at[0]]
-            groups = [*groups[:heap[0]], *rest, groups[at[0]], *groups[heap[-1] + 1:]]
+        if at and (not group.many or firm(words, group)):
+            groups = told_anew(groups, at, group._replace(where=group.where or (new.place if stands and not moved else "")), at_once)
+        else:
+            last = last or bool(group.when) or group.boss
+            groups = joined(groups, group, beside, last)
     if not new.groups and not new.place and groups:
         when, after, its, _ = comes(words)
         if when in ALL_WAIT:  # "only when somebody opens the chest": all of them wait for that
             groups[0] = groups[0]._replace(when=when, seconds=after, what=its)
-    if groups and groups[0].when in ("dead", "after"):
+    groups = their_end(groups)
+    if groups and groups[0].when in ("dead", "after"):  # nobody is there before the first ones
         groups[0] = groups[0]._replace(when="", seconds=0)
     more = {name: value for name, value in new._asdict().items() if name not in ("groups", "place", "lost", "stronger", "shift") and value != getattr(Said(), name)}
     return before._replace(**more, groups=() if groups == [Group()] else tuple(groups), shift=before.shift + new.shift + 2 * new.stronger, lost=new.lost)

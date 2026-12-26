@@ -45,6 +45,26 @@ class Words(unittest.TestCase):
             said = ambushes.read(words)
             self.assertEqual((said.place, short(said), said.lost), (place, groups, ()), words)
 
+    def test_as_people_say_it_first(self):
+        """Each of these was misread: nobody came "at the gate by four wolves", a tough fight looked for somebody called tough, two waves were three, and "when the goblins are dead" waited for goblins that stood there already"""
+        for words, groups, place, more in (
+            ("an ambush at the gate by four wolves", ["4 wolves"], "at the gate", {}), ("an ambush in the second chamber by undead", ["undead"], "in the second chamber", {}), ("four goblins at the bridge at once", ["4 goblins"], "at the bridge", {}),
+            ("a hard fight against goblins", ["goblins"], "", {"shift": 2}), ("a very tough ambush at the gate with four wolves", ["4 wolves"], "at the gate", {"shift": 2}), ("an easy ambush at the bridge", [], "at the bridge", {"shift": -2}),
+            ("some undead at the graveyard, nothing too hard", ["3 undead"], "at the graveyard", {"shift": -2}), ("a boss fight in the last room: an ogre chief with 4 goblin guards", ["1 ogre (boss)", "4 goblin guards"], "in the last room", {}),
+            *((words, ["4 goblins", "2 ogres, dead"], "", {}) for words in ("two waves: first four goblins, then two ogres", "in two waves: four goblins, then two ogres", "first wave four goblins, second wave two ogres", "the first wave is four goblins, the second two ogres")),
+            ("two waves of goblins, then a boss", ["goblins", "goblins, dead", "(boss), dead"], "", {}), ("four goblins, and when the goblins are dead a mage comes", ["4 goblins", "1 mage, dead"], "", {}),
+            ("four goblins, two archers, and when the goblins and the archers are dead an ogre comes", ["4 goblins", "2 archers", "1 ogre, dead"], "", {}), ("a dragon lands at the castle when the princess dies", ["1 dragon, dies the princess"], "at the castle", {}),
+            ("bandits ambush the party on the bridge from both sides, three on each side", ["6 bandits, from both sides"], "on the bridge", {}), ("an ambush at the bridge from both sides", ["from both sides"], "at the bridge", {}),
+            ("an ambush that only triggers once at the old well with 2 orcs", ["2 orcs"], "at the old well", {"again": 0}), ("once the party is at the gate, two orcs attack", ["2 orcs"], "at the gate", {}), ("three bandits pretend to sleep at the campfire", ["3 bandits"], "at the campfire", {})):
+            said = ambushes.read(words)
+            self.assertEqual((short(said), said.place, {name: value for name, value in said._asdict().items() if name not in ("groups", "place") and value != getattr(ambushes.Said(), name)}), (groups, place, more), words)
+        before = ambushes.read("an ambush at the bridge: four goblins, two archers")
+        self.assertEqual(short(ambushes.on_top(before, "from both sides, please")), ["4 goblins, from both sides", "2 archers, from both sides"])
+        self.assertEqual(short(ambushes.on_top(before, "and when the goblins are dead a troll comes")), ["4 goblins", "2 archers", "1 troll, dead"])
+        before = ambushes.read("four goblins at the bridge, and when all are dead a skeleton chieftain comes")
+        self.assertEqual(short(ambushes.on_top(before, "and two wolves with him")), ["4 goblins", "1 skeleton (boss), dead", "2 wolves"])
+        self.assertEqual(short(ambushes.on_top(before, "and two wolves")), ["4 goblins", "2 wolves", "1 skeleton (boss), dead"])
+
     def test_that_somebody_comes_is_nothing_new(self):
         """An ambush begins when somebody comes, so "when the party walks by" says nothing more. Where they come to is its place"""
         for words, place, who in (("four goblins at the bridge when the party walks by", "at the bridge", "4 goblins"), ("when players get close, two ogres", "", "2 ogres"), ("two thugs jump out when somebody passes by", "", "2 thugs"),

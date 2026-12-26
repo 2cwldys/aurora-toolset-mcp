@@ -133,7 +133,7 @@ def meant(root, words, place, spot_of):
 def names(text):
     """The words in it that can tell one ambush from another"""
     return {word.rstrip("s") for word in re.findall(r"[a-z]{4,}", text.lower())} - {"ambush", "ambushe", "encounter", "that", "with", "from", "thi", "there", "area", "make", "comes", "come", "back", "after", "when", "only", "night", "level", "more",
-                                                                                     "hard", "harder", "easier", "minute", "second", "every", "never", "than", "once", "dead", "move", "remove", "delete", "ones", "fight", "wave", "nest", "they"}
+                                                                                     "hard", "harder", "easier", "minute", "second", "every", "never", "than", "once", "dead", "move", "remove", "delete", "ones", "fight", "wave", "nest", "they", "both", "side", "behind"}
 
 
 def came(old, kind):
@@ -412,7 +412,8 @@ def made(site, words):
     first = next(iter(ambushes.read(words, True).groups), ambushes.Group())  # "when all are dead" is about others
     more = moved or theirs or ambushes.FOLLOWS.search(words) or any(pattern.match(words) for pattern in ambushes.HOW_MANY[:2]) or first.when in ("dead", "after") or not any(group.who or group.boss for group in said.groups)
     if more and there and not fresh:
-        those, sure = meant(site.root, moved[0] if moved else words, "" if moved or said.gone else said.place, spot_of)
+        from_there = re.match(rf"(?:{ambushes.FROM})\b", said.place, re.I) and not ambushes.A_SCENE.search(words)  # "from behind the crates" says where they come from, not which ambush it is
+        those, sure = meant(site.root, moved[0] if moved else words, "" if moved or said.gone or from_there else said.place, spot_of)
         if theirs:  # "the archers stand at the altar" is about those who have archers, not about the ambush at the altar
             those = [one for one in those if one.number in theirs] or [there[number] for number in theirs]
         if those:

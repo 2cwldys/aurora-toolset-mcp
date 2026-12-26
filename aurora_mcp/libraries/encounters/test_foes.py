@@ -296,6 +296,14 @@ class Tool(unittest.TestCase):
             self.assertEqual(who(self.say(module, "the zombies should be trolls")), ["4 x Skeleton (0.5)", "2 x Troll (5)"])
             self.assertEqual(who(self.say(module, "remove the skeletons")), ["2 x Troll (5)"])
 
+    def test_where_they_come_from_is_said_alone(self):
+        """ "From both sides", said of an ambush that was there, looked for a thing called "both sides" and changed nothing"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers")
+            self.assertRegex(self.say(module, "an ambush in the second chamber by four goblins"), r"New in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin ")
+            self.assertRegex(self.say(module, "from both sides, please"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin .*, from both sides, ")
+            self.assertRegex(self.say(module, "and when the goblins are dead a troll comes"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin .*\n- When all before them are dead: 1 x Troll ")
+
     def test_nothing_is_changed_when_something_is_missing(self):
         with paper.opened(world()) as module:
             module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers")

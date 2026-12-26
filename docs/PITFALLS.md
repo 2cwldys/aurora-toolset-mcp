@@ -467,6 +467,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"An ambush at the gate by four wolves" had no wolves, "a tough fight" looked for somebody called tough, and "when the goblins are dead" waited for goblins that stood there before**
+  (`ambushes.py`): the readings were made from sentences of ours. Thirty as other people say them went through `ambushes.read` alone, and each that was wrong is a row of a test now. A place ends
+  before "by" and "at once", how hard a fight is stands before any word for a fight, and whoever comes in the same ambush is meant before somebody who stands there. "From both sides" is a direction
+  and never a place, so said alone it changes the ambush that is there. Test: `test_as_people_say_it_first`, `test_where_they_come_from_is_said_alone`
 - **"The goblins should be wolves" made a second ambush beside the first** (`ambushes.py`, `waves.py`): two forms of such a sentence were known, and the tool asked for one of them only, so most
   changes began something new. Of three waves with one name only the first was changed, nobody found "the chieftain", and undead who came out as skeletons and a zombie could not be called zombie,
   though the preview does. One rule says now who is meant (`which`), and `about` asks with the same rules whether a sentence belongs to an ambush that is there. What a guide promises is tried through
