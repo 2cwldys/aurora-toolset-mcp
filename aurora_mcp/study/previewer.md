@@ -48,7 +48,7 @@ You never have to ask for a preview. Whatever is new is shown first.
 
 ## Step by step
 
-A whole example, just as it went.
+A whole example, from the first sentence to the yes.
 
 1. **One sentence.** *"Make a cosy tavern called The Gilded Oak, with a barkeep in a brown dress, a bard with a green hat, two dwarves who drink at a table and a fire in the hearth."*
 2. **The room is there after two or three seconds,** with a bar, a hearth, round tables, candles and torches. Then come Marta behind the bar, Finn who plays by the fire, and the dwarves.
