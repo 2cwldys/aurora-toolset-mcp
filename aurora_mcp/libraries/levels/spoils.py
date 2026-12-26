@@ -4,6 +4,7 @@ import re
 
 import creatures
 import demands
+import grading
 import hoard
 import snares
 import wardrobe
@@ -19,6 +20,7 @@ NOUN = r"(?:(?:war|great|battle|long|short|throwing |light )?(?:hammer|sword|axe
 ITEM = re.compile(rf"\b(?P<magic>(?:magic(?:al)?|enchanted|cursed|legendary)\s+)(?:(?!of\b)[\w-]+\s+)?(?P<noun>{NOUN})s?\b(?P<own>\s+of\s+(?:our|my|its|his|her|their)\s+own)?|\b(?P<noun2>{NOUN})\s+of\s+(?:our|my)\s+own\b", re.I)
 MAKES = 'make_thing(what="{0}", name="its name") makes its shape; edit_blueprint("its code", kind="item", effects=[...]) gives it magic; edit_blueprint("who has it", kind="creature", wears=["its code"]) hands it to somebody'
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
+NEAR = 2  # levels: so close to what was said the fights of an area are right. Nobody can hit it exactly
 
 
 def hears(wish, so_far=()):
@@ -71,6 +73,22 @@ def item_checked(hit, files, roots):
     return MISSING, why
 
 
+def who_fights(demand, files, roots, low, high):
+    """What is wrong with those who fight there, for a wish that names a level, or "". Somebody who asks for no previews gets their monsters as the palette has them: nobody can tell then who is new, so the call has to name them"""
+    try:
+        yard = yardstick.Yard(tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+        party = grading.understood(said[1]).party if (said := re.search(r'what="(.*)"', demand.how, re.S)) else yardstick.PARTY
+        for root in roots:
+            its = yardstick.level_there(root, files, party, yard)
+            if its and not low - NEAR <= its <= high + NEAR:
+                goal = yard.fair(low if its < low else high, party)
+                names = dict.fromkeys(name for one in yardstick.fights(root, files, yard) if not one.calls and abs(one.hard - goal) > NEAR for name, _ in one.foes)
+                return f"its fights suit level {its}" + (f". To make them fit, too, say so in what: \"also {' and '.join(f'the {name}' for name in [*names][:4])}\". Leave out whoever is the user's own work" if names else "")
+    except ValueError:  # a table of the game is gone, or no such level is there
+        pass
+    return ""
+
+
 def checks(demand, files, areas):
     if demand.kind not in ("trap", "loot") or demand.kind == "trap" and not TRAPS.search(demand.words):
         return None  # how the traps lie, depths.py says
@@ -90,8 +108,10 @@ def checks(demand, files, areas):
     chests = [one for one in of("Placeable List") if yardstick.opened(one)]
     if hit := LEVEL.fullmatch(demand.words):
         low, high = int(hit["low"]), int(hit["high"] or hit["low"])
-        made = {int(hoard.variable(one, name)) for one in of("Placeable List", "TriggerList", "Door List", "Encounter List") for name in (yardstick.OURS, snares.MARK) if hoard.variable(one, name).isdigit()}
-        return (MISSING, "nothing there was made for a level") if not made else (THERE, "") if all(low <= one <= high for one in made) else (WRONG, f"made for level {', '.join(map(str, sorted(made)))}")
+        made = {int(hoard.variable(one, name)) for one in of("Placeable List", "TriggerList", "Door List", "Encounter List", "Creature List") for name in (yardstick.OURS, snares.MARK) if hoard.variable(one, name).isdigit()}
+        off = "nothing there was made for a level" if not made else "" if all(low <= one <= high for one in made) else f"made for level {', '.join(map(str, sorted(made)))}"
+        why = "; ".join(filter(None, (off, who_fights(demand, files, roots, low, high))))
+        return MISSING if not made else WRONG if why else THERE, why
     if not chests:
         return MISSING, "there is nothing that a player can open"
     if BEST.fullmatch(demand.words):

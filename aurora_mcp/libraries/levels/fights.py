@@ -1,4 +1,4 @@
-"""Encounters for a level: whoever is too weak or too strong in the list makes room for others of the same kind. Who stands somewhere is only measured, never changed. Library "levels"."""
+"""Encounters for a level: whoever is too weak or too strong in the list makes room for others of the same kind. newcomers.py looks after those who stand somewhere. Library "levels"."""
 import collections
 import functools
 import math
@@ -71,7 +71,4 @@ def fitted(root, level, party, kind, yard, hands):
         with_variables(one, {MARK: level})
         rows.append((name, at, told))
         changed = True
-    if wrong := [one for one in yardstick.fights(root, kind.files, yard) if not one.calls and not yardstick.WEAK < one.hard - fair <= yardstick.STRONG]:
-        those = [f"{yardstick.told_fight(one, level, party)[0]} ({round(yardstick.rating(one.hard), 1):g})" for one in wrong]
-        rows += [("Who stands there", wrong[0].where, f"isn't changed. Out of line with level {level}: {'; '.join(dict.fromkeys(those[:8]))}. edit_blueprint makes somebody stronger or weaker")]
     return rows, changed

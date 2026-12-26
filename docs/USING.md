@@ -396,8 +396,9 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 - **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
   them in the toolset: right click on the area, Properties, Variables.
 - **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
-- **In one go:** "a cave with three chests and traps for level 5" is one preview and one yes.
-- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
+- **Monsters:** goblins that came with the same wish get levels until their fight is fair, or somebody stronger of their kind takes the place. Those who stood there before stay, until you say "also the goblins".
+- **In one go:** "a cave with three chests, four goblins and traps for level 5" is one preview and one yes.
+- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it.
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 

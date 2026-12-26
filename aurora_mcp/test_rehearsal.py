@@ -380,6 +380,32 @@ class Wishes(Stage):
         self.assertIn("LEFT OUT: step 2, place Barrel, Barrel, Barrel, Barrel, Barrel (Goblin Camp). the toolset is busy\nChair done", text)
         self.assertIn("made already", self.call("make_it", number=1)[1])
 
+    def test_a_library_knows_what_was_there_before_a_wish(self):
+        """Also when it goes on after a stop: what the first steps made is in the module by then, and came with the wish all the same"""
+        self.camp()
+        with aurora_mcp.on_stage(aurora_mcp.wish):
+            steps, before = aurora_mcp.shelf.bench.this_wish()
+        self.assertEqual(([tool for tool, _ in steps], "goblincamp.git" in before, "area1.git" in before), (["new_area", "place", "place"], False, True))
+        there, heard = {"area1.git": as_gff(struct(), b"GIT ")}, []
+
+        def made_so(name, values, where=()):
+            heard.append((len(aurora_mcp.this_wish()[0]), sorted(aurora_mcp.this_wish()[1])))
+            if len(heard) == 3:
+                raise ValueError("The toolset is busy")
+            there[f"new{len(heard)}.git"] = there["area1.git"]
+            return ["done"]
+        with mock.patch.multiple(aurora_mcp, made_so=made_so, own_files=lambda: there, at_once=lambda *_: (0, [])):
+            self.assertIn("STOPPED at step 3 of 3", self.call("make_it", user_said="yes")[1])
+            self.assertEqual(aurora_mcp.this_wish(), ([], there))  # nothing is made now
+            self.fine("make_it", number=1)
+        self.assertEqual((heard, sorted(there), aurora_mcp.at_first), ([(3, ["area1.git"])] * 4, ["area1.git", "new1.git", "new2.git", "new4.git"], {}))
+
+    def test_a_step_that_is_done_once_more_tells_what_is_new(self):
+        """Its first words are those from before, and the answer ended after them: of four rooms one heard only who was changed in the first"""
+        self.assertEqual(aurora_mcp.newly_said(["For level 5:", "- Chest: good", "- 3 x Goblin: level 2"], ["For level 5:", "- Chest: good"]), "- 3 x Goblin: level 2")
+        self.assertEqual(aurora_mcp.newly_said(["For level 5:"], ["For level 5:"]), "as before")
+        self.assertEqual(aurora_mcp.newly_said(["a" * 2000], [])[-6:], "aa ...")
+
     def test_an_area_that_fails_twice_ends_it(self):
         """The rest needs the area, so it was never left out. "Goes on with step 1" was tried 55 times, and each time the toolset showed the same window to the user"""
         self.camp()

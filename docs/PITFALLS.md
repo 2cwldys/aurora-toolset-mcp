@@ -115,6 +115,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   it if that name was a word for a weapon. The toolset itself asks for the file and says only what changes, so after a yes it would have worked. Both do the same now. A name is no description: what is
   the user's own is asked for by its file. Seen in the real toolset, for on paper the item was called Frostbite. Test:
   `test_a_weapon_of_ones_own_is_asked_for_by_its_file_and_not_by_the_words_of_its_name`.
+- **Four rooms got stronger goblins, and the answer told only of the first** (`aurora_mcp.py`): what is done once more behind a later step told its first 300 letters, and those are mostly the same as
+  before. Now it tells what it didn't say the time before. Test: `test_a_step_that_is_done_once_more_tells_what_is_new`
 - **"Made as shown", and the new sword had its old name, its old price and no magic** (`changed_look` and `acted` in `aurora_mcp.py`): of an item only its look was played on the stage, and after the
   yes just that file came in. What no picture shows stands in `plan.unseen` now. Such a step is done by itself after the yes, in the item's own window, with all that was said, and the answer names it
   before. The name is set on the stage, too, so whoever carries it later in the same wish finds it. Beside it lay a second item with the colors, and a copy called "King's Blade" was written as `king's
@@ -889,6 +891,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"At the bar" led to a barrel again** (`jobs.py`): once `best` took the article away by itself, "the bar" was found as the beginning of Barrel, before anybody asked for what furnish calls a bar.
   Whoever has better words for a thing than the beginning of another one asks with `as_said=True`. Two branches were right by themselves, and wrong together: only the tests of the merged state show
   that. Test: `test_what_furnish_calls_a_thing_finds_it`.
+- **Chests and traps for level 5, and goblins for level 1 beside them** (`newcomers.py`): grade changed nobody who stands somewhere, for they could be the user's own work. Whoever came with the same
+  wish isn't: `bench.this_wish()` has the files from before its first step, also when it goes on after a stop. They get levels now, or somebody stronger of the palette takes the place. Test:
+  `test_whoever_came_with_the_wish_fits_after_one_yes`
 - **Twenty goblins by one fire were as easy as one of them** (`yardstick.py` of levels): the level of an area was the middle of its single creatures, and an encounter counted without how many it
   brings. Eight chapters of the game's own campaigns came out three levels too low like that, and an ambush that a trigger calls was no fight at all. Whoever stands within 15 m of one another is
   one fight now, twice as many are two steps more, encounters at one spot begin together, and a trigger that calls enemies says how hard they are (`yardstick.CALLS`). Tests:

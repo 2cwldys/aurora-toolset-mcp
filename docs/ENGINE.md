@@ -124,6 +124,7 @@ all that other libraries make of its words, and brings the whole of it in once. 
 | `bench.saved_one(module)` | The newest file of the module with this name, or of the open one with `""` |
 | `bench.server()` | This server itself. `Client(bench.server())` calls its tools from the same program, for a helper in a thread of its own |
 | `bench.its_module()`, `bench.open_wish()` | The open module, and what is only shown so far with its `number` and `steps`, or None |
+| `bench.this_wish()` | The wish that is shown or made just now: `(its steps [[tool, values]], {name: bytes} of the module as it was before it)`. Whoever stands in an area and not in those files came with it, all others are perhaps the user's own work. Without a wish: `([], own_files())` |
 | `bench.for_helpers(name)` | Whether a helper may call this tool, see [Helpers](#helpers) |
 | `bench.own_files()` | `{"hall.git": bytes}`: all files of the open module, or `{}` |
 | `bench.module_haks()` | The names of its haks, the most important one first |

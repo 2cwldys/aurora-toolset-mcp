@@ -4397,6 +4397,8 @@ LOOKS = THERE | {"guide", "color_chart", "list_tilesets", "describe_tileset", "d
 wish = None         # the rehearsal.Rehearsal of what the user has not said yes to yet
 agreed_until = 0.0  # so long their yes counts for what else belongs to it
 stopped = 0         # the number of a wish that stopped halfway: the user said yes to the rest of it, so that may be done in any way
+being_made = None   # (its steps, the files of the module before its first one) of the wish that is made just now
+at_first = {}       # {the number of a preview that isn't made whole yet: those files}. After a stop it goes on in the middle, and what the first steps made was not there before
 
 
 def hurried():
@@ -4423,6 +4425,12 @@ def its_module():
 def open_wish():
     """What is only shown so far, or None"""
     return wish if wish and wish.module == its_module() else None
+
+
+def this_wish():
+    """The wish that is shown or made just now -> (its steps [[tool, what it is called with]], {file: bytes} of the module as it was before it): so a library knows who came with it, and who stood there before.
+    Without one: no steps, and the files as they are"""
+    return being_made or ((session.steps, session.check.own) if isinstance(session, rehearsal.OnStage) else ([], own_files()))
 
 
 ledger = demands.Ledger()
@@ -4615,6 +4623,12 @@ def as_step(given):
     return json.loads(json.dumps({key: value for key, value in given.items() if value not in (None, "", [], {})}, default=str))
 
 
+def newly_said(words, before):
+    """What a step says that was played once more, in short: only what it didn't say the time before. Its first words are the same then, and who reads it wants to know what became of what is new"""
+    said = " ".join(line for line in words if line not in before)
+    return f"{said[:1200]} ..." if len(said) > 1200 else said or "as before"
+
+
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
     again, own = one.has_area(given["name"]) if name == "new_area" else 0, library_tool(name)
@@ -4650,7 +4664,7 @@ def joins(one, name, given, sure=False, changes=False):
             steps, anew = [step for n, step in enumerate(one.steps) if n not in later], rehearsal.Rehearsal(one.number, one.module)
             new, said, before = replayed(anew, [*steps, [name, given], *(one.steps[n] for n in later)], len(steps) + 1)
             if len(anew.steps) == len(one.steps) + 1:
-                again = "; ".join(f"{rehearsal.in_short(*anew.steps[n])}: {' '.join(anew.words[n])[:300]}" for n in range(len(steps) + 1, len(anew.steps)))
+                again = "; ".join(f"{rehearsal.in_short(*anew.steps[n])}: {newly_said(anew.words[n], one.words[had])}" for n, had in enumerate(later, len(steps) + 1))
                 return anew, (new, [*said, f"Then done once more, for it goes by what stands there. {again}"], before), True
     done = joined(one, name, given, sure, changes)
     return (one, done, False) if done else None
@@ -5293,7 +5307,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     """Make exactly what preview showed, without sending it again, in the open module. area with x and y in meters, or next_to, also places it.
     number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
     user_said: their own words then, never yours."""
-    global calm, wish, agreed_until, stopped
+    global calm, wish, agreed_until, stopped, being_made
     one = previewed(number)
     if not one:
         other = "" if number or not (last := recipes.get()) else f" (Another program showed preview {last['number']}, {last['title']!r}: make_it({last['number']}) makes that one, if the user means it.)"
@@ -5334,6 +5348,10 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
         if of_others([step]):
             storage.agree(storage.rights_of(step[1]["what"]), their_yes)
     seen, wish, calm = (wish, None, True) if wish and wish.number == number else (None, wish, True)  # calm: it was looked at already
+    if not n:
+        at_first.clear()
+        at_first[number] = {**own_files()}
+    being_made = steps, at_first.get(number) or own_files()  # nobody knows any more what another program had found
     try:
         while n < len(steps):
             n += 1
@@ -5385,7 +5403,8 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                 raise ToolError("\n".join([*text, stops, *there, f"make_it({number}) goes on with step {n}" + (
                     ". If it fails again, don't call it a third time." if name == "new_area" else ", and leaves it out if it fails again.") + " Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
     finally:
-        calm = False
+        calm, being_made = False, None
+    at_first.pop(number, None)
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
     recipes.note(number, made=True, own=False)  # their click was for this once, and one more of it is another wish
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
@@ -5770,7 +5789,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, brought_whole, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, choose, likeness, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, then, photographed)
+LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, brought_whole, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, choose, likeness, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, then, photographed, this_wish)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp
