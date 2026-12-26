@@ -105,7 +105,7 @@ figcaption { padding-top: 7px; overflow-wrap: anywhere; }
 .one { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 7px 4px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
 .one.bare { grid-template-columns: 1fr; min-height: 58px; }
 .one i { display: block; height: 60px; border-radius: 7px; background-color: var(--stage); }
-.one i[data-first]::before { content: attr(data-first); display: grid; place-items: center; height: 100%; font: 600 24px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: var(--soft); }
+.one i[data-first]::before { content: attr(data-first); display: grid; place-items: center; height: 100%; font: 600 24px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: #b9b3a5; }
 .one strong, .one span { display: block; line-height: 1.3; overflow-wrap: anywhere; }
 .one span span { color: var(--soft); font-size: 14px; }
 .one em { color: var(--mark); font-style: normal; }
@@ -550,7 +550,7 @@ time { color: var(--soft); font-size: 14px; }
     $('state').textContent = `${preview.number ? `Preview ${preview.number}. ` : ''}${STATE[preview.state] ?? ''}`;
     $('said').textContent = (preview.said ?? '').toLowerCase() === preview.title.toLowerCase() ? '' : preview.said ?? '';
     asks();
-    $('facts').textContent = preview.facts.filter(([, value]) => value).map(([name, value]) => (PLAIN.includes(name) || !name ? value : `${name} ${value}`)).join(' \u00b7 ');
+    $('facts').textContent = preview.facts.filter(([name, value]) => value && (!name || !$('said').textContent.split(', ').includes(name))).map(([name, value]) => (PLAIN.includes(name) || !name ? value : `${name} ${value}`)).join(' \u00b7 ');
     $('facts').hidden = !$('facts').textContent;
     $('notes').replaceChildren(...preview.notes.map((note) => element('li', note)));
     $('views').replaceChildren(...preview.sheets.map((one) => {
