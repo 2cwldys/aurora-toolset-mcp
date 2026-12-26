@@ -1,4 +1,5 @@
 """Tests of how the files of the open module are read: from the disk only once for each call of a tool, and never in another state than they have there"""
+import io
 import sys
 import tempfile
 import threading
@@ -8,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from nwn import erf
+from nwn import erf, gff
 from nwn.types import FileMagic
 
 import aurora_mcp  # noqa: F401  paper needs the server
@@ -53,6 +54,14 @@ class ReadOnce(unittest.TestCase):
             self.path.unlink()
             with self.assertRaisesRegex(RuntimeError, "hall.mod hasn't been saved yet"):
                 self.check.files()
+
+    def test_a_list_that_an_area_was_saved_without_is_empty(self):
+        out = io.BytesIO()
+        gff.write(out, gff.Struct(0xFFFFFFFF, Tag=gff.CExoString("Hall")), b"GIT ")
+        with mock.patch.object(self.check, "files", lambda: {"hall.git": out.getvalue()}):
+            self.assertEqual(self.check.fields("hall.git", "TriggerList"), [])
+            with self.assertRaisesRegex(ValueError, "No field 'Trigger'"):
+                self.check.fields("hall.git", "Trigger")
 
     def test_whoever_changes_what_he_got_changes_it_for_nobody_else(self):
         with module_check.read_once():

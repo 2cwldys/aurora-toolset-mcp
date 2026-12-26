@@ -185,6 +185,8 @@ class ModuleCheck:
         if name not in files:
             raise ValueError(f"{name} is not in the saved module")
         root, _ = load_gff(files[name])
+        if path in LISTS and name.endswith(".git") and path not in root:
+            return []  # an area without a trigger may be saved without the list for them
         return plain(follow(root, path))
 
     def verify_field(self, name, path, expected):
