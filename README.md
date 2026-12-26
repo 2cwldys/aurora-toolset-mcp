@@ -258,6 +258,7 @@ Away from the PC? **Say so:** *"I'm on my phone now, go on with the village."*
 - **A picture after each change,** with one line of text.
 - **A page for the phone** when you ask to see something: turn it with a finger, by day and by night, or walk through the area.
 - **Numbers on everything:** *"make #3 bigger"*.
+- **Tap to tag:** put a flag on a wall or a chair and write what should be different. Your agent reads it with your next message.
 - **Nothing opens on your PC,** and only pictures leave it.
 
 Say *"I'm back"*, and all is as before. More in [Using it](docs/USING.md#mobile-mode).
@@ -338,6 +339,7 @@ Your own file stays as it is until you tested that copy and agree.
 | 🚩&nbsp;Tag | Put a numbered flag on a wall, a chair or a troll's horn |
 | 🎯&nbsp;Follow | The camera goes along to whatever is new |
 | ✏️&nbsp;The&nbsp;line&nbsp;at&nbsp;the&nbsp;bottom | Write what should be different, such as "make my 2nd tag darker" |
+| ☑️&nbsp;What&nbsp;you&nbsp;asked&nbsp;for | A tick for each thing that is there, and by name what is missing |
 | ✅&nbsp;Make&nbsp;it | Your agent makes exactly this |
 
 It shows people, monsters, weapons, armor, things, models from Blender, buildings and whole areas.<br>
@@ -415,7 +417,8 @@ It is still there next week, for Claude and for the local agent.
 <img src="docs/images/rooms.jpg" alt="Six furnished rooms as a player sees them: a royal dining hall with set tables and two thrones, a tavern with a bar and round tables, an evil temple with a purple carpet up to the altar, a treasure vault full of chests, a classroom with benches before the desk, and a goblin camp around a fire in a cave" width="100%">
 
 > *Make a royal dining hall with two thrones.*<br>
-> *Put a gong into the corner, and two statues beside the throne.*
+> *Put a gong into the corner, and two statues beside the throne.*<br>
+> *An old chest in the last chamber, a guard at each door, and harder from room to room.*
 
 - **Each piece where it makes sense:** chairs at their table, beds with their heads to the wall.
 - **28 kinds of rooms:** dining hall, throne room, tavern, kitchen, library, smithy, temple, crypt and more.
