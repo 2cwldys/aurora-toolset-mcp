@@ -310,6 +310,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Of a quest the player only gets the words** (`wishes/telling.py`): a talk needs its conditions, its step in the journal and its reward, and that is one whole call now. Test: `test_a_quest_reaches_the_journal_and_gives_its_reward`.
 - **A wish with an inn, a cave and a pass becomes one meadow** (`rooms/sites.py`): only the first words made an area. Now each place, each level and each way out of a wish has its own `new_area`, in the order in which
   one comes to them, and all that is told after "Below:" or "Inside the mill" belongs there. A place that is only spoken of, such as "at the gate" or what a letter tells of, is none. Test: `test_sites.py`.
+- **An auctioneer or "Hedwig, a woman in gray" never comes, and "a guard room" is a guard** (`wishes/asked.py`): no list names all trades. Who is told to be a man, a woman or an elf is somebody, and so is
+  whoever is called after what they do. A room, a tower or a camp named after people is a place. Test: `test_who_has_no_trade_that_a_list_knows`, `test_a_room_or_a_place_named_after_people_is_nobody`.
 - **Six rooms are furnished in the entrance** (`ready.py`): the calls for them went along with the one that made the area, which had them already. What comes after a new area is counted first.
   Test: `test_a_new_area_is_counted_before_it_is_furnished`.
 - **"6 rooms don't fit into 3 x 3 tiles", though nobody gave a size** (`plans.py`): what lies behind a door got the usual size of such a place, also when its rooms were counted in the wish. Now it is as large as

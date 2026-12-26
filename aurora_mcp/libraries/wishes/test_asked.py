@@ -57,5 +57,18 @@ class Asked(unittest.TestCase):
             self.assertEqual([one.words for one in asked.hears("a guard with two wolves")], ["a guard", "two wolves"])
 
 
+    def test_who_has_no_trade_that_a_list_knows(self):
+        for wish, folk in (("Hedwig, a woman in gray, sits there", ["Hedwig"]), ("The ferrywoman, a tall dwarf, waits", ["The ferrywoman"]), ("a chandler, five bidders and an auctioneer", ["five bidders", "an auctioneer"]), ("Three pale students hide behind a wall", ["Three pale students"])):
+            self.assertEqual([words for words, _, about in self.heard(wish) if not about], folk, wish)
+
+    def test_a_room_or_a_place_named_after_people_is_nobody(self):
+        for wish in ("a guard room with a table", "a guard tower", "a troll hide", "a camp of refugees"):
+            self.assertEqual(self.heard(wish), [], wish)
+
+    def test_what_is_only_heard_is_nobody(self):
+        with mock.patch.object(asked, "rows", lambda: [*ROWS, {"path": ["Animals", "Owl"], "resref": "owl", "tab": "Standard"}]):
+            self.assertEqual([one.words for one in demands.heard("a yard. Dogs, an owl, and a bell that tolls.") if one.kind == "person"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
