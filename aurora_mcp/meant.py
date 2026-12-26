@@ -5,8 +5,10 @@ import re
 import unicodedata
 
 import furniture
+import naming
 import shelf
 import tilebook
+import whereto
 import worlds
 
 # What the palette has under another name, or not first
@@ -173,11 +175,12 @@ class Sorting:
             if kind == "building":
                 return kind, what
         if kind == "creature":
-            if row := self.exact(kind, what):
-                return kind, row["resref"]
+            own = self.beast(what)
+            if row := self.exact(kind, what) or own and re.match(r"(?:an?|the|one)\s", what.strip(), re.I):
+                return kind, (own or row)["resref"]
             if any(words(row["path"][-1]) == words(what.split(">")[-1]) for row in self.rows(kind)):  # the game has two ogres that are called just the same: one of them is meant, and nobody new
                 return kind, self.taken(kind, what)
-            return ("somebody", "") if self.is_somebody(what) else (kind, self.taken(kind, what))
+            return ("somebody", "") if own or self.is_somebody(what) else (kind, self.taken(kind, what))  # several of them
         row, others = piece(self.rows(kind), what, self.style, bool(self.land.set.interior), self.best)
         if not row:
             other = self.job.right_kind(kind, what)
@@ -191,8 +194,15 @@ class Sorting:
             self.said[told(what, row, others)] = None
         return kind, row["resref"]
 
+    def beast(self, what):
+        """The creature of the palette that has just this name, "skeleton" of "three skeletons", if no placeable has it, too. Something alike isn't meant then: three skeletons were a heap of bones, and a cow was the sign of an inn"""
+        bare = naming.singular(re.sub(rf"^(?:{whereto.COUNTS}|an?|the)\s+", "", what.strip(), flags=re.I))
+        return None if ">" in what or self.exact("placeable", bare) or self.exact("placeable", what) else self.exact("creature", bare)
+
     def others(self, what):
         """The kind of a thing that is no building of this tileset, or "" """
+        if self.beast(what):
+            return "creature"
         if any(row["resref"].lower() == what.lower() for row in self.rows("placeable")) or (code := suited(what, self.style, bool(self.land.set.interior))) and not code.startswith(("nw_door", "nw_way")):
             return "placeable"
         if code:
