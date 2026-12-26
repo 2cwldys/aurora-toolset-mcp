@@ -103,6 +103,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **Nobody could lock a chest while new things are shown first** (`aurora_mcp.py`, `rehearsal.py`): a lock, a script or what a merchant sells has no look, and `edit_blueprint` answered with that
+  instead of doing it. So no chest, door, merchant or waypoint could be changed or copied, except in fast mode. What has no look is done at once now. If the thing itself is only shown so far, it waits
+  for the same yes. Test: test_a_lock_needs_no_look
 - **A hall with a loading screen of its own shows only that screen in its preview** (`aurora_mcp.py`, `shown_so_far`): a page of its own is all there is to see if that tool was called, but the last
   step may also be what a library made of the rest of the words, or what is done once more after somebody came in. So the tool that was called decides, not the last step. Test:
   `test_it_comes_with_the_words_for_the_area`.

@@ -290,6 +290,20 @@ class Wishes(Stage):
         self.assertEqual(aurora_mcp.wish.unseen, {4})
         self.untouched()
 
+    def test_a_lock_needs_no_look(self):
+        """"Lock the chest": who sees things first was told that a placeable changes nothing about its look, and could lock no chest, change no door and copy no merchant"""
+        did = []
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", golden))
+        self.enterContext(mock.patch.object(aurora_mcp.Jobs, "blueprint", lambda work, kind, name, values, *_, **__: did.append((type(work).__name__, kind, name, values)) or ["Locked True"]))
+        self.assertIn("Saved barrel: Locked True", self.fine("edit_blueprint", name="Barrel", values={"Locked": True}))
+        self.assertEqual((did, aurora_mcp.wish), ([("Jobs", "placeable", "barrel", {"Locked": True})], None))
+        self.fine("make_thing", what="something of gold", name="Goblet of Aldric")
+        self.assertIn("step 2: edit blueprint goblet of aldric (nothing to see, it is done after the yes)", self.fine("edit_blueprint", name="goblet of aldric", values={"Locked": True}))
+        self.assertEqual((aurora_mcp.wish.unseen, aurora_mcp.wish.by_hand, len(did)), ({2}, {2}, 1))
+        self.assertIn("Saved barrel", self.fine("edit_blueprint", name="Barrel", values={"Locked": False}))  # the wish isn't about this one
+        self.assertEqual((len(aurora_mcp.wish.steps), len(did)), (2, 2))
+        self.assertIn("changes nothing about its look", self.call("preview", tool="edit_blueprint", values={"name": "Barrel", "values": {"Locked": True}})[1])  # whoever asks for a picture of it is told so
+
     def test_a_fault_of_the_tool_itself_is_told(self):
         """A name that nobody had defined was "nothing to see" for months to come: whoever works on these tools has to hear of it"""
         self.camp()

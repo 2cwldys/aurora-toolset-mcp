@@ -3595,6 +3595,10 @@ def seen_tool(name, values):
     return on.together(code, title, tryout.pieces(on, file[-3:], fields, title, both=True), number=recipes.next()), title, plan.notes
 
 
+class NothingToSee(ToolError):
+    """What this call changes has no look: a lock, a script, what a merchant sells. Who asked for a picture of it is told so"""
+
+
 def changed_look(name, values, plan):
     """What edit_blueprint or change_armor would make, in the files of a plan -> (its code, the file it is seen in, {file: bytes} for the hak, its fields, its title)"""
     plan.needs_area()
@@ -3636,7 +3640,7 @@ def changed_look(name, values, plan):
     elif kind == "placeable" and heard:
         file = f"{code}.utp"
     else:
-        raise ToolError(f"A {kind} changes nothing about its look with edit_blueprint. Give what={code!r} to see it.")
+        raise NothingToSee(f"A {kind} changes nothing about its look with edit_blueprint. Give what={code!r} to see it.")
     fields = stage_for(files, plan.drv.check.files()).fields(file)
     if heard:
         more, changed, told = gamesounds.given_to(kind, new, fields, heard, functools.cache(functools.partial(table_for, "my_things")), tuple(module_haks()))
@@ -3907,7 +3911,10 @@ def acted(name, values):
     with footprint.by(shelf.of(own.do) if own else None):
         if name in ("edit_blueprint", "change_armor"):
             old = {**session.check.kept}
-            code, file, files, fields, title = changed_look(name, values, session.plan)
+            try:
+                code, file, files, fields, title = changed_look(name, values, session.plan)
+            except NothingToSee as err:  # only its window in the toolset can do that: at once, or after the yes if it belongs to what is only shown so far
+                raise rehearsal.Later(str(err)) from err
             session.added(files)
             session.plan.kept(f"{code}{file[-4:]}", gff.Struct(plans.NOBODY, **{**fields, "TemplateResRef": gff.ResRef(code)}), FileMagic(f"{file[-3:].upper()} ".encode()))
             had, notes = old.get(f"{code}{file[-4:]}"), [*session.plan.notes]
@@ -3949,7 +3956,7 @@ def joined(one, name, given, sure=False, changes=False):
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
         for_hak = any(had.get(file) != data for file, data in stage.files.items())
         new = new._replace(unknown=new.unknown or for_hak)  # what goes into a hak nobody has seen, even if the module itself only gets one thing more
-        about = bool(one.steps) and one.about(given, before, after)
+        about = bool(one.steps) and (one.about(given, before, after) or unseen and one.makes(given.get("name")))
         if not (sure or about) and (name in ALONG or not new and not for_hak):
             if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has
                 raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")

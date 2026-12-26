@@ -172,6 +172,11 @@ class Rehearsal:
         said = json.dumps(given, ensure_ascii=False).lower()
         return any(before.get(name) != after.get(name) for name in self.changes) or any(re.search(rf"\b{re.escape(word.lower())}\b", said) for pair in areas.items() for word in pair if word)
 
+    def makes(self, name):
+        """Whether a blueprint of this name is only shown so far, by its file name or the one people see"""
+        said = str(name or "").strip().lower()
+        return any(said in (file[:-4], *names_of(load_gff(data)[0])) for file, data in {**self.files, **self.changes}.items() if file[-3:] in ENDINGS.values())
+
     def has_area(self, name):
         """The number of the step that makes the new area of this name, or 0"""
         return next((n for n, (tool, given) in enumerate(self.steps, 1) if tool == "new_area" and code_of(given["name"]) == code_of(name)), 0)
