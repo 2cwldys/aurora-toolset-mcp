@@ -84,5 +84,21 @@ class Sites(unittest.TestCase):
         self.assertLessEqual(len(sites.titled("a very long winding underground river valley behind the northern mountains")), sites.MOST)
 
 
+    def test_a_further_place_in_a_sentence_of_its_own(self):
+        for wish, places in (("A lighthouse with a keeper. Below is a vault with a chest.", [("Lighthouse", ""), ("Vault", "Lighthouse > Stairs Down")]),
+                             ("A bakery with an oven. A hatch leads to the cellar, where a rat sits.", [("Bakery", ""), ("Cellar", "Bakery > Stairs Down")]),
+                             ("A graveyard at night. When one goes into the crypt behind the chapel, there is a ghost.", [("Graveyard", ""), ("Crypt", "Graveyard > crypt")]),
+                             ("A forest at noon. There one finds the bandits' cave with a chest.", [("Forest", ""), ("Bandits' Cave", "Forest > cave")]),
+                             ("A forest with a hunter's hut on a hill. Inside are a bed and a stove.", [("Forest", ""), ("Hunter's Hut", "Forest > hut")]),
+                             ("A dungeon with a guard. A tunnel leads out to the river.", [("River", ""), ("Dungeon", "River > cave")]),
+                             ("An inn with a cook. A door leads to the kitchen.", [("Inn", "")])):
+            with self.subTest(wish):
+                self.assertEqual([(one.name, one.of) for one in sites.sites(wish, demands.in_order(demands.heard(wish)))], places)
+
+    def test_what_is_told_of_the_further_place_lies_there(self):
+        some = demands.heard("A forest at noon with a well. There one finds the bandits' cave with a chest. In the back of the cave a boy sits. A table stands in front of the cave.")
+        self.assertEqual({one.words: one.place for one in some if one.words in ("a well", "a chest", "a boy", "A table")}, {"a well": "Forest", "a chest": "Bandits' Cave", "a boy": "Bandits' Cave", "A table": "Forest"})
+
+
 if __name__ == "__main__":
     unittest.main()
