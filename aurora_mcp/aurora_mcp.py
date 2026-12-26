@@ -4390,24 +4390,26 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
     """Shows what a wish has become by its last step, first who and what looks new, then the area with all of it -> the answer. late: so many of its steps are from a while ago, whole: tells all steps"""
     shot, told, number = None, [], one.number
     how, hurry = "" if phone.on else settings.of("preview"), bool(getattr(session.desktop, "fast", False))
+    own = library_tool(one.steps[-1][0])
+    its_own = bool(own and own.sees and not own.in_hak)  # voices are heard on a page of their own, and in the hall nothing looks different
     with on_stage(one) as stage:
         kept, on, todo = stage.check.kept, stage_for(), []
         try:
             if free_to_make():
                 raise ToolError("the user wants none")
-            if new.looks:
+            if new.looks and not its_own:
                 people, things = tryout.worth_a_look(new.looks, on.fields, [file for file, data in kept.items() if file.endswith(".utc") and stage.check.own.get(file) != data], " ".join(map(str, one.steps[-1][1].values())))
                 pieces = [piece for file in (*people, *things) for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(things) < 3)]
                 title, names = tryout.titled([piece.thing["name"] for piece in pieces], len(people))
                 first, told_ = (people or things)[0][:-4], names if len(people) > 1 else rehearsal.in_short(*one.steps[-1])
                 todo.append((f"{title}: {names}" if len(people) > 1 else title or first, on.together(first, title or first, pieces, number=number, said=" ".join([f"{told_}.", *one.heed]) if one.heed else told_)))
-            for area in new.areas[:1]:
+            for area in new.areas[:0 if its_own else 1]:
                 scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground, " ".join(one.heed))
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
         except (ToolError, ValueError, KeyError, IndexError, OSError) as err:
             told.append(f"No picture: {brief_of(err)}")
     todo += one.pages
-    if not todo and not told and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
+    if not todo and not told and own and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
         try:
             with on_stage(one.earlier):  # it makes it once more for that, and on this stage it would be there already
                 scene, title, _ = own.sees(**called_so(*one.steps[-1]))
