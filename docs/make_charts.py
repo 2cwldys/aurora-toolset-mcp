@@ -67,6 +67,10 @@ TABLES = {"game": ("\U0001f4e6", "The game", "its table"), "haks": ("\U0001f5c2\
 SCRIPTS = {"want": ("\U0001f4ac", "Your wish", "in words"), "write": ("\U0001f4dd", "make_script", "the whole text"), "compile": ("\u2699\ufe0f", "Compiler", "of the game"),
            "fix": ("\U0001fa79", "change_script", "only a line"), "event": ("\U0001f514", "An event", "or never runs"), "check": ("\U0001f50e", "verify_script", "reads it back")}
 
+HAKWINS = {"top": ("\U0001f4e6", "Top hak", "of the list"), "low": ("\U0001f4e6", "Lower haks", "in their order"), "module": ("\U0001f4dc", "The module", "itself"), "game": ("\U0001f3f0", "The game", "its own files")}
+MERGE = {"one": ("\U0001f4e6", "my_lamps", "placeables.2da"), "two": ("\U0001f4e6", "your_lamps", "placeables.2da"), "merge": ("\U0001f9f5", "merge_2da", "rows of both"), "both": ("\U0001f451", "both_lamps", "goes on top")}
+RELEASE = {"save": ("\U0001f4be", "save_module", "your work"), "check": ("\U0001fa7a", "check_haks", "nothing missing"), "make": ("\U0001f381", "make_release", "folder and .zip"), "try": ("\U0001f9ea", "Somebody tries", "a clean game")}
+
 TESTS = {"commit": ("\U0001f4be", "A commit", "one thing"), "here": ("\U0001f50e", "harness.py", "all checks here"), "try": ("\U0001f9ea", "try/next", "a branch to try"),
          "hub": ("\U0001f916", "GitHub", "without the game"), "main": ("\U0001f3f0", "main", "for everybody"), "red": ("\U0001f6d1", "Red", "mend it")}
 NEWS = {"change": ("\U0001f528", "A change", "code and test"), "note": ("\U0001f4dd", "Patch note", "numbered"), "pit": ("\U0001f480", "Pitfall", "if it was a mend"),
@@ -201,6 +205,17 @@ CHARTS = {
                     "tall": ((360, 640), {"want": (120, 50, 130, 80), "write": (120, 176, 150, 84), "compile": (120, 302, 140, 84), "event": (120, 450, 150, 84), "check": (120, 576, 150, 84), "fix": (302, 302, 108, 84)}, [
                         ("want.b", "write.t", "", "right"), ("write.b", "compile.t", "", "right"), ("compile.b", "event.t", "compiled", "right"), ("event.b", "check.t", "", "right"),
                         ("compile.r-18", "fix.l-18", "error", (206, 262, "start")), ("fix.l+18", "compile.r+18", "again", (206, 356, "start"))])}),
+    "haks_win": (HAKWINS, "When several have the same file, the highest hak of the module wins, then the lower haks, then the module itself, and last the game's own files", {
+                    "": ((830, 160), {"top": (110, 80, 150, 92), "low": (315, 80, 150, 92), "module": (520, 80, 150, 92), "game": (725, 80, 150, 92)}, [("top.r", "low.l", "else", "over"), ("low.r", "module.l", "else", "over"), ("module.r", "game.l", "else", "over")]),
+                    "tall": ((360, 540), {"top": (180, 62, 170, 92), "low": (180, 200, 170, 92), "module": (180, 338, 170, 92), "game": (180, 476, 170, 92)}, [("top.b", "low.t", "else", "right"), ("low.b", "module.t", "else", "right"), ("module.b", "game.t", "else", "right")])}),
+    "release": (RELEASE, 'A module is saved, its haks are checked, then make_release writes a folder and a zip with the module and its haks, and somebody tries it in a clean game', {
+                    "": ((830, 160), {"save": (110, 80, 150, 92), "check": (315, 80, 150, 92), "make": (520, 80, 150, 92), "try": (725, 80, 150, 92)}, [("save.r", "check.l", "", "over"), ("check.r", "make.l", "", "over"), ("make.r", "try.l", "", "over")]),
+                    "tall": ((360, 540), {"save": (180, 62, 170, 92), "check": (180, 200, 170, 92), "make": (180, 338, 170, 92), "try": (180, 476, 170, 92)}, [("save.b", "check.t", "", "right"), ("check.b", "make.t", "", "right"), ("make.b", "try.t", "", "right")])}),
+    "merge": (MERGE, "Two haks that both change the same table: merge_2da puts the rows of both into one table in a new hak, which goes on top of the module's list", {
+                    "": ((830, 300), {"one": (130, 70, 170, 90), "two": (130, 230, 170, 90), "merge": (420, 150, 150, 90), "both": (700, 150, 170, 90)}, [
+                        ("one.r", "merge.l-16", "", "over"), ("two.r", "merge.l+16", "", "over"), ("merge.r", "both.l", "", "over")]),
+                    "tall": ((360, 460), {"one": (92, 60, 150, 90), "two": (268, 60, 150, 90), "merge": (180, 232, 150, 90), "both": (180, 396, 170, 90)}, [
+                        ("one.b", "merge.t-30", "", "right"), ("two.b", "merge.t+30", "", "right"), ("merge.b", "both.t", "", "right")])}),
     "tests": (TESTS, "A commit is checked on your computer with the same jobs as on GitHub. Then it goes to a branch to try, GitHub checks it without the game, and only what is green goes to main. What is red is mended and checked again", {
                   "": ((830, 300), {"commit": (72, 74, 112, 88), "here": (240, 74, 136, 88), "try": (420, 74, 136, 88), "hub": (600, 74, 140, 88), "main": (758, 74, 110, 88), "red": (420, 232, 120, 84)}, [
                       ("commit.r", "here.l", "", "over"), ("here.r", "try.l", "green", "over"), ("try.r", "hub.l", "pushed", "over"), ("hub.r", "main.l", "green", "over"),

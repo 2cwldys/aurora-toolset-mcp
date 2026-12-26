@@ -1,22 +1,12 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
-add_haks
-check_haks
-custom_content
 find_textures
-haks
 helper
-install_custom_content
 life
-list_custom_content
-look_in_hak
-make_hak
 make_placeable
-make_release
 make_thing
 memory
 model_for_blender
 models
-module
 nwnx
 nwnx_server
 objects
@@ -27,9 +17,6 @@ save_note
 sculpt
 sculpting
 sharpen_textures
-show_in_game
-store
 story
 things
 think_tank
-verify_custom_content
