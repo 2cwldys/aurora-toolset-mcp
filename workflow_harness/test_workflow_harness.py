@@ -323,6 +323,24 @@ class Here(unittest.TestCase):
             done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", "A.b"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
             self.assertEqual(done.stdout.splitlines(), ["Could not locate NWN; try setting NWN_ROOT", end], done.stderr)
 
+    def test_the_folder_for_a_while_has_a_short_name_as_there(self):
+        """C:\\Users\\RUNNER~1 on GitHub is C:\\Users\\runneradmin, too. A path that was compared with the other name was red there, and green here"""
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "get_install_directory = get_user_directory = None\n")
+        self.write("aurora_mcp/outside.py")
+        self.write("aurora_mcp/test_x.py", "import os, tempfile\nfrom pathlib import Path\nhere = Path(tempfile.mkdtemp())\nprint('~' in here.parent.name, 'runneradmin_' in here.resolve().parent.name, here.is_relative_to(os.environ['TEMP']))\nprint(here.resolve().parent)\n")
+        has = {}
+        for system in ("windows", "linux"):
+            done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py"], capture_output=True, text=True, creationflags=harness.NO_WINDOW)
+            has[system], there = done.stdout.splitlines()
+            self.assertEqual(Path(there).exists(), system == "linux", done.stderr)  # and nothing of it is left
+        with tempfile.TemporaryDirectory(prefix="runneradmin_") as long, mock.patch.dict(sys.modules):
+            import as_github
+            its = "~" in as_github.short(long)  # a disk can do without such names, and then there is nothing to imitate
+        self.assertEqual(has["windows"], f"{its} {its} True")
+        self.assertNotIn("runneradmin", has["linux"])
+
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_a_test_that_opens_what_its_job_does_not_name_is_red(self):
         """Or GitHub would skip it when that file changes"""

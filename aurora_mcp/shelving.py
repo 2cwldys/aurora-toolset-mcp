@@ -211,7 +211,7 @@ def unexplained(name, home=HOME):
     library = shelf.SHELF.get(name)
     if not library or not study.files(home):
         return []
-    pages = [path for path in study.files(home) if library.folder in path.parents]
+    pages = [path for path in map(Path.resolve, study.files(home)) if library.folder in path.parents]  # Windows has a short name for a long folder, too: RUNNER~1 is runneradmin
     own = {*(one.do.__name__ for one in library.tools), *library.guides, *(path.name for path in pages)}
     return [said for path in pages for said in private(path, library.folder)] + [one for one in study.wrong(home) if one.split(" ")[0] in own or f"libraries/{name}/" in one.split(" ")[0]]
 
