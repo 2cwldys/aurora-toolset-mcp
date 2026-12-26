@@ -1,4 +1,5 @@
 """New monsters: a model from Blender on the bones of a creature of the game, whose movements it takes over"""
+import io
 import math
 import re
 import struct
@@ -16,6 +17,7 @@ import skeletons
 from modelbox import FACING, game
 from shelf import bench
 
+UNSEEN = (0x17, 0x19, 0x1F)  # under the part of a portrait that the game shows: ours is known by that
 LONG = ("WALKDIST", "RUNDIST", "PERSPACE", "CREPERSPACE", "HEIGHT", "HITDIST", "PREFATCKDIST")  # what grows with the creature in appearance.2da
 # {what somebody may wish for: the creature of the game that is built like it}, for words that no creature of the game has in its name, or too many. One more is one more entry
 BUILDS = {"serpent": "Snake_Cobra", "viper": "Snake_Cobra", "lizard": "Lizardfolk_A", "gremlin": "Goblin_A", "hound": "Dog_Hell_Hound", "fox": "Dog", "jackal": "Dog", "hyena": "Dog_Wolf", "tiger": "Cat_Cat_Dire",
@@ -134,8 +136,8 @@ def alike(title, about, table):
     return str(near[0][0]), f"{near[0][1]} is the creature of the game that comes nearest to it." + (f" Also near: {', '.join(label for _, label, _ in near[1:5])}." if near[1:] else "") + " Another one: moves_like."
 
 
-def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=None, blueprint=None, textures=None, wanted=None, sounds=None, anim=None, repair=True):
-    """anim: a .glb with movements from Blender, else they are looked for in path. path: a .glb, or None for the body of the creature itself. -> ({file: bytes}, [what to say], [parts], its portrait, a picture of its new movements)"""
+def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=None, blueprint=None, textures=None, wanted=None, sounds=None, anim=None, repair=True, was=None, face=b""):
+    """anim: a .glb with movements from Blender, else they are looked for in path. path: a .glb, or None for the body of the creature itself. was: the fields of the blueprint that has this name already, face: its portrait. -> ({file: bytes}, [what to say], [parts], its portrait, a picture of its new movements)"""
     code = modelbox.short(code, 11)  # po_CODE_h is a file, too
     if not 0.2 <= size <= 5:
         raise ValueError("size is 0.2 to 5: how many times as large as it was modeled")
@@ -161,9 +163,9 @@ def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=No
         start = re.sub(r"\.\d+$", "", part.name.lower())
         fixed = next((n for n in sorted(names, key=len, reverse=True) if start == n or start.startswith(n) and not start[len(n)].isalnum()), None)
         part.links = [{fixed: 1.0}] * len(part.spots) if fixed else moved_by(part.spots, bones)
-    tall, was = (high[2] for _, high in (glb.box(whole), (None, [max(p[i] for p in skin) for i in range(3)])))
-    if not 0.7 < tall / was < 1.45:
-        said.append(f"CHECK: it is {tall:.2f} m tall and {label} {was:.2f} m. Its bones are then in the wrong places: model it around model_for_blender({label!r}), and use size to make it larger.")
+    tall, usual = (high[2] for _, high in (glb.box(whole), (None, [max(p[i] for p in skin) for i in range(3)])))
+    if not 0.7 < tall / usual < 1.45:
+        said.append(f"CHECK: it is {tall:.2f} m tall and {label} {usual:.2f} m. Its bones are then in the wrong places: model it around model_for_blender({label!r}), and use size to make it larger.")
     root = bones[0].name
     for part in whole:
         part.links = [{code if n == root else n: w for n, w in links.items()} for links in part.links]
@@ -195,22 +197,26 @@ def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=No
     number = modelbox.put_row(table, "RACE", code, {**old, **grows, "LABEL": title.replace('"', "'").replace(" ", "_"), "STRING_REF": None, "NAME": code, "RACE": code,
                                                     "ENVMAP": None, "PORTRAIT": f"po_{code}_", **(cells or {})})
     files["appearance.2da"] = table.data()
-    face = [p for part in grown if part.links for f in part.faces for p, l in ((part.spots[c], part.links[c]) for c in f)
+    head = [p for part in grown if part.links for f in part.faces for p, l in ((part.spots[c], part.links[c]) for c in f)
             if any(re.search("head|face|jaw|skull|neck", n) and w > 0.5 for n, w in l.items())]
-    shown, painting = portraits(code, [p.moved(FACING, FACING) for p in grown], [FACING(p) for p in face])
+    shown, painting = portraits(code, [p.moved(FACING, FACING) for p in grown], [FACING(p) for p in head])
+    was = was if was and int(was.get("Appearance_Type", -1)) == number else None  # somebody else of that name isn't the one who is made once more
+    if was and (theirs := painted(face)):
+        shown, painting = {}, theirs
+        said.append("Its portrait stays: somebody gave it one of its own.")
     files |= shown
     portrait = tables("portraits")
     files_row = modelbox.put_row(portrait, "BaseResRef", f"{code}_", {"BaseResRef": f"{code}_", "Sex": 4, "Race": old.get("RACIALTYPE"), "Plot": 0})
     files["portraits.2da"] = portrait.data()
     plain = blueprint or skeletons.blueprints().get(row) or "nw_ogre01"
-    values = {"Appearance_Type": number, "PortraitId": files_row, "LastName": CExoLocString(0xFFFFFFFF, {})}
+    values = {"Appearance_Type": number, **({} if was else {"PortraitId": files_row})}
     if sounds:
         voice, values["SoundSetFile"], told = gamesounds.of_creature(code, title, plain, dict(sounds), size, tables("soundset"))
         files |= voice
         said.append(told)
-    files[f"{code}.utc"] = modelbox.blueprint("utc", code, title, values, plain, "FirstName", about)
+    files[f"{code}.utc"] = modelbox.blueprint("utc", code, title, values, plain, "FirstName", about, was, {"LastName": CExoLocString(0xFFFFFFFF, {})})
     said += [f"It moves like {label} ({len(bones)} bones), appearance.2da row {number}" + (f", {size:g} times as large as modeled: {tall * size:.2f} m." if size != 1 else "."),
-             f"Blueprint {code}: abilities, attacks and hit points are those of {plain}. Change them with edit_blueprint."]
+             f"Blueprint {code}: " + ("all but its look and its name stays as it was, also abilities, attacks and hit points" if was else f"abilities, attacks and hit points are those of {plain}") + ". Change them with edit_blueprint."]
     film = moves.film(whole, bones, new, {code: bones[0].name}, FACING) if new and not bench.hurried() else None
     return files, said, [p.moved(FACING, FACING) for p in grown], painting, film
 
@@ -254,6 +260,13 @@ def flesh(part, number, picture, code, bones, size):
     return nodes
 
 
+def painted(data):
+    """The portrait in this file as the answer shows it, if somebody else made it than we, or None"""
+    from PIL import Image
+    page = Image.open(io.BytesIO(data)).convert("RGB") if data else None
+    return page.crop((0, 0, page.width, page.height * 25 // 32)).resize((64, 100)).convert("RGBA") if page and page.getpixel((0, page.height - 1)) != UNSEEN else None
+
+
 def portraits(code, parts, head):
     """Its picture in the five sizes of the game -> ({file: bytes}, the middle one)"""
     from PIL import Image
@@ -266,7 +279,7 @@ def portraits(code, parts, head):
         frame = middle[0] - wide / 2, middle[0] + wide / 2, middle[1] - tall * 0.6, middle[1] + tall * 0.4
     else:
         frame = None
-    page = Image.new("RGB", (256, 512), "#17191f")
+    page = Image.new("RGB", (256, 512), UNSEEN)
     page.paste(glb.draw(parts, (256, 400), view, margin=0.0 if frame else 0.05, back="#2b2f3a", frame=frame), (0, 0))
     for letter, width in zip("hlmst", (256, 128, 64, 32, 16)):
         files[f"po_{code}_{letter}.tga"] = modelbox.tga(page.resize((width, width * 2), Image.Resampling.LANCZOS))

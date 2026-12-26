@@ -53,6 +53,7 @@ import demands
 import dialogs
 import drafts
 import gameplay
+import guests
 import hakbox
 import handover
 import flags
@@ -758,6 +759,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         if create:
             newmodule.make(target, DATA)
         leftovers().clean(keep_last=True)
+        guests.let_go(DATA / "backups")
         pictures_of.tidy(PREVIEWS)
         leftovers().watch(target)
     progress.say(f"The toolset opens {target.name}")
@@ -900,6 +902,7 @@ def close_toolset(keep_changes: bool) -> str:
     for _ in range(20):
         if not type(drv.desktop)._find_pid():
             leftovers().clean()
+            guests.let_go(DATA / "backups")
             break
         time.sleep(0.25)
     if loose:
@@ -1101,7 +1104,13 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
         if not values and not effects and not remove_effects:
             return ["\n".join(forged), *pictures]
     work = jobs()
-    return shown("\n".join([f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged])) + pictures
+    said = [f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged]
+    return shown("\n".join([*said, *outdone(f"{name}.{ENDINGS[kind]}")])) + pictures
+
+
+def outdone(file):
+    """What to say if the game never takes this file of the module"""
+    return guests.outdone([hak.lower() for hak in module_haks()], {name: data for name, data in own_files().items() if name == file.lower()})
 
 
 @tool
@@ -2319,7 +2328,7 @@ def check_haks(hak: str | None = None) -> str:
     shelf = rulebook.Shelf(haks, own_files())
     there = [h for h in haks if h in shelf.archives]
     gone = release.lacking(own_files(), shelf, content.in_module(session.check)[1])[0]
-    return "\n\n".join(["In this order: " + (", ".join(haks) or "no haks"), *rulebook.order(shelf), *(rulebook.check(shelf, h, 50 / len(there)) for h in there),
+    return "\n\n".join(["In this order: " + (", ".join(haks) or "no haks"), *rulebook.order(shelf), *guests.outdone(haks, own_files()), *(rulebook.check(shelf, h, 50 / len(there)) for h in there),
                         "The module itself: " + ("\n".join(["", *(f"MISSING: {one}" for one in gone)]) if gone else "nothing it points to is missing.")])
 
 
@@ -2408,10 +2417,10 @@ hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size an
 
 
 def after_hak(path):
-    more = "".join(f"\n{one}" for one in followed)
+    more, new = "".join(f"\n{one}" for one in followed), guests.waiting(path.stem)
     if path.stem in [h.lower() for h in module_haks()]:
-        return more + "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change."
-    return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
+        return more + "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change." + (f" Then add_haks([{path.stem!r}]) for the new blueprints." if new else "")
+    return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has." + (" Its new blueprints go into the module itself then." if new else "")
 
 
 @tool
@@ -2464,9 +2473,10 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
 
 def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
-    kinds = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}
+    kinds, names, own = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}, hakbox.all_names(hak), own_files()
     for ending, code in kinds.items():  # the pictures of both would have the same names
-        if other := [n for n in hakbox.all_names(hak) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
+        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own}  # the module has the blueprint, and the hak its pictures
+        if other := [n for n in there if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
     if dry is not None:
         dry.update(files | (blueprints or {}))
@@ -2474,7 +2484,7 @@ def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     if blueprints:
         text = "\n".join([*said, brought_in(hak, files, blueprints)])
     else:
-        path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+        path, fresh = guests.put(hak, files, DATA / "backups", own)
         text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
     return [text, picture(modelbox.sheet(parts, icon=icon))] if parts and not hurried() else text
 
@@ -2517,9 +2527,9 @@ def goes_into(steps):
     return list(dict.fromkeys(str(name).lower().removesuffix(".hak") for name in names if name and name is not inspect.Parameter.empty))
 
 
-def brought_in(hak, files, blueprints=None, meanwhile=None):
+def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
     """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
-    blueprints: {file: bytes} that go into the module itself. meanwhile: is called with the module while no program has it open"""
+    blueprints: {file: bytes} that go into the module itself. later: those that the caller brings into it afterwards. meanwhile: is called with the module while no program has it open"""
     if dry is not None:
         if dry is terrain.over:
             session.added(files, blueprints)
@@ -2527,24 +2537,28 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         else:
             dry.update(files | (blueprints or {}))
         return ""
-    def write():
-        done = hakbox.write(hak, files, backups=DATA / "backups")
+    def write(into):
+        done = into(hak, files, DATA / "backups")
         WRITTEN.append(done[0].stem)
         return done
     if not (its_module() and type(session.desktop)._find_pid()):
         files = files | (blueprints or {})
-        path, fresh = write()
+        path, fresh = write(guests.put)
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
-    if blueprints:  # one that this hak has from before is changed there, too: the toolset takes that of the module, and a script in the game is said to take that of the hak (not tried in the game yet)
-        files = files | {file: blueprints[file] for file in hakbox.files_of(hakbox.hak_path(hak), missing=()) if file in blueprints}
+    # One that this hak has from before is changed there, too: the toolset takes that of the module, and the game that of the hak (nwn.wiki, "Content Load Order"; not tried in the game yet)
+    mine, waits = {**(later or {}), **(blueprints or {})}, guests.waiting(hak)
+    files = files | {file: mine[file] for file in (hakbox.files_of(hakbox.hak_path(hak), missing=()) if mine else ()) if file in mine and file not in waits}
     if not files:
         jobs().imported(blueprints, DATA / "import")
+        guests.arrived(hak, mine)
         return "The blueprint is in the module and in the palette under Custom. It needed no hak."
+    blueprints = {file: data for file, data in guests.due(hak, own_files()).items() if file not in mine} | (blueprints or {})  # those that wait in the hak come along
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
     bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
     close_toolset(True)
     try:
-        path, _ = write()
+        path, _ = write(guests.leave)
+        guests.arrived(hak, mine)  # nobody needs what was made under these names before
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
@@ -3139,7 +3153,7 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
     Faults of the model are repaired, and the answer says which; repair=false leaves them.
     Look at the pictures in the answer."""
     files, said, parts, film = modelbox.placeable(code, name, model, height, solid, use, module_haks(), table_for(hak, "placeables"), cells, movements, sounds,
-                                                  functools.partial(table_for, hak), repair)
+                                                  functools.partial(table_for, hak), repair, was=modelbox.made_before(hak, code, own_files(), "utp"))
     return into_hak(hak, files, said, parts) + ([picture(film)] if film else [])
 
 
@@ -3149,7 +3163,7 @@ def make_item(hak: str, code: str, name: str, model: str, base: str, height: flo
     """Make a new shape for an item from a 3D model (.glb), in a hak of your own: in the hand, on the body, on the ground, its icon and a blueprint; read
     guide('models') and guide('make_item') first (only another color or a shape of the game: edit_blueprint; a weapon from a sentence: make_thing). base: a
     base item such as longsword, smallshield, helmet, miscmedium, amulet: it decides damage, slot and size of the icon. Then add_haks([hak], on_top=True);
-    edit_blueprint with copy_of=code gives it magic.
+    edit_blueprint gives it magic.
 
     height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the
     item's colors on a helmet: colors {"metal1": "black"}.
@@ -3157,7 +3171,7 @@ def make_item(hak: str, code: str, name: str, model: str, base: str, height: flo
     A helmet covers the whole head and is closed on all sides, since the game takes the head away under it: open ones are refused. Faults of the model are
     repaired, and the answer says which; repair=false leaves them."""
     files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
-                                                   table_for(hak, "baseitems"), repair)
+                                                   table_for(hak, "baseitems"), repair, modelbox.made_before(hak, code, own_files()))
     return into_hak(hak, files, said, parts, shown_icon)
 
 
@@ -3173,7 +3187,7 @@ def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5,
     Materials named metal1, metal2, cloth1, cloth2, leather1, leather2 take the item's colors: colors {"metal1": "black"}. model_woman: one of its own for
     women. Faults of the model are repaired, and the answer says which; repair=false leaves them."""
     files, said, parts, shown_icon = modelbox.armor(code, name, model, hak, module_haks(), armor_class, model_woman, colors, over, description,
-                                                    functools.partial(table_for, hak), repair)
+                                                    functools.partial(table_for, hak), repair, modelbox.made_before(hak, code, own_files()))
     return into_hak(hak, files, said, parts, shown_icon)
 
 
@@ -3814,7 +3828,8 @@ def acted(name, values):
             session.plan.kept(f"{code}{file[-4:]}", gff.Struct(plans.NOBODY, **{**fields, "TemplateResRef": gff.ResRef(code)}), FileMagic(f"{file[-3:].upper()} ".encode()))
             had, notes = old.get(f"{code}{file[-4:]}"), [*session.plan.notes]
             kind = next((kind for kind, ending in ENDINGS.items() if ending == file[-3:]), "")
-            return [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
+            said = [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
+            return [*said, *outdone(f"{code}{file[-4:]}")]
         if name in FOR_HAK or own and own.in_hak:
             with only_tried() as files:
                 said = (own.do if own else globals()[name])(**values)
@@ -3891,6 +3906,11 @@ def first_in_any_case(name, given, own):
     return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and not own.looks(given))
 
 
+def comes_along(one, name, given):
+    """Whether this only adds haks that come into the module with this wish anyway"""
+    return name == "add_haks" and bool(one.steps) and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks()
+
+
 def shown_first(name, given, do):
     """Something new is played through and shown, but not made yet -> the answer. None: it is made at once, for nobody has to see it first, the user has said yes, or they want no previews.
     One yes counts for a whole wish: what comes after its first step joins it, and tools that only look see it as if it was there. do: does it in earnest"""
@@ -3903,7 +3923,7 @@ def shown_first(name, given, do):
             answer = do()
         note = f"(As preview {one.number} shows it. Nothing of that is made yet.)\n"
         return [note + answer[0], *answer[1:]] if isinstance(answer, list) else note + answer
-    if one and name == "add_haks" and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks():
+    if one and comes_along(one, name, given):
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
     always = first_in_any_case(name, given, own) or bool(place_first(name, given))
     if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
@@ -4128,6 +4148,9 @@ def made_together(steps):
                 break
             said, many = [*said, answer if isinstance(answer, (list, tuple)) else [answer]], many + 1
             continue
+        if comes_along(one, name, given):
+            said, many = [*said, ["Nothing to do: that hak comes into the module with these steps."]], many + 1
+            continue
         if given.get("plan_only") or only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
             break
         try:
@@ -4344,7 +4367,7 @@ def at_once(number, steps, seen=None):
         return 0, []
     if seen.files:
         try:
-            in_hak = brought_in(*seen.into, {**seen.files})
+            in_hak = brought_in(*seen.into, {**seen.files}, later=seen.changes)
         except (ToolError, ValueError, RuntimeError):
             return 0, []  # one by one it says why
         work = jobs()  # the toolset opened the module anew for that
@@ -4593,11 +4616,16 @@ def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
     uses, or above them with on_top: the higher one wins if both have the same file.
 
-    After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette.
+    What you made before its hak was in the module goes into the module itself with that, where edit_blueprint finds it. After you renewed a hak that the module
+    has, and opened the module again, it does the same, and brings new blueprints into the palette.
     A tileset in one of them can then be used with new_area, a blueprint with place."""
+    came, stay = guests.sorted_out([hak.lower().removesuffix(".hak") for hak in (*haks, *module_haks())], own_files())
     new = jobs().add_haks(haks, on_top)
-    shown_now = jobs().show_blueprints(DATA / "import")
+    shown_now = [name for name in jobs().show_blueprints(DATA / "import") if name not in came]
+    came = [name for name in came if name in own_files()]  # without an area they still wait
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
+            + (f". In the module itself now, where they can be changed: {', '.join(name[:-4] for name in came)}" if came else "")
+            + (f". The module has its own, which stay (edit_blueprint changes them): {', '.join(name[:-4] for name in stay)}" if stay else "")
             + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks)))
 
 
