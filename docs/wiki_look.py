@@ -229,7 +229,7 @@ def home(alts, guides, updates, more):
     seen = lambda name, words, page: (f'[<img src="images/{name}" alt="{escape(alts.get(name, words))}" width="100%">]({page})\n\n'
                                       f"*“{words}”*<br>[How it does that]({page})")
     out = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', "",
-           '<div align="center">', "", '<img src="images/wiki_book.webp" alt="A giant book with a golden goblet, scrolls, ink and quill, and coins" width="440">', "", "### Say what you want. It is built in the real Aurora toolset.", "",
+           '<div align="center">', "", '<img src="images/wiki_book.webp" alt="A giant book with a golden goblet, scrolls, ink and quill, and coins" width="300">', "", "### Say what you want. It is built in the real Aurora toolset.", "",
            "It works in the background with its own cursor, so your mouse and keyboard stay yours.", "",
            "**[🚀 Set it up](Setup)**  ·  **[💬 What to say](Using-it)**  ·  **[🎬 Take the full tour](Full-tour)**", "", "</div>", "",
            "## Where do you want to go?", "", grid([show(page) for page in cards()], 3),
