@@ -103,12 +103,15 @@ class Words(unittest.TestCase):
                 ("Marta: a cook who works at the stove with a white apron", "Marta: a cook with a white apron", ("work", "at", "stove")),
                 ("Fisherman: a man in blue overalls, mending a net", "Fisherman: a man in blue overalls", ("work", "", "")),
                 ("a sailor who repairs the old boat, in a red shirt", "a sailor in a red shirt", ("work", "", "")),
-                ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar"))):
+                ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar")),
+                ("an alchemist in a green robe behind the counter", "an alchemist in a green robe", ("", "behind", "counter")),
+                ("a king in a red cloak on the throne", "a king in a red cloak", ("", "on", "throne")),
+                ("two guards with a sword at the door", "two guards with a sword", ("", "at", "door"))):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
 
     def test_what_is_no_doing(self):
-        for sentence in ("an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
+        for sentence in ("a smith with a hammer on the anvil", "a nun with a white robe on the altar", "an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
             with self.subTest(sentence):
                 rest, _, does = self.understood(sentence)
                 self.assertEqual((rest, does), (sentence, doing.Doing()))

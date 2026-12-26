@@ -905,6 +905,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Of "an alchemist in a green robe behind the counter" neither the robe nor the counter was heard** (`libraries/life/doing.py`): a rule that keeps "a hammer on the anvil" from being where somebody
+  stands looked only for the thing before the place, and a robe was one of them. Now only what lies on or in a piece of furniture stays with its thing: what somebody wears never lies there, and "at",
+  "behind" and "by" always say where somebody is. Test: test_what_somebody_does
 - **"No table is there" in an inn with six tables** (`libraries/life/company.py`): the inns of the city's rooms have their tables, benches and stools in the model of the floor, and only things that
   were placed were looked through. The two dwarves drank in the open beside them. A tileset tells its seats, though: where two or more of them look at one spot, nearer to no thing than 0.6 m, there is
   a table, and people stand and sit at it. Test: test_a_table_of_the_floor_is_known_by_its_seats
