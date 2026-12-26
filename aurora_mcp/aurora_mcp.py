@@ -2624,8 +2624,11 @@ def review_area(area: str, wish: str = ""):
     tileset, git = tileset_named(drv.check.fields(name, "Tileset")), files.get(f"{name[:-4]}.git")
     things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
     remarks, share = tilesense.review(files[name], tileset, things)
-    said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
-    if wish:
+    more = tilesense.remarks(files, module_haks(), name[:-4], wish)
+    remarks = sorted([*remarks, *(one for one in more if one[0])], key=lambda one: -one[0])
+    answers = [text for weight, text in more if not weight]
+    said = "\n".join([*answers, *(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])])
+    if wish and not (answers and demands.only_asks(wish)):  # "why doesn't the guard walk?" has its answer, and no list of what is still to be made
         global told_once
         told_once = " ".join(wish.split()), one.number if (one := open_wish()) else 0  # from now on the page has the list for each step of this preview
         asked, (apart, rest) = demands.checked(demands.heard(wish), files, (name[:-4],)), demands.apart(wish)
@@ -4064,6 +4067,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     are, git = load_gff(files[f"{area}.are"])[0], load_gff(files[f"{area}.git"])[0]
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(files[f"{area}.git"]) if o["kind"] in ("creature", "door")]
     remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached, grave=fitted or not does)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
+    remarks += [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.remarks(files, module_haks(), area) if weight > 1][:3]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
     on, more = stage_for(own=files), {}

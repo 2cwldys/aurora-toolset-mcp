@@ -26,6 +26,9 @@ SMALL = set("""a about above all also am an and any are as at be been below but 
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
     around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
 LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
+# Words that only ask or tell about what is there: "why doesn't the guard walk?", "the ghoul never moves". "Can you make ...?" wishes for something
+OF_WHAT_IS = re.compile(r"(?:(?:and|but|so|ok(?:ay)?|hm+|hey|well|also)\b[\s,]*)*(?:(?:why|who|whom|whose|where|what|which|when|how|do|does|did|is|are|was|were|has|have|am)\b"
+                        r"|(?:the|my|our|your|his|her|its|their|this|that|these|those|he|she|it|they|nobody|no one|none of|some of|one of|all of)\b(?!.*\b(?:shall|should|must|may|needs?|has to|have to)\b).*\b(?:never|not|still|stuck|only|\w+n['’]t)\b)", re.I)
 END = re.compile(r"[.;:!?\n]+|,|\b(?:and|but|then)\b", re.I)
 
 
@@ -71,6 +74,11 @@ def whole(wish, start):
     if hits and len(clause[hits[-1].end():].split()) < 5:
         return start - len(clause) + hits[-1].start()
     return start - len(clause) + groups.start() if groups else start
+
+
+def only_asks(wish):
+    """Whether somebody only asks or tells about what is there, and wishes for nothing"""
+    return all(OF_WHAT_IS.match(one.strip()) for one in re.split(r"(?<=[.!?\n])\s+", wish.strip()) if one.strip())
 
 
 def heard(wish):
