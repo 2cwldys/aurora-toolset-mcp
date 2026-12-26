@@ -103,6 +103,9 @@ class Plan(Jobs):
     def any_area(self):
         pass
 
+    def keep_journal(self, data):
+        self.bring_in({"module.jrl": data})
+
     # ---- areas -------------------------------------------------------------------------------
     def new_area(self, name, tileset, width, height):
         """-> its file name"""

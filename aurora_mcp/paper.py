@@ -331,6 +331,9 @@ class Work(plans.Plan):
     def handed(self, files):
         self.drv.take(files)
 
+    def keep_journal(self, data):
+        self.drv.take({"module.jrl": data})
+
     def taken_in(self, area, made, start=None):
         self.drv.take(made)
         if start:

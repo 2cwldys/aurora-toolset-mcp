@@ -141,8 +141,8 @@ def plain(name):
 
 
 def writable(lines):
-    """Whether all of it can be written here. The numbers of journal entries are known to the toolset only"""
-    return not any(line.get("quest") or plain(line.get("animation")) not in ANIMATIONS for line in every(lines))
+    """Whether all of it can be written here"""
+    return not any(line.get("quest") and not isinstance(line.get("quest_entry"), int) or plain(line.get("animation")) not in ANIMATIONS for line in every(lines))
 
 
 def written(lines, ends=ENDS):
@@ -165,7 +165,9 @@ def written(lines, ends=ENDS):
             entry["Speaker"] = gff.CExoString("")
         entry |= {"Animation": gff.Dword(ANIMATIONS[plain(line.get("animation"))]), "AnimLoop": gff.Byte(1), "Text": text(line["text"]),
                   "Script": gff.ResRef(str(line.get("do") or "").lower()), "ActionParams": params(line.get("do_values")), "Delay": gff.Dword(0xFFFFFFFF), "Comment": gff.CExoString(""),
-                  "Sound": gff.ResRef(""), "Quest": gff.CExoString("")}
+                  "Sound": gff.ResRef(""), "Quest": gff.CExoString(str(line.get("quest") or ""))}
+        if line.get("quest"):
+            entry["QuestEntry"] = gff.Dword(line["quest_entry"])
         links = gff.List()
         entry["RepliesList" if npc else "EntriesList"] = links
         for n, reply in enumerate(line["replies"]):

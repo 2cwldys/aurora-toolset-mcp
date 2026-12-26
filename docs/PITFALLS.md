@@ -381,6 +381,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_well_in_the_ground_is_a_place_too`.
 - **"Not understood: a stream", and a bridge that leads nowhere** (`rooms.py`, `hamlet.py`): only rivers, lakes and ponds were water, with one place on one side of it. Test:
   `test_a_stream_is_water_and_a_bridge_leads_to_its_other_side`.
+- **A talk names a quest that the journal doesn't have** (`journal.py`): the toolset's editor of conversations can only choose among the entries that are there, so a quest needed two windows, and no tool
+  opened the second one: a talk about a quest left no entry. The words of "quest_entry" go into the journal now, before the talk is written (Test: test_what_a_line_says_is_entered).
 
 ## Local models and other clients
 - **A game begins, and the model keeps the graphics card for another minute** (`agent.py`): "stop" was only looked at between two words. While Ollama loads a model or reads a long talk nothing comes

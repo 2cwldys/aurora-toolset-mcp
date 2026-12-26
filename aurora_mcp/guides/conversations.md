@@ -43,6 +43,8 @@ What follows is for changing a conversation that is there, and for the rest.
 - **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
 ## Journal
+**Quickest:** `write_conversation` enters it: a line with "quest": "The Still Mill" and "quest_entry": "1: The miller asks why his mill stands still." makes the quest, with the tag
+the_still_mill, and its first entry. "2 end: ..." finishes it. Another talk goes on with the same "quest"; only a number means an entry that is there. By hand:
 `choose_menu` "journal editor". Select Root, press the Add icon at the left, and give the category a Name and a Tag. Select the category
 and add entries: a number (ID), the text, and Finish Category on the last. OK closes and keeps. In scripts:
 AddJournalQuestEntry("tag", number, oPC). Check `read_fields` "module.jrl".

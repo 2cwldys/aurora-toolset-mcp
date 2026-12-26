@@ -154,7 +154,7 @@ class Rehearsal:
         """Whether the toolset takes such a file into an open module, see Jobs.brought. A script needs its compiled one, unless it is only a part of others"""
         if name.endswith(".nss"):
             return f"{name[:-4]}.ncs" in files or not re.search(rb"\b(?:void\s+main|int\s+StartingConditional)\s*\(", files[name])
-        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp")
+        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp", ".jrl")
 
     def about(self, given, before, after):
         """Whether a call has to do with what is only shown so far: it changed files of that, or names an area of it"""
@@ -308,6 +308,7 @@ class OnStage(plans.Still):
 class Staged(Jobs):
     """The jobs of the toolset on the files of a plan. What its windows would do is written by the plan"""
     planned = property(lambda self: self.its.planned)
+    compiled_later = True
 
     def __init__(self, plan):
         super().__init__(plan.drv, plan.tileset, None)
@@ -338,6 +339,9 @@ class Staged(Jobs):
 
     def bring_in(self, more=None):
         self.by_plan("bring_in", more)
+
+    def keep_journal(self, data):
+        self.bring_in({"module.jrl": data})
 
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files

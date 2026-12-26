@@ -22,6 +22,7 @@ import furniture
 import gameplay
 import hakbox
 import handover
+import journal
 import levels
 import meant
 import modeltext
@@ -113,6 +114,8 @@ class NotListed(RuntimeError):
 
 
 class Jobs:
+    compiled_later = False  # in a preview only the toolset compiles, after the yes
+
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
         self.drv, self.desk, self.tileset, self.fit = driver, driver.desktop, tileset, fit
@@ -2653,6 +2656,7 @@ class Jobs:
             changed = footprint.marked(changed, again=not signed)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
+        book = changed.pop(journal.FILE, None)
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
         find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
@@ -2683,6 +2687,8 @@ class Jobs:
                     self.imported(made, self.drv.log_file.parent / "import")
             if old:
                 self.handed({name: data for made in old.values() for name, data in made.items()})
+        if book:  # last: its talks are there by then
+            self.keep_journal(book)
         if show:
             self.to_front(show)
         now = self.drv.check.files()
@@ -2773,11 +2779,13 @@ class Jobs:
         """Writes a whole conversation in one go and gives it to its speaker. lines as in write_conversation, speaker: who says it, by name, tag or blueprint"""
         files, haks = self.drv.check.files(), self.haks()
         lines, said = dialogs.understood(lines)
+        book, lines, told = journal.entered(files.get(journal.FILE), lines)
+        said += told
         gone = {}
         for line in dialogs.every(lines):
             for key in ("if", "do"):
                 script = str(line.get(key) or "").strip().lower()
-                if script and f"{script}.ncs" not in files:
+                if script and f"{script}.ncs" not in files and not (self.compiled_later and f"{script}.nss" in files):
                     try:
                         found_file(f"{script}.ncs", haks)
                     except ValueError:  # small models think of a script "greeting" that nobody wrote
@@ -2795,6 +2803,8 @@ class Jobs:
             name = meant.file_name(name, {n[:-4] for n in files if n.endswith(".dlg")})
             said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
         more, before = {}, None
+        if book:
+            self.keep_journal(book)
         if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
         if code:
@@ -2823,6 +2833,18 @@ class Jobs:
         else:
             said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
+
+    def keep_journal(self, data):
+        """The journal has no import: it goes into the folder where the toolset has the module unpacked, and the next save packs it. If the toolset wrote its own one over it, the module gets it while it is closed"""
+        before = self.drv.check.files()
+        if folder := handover.folder_of(self.drv.module, before):
+            handover.put(folder, {journal.FILE: data})
+            self.do("menu", command="module properties")  # as in handed: with a click on OK there is something to save
+            self.do("button", text="OK")
+            self.waiting()
+            self.saved()
+        if self.drv.check.files().get(journal.FILE) != data:
+            self.renewed(lambda: handover.into_module(self.drv.module, {journal.FILE: data}))
 
     def greets_only(self, name, code, files):
         """Whether a conversation is one line without an answer, and belongs to this blueprint alone"""
