@@ -986,6 +986,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"No setting called 'X', 'Y'" for a sound that shall lie somewhere else** (`jobs.py`): the toolset has no window that says where a sound stands, only its mouse moves it, and so it was refused
+  everywhere, also where a module is open as files. There it moves like all else now. Beside that a trigger could be given a front on the stage, which it doesn't have. Test:
+  test_a_sound_is_moved_like_all_else_at_each_pace
 - **Two people of one wish stand inside each other beside the well** (`aurora_mcp.settled`, `jobs.spots_for`): each line of `make_person` that says what somebody does asked by itself for a free spot
   beside it, and nobody of this call stood there yet. They ask one after the other with the same ground now, which knows who was given a spot already. `checkup.py` says it if two stand on one spot.
   Tests: `test_two_lines_beside_one_thing_get_two_spots`, `test_two_on_one_spot_are_said`.

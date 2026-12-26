@@ -65,6 +65,7 @@ WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
+FLAT = ("trigger", "encounter", "sound")  # pieces of ground, and what is only heard: they have no front and no size
 SPOT = {"x": "ePositionX", "y": "ePositionY", "z": "ePositionZ", "facing": "eBearing", **LOOKS}  # what its window Adjust Location has
 ENDINGS = {"creature": "utc", "door": "utd", "encounter": "ute", "item": "uti", "merchant": "utm", "placeable": "utp", "sound": "uts",
            "trigger": "utt", "waypoint": "utw"}
@@ -131,6 +132,7 @@ class NotListed(RuntimeError):
 
 class Jobs:
     skins = ()  # hides that the toolset mixed while the last window was open, see template()
+    unmoved = ("sound",)  # what no window of the toolset says the place of, so that only its mouse moves it
 
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
@@ -2239,8 +2241,10 @@ class Jobs:
             area = self.area(area)
             kind, _, entry = self.one_of(area, tag)
             tag, spot = str(entry.get("Tag", "")), spot_of(entry)
-            exact = {name.strip().lower(): value for name, value in values.items() if kind != "sound" and name.strip().lower() in (*SPOT, "next to", "tilt")}
+            exact = {name.strip().lower(): value for name, value in values.items() if kind not in self.unmoved and name.strip().lower() in (*SPOT, "next to", "tilt")}
             values = {name: value for name, value in values.items() if name.strip().lower() not in exact}
+            if kind in FLAT and exact.keys() & {"facing", "tilt", *LOOKS}:
+                raise ValueError(f"A {kind} has no front and no size of its own{', for it is a piece of ground' if kind != 'sound' else ''}. X and Y move it. Nothing was changed.")
             if (tilt := exact.pop("tilt", None)) is not None:
                 exact |= self.leaning(kind, entry, tilt, exact.get("scale", adjusted(entry).get("scale", [1])[0]))
             if (beside_it := exact.pop("next to", None)) and not (there := whereto.handle(beside_it))[0]:  # "30.5, 41.2, 0.8 m up": exactly there, else on the ground

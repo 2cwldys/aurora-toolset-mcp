@@ -335,6 +335,19 @@ class InAModule(Tools):
                 self.assertIn("Chest: not static any more", self.set("Hall > CHEST_1", values={"Scale": 1.5 + fast}))
                 self.assertEqual(int(self.thing("CHEST_1")["Static"]), 0)
 
+    def test_a_sound_is_moved_like_all_else_at_each_pace(self):
+        """No window of the toolset says where it stands, only the mouse moves it there. In the files it stands as all others do"""
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(fast)
+                self.set("Hall > NOISE_1", values={"X": 22 + fast, "Y": 24.5})
+                self.assertEqual([float(self.thing("NOISE_1", "SoundList")[f"{side}Position"]) for side in "XY"], [22 + fast, 24.5])
+                self.set("Hall > NOISE_1", values={"Next To": "CHEST_1"})
+                self.assertLess(math.dist([float(self.thing("NOISE_1", "SoundList")[f"{side}Position"]) for side in "XY"], (14, 14)), 3)
+                for what, why in (("NOISE_1", "A sound has no front and no size of its own. X and Y move it"), ("SNARE_1", "A trigger has no front and no size of its own, for it is a piece of ground")):
+                    with self.assertRaisesRegex(Exception, why):
+                        self.set(f"Hall > {what}", values={"Facing": "south"})
+
     def test_a_look_that_is_written_whole_is_done_at_each_pace(self):
         """Played on a stage first, a new skin ended with an AttributeError: nothing was left for a window, and what nobody had asked for was looked for there. The page of the previews called it a fault"""
         root, kind = load_gff(self.home.check.kept["hall.git"])

@@ -311,6 +311,7 @@ class OnStage(plans.Still):
     """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known,
     rooms: the numbers that the rooms of its areas were given"""
     halted, opening, started, half = False, "", None, None
+    unmoved = Jobs.unmoved  # what the editor of this module can't move, see there
 
     def __init__(self, one, own, haks, tileset, folder, memory, rooms=()):
         super().__init__(own)
@@ -357,7 +358,7 @@ class Staged(Jobs):
 
     def __init__(self, plan):
         super().__init__(plan.drv, plan.tileset, None)
-        self.its = plan
+        self.its, self.unmoved = plan, plan.drv.unmoved
 
     def do(self, name, **data):
         raise Later(name)

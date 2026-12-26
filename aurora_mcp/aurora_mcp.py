@@ -4493,9 +4493,9 @@ def count_again():
 def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
     global session, dry, calm
-    before, last = (session, dry, calm), [*LAST]
+    before, last, free = (session, dry, calm), [*LAST], windowless()
     session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory if session else skills.Memory(DATA), dict(session.rooms) if session else {}), True  # what goes into a hak needs no open module
-    dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
+    dry, recipes.now, LAST[:], session.unmoved = session.files, one.number, one.last or last, () if free else session.unmoved
     terrain.over = owntext.over = dry
     try:
         yield session
