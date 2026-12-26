@@ -1124,7 +1124,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their
   price, 1441 gold. The toolset works out what each copy costs, so every copy differed from its blueprint, and black boots stayed brown on whoever stood in an area. The price of a copy counts no more,
-  and what we make costs what the toolset would say. Tests: `test_copies_of_every_kind_follow`, `test_a_model_becomes_an_item`.
+  and what we make costs what the toolset would say. And a copy that is changed field by field gets its new price by what a price comes from, its kind, its magic and its additional cost: by the old
+  number alone it kept the old price for good. Tests: `test_copies_of_every_kind_follow`, `test_a_model_becomes_an_item`.
 - **White gloves on the page, and brown ones on whoever was placed** (`left_out` in `handover.py`, `give_back` in `jobs.py`): the colors of single pieces of an armor stand in `APart_N_Col_M`. The game
   has these words in it, `nwtoolset.exe` hasn't: it leaves them out of each blueprint that its own window changes, and of what people wear in each area that it saves. Nobody can write into the module
   while it is open, not even past its end. So they go into the toolset's folder after a save, and once after each call that saved something one more save packs that folder: an area that is open and

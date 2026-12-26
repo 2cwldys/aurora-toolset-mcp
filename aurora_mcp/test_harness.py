@@ -1927,7 +1927,7 @@ class Tests(WithToolset):
         work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None
         work.choose_blueprint = lambda kind, code, then=None: did.append((kind, code))
         work.any_area = lambda: did.append("an area")
-        old = module_check.load_gff(as_gff(sword(), b"UTI "))[0]
+        old = module_check.load_gff(as_gff(sword(Cost=gff.Dword(1441)), b"UTI "))[0]  # what each copy costs is worked out for it, nobody does that by hand
         came = []
         work.plan, work.brought = lambda: plans.Plan({**area, "frost.uti": as_gff(sword(Cost=gff.Dword(7), AddCost=gff.Dword(2)), b"UTI ")}, (), None), lambda plan, **_: came.append(plan)
         with mock.patch.object(self.drv, "question", lambda: asked[-1] if asked else None), mock.patch.object(self.drv.check, "files", lambda: area):
@@ -1937,7 +1937,6 @@ class Tests(WithToolset):
             self.assertEqual((did, sorted(wares)), ([], [(1, 2, 7), (1, 2, 7), (3, 2, 21)]))
             shop["StoreList"][0]["ItemList"][0] = sword()
             area |= {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
-            old["Cost"] = gff.Dword(1441)  # what each copy costs is worked out for it, nobody does that by hand
             self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])
             self.assertEqual(did, ["an area", ("item", "frost"), "Yes", "Yes", "OK", "saved"])
 

@@ -606,6 +606,7 @@ class Jobs:
                 now, old = saved(entry), saved(old)
                 entry.clear()
                 entry.update(now)
+                alike = all(entry.get(key) == old.get(key) for key in ("BaseItem", "AddCost", "PropertiesList"))  # all that a price comes from
                 new, stays, mine = saved(load_gff(kept[f"{code}.{ENDINGS[kind]}"])[0]), [], {}
                 if face := shelf.face_given(entry, old, haks) if kind == "creature" else None:  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
                     its = shelf.another(old, face, haks, kept)
@@ -621,7 +622,7 @@ class Jobs:
                         entry[key] = value
                     elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
                         stays.append(key)
-                if "Cost" in entry and price_of_one(entry) == price_of_one(old):  # nobody gives it: a stack of three costs three times as much
+                if "Cost" in entry and alike:  # nobody gives it, it is worked out: a stack of three costs three times as much
                     entry["Cost"] = gff.Dword(round(price_of_one(new) * max(1, int(entry.get("StackSize", 1)))))
                 entry.update({key: value for key, value in shelf.another(new, face, haks, kept).items() if key in mine} if face else {})
                 said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
