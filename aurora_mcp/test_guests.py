@@ -157,7 +157,7 @@ class Guests(unittest.TestCase):
             self.assertEqual(([*in_hak()], sorted(in_module()), aurora_mcp.module_haks()), ([], ["my_sword.uti", "my_tower.utp"], ["my_things"]))
 
     def test_made_once_more_it_keeps_its_look_and_what_it_got_since(self):
-        """A longer blade: the sword got another number, so whoever had it kept the short one, and its magic was gone. At once and after a yes it comes to the same"""
+        """A longer blade: the sword got another number, so whoever had it kept the short one, and its magic was gone. At once and after a yes it comes to the same. A coat that is not in the model is off"""
         found = []
         for first in (False, True):
             with self.subTest(first=first), paper.opened(world(), looks_first=first) as module:
@@ -169,7 +169,8 @@ class Guests(unittest.TestCase):
                 files, theirs = [*Hak(hakbox.hak_path("my_things"))], {}
                 for name, data in in_module().items():
                     fields, kind = load_gff(data)
-                    fields |= {"Tag": gff.CExoString("THEIRS"), **({"PropertiesList": gff.List([FIRE]), "AddCost": gff.Dword(500)} if name.endswith(".uti") else {"OnUsed": gff.ResRef("my_lock")})}
+                    fields |= {"Tag": gff.CExoString("THEIRS"), **({"PropertiesList": gff.List([FIRE]), "AddCost": gff.Dword(500)} if name.endswith(".uti") else {"OnUsed": gff.ResRef("my_lock")}),
+                               **({"ArmorPart_Robe": gff.Byte(5)} if name == "my_vest.uti" else {})}
                     theirs[name] = packed(fields, kind)
                 module.take(theirs)
                 for code in TOOLS:
@@ -178,7 +179,8 @@ class Guests(unittest.TestCase):
                 self.close()
                 before, after = ({name: load_gff(files[name])[0] for name in sorted(theirs)} for files in (theirs, in_module()))
                 self.assertEqual({name: {field for field in {*before[name], *after[name]} if before[name].get(field) != after[name].get(field)} for name in before},
-                                 {"my_sword.uti": {"LocalizedName"}, "my_tower.utp": {"LocName"}, "my_vest.uti": {"LocalizedName"}})
+                                 {"my_sword.uti": {"LocalizedName"}, "my_tower.utp": {"LocName"}, "my_vest.uti": {"LocalizedName", "ArmorPart_Robe"}})
+                self.assertEqual(after["my_vest.uti"]["ArmorPart_Robe"], 0)
                 self.assertEqual({named(data) for data in in_module().values()}, {"Another Name"})
                 self.assertEqual([*Hak(hakbox.hak_path("my_things"))], files)  # no second look, of which nobody knows any more
                 found.append((after, {**Hak(hakbox.hak_path("my_things"))}))

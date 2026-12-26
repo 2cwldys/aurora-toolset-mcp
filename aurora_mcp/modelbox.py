@@ -947,7 +947,8 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     kept = gff.read(io.BytesIO(original_blueprint(f"{like}.uti")))[0]
     if ac and "chest" not in suits["m"]:
         raise ValueError("The chest decides the armor class, and this model has no chest. Use ac=0, or give over: an armor to change the parts of")
-    files[f"{code}.uti"] = blueprint("uti", code, title, {**{k: v for k, v in kept.items() if k.startswith("ArmorPart_")}, **values, **(color_fields(colors) if dyes else {})}, like, "LocalizedName", about,
+    pieces = {**{k: gff.Byte(0) for k in before if k.startswith("ArmorPart_")}, **{k: v for k, v in kept.items() if k.startswith("ArmorPart_")}, **values}  # a coat that it doesn't have any more is off
+    files[f"{code}.uti"] = blueprint("uti", code, title, {**pieces, **(color_fields(colors) if dyes else {})}, like, "LocalizedName", about,
                                      before if before.get("BaseItem") == kept["BaseItem"] else None, {"AddCost": gff.Dword(0), "Identified": gff.Byte(1)})
     missing = [p for p in BODY if p not in suits["m"]]
     said = [f"Armor class {ac}, {many} triangles, look {number}, fitted to {len(BODIES)} bodies: both sexes of six races, slim and heavy. Blueprint {code}.", *told, *more]
