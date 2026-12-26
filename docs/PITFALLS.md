@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"Nothing is broken", and the things of the last update are gone** (`beside_the_game` in `rulebook.py`): an old hak had the table as it was before that update, and the game takes the whole table of
+  the highest hak. `check_haks` holds each table against the game's own now, and `merge_2da` puts the two together, also if only one hak has it. Test:
+  `test_what_an_older_table_lost_and_where_new_rows_stand`.
 - **A door led into somebody else's yard** (`places_in` in `exchange.py`): Ben packed the mill alone, and its new door leads to a waypoint in his yard. Anna had a waypoint with the same tag, so his
   door led to hers, without a word. A pack tells now which place a door means, also if the place isn't in it, and names those that are missing. Test: `test_a_door_to_a_place_that_comes_later`.
 - **The number of a faction is its place in the list** (`in_place` in `exchange.py`): the list was merged by name, and new ones stood there in the order of the alphabet. The numbers fitted only
