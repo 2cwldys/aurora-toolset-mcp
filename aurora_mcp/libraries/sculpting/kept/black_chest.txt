@@ -5,11 +5,11 @@ call: sculpt(name="Black Chest", steps=["add a box called body, 1 x 0.6 x 0.5 m,
 call: make_thing(what="sculpted Black Chest", area="Hall")
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 214, 2026-12-25, 31b851e8: the answer says that only make_thing brings it into the module
 accepted: after update 225, 2026-12-25, 5126971c: whoever builds a chest from the ground up is told how large those of the game are
 accepted: after update 233, 2026-12-25, 42bb2dab: the answer names the very next calls, so that a small model goes on by itself; the row of the placeable is one further since the merge
 accepted: after update 233, 2026-12-25, 25478aad: steps that build a body get the nearest chest of the game instead, in the size and material of the step
 accepted: after update 233, 2026-12-25, 77d0d5b5: only from scratch does without the game's own thing, for a small model says nothing without meaning it
+accepted: after update 287, 2026-12-26, 65f985a8: its blueprint goes into the module itself now, where the toolset can open and change it
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
@@ -33,6 +33,7 @@ said 3
     | #2e2d32 #25262e #272930 #25262e
     | #2b2e38 #2a2d37 #2b2e38 #2a2d37
 module
+  black_chest.utp: AnimationState 2, Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
   hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     tiles, north on top: number/turns^height
       | 0/3 0/3
@@ -52,6 +53,5 @@ hak my_things
     pictures: black_chest 24 triangles
     movements: close 0.03 s, close2open 0.80 s, damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s, open 0.03 s, open2close 0.80 s
   black_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  black_chest.utp: AnimationState 2, Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
   placeables.2da: 211 rows
     row 210, new: Label "Black Chest", ModelName black_chest

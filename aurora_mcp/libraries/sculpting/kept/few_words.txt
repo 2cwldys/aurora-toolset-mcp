@@ -7,6 +7,7 @@ shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 233, 2026-12-25, 3c31e1a7: the first one
 accepted: after update 233, 2026-12-25, b142bcf4: the first piece is never too large for what lies on it, and the played Blender knows how thick a lattice is
 accepted: after update 233, 2026-12-25, 8eba70fa: only from scratch does without the game's own thing, for a small model says nothing without meaning it
+accepted: after update 287, 2026-12-26, d183973e: its blueprint goes into the module itself now, where the toolset can open and change it
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
@@ -34,6 +35,7 @@ module
     placeable oak_chest: at 10.2 10.1, 0°
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
     Mod_HakList: my_things
+  oak_chest.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
 hak my_things
   oak_chest.dds: 1024 x 1024
     | #7e5832 #7c5631 #7e5832 #7a5531
@@ -44,6 +46,5 @@ hak my_things
     pictures: oak_chest 24 triangles
     movements: damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s
   oak_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  oak_chest.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
   placeables.2da: 211 rows
     row 210, new: Label "Oak Chest", ModelName oak_chest

@@ -795,7 +795,7 @@ def behind(name, sentence):
 
 def all_made(rows, tools):
     """shelf.Maker.made"""
-    files, out, there = {}, [], workshop.those_in(tools.hak)
+    files, prints, out, there = {}, {}, [], workshop.those_in(tools.hak, tools.own)
     names = modelbox.taken(tools.hak, tools.haks)
     place = bench.data / "for_blender" / "things"
     place.mkdir(parents=True, exist_ok=True)
@@ -806,7 +806,8 @@ def all_made(rows, tools):
         work.read(work.draft["steps"])
         work.carve()
         same = next((code for code, (_, before) in there.items() if before.strip().lower() == comment.lower()), None)
-        code = same or naming.named(name or title, comment, True, there, names)[0]
+        code, called = (same, name or there[same][0]) if same else naming.named(name or title, comment, True, there, names)
+        known = code in there
         parts, moves = work.paint(code), work.moves()
         if work.draft.get("code") != code:
             keep(work.draft | {"code": code})
@@ -815,18 +816,20 @@ def all_made(rows, tools):
         use = tools.look.get("use") or ("container" if moves and "open" in moves or re.search(r"\b(?:container|chest|crate|coffer|casket|trunk|loot)\b", f"{sentence} {title}".lower()) else "usable" if re.search(r"\busable\b", sentence) else "static")
         solid = tools.look.get("solid")
         cells = workshop.light_of(parts, tools.table("lightcolor"))
-        more, said, seen, film = modelbox.placeable(code, name or title, path, None, True if solid is None else solid, use, tools.haks, tools.table("placeables"), cells, moves, None, tools.table, comment=comment)
+        more, said, seen, film = modelbox.placeable(code, called, path, None, True if solid is None else solid, use, tools.haks, tools.table("placeables"), cells, moves, None, tools.table, comment=comment,
+                                                 was=modelbox.made_before(tools.hak, code, tools.own, "utp") if known else None)
+        prints |= {file: more.pop(file) for file in [*more] if file.endswith(".utp")}  # they live in the module, where they can be opened and changed
         files |= more
-        there[code] = name or title, comment
+        there[code] = called, comment
         low, high = glb.box(parts)
         size = [b - a for a, b in zip(low, high)]
         faults = [f"LOOK: {line}" for line in work.faults()]
         kinds = {"static": "scenery", "usable": "usable", "container": "a container"}[use]
-        told = " ".join([f"{'Changed' if same else 'Made'} {name or title!r}, blueprint {code}, {kinds}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, sculpted in {len(work.draft['steps'])} steps.",
+        told = " ".join([f"{'Changed' if known else 'Made'} {called!r}, blueprint {code}, {kinds}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, sculpted in {len(work.draft['steps'])} steps.",
                          *([] if tools.trying else [s for s in said if not s.startswith("Repaired:")]), *faults])
-        out.append(Thing(n, code, name or title, not same, told, workshop.picture_of([workshop.Made(code, name or title, comment, seen, size, use, [], [], None, path, True)]) if not n and tools.pictures else None,
+        out.append(Thing(n, code, called, not known, told, workshop.picture_of([workshop.Made(code, called, comment, seen, size, use, [], [], None, path, True)]) if not n and tools.pictures else None,
                          many, "placeable", max(size[:2]) / 2 + 0.1, film, f"To change it: sculpt with name={title!r} and new steps, then make_thing(\"sculpted {title}\") again."))
-    return files, {}, out
+    return files, prints, out
 
 
 MAKER = Maker(claims, all_made, behind=behind)
