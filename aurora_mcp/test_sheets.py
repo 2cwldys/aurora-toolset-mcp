@@ -319,6 +319,22 @@ class InAModule(Tools):
                 self.assertEqual([(str(one["Tag"]), told(one["LocName"]), float(one["X"])) for one in self.fields("hall.git")["Placeable List"]], [("CHEST_1", "Chest", 14), ("CANDLE", "Candle", 20)])
                 self.set("Hall > CANDLE", values={"Tag": "CHEST_2"})
 
+    def test_what_belongs_to_a_place_goes_along_at_each_pace(self):
+        """Where the creatures of an encounter appear is counted from the corner of the area. On a stage they stayed behind, and a crate that was made larger there stayed as it was in the game, for static scenery can't grow"""
+        root, kind = load_gff(self.home.check.kept["hall.git"])
+        root["Encounter List"] = gff.List([gff.Struct(7, Tag=gff.CExoString("RATS"), LocalizedName=text("Rats"), TemplateResRef=ResRef("rats"), XPosition=Float(10), YPosition=Float(12), ZPosition=Float(0),
+                                                      SpawnPointList=gff.List([gff.Struct(5, X=Float(11), Y=Float(13), Z=Float(0), Orientation=Float(0))]))])
+        self.home.check.kept["hall.git"] = packed(root, kind)
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(False)
+                self.set("Hall > CHEST_1", values={"Static": True})
+                aurora_mcp.fast_mode(fast)
+                self.set("Hall > RATS", values={"X": 20 + fast, "Y": 12})
+                self.assertEqual([[float(point[side]) for side in "XY"] for point in self.thing("RATS", "Encounter List")["SpawnPointList"]], [[21 + fast, 13]])
+                self.assertIn("Chest: not static any more", self.set("Hall > CHEST_1", values={"Scale": 1.5 + fast}))
+                self.assertEqual(int(self.thing("CHEST_1")["Static"]), 0)
+
     def test_a_look_that_is_written_whole_is_done_at_each_pace(self):
         """Played on a stage first, a new skin ended with an AttributeError: nothing was left for a window, and what nobody had asked for was looked for there. The page of the previews called it a fault"""
         root, kind = load_gff(self.home.check.kept["hall.git"])

@@ -437,7 +437,7 @@ class Staged(Jobs):
         x, y = (float(values.get(side, now)) for side, now in zip("xy", at))
         turn = self.bearing(area, kind, values["facing"], (x, y)) if "facing" in values else None
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
-        self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values))
+        self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values, self.notes))
 
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):
         """Writes what one sees of it, and its tag and its conversation. All else is for the toolset"""

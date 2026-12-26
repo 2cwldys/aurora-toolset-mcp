@@ -20,7 +20,7 @@ import placed
 import shelf
 import tilebook
 import worlds
-from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
+from jobs import CAME, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
@@ -406,8 +406,10 @@ def radians(turn):
     return math.radians((turn + 180) % 360 - 180)
 
 
-def moved(entry, x, y, high, turn, looks):
-    """What stands in an area on another spot, turned so many degrees, or larger. high, turn: None leaves it, looks: {one of jobs.LOOKS: number}"""
+def moved(entry, x, y, high, turn, looks, notes):
+    """What stands in an area on another spot, turned so many degrees, or larger. high, turn: None leaves it, looks: {one of jobs.LOOKS: number}, notes: a list that gets what has to be said of it"""
+    for point in entry.get("SpawnPointList", ()):  # these are counted from the corner of the area, and the outline of an encounter from itself
+        point |= {side: gff.Float(float(point[side]) + new - old) for side, new, old in zip("XY", (x, y), spot_of(entry))}
     for side, value in zip("XYZ", (x, y, high)):
         if value is not None:
             entry[side if side in entry else f"{side}Position"] = gff.Float(value)
@@ -416,6 +418,9 @@ def moved(entry, x, y, high, turn, looks):
     elif turn is not None:
         entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
     if looks.keys() & LOOKS.keys():
+        if int(entry.get("Static", 0)):
+            entry["Static"] = gff.Byte(0)
+            notes.append(NOT_STILL.format(creatures.called(entry) or entry.get("Tag", "")))
         now = adjusted(entry)
         ways = [[float(looks.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
         entry["VisTransformList"] = sized(*ways, float(looks.get("scale", now.get("scale", [1])[0])))

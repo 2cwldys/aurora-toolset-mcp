@@ -133,6 +133,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A moved ambush comes out of its old bushes, and a crate that was made larger is as small as before in the game** (`plans.py`): only the editor for files took the spots along where the creatures of
+  an encounter appear, and took "static" from what gets another size. The stage, on which a call is played first, had a copy of that function without both. There is one for all now, `plans.moved`.
+  Test: test_what_belongs_to_a_place_goes_along_at_each_pace
 - **The table got the tag of the candle that stands on it** (`rehearsal.py`): on the stage a thing was found again by its spot, and of two on one spot that was always the first one. It goes by its
   number in the list now, as in the module itself. Test: test_two_things_on_one_spot_are_told_apart_at_each_pace
 - **A new skin or hair for somebody who stands in an area "can't be shown because of a fault in this tool itself"** (`rehearsal.py`): what is seen of a person is written on the stage with nothing left
