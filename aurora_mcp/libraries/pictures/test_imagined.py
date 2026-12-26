@@ -5,6 +5,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -16,6 +17,7 @@ import aurora_mcp  # noqa: E402
 import glimpse  # noqa: E402
 import painting  # noqa: E402
 import paper  # noqa: E402
+import settings  # noqa: E402
 import shelf  # noqa: E402
 import test_smallgame  # noqa: E402
 import wording  # noqa: E402
@@ -65,6 +67,12 @@ class Painter:
         for n in range(many):
             hammer(n * 90).save(into / f"{n + 1}.png")
         return [into / f"{n + 1}.png" for n in range(many)]
+
+
+def world():
+    """The small game on a computer that has the painter, and whose owner wants image help: for the kept result"""
+    wants = SimpleNamespace(of=lambda name: "on" if name == painting.SETTING else settings.of(name))
+    return test_smallgame.world()._replace(instead=((painting.PAINTER, "extra", Painter()), (painting.PAINTER, "download", None), (painting, "settings", wants)))
 
 
 class Words(unittest.TestCase):

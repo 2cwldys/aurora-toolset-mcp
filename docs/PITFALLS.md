@@ -103,6 +103,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **The page stays without its list of areas** (`aurora_mcp.py`, `at_hand`): the switch for image help was sent before the list, and when reading the switch failed, the list never came. What everybody
+  needs is sent first, and what only some need after it.
 - **The user turned on natural voices, and the preview says "that is step 2 already"** (`aurora_mcp.py`, `behind`): the same call twice adds nothing, for small models call once more to be sure. But
   the words were the same and the voice was not. A tool of a library says with `goes_by` what else it goes by, and when that has changed, its step is done anew. Test:
   `test_the_same_words_are_new_once_they_go_by_something_else`.
@@ -243,6 +245,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A stand-in that one test needs breaks another** (`paper.py`): on paper nobody is to be asked whether pictures shall be painted first, so `offers.card` got a stand-in, and the test that looks at
+  the real card on the page found an empty one. Put the stand-in in place of the outermost function, the one that the tools call (`aurora_mcp.offered`). What lies below it stays real.
+- **A test in which one waits for another is green alone and red in the whole check** (`turns.py`, `test_agent.py`): the harness runs each test file within a turn of its own, and what runs within a
+  turn takes no place, since it is a part of it. Then nobody waits for anybody. Such a test takes `turns.WITHIN` out of the environment for as long as it runs.
 - **Eight old wishes came out differently, and only on some computers** (`paper.py`): beside a preview the page asks once whether image help is wanted, and that depends on what a computer has and what
   its owner said once.   A module on paper asks nobody: what is compared there has to come out the same everywhere.
 - **What one test leaves in the server is there in the next** (`aurora_mcp/test_held.py`): words of the user that no answer has carried yet lie in `aurora_mcp.unheard`. Alone each test was green.
@@ -345,6 +351,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **Dark iron is called blue** (`gamepictures.py`): a color got its name by how large the share of its strongest part is, and in a dark gray a trace of blue is a large share. An agent that builds
+  after such words paints the hammer blue. With less than 16 of 255 between the strongest and the weakest part it is a gray now.
 - **Birch wood, walnut wood and gold metal all became plain brown wood or gray metal** (`paintbox.py`): of several materials in a text the last one counts, and that was "wood". A word that only says
   what sort of thing a material   is belongs to the one before it: `end_of()`.
 - **"Like a chest" was a chest that is half buried in sand** (`palette.called`): fifteen placeables of the game are called "Chest", and that one comes first in the palette. Where a name fits several,
@@ -934,6 +942,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **The short text of a tool breaks off within brackets** (`toolroom.py`): "a difficult place of a tileset (cliff, castle wall." It was cut at the last space that fits. If that lies within brackets or
+  quotation marks, the cut goes in front of them now: rather no example than half of one.
 - **Two models share one graphics card, and both crawl** (`local_agent/agent.py`): the model that talks and the one that paints need most of its memory each. Before something is painted the talking
   one leaves the card, and it asks for nothing while somebody holds a place in the line `turns.CARD`, for at most four minutes.
 - **"Pack it for my players" also opened the tools for working together, and "a pack of wolves that waits for travelers" was told as a pack for somebody that is still missing**

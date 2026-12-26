@@ -55,6 +55,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 45 / 45 / 45 | 438 / 407 / 345 |
 | people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 70 / 70 / 70 | 177 / 147 / 143 |
 | people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 |  |  |  | 300 / 308 / 300 | 1678 / 1485 / 1368 |
+| pictures/hammer | imagine x 2 |  |  |  |  |  | 2 / 1 / 1 |  | 1 / 0 / 0 |
 | portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 6 / 6 / 6 | 1 / 1 / 1 | 80 / 83 / 80 | 485 / 516 / 365 |
 | rules/fire_breath | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 34 / 18 / 18 | 43 / 27 / 27 |
 | rules/frost_dwarves | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 52 / 24 / 24 | 55 / 31 / 31 |
@@ -89,6 +90,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 31 | monsters/green_wolf |
 | make_music | music | 1 | 1 |  |  |  |  | 2 | 68 | music/first |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 1 | nwnx/old_harbor |
+| imagine | pictures |  |  |  |  |  | 1 |  |  | pictures/hammer |
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 2 | 81 | portraits/king_and_cook |
 | make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 69 | rules/storm_knight |
 | sculpt | sculpting | 1 | 1 | 1 |  |  |  | 3 | 194 | sculpting/wish_with_its_place |

@@ -109,8 +109,9 @@ class Choices(base.WithToolset):
         super().setUp()
         self.scenes, self.shown = [], []
         for what in (mock.patch.object(settings, "FILE", self.dir / "settings.txt"), mock.patch.object(aurora_mcp, "fast_until", 0), mock.patch.object(aurora_mcp, "on_the_page", []), mock.patch.dict(aurora_mcp.choices, clear=True),
-                     mock.patch.object(aurora_mcp.page, "show", self.show), mock.patch.object(type(aurora_mcp.page), "is_open", True), mock.patch.object(held, "WAITS", 0.3)):
+                     mock.patch.object(aurora_mcp.page, "show", self.show), mock.patch.object(type(aurora_mcp.page), "is_open", True), mock.patch.object(held, "WAITS", 0.3), mock.patch.dict(os.environ)):
             self.enterContext(what)
+        os.environ.pop("AURORA_PREVIEW", None)  # the whole check sets it, so that no browser opens
         self.presses = None
         self.rows = [(Image.new("RGB", (64, 64), color), words) for color, words in (("red", "Round"), ("blue", "Square"))]
 

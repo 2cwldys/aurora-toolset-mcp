@@ -1191,6 +1191,7 @@ class Tests(WithToolset):
         self.assertIn("one covers", rows["tin01_door065"].text())
         self.assertEqual([gamepictures.color_words(c) for c in ((0, 0, 0), (250, 250, 250), (90, 60, 40), (30, 30, 90), (200, 40, 30), (60, 110, 50))],
                          ["black", "white", "brown", "dark blue", "red", "green"])
+        self.assertEqual([gamepictures.color_words(c) for c in ((60, 64, 72), (34, 30, 26), (30, 40, 70), (52, 34, 20), (40, 24, 22))], ["dark gray", "dark gray", "dark blue", "dark brown", "dark red"])  # iron, soot, night, bark
 
     def test_a_material_of_the_game(self):
         """game:NAME takes a picture of the game: no file of its own, and a wrong name is told"""
