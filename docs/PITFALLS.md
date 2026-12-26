@@ -843,6 +843,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A harbor with a pier, a fisherman who stands on the pier": there was water, and neither pier nor fisherman, without a word** (`hear` and `lake` in `libraries/rooms/rooms.py`): whatever names
+  water became water. The other way round "a clearing by a lake" had no lake, for it names a clearing, and "a harbor tavern" was left over though it stood there with its bar. Whoever is named in such
+  words goes on to those who make people, a pier that the tileset doesn't have is told, and what lies *by* the water is made together with it. When a word takes a whole part of a sentence, ask what
+  else stands in that part. Test: test_a_harbor_has_water, test_a_camp_and_a_lake_lie_where_they_were_said_for
+- **"Three chambers, a prison in the last chamber" made a fourth one, and "a camp in the last chamber" was not understood** (`Wish` in `libraries/rooms/rooms.py`): a room with a name counted as one
+  more, wherever it was said to be. `phrases.turned` hears now that one of them is meant. A camp is a kind of room only if it is said of one, for "a goblin camp" is the whole place. Outside, "the last
+  clearing" was no place at all: the camp lay in the first one, each other clearing got cages, and the way out as well. Test: test_a_place_in_the_words_is_no_room_more,
+  test_a_camp_and_a_lake_lie_where_they_were_said_for
 - **"A small village with a well" is a well on a meadow** (`libraries/villages/hamlet.py`): only what is named was built, and nobody says that a village has houses. `homes_of` adds three to six, and
   the answer says that nobody gave a number. "A village" also was nine clearings in a wood, so its houses would have stood each in another one: it is one green now, as large as the area allows. Six
   houses then stood wall to wall in its middle, for each took the free place nearest to it: `adorn` leaves a way between them, and puts the well first. Test: test_a_village_has_houses,

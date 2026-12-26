@@ -29,7 +29,12 @@ KINDS = re.compile(r"\b(dining ?(?:halls?|rooms?)|(?:banquet(?:ing)?|feast(?:ing
                    r"|entrance ?(?:halls?|rooms?)|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|museums?|(?:music|drawing|living|sitting|ball) ?rooms?|parlou?rs?|salons?|workshops?|stables?|barns?|jails?|prisons?|torture ?(?:rooms?|chambers?))\b")
 PEOPLE = re.compile(r"\b(kings?|queens?|prince(?:ss)?e?s?|lords?|lady|ladies|nobles?|noble(?:wo)?m[ae]n|dukes?|barons?|knights?|guards?|soldiers?|captains?|servants?|maids?|butlers?|cooks?|priests?|priestess(?:es)?|monks?|nuns?|merchants?|traders?"
                     r"|inn ?keepers?|bar ?(?:tenders?|keepers?|maids?)|patrons?|guests?|jesters?|bards?|musicians?|dancers?|blacksmiths?|wizards?|mages?|witch(?:es)?|sorcerers?|farmers?|peasants?|villagers?|commoners?|beggars?|children|child|boys?|girls?|wom[ae]n"
+                    r"|courtiers?|heralds?|stewards?|attendants?|pilgrims?|acolytes?|clerics?|healers?|nurses?|cultists?|druids?|scribes?|scholars?|students?|teachers?|librarians?|elders?|squires?|archers?|warriors?|mercenar(?:y|ies)"
+                    r"|sailors?|pirates?|smugglers?|miners?|workers?|labou?rers?|carpenters?|fisherm[ae]n|hunters?|scouts?|customers?|travell?ers?|visitors?|strangers?|slaves?|minstrels?|singers?|waitress(?:es)?|gnolls?|ghouls?|ghosts?"
                     r"|m[ae]n|people|persons?|npcs?|prisoners?|thie(?:f|ves)|bandits?|assassins?|goblins?|orcs?|kobolds?|ogres?|trolls?|skeletons?|zombies?|vampires?|dragons?|spiders?|wolves|wolf|bears?|rats?|dogs?|cats?|horses?|creatures?|monsters?|adventurers?)\b")
+CAMP = re.compile(r"\b(camps?|encampments?|hide ?outs?)\b")  # what one of the rooms can be. "A goblin camp" is all of them, so these are no KINDS
+PIER = re.compile(r"\b(?:piers?|jett(?:y|ies)|quays?|whar(?:fs?|ves)|docks?)\b")  # what leads out into the water, and what only a few tilesets have
+BY = r"\b(?:(?:right |close |just )?(?:by|at|near|beside|next to|along|around|before|behind|beyond|over|above|on)|in front of|on the (?:shores?|banks?|edges?) of|overlooking)\s+(?:(?:an?|the|some|its)\s+)?(?:[a-z-]+\s+){0,2}?"
 # how many corners such a room has when it is small, when nobody says how large it is, and when it is large
 USUAL = ((re.compile(r"(?<!entrance )halls?$|theat|auditor|throne|audience|temple|chapel|church|cathedral|ball"), ((2, 4), (4, 6, 6), (6, 9))),
          (re.compile(r"bed|guest|sleep|cabin|stud|office|pantr|larder|closet|sick|attic|foyer|vestibule|lab"), ((1,), (1,), (2,))), (KINDS, ((1,), (1, 2), (4,))))
@@ -361,13 +366,15 @@ class Wish:
         """A part of the words that is about one of the rooms: what stands there, who is there, a way that leads on from it, or what that room is. whole: the words for all of it"""
         place, each = said.place, said.place.which == "each"
         words = place.what
+        if self.outside and phrases.OPEN.fullmatch(place.noun) and not said.turns and not CAMP.search(words):  # an area that is there has no rooms outdoors, so whoever makes a bear hears where it is wanted
+            return self.unknown.append(said.text)
         if said.turns:
             if EMPTY.fullmatch(said.text):
                 self.bare.append(True if each else place)
             elif only_size(said.text) and not each:
                 for n in (self.rooms_like(place) if not place.which else self.spare())[:1]:
                     self.rooms[n] |= {"size": "small" if SMALL.search(said.text) else "large"} | ({"at": place} if place.which else {})
-            elif names_room(said.text):
+            elif names_room(said.text) or CAMP.search(said.text):
                 for _ in self.spare() or [0] if each else [0]:
                     self.hear(said.text, among=True, at=None if each else place)
             else:
@@ -381,11 +388,14 @@ class Wish:
         found, asks = self.feature(words), self.counted(place.rest) if self.set.interior else []
         if WAY_IN.search(words) and not asks:
             return self.way_in(words, place)
+        there = somebody(words)
+        if CAMP.search(words) and place.which not in ("", "each", "number") and not asks:  # "a bandit camp in the second chamber": that is what the second one is, and somebody is there
+            self.people += [said.text] * there
+            return self.hear(words, among=True, at=place)
         if found and found[0] not in self.pieces:
             self.landmarks += [(found[n % len(found)], place) for n in range(min(many(words, plain(found[0]["path"][-1])), 6))]
             return
         those = self.rooms_like(place) if not place.which else []
-        there = somebody(words)
         if (asks or there) and (place.which or not those and place.noun not in whole):
             self.later.append((asks, place, said.text))
         elif asks:
@@ -405,9 +415,9 @@ class Wish:
     def hear(self, part, whole=False, among=False, at=None):
         """One part of the words. whole: the first one, which may be what all of it is. among: a room is one of those that were counted before. at: which one it shall be"""
         some = phrases.SOME_ARE.fullmatch(part) if not whole and self.spare() else None
-        if some and (some["of"] or some["is"] or some["a"]) and (names_room(some["what"]) or EMPTY.search(some["what"])):  # "one of them is a prison", "the others are empty"
+        if some and (some["of"] or some["is"] or some["a"]) and (names_room(some["what"]) or CAMP.search(some["what"]) or EMPTY.search(some["what"])):  # "one of them is a prison", "the others are empty"
             free = self.spare() if re.search(r"others|rest", some["many"]) else self.spare()[:number_in(some["many"])]
-            if EMPTY.search(some["what"]) and not names_room(some["what"]):
+            if EMPTY.search(some["what"]) and not (names_room(some["what"]) or CAMP.search(some["what"])):
                 for n in free:
                     self.rooms[n]["bare"] = True
                 return None
@@ -416,6 +426,8 @@ class Wish:
             return self.unknown.append(part)
         if not at and names_room(part) and not whole and (KINDS.search(part) or self.named(part)) and (where := phrases.at_the(part)):  # "a throne room at the end"
             part, at = where
+        elif not at and not whole and (where := phrases.turned(part)) and (KINDS.search(where[0]) or self.named(where[0])):  # "a prison in the last chamber" is one of them, as long as nobody said what that one is
+            (part, at), among = where, among or bool(self.spare())
         if self.rooms and only_size(part):  # "six chambers, one large"
             size, open_ones = "small" if SMALL.search(part) else "large", [room for room in self.rooms if "cell" not in room and room["size"] is None]
             for room in open_ones[:len(open_ones) if re.search(r"\b(others?|rest|all)\b", part) else number_in(part)]:
@@ -430,7 +442,7 @@ class Wish:
             self.bare.append(True)
             if not whole:
                 return None
-        if not ROOM.search(part) and not KINDS.search(part) and self.set.interior and not self.feature(part):
+        if not ROOM.search(part) and not KINDS.search(part) and self.set.interior and not self.feature(part) and not (at and CAMP.search(part)):
             if asks := self.counted(part):
                 self.asks.setdefault(self.now, []).extend(asks)
             if somebody(part):  # "a king on a throne" is both
@@ -452,9 +464,18 @@ class Wish:
         gap = next((kind for kind, those in GAPS.items() if re.search(rf"\b({those})\b", LED["stream"][0].sub(" ", part) if "stream" in self.led else part)), None)
         if gap and self.solid in self.gaps.values():
             part, gap = re.sub(rf"\b(?:in|over|above|across|on)?\s*(?:an?|the)?\s*(?:[a-z]+ )?({GAPS[gap]})\b", " ", part), None  # it is all around already
-        if gap and not ROOM.search(re.sub(GAPS[gap], "", part)):
-            return self.lake(gap, part)
-        kind = KINDS.search(part) if self.set.interior else None
+        inside = lambda words: self.set.interior and KINDS.search(words) or (at or not whole and (self.set.interior or self.spare())) and CAMP.search(words) or None
+        if gap and not ROOM.search(rest := re.sub(GAPS[gap], "", part)) and not inside(rest):  # "a harbor tavern" is a tavern
+            if somebody(part):  # "a fisherman on the pier" is somebody, and there is water for them
+                self.unknown.append(part)
+            return self.lake(gap, part) if not self.gap or part not in self.unknown else None
+        if gap and self.gaps.get(gap) and (hit := re.search(rf"{BY}(?:{GAPS[gap]})\b", part)):  # "a clearing by a lake" is both
+            self.lake(gap, hit[0])
+            part = " ".join(f"{part[:hit.start()]} {part[hit.end():]}".split())
+        kind = inside(part)
+        if kind and CAMP.fullmatch(kind[0]) and not self.set.interior:  # it lies in one of the clearings, and some tilesets have a tent for it
+            among = True
+            self.landmarks += [(found[0], at or self.where(part))] if (found := self.feature(part)) else []
         rest, great = part.replace(kind[0], " ") if kind else part, bool(kind and USUAL[0][0].search(kind[0]))
         size = "small" if SMALL.search(rest) else "large" if LARGE.search(rest) else None
         ground, cell = self.named(part), self.ready(part) if size != "large" and not great or self.whole else None
@@ -470,6 +491,8 @@ class Wish:
             called = f"Hidden {called.lower()}" if called and HIDDEN.search(part) else called
             self.add([{"cell": cell[n % len(cell)], "called": called, "said": part} if cell else {"size": size, "ground": ground or self.floor(part), "called": called if ground or kind else None, "said": part, "kind": kind and kind[0]}
                       for n in range(min(many(part, (asked or ROOM.search(part) or [""])[0]), 40))], among, at)
+        elif whole and CAMP.search(part):  # "a goblin camp" is all of it: they live in the largest clearing
+            self.people += [part] * somebody(part)
         elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not LAYOUT.search(part):
             self.unknown.append(still)
 
@@ -504,6 +527,11 @@ class Wish:
             return self.unknown.append(part)  # "a crate from the docks" in a cellar
         if not ground:
             raise ValueError(f"{self.set.title} has nothing for {part!r}. Its grounds: {', '.join(self.called.values())}")
+        if PIER.search(part) and part not in self.unknown:
+            if found := self.feature(part):
+                self.landmarks.append((found[0], self.where(part)))
+            else:  # the water comes, and whoever hears what is missing can make it
+                self.unknown.append(re.sub(rf"^{BY}(?={PIER.pattern})", "the ", part))
         share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
         self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else part
         beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
@@ -1441,7 +1469,7 @@ def drawn(land, words, box):
             more, lost, hints = asked_there(draft, order)
             bare = {number for place in wish.bare for number in (rooms if place is True else numbers_of(place, meant_in(draft, order)))}
             bare |= {number for number, n in enumerate(order, 1) if draft.rooms[n].wished is not None and (wish.rooms[draft.rooms[n].wished].get("bare") or EMPTY.search(wish.rooms[draft.rooms[n].wished]["said"]))}
-            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.asks.get(draft.rooms[n].wished, ()), *more.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare, wish.about) for number, n in enumerate(order, 1)}
+            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.asks.get(draft.rooms[n].wished, ()), *more.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith("Way out"), wish.about) for number, n in enumerate(order, 1)}
             first = draft.rooms[order[0]]  # outdoors the way in is a room by itself, and has no door
             return Planned(told(draft, order, lost), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start
@@ -1501,7 +1529,7 @@ def meant_in(draft, order):
 
 def numbers_of(place, meant):
     """The numbers of the rooms that a roomsense.Place names, [] if there is none like that"""
-    return roomsense.numbers(roomsense.numbered(f"in {place.room}", meant)[0][3:])
+    return roomsense.numbers(roomsense.numbered(f"in {phrases.OPEN.sub('room', place.room)}", meant)[0][3:])
 
 
 def asked_there(draft, order):

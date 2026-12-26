@@ -59,13 +59,13 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 *"A wizard's study with bookshelves, a desk, a fireplace and a telescope"*. The answer counted out what went in: a desk, chairs, bookcases, a globe, drawers, a wall map, paintings, plants and torches, with the fireplace and the telescope that were asked for.
 
 > [!TIP]
-> **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds.
+> **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*.
 
 ## When it goes wrong
 
 | It happens | Why, and what to do |
 |---|---|
-| `LEFT OVER: 'a camp in the last chamber'` | Those words were not understood. Say them another way, or put the things in with `furnish` |
+| `LEFT OVER: 'a carousel'` | Those words were not understood, or the tileset has no such thing. Say them another way, or put the things in with `furnish`. *"A harbor with a pier"* gets its water, and the pier stands here if your tileset has none |
 | *"There is no floor in the Hall yet, all of it is wall"* | A new hall, crypt or cave is wall through and through until it has rooms. Say which ones. Nothing is put there before that, and players who would begin inside the wall begin at the way in as soon as there is one |
 | *"No room is left"* | The room is full there. Name another place, or clear it first |
 | *"Nothing to do"* | It is there already, and the answer says where |

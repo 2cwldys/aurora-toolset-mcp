@@ -15,7 +15,8 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 - **Rooms:** dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, shop, storage,
   council room, entrance hall, music room, living room, workshop, stable, camp, lair. Whole buildings by name: school, hospital, bank, monastery, town hall, ship, brewery, tailor ...
 - **Outside,** with a tileset such as Rural or Forest: village, hamlet, clearing, square, forest path. A village has houses around a green, which is as large as the area allows: three to six if nobody says how many. "a road", "a crossroads",
-  "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains or snow, stands after LEFT OVER.
+  "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains, snow or a pier, stands after LEFT OVER.
+- **What one of the rooms is:** "a prison in the last chamber" and "the last one is a prison" are the same, and no room more. "two clearings by a lake, a camp in the last clearing" works outside.
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
 - **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Numbers: "four stools". Names of the palette work, too.
 - "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.

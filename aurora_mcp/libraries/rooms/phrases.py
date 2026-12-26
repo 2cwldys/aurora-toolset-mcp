@@ -6,7 +6,8 @@ import roomsense
 
 HAS = r"(?:has|have|had|holds?|contains?|gets?|got|houses|shows|is home to|is guarded by|is (?:filled|full) (?:with|of)|with)"
 IS = r"(?:is|are|being|be|shall be|should be|becomes?|as|=)"
-ROOMS = r"(?:rooms|chambers|caves|caverns|halls|cells|vaults|crypts)"
+ROOMS = r"(?:rooms|chambers|caves|caverns|halls|cells|vaults|crypts|clearings|glades)"
+OPEN = re.compile(r"\b(clearing|glade)(s?)\b")  # outdoors they are what a room is inside. An area that is there has no rooms outdoors, so roomsense doesn't know them
 AMONG = r"\b(?:including|among them|such as|namely)\b|:"  # what follows are some of the rooms that were counted already
 ROW = re.compile(rf"\b(?:from (?:one |each )?{roomsense.ANY} to (?:the next(?: one| {roomsense.ANY})?|another|{roomsense.ANY})|{roomsense.ANY} (?:by|after) {roomsense.ANY}|(?:each|every) (?:new |next )?(?:{roomsense.ANY}|one)\b[^,.;]*? than (?:the )?(?:one|last|previous)"
                  rf"|the (?:deeper|further|farther)\b[^,.;]{{0,40}},? the \w+)\b")  # "harder from chamber to chamber" tells how it goes on from one to the next, and asks for no room
@@ -31,6 +32,16 @@ class Said(NamedTuple):
     turns: bool = False  # it says what that room is: "the last chamber is a prison"
 
 
+def place_in(text):
+    """As roomsense.place_in, and in a plan "the last clearing" is a place as well: whoever asks roomsense which one that is says "room" (OPEN)"""
+    return in_their_word(roomsense.place_in(OPEN.sub(r"room\2", text)), OPEN.search(text))
+
+
+def in_their_word(place, hit):
+    """The same Place with the word that the user has for it, "clearing" """
+    return place._replace(noun=hit[1], room=re.sub(r"\broom$", hit[1], place.room)) if hit and place and place.noun == "room" else place
+
+
 def at_the(part):
     """"A throne room at the end" -> ("a throne room", the Place of the last room), or None"""
     for words, room in ((AT_END, "the last room"), (AT_START, "the first room")):
@@ -38,12 +49,19 @@ def at_the(part):
             return " ".join(f"{part[:hit.start()]} {part[hit.end():]}".split()), roomsense.place_in(f"in {room}")
 
 
+def turned(part):
+    """"A prison in the last chamber" -> ("a prison", the Place of that room): one of the rooms is that, and there is no room more. None for "a kitchen at the entrance of the first hall", which is one of its own"""
+    place = place_in(part)
+    if place and place.which not in ("", "each", "number") and place.before == place.what and re.match(r"(?:an?|the|another|one)\b", place.what):
+        return place.what, place
+
+
 def in_full(text, crowd=lambda part: False, fits=lambda part: True):
     """The same, said the long way: "three cells with a bed each" -> "three cells, a bed in each cell", "each with a bed" -> "each cell with a bed", "it ends in a hall" -> "the last room is a hall".
     crowd(part): it names several people, fits(part): it says something about a room"""
     text = ONE_EACH.sub(lambda hit: f"{hit[1]}, {hit[2]} in each {roomsense.single(hit[1]).split()[-1]}", roomsense.spelled_out(text))
     for hit in sorted([*THE_ONE.finditer(text), *IN_EACH.finditer(text), *EACH.finditer(text)], key=lambda hit: -hit.start()):  # "three guards, the first has a halberd" is about a guard
-        if not (before := [one for one in re.finditer(rf"\b{roomsense.NOUN}(?![\w'’-])", text[:hit.start()]) if one[0].endswith("s")]):
+        if not (before := [one for one in re.finditer(rf"\b(?:{roomsense.NOUN}|clearings|glades)(?![\w'’-])", text[:hit.start()]) if one[0].endswith("s")]):
             continue
         one = roomsense.single(before[-1][0])
         if hit.re is IN_EACH:
@@ -57,9 +75,10 @@ def in_full(text, crowd=lambda part: False, fits=lambda part: True):
 
 def subject(part, room):
     """"The last chamber has an altar" -> (roomsense.Place, "has", "an altar"), or None if the part doesn't begin with one of the rooms. "The first has a table, the second a chest": the verb is left out"""
+    first, part = OPEN.search(part), OPEN.sub(r"room\2", part, count=1)
     if not (one := roomsense.NUMBERS.match(part) or roomsense.SAID.match(part)):
         return None
-    place, rest = roomsense.place_in(f"in {one[0]}"), re.fullmatch(rf"\s*(?:(?P<how>{HAS}|{IS})\b)?\s*(?P<what>.*)", part[one.end():])
+    place, rest = in_their_word(roomsense.place_in(f"in {one[0]}"), first), re.fullmatch(rf"\s*(?:(?P<how>{HAS}|{IS})\b)?\s*(?P<what>.*)", part[one.end():])
     how, what = rest["how"] or "", rest["what"]
     if not how and place and place.which and re.match(r"an? ", what):
         how = "is" if room(what) else "has"
@@ -82,7 +101,7 @@ def parted(text, room, way, layout, people, crowd=lambda part: False, fits=lambd
     for part, joint in zip(split[::2], ["", *split[1::2]]):
         if not (part := part.strip()):
             continue
-        place = roomsense.place_in(part) if out or not room(part) else None
+        place = place_in(part) if out or not room(part) else None
         if place and room(place.before):  # "a kitchen at the entrance of the first hall" is a kitchen
             place = None
         core = place.what if place else part
@@ -92,7 +111,7 @@ def parted(text, room, way, layout, people, crowd=lambda part: False, fits=lambd
             continue
         if out and joint == "with" and thing and people(out[-1].text) and not room(out[-1].place.what if out[-1].place else out[-1].text):  # "two guards with halberds" are one part
             whole = f"{out[-1].text} with {part}"
-            out[-1] = out[-1]._replace(text=whole, place=out[-1].place or roomsense.place_in(whole))
+            out[-1] = out[-1]._replace(text=whole, place=out[-1].place or place_in(whole))
             continue
         if out and (one := subject(part, room)):
             here, how, what = one

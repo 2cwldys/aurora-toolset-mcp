@@ -594,7 +594,7 @@ def recipes(goal, name):
     left = sorted((n for n in out if not out[n]), key=lambda n: (-len(goal.rooms[n]), n))
     if whole in (den, lair):
         plan = [whole, *([storage] if whole is den and len(left) > 2 else [])]
-        plan += [cavern if natural else prison] * len(left)
+        plan += [cavern if natural else prison] * len(left) if natural or goal.set.interior else [prison] * (len(left) > 3)  # outdoors the other clearings stay green, and one has their cages
     elif natural:
         plan = [cavern] * len(left)
     elif whole in (crypt, temple, prison):
