@@ -16,14 +16,15 @@ import paintbox
 # pictures of the game that hold several materials side by side: (left, low, right, high) of 0 to 1, as the models count them, and what lies there. A new such picture is one more row
 SIDE_BY_SIDE = {
     "plc_rck": (((0, 0, 0.485, 1), "stone"), ((0.485, 0, 0.562, 1), "band"), ((0.562, 0.5, 0.635, 0.6), "lock"), ((0.562, 0, 1, 0.53), "brass"), ((0.562, 0.53, 1, 1), "wood")),
-    "plc_rugdmtlbrk": (((0, 0, 1, 0.5), "metal"), ((0, 0.5, 1, 0.53), "stone"), ((0, 0.53, 1, 0.71), "bark"), ((0, 0.71, 0.55, 1), "straw"), ((0.55, 0.71, 1, 1), "cloth")),
+    "plc_rugdmtlbrk": (((0, 0.48, 1, 0.53), "cloth"), ((0, 0, 1, 0.48), "metal"), ((0, 0.53, 1, 0.71), "bark"), ((0, 0.71, 0.55, 1), "straw"), ((0.55, 0.71, 1, 1), "cloth")),
+    "plc_crpsbksrp": (((0, 0.72, 1, 1), "books"), ((0, 0, 1, 0.72), "creature")),
     "plc_drow": (((0, 0, 1, 0.6), "metal"), ((0, 0.6, 1, 1), "cloth")),
     "tin01_flood": (((0, 0, 1, 0.5), "food"), ((0, 0.5, 0.53, 0.73), "metal"), ((0.53, 0.5, 1, 0.73), "rope"), ((0, 0.73, 1, 1), "cloth"))}
 OF_ONE = {"plc_wood256": "wood", "plc_creats": "wood", "tno01_birch01": "bark", "tm_candle01": "wax", "tno01_rough06": "stone", "plc_shrine01": "stone"}  # what the list of pictures calls otherwise
 KIND = {"rock": "stone", "brick": "stone", "plaster": "stone", "statue": "stone", "hide": "leather", "furniture": "wood", "door": "wood", "crate": "wood", "barrel": "wood", "wheel": "wood", "roof": "wood", "fence": "wood",
         "grate": "metal", "chain": "metal", "lamp": "metal", "flag": "cloth", "rune": "stone"}
 FITTINGS = {"band": "metal", "lock": "metal", "brass": "metal", "metal": "metal", "bark": "wood", "wax": "cloth", "rope": "straw"}  # which of paintbox's kinds such a part is of
-NEVER = {"dark", "leaves", "food", "water", "lava", "creature"}  # a hole that is painted black stays a hole
+NEVER = {"dark", "leaves", "food", "water", "lava", "creature", "books"}  # a hole that is painted black stays a hole
 NAMES = {"bands": ("band",), "band": ("band",), "straps": ("band",), "lock": ("lock",), "fittings": ("band", "lock", "brass", "metal"), "trim": ("band", "brass", "metal"), "metal": ("band", "brass", "metal", "lock"), "iron": ("band", "metal"),
          "brass": ("brass",), "wood": ("wood",), "boards": ("wood",), "stone": ("stone",), "cloth": ("cloth",), "leather": ("leather",)}  # what a step may call it
 CALLED = {"band": "bands", "lock": "lock", "brass": "brass", "metal": "fittings", "dark": "holes"}
@@ -59,7 +60,7 @@ def region_of(picture, laid):
         if box[0] <= u <= box[2] and box[1] <= v <= box[3]:
             return box, kind
     swatch = gamepictures.swatches().get(picture)
-    kind = OF_ONE.get(picture) or (KIND.get(swatch.kind, swatch.kind) if swatch else "")
+    kind = OF_ONE.get(picture) or ("books" if "book" in picture else "") or (KIND.get(swatch.kind, swatch.kind) if swatch else "")
     return (0, 0, 1, 1), kind
 
 
@@ -196,8 +197,20 @@ def dressed(one, stuff, size=512):
     return out
 
 
+def striped(one, stuff, other, wide=0.35):
+    """The original's picture in two colors that take turns, each stripe about so many meters wide"""
+    first, second = dressed(one, stuff), dressed(one, other)
+    many = max(1, round(one.meters[0] / (2 * wide)))
+    mask, step = Image.new("L", first.size, 0), first.width / many
+    for n in range(many):
+        mask.paste(255, (round((n + 0.5) * step), 0, round((n + 1) * step), first.height))
+    return Image.composite(second, first, mask)
+
+
 def beside(one, stuff):
     """A part that keeps its own material, so that one still sees it beside the new one: bands on black iron are lighter, a lock on iron is of brass"""
+    if one.kind in NEVER:
+        return one.source.picture.convert("RGB")
     if one.stuff != "metal" or stuff.kind != "metal":
         close = abs(light(one.color) - light(stuff.mean)) < 16 and max(abs(a - b) for a, b in zip(one.color, stuff.mean)) < 24
         return dyed(one, tuple(min(235, v * (1.6 if light(stuff.mean) < 110 else 0.6)) for v in one.color)) if close else one.source.picture.convert("RGB")

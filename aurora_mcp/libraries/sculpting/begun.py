@@ -25,6 +25,7 @@ FRAME = set("base bottom body shaft column core main side wall leg foot feet fro
             "tabletop slab stem support beam rail hinge lock latch box chest cylinder block plate cube disc disk rod bed axle spoke tray barrel stave".split())
 SIMPLE = {"box", "cylinder", "plate", "tube", "cone", "wedge", "outline", "profile", "path"}  # shapes of which a body is put together. A dome or a horn is meant
 ALSO = {"chimney": ("post",), "leg": ("post",), "foot": ("post", "leg"), "tabletop": ("board",)}  # what the book of the game's models calls a piece by its form alone
+BROKEN = r"\b(?:broken|ruined|wrecked|destroyed|shattered)\b"
 SMOOTHED = {"hollow", "round", "smooth", "simpler"}  # what makes a body out of a plain box, and only spoils one that has its shape
 
 
@@ -32,12 +33,12 @@ SMOOTHED = {"hollow", "round", "smooth", "simpler"}  # what makes a body out of 
 SHAPES = ((r"\b(?:round|circular)\b", r"\bround\b(?! the edges)", "make everything round", True), (r"\btwisted\b", r"\btwist", "twist everything 120 degrees", True),
           (r"\b(?:leaning|crooked|tilted|lopsided)\b", r"\b(?:tilt|lean|turn)", "tilt everything 7 degrees to the left", False), (r"\b(?:tapering|tapered)\b", r"\btaper", "taper the top of everything to 65%", True),
           (r"\bbent\b", r"\b(?:bend|bent|curve)", "bend the top of everything forward 40 degrees", True), (r"\b(?:cracked|crumbling)\b", r"\bcrack", "add cracks to everything", False),
-          (r"\b(?:broken|ruined|shattered|damaged)\b", r"\b(?:cut|remove|break|crack|trim|tilt)", "add cracks to everything", False))
-SAME = {"cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "altar", "stool": "chair", "bookcase": "bookshelf", "lantern": "lamp post",
+          (r"\b(?:broken|ruined|shattered|damaged)\b", r"\b(?:cut|remove|break|crack|trim|tilt|take off)", "add cracks to everything", False))
+SAME = {"gravestone": "headstone", "tombstone": "headstone", "grave": "headstone", "boat": "rowboat", "cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "pedestal", "stool": "chair", "bookcase": "bookshelf", "lantern": "lamp post",
         "hearth": "fireplace", "candlestick": "candelabra", "urn": "vase"}  # what the game has under another name only
 
 
-PLAIN = {"sword": "nw_wswls001", "shield": "nw_ashlw001", "axe": "nw_waxbt001", "bow": "nw_wbwln001", "crossbow": "nw_wbwxl001", "staff": "nw_wdbqs001", "hammer": "nw_wblhw001", "skull": "dag_skullstat:head", "candle": "nw_plc_candle1",
+PLAIN = {"sword": "nw_wswls001", "shield": "nw_ashlw001", "axe": "nw_waxbt001", "bow": "nw_wbwln001", "crossbow": "nw_wbwxl001", "staff": "nw_wdbqs001", "hammer": "nw_wblhw001", "skull": "dag_skullstat:head", "candle": "nw_plc_candle1", "skeleton": "tm_pl_skelhg1",
          "helmet": "nw_arhe001", "lantern": "", "head": "", "cup": "tm_pl_gbltgoldmt", "goblet": "tm_pl_gbltgoldmt", "fire": "", "flame": ""}  # which one is meant by a plain word; CODE:PIECE is one piece of it. "": none, for the nearest is something else
 
 
@@ -138,6 +139,8 @@ def nearest(title, lines=()):
     if other := next((other for word, other in SAME.items() if re.search(rf"\b{word}$", modelbook.head_of(title))), None):
         exact = [like for like in likes if furniture.one_of(like.name.lower()) == furniture.one_of(modelbook.head_of(title).split()[-1])]
         likes = exact or modelbook.closest(other, bench.own_files(), haks, 8) or likes
+    if re.search(BROKEN, title.lower()):  # the game has a ruined wagon, too
+        likes = sorted(likes, key=lambda like: not re.search(BROKEN, like.name.lower()))
     said = " ".join(lines).lower()
     has = lambda like: sum(bool(re.search(rf"\b{re.escape(piece[0])}\b", said)) for piece in modelbook.whole(like.models, haks)["pieces"] if piece[0] != "body")
     return sorted(likes, key=lambda like: -has(like)) or beasts(title)
@@ -255,7 +258,7 @@ def begun_with(title, lines, own=None):
         lines, more = taken_over(title, lines, best)
     else:
         lines = [*made_of(title, lines), *lines]
-    lines, formed = shaped(title, lines)
+    lines, formed = shaped(re.sub(BROKEN, " ", title.lower()) if re.search(BROKEN, best.name.lower()) else title, lines)
     more += formed
     row, tall = modelbook.whole(best.models, haks), []
     if "lid" in [piece[0] for piece in row["pieces"]] and not any(re.search(r"\bopens?\b", line.lower()) for line in lines):

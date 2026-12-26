@@ -22,6 +22,7 @@ import naming
 import paintbox
 import shapebox
 import steps as words
+import wish
 import workshop
 from mender import across
 from shelf import Maker, Thing, bench
@@ -241,6 +242,11 @@ def laid_flat(spots, way):
 def redressed(part, known):
     """The picture of the original with the new material on it, or None if a surface of its own is better: courses of bricks and boards have to lie level"""
     look, base = look_of(part.look), part.base
+    if (two := re.search(r"(.+) with ([a-z]+) stripes$", part.look)) and not part.kept and paintbox.only_color(two[2]):  # "red and white tent": the original's own cloth, dyed in turns
+        if (key := (part.look, id(base.source), base.region)) not in known:
+            known[key] = material = base.source.like(dress.striped(base, look.stuff, dress.natural(re.sub(r"^[a-z]+ ", f"{two[2]} ", two[1]))).convert("RGBA"))
+            material.name = f"{base.source.name} {len(known)}"
+        return known[key]
     if not part.kept and (look.patterns or look.stuff.glows or base.stuff != look.stuff.kind and (look.stuff.busy or look.stuff.grain) or look.stuff.name.startswith("brick") or "brick" in look.stuff.name):
         return None
     key = part.kept, part.look, id(base.source), base.region
@@ -369,6 +375,12 @@ class Work:
                     raise ValueError("undo stands alone, as the first step")
                 if step["do"] in ("add", "paint"):
                     self.dressed(step)
+                    if step["do"] == "paint" and (stripes := re.search(r"\bwith ([a-z]+) stripes\b", line.lower())) and paintbox.only_color(stripes[1]):
+                        step["look"] = f"{step['look'].partition(' with ')[0]} with {stripes[1]} stripes"
+                if step["do"] in ("fittings", "plated"):
+                    step["look"] = step["look"] or ("brass" if step["do"] == "fittings" else "iron")
+                if step["do"] == "bare":
+                    step["only"] = [code for code, one in self.kinds.items() if one.stuff == "metal"]
                 if step["do"] == "crack":  # as dark as the inside of a thing is
                     step["look"] = DARK
                 if step["do"] == "paint" and self.kinds and not re.search(r"\b(?:completely|entirely|all of it|(?:and|with) (?:the |its |all )?(?:bands|lock|fittings))\b", line.lower()):
@@ -420,6 +432,8 @@ class Work:
             step["look"] = f"{over} {step['look'] or near}"
         elif not step["look"] and step.get("shape") == "thing":  # it looks as it does in the game
             pass
+        elif not step["look"] and step.get("shape") == "candle":
+            step["look"] = "wax"
         elif not step["look"]:
             step["look"] = near
             self.told.append(f"{step['name']} is of {near}, for no material was named.")
@@ -452,15 +466,21 @@ class Work:
             said.append(f"What it stood on is gone, so it was set down by {low:.2f} m.")
         return out, said
 
+    def unheld(self):
+        """New pieces that touch nothing, or that nobody sees inside of the rest"""
+        return {*self.found["loose"]} | {name for name, share in self.found.get("stuck", {}).items() if share > 0.6}
+
     def faults(self):
         """What is wrong with it, each with what to do"""
         out, pieces = [], self.found["pieces"]
-        new = {s["name"] for s in self.todo if s["do"] in ("add", "split")}
+        new = {s["name"] for s in self.todo if s["do"] in ("add", "split", "fittings", "plated")}
+        stood = min((p[2] for part in self.start or () for p in part.spots), default=0.0)  # a chandelier hangs in the game's own files, and the pegs of a tent are in the ground
+        around = {s["name"] for s in self.todo if s["do"] in ("fittings", "plated")}  # what sits on all corners is as large as what it sits on
         for n, one in enumerate(pieces):
             rest = [p for p in pieces if p is not one]
             if one["name"] not in new or not rest:
                 continue
-            if twin := next((p for p in rest if shared((one["low"], one["high"]), (p["low"], p["high"])) > 0.6), None):
+            if one["name"] not in around and (twin := next((p for p in rest if p["name"] not in around and shared((one["low"], one["high"]), (p["low"], p["high"])) > 0.6), None)):
                 out.append(f"{one['name']} and {twin['name']} stand in one another, as two bodies in the same place. \"remove the {one['name']}\" leaves one.")
             size = [b - a for a, b in zip(one["low"], one["high"])]
             others = [max(p["high"][i] for p in rest) - min(p["low"][i] for p in rest) for i in range(3)]
@@ -477,9 +497,9 @@ class Work:
         touched = {s.get(key) for s in self.todo for key in ("piece", "name", "to") if s["do"] not in ("paint", "add", "hinge", "spin")} | new  # what hangs in the original hangs there as its makers wanted it
         for name in [name for name in self.found["loose"] if not self.start or name in touched]:
             out.append(f"{name} floats: a part of it touches nothing. Move it to what holds it: \"move the {name} on top of the {max((p for p in pieces if p['name'] not in self.found['loose']), key=lambda p: math.prod(b - a + 0.01 for a, b in zip(p['low'], p['high'])), default={'name': 'body'})['name']}\".")
-        if low[2] > 0.02 and not self.found["loose"]:
+        if low[2] > max(0.02, stood + 0.02) and not self.found["loose"]:
             out.append(f"It hangs {low[2]:.2f} m above the ground: \"move everything {low[2]:.2f} m down\".")
-        if low[2] < -0.02:
+        if low[2] < min(-0.02, stood - 0.02):
             out.append(f"It goes {-low[2]:.2f} m into the ground: \"move everything {-low[2]:.2f} m up\".")
         many = sum(p["faces"] for p in pieces)
         if many > TRIANGLES:
@@ -564,9 +584,42 @@ def onward(title):
             f"Bring it there, and only so: make_thing(\"sculpted {title}\", area=\"NAME OF THE AREA\").")
 
 
+FAILED = {}  # the last call that could not be done, and why
+
+
 def sculpted(name, lines, begin="", look_at=""):
-    """What the tool sculpt does -> (what to say, a picture or None)"""
-    title, lines, said = " ".join(str(name or begin).split()), words.lines_of(lines), []
+    """What the tool sculpt does -> (what to say, a picture or None). A small model gave the same step thirteen times"""
+    call = str(name), tuple(words.lines_of(lines)), str(begin), str(look_at)
+    if call in FAILED:
+        raise ValueError(f"That is word for word the call that failed just now, and it fails again: {FAILED[call]} Nothing was changed. Say it another way, or leave it out and tell the user so: what is there can go into the module as it is.")
+    FAILED.clear()
+    try:
+        return done(name, lines, begin, look_at)
+    except ValueError as err:
+        FAILED[call] = f"{err}".rstrip(". ") + "."
+        raise
+
+
+def done(name, lines, begin="", look_at=""):
+    title, lines, said, plan = " ".join(str(name or begin).split()), words.lines_of(lines), [], None
+    if name and wish.is_wish(name):  # the user's own words: the steps are made of them
+        asked, title = title, wish.title_of(name)
+        there, likes = kept(title), begun.nearest(title)
+        if there and there.get("asked") == wish.plain(asked) and not begin and not look_at and (not lines or lines == there.get("given")):
+            return f"The {title} is there already, just as these words say. Nothing was changed. {onward(title)}", None
+        if there and there.get("asked", wish.plain(asked)) != wish.plain(asked):  # another wish for a thing that is called the same
+            said.append(f"The {title} of before was another one ({there['asked']}): this one takes its place.")
+            there = None
+        if not there and str(begin).lower().strip() not in begun.NOTHING and str(begin).strip() != "?" and not re.search(begun.SCRATCH, " ".join([asked, *lines]), re.I):
+            if not likes and not lines:
+                raise ValueError(f"The game has nothing that is called like {modelbook.head_of(title)!r}, so there is nothing to begin with. Say another word for it, or give steps that build it from the largest piece on, or tell the user that it can't be made well")
+            chosen = next((like for like in likes if like.code == str(begin).strip()), None)
+            plan = wish.read(asked, chosen) if likes else None
+        if plan:
+            begin, given = chosen.code if chosen else "", lines
+            if lines:
+                said.append("Your steps were not needed: they are made of the words of the wish. What the picture still lacks is a new call with that step alone.")
+            lines = plan.steps
     if not title:
         raise ValueError('name: how the thing is called, such as "Iron Chest". Give it with each call')
     if (free := re.sub(begun.SCRATCH, "", title, flags=re.I).strip()) and free != title or any(re.search(begun.SCRATCH, line, re.I) for line in lines):  # "Black Chest from scratch"
@@ -578,7 +631,7 @@ def sculpted(name, lines, begin="", look_at=""):
         begin = ""
     if not name and re.fullmatch(r"[A-Za-z' -]+", str(begin)) and not nothing and (begun.builds(lines) or begun.nearest(title, lines)):  # a small model says only once how it is called, and says it here
         begin = ""
-    draft = None if anew else kept(title)
+    draft = None if anew or plan else kept(title)
     if str(begin).strip() == "?":
         return looked_up(title)
     if draft and not begin and draft["steps"] and again(lines, draft):
@@ -618,8 +671,10 @@ def sculpted(name, lines, begin="", look_at=""):
     work.read(before)
     first, work.unused, work.told, work.missing = len(work.todo), [], [], []
     good, why = work.read(lines)
-    while good < len(lines) and len(lines) > 1:  # one that nobody understands is left out and named, and the others are done
+    while good < len(lines) and (plan or len(lines) > 1):  # one that nobody understands is left out and named, and the others are done
         unread.append(f"NOT DONE: {lines[good]!r}: {why}. Say it another way.")
+        if plan:
+            unread[-1] = f"LEFT OUT: {lines[good]!r}: {why}."
         lines = [*lines[:good], *lines[good + 1:]]
         work = Work(draft)
         work.read(before)
@@ -643,12 +698,36 @@ def sculpted(name, lines, begin="", look_at=""):
         if number < first or not lines:
             raise ValueError(f"Step {number + 1} of what was there already can't be done any more: {why}. Nothing was changed. \"undo\" takes the last step back")
         good = number - first
+        if plan:  # what has no place on the original is left out and named, and the rest of the wish is done
+            unread.append(f"LEFT OUT: {lines[good]!r}: {why}.")
+            lines = [*lines[:good], *lines[good + 1:]]
+            work = Work(draft)
+            work.read(before)
+            work.unused, work.told, work.missing = [], [], []
+            good, why = work.read(lines)
+            continue
         work = Work(draft)
         work.read(before)
         work.unused, work.told, work.missing = [], [], []
         work.read(lines[:good])
         if not (work.todo or work.start):
             raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
+    while plan and (bad := next((n for n, s in enumerate(work.todo[first:]) if s["do"] in ("add", "fittings", "plated") and s["name"] in work.unheld()), None)) is not None:
+        unread.append(f"LEFT OUT: {lines[bad]!r}: it would not touch what it belongs to, or lie hidden inside of it.")
+        lines = [*lines[:bad], *lines[bad + 1:]]
+        work = Work(draft)
+        work.read(before)
+        work.unused, work.told, work.missing = [], [], []
+        good, why = work.read(lines)
+        work.carve()
+    if plan:
+        unread += [f"LEFT OUT: {what!r}: {why_}." for what, why_ in plan.left]
+        if odd := wish.strange(plan.asked, work.todo[first:]):
+            raise ValueError(f"Nothing was made: {', '.join(odd)} has no word in the wish. Please report this")
+        unread += [f"LEFT OUT: {what!r}: no step was made of it. Give it as a step of its own." for what in wish.missing(plan.asked, work.todo, work.names, [what for what, _ in plan.left]) if not any(what.split()[-1] in line or what.split()[-1].rstrip("s") in wish.CLOTH and "the cloth" in line for line in unread)]
+        if own := [what for what, why_ in plan.left if why_.startswith("the original has its own")]:
+            draft["has"] = [*draft.get("has", ()), f"The original has its own: {', '.join(own)}."]
+        draft |= {"asked": plan.asked, "given": given, "left": [what for what, _ in plan.left]}
     anew, mended = work.mends(lines[:good])
     if mended:
         try:
@@ -678,10 +757,13 @@ def sculpted(name, lines, begin="", look_at=""):
         said.append(f"LOOK: It has no {' and no '.join(missing)}{', so what belongs there is put to all of it' if work.missing else ''}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
     faults = work.faults()
     said += [f"LOOK: {line}" for line in faults]
-    if itself and (sentence := begun.ready(title, work.todo)):
+    if not plan and draft.get("asked") and (odd := wish.strange(draft["asked"], work.todo[first:])):
+        said.append(f"LOOK: the wish has no word for the {' and the '.join(odd)}. If the user didn't ask for it since: \"undo\".")
+    if itself and not plan and (sentence := begun.ready(title, work.todo)):
         said.append(f"make_thing knows such a one, too, without Blender and in one call: make_thing(\"{sentence}\"). Sculpt it where the wish asks for that, or for more.")
     sized = itself and any(s["do"] == "size" and s["piece"] == "all" for s in work.todo)  # a size that the steps named was said above already
-    if not sized and (odd := begun.compared(title, work.found["pieces"])):
+    as_there = draft.get("begin") and not any(s["do"] in ("size", "add") for s in work.todo)  # nobody changed the size that the game gave it
+    if not sized and not as_there and (odd := begun.compared(title, work.found["pieces"])):
         said.append(f"LOOK: {odd}")
     if moves := work.moves():
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
@@ -693,7 +775,10 @@ def sculpted(name, lines, begin="", look_at=""):
         keep(draft | {"near": near[1:]})
         if near[1] < begun.LEAST:
             said.append(f"LOOK: Its outline has only {near[1]:.0%} of that of {near[0].name} in the game, so hardly anybody will take it for one. If the wish wants it so, fine. If not: begin=\"{near[0].code}\" goes on from that one.")
-    said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
+    if plan:
+        said.append(f"All of the wish that could be made is made{'; tell the user what was left out' if any(line.startswith('LEFT OUT') for line in unread) else ''}. Add nothing that the user didn't name. {onward(title)} A change that the user asks for: name={title!r} and only the new steps.")
+    else:
+        said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
                 f"{onward(title)}")
     return "\n".join(said), picture_of(parts, title, look_at, work.found["pieces"])
 
@@ -747,6 +832,20 @@ def of_several(least):
 def shaped_by(do, least=0.02):
     """... the mesh really has another shape by such a step, as a share of its size: the word "twist" alone twists nothing"""
     return lambda old, new: any(draft.get("seen", {}).get("changed", {}).get(do, 0) >= least for draft in there(new))
+
+
+def as_wished(asked):
+    """... no piece without a word of the wish, no word of it left without a piece or a line that names it. The first ten of a small model had 24 of 24 points and looked like nothing"""
+    asked = asked.partition(". ")[0]
+
+    def check(old, new):
+        for draft in there(new):
+            work = read_again(draft)
+            own = [*dict.fromkeys(p.name for p in work.start or ()), *re.findall(r"[a-z]+", work.title.lower())]
+            if wish.unfit(asked, work.todo, own, draft.get("left", ())):
+                return False
+        return bool(there(new))
+    return check
 
 
 def nothing_added(old, new):
