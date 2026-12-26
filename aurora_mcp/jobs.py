@@ -93,7 +93,9 @@ def dragon_of(wish):
 
 
 NOT_COPIED = {"ItemList", "StoreList", "Comment", "PaletteID", "Priority", "TemplateResRef", "VisTransformList"}  # what the copies of a blueprint have for themselves, or not at all
-SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "Appearance_Type": "its look", "FactionID": "its faction"}
+SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "LocName": "its name", "Appearance_Type": "its look", "FactionID": "its faction", "OnUsed": "what a click does",
+        "HasInventory": "what is in it"}
+OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # what makes a chest of a thing, or takes that away
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
@@ -577,6 +579,15 @@ class Jobs:
             out.append(f"{len(copies)} placed {'copy' if len(copies) == 1 else 'copies'} of {code} changed, too")
             out += [f"But {tag} of its own keeps {', '.join(SAID.get(key, key) for key in stays)}: set_properties changes that" for tag, stays in copies if stays]
         return out
+
+    def go_along(self, before):
+        """What stands in the areas goes with its blueprint, once that was made anew and is in the module. before: {file: bytes} of these blueprints as they were -> [what to say]"""
+        plan = self.plan()
+        copies, said = followed(plan.drv.check.files(), before)
+        if copies:
+            plan.drv.check.kept |= copies
+            self.brought(plan)
+        return said
 
     def renew(self, before, kind="creature"):
         """Changes the copies of blueprints that nobody changed by hand, those in the areas and those that somebody carries, sells or keeps in a chest, through the
@@ -3051,6 +3062,39 @@ def copies_in(root):
         for entry in root.get(name, []):
             add({"store": "merchant"}.get(kind, kind), entry)
     return out
+
+
+def followed(files, before):
+    """The placed copies of things and monsters whose blueprint was made anew, field by field: what is still as in the old one becomes as in the new one, and what is different stays, for somebody changed
+    it there. files: those of a module, with the new blueprints. before: {file: bytes} of the old ones -> ({an area's .git: bytes}, [what to say])"""
+    news = {}
+    for name, data in before.items():
+        if name[-4:] in (".utp", ".utc"):
+            old, new = load_gff(data)[0], load_gff(files[name])[0]
+            if its := {field: value for field, value in new.items() if field not in NOT_COPIED and field != "Equip_ItemList" and value != old.get(field)}:
+                news[name] = old, its
+    out, many, stays = {}, collections.Counter(), []
+    for name, data in files.items() if news else ():
+        if not name.endswith(".git") or not any(code[:-4].encode() in data.lower() for code in news):  # most areas of a large module have none of them
+            continue
+        (root, form), touched = load_gff(data), False
+        for key, ending in (("Placeable List", ".utp"), ("Creature List", ".utc")):
+            for entry in root.get(key, ()):
+                if (code := f"{str(entry.get('TemplateResRef', '')).lower()}{ending}") not in news:
+                    continue
+                (old, its), kept = news[code], []
+                if entry.get("ItemList") and its.get("HasInventory") == 0:  # nobody would get at it any more
+                    its, kept = {field: value for field, value in its.items() if field not in OPENS}, ["HasInventory"]
+                goes = {field: value for field, value in its.items() if entry.get(field, old.get(field)) == old.get(field) and not (field == "Static" and entry.get("VisTransformList"))}
+                kept += [field for field, value in its.items() if field not in goes and value != entry.get(field) and field not in ("Tag", "Static")]
+                entry.update(goes)
+                touched |= bool(goes)
+                many[code] += bool(goes)
+                stays += [(str(entry.get("Tag", "")) or code[:-4], name[:-4], kept)] if kept else []
+        if touched:
+            out[name] = packed(root, form)
+    return out, [*(f"{n} placed {'copy' if n == 1 else 'copies'} of {code[:-4]} changed, too" for code, n in many.items() if n),
+                 *(f"But {tag} in {area} keeps {', '.join(dict.fromkeys(SAID.get(field, field) for field in kept))}: set_properties changes that" for tag, area, kept in stays)]
 
 
 def middle_of(thing):

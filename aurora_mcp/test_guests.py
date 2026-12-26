@@ -211,6 +211,34 @@ class Guests(unittest.TestCase):
             self.close()
             self.assertEqual((in_hak(), {named(data) for data in in_module().values()}), ({}, {"Another Name", "My Blade"}))
 
+    def test_what_stands_in_an_area_goes_with_it(self):
+        """A chest in the hall stayed a chest and kept its old name, though the answer said that one clicks it now. What somebody changed there stays, and so does what has something in it"""
+        found, those = [], lambda module: load_gff(module.files()["hall.git"])
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(world(), looks_first=first) as module:
+                done = (lambda: str(module.yes())) if first else (lambda: add(module))
+                hall(module)
+                make(module, use="container")
+                done()
+                module.call("place", area="Hall", things=[{"kind": "placeable", "what": "Small Tower", "x": x, "y": 25} for x in (5, 12, 19)])
+                module.yes()
+                root, form = those(module)
+                _, second, third = root["Placeable List"]
+                second |= {"LocName": whole.words("Bob's Tower"), "Tag": gff.CExoString("BOB")}
+                third |= {"ItemList": GOODS, "Tag": gff.CExoString("FULL")}
+                module.take({"hall.git": packed(root, form)})
+                said = make(module, name="Old Tower", use="usable") + done()
+                for told in ("3 placed copies of my_tower changed, too", "But BOB in hall keeps its name: set_properties changes that", "But FULL in hall keeps what is in it"):
+                    self.assertIn(told, said)
+                now = those(module)[0]["Placeable List"]
+                self.assertEqual([(next(iter(one["LocName"].entries.values())), str(one["Tag"]), one["HasInventory"], one["Useable"]) for one in now],
+                                 [("Old Tower", "MY_TOWER", 0, 1), ("Bob's Tower", "BOB", 0, 1), ("Old Tower", "FULL", 1, 1)])
+                found.append(now)
+                make(module, name="Old Tower", use="usable", height=2)  # what is larger or has another color is so everywhere by itself
+                self.assertNotIn("placed cop", done())
+                self.assertEqual(those(module)[0]["Placeable List"], now)
+        self.assertEqual(*found)
+
     def test_what_somebody_changed_meanwhile_stays(self):
         """Made once more at once, and before the module read the hak anew somebody changed the tower in there"""
         with paper.opened(world()) as module:

@@ -17,7 +17,7 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, copies_in, names_of, spot_of
+from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -308,14 +308,18 @@ class OnStage(plans.Still):
         self.rooms = {**rooms, **one.rooms}
 
     def added(self, files, blueprints=None):
-        """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew"""
+        """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew -> [what to say of what stands there]"""
+        before = {name: self.check.kept[name] for name in blueprints or () if name in self.check.kept}
         self.check.kept |= blueprints or {}
+        copies, said = followed(self.check.kept, before)
+        self.check.kept |= copies
         if files:
             self.files.update(files)
             self.for_hak |= {*files}
             self.belong |= {name: [*files] for name in blueprints or ()}
             self.over = f"seen_{next(NAMES)}"
             self.plan.its_haks = (self.over, *self.haks)
+        return said
 
     def front_area(self):
         return self.front
