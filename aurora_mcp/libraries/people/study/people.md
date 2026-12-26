@@ -7,7 +7,7 @@ Say who it is, in the words that you would use for a friend. The agent gives tha
 <img src="../../../../docs/images/people_harbor.webp" alt="A small harbor on the preview page: a house with a tiled roof, a sailing ship at a wooden landing, and a few people standing at the water" width="100%">
 </div>
 
-That is Saltmarsh Quay, one evening's harbor. The request behind it was one sentence about the place and four about its people. Nothing of it is in the module yet: the badge at the top says *Preview 1: nothing is made yet*.
+That is Saltmarsh Quay. One sentence asked for the place, and four for its people. Nothing of it is in the module yet: the badge at the top says *Preview 1: nothing is made yet*.
 
 ## Say it like this
 
@@ -15,7 +15,7 @@ That is Saltmarsh Quay, one evening's harbor. The request behind it was one sent
 |---|---|
 | *"Old Bram, a bald harbor master with a long white beard in a dark blue coat who stands on the pier"* | One man with that name, a new head for the beard, and the coat sewn from pieces of the game |
 | *"two fishermen who mend nets"* | Two of them, one blueprint, placed at work near the water |
-| *"Dura, a dwarf trader with a braided red beard and a mohawk, in a green vest"* | A dwarf with exactly that hair and beard. See the note on dwarves below |
+| *"Dura, a dwarf trader with a braided red beard and a mohawk, in a green vest"* | A dwarf with that mohawk and braided beard. Here a woman: see below |
 | *"eight villagers"* | A crowd: men and women, young and old, each with a face and clothes of their own |
 | *"long white hair and a red cloak"*, with the name Old Bram | The same Bram, changed, and his placed copies with him |
 | *"Mother Ansa, an old herbalist ... who says 'Sit down, child, you look half frozen.'"* | A woman who has that line when a player talks to her |
@@ -64,10 +64,10 @@ A sentence names a few things. A person needs many more, and the rest is chosen 
 `"closer"`, `"whole body"`, `"without helmet"`, `"from the front"` or `"on dark red"` change how it is painted. A picture of your own can be used instead, if you may use it.
 
 > [!TIP]
-> **Dwarves and beards.** All dwarf women of the game have a beard, and a sentence without *man* or *woman* may give you a woman. In this run Dura became one. Say *"a dwarf man"* if you mean him.
+> **Say *man* or *woman* if it matters.** A dwarf without either word may be a woman. In this run Dura was: she got the braided beard and the mohawk as asked, but the portrait of the game that came with her has no beard. Say *"a dwarf man"* if you mean him, or ask for a portrait of her own.
 
 <div align="center">
-<img src="../../../../docs/images/people_trader.webp" alt="Dura, a dwarf with red hair and a green vest, and a girl beside her on the open ground of the harbor, the ship behind them" width="80%">
+<img src="../../../../docs/images/people_trader.webp" alt="Dura on the preview page: a dwarf woman with a red mohawk and a long braided red beard in a green vest, and beside her the beardless portrait of the game that was chosen" width="90%">
 </div>
 
 ## Changing somebody who is there
