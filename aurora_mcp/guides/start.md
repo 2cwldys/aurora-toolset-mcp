@@ -78,7 +78,9 @@ Fast mode
 - Only when the user asks for it, in any words: "fast mode", "quickly", "autopilot", "just get it done". Call `fast_mode(true)` first and
   `fast_mode(false)` after the last step. It counts for that request only. Never switch it on by yourself: at the normal pace the user can
   follow you and catch what they don't want.
-- In it you decide what the user left open, plan the whole job first, and do it in as few calls as possible. Pictures come only from `look`: use
+- In it you decide what the user left open, plan the whole job first, and do it in as few calls as possible. All that you know already goes into one
+  `do_steps([{"tool": "new_area", "name": "Inn", ...}, {"tool": "make_person", "area": "Inn", ...}, {"tool": "make_sound", ...}])`: then it is planned on paper, and comes into the module with one hak,
+  one opening and one save. Each call by itself costs that anew. `Step 2: ...` in its answer is what that tool says. It stops at the first that doesn't work, and what came before that is made. Pictures come only from `look`: use
   it if an answer isn't OK, and once at the end if looks matter.
 - The same as always: saving, checks, the user's words in between, and asking before anything is deleted or overwritten.
 - At the end say in short what was made and what you decided.

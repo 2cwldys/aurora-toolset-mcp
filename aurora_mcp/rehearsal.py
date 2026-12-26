@@ -3,6 +3,7 @@ servants, what they wear and say, before anything is made, and says yes once. Wh
 
 OnStage stands where the driver of the toolset would, and Staged where its jobs would (jobs.Jobs). The tools and the libraries don't notice, they only find a module as it would be then. What only the
 toolset's windows can do raises Later. A Rehearsal keeps the calls of one wish, for make_it to do them in earnest. Which tools are shown first, and when a yes is needed, stands in aurora_mcp.py."""
+import contextlib
 import copy
 import io
 import itertools
@@ -217,8 +218,24 @@ def in_short(tool, given):
     return f"{tool.replace('make_', '').replace('_', ' ')} {what if len(what) < 90 else what[:87] + '...'}" + (f" ({area})" if area and area != what else "")
 
 
+earnest = False
+
+
+@contextlib.contextmanager
+def in_earnest():
+    """Meanwhile what is played is made at once, so the tools say what they always say"""
+    global earnest
+    before, earnest = earnest, True
+    try:
+        yield
+    finally:
+        earnest = before
+
+
 def as_shown(text):
     """What a tool answers, honest about that nothing is made yet"""
+    if earnest:
+        return text
     for said, instead in INSTEAD:
         text = re.sub(said, instead, text)
     return text

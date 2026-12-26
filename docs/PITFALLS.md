@@ -61,6 +61,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   stage it was done already. `shown_so_far` calls `sees` on `one.earlier`, the wish without its last step. A fault in the drawing costs the picture and not the wish; kept results and tests still see
   it (`rehearsal.strict`).
 
+- **In fast mode the toolset is closed, opened and imports more often than in the usual way** (`aurora_mcp.py`): after a yes a whole wish came in at once, but in fast mode each call, and each library
+  that took over some of its words, went by itself: six imports for four sailors, three haks for a king and his cook. A call is now played on paper first, `do_steps` takes whole tools and brings all of
+  them in at once, and `trips.py` counts it. `test_no_library_makes_a_trip_too_many` tells when a library gets more.
+
 ## On paper, kept results and tests
 - **"No tool may change \\\\.\\nul"** (`paper.py`): on paper nobody could start a program that isn't heard, such as the hidden browser. Windows calls that place `\\.\nul`, and `Path` finds no name
   in it: look at the end of the whole path.

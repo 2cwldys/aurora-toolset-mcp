@@ -98,6 +98,16 @@ helper.steps(wish)          # [4, 5, 6]: which steps of the open preview are its
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
 Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it. For models step by step take `blender.at_work`, which stands in the same line.
 
+## Fast mode: one trip for all of it
+A hak that is written, the module closed and opened for it, an import and a save cost seconds each, whatever is in them. So in fast mode the engine plays a call on the same stage as for the preview, with
+all that other libraries make of its words, and brings the whole of it in once. `do_steps` with several tools does that for all of them together, as `make_it` does after a yes. A library gets that for nothing if
+
+- its tool has `sees`, `tags` or `whole` with `looks=lambda given: False`, so it can be shown first. Any other tool is done by itself, and what came before it comes in first
+- it writes with `bench.brought_in` or `bench.into_hak`, never with `hakbox.write`, and puts into `bench.trying()` what it is asked to try
+- it doesn't draw for nobody: `bench.hurried()`
+
+`runtime\python.exe aurora_mcp\trips.py NAME/first` counts it, [Speed](SPEED.md) has all of them, and `trips.too_many("NAME")` in the test of your library tells when it gets more.
+
 ## What the server lends: bench
 `from shelf import bench`. Call them inside your functions, not at the top of a file: the server fills them after the libraries are open.
 
@@ -116,6 +126,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
 | `bench.said_first(haks)` | The first line of an answer: `["Written into my_things.hak."]` |
 | `bench.seen_first()` | Whether the user sees what is done now before it is made, or has seen it. False if they want no previews: then leave alone what they made by hand, unless their words name it |
+| `bench.hurried()` | Fast mode: the user wants it done, and nobody looks at anything in between. Then draw no picture for the answer, play nothing and look at nothing twice: `None if bench.hurried() else sheet(...)`. The engine takes pictures out of the answer of a maker then anyway, but not the time it took to draw them. A tool with `looks=True` was asked to show something, so it draws as ever. The checks stay |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
 | `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]`. While something is only shown, nothing is compiled |

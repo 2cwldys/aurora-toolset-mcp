@@ -36,7 +36,7 @@ import ownscripts
 
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
-bench = SimpleNamespace(data=FOLDER.parent / "agent_data")
+bench = SimpleNamespace(data=FOLDER.parent / "agent_data", hurried=lambda: False)
 SHELF = {}   # name -> Library
 HOOKS = {}   # name -> Hook
 

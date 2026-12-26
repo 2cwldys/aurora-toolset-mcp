@@ -14,6 +14,7 @@ import modelbox
 import moves
 import skeletons
 from modelbox import FACING, game
+from shelf import bench
 
 LONG = ("WALKDIST", "RUNDIST", "PERSPACE", "CREPERSPACE", "HEIGHT", "HITDIST", "PREFATCKDIST")  # what grows with the creature in appearance.2da
 # {what somebody may wish for: the creature of the game that is built like it}, for words that no creature of the game has in its name, or too many. One more is one more entry
@@ -210,7 +211,7 @@ def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=No
     files[f"{code}.utc"] = modelbox.blueprint("utc", code, title, values, plain, "FirstName", about)
     said += [f"It moves like {label} ({len(bones)} bones), appearance.2da row {number}" + (f", {size:g} times as large as modeled: {tall * size:.2f} m." if size != 1 else "."),
              f"Blueprint {code}: abilities, attacks and hit points are those of {plain}. Change them with edit_blueprint."]
-    film = moves.film(whole, bones, new, {code: bones[0].name}, FACING) if new else None
+    film = moves.film(whole, bones, new, {code: bones[0].name}, FACING) if new and not bench.hurried() else None
     return files, said, [p.moved(FACING, FACING) for p in grown], painting, film
 
 
