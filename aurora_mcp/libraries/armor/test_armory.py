@@ -147,6 +147,17 @@ class Words(unittest.TestCase):
         for words in ("blue plate with a crown on the chest", "chainmail and a tabard with a golden crown"):
             self.assertEqual(armory.worn_in(f"a guard in {words}")[1], words)
 
+    def test_what_somebody_holds_is_no_emblem(self):
+        """A sword is a sign for the chest, too. So a knight "in spiked black plate with a sword" had an emblem that was about a sword, and got no armor of his own at all"""
+        for more in ("a sword", "two swords", "a sword at his belt", "a sword on his back", "a hammer over his shoulder", "a sword and a shield", "blue eyes", "glowing red eyes"):
+            for joint in (" with ", ", ", " and "):
+                self.assertEqual(armory.worn_in(f"a knight in spiked black plate{joint}{more}")[1], "spiked black plate", more)
+        for words in ("spiked black plate with a golden sword on the chest", "steel plate with a hammer on the left shoulder", "steel plate with the sign of Tyr on the chest", "steel plate with a tabard with a sword"):
+            self.assertEqual((armory.claims("", words, {}), armory.understood(words).unused), (True, ()), words)
+            self.assertEqual(armory.worn_in(f"a knight in {words}")[1], words)
+        for words in ("an armor stand with a skull on the front", "a statue of a knight in spiked plate with a sword on the chest", "a table with a suit of plate armor", "a sword with a skull on the guard"):
+            self.assertFalse(armory.claims("", words, {}), words)
+
     def test_a_file_name_is_no_word_of_the_game(self):
         self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn", "Robe")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn", "My Robe"])
 

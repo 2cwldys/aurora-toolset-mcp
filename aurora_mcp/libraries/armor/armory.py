@@ -99,7 +99,9 @@ def color_in(text):
 def is_about(text):
     """Whether a sentence asks for armor of an own shape: the game's armor in other colors is tailor.py's"""
     low = text.lower()
-    if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", low)) and not is_set(low):
+    pieces = re.split(ENDS, low)
+    others = ", ".join(piece for n, piece in enumerate(pieces) if n % 2 == 0 and not (sign_in(piece) and is_on_it("".join(pieces[:n]), piece)))  # "plate with a golden sword on the chest" is about no sword
+    if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", others)) and not is_set(low):
         return False
     kind = kind_in(low) or re.search(rf"\b(?:{SLOTS['sho']})\b", low) or re.search(r"\barmou?r\b", low)
     more = re.search(OWN, low) or any(re.search(rf"\b(?:{words})\b", low) for words in (SAID["sash"][0], *(one.words for one in forms.HANGS.values()))) or sign_in(low) or (robe := robes.heard(low)) and (robe.cut != "robe" or robe.edge != "straight") or re.search(SAID["wide sleeves"][0], low) or any(re.search(rf"\b(?:{words})\b", low) for name, words in ORNAMENTS.items() if name not in ("studs", "fur")) or re.search(
@@ -664,13 +666,19 @@ def codes_of(group, own, opened):
 ENDS = r"(\s*[,;.]\s*|\s+(?:with|and)\s+)"
 
 
-CROWN = r"\b(?:crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?)\b"
+BESIDE = r"\b(?:crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?|swords?|blades?|hammers?|eyes)\b"  # signs of ours that somebody can also wear on the head, hold or have
+SPOT = r"\b(?:emblem|crest|sign|symbol|chest|breast|front|back|tabard|surcoat|shoulders?|pauldrons?|belt|buckle)\b"
+CARRIED = r"\b(?:over|across|at|beside|in) (?:his|her|their|its|the|one|an?)\b|\b(?:his|her|their|its) (?:back|belt|shoulders?|sides?|hips?)\b"  # "a sword at his belt"
 
 
-def on_the_head(before, piece):
-    """Whether a piece of a sentence about somebody speaks of a crown to wear: it is an emblem only if the words say where. before: what stands before the piece"""
-    return bool(re.search(CROWN, piece) and not re.search(r"\b(?:emblem|crest|sign|symbol|chest|breast|front|back|tabard|surcoat|shoulders?|pauldrons?|belt|buckle)\b", piece)
-                and not re.search(r"\b(?:tabard|surcoat|belt|cloak|cape)\W+(?:with|bearing|showing)\W*$", before))
+def is_on_it(before, piece):
+    """Whether the words say that a sign is on what somebody wears: "a sword on the chest", and "a sword" after "a tabard with". before: what stands before the piece"""
+    return bool(re.search(SPOT, piece) and not re.search(CARRIED, piece) or re.search(r"\b(?:tabard|surcoat|belt|cloaks?|capes?|mantles?)\W+(?:with|bearing|showing)\W*$", before))
+
+
+def is_theirs(before, piece):
+    """Whether a piece of a sentence about somebody speaks of a crown to wear, a sword to hold, or of eyes, and of no emblem"""
+    return bool(re.search(BESIDE, piece)) and not is_on_it(before, piece)
 
 
 def worn_in(text):
@@ -681,7 +689,7 @@ def worn_in(text):
         pieces = re.split(ENDS, text[start:], flags=re.I)
         for n in range(0, len(pieces), 2):
             more = out + (pieces[n - 1] if n else "") + pieces[n]
-            if on_the_head(more[:len(more) - len(pieces[n])].lower(), pieces[n].lower()):
+            if is_theirs(more[:len(more) - len(pieces[n])].lower(), pieces[n].lower()):
                 break
             if understood(more).unused or is_set(more.lower()):
                 break

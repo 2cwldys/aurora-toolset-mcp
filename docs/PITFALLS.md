@@ -274,6 +274,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
 - **"The deeper the harder" gave traps in any order** (`snares.py`): a part of a sentence that a reader does not know was passed over without a word. Now they are sorted by harm along the way, and
   "never on the way in" keeps more ground free. (Test: test_the_deeper_the_harder.)
+- **"A knight in spiked black plate with a sword" wears the plate of the game** (`armory.py`): a sword is also a sign of ours for the chest, so the armor was about a sword, and then it was no armor.
+  "With a ragged cloak and a sword" had the sword on the cloak and nothing in the hand, "with blue eyes" an eye on the chest. What somebody can also hold, wear or have is an emblem only where the
+  words say so (`is_theirs`); new signs of that sort belong into `BESIDE`.
 
 ## People and their things
 - **"Cook Marta" and "Old Marta: an innkeeper" are men, "Captain Elsbeth" is an Elsbeth Captain, and a captain without a name a Stranger** (`people.py`, `first_name`, `titled`): a name such as Marta
