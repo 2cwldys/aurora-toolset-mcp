@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 273 | 2026-12-25 | [Cook Marta is a woman](0273-cook-marta-is-a-woman.md) |
 | 272 | 2026-12-25 | [The local model stops at once](0272-the-local-model-stops-at-once.md) |
 | 271 | 2026-12-25 | [Openings, cracks and tips of a sculpture go where you say](0271-openings-cracks-and-tips-of-a-sculpture-go-where-y.md) |
 | 270 | 2026-12-25 | [A sculpture has to look like the thing it is](0270-a-sculpture-has-to-look-like-the-thing-it-is.md) |
