@@ -435,8 +435,8 @@ class Places(World):
             for word, houses, goal in (("inn", ("inn",), (x, y)), ("inn", (), (1.0, 2.0)), ("table", ("table",), (1.0, 2.0))):  # what is called so stands there itself
                 self.assertEqual([one[:2] for one in room(*((house, x, y, 3.0) for house in houses)).named_target(word)], [goal], word)
             stall = room(("fish stall", x, y, 3.0))
-            stall.named = [("Fish Stall", 3.0, 4.0), *stall.named]  # a stall that somebody made and that is called so, and not the market of the tileset
-            self.assertNotEqual([one[:2] for one in stall.named_target("fish stall")], [(x, y)])
+            stall.named = [("Fish Stall", x, y + 0.5), *stall.named]  # a stall that somebody made and that is called so, and not the market of the tileset
+            self.assertEqual(stall.named_target("fish stall")[0][:2], (x, y + 0.5))
 
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
