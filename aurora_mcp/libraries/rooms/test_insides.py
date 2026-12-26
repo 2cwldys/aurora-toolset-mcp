@@ -92,6 +92,18 @@ def meadow():
     return pretend("tmead", [(grass, ("",) * 4, [])] + [(grass, ("",) * 4, front)] * 3, [("Cave", 1), ("House", 2), ("Odd Stone", 3)], ("Grass",), (), False)
 
 
+def ford(crossers=("Road", "Stream"), built=()):
+    """Outside: grass between trees, with roads and streams on plain grass, and one tile where a road leads over a stream. built: [(name of a building, its doors)]"""
+    tiles = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass", "Water"), repeat=4)]
+    for what in crossers:
+        tiles += [(("Grass",) * 4, tuple(what if side in those else "" for side in range(4)), []) for many in range(1, 5) for those in itertools.combinations(range(4), many)]
+        tiles += [(corners, (what, "", "", ""), []) for corners in itertools.product(("Trees", "Grass"), repeat=4) if corners[:2] == ("Grass",) * 2 and "Trees" in corners]
+    if len(crossers) > 1:
+        tiles.append((("Grass",) * 4, ("Road", "Stream", "Road", "Stream"), []))
+    many = len(tiles)
+    return pretend("tford", tiles + [(("Grass",) * 4, ("",) * 4, doors) for _, doors in built], [(name, many + n) for n, (name, _) in enumerate(built)], ("Trees", "Grass", "Water"), crossers, False)
+
+
 def deep():
     """Under the ground: wide floor on two heights between rock -> (the tileset, {model: its walk map}, {the slope: "cliff" or "ramp"}). Only one look of the straight slope can be walked up"""
     tiles, maps, slopes = [], [], {}
@@ -195,6 +207,85 @@ class Insides(unittest.TestCase):
                     plan, *_ = self.planned(f"{words}, plan {plan_number}", 14, 14, base="tford")
                     self.assertTrue(any(block(set(tiles), side) for tiles in plan.shaped.rooms.values()), (words, plan_number))
         self.assertEqual([rooms.Wish("a village with a square", green, tiles).rooms[0]["side"] for tiles in (196, 30, 16, 9)], [5, 4, 3, 0])  # a tiny area has a tiny one
+
+    def test_a_village_stands_around_one_green(self):
+        """"A village" was nine clearings in a wood, and its houses would have stood each in another one"""
+        green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)
+        for words, many, side in (("a village", 1, 7), ("a small village with a well", 1, 6), ("a village with a square", 1, 5), ("a village with three clearings", 3, None), ("a forest", 9, None), ("a clearing near a village", 1, None)):
+            some = rooms.Wish(words, green, 144).rooms
+            self.assertEqual((len(some), some[0].get("side")), (many, side), words)
+        self.assertEqual(rooms.Wish("a village", green, 16 * 16).rooms[0]["side"], 10)  # a large one isn't a small one with more wood around it
+        self.assertEqual(len(rooms.Wish("a village", green, 30 * 30).rooms), 3)  # a very large one has more than one
+
+    def test_houses_stand_apart_around_the_well(self):
+        """Six houses stood wall to wall in the middle of the village, and pushed the well to its edge"""
+        with mock.patch.dict(SETS, tford=ford(built=(("House 1", [(0, -4, 0, 0)]), ("Well", [])))):
+            plan, area, said = self.planned("a village with a road, five houses and a well", 14, 14, base="tford")
+            stand = [(one["name"], tuple(one["covers"])[0]) for one in plan.standing(area)]
+            houses, wells, green = [at for name, at in stand if name == "House 1"], [at for name, at in stand if name == "Well"], max(plan.shaped.rooms.values(), key=len)
+            self.assertEqual((len(houses), len(wells)), (5, 1), said)
+            self.assertGreaterEqual(min(math.dist(a, b) for a, b in itertools.combinations([*houses, *wells], 2)), 2, stand)
+            middle = [sum(v) / len(green) for v in zip(*green)]
+            self.assertEqual(min((name for name, _ in stand), key=lambda name: math.dist(next(at for one, at in stand if one == name), middle)), "Well", stand)
+
+    def lanes(self, plan, what):
+        """{(tile, side)}: where this road or stream leaves a tile of the planned area"""
+        return {(tile, side) for tile in plan.shaped.tiles() for side, one in enumerate(plan.shaped.edges_of(*tile)) if one == what}
+
+    def test_a_road_runs_through_the_village(self):
+        """"A village with a road" had none: LEFT OVER, and an agent had to try tiles until one worked"""
+        for words, wide, high, ways in (("a village with a road", 12, 12, 2), ("a village with a road", 5, 5, 2), ("a village at a crossroads", 14, 14, 4), ("a village with a road from the north to the east", 12, 12, 2), ("a forest path with two clearings", 12, 12, 2)):
+            with self.subTest(words, wide=wide), mock.patch.dict(SETS, tford=ford()):
+                plan, area, said = self.planned(words, wide, high, base="tford")
+                told, lanes, land = "\n".join(said), self.lanes(plan, "road"), plan.shaped
+                self.assertRegex(told, r"\nA road")
+                self.assertNotRegex(told, "Not understood|No room for")
+                net, todo = set(), [min(lanes)[0]]
+                while todo:  # it is one road
+                    x, y = todo.pop()
+                    net.add((x, y))
+                    todo += [to for side, (dx, dy) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))) if ((x, y), side) in lanes and (to := (x + dx, y + dy)) not in net]
+                self.assertEqual(net, {tile for tile, _ in lanes})
+                rims = {side for x, y in net for side, there in (("west", x == 0), ("east", x == wide - 1), ("south", y == 0), ("north", y == high - 1)) if there}
+                self.assertGreaterEqual(len(rims), ways, told)
+                green = max(plan.shaped.rooms.values(), key=len)
+                self.assertTrue(net & green, told)  # and through its middle, not around it
+                sides = {tile: sum(one == tile for one, _ in lanes) for tile in net}
+                self.assertFalse([(x, y) for (x, y), many in sides.items() if many == 1 and 0 < x < wide - 1 and 0 < y < high - 1], told)  # it ends nowhere
+                self.assertEqual(max(sides.values()), 4 if "crossroads" in words else 2, told)
+                self.assertEqual(sum(x in (0, wide - 1) or y in (0, high - 1) for x, y in net), ways, told)  # nor along the border
+                if "path" in words:
+                    self.assertTrue(all(net & some for some in plan.shaped.rooms.values()), told)  # through each clearing
+                self.assertFalse(land.missing())
+                if "north" in words:
+                    self.assertLessEqual({"north", "east"}, rims)
+
+    def test_a_stream_runs_from_side_to_side(self):
+        """It was a pond, and nothing said so"""
+        with mock.patch.dict(SETS, tford=ford()):
+            for words in ("a village by a stream", "a mill, a brook and a clearing"):
+                plan, area, said = self.planned(words, 12, 12, base="tford")
+                told, lanes = "\n".join(said), {tile for tile, _ in self.lanes(plan, "stream")}
+                self.assertRegex(told, r"\nA stream")
+                self.assertNotRegex(told, "Water: |No room for")
+                xs, ys = [x for x, _ in lanes], [y for _, y in lanes]
+                self.assertTrue({min(xs), max(xs)} == {0, 11} or {min(ys), max(ys)} == {0, 11}, sorted(lanes))
+                self.assertFalse(plan.shaped.missing())
+            plan, area, said = self.planned("a village with a bridge over a stream", 12, 12, base="tford")
+            both = {tile for tile, _ in self.lanes(plan, "stream")} & {tile for tile, _ in self.lanes(plan, "road")}
+            self.assertTrue(both, said)  # a road leads over it
+            self.assertIn("bridge", "\n".join(said))
+        with mock.patch.dict(SETS, tford=ford(("Wall1",))):  # a tileset without any
+            told = "\n".join(self.planned("a village by a stream", 12, 12, base="tford")[2])
+            self.assertRegex(told, r"Water: \d+ corners instead of .*stream")
+            self.assertIn("Not understood: a road", "\n".join(self.planned("a village with a road", 12, 12, base="tford")[2]))
+
+    def test_mountains_that_a_tileset_does_not_have_are_told(self):
+        """"A mountain village" was built on a meadow, and the answer didn't say a word about it"""
+        with mock.patch.dict(SETS, tford=ford()):
+            for words, lost in (("a mountain village with a well", "mountain"), ("a village in the mountains", "mountains"), ("a snowy village", "snowy"), ("a desert village", "desert"), ("a village", None), ("a village on a meadow", None)):
+                told = "\n".join(self.planned(words, 12, 12, base="tford")[2])
+                self.assertEqual([part for part in "".join(re.findall(r"Not understood: (.*)", told)).split("; ") if part not in ("", "a well")], [lost] * bool(lost), told)
 
     def test_a_smithy_works_under_the_open_sky(self):
         """No tileset for outside has a building of that name, so "a smithy" was not understood"""

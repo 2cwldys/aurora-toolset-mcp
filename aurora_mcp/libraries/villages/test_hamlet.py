@@ -10,6 +10,7 @@ import find_game  # noqa: E402, F401  must come before nwn.environ is used
 import jobs
 import plans
 import shelf
+from land import edge
 from terrain import Tileset
 
 shelf.load()
@@ -84,6 +85,29 @@ class Hamlet(unittest.TestCase):
         self.assertEqual((jobs.lacking(words, self.area, self.plan), hamlet.built(self.plan, self.area, words)), ([], []))  # nothing twice
         spots = {tuple(one["tile"]): one["name"] for one in self.plan.standing(self.area)}
         self.assertTrue(all(abs(a[0] - b[0]) + abs(a[1] - b[1]) > 1 for a in spots for b in spots if a != b), spots)  # with a way between them
+
+    def test_a_village_has_houses(self):
+        """"A small village with a well" was a well on a meadow, and nobody lived there"""
+        for words, homes, others in (("a small village with a well", 3, ["Well"]), ("a village", 4, []), ("Millbrook, a quiet hamlet by a river", 3, []), ("a village with an inn and a temple", 2, ["Inn 2", "Temple"]),
+                                     ("a village square with a well", 4, ["Well"]), ("a village with two cottages", 2, []), ("a village without houses", 0, []), ("a meadow near a village", 0, []), ("the road to the village", 0, []),
+                                     ("a clearing with a well", 0, ["Well"])):
+            with self.subTest(words):
+                self.setUp()
+                told = "\n".join(hamlet.built(self.plan, self.area, words))
+                stands = self.stands()
+                self.assertEqual((sum("House" in name for name in stands), sorted(name for name in stands if "House" not in name)), (homes, others), told)
+                self.assertEqual("Nobody said how many houses" in told, homes > 2 or "inn" in words, told)
+
+    def test_a_road_over_the_stream_is_the_bridge(self):
+        """The road crossed the stream on a bridge, and a second one was built in the middle of the village, with a pond of its own"""
+        land, words = self.plan.land(self.area), "a village with a bridge over a stream"
+        with mock.patch.object(hamlet, "kin", lambda land, what: [what]):
+            for laid, there in (((), 1), ((((4, 4), 0, "road"), ((4, 4), 2, "road")), 1), ((((4, 4), 0, "road"), ((4, 4), 2, "road"), ((4, 4), 1, "stream"), ((4, 4), 3, "stream")), 0)):
+                land.edge = {edge(*tile, side): what for tile, side, what in laid}
+                self.assertEqual(sum(what == "bridge" for what, *_ in hamlet.named(land, words)), there, laid)
+            land.edge = {edge(4, 4, 0): "road", edge(4, 4, 2): "road"}
+            land.paint([(4, 4), (5, 4), (4, 5), (5, 5)], "water")
+            self.assertEqual([what for what, *_ in hamlet.named(land, words)], [])  # over a lake, too
 
     def test_what_was_built_was_understood(self):
         self.plan.shape = lambda area, steps: ["", "Not understood: three cottages around it; a purple zeppelin", "No room for: Turf House", "No room for: Zeppelin"]  # of the ground

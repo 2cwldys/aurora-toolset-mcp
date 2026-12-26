@@ -7,26 +7,19 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 115, 2026-12-25, f318430f: the first one
 accepted: after update 230, 2026-12-25, ed625bb0: how large a thing is stands in words now, nothing else is different
 accepted: after update 225, 2026-12-25, 17d4c5fd: players begin at the way in that the plan tells, no longer in the middle
+accepted: after update 308, 2026-12-26, 79d36677: a village is one green with houses around the well, and the road that was asked for is drawn
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
-  - 9 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
-  - 1 (way in): Way out in the south, about 3 x 2 tiles, middle at x 15, y 0, to 2, 3
-  - 2: Grass, about 4 x 3 tiles, middle at x 40, y 25, to 1, 4
-  - 3: Grass, about 2 x 3 tiles, middle at x 10, y 25, to 1
-  - 4: Grass, about 5 x 5 tiles, middle at x 95, y 25, to 2, 5
-  - 5: Grass, about 2 x 3 tiles, middle at x 80, y 65, to 4, 6
-  - 6: Grass, about 4 x 6 tiles, middle at x 100, y 90, to 5, 7
-  - 7: Grass, about 3 x 2 tiles, middle at x 65, y 110, to 6, 8, 9
-  - 8: Grass, about 3 x 3 tiles, middle at x 35, y 105, to 7, 9, 10
-  - 9: Grass, about 4 x 3 tiles, middle at x 50, y 75, to 7, 8, 10
-  - 10: Grass, about 3 x 3 tiles, middle at x 15, y 75, to 8, 9
-  - Well at tile (10, 8), turned 2x
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Way out in the north, about 3 x 2 tiles, middle at x 25, y 120, to 2
+  - 2: Grass, about 8 x 8 tiles, middle at x 70, y 60, to 1
+  - Well at tile (6, 5), turned 3x
   - Every room can be reached on foot.
-  - Buildings from the words: Inn 1x2 at tile (6, 10), turned 2x; House 1 at tile (9, 2), turned 3x; House 2 at tile (9, 7), turned 2x; Turf House at tile (9, 9), turned 1x
+  - Buildings from the words: Inn 1x2 at tile (6, 8); House 1 at tile (9, 5); House 2 at tile (4, 3), turned 2x; Turf House at tile (4, 6), turned 2x
   - Doors: in 5 doorways
-  - Players begin in Millbrook at 17.4, 6.8, looking northeast
-  - 5 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (97.0, 27.7), NormalDoor at (97.7, 76.0), NormalDoor at (95.0, 93.8), NormalDoor at (55.0, 102.6), NormalDoor at (66.0, 107.7). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+  - Players begin in Millbrook at 26.9, 112.7, looking southeast
+  - 5 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (47.7, 36.0), NormalDoor at (92.3, 57.0), NormalDoor at (46.2, 65.0), NormalDoor at (64.0, 82.3), NormalDoor at (75.0, 87.4). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - OK, made and saved: thegoldengoose (The Golden Goose), City Interior, 6 x 5 tiles, lies behind Inn 1x2 of millbrook. The door millbrook_to_thegoldengoose leads in, and thegoldengoose_to_millbrook at (35, 3.34) m leads out.
   - 6 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
@@ -47,7 +40,7 @@ said 2
   - Lights of 30 tiles, 19 of them lit
   - Room 1 is furnished as a tavern, plain: 1 bar, 37 stools, 4 kegs, 1 sideboard, 1 fireplace, 5 round tables, 3 barrels, 1 crate, 5 trophies, 1 dartboard, 6 torches. Spots: bar 55.1, 11.1; fireplace 39.8, 18.6; open floor 12 x 6 m around 39, 9
   - Every room can be reached on foot.
-  - Unlocked again, for it leads somewhere now: millbrook_to_thegoldengoose at (55.0, 102.6)
+  - Unlocked again, for it leads somewhere now: millbrook_to_thegoldengoose at (64.0, 82.3)
 said 3
   - Made 'Old Marta', blueprint old_marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Older, Strange Hermit. Wears: Brown Conjurer's Robe. Spoken to, in the conversation old_marta, it says 'A bed?'.
   - In thegoldengoose and saved, nothing more to do:
@@ -61,36 +54,36 @@ module
     ArmorPart: Belt 11, LBicep 8, LFArm 22, LFoot 8, LHand 1, LShin 14, LShoul 11, LThigh 8, Neck 1, Pelvis 3, RBicep 8, RFArm 22, RFoot 8, RHand 1, RShin 14, RShoul 11, RThigh 8, Robe 4, Torso 19
   millbrook.are: "Millbrook", tileset ttr01, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
-      House 1: at 9 2, turned 3
-      House 2: at 9 7, turned 2
-      Inn 1x2: at 6 10, turned 2
-      Turf House: at 9 9, turned 1
-      Well: at 10 8, turned 2
+      House 1: at 9 5, turned 0
+      House 2: at 4 3, turned 2
+      Inn 1x2: at 6 8, turned 0
+      Turf House: at 4 6, turned 2
+      Well: at 6 5, turned 3
     tiles, north on top: number/turns^height
-      | 49/3 49/2 201/1 36/1 202/1 36/1 202/1 35/0 49/3 49/2 201/1 35/0
-      | 49/2 49/1 36/2 122/1 126/2 152/2 151/2 204/3 36/1 202/1 38/0 202/0
-      | 49/1 49/0 202/2 120/2 120/2 109/0 204/2 36/3 204/1 280/1 122/2 36/0
-      | 35/1 202/1 38/0 119/2 119/1 204/2 35/3 49/1 36/2 119/3 117/2 202/0
-      | 202/2 121/1 204/2 38/1 109/3 38/3 201/0 35/1 204/0 233/2 109/1 36/0
-      | 35/2 202/3 35/3 201/2 36/3 202/3 35/3 202/2 114/0 204/2 36/3 201/3
-      | 49/1 49/0 49/3 49/2 49/1 49/0 49/3 36/2 121/1 36/0 49/3 49/2
-      | 49/0 49/3 49/2 49/1 49/0 49/3 49/2 201/2 38/1 202/0 49/2 49/1
-      | 201/1 35/0 49/1 35/1 202/1 36/1 201/0 35/1 204/0 38/3 202/1 35/0
-      | 36/2 204/3 36/1 204/0 126/2 116/2 38/3 204/0 120/0 213/3 114/3 202/0
-      | 202/2 122/3 204/2 36/3 202/3 36/3 202/3 36/3 204/1 38/2 202/3 35/3
-      | 36/2 121/3 36/0 49/1 49/0 49/3 49/2 49/1 35/2 201/3 49/2 49/1
+      | 49/3 35/2 204/1 38/3 201/0 49/2 49/1 49/0 49/3 49/2 49/1 49/0
+      | 49/2 49/1 35/2 204/1 38/3 201/0 49/0 49/3 49/2 49/1 49/0 49/3
+      | 49/1 49/0 49/3 36/2 120/2 38/3 202/1 36/1 202/1 36/1 201/0 49/2
+      | 49/0 49/3 49/2 202/2 119/1 119/3 151/0 152/0 119/0 119/3 36/0 49/1
+      | 49/3 49/2 49/1 36/2 109/3 124/1 119/1 121/0 114/0 122/1 202/0 49/0
+      | 49/2 49/1 49/0 202/2 280/2 115/3 124/3 124/2 114/0 125/1 36/0 49/3
+      | 49/1 49/0 49/3 36/2 124/1 125/1 117/3 109/2 121/1 213/0 202/0 49/2
+      | 49/0 49/3 49/2 202/2 124/1 124/2 116/2 119/2 121/2 115/1 36/0 49/1
+      | 49/3 49/2 49/1 36/2 233/2 116/0 115/3 122/0 109/2 115/3 202/0 49/0
+      | 49/2 49/1 49/0 201/2 36/3 202/3 36/3 202/3 36/3 202/3 35/3 49/3
+      | 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2
+      | 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1
     lights: a is 0 0 0 0
   millbrook.git
-    door nw_door_normal: at 55.0 102.6, 0°, LinkedTo thegoldengoose_to_millbrook, LinkedToFlags 1, Tag millbrook_to_thegoldengoose
-    door nw_door_normal: at 66.0 107.7, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 46.2 65.0, -1.5 up, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 95.0 93.8, -1.5 up, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 47.7 36.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 97.0 27.7, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 64.0 82.3, 0°, LinkedTo thegoldengoose_to_millbrook, LinkedToFlags 1, Tag millbrook_to_thegoldengoose
+    door nw_door_normal: at 75.0 87.4, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    door nw_door_normal: at 97.7 76.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+    door nw_door_normal: at 92.3 57.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X 0.81, Mod_Entry_Dir_Y 0.59, Mod_Entry_X 17.43, Mod_Entry_Y 6.76
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X 0.63, Mod_Entry_Dir_Y -0.77, Mod_Entry_X 26.90, Mod_Entry_Y 112.68
   old_marta.dlg
     | A bed?
   old_marta.utc

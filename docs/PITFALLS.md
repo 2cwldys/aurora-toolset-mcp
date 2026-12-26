@@ -717,6 +717,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A small village with a well" is a well on a meadow** (`libraries/villages/hamlet.py`): only what is named was built, and nobody says that a village has houses. `homes_of` adds three to six, and
+  the answer says that nobody gave a number. "A village" also was nine clearings in a wood, so its houses would have stood each in another one: it is one green now, as large as the area allows. Six
+  houses then stood wall to wall in its middle, for each took the free place nearest to it: `adorn` leaves a way between them, and puts the well first. Test: test_a_village_has_houses,
+  test_a_village_stands_around_one_green, test_houses_stand_apart_around_the_well
+- **"A village with a road" has none, and an area with three ways in finds no plan** (`libraries/rooms/rooms.py`): a sentence only knew rooms, so "a road" was LEFT OVER and an agent tried tiles until
+  one worked. `lead` draws it now, from each way out into the middle, and the wood in its way goes. A passage from one way out to another one was never found, for its end lies on the border, where no
+  passage may run: the goal itself is allowed now. Test: test_a_road_runs_through_the_village, test_a_stream_runs_from_side_to_side
+- **A bridge crosses the stream, and a second one stands in the middle of the village, in a pond of its own** (`named` in `libraries/villages/hamlet.py`): it looked for a crosser called "bridge". In
+  most tilesets the bridge is the tile where a road and a stream meet, or a road over water: `crossed`. Test: test_a_road_over_the_stream_is_the_bridge
+- **"A mountain village with a stream" stands on a meadow at a pond, and nobody says a word** (`libraries/rooms/rooms.py`): the first words of a sentence say what the whole place is, so nothing in
+  them was ever called "not understood". `SCENES` holds the landscapes that a tileset can lack, and the answer names them after LEFT OVER. A pond that stands for a stream is told as one: "instead of a
+  stream". Test: test_mountains_that_a_tileset_does_not_have_are_told
 - **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
   these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
 - **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If

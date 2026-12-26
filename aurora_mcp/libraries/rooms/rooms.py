@@ -4,6 +4,7 @@ Sizes, numbers and loops follow the game's own areas: half of the chambers of a 
 best one is taken. The same words give the same plan again; "plan 2" gives another one."""
 import copy
 import heapq
+import itertools
 import json
 import math
 import random
@@ -44,8 +45,17 @@ LEVEL = re.compile(r"\b(cellars?|basement|attic|level|floor|storey)\b")  # the s
 SMALL, LARGE = re.compile(r"\b(tiny|small|little|narrow|niches?|cells?|closets?|burrows?|pods?)\b"), re.compile(r"\b(large|big|great|huge|vast|wide|grand|enormous|halls?|throne|lairs?|biggest|largest)\b")
 HARBOR = r"harbou?rs?|docks?|quays?|quaysides?|whar(?:fs?|ves)|piers?|jett(?:y|ies)|waterfronts?"  # where ships lie there is water, whoever says no more than that
 SQUARE = re.compile(r"\b(?:squares?|market ?places?|plazas?|fair ?grounds?)\b")  # outdoors: ground on which people meet
+SETTLED = re.compile(r"\b(?:villages?|hamlets?|settlements?|towns?)\b")  # outdoors: houses around one green
 CROWD = re.compile(r"\b(?:stalls?|markets?|crowds?|fairs?|festivals?|bazaars?)\b")
 YARD = re.compile(r"\b(?:smith(?:y|ies)|blacksmiths?|forges?)\b")  # what works under the open sky, and what no tileset for outside has a building for
+# outdoors: what is drawn over the ground, and how the makers of tilesets call it
+LED = {"stream": (re.compile(r"\b(?:streams?|brooks?|creeks?|rivulets?)\b"), ("stream", "brook", "creek")), "road": (re.compile(r"\b(?:cross ?roads?|roads?|streets?|(?:foot)?paths?|trails?|lanes?|highways?)\b"), ("road", "street", "path"))}
+FILL = re.compile(r"\b(?:an?|the|that|which|and|its?|it|one|two|some|runs?|running|leads?|leading|goes|going|pass(?:es|ing)?|winds?|winding|flows?|flowing|cross(?:es|ing)?|through|across|over|along|around|into|out|of|to|from|at|in|on|by|near|past|between"
+                  r"|middle|cent(?:er|re)|village|town|hamlet|forest|woods?|area|small|little|narrow|wide|old|long|clear|cold|shallow|dirt|sandy|muddy|country|main|trade|(?:north|south|east|west)(?:ern)?)\b|[^a-z]")
+# landscapes that a tileset has or hasn't: (what people say, what its title says then)
+SCENES = ((re.compile(r"\b(?:mountains?|mountainous|alpine|highlands?)\b"), "mountain|alpine|highland"), (re.compile(r"\b(?:snowy|snow|snowed in|wintry|winter|icy|frozen)\b"), "winter|snow|froz|ice|icy"),
+          (re.compile(r"\b(?:deserts?|dunes?)\b"), "desert|sand"), (re.compile(r"\b(?:swamps?|swampy|marsh(?:es|y)?|bogs?)\b"), "swamp|marsh|bog"), (re.compile(r"\b(?:jungles?|tropical)\b"), "jungle|tropic"))
+ACROSS, BESIDE = {"north": "south", "south": "north", "east": "west", "west": "east"}, {"north": "east", "east": "north", "south": "west", "west": "south"}
 GAPS = {"water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
@@ -227,6 +237,8 @@ class Wish:
         self.maze, self.line = bool(re.search(r"\b(maze|labyrinth\w*|winding|twisting|twisted)\b", text)), bool(re.search(r"\b(linear|in a row|one after (?:the )?(?:other|another)|chain)\b", text))
         self.loops = 0 if self.line else 0.6 if re.search(r"\b(loops?|maze|labyrinth\w*|circles?)\b", text) else 0.15 if self.natural else 0.3
         self.bridge, self.tracks = bool(re.search(r"\bbridges?\b", text)), bool(re.search(r"\b(tracks?|rails?|carts?)\b", text))
+        crossers = {name: what.lower() for what in tileset.crossers for name in (what.lower(), tileset.called.get(what.lower(), what).lower())} if self.outside else {}
+        self.lines, self.led = {kind: next((crossers[name] for name in names if name in crossers), None) for kind, (_, names) in LED.items()}, {}  # led: {"road": how the tileset calls it}, those that were asked for
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
         self.yards = []  # they come after the other rooms, for a village with a smithy is more than that
         self.now, self.later, self.bare = -1, [], []  # the room that was heard last; [(furniture, roomsense.Place, the words)] for rooms that only the finished plan can count; True or a Place for what stays empty
@@ -274,10 +286,14 @@ class Wish:
                 self.asks = {n + (n >= 0): those for n, those in self.asks.items()}
         if -1 in self.asks:  # said before any room was: it belongs into the first
             self.asks[0] = [*self.asks.pop(-1), *self.asks.get(0, ())]
+        if self.bridge and self.lines["road"] and "bridge" not in crossers and (self.gap or "stream" in self.led):  # there a road that crosses water is one
+            self.led["road"] = self.lines["road"]
+        self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
+        settled = self.outside and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
         if not self.rooms:
             if not self.floors:
                 raise ValueError(f"{tileset.title} has no open ground for rooms, only ready-made ones: {', '.join(e['path'][-1] for e in tileset.entries)}. Lead a Corridor (path) and place them")
-            self.rooms = self.ordinary(text, tiles)
+            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else None]
         elif all(room.get("meant") for room in self.rooms) and self.floors and not self.whole and WHOLE.search(parts[0]):  # there is more in a castle than the kitchen that the cook is in
             more = self.ordinary(text, tiles)[len(self.rooms):]
             self.asks = {n + (len(more) if n >= 0 else 0): those for n, those in self.asks.items()}
@@ -292,13 +308,15 @@ class Wish:
             if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks):
                 self.rooms[n] = {"size": None, "ground": self.floor(room["said"]), "called": room["called"], "said": room["said"], "kind": KINDS.search(room["said"])[0]}
         self.rooms += self.yards
-        if self.outside and SQUARE.search(text):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
-            next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (6 if CROWD.search(text) else 5, 5, 4, 3) if side * side * 1.6 < tiles), 0)
+        if self.outside and (SQUARE.search(text) or settled):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
+            next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (*(range(11, 6, -1) if settled and not SMALL.search(parts[0]) else ()), 6 if CROWD.search(text) or settled else 5, 5, 4, 3) if side * side * (2.4 if side > 6 else 1.6) < tiles), 0)
         if self.outside and self.bridge and self.gap and len(self.rooms) == 1 and tiles > 30 and "bridge" in (str(name).lower() for name in tileset.crossers):  # a bridge leads somewhere: the other side of the water
             self.rooms.append({"size": "small", "ground": self.floor(text), "said": ""})
         below = (tileset.interior or "underdark" in tileset.title.lower()) and not any(n in self.floors for n in ("livingroom", "rich")) or bool(re.search(r"\b(cellar|basement|vaults?|dungeon)\b", text)) and len(self.rooms) < 3
         if not any(kind is None or kind == "up" and below or kind == "down" and re.search(r"\b(upper|top|second|attic|upstairs)\b", text) for _, kind, _ in self.ways_in):  # the stairs that were asked for lead further, not in
             self.ways_in.insert(0, (next(iter(re.findall(r"\b(?:from|in|at) the (north|south|east|west)", " ".join(p for p in parts if not WAY_IN.search(p)))), None), None, None))
+        if "road" in self.led and tiles >= 20 and not any(kind for _, kind, _ in self.ways_in):  # it comes from somewhere and leads on
+            self.ways_in += [(way, None, None) for way in ("across", "beside", "across from that")[:3 if re.search(r"\bcross ?roads?\b", text) else 1]][max(0, len(self.ways_in) - 1):]
         self.ways_in.sort(key=lambda way: way[1] is not None)
         for number, room in enumerate(r for r in self.rooms if r.get("ground") == self.whole and self.whole):
             named = [e for e in self.pieces if any(word in room["said"].split() for word in plain(e["path"][-1]).split() if word != "room")]
@@ -422,7 +440,16 @@ class Wish:
         if self.outside and self.floors and YARD.search(part) and not self.feature(part):
             self.yards += [{"size": None, "ground": self.floor(part), "called": "Smithy", "said": part, "kind": None, "side": 3} for _ in range(min(many(part, YARD.search(part)[0]), 3))]
             return None
-        gap = next((kind for kind, those in GAPS.items() if re.search(rf"\b({those})\b", part)), None)
+        still = part  # of "a road to the gate" that is the gate
+        for kind, (said, _) in LED.items() if self.outside and not re.match(r"(?:no|without)\b", part) and not self.feature(part) else ():
+            if self.lines[kind] and said.search(part):
+                self.led[kind] = self.lines[kind]
+                if kind == "road" and not self.ways_in and (sides := re.findall(r"\b(north|south|east|west)", part)):
+                    self.ways_in += [(side, None, None) for side in dict.fromkeys(sides)]
+                still = " ".join(FILL.sub(" ", said.sub(" ", still)).split())
+                if not still:
+                    return None
+        gap = next((kind for kind, those in GAPS.items() if re.search(rf"\b({those})\b", LED["stream"][0].sub(" ", part) if "stream" in self.led else part)), None)
         if gap and self.solid in self.gaps.values():
             part, gap = re.sub(rf"\b(?:in|over|above|across|on)?\s*(?:an?|the)?\s*(?:[a-z]+ )?({GAPS[gap]})\b", " ", part), None  # it is all around already
         if gap and not ROOM.search(re.sub(GAPS[gap], "", part)):
@@ -444,7 +471,7 @@ class Wish:
             self.add([{"cell": cell[n % len(cell)], "called": called, "said": part} if cell else {"size": size, "ground": ground or self.floor(part), "called": called if ground or kind else None, "said": part, "kind": kind and kind[0]}
                       for n in range(min(many(part, (asked or ROOM.search(part) or [""])[0]), 40))], among, at)
         elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not LAYOUT.search(part):
-            self.unknown.append(part)
+            self.unknown.append(still)
 
     def named(self, part):
         """The ground that belongs to the name of a room, such as the living room of a house, or None"""
@@ -478,7 +505,7 @@ class Wish:
         if not ground:
             raise ValueError(f"{self.set.title} has nothing for {part!r}. Its grounds: {', '.join(self.called.values())}")
         share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
-        self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) else part
+        self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else part
         beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
         self.floors = [*beside, *(n for n in self.floors if n not in beside)] if beside else self.floors  # in ruins only the open squares may lie at a chasm
 
@@ -588,6 +615,7 @@ class Draft:
         self.rooms, self.entered, self.extras, self.reserved, self.lake, self.left, self.bridged = [], [], [], set(), set(), [], False
         self.links, self.trunk, self.doorsteps = [], [], []  # doorsteps: the tiles of each way in
         self.ledges = []  # [(the corners of ground that lies higher, the tile with the slope that leads up, the side its foot is on)]
+        self.laid, self.lanes = set(), []  # roads and streams: their edges, and [(which of both, its tiles)]
 
     def inside(self, x, y):
         return self.box[0] <= x < self.box[2] and self.box[1] <= y < self.box[3]
@@ -617,7 +645,7 @@ class Draft:
                     continue
                 near = min((far(spots, other) for other in found.values()), default=2)
                 middle = abs(sum(x for x, _ in spots) / len(spots) - (x1 + x2) / 2) + abs(sum(y for _, y in spots) / len(spots) - (y1 + y2) / 2)
-                worth = -abs(near - 2.6) + 0.12 * middle + self.deal.random()
+                worth = -abs(near - 2.6) + (-0.12 if side else 0.12) * middle + self.deal.random()  # caves reach to the edges, a village lies in the middle
                 if best is None or worth > best[0]:
                     best = worth, spots
             if best is None:
@@ -789,6 +817,9 @@ class Draft:
         worth, land = 0, self.land
         for side, kind, _ in self.wish.ways_in:
             shown = self.open_rooms()
+            if side not in (None, *SIDE):  # a road that comes from the north leads on to the south, and another one crosses it
+                known = [self.rooms[n].name.split()[-1] for n in self.entered if n is not None and self.rooms[n].name.startswith("Way out")]
+                side = {"across": ACROSS, "beside": BESIDE}.get(side, {}).get(known[0]) if known and side != "across from that" else ACROSS[known[-1]] if known else None
             first = self.rooms[shown[0]].ground if shown else None
             those = exits(land.set, self.wish.solid, kind) or exits(land.set, self.wish.solid)
             if not kind and land.set.interior and first and self.wish.called[first] not in ("floor", "stone"):  # the door of a house opens into its main room
@@ -924,17 +955,125 @@ class Draft:
 
     def adorn(self):
         """Landmarks in the room they belong to. Those that find no place are told"""
-        away = self.steps()
-        for entry, where in self.wish.landmarks:
+        away, built = self.steps(), set()
+        crowds = lambda s: 0 if self.land.set.interior else 4 * max(0, 3 - min((math.dist(a, b) for a in self.land.covers(entry["group"], *s[:3]) for b in built), default=9))  # outside there is a way between two houses
+        doors = lambda entry: any(self.land.set.doors.get(number) for number in self.land.covers(entry["group"], 0, 0, 0).values())
+        for entry, where in self.wish.landmarks if self.land.set.interior else sorted(self.wish.landmarks, key=lambda one: doors(one[0])):  # the well first, and the houses around it
             spots = self.in_rooms(entry["group"])
             order = self.meant(where) if isinstance(where, roomsense.Place) else sorted(self.open_rooms(), key=(lambda n: -len(self.rooms[n].spots)) if where == "largest" else (lambda n: -away.get(n, 0)) if where == "last" else (lambda n: (self.rooms[n].name.startswith("Way out"), away.get(n, 99))))  # no well in the middle of the way in
             for n in order:
                 if inside := [s for s in spots if s[3] == n and set(self.land.covers(entry["group"], *s[:3])) <= self.rooms[n].tiles]:
                     middle = [sum(v) / len(self.rooms[n].spots) for v in zip(*self.rooms[n].spots)]
-                    self.stand(entry, *min(inside, key=lambda s: (abs(s[0] + 0.5 - middle[0]) + abs(s[1] + 0.5 - middle[1]) + 0.01 * self.deal.random(), s))[:3])
+                    spot = min(inside, key=lambda s: (abs(s[0] + 0.5 - middle[0]) + abs(s[1] + 0.5 - middle[1]) + crowds(s) + 0.01 * self.deal.random(), s))[:3]
+                    self.stand(entry, *spot)
+                    built |= {*self.land.covers(entry["group"], *spot)}
                     break
             else:
                 self.left.append(entry["path"][-1])
+
+    def lead(self):
+        """Draws a stream from one side of the area to the other, past its largest room, and a road from each way out through the middle of that room. What is in their way of the wood goes. Those that find no
+        way are told"""
+        wish, land, (x1, y1, x2, y2) = self.wish, self.land, self.box
+        inner = [n for n in self.open_rooms() if not self.rooms[n].name.startswith("Way out")]
+        if not wish.led or not inner:
+            return
+        main = self.rooms[max(inner, key=lambda n: (len(self.rooms[n].spots), -n))]
+        (left, right), (low, high) = ((min(v), max(v)) for v in zip(*main.spots))
+        rim = {(x, y) for x in range(x1, x2) for y in range(y1, y2) if x in (x1, x2 - 1) or y in (y1, y2 - 1)}
+        gates = [self.rooms[n] for n in self.entered if self.rooms[n].name.startswith("Way out")]
+        ways = [sorted(room.tiles & rim) for room in gates]
+        outs = {tile for way in ways for tile in way}
+        if what := wish.led.get("stream"):
+            rows = [([(x, y) for x in range(left, max(right, left + 1))], [(x1, None), (x2 - 1, None)]) for y in (low - 1, high)] + [([(x, y) for y in range(low, max(high, low + 1))], [(None, y1), (None, y2 - 1)]) for x in (left - 1, right)]
+            near = lambda row: min((math.dist(row[len(row) // 2], out) for out in outs), default=0)
+            for row, ends in sorted((one for one in rows if all(self.inside(*tile) and not any(land.edges_of(*tile)) for tile in one[0])), key=lambda one: near(one[0]) * (1 if wish.bridge else -1)):  # where people come in there is a bridge, or no water
+                goals = [{tile for tile in rim if tile[0] == x or tile[1] == y} for x, y in ends]
+                first, last = self.lane([row[0]], goals[0], what, main.ground, {*row, *main.tiles, *outs}), self.lane([row[-1]], goals[1], what, main.ground, {*row, *main.tiles, *outs})
+                if first and last and self.lay("stream", [*reversed(first), *row[1:-1], *last][len(row) == 1:], what, main.ground):
+                    break
+            else:
+                self.left.append("a stream")
+        if what := wish.led.get("road"):
+            def middle(room):
+                """The free tile next to the middle of a room, as a set, or an empty one"""
+                (left, right), (low, high) = ((min(v), max(v)) for v in zip(*room.spots))
+                free = [tile for tile in room.tiles - self.reserved if not any(land.edges_of(*tile)) and all(land.corner[tile[0] + dx, tile[1] + dy][0] == room.ground for dx, dy in AROUND)]
+                return {*sorted(free, key=lambda tile: (math.dist(tile, ((left + right - 1) / 2, (low + high - 1) / 2)), tile))[:1]}
+            net, long = set(), int(y2 - y1 > x2 - x1)
+            if ways:  # they meet in the middle, and none runs beside or over another one
+                sides = [SIDE_NAMES.index(room.name.split()[-1]) if len(gates) > 2 and room.name.split()[-1] in SIDE_NAMES else None for room in gates]  # at a crossroads each comes from its own side
+                todo = [(starts, ((middle(main), net, side), (middle(main), net, None), (None, (), None))) for starts, side in zip(ways, sides)]
+            else:  # a wood without ways out of its own: from one border to the other, through each clearing
+                ends = [{tile for tile in rim - self.reserved if tile[long] == end} for end in (self.box[long], self.box[2 + long] - 1)]
+                chain = [ends[0], *sorted(filter(None, (middle(self.rooms[n]) for n in inner)), key=lambda one: min(one)[long]), ends[1]]
+                todo = [(starts, ((goals, net, None),)) for starts, goals in itertools.pairwise(chain)]
+            for starts, tries in todo:
+                for goals, shun, side in tries:
+                    goals = net - {*starts} if goals is None else goals
+                    way = goals and self.lane(sorted(starts), goals, what, main.ground, shun - goals - {*starts} if shun else (), side)
+                    if way and self.lay("road", way, what, main.ground):
+                        net |= {*way}
+                        break
+                else:
+                    self.left.append("a road")
+                    break
+            those = [way for kind, way in self.lanes if kind == "road"]
+            if ways:  # two that meet in the middle are one
+                those = [[*one, *(tile for other in those[n + 1:n + 2] for tile in other[-2::-1])] for n, one in enumerate(those) if not n % 2]
+            elif those:
+                those = [[*those[0], *(tile for way in those[1:] for tile in way[1:])]]
+            self.lanes = [one for one in self.lanes if one[0] != "road"] + [("road", one) for one in those]
+
+    def lane(self, starts, goals, what, ground, shun=(), by=None):
+        """The best way for a road or stream over tiles, through the wood if need be -> [tiles], or None. shun: tiles it may only begin at. by: the side of the goal where it shall arrive"""
+        land, solid, (x1, y1, x2, y2) = self.land, self.wish.solid, self.box
+
+        def possible(tile, sides):
+            edges = land.edges_of(*tile)
+            for side in sides:
+                if side is not None:
+                    if edges[side] not in ("", what):
+                        return False
+                    edges[side] = what
+            return shape([(ground if name == solid else name, high) for name, high in land.corners_of(*tile)], edges) in land.set.shapes
+        wood = lambda tile: 0.3 * sum(name == solid for name, _ in land.corners_of(*tile))
+        queue, seen, count = [(wood(tile), n, tile, None, (tile,)) for n, tile in enumerate(starts)], set(), len(starts)
+        heapq.heapify(queue)
+        while queue:
+            cost, _, tile, came, way = heapq.heappop(queue)
+            if tile in goals and (came is not None or len(goals) > 1) and by in (None, came) and possible(tile, [came]):
+                return [*way]
+            if (tile, came) in seen or tile in goals and by is not None:
+                continue
+            seen.add((tile, came))
+            for side, (dx, dy) in enumerate(SIDES):
+                to = tile[0] + dx, tile[1] + dy
+                if side == came or not self.inside(*to) or to in self.reserved or to in shun or to in way or not possible(tile, [came, side]):
+                    continue
+                count += 1
+                wet = any(name in self.wish.gaps.values() for name, _ in land.corners_of(*to))
+                bend = 0.4 if came is not None and side != (came + 2) % 4 else 0
+                rim = to not in goals and (to[0] in (x1, x2 - 1) or to[1] in (y1, y2 - 1))  # along the border it leads nowhere
+                beside = to not in goals and any(what in land.edges_of(to[0] + a, to[1] + b) for a, b in SIDES if self.inside(to[0] + a, to[1] + b))  # two roads side by side
+                heapq.heappush(queue, (cost + 1 + 0.8 * self.rough(to) + bend + wood(to) + 3 * wet + 1.5 * beside + 2 * rim, count, to, (side + 2) % 4, (*way, to)))
+        return None
+
+    def lay(self, kind, way, what, ground):
+        """Draws it there: open ground first, then its tiles -> whether that worked. If not, all is as it was"""
+        land, before = self.land, (dict(self.land.corner), dict(self.land.edge))
+        around = {(x + dx, y + dy) for x, y in way for dx in (-1, 0, 1) for dy in (-1, 0, 1) if land.inside(x + dx, y + dy)}
+        wood = {(x + dx, y + dy) for x, y in way for dx, dy in AROUND if land.corner[x + dx, y + dy][0] == self.wish.solid}
+        while free := next((spot for spot in sorted(wood) if self.stays(spot, ground)), None):
+            land.paint([free], ground)
+            wood.discard(free)
+        land.link(way, what)
+        if wood or not all(land.fits(*tile) for tile in around):
+            land.corner, land.edge = before
+            return False
+        self.laid |= land.edge.keys() - before[1].keys()
+        self.lanes.append((kind, way))
+        return True
 
     def heighten(self):
         """Raises ground in the wide caverns: a ledge to look down from, with a slope that one can walk up. Only a tileset with such a slope has them"""
@@ -1112,7 +1251,7 @@ class Draft:
                 seen.add(at)
                 for dx, dy in SIDES:
                     to = at[0] + dx, at[1] + dy
-                    if to in seen or not (x1 < to[0] < x2 and y1 < to[1] < y2) or land.corner[to][0] == gap or land.corner[to][0] == solid and not self.stays(to, ground):
+                    if to in seen or not (x1 < to[0] < x2 and y1 < to[1] < y2 or to in goal) or land.corner[to][0] == gap or land.corner[to][0] == solid and not self.stays(to, ground):
                         continue
                     count += 1
                     heapq.heappush(queue, (cost + (0.4 if land.corner[to][0] != solid else 1) + self.rough(to), count, to, (*way, to)))
@@ -1126,7 +1265,7 @@ class Draft:
             while net[t] != t:
                 t = net[t]
             return t
-        for x, y, way in self.land.edge:
+        for x, y, way in self.land.edge.keys() - self.laid:
             here, there = (x, y), (x, y - 1) if way == "h" else (x - 1, y)
             if self.inside(*here) and self.inside(*there):
                 # a room is not a passage: its tiles are told apart by the side they are entered from
@@ -1289,6 +1428,7 @@ def drawn(land, words, box):
         if len(drafts) >= (KEPT if land.width * land.height <= 300 else KEPT // 2) and (not picky or any(all(right for *_, right in one[2].right()) and not one[2].in_the_way() for one in drafts)):
             break
     for _, _, draft, land.corner, land.edge in sorted(drafts, key=lambda d: d[:2], reverse=True):
+        draft.lead()
         rooms, flat, left = {number: set(draft.rooms[n].tiles) for number, n in enumerate(ordered(draft), 1)}, dict(land.corner), list(draft.left)
         draft.heighten()
         built, passages = as_built(land, draft)
@@ -1406,6 +1546,11 @@ def told(draft, order, lost=()):
     for top, (x, y), side in draft.ledges:
         middle = [round(sum(v) / len(top) * 10) for v in zip(*top)]
         out.append(f"A ledge {draft.land.set.step:g} m up around x {middle[0]}, y {middle[1]}. The slope to walk up is tile ({x}, {y}), from the {SIDE_NAMES[side]}")
+    over = {tile for kind, way in draft.lanes if kind == "stream" for tile in way}
+    for kind, way in draft.lanes:
+        spots = [f"x {x * 10 + 5}, y {y * 10 + 5}" for x, y in (way[0], way[len(way) // 2], way[-1])]
+        wet = [f"x {x * 10 + 5}, y {y * 10 + 5}" for x, y in way if kind == "road" and ((x, y) in over or all(name in wish.gaps.values() for name, _ in draft.land.corners_of(x, y)))]
+        out.append(f"A {kind} from {spots[0]} over {spots[1]} to {spots[2]}" + (f", with a bridge at {wet[0]}" if wet else ""))
     if draft.left:
         out.append(f"No room for: {', '.join(draft.left)}")
     if wrong := [f"{name} isn't {place.room}" for name, place, right in draft.right() if not right]:

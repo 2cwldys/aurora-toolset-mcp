@@ -16,6 +16,8 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | You say | What you get |
 |---|---|
 | *"A village with a pond, a mill, three houses and a well"* | An area of that size, with all of it, and doors on the houses |
+| *"A small village"* | A green with houses around it. You say how many, or it takes three or four and tells you so |
+| *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross |
 | *"The same, another plan"* | A different arrangement of the same words |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
 | *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |
@@ -25,7 +27,13 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 
 ## Step by step
 
-**1. Say what the place is.** A clear name is often enough, such as *"Castle Dining Hall"* or *"Forest Cave"*. If you name no size or tileset, they are chosen for you.
+**1. Say what the place is.** A clear name is often enough, such as *"Castle Dining Hall"* or *"Forest Cave"*. If you name no size or tileset, they are chosen for you. Roads, streams and bridges belong to the same sentence:
+
+<div align="center">
+<img src="../../docs/images/areas_roads.webp" alt="A village from above: a sandy road winds past a temple with a tiled roof, an inn and two houses and crosses a stream on a small bridge, with thick wood behind them" width="100%">
+</div>
+
+*"A village with a road, a bridge over a stream, an inn and a temple."* The answer says from where to where the road and the stream run. Name the sides if you want others: *"a road from the north to the east"*.
 
 **2. Or lay it out yourself.** Each wish about the ground becomes one step: paint water or trees on the corners, raise the ground, lead a road from tile to tile, set a house on a tile.
 
@@ -64,7 +72,9 @@ The tileset decides what can lie side by side. If a step can't be done, **nothin
 | A road ends in the open | The review asks about it: lead it to a building or to the border, or give its end a reason |
 | The same tile lies beside itself many times | Ask for *"a varied look"* |
 | Somebody cannot be placed | Creatures can't stand in trees or deep water. They are moved to the nearest free spot, and you hear of it |
-| A hill or a stream you named did not come | A sentence plans rooms and buildings. Ask for heights and water as steps: *"raise the north side"*, *"lead a stream from here to there"* |
+| A hill you named did not come | A sentence plans rooms, buildings, roads and water. Ask for heights as a step: *"raise the north side"* |
+| `LEFT OVER: 'mountain'` | This tileset has no mountains, or no snow, or no desert. Ask which one has them |
+| `Water: 12 corners instead of a stream` | This tileset has no streams, so there is a pond |
 
 ## Know a tileset before you use it
 
@@ -104,6 +114,7 @@ where_fits(area="Ridgeford", what="Well")
 ```
 
 - Corners go from (0, 0) to (width, height), south-west first. Roads run from tile to tile, buildings sit on tiles.
+- `rooms` draws one road or crossroads and one stream. Its answer names their course, so don't draw them again. More roads, or a road to a certain door, are steps of `shape_terrain`: `path`, `what="Road"`.
 - Order: ground, heights, water, roads and walls, buildings, features, objects, creatures. Ground painted later takes what stands on it.
 - Read the answer: `NOT POSSIBLE` lines are what did not happen. Repeat only those, elsewhere.
 - After building, `review_area` and look at the picture. Its remarks are questions. `verify_terrain` compares corners with what you meant.
