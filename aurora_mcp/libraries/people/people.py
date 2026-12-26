@@ -1554,12 +1554,15 @@ def is_somebody(words, items, creatures, files, haks=()):
     head, read = re.sub(r"\s*\b(?:level|lvl)?\s*\d+$", "", head), Reader(items, creatures, files, haks)
     upon = re.search(r"\b(?:on|over|across) (?:(?:his|her|its|their|the)\s+((?:[\w'’-]+\s+){0,2}[\w'’-]+)|(?:it|them|him|her)\b)", str(words).lower())  # "a crown on him"
     ends = bool(re.search(rf"(?<![\w-])(?:{beings(haks)})$", head))
+    deeds = [(hit[0].split()[-1], head[hit.end():]) for hit in re.finditer(rf"(?<![\w-])(?:{beings(haks)})(?![\w'’-])", head)]
+    if any((verb := re.match(rf"\s*[\w'’-]+\s+(?=(?:an?|the|his|her|its|their|some|{groups.NUMBER})\s)", rest)) and does_something(verb[0], head.split()[0], one) for one, rest in deeds):  # "a guard reads a book", though "a guard helmet" is a thing
+        return True
     if not head or re.search(r"['’]s?\s", head) and not ends or read.thing_in(head) or upon and (not upon[1] and not (ends and upon[0].endswith(("him", "her"))) or upon[1] and re.search(rf"\b(?:{BODY}|{WHERE_WORN})\b", upon[1]) or upon[1] and read.thing_in(upon[1])):  # "a dragon on his robe", but "a king on his throne"
         return False
     if ends:
         return True
     article = head.split()[0]
-    if any(does_something(head[hit.end():], article, hit[0].split()[-1]) for hit in re.finditer(rf"(?<![\w-])(?:{beings(haks)})(?![\w'’-])", head)):
+    if any(does_something(rest, article, one) for one, rest in deeds):
         return True
     read.text = f" {head} "
     return bool(hit := read.monster()) and (not (rest := read.text[hit[0].end():]).strip() or does_something(rest, article, read.text[hit[0].start():hit[0].end()].split()[-1]))

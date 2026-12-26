@@ -208,6 +208,13 @@ class People(base.WithToolset):
                               ("two guards: old ones", True), ("Frostbite: a longsword that glows", False), ("Statue: a king with a crown", False), ("Old Painting: a guard", False), ("Red Cloak: a wolf cloak", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
 
+    def test_who_does_something_with_a_thing_is_somebody(self):
+        """"A guard reads a book" was no person, for a book stands at the end as in "a guard helmet": make_person refused it as a thing"""
+        self.society()
+        for words, is_one in (("a guard polishes his greatsword", True), ("a guard reads a book", True), ("an old smith carries a battleaxe by the fire", True), ("two guards carry the battleaxe", True), ("a guard drinks some potion", True),
+                              ("a guard battleaxe", False), ("a wolf cloak", False), ("the king's greatsword", False), ("a smith statue carries a battleaxe", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
     def test_a_name_before_a_comma_is_somebody_as_well(self):
         """preview(what="Marta, a stout cook in a green apron") knew no shape of that name, though make_person did"""
         self.society()

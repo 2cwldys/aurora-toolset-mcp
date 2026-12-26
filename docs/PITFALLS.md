@@ -498,6 +498,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A guard reads a book" was refused as a thing** (`libraries/people/people.py` is_somebody): whatever ends in a thing of the palette counted as that thing, so that "a guard helmet" and "a wolf
+  cloak" become no people. With a deed and an article between them, "reads a", "polishes his", it is somebody. The list of what shows people without being them has "book" in it as well, for "a book of
+  kings", so only the deed is held against that list. Test: test_who_does_something_with_a_thing_is_somebody
 - **`new_area(mood="day")` was refused, and the whole area with it** (`moods.py`): "No mood is known for 'day'", though "night", "noon" and "daytime" were known. "Noon" was refused, too, wherever it
   is always day already, for whatever changed nothing counted as not understood. "Day and night" was always night. Now "day", "daylight" and "afternoon" hold the time as "night" does, both together
   let it change, and only words of which none is known are refused. "A sunny day" and "a nice day" stay weather, and night comes as well. Inside, where the game knows no day, they say how light it is.
