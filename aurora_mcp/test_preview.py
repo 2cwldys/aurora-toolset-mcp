@@ -997,6 +997,19 @@ class Pages(Tried):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]
         self.assertEqual([scenes.main_room(rooms, people) for people in ([(45, 5)], [(45, 5), (12, 41), (25, 45)], [])], [1, 2, 2])
 
+    def test_people_are_shown_and_not_their_clothes(self):
+        """Six people with new clothes: the page showed five gowns on the same bearded man, and one of the six"""
+        wearing = lambda name, *what: {"FirstName": name, "Equip_ItemList": [{"EquippedRes": one} for one in what]}
+        files = {"gown.uti": {}, "hat.uti": {}, "robe.uti": {}, "keg.utp": {}, "queen.utc": wearing("Queen Ysolde", "gown"), "king.utc": wearing("King Aldric", "Robe"), "old.utc": wearing("Old Tom", "hat")}
+        look = lambda some, *wearers, said="": tryout.worth_a_look(some, files.get, wearers, said)
+        with mock.patch.object(tryout, "palette_name", lambda fields: fields["FirstName"]):
+            self.assertEqual(look(["gown.uti", "hat.uti", "keg.utp", "king.utc", "queen.utc", "robe.uti"], said="Queen Ysolde: in a gown\nKing Aldric: in a robe"), (["queen.utc", "king.utc"], ["hat.uti", "keg.utp"]))
+            self.assertEqual(look(["hat.uti"], "old.utc", "king.utc"), (["old.utc"], []))  # made two steps ago, in the same wish
+            self.assertEqual(look(["gown.uti"]), ([], ["gown.uti"]))
+            self.assertEqual([len(some) for some in look([f"{n}.utc" for n in range(20)] + ["keg.utp"] if files.update({f"{n}.utc": wearing(str(n)) for n in range(20)}) is None else ())], [tryout.MOST, 0])
+        self.assertEqual(tryout.titled(["Ann", "Bob", " ", "Keg"], 2), ("2 people, Keg", "Ann, Bob, Keg"))
+        self.assertEqual(tryout.titled(["Ann", "Ann"], 1), ("Ann", "Ann"))
+
 
 def flag(n, at, up=(0, 0, 1), words="", **more):
     return {"n": n, "words": words, "at": list(at), "up": list(up), "look": "", "part": [], "seen": [n], **more}

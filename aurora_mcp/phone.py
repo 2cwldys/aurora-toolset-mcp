@@ -369,16 +369,17 @@ class Phone:
         for code, kind in codes:
             fields = load_gff(files[f"{code}.{kind}"])[0]
             if (old := before.get((code, kind))) is None or changes.look_of(load_gff(old)[0]) != changes.look_of(fields):
-                fresh.append((old is None, kind, fields))
+                fresh.append((old is None, f"{code}.{kind}", fields))
         if not fresh:
             return ""
         on, pieces, words = scenes.Stage(self.page.folder, haks, None, files), [], []
         for word, some in (("New in the palette", [one for one in fresh if one[0]]), ("Changed", [one for one in fresh if not one[0]])):
             names = [scenes.palette_name(fields) for _, _, fields in some]
             words += [f"{word}: {', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''}"] if names else []
-        for _, kind, fields in fresh[:6]:
+        known = {file: fields for _, file, fields in fresh}
+        for file in itertools.chain(*tryout.worth_a_look(known, known.get)):
             with contextlib.suppress(ValueError, KeyError, IndexError):  # one without a look
-                pieces += tryout.pieces(on, kind, fields)
+                pieces += tryout.pieces(on, file[-3:], known[file])
         return on.together("palette", "Palette", pieces, ". ".join(words), "saved") if pieces else ""
 
     def news(self, hurry=False):

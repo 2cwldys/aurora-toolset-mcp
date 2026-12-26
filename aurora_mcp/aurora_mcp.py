@@ -3498,32 +3498,33 @@ def seen_words(lines, name, tileset, more):
             entries = list({entry["group"]: entry for _, hit in hits for entry in hit}.values()) or tryout.some(found)
             return on.buildings(found.file, found.title, found, entries[:tryout.SHOWN], state="game"), found.title, [
                 f"{len(entries)} of the {len(found.entries)} buildings and features of {found.title} ({found.file})." if len(entries) > 1 else tilebook.shown(entries[0])], []
-    pieces, text, does, sentences, hak = [], [], [], [], more.pop("hak", "my_things")
+    pieces, folk, text, does, sentences, hak = [], [], [], [], [], more.pop("hak", "my_things")
     for line in lines:
         if name or not (known := there_already(line, on)):
             sentences.append(line)
             continue
         ending, code, title = known
         new = [on.any(code)] if ending == "mdl" else tryout.pieces(on, ending, on.fields(f"{code}.{ending}"), title)
-        pieces += new
+        (folk if ending == "utc" else pieces).extend(new)
         text.append(f"{title or code} ({code}) is there already: " + ", ".join(f"{fact[0].lower()} {fact[1]}" for fact in new[0].facts[:4]) + ".")
     somebody = are_people(own, tuple(haks)) if sentences else None
-    if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
+    if sentences and not pieces and not folk and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
     changed = bool(name and name.lower() in {str(v) for e in creatures.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
     if who:
         others, said = seen_people("\n".join(who), name, hak)
-        pieces, text = pieces + others, text + said
+        folk, text = folk + others, text + said
         does.append(["make_person", {"who": "\n".join(who), "name": name, "hak": hak}])
     if things:
         others, said = seen_things(things, name, hak, **more)
         pieces, text = pieces + others, text + said
         does.append(["make_thing", {"what": "\n".join(things), "name": name, "hak": hak, **more}])
-    title = ", ".join(dict.fromkeys(p.thing["name"] for p in pieces if p.thing["name"].strip()))
+    pieces = folk + pieces
+    title, names = tryout.titled([p.thing["name"] for p in pieces], len(folk))
     text += dict.fromkeys(note for piece in pieces for note in piece.notes)
-    more = {"state": "preview", "said": "; ".join(sentences), "number": recipes.next()} if does else {"state": "game"}
-    return on.together(title or "preview", title if len(title) < 60 else f"{title[:57]}...", pieces, **more), title, text, does
+    more = {"state": "preview", "said": names if len(folk) > 1 else "; ".join(sentences), "number": recipes.next()} if does else {"state": "game"}
+    return on.together(title or "preview", title, pieces, **more), f"{title}: {names}" if len(folk) > 1 else title, text, does
 
 
 def somebody_waits():
@@ -3821,9 +3822,11 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
             if free_to_make():
                 raise ToolError("the user wants none")
             if new.looks:
-                pieces = [piece for file in new.looks[:6] for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(new.looks) < 3)]
-                title = ", ".join(dict.fromkeys(piece.thing["name"] for piece in pieces if piece.thing["name"].strip())) or new.looks[0][:-4]
-                todo.append((title, on.together(new.looks[0][:-4], title, pieces, number=number, said=" ".join([f"{rehearsal.in_short(*one.steps[-1])}.", *one.heed]) if one.heed else rehearsal.in_short(*one.steps[-1]))))
+                people, things = tryout.worth_a_look(new.looks, on.fields, [file for file, data in kept.items() if file.endswith(".utc") and stage.check.own.get(file) != data], " ".join(map(str, one.steps[-1][1].values())))
+                pieces = [piece for file in (*people, *things) for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(things) < 3)]
+                title, names = tryout.titled([piece.thing["name"] for piece in pieces], len(people))
+                first, told_ = (people or things)[0][:-4], names if len(people) > 1 else rehearsal.in_short(*one.steps[-1])
+                todo.append((f"{title}: {names}" if len(people) > 1 else title or first, on.together(first, title or first, pieces, number=number, said=" ".join([f"{told_}.", *one.heed]) if one.heed else told_)))
             for area in new.areas[:1]:
                 scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground, " ".join(one.heed))
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
