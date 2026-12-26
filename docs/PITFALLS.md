@@ -133,6 +133,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **The table got the tag of the candle that stands on it** (`rehearsal.py`): on the stage a thing was found again by its spot, and of two on one spot that was always the first one. It goes by its
+  number in the list now, as in the module itself. Test: test_two_things_on_one_spot_are_told_apart_at_each_pace
 - **A new skin or hair for somebody who stands in an area "can't be shown because of a fault in this tool itself"** (`rehearsal.py`): what is seen of a person is written on the stage with nothing left
   for a window, and then the job looked for the colors that it had set in a window, which nobody had noted. The stage says now that there are none. Test:
   test_a_look_that_is_written_whole_is_done_at_each_pace

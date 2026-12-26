@@ -8,7 +8,6 @@ import copy
 import io
 import itertools
 import json
-import math
 import re
 from typing import NamedTuple
 
@@ -17,7 +16,7 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of, spot_of
+from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -423,14 +422,15 @@ class Staged(Jobs):
 
     # ---- settings of something that stands there: "find_object" is where it stands, and the two windows for it write it there ----
     def find_object(self, area, tag):
+        """By its number in the list, for two may stand on one spot, such as a candle on a table"""
         _, rows, entry = self.one_of(area, tag)
-        return [area, rows, spot_of(entry)], None
+        return [area, rows, load_gff(self.drv.check.kept[f"{area}.git"])[0][rows].index(entry)], None
 
     def rewritten(self, path, how):
         """Lets how(entry) change the fields of what stands there"""
-        area, rows, spot = path
+        area, rows, n = path
         root, kind = load_gff(self.drv.check.kept[f"{area}.git"])
-        how(min(root[rows], key=lambda entry: math.dist(spot_of(entry), spot)))
+        how(root[rows][n])
         self.its.kept(f"{area}.git", root, kind)
 
     def locate(self, area, kind, path, number, values, at, near=0.005):
@@ -438,7 +438,6 @@ class Staged(Jobs):
         turn = self.bearing(area, kind, values["facing"], (x, y)) if "facing" in values else None
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
         self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values))
-        path[2] = x, y
 
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):
         """Writes what one sees of it, and its tag and its conversation. All else is for the toolset"""

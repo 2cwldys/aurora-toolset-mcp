@@ -307,6 +307,18 @@ class InAModule(Tools):
                 self.assertEqual((told(info["Mod_Name"]), str(info["Mod_Entry_Area"]), round(float(info["Mod_Entry_Dir_Y"]))), (f"Fast: {fast}", "hall", -1))
                 self.assertLess(math.dist((float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"])), (14 + 4 * fast,) * 2), 3)
 
+    def test_two_things_on_one_spot_are_told_apart_at_each_pace(self):
+        """A candle on a table: played on a stage first, whichever stood nearest to the spot was changed, and that was the first one of both"""
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(False)
+                self.set("Hall > CHEST_2", values={"X": 14, "Y": 14, "Name": "Candle", "Tag": "CHEST_2"})
+                aurora_mcp.fast_mode(fast)
+                self.set("Hall > CHEST_2", values={"Tag": "CANDLE"})
+                self.set("Hall > CANDLE", values={"X": 20})
+                self.assertEqual([(str(one["Tag"]), told(one["LocName"]), float(one["X"])) for one in self.fields("hall.git")["Placeable List"]], [("CHEST_1", "Chest", 14), ("CANDLE", "Candle", 20)])
+                self.set("Hall > CANDLE", values={"Tag": "CHEST_2"})
+
     def test_a_look_that_is_written_whole_is_done_at_each_pace(self):
         """Played on a stage first, a new skin ended with an AttributeError: nothing was left for a window, and what nobody had asked for was looked for there. The page of the previews called it a fault"""
         root, kind = load_gff(self.home.check.kept["hall.git"])
