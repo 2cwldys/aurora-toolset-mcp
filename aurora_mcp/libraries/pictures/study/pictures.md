@@ -76,7 +76,7 @@ Look at the three chests of the sheet. *"Covered with barnacles"* was said, and 
 - Three pictures take about half a minute on a graphics card with 16 GB. The first time in a while it takes a little longer.
 - The style is that of the game: sturdy simple shapes with painted surfaces, nothing modern.
 - Writing on a picture is never right, and a hand may have six fingers. A picture is a sketch, and your words count more.
-- Nobody is painted naked, and no real person. A helmet always covers the whole face.
+- Nobody is painted naked, and a helmet always covers the whole face. Real people aren't painted either: your agent has to keep to that, for a program can't know every name.
 
 ## On your computer
 
