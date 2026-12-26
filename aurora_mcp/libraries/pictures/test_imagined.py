@@ -87,6 +87,15 @@ class Words(unittest.TestCase):
         self.assertIn("The place: a quiet orchard.", wording.asked_for("a mountain valley", place="a quiet orchard"))
         self.assertIn("No people", wording.asked_for("the throne room of a dwarven king"))
 
+    def test_what_it_is_made_of_counts_more_than_the_picture_to_go_by(self):
+        """A chest of black iron that went by the game's chest stayed as wooden as that"""
+        for what, stuff in (("a chest of black iron with a skull on its lid", "black iron"), ("a throne of blue ice", "blue ice"), ("an old iron chest", "old iron"), ("a birch wood table", "birch wood"),
+                            ("a wolf with glowing green eyes and moss on its back", ""), ("a chest", ""), ("a dragon who guards gold", "")):
+            with self.subTest(what=what):
+                self.assertEqual(wording.stuff_of(what), stuff)
+                self.assertEqual("nothing is left of the old material" in wording.asked_for(what, like=True), bool(stuff))
+                self.assertNotIn("old material", wording.asked_for(what))
+
     def test_nobody_is_painted_naked(self):
         for words in ("a naked elf", "a topless mermaid", "erotic mural"):
             self.assertIn("No pictures of naked people", wording.refused(words), words)

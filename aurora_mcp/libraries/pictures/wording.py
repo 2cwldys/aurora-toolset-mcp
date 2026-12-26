@@ -3,6 +3,7 @@ What the user said stands first and is never changed. The tables hold what it kn
 import re
 from typing import NamedTuple
 
+import paintbox
 
 class Kind(NamedTuple):
     name: str
@@ -108,6 +109,12 @@ def refused(words):
     return "No pictures of naked people or of sexual things are painted here. Say what they wear." if NEVER.search(words) else ""
 
 
+def stuff_of(what):
+    """What all of it is made of, if the words say so before they come to its parts: "a chest of black iron with a skull", and not the moss on the back of a wolf"""
+    head = re.split(r"\b(?:with|on|in|who|that|which|and|covered|under|beside)\b", what, maxsplit=1)[0]
+    return next((said for _, _, said in paintbox.materials_in(head.lower())), "")
+
+
 def asked_for(what, place="", different="", like=False):
     """The words for the painter. what: the user's own, place: the name of a tileset or words for where it stands, different: what they want otherwise than on the last pictures, like: whether it
     gets a picture to go by"""
@@ -116,7 +123,8 @@ def asked_for(what, place="", different="", like=False):
     if different.strip():
         out.append(f"{' '.join(different.split()).strip(' .')}.")
     if like:
-        out.append("It has the build and the proportions of the thing on the given picture, but its own look.")
+        stuff = stuff_of(what)  # without this a chest of black iron stayed as wooden as the one on the picture
+        out.append("It has the build and the proportions of the thing on the given picture, but its own look." + (f" Every part of it is made of {stuff} now, and nothing is left of the old material and its colors." if stuff else ""))
     out.append(f"Shown is {kind.view}." if not kind.alone or kind.name == "flat" else f"Shown is {kind.view}, all of it inside the picture.")
     out += [f"{style[:1].upper()}{style[1:]}." for style in [next((style for pattern, style in PEOPLES.items() if fits(pattern, what)), "")] if style]
     if place.strip():
