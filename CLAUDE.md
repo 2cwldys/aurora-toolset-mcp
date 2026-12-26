@@ -12,6 +12,8 @@ agent and its helper, engine and libraries. `docs/STATUS.md` says what is proven
 - Whatever you mend goes into the pitfalls, in the same commit: a line in `docs/PITFALLS.md`, and for agents that build a module in `aurora_mcp/guides/pitfalls.md` or `aurora_mcp/pitfalls.py`. The patch note names it
   in its line "Pitfalls", or says "none: " and why.
 - A program that works the processor hard takes its turn: `turns.run` in `aurora_mcp/turns.py`. The numbers are in `limits.ini`, the owner's own in `limits.local.ini`.
+- Whatever is achieved is explained in the wiki in the same update, with pictures, for people and as study material for agents: a page in `aurora_mcp/study`, or for something small a line on the page of its area. The patch note
+  says where, in its line "Wiki". `runtime\python.exe aurora_mcp\study.py` says what is missing. See "Docs and wiki" in `docs/DEVELOPING.md`.
 - Tests: `test.cmd`. Wiki: `docs\make_wiki.cmd`.
 - Stay in this project, the toolset and the user's Neverwinter Nights folder. Files to exchange go to `workspace`. Never write `permissions.txt`: only the user does.
 - Try live changes only on the module `aurora_demo`. Ask before touching a running game or running `connect.cmd`.

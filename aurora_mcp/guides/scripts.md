@@ -18,6 +18,8 @@ the .2da tables. Use it before guessing how a function is used or what a number 
 - The game's scripts and tables belong to its makers: look things up and write your own, or call them. Don't put long pieces of them into other projects.
 - where="utility" has Finaldeath's ready functions. If you take one over, keep this line above it:
   `// From nwscript_utility_scripts, Copyright (c) 2020 Finaldeath, MIT License`
+- where="moonglow" answers plain questions with what the makers of another toolset found out about the game, and how they checked it: "hak over 2 GB", "creature of faction 0".
+  Say whose finding it is.
 - They are optional downloads. If they are missing, the answer says how to get them; `read_script` still reads the game's own scripts.
 
 ## Changing the game's own scripts

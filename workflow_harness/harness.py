@@ -8,7 +8,8 @@
     owed            the tests that could not be done while a game ran, for nothing heavy works beside one. check does them by itself, too, once no game runs
     look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
     try             check, then push to try/next, and wait until every job there has ended
-    ship            try, then the same commit goes to main, and its jobs are waited for as well
+    ship            try, then the same commit goes to main, and its jobs are waited for as well. Then the wiki is made anew from it
+    wiki [COMMIT]   only that: the pages of the wiki on GitHub, from what is on main
     speed [COMMIT]  is anything slower than in that commit, or else than on main? Some minutes, and only when somebody asks: on GitHub it is measured with every push (speed.py)
     push COMMIT ... what git runs by itself before each push (.githooks/pre-push): check, for each commit that wasn't found green yet
 
@@ -35,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import what_changed  # noqa: E402  (beside this file)
+import wiki  # noqa: E402
 from causes import explained  # noqa: E402
 
 sys.path.append(str(ROOT / "aurora_mcp"))
@@ -175,6 +177,8 @@ def unasked(folder):
             for test in (one for one in group.body if isinstance(one, ast.FunctionDef)):
                 lists = [call.args[0].elts for call in ast.walk(test) if isinstance(call, ast.Call) and call.args and isinstance(call.args[0], ast.List)]
                 started = [those[0].value for those in lists if those and isinstance(those[0], ast.Constant) and those[0].value in ("git", "bash", "sh", "npm")]
+                started += ["git" for one in ast.walk(test) if isinstance(one, ast.Attribute) and one.attr == "git" and isinstance(one.value, ast.Name) and one.value.id in ("harness", "notes")
+                            and not re.search(r"patch\.object\(\w+, ['\"]git['\"]", ast.unparse(test))]  # through the function that calls it
                 if started and not re.search(r"\bwhich\b|\bskip", " ".join(map(ast.unparse, (*group.decorator_list, test)))):
                     out.append(f"{file} starts {started[0]} in {group.name}.{test.name}, and doesn't ask before whether it is there")
     return out
@@ -519,18 +523,25 @@ def ship(commit):
     print(f"\n{commit[:7]} is on main. Waiting for its jobs:")
     jobs = wait_for(commit, "main")
     show(jobs)
-    print(f"\n=> main is {verdict(jobs)}")
     if git("ls-remote", "origin", f"refs/heads/{TRIAL}").startswith(commit):  # nobody tries something newer there
         git("push", "origin", "--delete", TRIAL)
+    if verdict(jobs) == "green":
+        print(f"\n{renew_wiki(commit)}", flush=True)
+    print(f"\n=> main is {verdict(jobs)}")
     return verdict(jobs) == "green"
+
+
+def renew_wiki(commit):
+    with as_committed(commit) as copy:
+        return wiki.publish(ROOT, copy, git)
 
 
 def main():
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # git tells them to a hook, but the copy to look at is another one
         os.environ.pop(name, None)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "speed", "owed"))
-    parser.add_argument("what", nargs="*", help="a commit for check and speed; a branch, or a link to GitHub, for look")
+    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "speed", "owed", "wiki"))
+    parser.add_argument("what", nargs="*", help="a commit for check, speed and wiki; a branch, or a link to GitHub, for look")
     parser.add_argument("--here", action="store_true")
     parser.add_argument("--all", action="store_true", dest="all_of_it", help="skip nothing")
     parser.add_argument("--at-once", type=int, default=0, help="how many checks run at the same time")
@@ -540,6 +551,11 @@ def main():
             return look(*args.what[:1] or ["main"]) == "RED"
         if args.do == "check":
             return not check(args.here, args.at_once, commit=(args.what or ["HEAD"])[0], all_of_it=args.all_of_it)
+        if args.do == "wiki":
+            git("fetch", "-q", "origin", "main")
+            said = renew_wiki(git("rev-parse", (args.what or ["origin/main"])[0]))
+            print(said)
+            return "was not published" in said
         if args.do == "owed":
             return not check(most=args.at_once, only_owed=True)
         if args.do == "speed":

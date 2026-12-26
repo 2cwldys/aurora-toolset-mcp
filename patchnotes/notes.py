@@ -31,6 +31,9 @@ PARTS = ("## What changed", "## What it does for you")
 LOCAL, SINCE = "- **Local agents** ", 56  # each note says how local agents use what is new. The older ones were written before that rule
 MENDED, WRITTEN = "- **Pitfalls** ", 215  # from this note on each one says which mended fault was written down, so that nobody falls into it again, or "none: " and why
 PITFALLS = ROOT / "docs" / "PITFALLS.md"
+EXPLAINED, SHOWN = "- **Wiki** ", 295  # from this note on each one says on which page of the wiki its news is explained, and that page changes with it
+SORTS = "small", "feature", "system", "journey", "contribute", "lesson"  # a small thing is a line on the page of its area, all others are a page: see aurora_mcp/study.py
+STUDY = re.compile(r"\]\((?:\.\./)?((?:aurora_mcp/study|aurora_mcp/libraries/[^/)]+/study)/[\w-]+\.md)")
 LISTS = re.compile(r"docs/PITFALLS\.md$|aurora_mcp/(pitfalls\.py|guides/pitfalls\.md)$|workflow_harness/causes\.py$|aurora_mcp/libraries/[^/]+/(library\.py|guides/[^/]+\.md)$")  # where that is
 # A change to one of these needs a note, unless it only touches tests
 CODE = re.compile(r"(aurora_mcp|local_agent|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
@@ -108,6 +111,27 @@ def since(base):
         except subprocess.CalledProcessError:
             print(f"{name} is not in this copy")
     return None
+
+
+def shown_where(number, text, commits):
+    """What is wrong with the line "Wiki" of a note -> [lines]. commits: those that it tells of"""
+    found = re.search(rf"(?m)^{re.escape(EXPLAINED)}(.*)", text)
+    line, sort = found[1].strip() if found else "", found[1].partition(":")[0].strip().lower() if found else ""
+    if sort == "none" and len(line.split()) > 3:
+        return []
+    if sort not in SORTS:
+        return [f"Update {number}: no line begins with '{EXPLAINED}SORT: [its page](../aurora_mcp/study/NAME.md)'. What sort of thing was made? {', '.join(SORTS)}, or 'none: ' and why. "
+                "A small thing gets a line on the page of its area, everything else a page: aurora_mcp/study.py says what belongs on it"]
+    if not (pages := STUDY.findall(line)):
+        return [f"Update {number}: its line '{EXPLAINED}' leads to no study page. Write ({'../aurora_mcp/study/NAME.md'})"]
+    out = [f"Update {number}: there is no {page}" for page in pages if not (ROOT / page).is_file()]
+    kinds = {page: (re.search(r"<!--\s*study:\s*([a-z]+)", (ROOT / page).read_text("utf-8")) or ["", ""])[1] for page in pages if (ROOT / page).is_file()}
+    if sort != "small" and kinds and sort not in kinds.values():
+        out.append(f"Update {number} calls it a {sort}, but {next(iter(kinds))} is a page of the kind {next(iter(kinds.values()))!r}")
+    changed = {name for one in commits for name in one.files}
+    if commits and (same := [page for page in pages if page not in changed]) and len(same) == len(pages):
+        out.append(f"Update {number}: none of its commits changes {same[0]}. What is new has to stand there, in the same update")
+    return out
 
 
 def unexplained(changed, messages):
@@ -197,6 +221,8 @@ def ledger(commits, texts):
         mended = re.search(rf"^{re.escape(MENDED)}(.*)", texts[number], re.M) if number >= WRITTEN else None
         if mended and rows[number] and not mended[1].lower().startswith("none") and not any(LISTS.match(name) for one in rows[number] for name in one.files):
             wrong.append(f"Update {number} tells of a pitfall, but none of its commits writes one down: a line in docs/PITFALLS.md, in the same commit as the mend, says what one sees, where, why, and what keeps it away")
+        if number >= SHOWN:
+            wrong += shown_where(number, texts[number], rows[number])
         about = sorted({library(one) for one in rows[number]} - {""})
         if len(about) > 1 and not TOGETHER.search(texts[number]):
             wrong.append(f"Update {number} tells about {len(about)} libraries at once: {', '.join(about)}. Each gets a note of its own. If they belong together, add the line <!-- together: the reason -->")
@@ -251,7 +277,7 @@ def look():
 def new(title, commits=()):
     last, slug = notes()[-1], re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].strip("-")
     path = HERE / f"{last[0] + 1:04}-{slug}.md"
-    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n\n## Good to know\n\n{LOCAL}\n{MENDED}\n", "utf-8", newline="\n")
+    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n\n## Good to know\n\n{LOCAL}\n{MENDED}\n{EXPLAINED}\n", "utf-8", newline="\n")
     readme(write=True)
     return add(last[0] + 1, commits)
 

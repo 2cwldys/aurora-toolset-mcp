@@ -40,3 +40,9 @@
 	branch = master
 	shallow = true
 	ignore = dirty
+[submodule "submodules/moonglow-toolset"]
+	path = submodules/moonglow-toolset
+	url = https://github.com/jadzziaa/moonglow-toolset.git
+	branch = develop
+	shallow = true
+	ignore = dirty

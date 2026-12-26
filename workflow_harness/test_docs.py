@@ -1,8 +1,11 @@
 """Tests of README and the docs: the cards, buttons and flow charts are drawn as they are described, and the wiki made of all pages is whole. They need only Python, so GitHub gives them a job of their own:
 whoever changes a page doesn't wait for the tests of the code"""
 import contextlib
+import functools
 import io
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,13 +14,22 @@ from unittest import mock
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
+os.environ.pop("AURORA_STUDY", None)  # these tests look at the study pages, all others do without them
 sys.path[:0] = [str(ROOT / folder) for folder in ("docs", "patchnotes", "workflow_harness")]
 import make_buttons as buttons  # noqa: E402
 import make_cards  # noqa: E402
 import make_charts  # noqa: E402
 import make_wiki  # noqa: E402
 import notes  # noqa: E402
+import study  # noqa: E402  (make_wiki knows where it lies)
 import tests_stay  # noqa: E402
+import wiki_tavern as tavern  # noqa: E402
+
+
+@functools.cache
+def the_wiki():
+    """All its pages, made once for all of these tests -> ({name: text}, [broken links])"""
+    return make_wiki.build()
 
 
 class Pages(unittest.TestCase):
@@ -118,8 +130,24 @@ class Pages(unittest.TestCase):
         missing = [path.parent.name for path in (ROOT / "aurora_mcp/libraries").glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
         self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
 
+    def test_the_wiki_is_made_from_its_own_copy(self):
+        """The bundled Python knows the folder aurora_mcp of the original by itself. A copy of the project, made for a check, took the pages from there"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("study", "pitfalls"):
+            (folder / f"{name}.py").write_text("raise SystemExit('from another folder')", "utf-8")
+        done = subprocess.run([sys.executable, "-X", "utf8", "-c", "import sys, runpy\nsys.path.insert(0, sys.argv[1])\nprint(runpy.run_path(sys.argv[2], run_name='only looked at')['study'].__file__)",
+                               str(folder), str(ROOT / "docs" / "make_wiki.py")], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual((Path(done.stdout.strip()), done.stderr), (ROOT / "aurora_mcp" / "study.py", ""))
+
+    def test_each_page_of_the_wiki_knows_the_file_it_is_made_from(self):
+        """python workflow_harness/wiki.py compare names it when a page in the wiki says something else"""
+        files = make_wiki.written_in()
+        self.assertEqual([name for name in the_wiki()[0] if name not in files], [])
+        self.assertEqual([str(path) for path in files.values() if not path.is_file()], [])
+        self.assertEqual({name for name in make_wiki.study.owed()} - {*make_wiki.study.topics(), *make_wiki.study.tools()}, set())
+
     def test_docs_make_a_whole_wiki(self):
-        pages, broken = make_wiki.build()
+        pages, broken = the_wiki()
         self.assertEqual(broken, [])
         guides = [path.stem for path in (*make_wiki.GUIDES.glob("*.md"), *make_wiki.LIBRARIES.glob("*/guides/*.md"))]
         self.assertGreater(len(guides), 20)
@@ -148,6 +176,112 @@ class Pages(unittest.TestCase):
             self.assertNotIn("[[", re.sub(r"```.*?```|`[^`\n]*`", "", text, flags=re.S), f"{name}: GitHub would make a link of it")
         for svg in make_wiki.DRAWN.values():
             ElementTree.fromstring(svg)
+
+    def test_the_inn_has_a_door_behind_every_sign(self):
+        """Home shows a room and twelve signs. GitHub allows no script there, so each is a picture with a link, and the five parts of the room have to fit together to the point"""
+        def size(name):  # of a .webp with movement or see-through parts: it says so itself
+            data = (make_wiki.IMAGES / name).read_bytes()
+            self.assertEqual(data[12:16], b"VP8X", name)
+            return int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1, len(data)
+        pages, _ = the_wiki()
+        for name, (page, words, about) in [one for beam in tavern.SIGNS.values() for one in beam.items()]:
+            self.assertIn(page, pages)
+            self.assertIn(f'title="{about}"', pages["Home"])
+            self.assertTrue(size(f"sign_{name}.webp") and size(f"sign_{name}_tall.webp"), "a phone gets the one with larger letters")
+        self.assertTrue(all(len(beam) == 4 for beam in tavern.SIGNS.values()), "each is a quarter of its beam")
+        parts = [size(f"tavern_{name}.webp") for name, *_ in tavern.ROOM]
+        self.assertEqual([wide for wide, _, _ in parts], [wide for _, wide, *_ in tavern.ROOM])
+        self.assertEqual(len({high for _, high, _ in parts}), 1)
+        self.assertLess(sum(weight for *_, weight in parts), 4_000_000, "everybody who opens the wiki loads the whole room")
+        self.assertIn(")[<img", tavern.room())  # nothing between two parts, not even a space
+        tall = tavern.signs("above", "https://github.com/a/b")
+        self.assertEqual(tall.count('srcset="https://github.com/a/b/wiki/images/sign_'), 4, "GitHub mends the address of a picture on Home, but not that of its version for phones")
+
+    def test_each_pitfall_stands_on_the_page_of_its_topic(self):
+        text = notes.PITFALLS.read_text("utf-8")
+        some = make_wiki.mended()
+        self.assertEqual(sum(map(len, some.values())), len(re.findall(r"(?m)^- \*\*", text)))
+        page = make_wiki.topic_page("Doors", ["- **A door is red:** (`doors.py`): it was painted. Test: `test_red`.", "- **It creaks** (`doors.py`): no oil.\n  Now there is."])
+        self.assertIn("1. [A door is red](#p1)", page)
+        self.assertIn("### 2. It creaks", page)
+        self.assertIn("Where: (`doors.py`): no oil. Now there is.", page)
+
+    def test_a_page_knows_its_updates(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(make_wiki, "NOTES", Path(folder)):
+            for number, line in ((301, "small: [The Gilded Oak](../aurora_mcp/study/inn.md)"), (302, "feature: [Voices](../aurora_mcp/libraries/speech/study/voices.md) and [The Gilded Oak](../aurora_mcp/study/inn.md)"), (303, "none: only the checks are faster")):
+                (Path(folder) / f"0{number}-x.md").write_text(f"# Update {number}: Thing {number}\n\n{notes.EXPLAINED}{line}\n", "utf-8")
+            told = make_wiki.of_updates()
+        self.assertEqual(told, {"voices": [(302, "Thing 302")], "inn": [(302, "Thing 302"), (301, "Thing 301")]})
+        page = study.pages()["inn"]
+        self.assertIn("- [Update 302](Update-0302): Thing 302\n- [Update 301](Update-0301): Thing 301", make_wiki.studied(page, {}, told, set()))
+        self.assertNotIn("Its updates", make_wiki.studied(page, {}, {}, set()))
+
+
+class Study(unittest.TestCase):
+    """The long pages of the wiki. Agents read them as well, in pieces"""
+    def test_each_page_is_in_order_and_what_has_none_is_known(self):
+        self.assertEqual(study.wrong(), [])
+
+    def test_an_agent_gets_them_in_pieces(self):
+        said, there = study.told(""), study.pages()
+        for page in there.values():
+            self.assertIn(f"\n- {page.name}: {page.about}", said)
+        inn = study.told("inn")
+        self.assertIn("\n3. 2. The barkeep\n", inn)
+        self.assertIn("## For agents", inn)
+        self.assertLess(len(inn), 4000, "what every agent gets first has to be short")
+        self.assertEqual(study.told("inn: 3"), study.told("inn: the barkeep"))
+        self.assertRegex(study.told("inn: 3"), r"\[Picture: Marta stands behind the bar")
+        self.assertNotRegex(study.told("inn: all"), r"<img|<div|<!--")
+        self.assertEqual(study.told("preview"), study.told("previewer"))  # by the tool that it is about
+        self.assertEqual(study.told("The Gilded Oak"), inn)
+        with self.assertRaisesRegex(ValueError, "There is no study page 'dragons'. There are: .*previewer"):
+            study.told("dragons")
+        with self.assertRaisesRegex(ValueError, "has no part 'cellar'. It has: Before you begin"):
+            study.told("inn: cellar")
+
+    def test_what_is_wrong_with_a_page_is_said(self):
+        good = ('<!-- study: lesson | L | A lamp | How one is made | make_lamp, lamps | -->\n# A lamp\n\n## The task\n\nLight.\n\n## One way to do it\n\n```python\nmake_lamp("red", area="Hall")\n```\n\n'
+                "## How to check it\n\nLook.\n\n## What often goes wrong\n\nNothing.\n")
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            for part in ("study", "guides"):
+                (home / part).mkdir()
+            (home / "aurora_mcp.py").write_text('@tool\ndef make_lamp(what, area=""):\n    pass\n\n\n@tool\ndef light(what):\n    pass\n', "utf-8")
+            (home / "guides/lamps.md").write_text("# Lamps\n", "utf-8")
+
+            def wrong(text, owed="light\n"):
+                (home / "study/lamp.md").write_text(text, "utf-8")
+                (home / "study" / study.OWED).write_text(owed, "utf-8")
+                return "\n".join(study.wrong(home))
+            self.assertEqual(wrong(good), "")
+            self.assertEqual(study.steps(study.read(home / "study/lamp.md"), study.tools(home)), [("make_lamp", {"what": "red", "area": "Hall"})])
+            for old, new, said in (
+                    ("| lesson |".replace("| ", "", 1), "poem |", "has to begin with: <!-- study:"), ("## The task", "## Task", "has no part '## The task'"), ('area="Hall"', 'color="red"', "calls make_lamp with color, but it takes: what, area"),
+                    ('area="Hall")', 'area=)', "has a call that nobody can make"), ('("red", area="Hall")', '("red", "Hall", "tall")', "calls make_lamp with too much"), ("Look.", '<img src="x.jpg" alt="Lamp">', "without saying in alt"),
+                    ("make_lamp, lamps |", "make_lamp, lamps, oil |", "covers 'oil', but no guide and no tool is called so"), ("# A lamp", "A lamp", "needs a title")):
+                self.assertIn(old, good)
+                self.assertIn(said, wrong(good.replace(old, new, 1)), new)
+            self.assertIn("light has no study page. Write one", wrong(good, ""))
+            self.assertIn("still names lamps, but it has a page now", wrong(good, "light\nlamps\n"))
+            self.assertIn("still names oil, but nothing is called so", wrong(good, "light\noil\n"))
+
+    def test_what_a_lesson_teaches_comes_out(self):
+        """Each lesson is played call by call, as an agent would do it. Its last look at the wish has to find what the page says"""
+        sys.path[:0] = [str(ROOT / "aurora_mcp")]
+        import find_game  # noqa: F401  it tells by the environment where the game is
+        if not os.environ.get("NWN_ROOT"):
+            self.skipTest("needs the installed game")
+        import shelf
+        shelf.load()
+        import paper
+        known, lessons = study.tools(), [page for page in study.pages().values() if page.kind == "lesson"]
+        for page in lessons:
+            with self.subTest(page.name), paper.opened(None, looks_first=True) as module:
+                looks = [module.call(tool, **given) for tool, given in study.steps(page, known) if tool != "helper"]  # that one needs the user's yes for their graphics card
+                found = re.search(r"\| The list of the wish \| (\d+ of \d+)\.", page.text)
+                last = [text for answer in looks for text in ([answer] if isinstance(answer, str) else answer) if isinstance(text, str) and "demands of the user" in text][-1]
+                self.assertIn(f"{found[1]} demands of the user", last)
 
 
 if __name__ == "__main__":

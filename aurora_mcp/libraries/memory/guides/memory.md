@@ -1,4 +1,4 @@
-<!-- wiki: 📖 | The story of a module | What was wished, made and decided, for the next talk | The world -->
+<!-- wiki: 📖 | The story of a module | What was wished, made and decided, for the next talk | Stories and scripts -->
 # The story of a module
 What is made writes itself down: each wish, in the user's words if they are known, with what came of it. `open_module` tells the newest of it, so go on where the last talk ended.
 

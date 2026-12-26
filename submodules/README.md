@@ -9,6 +9,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) by Edward T. Smith (Torlack) and the Open Knights Consortium, kept up to date by virusman | Source code of NWN Explorer and NWN Tools: shows how the game's files are built | BSD style: see below |
 | [rust-blender-mcp](#the-blender-tools), [baku](#the-blender-tools) | Let an agent model in Blender | Apache 2.0, GPLv3 |
 | [nwnx](https://github.com/nwnxee/unified): NWNX:EE, by the NWNX:EE team | Gives a Linux server of the game more script functions and events. The agent reads its functions, events and include files | GPLv3 |
+| [moonglow-toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help | Another toolset for the same modules, written from nothing, for Linux, Windows and macOS. The agent reads what its makers found out about the game and the Aurora toolset | GPLv3 |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
 
 ## The game's scripts and tables
@@ -29,6 +30,16 @@ git submodule update --init --depth 1 submodules/nwnx
 About 65 MB. It is the release for build 8193.37-17 of the game: a server of that build needs an NWNX of that build, and scripts its include files.<br>
 Ask for example: *"Run my module on a server with NWNX"* or *"Which NWNX function renames players?"* The programs of NWNX are not in it: the server gets them itself.
 
+## Moonglow, for what its makers found out
+
+```text
+git submodule update --init --depth 1 submodules/moonglow-toolset
+```
+
+About 60 MB. Whoever builds a toolset anew has to find out how the game really behaves. Moonglow's makers wrote that down, and how they checked each thing.<br>
+Ask for example: *"What does Moonglow say about haks over 2 GB?"* or *"Does the game compute the price of an item anew?"* The answer names them, and says how it was checked.<br>
+To build modules through Moonglow as well is planned. Until then nothing of it is started or built, and its program isn't in it: get that from its own page.
+
 ## What the licenses ask
 
 **NWNEEGameData has no license.** The files belong to the makers of Neverwinter Nights, BioWare and Beamdog. Finaldeath offers them
@@ -40,6 +51,8 @@ its GPLv3, and not to be reused outside the game.
 **nwnx: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. The agent puts its include files into your module only when you ask for that.
 If you pass on NWNX itself, changed or not, pass on its source and this license with it. For what its license means for your own scripts, ask its makers.
 Parts it brings along have licenses of their own, among them MIT and BSD: see the license file in each folder.
+
+**moonglow-toolset: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. An answer that comes from it names its makers.
 
 **nwnexplorer: Copyright (c) 2002-2003, Edward T. Smith. Copyright (c) 2003, The Open Knights Consortium. All rights reserved.** Its `COPYING` allows use, change
 and redistribution if you:

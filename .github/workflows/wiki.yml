@@ -1,0 +1,25 @@
+# Does the wiki say what the docs say? It is made from them (docs/make_wiki.py), and each update says on which page its news is explained. So a page that says something else was changed by hand.
+# GitHub calls this after each change of the wiki, whoever made it. Red is no accident: the page of the run shows what is different and which file of the project it belongs into.
+# The harness publishes the wiki by itself once main is green, and keeps what people wrote there until it stands in the docs: workflow_harness/wiki.py.
+name: Wiki
+on:
+  gollum:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: wiki
+  cancel-in-progress: true
+jobs:
+  same:
+    name: The wiki says what the docs say
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Each page and each picture, compared
+        run: python3 workflow_harness/wiki.py compare

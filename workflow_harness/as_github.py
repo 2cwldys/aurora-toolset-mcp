@@ -122,6 +122,7 @@ def main(root, system, file, names):
     # what isn't in that folder must be missing there, too, and not come from the one that this Python belongs to
     sys.path[:] = [*map(str, folders), *(path for path in sys.path if Path(path).resolve() not in (here, Path(__file__).resolve().parent))]
     os.environ.setdefault("AURORA_TURN", "1")  # as within a turn: a test never waits in the line for heavy work
+    os.environ["AURORA_STUDY"] = "none"  # as all_tests.py does it
     skipped, later, looked, missed = without_it()
     if system != "here":
         forget()

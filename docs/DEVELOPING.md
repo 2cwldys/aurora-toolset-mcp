@@ -37,7 +37,7 @@ pull request of its own, without the library in it.
 **To add a library:** the engine finds each folder in `aurora_mcp/libraries` by itself, and nothing else has to be changed. These two do the rest:
 
 ```
-runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide and tests
+runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide, tests and a draft of its wiki page
 runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words what it still lacks
 ```
 
@@ -102,7 +102,7 @@ Before a push it also knows your user name, your computer's name and your own li
 
 It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL. After each change of the wiki, also by hand, it compares each of its pages with the docs (`wiki.yml`).
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
 **Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
@@ -116,8 +116,8 @@ write in the order in which they end. Does yours have something to say? Then it 
 it goes to. So what was green on `try/next` isn't tested once more on `main`. What was red or was stopped counts for nothing: whatever it looked at is looked at again. The secret scan and the patch notes always run.
 When in doubt everything does: after a change of the workflows, for a file that no job names, if there is nothing to compare with, or if you start a run once more.
 
-Each job says in `checks.yml`, right below its name, what it looks at: `# covers: nwntilemaker`. Does yours look at something new? Add it there. A test compares that line with what the steps name, and the harness
-with every file that the tests open. `runtime\python.exe workflow_harness\what_changed.py look` tells which jobs your changes take, and why.
+Each job says in `checks.yml`, right below its name, what it looks at: `# covers: nwntilemaker`. Does yours look at something new? Add it there. `!aurora_mcp/*study/*.md` means "but not these": nothing that the
+job does ever reads them, so a new page of the wiki doesn't start the long tests. A test compares that line with what the steps name, and the harness with every file that the tests open. `runtime\python.exe workflow_harness\what_changed.py look` tells which jobs your changes take, and why.
 
 **The workflow error harness** does all of that here first, and explains what went wrong there:
 
@@ -127,7 +127,8 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 | `owed` | The tests that could not be done while a game ran. `check` does them by itself, too, once no game runs |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
-| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
+| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself. Then the wiki is made anew from it, and the harness looks whether its front page shows the update to everybody |
+| `wiki` | Only that: the pages of the [wiki](https://github.com/2cwldys/aurora-toolset-mcp/wiki) from what is on `main` |
 | `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
 
 **After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
@@ -217,8 +218,32 @@ Unit tests can't show whether the toolset accepts a click. Keep one server sessi
 Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each package keeps its own license inside its file.
 
 ## Docs and wiki
-Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`; the top of
-`docs\make_wiki.py` says how to publish it. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`, to look at. `harness.py ship` publishes it by itself once `main` is green, so it is
+never behind, and `harness.py wiki` does only that. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+
+**What was achieved is explained in the wiki, in the same update,** with pictures, for people who operate an agent and as study material for the agents themselves, Claude and local ones. What it is decides what it gets,
+so not all pages look alike:
+
+| It is | It gets | `kind` |
+|---|---|---|
+| A small wish, a mend | A line under "Small things" on the page of its area | |
+| Something new that one can ask for | A page with pictures: what it looks like, what to say, step by step, when it goes wrong | `feature` |
+| Something that carries many features, such as engine and libraries | A page on why it is like that, how it works, and how to add to it | `system` |
+| Something finished, from the first sentence on | A journey with a picture for each step | `journey` |
+| A task that an agent can learn from | A lesson with one solution, how to check it, and what often goes wrong. A test plays its calls, so it teaches only what works | `lesson` |
+| Help for whoever takes part or makes this their own | A page of its own | `contribute` |
+
+- The pages lie in `aurora_mcp\study`, those of a library in its own folder `study`. Their first line says what they are and which guides and tools they cover, see `aurora_mcp\study.py`. In the wiki, the updates and pitfalls that
+  belong to a page stand at its end by themselves.
+- `runtime\python.exe aurora_mcp\study.py` says what is missing: a part, the words of a picture, a call that nobody could make as it stands there, a guide or tool without a page. What had none when this began stands in
+  `study\owed.txt`. That list only gets shorter.
+- Each patch note says in its line `- **Wiki** SORT:` what sort of thing it is, with a link to the page where it is explained. One of its commits changes that page. `notes.py check` looks at that, and says how the line has to be.
+- An agent reads them in pieces: `guide("study")` lists them, `guide("study inn")` gives the parts of one and what an agent needs first.
+- **The wiki says what the docs say, and nothing else.** The job "Wiki" compares every page and picture after each change of the wiki, whoever made it, and once a week. Is something different, then somebody changed the
+  wiki itself: the page of the run shows what, and which file it belongs into. The next update doesn't wipe it out: `workflow_harness\wiki.py` takes it over, and names it each time until it stands in the docs. Only where
+  both changed the same line, the docs count, and the other text stays in the history of the page. Here, `runtime\python.exe workflow_harness\wiki.py compare` does the same.
+- Nothing is called online before it was seen there. The harness opens the front page after publishing, and says so if the update isn't on it yet.
+- The wiki itself is an inn: `docs\wiki_tavern.py` has its signs and rooms, `docs\wiki_look.py` the rest.
 
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
 `runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".

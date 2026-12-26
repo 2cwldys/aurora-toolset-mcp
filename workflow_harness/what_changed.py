@@ -8,6 +8,7 @@ What stands in a workflow:
     # anything else: everything                               and so does a file that no job names
       windows:
         # covers: aurora_mcp *.cmd docs/make_wiki.py          a folder with all in it, a kind of file wherever it lies, a single file
+        # covers: !aurora_mcp/*study/*.md                     but not these: nothing that this job does ever reads them
         # covers python: *.py                                 for one of several that a job does side by side (its matrix)
         # covers: everything                                  this one is never skipped
 
@@ -89,8 +90,10 @@ def run_by(text, file):
 
 
 def covered(path, those):
-    """Whether a file is one of these: a folder with all in it, a kind of file wherever it lies, or that file"""
-    return any(path == one or path.startswith(f"{one}/") or "*" in one and fnmatch.fnmatchcase(path if "/" in one else path.rsplit("/", 1)[-1], one) for one in those)
+    """Whether a file is one of these: a folder with all in it, a kind of file wherever it lies, or that file. What has a "!" before it is none of them, whatever else says so"""
+    def fits(one):
+        return path == one or path.startswith(f"{one}/") or "*" in one and fnmatch.fnmatchcase(path if "/" in one else path.rsplit("/", 1)[-1], one)
+    return any(fits(one) for one in those if one[0] != "!") and not any(fits(one[1:]) for one in those if one[0] == "!")
 
 
 def choose(plan, changed):
@@ -100,8 +103,7 @@ def choose(plan, changed):
     reason = "nobody knows what changed" if changed is None else ""
     if changed and (those := [path for path in changed if covered(path, plan.all_when)]):
         reason = f"{why(those)} may change how anything here is checked"
-    named = [one for those in plan.covers.values() for one in those if one != ALL]
-    if changed and not reason and plan.strict and (those := [path for path in changed if not covered(path, named)]):
+    if changed and not reason and plan.strict and (those := [path for path in changed if not any(covered(path, some) for some in plan.covers.values() if ALL not in some)]):
         reason = f"no job says that it looks at {why(those)}"
     run = {}
     for name, those in plan.covers.items():

@@ -11,6 +11,19 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 301 | 2026-12-26 | [A new library begins with its page in the wiki](0301-a-new-library-begins-with-its-page-in-the-wiki.md) |
+| 300 | 2026-12-26 | [The wiki says what the docs say, and keeps what you write there](0300-the-wiki-says-what-the-docs-say-and-keeps-what-you.md) |
+| 299 | 2026-12-26 | [What the makers of another toolset found out is at hand](0299-what-the-makers-of-another-toolset-found-out-is-at.md) |
+| 298 | 2026-12-26 | [Checks that have nothing to do with a change stay away](0298-checks-that-have-nothing-to-do-with-a-change-stay.md) |
+| 297 | 2026-12-26 | [What is new is explained in the wiki with the same update](0297-what-is-new-is-explained-in-the-wiki-with-the-same.md) |
+| 296 | 2026-12-26 | [Long pages with pictures, for you and as lessons for agents](0296-long-pages-with-pictures-for-you-and-as-lessons-fo.md) |
+| 295 | 2026-12-26 | [The wiki is an inn by the fire](0295-the-wiki-is-an-inn-by-the-fire.md) |
+| 294 | 2026-12-26 | [Three small things on the preview page](0294-three-small-things-on-the-preview-page.md) |
+| 293 | 2026-12-26 | ["At the bar" and "by the hearth" are found, and a bar is no barrel](0293-at-the-bar-and-by-the-hearth-are-found-and-a-bar-i.md) |
+| 292 | 2026-12-26 | [The wiki keeps up with every update](0292-the-wiki-keeps-up-with-every-update.md) |
+| 291 | 2026-12-26 | [Say what you want, and the game's own thing becomes it](0291-say-what-you-want-and-the-game-s-own-thing-becomes.md) |
+| 290 | 2026-12-26 | [Your people speak aloud](0290-your-people-speak-aloud.md) |
+| 289 | 2026-12-26 | [A crowd, a family or a whole story from a few words](0289-a-crowd-a-family-or-a-whole-story-from-a-few-words.md) |
 | 288 | 2026-12-25 | [Your own swords, towers and monsters can be changed, and keep what they got](0288-your-own-swords-towers-and-monsters-can-be-changed.md) |
 | 287 | 2026-12-25 | [Two quick saves are told apart](0287-two-quick-saves-are-told-apart.md) |
 | 286 | 2026-12-25 | [Minimize the toolset, and the work goes on](0286-minimize-the-toolset-and-the-work-goes-on.md) |

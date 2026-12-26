@@ -650,6 +650,13 @@ class Tests(WithToolset):
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
         self.assertRegex(self.call("inspect_module", name="area1")[1], r"^People there: .*\nkind \| tag \| resref")  # by the name of the area, too
 
+    def test_the_long_lessons_are_found_from_the_short_guides(self):
+        """guide("study") gives them, and the guide of an area that has one names it. These tests do without the real pages: see AURORA_STUDY in study.py"""
+        with mock.patch.object(aurora_mcp.study, "told", lambda words: f"told {words!r}"), mock.patch.object(aurora_mcp.study, "about", lambda topic: {"rooms": "inns"}.get(topic, "")):
+            self.assertEqual([aurora_mcp.guide("study"), aurora_mcp.guide("Study voices: 2")], ["told ''", "told 'voices: 2'"])
+            self.assertTrue(aurora_mcp.guide("rooms").endswith("Longer, with a worked example: guide('study inns')."))
+            self.assertNotIn("Longer, with a worked example", aurora_mcp.guide("areas"))
+
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
@@ -3736,8 +3743,9 @@ endnode
         self.assertEqual(found("Throne, Gilded"), [25])  # a real name counts first
         self.assertEqual({name for name, _ in job.all_in(area)} & {"armchair", "throne"}, set())  # and nobody is told of names that stand nowhere
         with mock.patch.object(job, "all_in", lambda _, roles=False: [("fireplace" if roles else "Stone thing", 1), ("bar" if roles else "Table, Long", 2), ("The Old Sign", 3)]):
-            named = lambda name: [row[1] for row in job.called_so(area, name, [["Stone thing", 1], ["Table, Long", 2], ["The Old Sign", 3]])]
+            named = lambda name: [row[1] for row in job.called_so(area, name, [["Barrel", 4], ["Stone thing", 1], ["Table, Long", 2], ["The Old Sign", 3]])]
             self.assertEqual((named("the hearth"), named("a chimney"), named("the bar")), ([1], [1], [2]))
+            self.assertEqual((named("the barrel"), named("barr")), ([4], [4]))  # and "bar" is no barrel, though it begins like one
             self.assertEqual((named("The Old Sign"), named("the long table")), ([3], [2]))  # a real name counts first, also with "The"
 
     def test_kind_is_corrected_when_only_one_other_fits(self):

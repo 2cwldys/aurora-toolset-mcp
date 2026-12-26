@@ -215,7 +215,7 @@ def code_of(name):
 
 def in_short(tool, given):
     """A call as one says it: "new area Castle Dining Hall" """
-    what = next((str(given[key]) for key in ("who", "what", "name", "area", "title", "base") if isinstance(given.get(key), str) and given[key].strip()), "")
+    what = next((str(given[key]) for key in ("who", "what", "of", "name", "area", "title", "base") if isinstance(given.get(key), str) and given[key].strip()), "")
     if tool == "place":
         what = ", ".join(str(thing.get("what")) for thing in given.get("things") or ())
     if tool == "install_custom_content":  # only an .erf that goes into the module is a step

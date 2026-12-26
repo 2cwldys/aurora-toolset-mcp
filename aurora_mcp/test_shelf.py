@@ -26,6 +26,7 @@ import paper
 import reference
 import shelf
 import shelving
+import study
 import test_smallgame
 import wardrobe
 
@@ -198,7 +199,7 @@ class Shelf(unittest.TestCase):
 
     def test_a_new_one_works_at_once(self):
         there = shelving.new("night_lamps", self.dir)
-        self.assertEqual(sorted(path.name for path in shelving.files_in(there)), ["library.py", "night_lamps.md", "night_lamps.py", "test_night_lamps.py"])
+        self.assertEqual(sorted(path.name for path in shelving.files_in(there)), ["library.py", "night_lamps.md", "night_lamps.md", "night_lamps.py", "test_night_lamps.py"])
         self.assertEqual(shelving.check("night_lamps", self.dir), [])
         library = shelf.SHELF["night_lamps"]
         self.assertIn("red, 1.5 times", library.tools[0].do("a large red one"))
@@ -209,6 +210,18 @@ class Shelf(unittest.TestCase):
                 shelving.new(name, self.dir)
         self.assertEqual((there / "library.py").read_bytes(), before)
         self.assertEqual([path.name for path in self.dir.iterdir()], ["night_lamps"])
+
+    def test_a_new_one_has_the_draft_of_its_page_in_the_wiki(self):
+        """All its parts are there and it covers what the library has. What only its author can give is named: the pictures"""
+        page = study.read(shelving.new("night_lamps", self.dir) / "study" / "night_lamps.md")
+        self.assertEqual((page.kind, page.title, page.covers), ("feature", "Night lamps", ("night_lamps", "make_night_lamps")))
+        lacks = study.faults(page, {"make_night_lamps": ["what"], "night_lamps": []}, self.dir)
+        self.assertEqual([one.split(" ", 1)[1] for one in lacks], ["has 0 pictures, and a feature has at least 2"])
+        shelf.load(self.dir)
+        wrong = ["libraries/night_lamps/study/night_lamps.md has 0 pictures", "make_night_lamps has no study page", "make_rule has no study page", "libraries/rules/study/rules.md has 1 pictures"]
+        with mock.patch.object(study, "files", lambda home: [page.path]), mock.patch.object(study, "wrong", lambda home: wrong):
+            self.assertEqual(shelving.unexplained("night_lamps"), wrong[:2])
+        self.assertEqual(shelving.unexplained("nobody"), [])
 
     def test_who_makes_one_hears_of_kept_results(self):
         with mock.patch.object(shelving, "new", lambda name: shelf.FOLDER / name), contextlib.redirect_stdout(io.StringIO()) as said:

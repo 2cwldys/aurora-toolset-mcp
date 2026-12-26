@@ -66,6 +66,7 @@ import ingame
 import lookup
 import meant
 import modelbox
+import moonglow  # noqa: F401  it hangs itself up in look_up
 import naming
 import newmodule
 import oldnames
@@ -95,6 +96,7 @@ import settings
 import skills
 import slips
 import store as storage
+import study
 import switcher
 import terrain
 import tilebook
@@ -628,10 +630,12 @@ def checked(result):
 # ---- session ----------------------------------------------------------
 @tool
 def guide(topic: Topic | str) -> str:
-    """How to do one kind of task. Read 'start' first; it also lists saved skills and notes. A tool's name gives all about that tool."""
+    """How to do one kind of task. Read 'start' first; it also lists saved skills and notes. A tool's name gives all about that tool, 'study' the long lessons."""
     topic = oldnames.today(topic.strip().lower(), tools=mcp._tool_manager._tools)[0]
     if topic.startswith("fault"):
         return about_fault(topic[5:].strip(" :"))
+    if re.match(r"study\b", topic):
+        return study.told(topic[5:].strip())
     if topic.startswith("pitfalls "):  # of these tools only, in short: a local agent asks for those it has in front
         return "\n".join([*mishaps().lines({*topic.split()[1:]}, 4, 450), *traps_of(topic.split()[1:])]) or "(none so far)"
     if topic == "who":  # which library does what
@@ -652,6 +656,8 @@ def guide(topic: Topic | str) -> str:
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
         text += f"\n# Saved scripts and skills\n" + "\n".join([*map(ownscripts.told, scripts().all().values()), *([memory.catalog()] if memory.skills or not scripts().all() else [])]) + f"\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
+    if longer := study.about(topic):
+        text = f"{text.rstrip()}\n\nLonger, with a worked example: guide('study {longer}')."
     return text
 
 
@@ -1372,7 +1378,7 @@ def looked_through():
         folder, files = reference.files("tables")
         tables = lookup.table_finds(str(folder), tuple(path.relative_to(folder).as_posix() for path in files))
     more = [find for does in lookup.FINDS for find in does(haks, DATA)]
-    return lookup.Search([*lookup.from_guides(guides), *(find for one in mcp._tool_manager.list_tools() for find in lookup.tool_finds(one.name, MORE.get(one.name) or one.description)),
+    return lookup.Search([*lookup.from_guides(guides), *lookup.from_lessons(study.pages().values()), *(find for one in mcp._tool_manager.list_tools() for find in lookup.tool_finds(one.name, MORE.get(one.name) or one.description)),
                           *(lookup.Find(f"about {name}", f'guide("{name}")', trap, name) for library in shelf.SHELF.values() for name, trap in library.traps.items()), lookup.Find("who does what", 'guide("who")', "Which library or tool is there for a wish, what the engine makes first and what libraries add, in which order tools are called"), *lookup.from_faults(logbook()), *lookup.from_docs(HERE.parent / "docs" / "PITFALLS.md"),
                           *(lookup.Find("what went wrong here before", f'guide("{row["tool"]}")', line.lstrip("- ")) for row, line in mishaps().told_of() if row["helped"]),
                           *lookup.from_notes((session.memory if session else skills.Memory(DATA)).notes()), *tables, *more, *web_kept().finds()])

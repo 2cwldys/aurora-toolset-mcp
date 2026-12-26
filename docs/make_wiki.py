@@ -13,16 +13,16 @@ Pages:
   - README.md of the repository, as Full-tour;
   - the patch notes: their list as Patch-notes, and every update as Update-NUMBER;
   - every guide in aurora_mcp\\guides, as Guide-NAME. These are what the agent itself reads;
+  - every study page in aurora_mcp\\study and those of the libraries, under its title: long, with pictures, for people and agents. At its end stand the pitfalls and
+    the updates that belong to it, both by themselves;
+  - docs\\PITFALLS.md once more, a page for each of its topics;
   - Tools: a reference of every MCP tool, read from the code, so it is never out of date;
   - Home, _Sidebar and _Footer;
   - the pictures of docs\\images, in the wiki's own images folder, with the headers and cards drawn for the pages.
 
-Nothing is sent anywhere: the script only writes files. To publish the wiki:
-  1. On github.com, the repository's Wiki tab: create the first page (any text). That makes the wiki's own repository.
-  2. Clone it: https://github.com/<owner>/<repo>.wiki.git
-  3. runtime\\python.exe docs\\make_wiki.py --out <that clone> --clean
-  4. Commit and push the clone.
-Run 3 and 4 again whenever the docs change. Edit the docs here, never the wiki: the next run replaces it.
+Nothing is sent anywhere: the script only writes files. Publishing is the work of workflow_harness\\harness.py: "ship" does it once main
+is green, and "wiki" does only that. A repository without a wiki needs its first page by hand once: any text, on its Wiki tab on github.com.
+Edit the docs here, never the wiki: the next run replaces it.
 Python 3 standard library only.
 """
 import argparse
@@ -37,8 +37,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import wiki_look as look  # noqa: E402  (beside this file)
-sys.path.append(str(HERE.parent / "aurora_mcp"))
+sys.path.insert(0, str(HERE.parent / "aurora_mcp"))  # first: the bundled Python knows a folder of that name itself, and in a copy of the project that is the one of the original
 import pitfalls  # noqa: E402  (it needs nothing but Python itself)
+import study  # noqa: E402  (it needs nothing but Python itself, too)
 
 ROOT = HERE.parent
 NOTES = ROOT / "patchnotes"
@@ -62,7 +63,69 @@ def sources():
     pages.update({f"Update-{path.stem[:4]}": path for path in sorted(NOTES.glob("[0-9]*.md"))})
     if (NOTES / "README.md").is_file():
         pages["Patch-notes"] = NOTES / "README.md"
+    pages.update({f"Study-{page.name}": page.path for page in study.pages().values()})
     return pages
+
+
+ENTRY = re.compile(r"(?m)^- \*\*.+(?:\n  .+)*")
+
+
+def mended():
+    """{topic: [its entries]} of docs/PITFALLS.md"""
+    return {head: ENTRY.findall(text) for head, text in study.parts((HERE / "PITFALLS.md").read_text("utf-8")) if head and ENTRY.search(text)}
+
+
+def seen_in(entry):
+    """What one sees, the first words of a pitfall -> (them, all the rest)"""
+    found = re.match(r"- \*\*(.+?)\*\*,?\s*(.*)", re.sub(r"\n  ", " ", entry), re.S)
+    return found[1].strip().rstrip(":"), found[2].lstrip(": ")
+
+
+def topic_key(head):
+    return f"Pitfalls-{'-'.join(re.findall(r'[A-Za-z0-9]+', head))}"
+
+
+def topic_page(head, entries):
+    """The pitfalls of one topic: first everything one may see, then each by itself"""
+    rows = [seen_in(entry) for entry in entries]
+    anchor = lambda n: f"p{n}"
+    out = [f"# Pitfalls: {head}", "", f"{len(rows)} things that went wrong once, and what keeps them from coming back. Each names the files where it was, and the test that watches over it.", "", "## What do you see?", ""]
+    out += [f"{n}. [{re.sub(r'[`*]', '', words)}](#{anchor(n)})" for n, (words, _) in enumerate(rows, 1)]
+    for n, (words, rest) in enumerate(rows, 1):
+        out += ["", f'<a id="{anchor(n)}"></a>', "", f"### {n}. {words}", "", rest[:1].upper() + rest[1:] if not rest.startswith(("(", "`")) else f"Where: {rest}"]
+    return "\n".join(out) + "\n"
+
+
+def belongs(page, entries):
+    """The pitfalls about the files of the library that a study page is about, or that it names itself in <!-- pitfalls: file.py, file.js -->"""
+    named = [name.strip() for found in re.findall(r"<!--\s*pitfalls:(.+?)-->", page.text, re.S) for name in found.split(",")]
+    if "libraries" in page.path.parts:
+        named.append(f"libraries/{page.path.parent.parent.name}/")
+    return [entry for some in entries.values() for entry in some if any(name in entry for name in named)]
+
+
+def of_updates():
+    """{name of a study page: [(number, title)]} from the line "Wiki" of the patch notes, the newest first"""
+    out = {}
+    for path in sorted(NOTES.glob("[0-9]*.md"), reverse=True):
+        text = path.read_text("utf-8")
+        if found := re.search(r"(?m)^- \*\*Wiki\*\* (.*)", text):
+            for name in re.findall(r"\]\([^)]*?study/([\w-]+)\.md", found[1]):
+                out.setdefault(name, []).append((int(path.stem[:4]), title(text, path.stem).split(": ", 1)[-1]))
+    return out
+
+
+def studied(page, entries, updates, guides):
+    """The text of a study page for the wiki, with what is known of it elsewhere"""
+    out, some = [re.sub(r"<!--\s*pitfalls:.+?-->\s*", "", page.text, flags=re.S).rstrip()], belongs(page, entries)
+    if some:
+        rows = [f"- **{words}** {rest}" for words, rest in map(seen_in, some)]
+        out += ["", "## What went wrong here once", "", f"{len(rows)} faults were mended here. They are written down so that nobody falls into them again.", "", "<details>", "<summary><b>Show them</b></summary>", "", *rows, "", "</details>"]
+    if there := updates.get(page.name):
+        out += ["", "## Its updates", "", *[f"- [Update {number}](Update-{number:04}): {words}" for number, words in there]]
+    if short := [name for name in page.covers if name in guides]:
+        out += ["", "## In short", "", "What an agent reads before each such job: " + ", ".join(f"[{look.looks()[f'Guide-{name}'].title}]({look.guide_page(name)})" for name in short) + "."]
+    return "\n".join(out) + "\n"
 
 
 def linked(text, path, by_file, broken):
@@ -175,18 +238,35 @@ def repository():
     return re.sub(r"^git@github\.com:", "https://github.com/", re.sub(r"\.git$", "", url))
 
 
-def build():
-    """-> ({page: text}, [broken links])"""
-    files, broken = sources(), []
+def called():
+    """-> ({page: file}, how each looks, the study pages, {page: its name in the wiki})"""
+    files = sources()
     for path in sorted(LIBRARIES.glob("*/guides/*.md")):
         look.of_library(path)
-    known = look.looks()
-    named = {key: known[key].name if key in known else key for key in [*files, "Tools"]}
+    known, studies = look.looks(), study.pages()
+    known.update({f"Study-{page.name}": look.Page(page.address, page.icon, page.title, page.about, page.picture) for page in studies.values()})
+    return files, known, studies, {key: known[key].name if key in known else key for key in [*files, "Tools"]}
+
+
+def written_in():
+    """{name of a page in the wiki: the file to change it in}"""
+    files, _, _, named = called()
+    drawn = {page: HERE / "wiki_look.py" for page in ("Home", "_Sidebar", "_Footer", *(page.name for page, _ in look.ROOMS.values()))}
+    return drawn | {named[key]: path for key, path in files.items()} | {topic_key(head): HERE / "PITFALLS.md" for head in mended()} | {"Tools": SERVER}
+
+
+def build():
+    """-> ({page: text}, [broken links])"""
+    (files, known, studies, named), broken = called(), []
     by_file = {path.resolve(): named[key] for key, path in files.items()}
     more = "\n".join(f"   - {path.stem}: {known[f'Guide-{path.stem}'].about}" for path in sorted(LIBRARIES.glob("*/guides/*.md")))
     # {workspace} in the guides is the real folder when the agent reads them, and {types} the kinds of faults
     whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds()).replace("{libraries}", more).replace("{strongest}", strongest())
-    texts = {key: linked(whole(path), path, by_file, broken) for key, path in files.items()}
+    entries, told_of, guided = mended(), of_updates(), study.topics()
+    texts = {key: linked(studied(studies[key[6:]], entries, told_of, guided) if key.startswith("Study-") else whole(path), path, by_file, broken) for key, path in files.items()}
+    for head, some in entries.items():
+        key = topic_key(head)
+        texts[key], known[key] = linked(topic_page(head, some), HERE / "PITFALLS.md", by_file, broken), look.Page(key, "🕳️", f"Pitfalls: {head}", f"{len(some)} things that went wrong once, and what keeps them away")
     texts["Guide-pitfalls"] += f"\n## Known faults\nIs yours among them? The addresses are those of the toolset 8193.37-17.\n\n{pitfalls.causes()}\n"
     texts["Tools"] = tools_page()
     alts = {m[1]: m[2] for m in re.finditer(r'src="docs/images/([^"]+)" alt="([^"]+)"', (ROOT / "README.md").read_text("utf-8"))}
@@ -204,6 +284,8 @@ def build():
     groups = {head: [f"Guide-{topic}" for topic in topics] for head, topics in look.GUIDE_GROUPS.items()}
     chain([key for keys in groups.values() for key in keys], guide=True)
     guides = {head: [known[key] for key in keys if key in texts] for head, keys in groups.items()}
+    learned = {kind.part: [f"Study-{page.name}" for page in studies.values() if page.kind == name] for name, kind in study.KINDS.items()} | {look.TOPICS: [key for key in texts if key.startswith("Pitfalls-")]}
+    learned = {part: chain(keys) for part, keys in learned.items() if keys}
     chain(["Patch-notes"])
     numbers = sorted(key for key in texts if key.startswith("Update-"))
     shown = {key: look.Page(key, "📰", *update_title(texts[key], key)) for key in numbers}
@@ -217,10 +299,12 @@ def build():
         pages[key] = look.dressed(texts[key], page, alts)
         more.append((page.title, key))
         shown[key] = page
-    pages["Home"], pages["_Sidebar"] = look.home(alts, guides, updates, more), look.sidebar(guides, updates, more)
+    behind_signs = [page for page, _ in look.ROOMS.values()]
+    pages |= {page.name: look.dressed(text, page, alts) for page, text in zip(behind_signs, look.rooms(learned, guides).values())}
+    pages["Home"], pages["_Sidebar"] = look.home(alts, guides, updates, more, repository()), look.sidebar(guides, updates, more, learned)
     pages["_Footer"] = look.footer(repository())
     DRAWN.clear()
-    DRAWN.update(look.drawings({**{page.name: page for key, page in known.items() if key in texts and page.name != "Full-tour"}, **shown}))
+    DRAWN.update(look.drawings([*[page for key, page in known.items() if key in texts and page.name != "Full-tour"], *shown.values(), *behind_signs], look.carded(learned)))
     return pages, broken
 
 
@@ -255,7 +339,7 @@ def main():
         (out / "images").mkdir(exist_ok=True)
         for name, svg in DRAWN.items():
             (out / "images" / name).write_text(svg, "utf-8", newline="\n")
-        print(f"Written to {out}. Nothing was published: the top of docs\\make_wiki.py says how.")
+        print(f"Written to {out}. Nothing was published: \"harness.py wiki\" does that.")
     return 1 if broken else 0
 
 

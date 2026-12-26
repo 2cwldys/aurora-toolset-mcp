@@ -96,6 +96,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_it_comes_with_the_words_for_the_area`.
 - **The voices are made, and nobody could listen to them first** (`aurora_mcp.py`): who stands in the hall gets the voice, too, so the area had changed, and the preview showed the hall once more in
   place of the page where each line is heard. A tool with `sees` that isn't for a hak alone always shows its own page now. Test: `test_a_page_of_its_own_comes_also_if_something_there_changes`.
+- **A conversation on the preview page covers its own title** (`look.css`): in windows under 1560 points the text begins in the middle, right where a long title still stands. It begins lower there.
+  Look at each page of the preview at 1280 points as well, for that is what a laptop has. Test: `test_preview.py`, the rules of look.css.
+- **"Preview 1, step 8: portrait ."** (`rehearsal.py`, `in_short`): a step is named after who or what it is about, and `portrait` calls that `of`, which nobody had thought of. A tool whose first
+  argument has a new name needs it in that row, or its step has none in the answer, on the page and in the history. Test: `test_steps_are_named_and_taken_out_again`.
+- **The light that shows what is new stands beside the elf who sits** (`changes.py`, `for_page`): the module has somebody who sits next to the chair, and the page shows them on it, as the game does.
+  The light looked for the very spot, found nobody there, and lit the floor. For people the nearest picture of the same person counts now. Test: `test_another_ground_and_light_are_told`.
 - **What is a picture was lost on the way to the phone** (`phone.py`): of the facts beside a preview its page takes a name and words. A picture among them, such as what players see while an area
   loads, goes along as one more sheet.
 - **Each other way was one more step** (`aurora_mcp.py`, `shelf.py`): "by night", then "rather at dusk", and after the yes both pictures would have been painted and made, one over the other. Of what
@@ -600,6 +606,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   palette. Test: `test_what_furnish_calls_a_thing_finds_it`.
 - **"IT IS BROUGHT INTO Hall", and nothing stands there** (`studio.py` of the library sculpting): it only listened for a fault, and "Not placed: there is no floor in hall yet" is an answer like any
   other. What another tool says about its own work is read before one says that it is done. `test_a_wish_with_its_place_is_brought_there_at_once`.
+- **"Next to the bar": "nothing in the tavern is called 'the bar'", or the barkeep stands by the barrels** (`jobs.py`, `called_so`): nothing was found with the word "the", which everybody puts before
+  it. Without it "bar" was found, but as the beginning of "Barrel", and "hearth" is what `furnish` calls a fireplace. A name is looked for as it was said, then without "the" or "a", by whole words;
+  then as furniture that goes by that word or another for it, and last by parts of words. Test: `test_what_furnish_calls_a_thing_finds_it`.
 - **A word means one thing inside and another outside** (`libraries/life/company.py`): "near the inn" was the table of the smith, for in a tavern "the inn" is its bar and its tables. In a street it is
   the building, and if none stands there, the answer says so.
 - **"Servants" was asked for, and none is in the hall** (`company.py`, `wanted.py`): "serves food at the table" was heard as "at the table" only, and somebody with a name had no trade any more. Tests:
@@ -704,6 +713,29 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **It is called online, and nobody can see it** (`wiki.py`): a push had gone through, or only a picture of the page was there. The owner looked, and the page was as before. Online is what the front
+  page shows to somebody without a key: the harness opens it after publishing, and says when the update isn't there. Test: `test_only_what_the_front_page_shows_is_called_online`.
+- **What somebody wrote on the wiki is gone after the next update** (`wiki.py`): the pages were made anew from the docs, and nobody was told that one had been changed by hand. Now what was changed
+  since the last publication is merged into the new pages, and named until it stands in the docs; where both changed the same line, the docs count, and the history keeps the other. Test:
+  `test_what_somebody_writes_by_hand_is_kept`.
+- **A file is nobody's, although a job looks at it** (`test_what_changed.py`): the lines `covers` of all jobs were thrown together before the question, so what one job leaves out with a `!` was left
+  out for all. Each line counts by itself. And a test of the code makes up its own page instead of reading a real one, or its job has to run whenever that page changes. Test:
+  `test_each_file_of_the_project_is_somebody_s`.
+- **A check of a copy looks at the pages of the original** (`make_wiki.py`): the bundled Python has the folder `aurora_mcp` of its own project on its path. In the copy that the harness makes, `import
+  study` took the module of the original, and with it that one's pages. A program puts its own folder before all others: `sys.path.insert(0, ...)`, never `append`. Test:
+  `test_the_wiki_is_made_from_its_own_copy`.
+- **The preview of a page from GitHub's interface shows a picture without its version for phones** (`make_wiki.py`): that interface takes `<picture>` inside of a link apart, the website keeps it
+  whole. Before you mend something that is right, look at a page that is online. There is no test for it: only the live page shows it.
+- **Several pictures side by side in the wiki have gaps, or steps of one point between them** (`wiki_tavern.py`, `room`): a space or a new line between two links is a gap, and widths in rounded
+  percent make each picture a little higher or lower than the next. Put them side by side without anything between them, with a width that is their exact share of the points, and give all of them the
+  same height. Test: `test_the_inn_has_a_door_behind_every_sign`.
+- **A sign on the front page of the wiki has no picture on a phone** (`wiki_tavern.py`, `signs`): GitHub shows Home under another address than all other pages. It mends the address of a link and of a
+  picture there, but not `srcset`, which holds the version for phones. That one needs the whole address of the repository. Test: `test_the_inn_has_a_door_behind_every_sign`.
+- **A test is red only on Linux: "File not found"** (`harness.py`, `unasked`): under Wine there is no git. The check that asks for `skipUnless(shutil.which("git"))` saw `subprocess.run(["git", ..])`,
+  but not a call through `harness.git`. It sees both now. Test: `test_a_test_asks_whether_git_is_there`.
+- **The wiki is two hundred and sixty updates behind** (`workflow_harness/wiki.py`): publishing it was four steps by hand, left for the end. `harness.py ship` does it now once `main` is green. A fresh
+  clone of the wiki also takes the name and address of the computer and not those of the project: they are set before the commit, and an address that isn't the noreply one of GitHub publishes nothing.
+  Test: `test_the_pages_of_the_wiki_are_made_anew`.
 - **One red check costs the time of all of them once more** (`workflow_harness/harness.py`): 1 of 161 checks was red, and after the mend all ran again, for 35 minutes. Each check now has a note of its
   own at which commits it was green, so only what was red and what the mend touches runs again. Two minutes.
 - **`No module named 'harness'`, and the file lies right beside it** (`all_tests.py`): the bundled Python looks into `aurora_mcp` by itself, but not into the folder of the program that it runs. The

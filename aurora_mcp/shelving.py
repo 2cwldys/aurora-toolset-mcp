@@ -200,6 +200,16 @@ def unseen(name):
     return kept.lacks(name)
 
 
+def unexplained(name, home=HOME):
+    """What its page in the wiki lacks: people read there what one can do with it, and agents study it. The tests of the docs ask the same, so the check of a library leaves it to who calls it by hand"""
+    import study
+    library = shelf.SHELF.get(name)
+    if not library or not study.files(home):
+        return []
+    own = {*(one.do.__name__ for one in library.tools), *library.guides, *(path.name for path in study.files(home) if library.folder in path.parents)}
+    return [one for one in study.wrong(home) if one.split(" ")[0] in own or f"libraries/{name}/" in one.split(" ")[0]]
+
+
 def sample(name, kind, words):
     """Something of that kind to call a tool with, as somebody would who says these words"""
     origin, inner = typing.get_origin(kind), typing.get_args(kind)
@@ -327,6 +337,32 @@ GUIDE = '''<!-- wiki: 📘 | {Title} | {Title} from a sentence | The world -->
 - What to do first, and what comes after it.
 - What often goes wrong, and how one sees it.
 '''
+STUDY = '''<!-- study: feature | 📘 | {Title} | {Title} from a sentence | {name}, make_{name} | -->
+# {Title}
+
+What somebody who builds a module gets from it, in one or two sentences. Below them the best picture that you have of it.
+
+## Say it like this
+
+> *"a large red {title}"*
+
+What one can say, and what comes of it: a short table with the words that it knows.
+
+## Step by step
+
+1. What to say first.
+2. What is shown then, before anything is made: a picture of the preview.
+3. What is there after the yes, and where one finds it.
+
+## When it goes wrong
+
+- **What one sees.** Why that is so, and what helps.
+
+## For agents
+
+- `make_{name}(what="a large red one")`: when to call it, and what to do before and after it.
+- What a small local model gets wrong here at first, and how it is said so that it doesn't.
+'''
 TEST = '''"""Tests of the library {name}"""
 import sys
 import unittest
@@ -376,8 +412,9 @@ def new(name, folder=shelf.FOLDER, home=HOME):
     title = name.replace("_", " ").strip()
     words = {"name": name, "title": title, "Title": title.capitalize(), "Class": "".join(part.capitalize() for part in name.split("_")) or "Tests",
              "pattern": title.replace(" ", "[ _]").removesuffix("s") + "s?"}
-    (there / "guides").mkdir(parents=True)
-    for file, text in (("library.py", LIBRARY), (f"{name}.py", CODE), (f"guides/{name}.md", GUIDE), (f"test_{name}.py", TEST)):
+    for inner in ("guides", "study"):
+        (there / inner).mkdir(parents=True)
+    for file, text in (("library.py", LIBRARY), (f"{name}.py", CODE), (f"guides/{name}.md", GUIDE), (f"study/{name}.md", STUDY), (f"test_{name}.py", TEST)):
         (there / file).write_text(text.format(**words), "utf-8", newline="\n")
     return there
 
@@ -393,7 +430,8 @@ def main(words):
         print(f"""Made {there}
   library.py  what it brings: its tools, the words that call for it, what it asks the user
   {name}.py  its code. More files are fine; each needs a name that nobody has yet
-  guides/{name}.md  what an agent reads about it. It becomes a page of the wiki, too
+  guides/{name}.md  what an agent reads before it uses it
+  study/{name}.md  its page in the wiki, for people and for agents: a draft with the parts that belong on it. It lacks pictures, and your words
   test_{name}.py  its tests:  runtime\\python.exe {there.relative_to(HOME.parent).joinpath(f'test_{name}.py')}
 Keep what it makes, one result for each of its tools, so that it is noticed when that changes later:
   runtime\\python.exe aurora_mcp\\kept.py new {name}/first "a {name.replace('_', ' ').removesuffix('s')} from a sentence" 'make_{name}(what="a large red one")'
@@ -403,6 +441,7 @@ When you are done:    runtime\\python.exe aurora_mcp\\shelf.py check {name}""")
         return 0
     if len(words) in (1, 2) and words[0] == "check":
         found = {words[1]: check(words[1])} if words[1:] else every()
+        found = {name: wrong + unexplained(name) for name, wrong in found.items()}
         for name, wrong in found.items():
             print(f"{name or 'The engine'}: " + ("nothing is missing" if not wrong else "".join(f"\n  - {one}" for one in wrong)) + "".join(f"\n  (Good to have: {one})" for one in hints(name)))
         return 1 if any(found.values()) else 0

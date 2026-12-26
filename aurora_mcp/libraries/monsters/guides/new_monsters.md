@@ -1,4 +1,4 @@
-<!-- wiki: 🐲 | New monsters | A new body, colors, movements and sounds on the bones of one of the game | Things to find -->
+<!-- wiki: 🐲 | New monsters | A new body, colors, movements and sounds on the bones of one of the game | Who lives there -->
 # Monsters, animals and people of your own
 How to model in Blender, export and preview: guide `models`.
 

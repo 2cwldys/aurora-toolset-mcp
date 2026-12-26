@@ -1,4 +1,4 @@
-<!-- wiki: 👑 | Own races, classes and feats | Every level planned, compared with the game's own | Things to find -->
+<!-- wiki: 👑 | Own races, classes and feats | Every level planned, compared with the game's own | Rules and magic -->
 # Races, classes and feats of your own
 
 `preview("a storm knight: a class like a fighter with lightning powers, d10, only lawful")` shows every level from 1 to 40, all powers in words, the text that players read, and a comparison with the

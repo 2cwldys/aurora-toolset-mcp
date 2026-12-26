@@ -72,6 +72,8 @@ CAUSES = [
     Cause(r"No such file or directory: '?git|not a git repository", "Git is missing there, as under Wine.", "Let the code do without it.", "FileNotFoundError: [Errno 2] No such file or directory: 'git'"),
     Cause(r"FileNotFoundError: \[WinError 2\]", "A program that the test starts isn't there. Under Wine there is no git.", 'Before that test: @unittest.skipUnless(shutil.which("git"), "needs git"), or let the code do without it.',
           "FileNotFoundError: [WinError 2] File not found."),
+    Cause(r"ValueError: '.+' is not in the subpath of '.+as_github_", "A program of the copy that is checked took a module of the original project: the bundled Python knows that folder by itself, and looked there first.",
+          "sys.path.insert(0, ...) with the program's own folder, instead of append.", "ValueError: 'C:\\work\\aurora\\aurora_mcp\\study\\mill.md' is not in the subpath of 'C:\\temp\\as_github_ab12\\copy'"),
     Cause(r"doesn't say so to sys\.path before", "A program needs a file that lies beside it, and the bundled Python doesn't look there by itself: test.cmd would stop at once.",
           "Before that import: sys.path.insert(0, str(Path(__file__).resolve().parent)).", "tools/oil.py imports lamps, which lies beside it, and doesn't say so to sys.path before"),
     Cause(r"ModuleNotFoundError|No module named", "A file is missing: not committed, or a package that isn't in vendor. Or it is there, and the program doesn't look in that folder.",
