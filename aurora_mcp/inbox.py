@@ -24,10 +24,12 @@ def waiting(folder=None):
     return any((folder or FOLDER).glob("*.txt"))
 
 
-def take(folder=None):
-    """All messages, oldest first. Each is given once."""
+def take(folder=None, since=0):
+    """All messages, oldest first. Each is given once. since: only those that were left after this moment of the clock, the others stay"""
     said = []
     for path in sorted((folder or FOLDER).glob("*.txt")):
+        if since and path.stem.isdigit() and int(path.stem) < since * 10**9:
+            continue
         try:
             text, fresh = path.read_text("utf-8"), time.time() - path.stat().st_mtime < TOO_OLD
             path.unlink()

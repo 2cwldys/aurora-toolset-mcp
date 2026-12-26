@@ -57,6 +57,23 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **One more of it somewhere else: "multiple values for keyword argument 'area'"** (`aurora_mcp.py`, `made_so`): what was shown at a place has that place in its step, and `make_it(2, area=...)` added
+  the new one to it. The new place replaces the old one now. What only puts things of the game somewhere would do the same again at the same spot: that is refused before anybody is asked for a click
+  (`not_again`).
+- **A sign that said "Yes, make it: make_it(1)" was taken for the user's click** (`local_agent/agent.py`, `pressed_there`): its program looked for these words in what a tool answers, and a tool
+  answers with whatever stands in a module. Such words are a hint at most. Whether somebody clicked, only the server knows, and it is asked.
+- **"No! Forget the cellar", and the cellar was made** (`browser.py`, `Recipes.call_off`): the yes to the whole preview still stood in its row. Something else after a stop ends the yes to all that
+  isn't made yet.
+- **One click made forty rings** (`aurora_mcp.py`, `make_it`): with `yes: button` the click stayed in the row, and `make_it(2, area=...)` makes one more of it each time. It is used up when it is
+  made.
+- **They said yes to the hall, and got a cellar as well** (`aurora_mcp.py`, `asked_about`): the agent put it into the same preview while the question stood in their program. How many steps it had when
+  they were asked is kept, from the first round of the question on: a client asks in two.
+- **One click for work by hand counted all evening** (`aurora_mcp.py`, `still_by_hand`): each step made its time longer. It is for one wish, and for `held.WORK` seconds at most. Its clock is
+  `time.monotonic`: the other one jumps when the computer's time is set.
+- **Two agents, and the preview of one is gone** (`browser.py`, `Recipes`): both servers write into `shown.json`. The last one to write undid what the other had written, both gave out the same number
+  while they drew, and "the last preview" was that of the other module. It is read and written under a lock, a number is given out once, and each preview knows its module.
+- **An agent that knows the page's address can press its buttons** (`aurora_mcp.py`, `its_address`): it is told only while nobody has the page open, for then the user needs it. This keeps an agent
+  from misunderstanding, not one that means harm: that one could write `settings.txt` as well.
 - **A new tool that nobody sorted** (`held.py`, `FREE`): with `yes: button` it asks for a click for a mere look, or nobody knows that it changes something.
   `test_each_tool_is_known_as_harmless_as_shown_first_or_as_one_that_asks` names it.
 - **"Take the last step back" would have taken back nothing** (`held.py`, `Before`): the copy from before each call was overwritten by the next call, which only showed something. A copy counts from
@@ -314,6 +331,35 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
+  player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
+  taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.
+- **"No", "wait" and "what did you just do?" let it go on** (`held.py`, `meant`): whatever was said ended the stop. Now each of these is a word of its own that ends nothing: the agent answers, and
+  stays stopped. Of two words the more careful one counts, whoever heard them (`both`).
+- **What was written before the stop answered it** (`inbox.py`, `take(since=...)`): a line from `tell.cmd`, or typed ahead in the local agent's window, lay there and was heard first. Only what came
+  after the stop is an answer to it. All else is still told, as a wish. Neither is `tell.cmd` a click: any program can call it.
+- **An agent answered by waiting** (`held.py`, `Hurry.heard`): the seconds in which nobody can have answered ran from the stop, and `resume` itself waits for a while. Whoever called it twice was
+  believed. They run anew from each refusal. For a preview they run from the moment it is on the page, not from the moment it began to be drawn.
+- **Only a click counted, and there was nothing to click** (`aurora_mcp.py`, `waits_for_word`, `waits_for_yes`): after three made-up answers a chat is no way out any more, but no page had been opened,
+  for the usual way needs none. The third time the page opens, and the refusal speaks of the button only.
+- **The second press of Ctrl+Alt+End did nothing** (`panic.py`): somebody pressed *Go on*, saw what it did and pressed again, but the first press was still counted as the same one. Each time the keys
+  go down it is a new stop, and what was said until then counts no longer. Where nothing was stopped there is no tone either.
+- **The agent's program was started again, and knew nothing of the stop** (`held.py`, `Stop.look`): some programs start their servers anew by themselves. A stop lies in a file of its own in
+  `agent_data/stopped`, locked by the program that stands still. Can the next one lock it, the first has ended, and it takes its place. After a day it is over.
+- **It could not be taken back, and the stop was over all the same** (`aurora_mcp.py`, `resume`): the word was used up before it was done. First the work, then the end of the stop, and the word stays
+  until then.
+- **An answer that nobody got** (`aurora_mcp.py`, `unheard`): a program that waits a minute for a tool gave up while the user thought. They pressed the button, and the agent heard "Ready.". What they
+  said is told once more, until something else is called.
+- **The key was pressed, and a large area was planned to its end** (`progress.py`, `ENDS`): only what clicks looked at the key. Each line about how far it is looks at it now, at most once a second, so
+  a long step only has to say how far it is.
+- **The card covered what it asks about** (`page.js`, `lookfirst`): it lay over the room, and the button to *Everything* was hidden below it, but whether a step goes back can only be said by somebody
+  who sees it. *Look first* makes it small. Test in a real browser: `page_card.mjs`.
+- **A page that was opened later showed no question** (`server.mjs`, `pageserver.py`): a new page got the last line that was sent, and that was a scene by then. Scene and question are kept apart, and
+  each new page gets both. A change to one of the two servers belongs into the other, too.
+- **One step was named, and three went back** (`held.py`, `Step.told`): what isn't saved in between lies in one file with what came before. All of it is named, also what the user had done in the
+  toolset by hand and not saved.
+- **"yes: button" counted no longer for a moment** (`settings.py`, `Unread`): another program held `settings.txt`, so it was read as empty, and the next setting that was kept wrote the usual choices
+  over it. A file that can't be read is asked again, then the stricter choice counts, and nothing is written into it.
 - **The innkeeper's daughter was gone as soon as his wife stood "beside him"** (`whereto.py`): "him" counted as one more person, so "and their daughter" seemed to go on about that one. A word such as
   him or them brings nobody new, and "a crown on him" is no person.
 - **"A jester juggles before them", and he juggled in the middle of the room** (`libraries/people/groups.py`): each line is read alone, and there nobody knows who "them" is. `Told.whom` puts "the

@@ -3,15 +3,19 @@
     progress.say("two guards at the gate", 3, 12)     the third of twelve
     progress.say("The toolset starts")
 
-The server says for each call who hears it. If nobody listens, nothing happens, and the work never waits for it."""
+The server says for each call who hears it. If nobody listens, nothing happens, and the work never waits for it. This is also where a long job ends that only plans or computes, once the user has
+stopped everything: see ENDS."""
 import contextlib
 from contextvars import ContextVar
 
 LONG = 120  # characters: it is one line in a window
 hears = ContextVar("hears", default=None)  # hears(words, done, total) of the call that runs now
+ENDS = []  # each is asked at every step, and raises if the job shall end here
 
 
 def say(words, done=0, total=0):
+    for ends in ENDS:
+        ends()
     if hear := hears.get():
         with contextlib.suppress(Exception):  # nobody is there any more: the work goes on
             hear(words if len(words := " ".join(str(words).split())) <= LONG else f"{words[:LONG - 3]}...", done, total)

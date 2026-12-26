@@ -156,7 +156,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   try {
     const what = JSON.parse(line);
     if (what.show) shown = what.show;
-    if ('ask' in what) asked = what.ask;
+    if ('ask' in what && (what.ask === null || what.ask.answers)) asked = what.ask; // the list names the page that asks in the same word
     for (const page of [...pages, ...cameras]) tell(page, what);
   } catch (err) {
     say({ trouble: `not understood: ${err.message}` });

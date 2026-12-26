@@ -21,6 +21,7 @@ import held  # noqa: E402
 import inbox  # noqa: E402
 import panic  # noqa: E402
 import paper  # noqa: E402
+import progress  # noqa: E402
 import settings  # noqa: E402
 import shelf  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -37,14 +38,43 @@ def words_of(answer):
 
 class Words(unittest.TestCase):
     def test_what_somebody_wants_after_a_stop(self):
-        for words, choice in {"go on": "on", "ok, continue please": "on", "Yes, carry on.": "on", "": "on", "just keep going": "on",
+        for words, choice in {"go on": "on", "ok, continue please": "on", "Yes, carry on.": "on", "": "wait", "just keep going": "on",
                               "take that back": "back", "No! Put it back to how it was": "back", "undo the cellar": "back", "please take the last step back, and make it smaller": "back",
                               "don't take it back, only make it smaller": "other", "no need to undo it": "other", "no barrels please": "other", "go on, but without the barrels": "other",
                               "make the back room larger": "other", "put a chest in the back": "other", "put the bar at the back wall": "other", "give the guard a sword on his back": "other",
                               "put back the old roof": "back", "take the crate back to the harbor": "other", "give the ring back to Marta": "other", "Take it back to the way it was!": "back",
-                              "bring that back to how it was before": "back"}.items():
+                              "bring that back to how it was before": "back", "I don't like it, take it back": "back", "I want it back to how it was": "back", "can you undo that?": "back",
+                              "it is much too dark. Take it back": "back", "undo everything": "back"}.items():
             with self.subTest(words):
                 self.assertEqual(held.meant(words), (choice, words))
+
+    def test_a_wish_takes_nothing_back(self):
+        """Somebody wished for a quest in which a ring is brought back. The hall that had just been made was gone"""
+        for words in ("Add a quest: the innkeeper has lost his ring, and the player shall bring it back.", "The guard wants his helmet, the player can give it back to him for 50 gold.",
+                      "Give the innkeeper his ring back in the conversation.", "Make a merchant who takes stolen goods back.", "Write a script that turns the lever back after ten seconds.",
+                      "Now a curse that the priest can undo.", "Add a spell trigger that the player has to revert.", "Put the chest in the back room.", "bring him back to life when the player uses the altar",
+                      "Put a knight on the horse's back and a saddle on its back", "make the door turn back into a wall after a minute", "nice! and now a cat", "take nothing back, go on",
+                      "I take back what I said, go on", "please don't undo anything, just go on", "go back to how it was at 14:30", "go back to how it was half an hour ago", "yes", "No! Forget the cellar",
+                      "no, the roof shall be red", "how about a smaller hall?", "can you make it smaller?", "why don't you use the red one?"):
+            with self.subTest(words):
+                self.assertEqual(held.meant(words), ("other", words))
+
+    def test_no_and_a_question_let_nothing_go_on(self):
+        for choice, some in {"wait": ("no", "No!", "wait", "stop", "not yet", "don't go on", "stop! don't go on", "no, stay stopped until I am back", "hold on, I am looking at it", "do nothing, please",
+                                      "stop everything, I need the toolset myself", "wait a moment"),
+                             "ask": ("what did you do?", "why?", "wait, what did you just change?", "is that the cellar?", "can you tell me what is done?", "Who told you to do that?")}.items():
+            for words in some:
+                with self.subTest(words):
+                    self.assertEqual(held.meant(words), (choice, words))
+                    self.assertFalse(held.meant(words).ends)
+
+    def test_of_two_words_the_more_careful_one_counts(self):
+        word = held.Word
+        for old, new, both in ((None, word("on"), word("on")), (None, word("wait", "no"), None), (word("on"), word("back", "take it back"), word("back", "take it back")), (word("on"), word("wait", "no"), None),
+                               (word("on"), word("other", "smaller"), word("other", "smaller")), (word("back"), word("on"), word("back")), (word("back"), word("other", "too dark"), word("back", "too dark")),
+                               (word("other", "smaller"), word("other", "and red"), word("other", "smaller and red")), (word("back"), word("ask", "why?"), word("back", "why?")), (word("on"), word("on"), word("on"))):
+            with self.subTest((old, new)):
+                self.assertEqual(held.both(old, new), both)
 
     def test_nobody_answers_before_they_have_read(self):
         clock = [100.0]
@@ -54,7 +84,11 @@ class Words(unittest.TestCase):
             self.assertIn("That came 1.5 seconds after you heard of the stop.", one.says())
             clock[0] += 7  # who made words up once has to wait longer
             self.assertIn("That came 7.0 seconds after", one.says())
-            clock[0] += 31
+            clock[0] += 19
+            self.assertEqual(one.says(), "")
+            one = held.Hurry("stop")
+            one.says()
+            clock[0] += 12  # and then somebody wrote it themself: read in three seconds, written in two, and their agent needs some to pass it on
             self.assertEqual(one.says(), "")
             one = held.Hurry("yes")
             for _ in range(held.TRIES):
@@ -71,6 +105,7 @@ class Words(unittest.TestCase):
         self.assertIn("in the middle of new area Inn. place was not done", stop.refusal("place"))
         self.assertTrue(stop.answered("other", "no  barrels"))
         self.assertFalse(stop.answered("on"))
+        self.assertFalse(stop.answered("", ""))  # tags of the page, without a word
         self.assertEqual(stop.over(), ("other", "no barrels"))
         self.assertEqual(heard, [(True, None), (True, ("other", "no barrels")), (False, None)])
 
@@ -93,9 +128,84 @@ class Words(unittest.TestCase):
                 self.assertIs(key.start(), key)
             self.assertEqual((panic.WATCHED, heard), ([key], ["_poll", "_hotkey"]))
             key.stop_now()
-            key.stop_now()
-            self.assertEqual(heard, ["_poll", "_hotkey", "a tone", "pressed"])
+            key.stop_now()  # both ways that watch the key hear of the same press
+            self.assertEqual(heard, ["_poll", "_hotkey", "pressed", "a tone"])
+            with mock.patch.object(panic, "SAME", -1):  # and once more, later: it still stands still, and the user means it
+                key.stop_now()
+                self.assertEqual(heard[4:], ["pressed", "a tone"])
+                panic.HEARS[:] = [lambda: False]  # nothing had to be stopped here
+                key.stop_now()
+                self.assertEqual(heard[6:], [])
         self.assertEqual(panic.WATCHED, before)
+
+
+class Kept(unittest.TestCase):
+    """A stop holds on, also if its program ends before the user has answered"""
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "stopped"
+
+    def stop(self, during=""):
+        """Of a program that is stopped"""
+        one = held.Stop(lambda: self.folder)
+        one.begin(during)
+        self.addCleanup(one.forget)
+        return one
+
+    def ended(self, one):
+        """Its program is gone, and could say nothing any more"""
+        one.kept.close()
+
+    def next(self):
+        one = held.Stop(lambda: self.folder)
+        self.addCleanup(one.forget)
+        one.look()
+        return one
+
+    def files(self):
+        return len([*self.folder.glob("*.json")])
+
+    def test_the_next_program_stands_still_too(self):
+        first = self.stop("new area Inn")
+        self.assertFalse(self.next().on)  # the first one still runs, and gets its own answer
+        self.ended(first)
+        heard, second = [], held.Stop(lambda: self.folder)
+        self.addCleanup(second.forget)
+        second.hears.append(lambda it: heard.append(it.during))
+        second.look()
+        self.assertEqual((second.on, second.during, second.before, second.when, heard[-1], self.files()), (True, "new area Inn", True, first.when, "new area Inn", 1))
+        self.assertRegex(second.refusal("place"), r"the user stopped you at \d\d:\d\d, before this program began, in the middle of new area Inn\. place was not done.*Have they written to you since then\?")
+        self.ended(second)  # and the one after that
+        third = self.next()
+        self.assertTrue(third.on)
+        third.over()
+        self.assertEqual((self.files(), self.next().on), (0, False))
+
+    def test_what_was_stopped_later_is_not_its_matter(self):
+        second = held.Stop(lambda: self.folder)
+        second.began = time.time() - 5
+        self.ended(self.stop())
+        second.look()
+        self.assertEqual((second.on, self.files()), (False, 1))
+
+    def test_one_that_can_not_be_read_counts_and_an_old_one_does_not(self):
+        self.ended(first := self.stop())
+        Path(first.kept.name).write_text('{"when": 17', "utf-8")  # it was cut off while it wrote
+        second = self.next()
+        self.assertTrue(second.on)
+        with mock.patch.object(held.time, "time", lambda: 1000.0):
+            second.begin(again=True)
+        self.ended(second)
+        self.assertEqual((self.next().on, self.files()), (False, 0))  # nobody waits for that any more
+
+    def test_whoever_begins_long_after_it_may_tell_what_was_said_at_once(self):
+        """In a new talk the user has said what they want before anybody could hear of the stop"""
+        self.ended(self.stop())
+        second = self.next()
+        with mock.patch.dict(held.SOON, stop=9999.0):
+            second.refusal("place")
+            self.assertIn("seconds after you heard of the stop", second.says("now build me a mill"))
+            second.when -= held.AGO + 1
+            self.assertEqual((second.says("now build me a mill"), second.word), ("", ("other", "now build me a mill")))
 
 
 class Before(unittest.TestCase):
@@ -136,6 +246,31 @@ class Before(unittest.TestCase):
         self.step("a well", "all of it, a well", 4)
         self.assertEqual(self.it.file(self.mod).read_text(), "a barrel, and what the user made themself")
 
+    def test_all_that_goes_back_is_named(self):
+        """Two steps were saved together, and only the last was named. Both were gone, and so was the chair that the user had placed themself"""
+        self.it.begins(self.mod, "a floor", theirs=True)
+        self.it.ended(self.mod)
+        self.assertTrue(self.it.goes_on(self.mod))
+        self.step("a guard")
+        self.step("save module", "a floor, a guard", 2)
+        self.assertEqual(self.it.there(self.mod).told, "3 steps that were saved together, a floor, a guard, save module, and what you had done yourself in the toolset and not saved")
+        self.assertFalse(self.it.goes_on(self.mod))
+        for n in range(8):
+            self.step(f"lamp {n}")
+        self.step("save module", "lamps", 3)
+        self.assertEqual(self.it.there(self.mod).told, "9 steps that were saved together, the last of them lamp 4, lamp 5, lamp 6, lamp 7, save module")
+        self.step("a well", "a well", 4)
+        self.assertEqual(self.it.there(self.mod).told, "a well")
+
+    def test_without_room_for_a_copy_there_is_no_way_back_and_none_is_offered(self):
+        """What is kept then is from further back, and would take more away than the last step"""
+        self.step("a barrel", "a barrel", 2)
+        with mock.patch.object(held.shutil, "copyfile", side_effect=OSError(28, "No space left on device")), self.assertRaises(OSError):
+            self.it.begins(self.mod, "a well")
+        self.says("a barrel, a well", 3)
+        self.it.ended(self.mod)
+        self.assertIsNone(self.it.there(self.mod))
+
     def test_another_module_has_no_step_before(self):
         self.step("a barrel", "a barrel", 2)
         other = self.folder / "other.mod"
@@ -165,8 +300,9 @@ class Held(base.WithToolset):
         super().setUp()
         self.addCleanup(aurora_mcp.hold.over)
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))
-        self.enterContext(mock.patch.object(aurora_mcp.page, "ask", lambda question, how="": self.asked.append(question) or ""))
-        self.asked = []
+        self.enterContext(mock.patch.object(aurora_mcp.page, "ask", lambda question, how="": (self.asked.append(question), self.opens.append(how)) and ""))
+        self.enterContext(mock.patch.object(panic, "SAME", -1))  # here the user presses faster than anybody can
+        self.asked, self.opens = [], []
 
     def press(self):
         self.desk.panic.stop_now()
@@ -233,6 +369,86 @@ class Held(base.WithToolset):
                              (False, "The user wants something else. Their words: 'No, without the barrels!'. That comes first: do it, and keep what is right."))
         self.assertFalse(self.call("press_key", keys="f7")[0])
 
+    def test_who_has_waited_in_vain_can_not_answer_either(self):
+        """The time ran from the moment it heard of the stop, and resume itself waits for a while. "They said go on", said right behind that, counted"""
+        self.press()
+        with mock.patch.dict(held.SOON, stop=6.0), mock.patch.object(held.time, "monotonic", lambda: clock[0]):
+            clock = [50.0]
+            aurora_mcp.hold.hurry = held.Hurry("stop")
+            self.assertTrue(self.call("resume")[0])
+            clock[0] += 30
+            self.assertTrue(self.call("resume")[0])
+            self.assertIn("That came 0.0 seconds after", self.call("resume", user_said="go on")[1])
+            clock[0] += 60
+            self.assertFalse(self.call("resume", user_said="go on")[0])
+
+    def test_who_made_up_words_three_times_needs_a_click_and_there_is_a_page_for_it(self):
+        self.press()
+        with mock.patch.dict(held.SOON, stop=6.0), mock.patch.object(held, "WAITS", 0.2):
+            for _ in range(held.TRIES - 1):
+                self.assertIn("or write it to you", self.call("resume", user_said="go on")[1])
+            self.assertEqual(set(self.opens), {""})  # until then no page opens by itself
+            self.assertIn("That came", self.call("resume", user_said="go on")[1])
+            inbox.leave("go on", aurora_mcp.DATA / "inbox")  # any program can do that
+            text = self.call("resume", user_said="go on")[1]
+            self.assertIn("Only the user's own click counts here now.", text)
+            self.assertNotIn("or write it to you", text)
+            self.assertIn("browser", self.opens)
+            aurora_mcp.pressed_there("stop", "on", "")
+            self.assertFalse(self.call("resume")[0])
+
+    def test_no_lets_nothing_go_on(self):
+        self.press()
+        for words, why in (("no", "'no' doesn't say how it goes on."), ("wait", "'wait' doesn't say how it goes on."), ("what did you do?", "'what did you do?': they ask you something. Answer that in words first.")):
+            error, text, _ = self.call("resume", user_said=words)
+            self.assertEqual((error, why in text, "Everything stays stopped" in text), (True, True, True), text)
+            self.assertIn("STOPPED", self.call("press_key", keys="f7")[1])
+        aurora_mcp.pressed_there("stop", "other", "what did you do?")  # Enter in the line of the card is the button "Something else"
+        self.assertIn("They wrote 'what did you do?': that says nothing about how it goes on. Answer it in words.", self.call("resume")[1])
+        self.assertEqual(self.call("resume", user_said="yes")[:2], (False, "The user says 'yes' to what you asked them. Do just that."))
+
+    def test_what_was_said_before_the_stop_is_no_answer_to_it(self):
+        for choice in ("chat", "button"):
+            with self.subTest(choice), mock.patch.dict(os.environ, AURORA_YES=choice), mock.patch.object(held, "WAITS", 0.2):
+                (box := aurora_mcp.DATA / "inbox").mkdir(parents=True, exist_ok=True)
+                (box / f"{time.time_ns() - 3000 * 10**9}.txt").write_text("the lamps shall be blue", "utf-8")
+                self.press()
+                error, text, _ = self.call("resume")
+                self.assertEqual((error, "Everything stays stopped" in text, "THE USER SAYS, WHILE YOU WORK: the lamps shall be blue" in text), (True, True, True))  # it is heard, and unlocks nothing
+                inbox.leave("go on", box)
+                self.assertEqual(self.call("resume")[0], choice == "button")  # tell.cmd is the user's word, and no click
+                aurora_mcp.hold.over()
+
+    def test_one_more_press_after_go_on_stops_it_again(self):
+        self.press()
+        aurora_mcp.pressed_there("stop", "on", "")
+        self.press()
+        self.assertIsNone(aurora_mcp.hold.word)
+        self.assertTrue(self.asked[-1])  # and the card is there again
+        aurora_mcp.pressed_there("stop", "on", "")
+        with mock.patch.dict(held.SOON, stop=9999.0):  # they write "no, take it back" instead of pressing: whether it comes too soon or not, "go on" counts no longer
+            self.assertIn("Everything stays stopped", self.call("resume", user_said="no, take it back!")[1])
+        self.assertIn("wants the last step back", self.says("resume", said="no, take it back!")[1])
+
+    def test_a_step_that_can_not_be_taken_back_ends_no_stop(self):
+        self.press()
+        aurora_mcp.pressed_there("stop", "back", "it is ugly")
+        with mock.patch.object(aurora_mcp, "stepped_back", side_effect=RuntimeError("The toolset asks something and doesn't close")):
+            self.assertRegex(self.call("resume")[1], r"wants the last step back, and that did not work: RuntimeError: The toolset asks something and doesn't close\nEverything stays stopped\. Call resume once more")
+        self.assertIn("STOPPED", self.call("press_key", keys="f7")[1])
+        with mock.patch.object(aurora_mcp, "stepped_back", lambda: "Done."):
+            self.assertIn("Done. Their words: 'it is ugly'.", self.call("resume")[1])
+        self.assertFalse(self.call("press_key", keys="f7")[0])
+
+    def test_an_answer_that_nobody_got_is_given_once_more(self):
+        """The program of an agent gave up waiting while the user was still reading. They pressed the button, and the answer went to nobody"""
+        self.press()
+        aurora_mcp.pressed_there("stop", "other", "without the barrels")
+        first = self.call("resume")[1]
+        self.assertEqual(self.call("resume")[1], f"They have said that already, in case you never heard it. {first}")
+        self.call("press_key", keys="f7")
+        self.assertEqual(self.call("resume")[1], "Ready.")
+
     def test_their_program_their_page_and_tell_know_it_from_them(self):
         """None of these is written by a model, so it counts at once"""
         with mock.patch.dict(held.SOON, stop=9999.0):
@@ -267,6 +483,17 @@ class Held(base.WithToolset):
                 self.assertEqual((inbox.take(folder), aurora_mcp.hold.word.choice), ([], answer))
                 aurora_mcp.hold.over()
                 aurora_mcp.let_go()
+
+    def test_what_they_had_not_saved_themselves_is_named(self):
+        """They had put a chair there by hand and not saved it. A step of the agent saved both, and the step back would have taken the chair without a word"""
+        for star, named in (("", False), ("*", True)):
+            with self.subTest(star), mock.patch.object(self.desk, "form", lambda: {"class": "TfrmFrame", "title": f"Aurora - t_agent.mod{star}"}, create=True):
+                self.call("press_key", keys="f7")
+                self.mod.write_bytes(self.mod.read_bytes() + b"x")
+                aurora_mcp.step_before.ended(self.mod)
+                self.press()
+                self.assertEqual(", and what you had done yourself in the toolset and not saved. Before it" in self.asked[-1]["text"], named, self.asked[-1]["text"])
+                self.call("resume", user_said="go on")
 
     def test_who_closes_the_question_has_not_answered(self):
         self.press()
@@ -325,6 +552,39 @@ class Held(base.WithToolset):
             self.assertEqual(aurora_mcp.click_for(name, given), "", name)
 
 
+    def test_a_click_for_work_by_hand_is_for_one_wish_and_not_for_the_whole_evening(self):
+        settings.put("yes", "button")
+        with mock.patch.object(aurora_mcp, "by_hand", time.monotonic() + 99), mock.patch.object(aurora_mcp, "clicked_for", (time.monotonic(), "a mill")):
+            self.assertEqual((aurora_mcp.still_by_hand("a mill"), aurora_mcp.still_by_hand("a tower")), (True, False))
+            aurora_mcp.clicked_for = time.monotonic() - held.WORK - 1, "a mill"
+            self.assertFalse(aurora_mcp.still_by_hand("a mill"))
+
+    def test_the_address_of_an_open_page_is_nobodys_business(self):
+        """Whoever has it can press the buttons on it, and the agent got it with each question"""
+        with mock.patch.object(type(aurora_mcp.page), "runs", True), mock.patch.object(aurora_mcp.page, "url", "http://127.0.0.1:1/secret/"), mock.patch.object(held, "WAITS", 0.1):
+            for pages, told in ((0, True), (1, False)):
+                self.press()
+                with mock.patch.object(aurora_mcp.page, "pages", pages):
+                    self.assertEqual("secret" in self.call("resume")[1], told)
+
+    def test_a_long_plan_ends_when_they_stop_it(self):
+        """It went on for up to a minute, although nothing of it was wanted any more"""
+        self.enterContext(mock.patch.object(aurora_mcp, "ended_at", float("-inf")))
+        parts = []
+
+        def plan():
+            for n in range(5):
+                parts.append(n)
+                if n == 1:
+                    self.press()
+                progress.say(f"room {n}", n, 5)
+        with aurora_mcp.within("new_area"), self.assertRaises(aurora_mcp.Halted):
+            plan()
+        self.assertEqual(parts, [0, 1])
+        with aurora_mcp.within("resume"):
+            progress.say("Waits for you")  # who asks how it goes on isn't cut off
+
+
 class Settings(unittest.TestCase):
     def setUp(self):
         self.enterContext(mock.patch.object(settings, "FILE", Path(self.enterContext(tempfile.TemporaryDirectory())) / "settings.txt"))
@@ -349,6 +609,22 @@ class Settings(unittest.TestCase):
         os.environ.pop("AURORA_YES")
         self.assertFalse(held.only_click())
 
+    def test_a_file_that_can_not_be_read_loosens_nothing(self):
+        """Another program held it for a moment. Then "yes: button" counted no longer, and whatever was kept in that moment wrote "yes: chat" into it"""
+        settings.put("yes", "button")
+        before = settings.FILE.read_bytes()
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError(13, "Permission denied")), mock.patch.object(settings.time, "sleep"):
+            self.assertTrue(held.only_click())
+            self.assertEqual(settings.of("web"), "ask")
+            with self.assertRaisesRegex(ValueError, "can't be read just now: Permission denied. Nothing was changed"):
+                settings.put("web", "offline")
+        with mock.patch.object(Path, "replace", side_effect=PermissionError(13, "Permission denied")), self.assertRaisesRegex(ValueError, "can't be written just now"):
+            settings.put("web", "offline")
+        self.assertEqual(([file.name for file in settings.FILE.parent.iterdir()], settings.FILE.read_bytes()), ([settings.FILE.name], before))
+        for way in ("utf-16", "cp1252"):  # as other editors save it
+            settings.FILE.write_bytes("game folder: D:\\Spiele\\F\u00fcr mich\nyes: button\n".encode(way))
+            self.assertEqual((settings.of("yes"), settings.of("game folder")), ("button", "D:\\Spiele\\F\u00fcr mich"), way)
+
 
 @contextlib.contextmanager
 def keep(**env):
@@ -370,9 +646,12 @@ class OnPaper(unittest.TestCase):
     """Whole wishes, without a toolset"""
     HALL = {"name": "Old Hall", "tileset": "tkeep", "width": 3, "height": 3}
 
+    @staticmethod
+    def tileset():
+        return next(iter(one.removesuffix(".set") for one in test_smallgame.world().files if one.endswith(".set")))
+
     def new_area(self, module, name="Old Hall"):
-        tileset = next(iter(one.removesuffix(".set") for one in test_smallgame.world().files if one.endswith(".set")))
-        return words_of(module.call("new_area", name=name, tileset=tileset, width=3, height=3))
+        return words_of(module.call("new_area", name=name, tileset=self.tileset(), width=3, height=3))
 
     def test_the_last_step_is_taken_back_by_the_server_itself(self):
         with keep() as module:
@@ -419,6 +698,110 @@ class OnPaper(unittest.TestCase):
                 module.call("resume", user_said="go on")
                 module.call("make_it", number=1)
             self.assertEqual((made, len(module.areas())), (["Old Hall", "Cellar"], 2))
+
+    def test_something_else_ends_their_yes_to_the_rest(self):
+        """"No! Forget the cellar", they wrote. The agent heard it, and make_it(1) made the cellar: the yes to all of it still stood there"""
+        with keep() as module:
+            self.new_area(module)
+            self.new_area(module, "Cellar")
+            real, made = aurora_mcp.made_so, []
+
+            def stops(name, values, where=()):
+                made.append(values["name"])
+                answer = real(name, values, where)
+                if len(made) == 1:
+                    aurora_mcp.hold.begin()
+                return answer
+            with mock.patch.object(aurora_mcp, "made_so", stops), mock.patch.object(aurora_mcp, "at_once", lambda *given: (0, [])):
+                self.assertIn("goes on with step 2", refused(module, "make_it", number=1, user_said="yes"))
+                self.assertIn("Their yes to preview 1 counts no longer: ask again before you make the rest of it.", words_of(module.call("resume", user_said="No! Forget the cellar")))
+                self.assertIn("has not said yes to it", refused(module, "make_it", number=1))
+                self.assertIn("SHOWN ONLY", self.new_area(module, "Cellar"))  # by no other way either
+                self.assertEqual((made, len(module.areas())), (["Old Hall"], 1))
+                aurora_mcp.wish = None
+                module.call("make_it", number=1, user_said="well, the cellar after all")
+            self.assertEqual((made, len(module.areas())), (["Old Hall", "Cellar"], 2))
+
+    def test_the_time_to_think_begins_when_it_is_on_the_page(self):
+        """It ran from the moment the drawing began. An agent that had waited for a large picture, and then said that they said yes, was believed at once"""
+        with keep() as module:
+            real, passed, shows = time.monotonic, [0.0], aurora_mcp.page.show
+
+            def slowly(*given, **how):
+                passed[0] += 30
+                return shows(*given, **how)
+            held.SOON.update(yes=4.0)
+            with mock.patch.object(held.time, "monotonic", lambda: real() + passed[0]), mock.patch.object(aurora_mcp.page, "show", slowly):
+                self.new_area(module)
+                self.assertGreaterEqual(passed[0], 30)
+                self.assertRegex(refused(module, "make_it", number=1, user_said="yes, make it"), r"^NOTHING WAS MADE YET\. That came \d+\.\d seconds after it was shown\.")
+                passed[0] += 60
+                module.call("make_it", number=1, user_said="yes, make it")
+            self.assertEqual(len(module.areas()), 1)
+
+    def test_who_made_up_a_yes_three_times_needs_their_click_and_a_page_opens_for_it(self):
+        """Only their click counted from then on, and nobody had opened a page where they could have clicked"""
+        with keep() as module, mock.patch.object(held, "WAITS", 0.2):
+            held.SOON.update(yes=4.0)
+            self.new_area(module)
+            opens = []
+            with mock.patch.object(aurora_mcp.page, "show", lambda scene, *given, how="browser", **more: opens.append(how) or (None, "")):
+                for _ in range(held.TRIES - 1):
+                    self.assertIn("wait for their message, or for their click on Make it on the page.", refused(module, "make_it", number=1, user_said="yes, make it"))
+                self.assertEqual(opens, [])
+                text = refused(module, "make_it", number=1, user_said="yes, make it")
+                self.assertEqual((opens, "wait for their click on Make it on the page" in text, "their message" in text), ([settings.of("preview")], True, False), text)
+                aurora_mcp.shown_at[1].since -= 999
+                self.assertIn("Only the user's own click counts here now.", refused(module, "make_it", number=1, user_said="yes, make it"))
+            self.assertEqual(len(module.areas()), 0)
+            aurora_mcp.recipes.agree(1, own=True)
+            module.call("make_it", number=1)
+            self.assertEqual(len(module.areas()), 1)
+
+    def test_a_click_is_for_one_and_not_for_any_number_of_copies(self):
+        """Make it, pressed once for a ring, made forty of them: make_it(2, area=...) goes as often as one likes after that"""
+        with keep(AURORA_YES="button") as module, mock.patch.object(held, "WAITS", 0.2):
+            self.new_area(module)
+            module.yes()
+            module.call("make_thing", what="a gold ring", size=[0.3, 0.3], area="Old Hall", x=15, y=15, hak="rings")
+            module.yes()
+            here = dict(module.files())
+            self.assertIn("only that counts as their yes", refused(module, "make_it", number=2, area="Old Hall", x=10, y=10, user_said="yes, one more"))
+            self.assertEqual(module.files(), here)
+            aurora_mcp.recipes.agree(2, own=True)
+            module.call("make_it", number=2, area="Old Hall", x=10, y=10)  # there, and not where it was shown
+            self.assertNotEqual(module.files(), here)
+            module.call("place", area="Old Hall", things=[{"what": "Keep Table", "x": 15, "y": 25}])
+            module.yes()
+            here = dict(module.files())
+            self.assertIn("its steps say themselves where they belong: place. Do they want the same elsewhere?", refused(module, "make_it", number=3, area="Old Hall", x=5, y=5))  # and nobody is asked for a click
+            self.assertEqual(module.files(), here)
+
+    def test_a_yes_is_for_what_they_were_asked_about(self):
+        """While the question stood in their program, the agent put the cellar into the same preview, and their yes to the hall made both"""
+        yes = mock.Mock(action="accept", data=held.Yes(answer="Yes"))
+        with keep(AURORA_YES="button") as module, mock.patch.object(held, "WAITS", 0.2):
+            self.new_area(module)
+            self.assertEqual(aurora_mcp.click_for("make_it", {"number": 1}), "Shall this be made? Preview 1: Old Hall")
+            self.new_area(module, "Cellar")
+            aurora_mcp.click_for("make_it", {"number": 1})  # a program is asked in two rounds
+            with self.assertRaisesRegex(ToolError, "It has become more while they were asked\\. The user's own click is still missing"):
+                aurora_mcp.clicked_first("make_it", {"number": 1}, None, yes)
+            self.assertFalse(aurora_mcp.recipes.get(1).get("own"))
+            aurora_mcp.click_for("make_it", {"number": 1})
+            aurora_mcp.clicked_first("make_it", {"number": 1}, None, yes)
+            self.assertTrue(aurora_mcp.recipes.get(1)["own"])
+
+    def test_a_preview_belongs_to_the_module_it_was_shown_for(self):
+        """Two agents, each in its own module, write into one file. "The last one" was that of the other, and a yes to a mill made a hall"""
+        with keep() as module:
+            self.new_area(module)
+            other = str(module.home / "mill_agent.mod")
+            aurora_mcp.recipes.add(2, "mill-1", "A mill", [["new_area", {"name": "Mill"}]], module=other)
+            self.assertEqual((aurora_mcp.previewed(0)["title"], aurora_mcp.previewed(2)["title"]), ("Old Hall", "A mill"))
+            self.assertIn("Preview 2 was shown for mill, and on_paper is open now, so nothing was made.", refused(module, "make_it", number=2, user_said="yes"))
+            module.call("make_it", user_said="yes")
+            self.assertEqual(len(module.areas()), 1)
 
     def test_an_agent_that_says_yes_in_the_same_breath(self):
         """It made what it had shown at once, with words that the user never said"""

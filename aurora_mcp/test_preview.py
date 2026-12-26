@@ -817,6 +817,11 @@ class Pages(Tried):
                 self.assertEqual(first(), {"ask": question})
                 later = opens()
                 self.assertEqual([later(), later()], [{"show": "one-1"}, {"ask": question}])
+                tells({"picked": "one-1", "key": "a", "ask": "page 7"})  # the list says so who has asked for something. A page that was opened after that had no card, and nobody could answer
+                self.assertEqual(first(), {"picked": "one-1", "key": "a", "ask": "page 7"})
+                late = opens()
+                self.assertEqual([late(), late()], [{"show": "one-1"}, {"ask": question}])
+                later()
                 self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", json.dumps({"ask": "stop", "answer": "x" * 99, "words": "slowly"}).encode(), **own)[0], 200)
                 self.assertEqual(json.loads(next(lines)), {"said": "slowly", "yes": False, "scene": "one-1", "ask": "stop", "answer": "x" * 40})
                 self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b'{"ask": "stop", "answer": "on"}', Origin="http://evil.example")[0], 403)  # another page presses nothing here
@@ -1618,6 +1623,31 @@ class Tools(Tried):
         self.assertEqual(settings.of("preview"), "browser")
         self.assertIn("preview is one of browser", self.call("prefer", what="preview", choice="sideways")[1])
         self.assertIn("There is no setting", self.call("prefer", what="weather", choice="sun")[1])
+
+    def test_two_servers_never_give_the_same_number_and_lose_nothing(self):
+        """Two agents at work at the same moment: each was drawing its preview 2, and the one that was written down later pushed the other one out, with all that it takes to make it"""
+        path = self.dir / "r.json"
+        one, other = browser.Recipes(path), browser.Recipes(path)
+        one.add(1, "s1", "A hall", [], module="a.mod")
+        self.assertEqual((one.next(), one.next(), other.next(), other.next()), (2, 2, 3, 3))
+        other.add(3, "s3", "A mill", [], module="b.mod")
+        self.assertEqual((one.next(), other.next()), (4, 5))  # what is behind the newest one is over
+        path.with_suffix(".numbers").write_text("cut off", "utf-8")
+        self.assertEqual((other.next(), one.next()), (4, 5))
+
+        def works(kept, numbers):
+            for number in numbers:
+                kept.add(number, f"s{number}", "x", [], module="c.mod")
+                kept.note(number, yes="yes")
+        both = [threading.Thread(target=works, args=(kept, range(first, 40, 2))) for kept, first in ((one, 10), (other, 11))]
+        for thread in both:
+            thread.start()
+        for thread in both:
+            thread.join(120)
+        self.assertEqual({row["number"]: row.get("yes") for row in one.all()}, {1: None, 3: None, **dict.fromkeys(range(10, 40), "yes")})
+        self.assertEqual((one.get(module="a.mod")["title"], one.get(module="b.mod")["title"]), ("A hall", "A mill"))  # the last one of its own module
+        self.assertEqual((one.call_off("b.mod"), sorted(one.call_off("c.mod"))), ([], [*range(10, 40)]))
+        self.assertEqual({row.get("yes") for row in other.all()}, {None, ""})
 
     def test_fast_mode_opens_no_page(self):
         with mock.patch.multiple(aurora_mcp, seen_words=lambda *_: ("a-1", "A", ["A thing"], []), module_haks=lambda: []):

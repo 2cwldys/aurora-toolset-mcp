@@ -141,8 +141,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |
 | `pointer.py` | The agent's visible cursor, and the orange frames |
-| `panic.py` | Ctrl+Alt+End: one key for the whole program, watched from its start |
-| `held.py` | The user's word: a stop that holds until they have said how it goes on, what their words after it mean, the module as it was before the last step, and `yes: button` |
+| `panic.py` | Ctrl+Alt+End: one key for the whole program, watched from its start. Each time the keys go down is a new stop |
+| `held.py` | The user's word: a stop that holds until they have said how it goes on, also for the next program (`agent_data/stopped`), what their words after it mean, the module as it was before the last step, and `yes: button` |
 | `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
 | `seen.py` | What is new in a picture, so that an answer carries only that |
 | `brief.py` | Lists as short tables |
@@ -171,6 +171,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
 | `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_phonetags.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, of the page for the phone in a real one without a window (`phone_taps.mjs`, `phone_list.mjs`, both by `phone_browser.mjs`), and of releases with a pretend game folder |
+| `test_page.py` | The page of the previews in a real browser without a window: it draws a room of a made-up game, and the question after a stop can be made small, moved out of the way and answered (`page_card.mjs`) |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `all_tests.py` runs only the tests, side by side, and is what `test.cmd` starts, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.

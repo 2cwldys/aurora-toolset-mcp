@@ -14,7 +14,8 @@ class PanicStop(Exception):
 
 
 WATCHED = []  # the key of this program, for helpers that don't have it at hand
-HEARS = []  # each is called at once when it is pressed, whatever is at work
+HEARS = []  # each is called at once when it is pressed, whatever is at work -> False if nothing had to be stopped
+SAME = 0.5  # seconds: two ways watch the key, and both hear of one press
 
 
 def watched():
@@ -36,7 +37,7 @@ class PanicKey:
     """Watches in two ways, since each has a gap: a registered hotkey belongs to one program at a time, and polling
     can't see keys typed into programs that run as administrator."""
     def __init__(self):
-        self.pressed, self.jobs = threading.Event(), set()
+        self.pressed, self.jobs, self.last, self.turn = threading.Event(), set(), float("-inf"), threading.Lock()
 
     def start(self, alone=True):
         """alone: also takes the key for this program, as long as it runs. Before the toolset is open it only looks: other programs may have a use for this key, too"""
@@ -49,12 +50,20 @@ class PanicKey:
         return self
 
     def stop_now(self):
-        if not self.pressed.is_set():
+        """Each press counts, also one while everything stands still: whoever has said "go on" and presses once more has thought better of it. The tone says that it stopped something, so a program that rests
+        makes none"""
+        with self.turn:
+            now, before = time.monotonic(), self.last
+            if self.pressed.is_set() and now - before < SAME:
+                return
+            self.last = now
             self.pressed.set()
+        heard = []
+        for hear in HEARS:
+            with contextlib.suppress(Exception):  # it is stopped, whoever hears of it
+                heard.append(hear())
+        if not heard or any(one is not False for one in heard):
             tone()
-            for hear in HEARS:
-                with contextlib.suppress(Exception):  # it is stopped, whoever hears of it
-                    hear()
 
     def check(self):
         if self.pressed.is_set():
@@ -78,9 +87,10 @@ class PanicKey:
                 self.stop_now()
 
     def _poll(self):
-        state = ctypes.windll.user32.GetAsyncKeyState
+        state, down = ctypes.windll.user32.GetAsyncKeyState, False
         state.restype = ctypes.c_short
         while True:
-            if all(state(key) < 0 for key in (VK_CONTROL, VK_ALT, VK_END)):
+            was, down = down, all(state(key) < 0 for key in (VK_CONTROL, VK_ALT, VK_END))
+            if down and not was:  # not once more for as long as it is held
                 self.stop_now()
             time.sleep(0.02)

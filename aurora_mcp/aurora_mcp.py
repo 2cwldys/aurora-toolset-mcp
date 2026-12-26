@@ -198,7 +198,7 @@ def asks_them(fn):
         if said_along(ctx):  # their program knows already
             question = ""
         elif fn.__name__ != "resume":
-            question = click_for(fn.__name__, given)
+            question = click_for(fn.__name__, given, told_along(ctx)[0])
         else:  # words that an agent brings along are looked at first, unless only a click counts
             question = stop_told() if hold.on and not hold.word and (held.only_click() or not str(given.get("user_said") or "").strip()) else ""
         return Elicit(question, form) if question and can_ask(ctx) else None
@@ -298,9 +298,12 @@ def why_not(err):
 
 
 # ---- the user's word holds, see held.py ---------------------------------------------------
-hold, step_before = held.Stop(), held.Before(lambda: DATA / "backups")
+hold, step_before = held.Stop(lambda: DATA / "stopped"), held.Before(lambda: DATA / "backups")
 doing = ""  # what is at work now, in words for people
-by_hand = 0.0  # until then the user's click counts for what changes something without a preview
+unheard = []  # what resume said last, until something else is called: a client that gave up waiting never got it, and it calls once more
+by_hand = 0.0  # until then, on the clock that nobody can set, the user's click counts for what changes something without a preview
+clicked_for = 0.0, ""  # when they clicked for that, and what they had wished, if their program tells it
+in_call = contextvars.ContextVar("in_call", default="")  # the tool that runs here
 
 
 def stopped_there():
@@ -312,20 +315,46 @@ def holds(name=""):
     """While the user has stopped everything, only what reads goes on"""
     if not hold.on and stopped_there():
         hold.begin()
-    if hold.on and name not in held.STILL:
-        raise ToolError(hold.refusal(name))
+    hold.look()
+    if name not in held.STILL:
+        if hold.on:
+            raise ToolError(hold.refusal(name))
+        unheard.clear()  # whoever goes on has heard how
 
 
 def pressed_now():
-    """The stop key, from its own thread, whatever is at work. The user may have several agents: who has no toolset open and did nothing for a while isn't meant, and must not stand still an hour later"""
-    if doing or session or time.monotonic() - at_work < MEANT:
-        hold.begin(doing)
-    else:
-        let_go()
+    """The stop key, from its own thread, whatever is at work. The user may have several agents: who has no toolset open and did nothing for a while isn't meant, and must not stand still an hour later
+    -> whether it was meant"""
+    if doing or session or time.monotonic() - at_work < MEANT or hold.on:
+        hold.begin(doing, again=True)
+        return True
+    let_go()
+    return False
+
+
+@contextlib.contextmanager
+def within(name):
+    before = in_call.set(name)
+    try:
+        yield
+    finally:
+        in_call.reset(before)
+
+
+ended_at = float("-inf")  # when a job was last ended like that
+
+
+def ends_here():
+    """A long job that only plans or computes ends at its next step, too, once the user has stopped everything. Whoever then writes down how far it came isn't disturbed"""
+    global ended_at
+    if hold.on and in_call.get() and in_call.get() not in held.STILL and time.monotonic() - ended_at > 1:
+        ended_at = time.monotonic()
+        raise Halted("The user stopped you.")
 
 
 at_work, MEANT = float("-inf"), 600.0  # when this server was called last, and for how many seconds the key means it after that
 panic.HEARS.append(pressed_now)
+progress.ENDS.append(ends_here)
 
 
 def let_go():
@@ -349,18 +378,30 @@ def changes_nothing(name, given, own):
     return name in held.FREE | LOOKS or bool(given.get("plan_only") or own and (own.looks is True or own.beside) or only_looks(name, given, own))
 
 
-def click_for(name, given):
-    """What the user is asked before this, if only their own click counts: "" if nothing has to be asked, or if it is shown first and gets its click there"""
+def still_by_hand(words=None):
+    """Whether the click for work by hand still counts: for one wish, as long as it goes on. words: the wish of this call, if their program tells it"""
+    since, wished = clicked_for
+    return time.monotonic() < min(by_hand, since + held.WORK if since else by_hand) and wished == (calling[0] if words is None else words)
+
+
+asked_about = {}  # {number of a preview: how many steps it had when the user was asked whether it shall be made}
+
+
+def click_for(name, given, words=None):
+    """What the user is asked before this, if only their own click counts: "" if nothing has to be asked, or if it is shown first and gets its click there. words: see still_by_hand"""
     own = library_tool(name)
     if not held.only_click() or hold.on or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own):
         return ""
     if name == "make_it":
-        one = recipes.get(given.get("number") or 0)
-        return f"Shall this be made? Preview {one['number']}: {one['title']}" if one and not one.get("own") and (not one.get("made") or given.get("area")) else ""
+        one = previewed(given.get("number") or 0)
+        if not one or one.get("own") or not_again(one, given.get("area")):
+            return ""
+        asked_about.setdefault(one["number"], len(one["steps"]))  # a client is asked in two rounds, and this is called in both
+        return f"Shall this be made? Preview {one['number']}: {one['title']}"
     if name in held.EACH:
         return {"open_module": f"Shall {given.get('module')} go back to how it was: {given.get('back_to')}? How it is now is kept, too.", "close_toolset": "Shall the toolset be closed, and what isn't saved in it be lost?",
                 "update_original": f"Shall the agent's copy take the place of your own module {given.get('module')}? You should have played the copy. A backup of yours is made first."}[name]
-    return "" if may_be_step(name) or time.time() < by_hand else asks_to(name, given)
+    return "" if may_be_step(name) or still_by_hand(words) else asks_to(name, given)
 
 
 def asks_to(name, given):
@@ -372,29 +413,39 @@ def asks_to(name, given):
 def clicked_first(name, given, own, word):
     """With "yes: button" in settings.txt nothing changes before the user's own click. What can be shown gets it on its preview. For all else they are asked here -> None, or a ToolError. word: what
     they answered in their program"""
-    global by_hand
+    global by_hand, clicked_for
     if not held.only_click() or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own) or any(rehearsal.same(step, name, given) for step in left_over()):
         return
     answer = None if (theirs := answer_of(word)) is None else theirs == "Yes"
     if name == "make_it":
-        if (one := recipes.get(given.get("number") or 0)) and not one.get("own") and (not one.get("made") or given.get("area")):
+        if (one := previewed(given.get("number") or 0)) and not one.get("own") and not not_again(one, given.get("area")):
+            more = asked_about.pop(one["number"], len(one["steps"])) < len(one["steps"])
+            if answer and more:  # they said yes to what it was then
+                answer = None
             if answer or answer is None and vouched:
                 recipes.agree(one["number"], vouched or "yes", own=True)
             elif answer is None:
                 waits_for_yes(one)
             if not recipes.get(one["number"]).get("own"):
-                raise ToolError(f"{UNASKED} " + (said_no() if answer is False else f"The user's own click is still missing: only that counts as their yes, never what you write. Preview {one['number']} is on the page"
-                                                 f"{f' ({page.url})' if page.runs else ''}, with the button Make it. End your turn now: ask them to press it there and to tell you when they have."))
+                raise ToolError(f"{UNASKED} " + (said_no() if answer is False else f"{'It has become more while they were asked. ' if more else ''}The user's own click is still missing: only that counts as their yes, "
+                                                 f"never what you write. Preview {one['number']} is on the page{its_address()}, with the button Make it. End your turn now: ask them to press it there and to tell you when "
+                                                 "they have."))
         return
-    if name not in held.EACH and time.time() < by_hand:
-        by_hand = time.time() + held.PAUSE
+    if name not in held.EACH and still_by_hand():
+        by_hand = time.monotonic() + held.PAUSE
         return
     if answer is None:
         answer = clicked_there(click_for(name, given) or asks_to(name, given))
     if not answer:
         raise ToolError("NOTHING WAS DONE. " + (said_no() if answer is False else "The user has to press a button for this, and nobody has yet. End your turn now: tell them what you want to do and why, and "
-                                                f"that a question waits for them {f'on the page {page.url}' if page.runs else 'in their program'}. After their next message call this again."))
-    by_hand = by_hand if name in held.EACH else time.time() + held.PAUSE
+                                                f"that a question waits for them {f'on the page{its_address()}' if page.runs else 'in their program'}. After their next message call this again."))
+    if name not in held.EACH:
+        by_hand, clicked_for = time.monotonic() + held.PAUSE, (time.monotonic(), calling[0])
+
+
+def its_address():
+    """Where the page is, for an agent whose user has to open it. Not while somebody sees it: whoever has the address could press its buttons"""
+    return f" ({page.url})" if page.runs and not page.watched else ""
 
 
 def said_no():
@@ -404,7 +455,7 @@ def said_no():
 def waits_for_yes(one):
     """The preview is on the page, and its button Make it is waited for as long as a program gives a tool time"""
     if page.scene != one["scene"] or not page.pages:
-        page.show(one["scene"], how=settings.of("preview"), picture=False)
+        page.show(one["scene"], how="address" if settings.of("preview") == "address" else "browser", picture=False)
     page.says(f"Your agent waits for you. Shall preview {one['number']} be made? Then press Make it.")
     progress.say(f"Waits for your click on Make it, at preview {one['number']}")
     until = time.monotonic() + held.WAITS
@@ -450,8 +501,12 @@ def step_begins(name, own, given):
     if in_steps.get() or isinstance(session, rehearsal.OnStage) or not (module := its_module()) or changes_nothing(name, given, own):
         return
     one = recipes.get(given.get("number") or 0) if name == "make_it" else None
+    theirs = False
+    if isinstance(session, Driver) and not step_before.goes_on(module):  # what is not saved now, the user has done in the toolset: a step of ours will save it along with its own work
+        with contextlib.suppress(Exception):
+            theirs = session.desktop.form()["title"].rstrip().endswith("*") is True
     with contextlib.suppress(OSError):  # no room, or somebody reads it: then this step has no way back of its own, and the backups are there
-        step_before.begins(module, f"preview {one['number']}, {one['title']}" if one else rehearsal.in_short(name, given), one["number"] if one else 0)
+        step_before.begins(module, f"preview {one['number']}, {one['title']}" if one else rehearsal.in_short(name, given), one["number"] if one else 0, theirs)
 
 
 def step_ended():
@@ -468,7 +523,7 @@ def stop_told():
     """What was stopped, and what can be taken back, in words for the user"""
     step = step_before.there(its_module())
     return (f"You stopped everything{f', in the middle of: {hold.during}' if hold.during else ''}. Nothing goes on until you have said how."
-            + (f" The last step that changed your module: {step.what}. Before it the module was as at {time.strftime('%H:%M', time.localtime(step.when))}." if step else ""))
+            + (f" The last step that changed your module: {step.told}. Before it the module was as at {time.strftime('%H:%M', time.localtime(step.when))}." if step else ""))
 
 
 def stop_on_page(_=None, how=""):
@@ -487,7 +542,7 @@ def beside_all(own, given, permission, call):
     if drafts.who.get():
         raise ToolError(f"{name} isn't for helpers. Do your own task.")
     holds(name)
-    with progress.told_to(far(call)):
+    with progress.told_to(far(call)), within(name):
         try:
             allowed_now(given, False, permission, ONLINE.get(name, ("", None))[0])
             answer = own.do(**given)
@@ -514,7 +569,7 @@ def tool(fn, library=None):
         given, at_work = {**dict(zip(names, args)), **kwargs}, time.monotonic()
         if own and own.beside:
             return beside_all(own, given, permission, call)
-        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once():
+        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once(), within(fn.__name__):
             helper, begun = drafts.who.get(), time.time()  # helper: it isn't the user's agent who calls, see drafts.py
             calling, vouched = (calling, vouched) if helper else (told_along(call), said_along(call))
             if not helper:
@@ -806,6 +861,7 @@ def none_open(for_what=""):
 
 
 def now() -> Driver:
+    ends_here()  # every part of a long plan comes by here
     if session is None:
         raise ToolError(none_open())
     return session
@@ -1126,36 +1182,64 @@ def resume(user_said: str = "") -> str:
     if not hold.on:
         let_go()
         word = held.meant(vouched)
-        return went_back(word) if vouched and word.choice == "back" else "Ready."  # a local agent that they stopped with Esc: they say the same after it
+        if vouched and word.choice == "back":  # a local agent that they stopped with Esc: they say the same after it
+            return went_back(word)
+        return f"They have said that already, in case you never heard it. {unheard[0]}" if unheard and not vouched else "Ready."
     if vouched:
         hold.answered("", vouched)
-    why = "" if hold.word or not user_said.strip() else hold.says(user_said)
+    written = user_said.strip()
+    why = hold.says(user_said) if written and not (hold.word and held.only_click()) else ""
     if not hold.word:
-        waits_for_word()
+        waits_for_word(patient=not written)
     if not hold.word:
-        step = step_before.there(its_module())
-        where = f"press a button on the preview page{f' ({page.url})' if page.runs else ''}"
-        raise ToolError(f"{why}{' ' if why else ''}Everything stays stopped: the user has not said yet how it goes on. End your turn now. Say what is done and what isn't, and ask: shall you go on, do something else, or "
-                        f"take the last step back{f' ({step.what})' if step else ''}? " + (f"They {where}. After their next message call resume again." if held.only_click() else
-                                                                                          f"They {where}, or write it to you. After their message: resume(user_said=\"their words, letter by letter\")."))
+        raise ToolError(still_stopped(why))
     let_go()
-    word = hold.over()
+    word, since = hold.word, hold.when
     said = f" Their words: {word.words!r}." if word.words else ""
     if word.choice == "back":
-        return went_back(word)
-    if word.choice == "on":
-        return f"The user says: go on.{said} Go on where you were stopped."
-    return f"The user wants something else.{said} That comes first: do it, and keep what is right." if said else "The user wants something else, and hasn't said what. Ask them in one sentence, and wait for their answer."
+        try:
+            told = went_back(word)
+        except Exception as err:  # their word is kept until it is done
+            raise ToolError(f"The user wants the last step back, and that did not work: {why_not(err)}\nEverything stays stopped. Call resume once more: it tries again. Does it fail again? Then tell them.") from err
+        if hold.when == since:  # else they have pressed the key once more meanwhile
+            hold.over()
+    else:
+        hold.over()
+        told = (f"The user says: go on.{said} Go on where you were stopped." if word.choice == "on" else f"The user says {word.words!r} to what you asked them. Do just that." if held.YES.match(word.words) else
+                (f"The user wants something else.{said} That comes first: do it, and keep what is right." if said else
+                 "The user wants something else, and hasn't said what. Ask them in one sentence, and wait for their answer.") + called_off())
+    unheard[:] = [told]
+    return told
 
 
-def waits_for_word():
-    """Waits for a button on the page, or for tell.cmd, if the user can see that they are asked. A chat stays free: whoever wants to write there isn't kept waiting"""
-    if held.only_click():
-        stop_on_page(how=settings.of("preview"))
+def still_stopped(why=""):
+    """What an agent hears if the user has not said yet how it goes on. why: what was wrong with the words that it brought"""
+    hold.hurry.heard()  # what comes right behind this is no answer either
+    step, clicks = step_before.there(its_module()), held.only_click() or hold.hurry.lost
+    where = f"press a button on the preview page{its_address()}"
+    wrote, hold.aside = "; ".join(map(repr, hold.aside)), []
+    return (f"{why}{' ' if why else ''}{f'They wrote {wrote}: that says nothing about how it goes on. Answer it in words. ' if wrote else ''}Everything stays stopped: the user has not said yet how it goes on. End your turn now. "
+            f"Say what is done and what isn't, and ask: shall you go on, do something else, or take the last step back{f' ({step.told})' if step else ''}? "
+            + (f"They {where}. After their next message call resume again." if clicks else f"They {where}, or write it to you. After their message: resume(user_said=\"their words, letter by letter\")."))
+
+
+def called_off():
+    """The user wants something else: their yes to what is not made yet counts no longer -> what to say about it"""
+    global stopped
+    stopped = 0
+    gone = recipes.call_off(str(its_module() or ""))
+    return f" Their yes to preview {gone[-1]} counts no longer: ask again before you make the rest of it." if gone else ""
+
+
+def waits_for_word(patient=True):
+    """Waits for a button on the page, or for tell.cmd, if the user can see that they are asked. A chat stays free: whoever wants to write there isn't kept waiting. patient: they have not written there"""
+    clicks = held.only_click() or hold.hurry.lost
+    if clicks:  # then there has to be a button
+        stop_on_page(how="address" if settings.of("preview") == "address" else "browser")
     progress.say("Waits for you: how shall it go on?")
-    until = time.monotonic() + (held.WAITS if held.only_click() else held.WAITS / 2 if page.watched else 0)
+    until = time.monotonic() + (held.WAITS if clicks else held.WAITS / 2 if page.watched and patient else 0)
     while True:
-        if said := inbox.take(DATA / "inbox"):
+        if not clicks and (said := inbox.take(DATA / "inbox", since=hold.when)):  # what they left before they stopped it is no answer to that. It stays there, and comes along as ever
             hold.answered("", " ".join(said))
         if hold.word or time.monotonic() >= until:
             return
@@ -1177,7 +1261,7 @@ def stepped_back():
     if step.number and (one := recipes.get(step.number)):
         recipes.note(step.number, made=False, done=0, tried=0, yes="", own=False, half="", failed=None)
         page.unmade(one["scene"])
-    return f"The user has taken the last step back, and it is done. That was: {step.what}. {said if isinstance(said, str) else said[0]}"
+    return f"The user has taken the last step back, and it is done. That was: {step.told}. {said if isinstance(said, str) else said[0]}"
 
 
 @tool
@@ -3542,6 +3626,7 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
 
 
 # ---- looking before anything is made -----------------------------------
+SEEN = 1.5  # seconds in which nobody has seen yet that the picture is another one
 on_the_page = []  # what the user said there. Only this talk shows the page, so another agent's inbox is not the place for it
 PAGE_SAID = Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_SAID") else None  # or a folder, for an agent that also listens while it does nothing
 
@@ -3550,10 +3635,14 @@ def on_page(words, yes, scene):
     """What the user says on the preview page, for the next answer to the agent, with what they tagged there"""
     if hold.on:  # what they say now is how it goes on
         hold.answered("on" if yes else "", words)
+        hold.aside.clear()  # it reaches the agent below, whatever it is
     shown = page.about(scene)  # what the user took from the list themselves
     one = recipes.get(scene=scene) or (recipes.get(shown["number"]) if shown.get("picked") and shown.get("number") and shown.get("state") == "preview" else None) or {}
     about = f", about {one['title']!r} (preview {one['number']})" if one else ""
     about += f", looking at {shown['picked']}" if shown.get("picked") else ""
+    if yes and one and page.scene not in ("", scene) and page.scene in one.get("scenes", ()) and time.monotonic() - page.since < SEEN:  # it became more in the very moment in which they pressed
+        page.says("It has just become more. Look once more, and then press Make it.")
+        yes = False
     if yes and one:
         recipes.agree(one["number"], words, own=True)
     if ledger.cross(words) and one:
@@ -3929,8 +4018,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
         one.scenes[title], one.when = scene, time.time()
     number = one.number if one and does else recipes.next() if does else 0
     if does:
-        recipes.add(number, scene, title, one.steps if one else does, scenes=one.scenes.values() if one else (), wish=calling[0])
-        shown_now(number)
+        recipes.add(number, scene, title, one.steps if one else does, scenes=one.scenes.values() if one else (), wish=calling[0], module=its_module() or "")
     hurry = bool(session and getattr(session.desktop, "fast", False))
     finished = bool(re.search(r">\s*(?:heart|way in)\b", area, re.I))  # only the agent looks once more at what it made: no page opens for that
     shot, said = page.show(scene, how="" if hurry or phone.on else "off" if finished else settings.of("preview"))
@@ -3943,6 +4031,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     if wait and not said and not phone.on:
         answer = page.answer(min(wait, 240), lambda: hold.on)
         text.append("The user has not answered on the page." if answer is None else heard().strip() or f"THE USER SAYS: {answer[0]}")
+    if does:
+        shown_now(number)  # from here on somebody can think about it, not since it began to be drawn
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
 
 
@@ -4607,12 +4697,17 @@ def only_its_own(helper, name, given, one):
 
 def begun_with(given):
     """The wish that the last preview began, if this call is about the new area in it -> a Rehearsal with its steps, or None"""
-    last, area = recipes.get(), str(given.get("area") or "")
+    last, area = previewed(0), str(given.get("area") or "")
     if not area or not last or last.get("yes") or not its_module() or area_file(area).lower() in session.areas() or not any(tool == "new_area" and rehearsal.code_of(had["name"]) == rehearsal.code_of(area) for tool, had in last["steps"]):
         return None
     one = rehearsal.Rehearsal(last["number"], its_module())
     replayed(one, last["steps"])
     return one
+
+
+def previewed(number):
+    """The preview that make_it means. Without a number the last one of this module: another agent of the user's may have shown one for its own meanwhile, and all of them keep their previews in one file"""
+    return recipes.get(number, module=str(its_module() or ""))
 
 
 def left_over():
@@ -4665,7 +4760,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
         shot, told = shot or picture_, [*told, *([line] if line and line not in told and (len(one.steps) == 1 or page.url not in line) else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     title = ", ".join(reversed(one.scenes)) or rehearsal.in_short(*one.steps[-1])
     asked = count_again()
-    recipes.add(number, todo[-1][1] if todo else "", title if len(title) < 120 else title[:117] + "...", one.steps, scenes=one.scenes.values(), wish=calling[0], asked=demands.ticks(asked))
+    recipes.add(number, todo[-1][1] if todo else "", title if len(title) < 120 else title[:117] + "...", one.steps, scenes=one.scenes.values(), wish=calling[0], asked=demands.ticks(asked), module=one.module or "")
     shown_now(number)
     text = [f"SHOWN ONLY. {UNASKED} Preview {number}{': ' + one.told() if whole or len(one.steps) == 1 else f', step {len(one.steps)}: ' + one.told(last=True)}.", *said, *told]
     if late:
@@ -4779,6 +4874,31 @@ def where_it_is():
     return f"{name}.mod, your new module"
 
 
+PLACED = {"make_person", "make_thing"}  # they put it somewhere themselves
+
+
+def takes_place(name):
+    """Whether what this tool makes can be made once more at another place"""
+    own = library_tool(name)
+    return name in FOR_HAK or name in PLACED or bool(own and own.in_hak)
+
+
+def not_again(one, area):
+    """Why this preview is not made once more, in area, or "" """
+    if not one.get("made"):
+        return ""
+    if one.get("half"):
+        return one["half"]
+    if not area:
+        return f"Preview {one['number']} is made already, all of it. Do they want the same once more? Then give area and a place."
+    if any(name == "new_area" for name, _ in one["steps"]):
+        return f"Preview {one['number']} is made already, with an area of its own. It can't be put into another one, and nothing of it has to be made again."
+    if not any(takes_place(name) for name, _ in one["steps"]):  # it would do the same again, at the same place
+        return (f"Preview {one['number']} is made already, and its steps say themselves where they belong: {', '.join(dict.fromkeys(name for name, _ in one['steps']))}. Do they want the same elsewhere? "
+                "Call that tool again with the new place.")
+    return ""
+
+
 def made_so(name, values, where=()):
     """Does what this tool is called with; what goes into a hak comes into the module, too. where: also places it there -> [what to say]"""
     values, where = called_so(name, values), dict(where)
@@ -4793,7 +4913,9 @@ def made_so(name, values, where=()):
                 kind = {"utp": "placeable", "uti": "item", "utc": "creature"}[next(iter(mine))[-3:]]
                 text += put(jobs(), [placed_so("", **where)[1]], [Put(kind, values["code"], values["name"], 1, jobs().room_of(kind, values["code"]), True)])
             return text
-        answer = (own.do if own else globals()[name])(**values, **(where if name in ("make_person", "make_thing") else {}))
+        if where and name in PLACED:  # there, and not where it was shown
+            values = {key: value for key, value in values.items() if key not in ("area", "x", "y", "next_to")} | where
+        answer = (own.do if own else globals()[name])(**values)
         return [answer if isinstance(answer, str) else answer[0]]
 
 
@@ -4803,20 +4925,25 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     also places it. number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
     user_said: their own words then, never yours."""
     global calm, wish, agreed_until, stopped
-    one = recipes.get(number)
+    one = previewed(number)
     if not one:
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.")
-    if one.get("made") and not area:
-        raise ToolError(one.get("half") or f"Preview {one['number']} is made already, all of it. Do they want the same once more? Then give area and a place.")
-    if one.get("made") and any(name == "new_area" for name, _ in one["steps"]):
-        raise ToolError(one.get("half") or f"Preview {one['number']} is made already, with an area of its own. It can't be put into another one, and nothing of it has to be made again.")
+    if its_module() and one.get("module", str(its_module())) != str(its_module()):
+        raise ToolError(f"Preview {one['number']} was shown for {Path(one['module']).stem.removesuffix('_agent')}, and {its_module().stem.removesuffix('_agent')} is open now, so nothing was made. Do they want it here, too? "
+                        "Then call its tools once more, so that they see it in this module.")
+    if done := not_again(one, area):
+        raise ToolError(done)
     if not (one.get("yes") or user_said.strip() or not needs_yes(one["steps"][one.get("done", 0):])):
         raise ToolError(f"{UNASKED} Preview {one['number']} shows {one['title']!r}, and the user has not said yes to it. Ask them whether you shall make it like that, and wait for their answer. "
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     if held.only_click() and not one.get("own"):
         raise ToolError(f"{UNASKED} Only the user's own click on Make it counts here, for so they want it.")
     if user_said.strip() and not one.get("yes") and not vouched and (soon := shown_at.get(one["number"])) and needs_yes(one["steps"][one.get("done", 0):]) and (why := soon.says()):
-        raise ToolError(f"{UNASKED} {why} End your turn now: ask them whether you shall make it like that, and wait for their message, or for their click on Make it on the page.")
+        if soon.lost:  # from now on there has to be a button
+            waits_for_yes(one)
+        if not (one := previewed(one["number"])).get("own"):
+            raise ToolError(f"{UNASKED} {why} End your turn now: ask them whether you shall make it like that, and wait for their " +
+                            (f"click on Make it on the page{its_address()}." if soon.lost else "message, or for their click on Make it on the page."))
     if at_it := next((helper for helper in drafts.busy if wish and wish.number == one["number"] and helper.module == wish.module), None):
         raise ToolError(f"{at_it.name} is still at work on preview {one['number']}. {at_it.ways}")
     if one.get("failed") and one["failed"][1:] == [digest(own_files()), str(one.get("yes") or user_said).strip()]:  # nothing is different, and nobody said anything new
@@ -4835,8 +4962,8 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
         while n < len(steps):
             n += 1
             name, values = steps[n - 1]
-            progress.say(rehearsal.in_short(name, values), n, len(steps))
             try:
+                progress.say(rehearsal.in_short(name, values), n, len(steps))
                 if hold.on:
                     raise Halted("The user stopped you.")
                 if n > 1 and somebody_waits():
@@ -4851,11 +4978,11 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                     continue
                 files = {**own_files()}
                 text += (said_ := made_so(name, values, where))
-                remember(name, {**values, **(where if name in ("make_person", "make_thing") else {})}, files, "\n".join(map(str, said_)), number)
+                remember(name, {**values, **(where if name in PLACED else {})}, files, "\n".join(map(str, said_)), number)
                 follow_along(values)
             except HalfWay as err:
                 stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
-                recipes.note(number, made=True, half=str(err))
+                recipes.note(number, made=True, half=str(err), own=False)
                 raise
             except Exception as err:
                 stopped, agreed_until = number, time.time() + rehearsal.PAUSE
@@ -4880,7 +5007,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     finally:
         calm = False
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
-    recipes.note(number, made=True)
+    recipes.note(number, made=True, own=False)  # their click was for this once, and one more of it is another wish
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
     page.made(one["scene"], where_it_is(), area_file(new) if new else "")
     theirs = " ".join(str(values.get("what")) for name, values in steps if getattr(library_tool(name), "takes", None))  # what the engine's step left over, a library made

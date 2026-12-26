@@ -107,6 +107,7 @@ What the model asks for in one answer is done together then, with one import and
 It sends nothing anywhere. Did you set tags on the page for the phone? Press "Copy for the chat" there and paste the line here: the program reads it, and the model hears what each tag stands on. More in [Using it](USING.md#mobile-mode).
 
 **You stopped it?** Then it asks: go on, take the last step back, or what shall be different? The program hears your answer itself, and its model can't answer for you. "Take it back" is done at once, before the model says anything.
+"No", "wait" or a question lets nothing go on: the model answers you, and it is asked again. What you had typed before you stopped it is no answer to it, but a wish for later. Do you quit in between, the next start finds the stop and asks you first.
 
 **It saves often:** after each job, and by itself every two minutes between steps.
 
