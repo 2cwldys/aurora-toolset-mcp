@@ -1599,7 +1599,7 @@ class Trials(unittest.TestCase):
             self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
             self.assertTrue(15 <= len(checks) <= 60, name)
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
-        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 10, True))
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 20, True))
 
     def test_who_walks_sits_and_sells_is_counted_however_it_was_made(self):
         """The game walks its people by waypoints alone, "rest" sits with crossed legs, and a weapon stall is a stall. A weapon rack is none"""
