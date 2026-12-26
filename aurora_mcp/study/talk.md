@@ -60,6 +60,8 @@ At first the plain voice of your computer speaks. Everybody has that one, and it
 
 - **Everybody gets another voice.** There are 27, and each person is mixed from two of them. Out of 200 people more than 190 had a voice that nobody else had. Everybody keeps theirs: call again a week later, and the smith is still the smith.
 - **What you say about somebody counts:** old, deep, a child, a dwarf, *"with a rough voice"*.
+- **You hardly wait.** 41 seconds of talk were spoken in 14 seconds here, with a quarter of the processor. The graphics card stays free for your local model and for the game.
+- **Always up to date.** Once a week they look for a newer program and try it beside the old one. The voices themselves stay the same, or your innkeeper would suddenly sound different: [Things to fetch besides](extras.md#always-up-to-date).
 - They only speak English. For a talk in another language turn them off.
 - Everything happens on your computer. None of your lines is sent anywhere.
 
