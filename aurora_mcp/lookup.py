@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pitfalls
+import study
 from shelf import Hook, without_notes
 
 ROOM, WEB_ROOM, ONE = 1150, 2200, 300  # characters of an answer, of one with the web, and of one passage
@@ -104,6 +105,22 @@ def guide_finds(topic, path, _):
 def from_guides(guides):
     """guides: {topic: its file}. start only names the others"""
     return [one for topic, path in guides.items() if topic != "start" for one in guide_finds(topic, str(path), path.stat().st_mtime_ns)]
+
+
+@functools.lru_cache(200)
+def lesson_finds(path, _):
+    """The passages of a study page, without its pictures. Each has the call that opens the part it stands in"""
+    page, n, out = study.read(Path(path)), 0, []
+    for head, text in study.parts(page.text):
+        n += bool(head)
+        out += [Find(f"lesson {page.title}" + (f", {head}" if head else ""), f'guide("study {page.name}{f": {n}" if head else ""}")', said, f"{page.name} {page.title}".replace("_", " "))
+                for _, said in passages(study.plain(text)) if len(said) > 30 and not said.startswith("[Picture: ")]
+    return tuple(out)
+
+
+def from_lessons(pages):
+    """pages: those of study.py"""
+    return [one for page in pages for one in lesson_finds(str(page.path), page.path.stat().st_mtime_ns)]
 
 
 @functools.lru_cache(400)

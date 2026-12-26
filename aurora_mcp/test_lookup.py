@@ -19,6 +19,7 @@ import oldnames
 import online
 import shelf
 import slips
+import study
 from mcp import Client
 from mcp_types import ElicitResult
 
@@ -55,6 +56,17 @@ class Offline(unittest.TestCase):
     def test_a_guide_becomes_passages_under_their_headings(self):
         rows = lookup.passages("# Roads\nAll about roads.\nAnd paths.\n\n## Cliffs\n- A ramp goes up.\n  It is wide.\n- A stair.\n\n| What | How |\n|---|---|\n| bridge | over water |\n```\n# no heading\n```\n## Mud\nWet.")
         self.assertEqual(rows, [("", "All about roads. And paths."), ("Cliffs", "A ramp goes up. It is wide."), ("Cliffs", "A stair."), ("Cliffs", "What: How"), ("Cliffs", "bridge: over water # no heading"), ("Mud", "Wet.")])
+
+    def test_a_study_page_is_found_by_its_words_and_its_very_part_is_named(self):
+        """What only a browser needs, such as the code of a picture, never comes along"""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "inn.md"
+            path.write_text('<!-- study: journey | I | The Oak | A tavern | none | -->\n# The Oak\n\nAn evening at the toolset, from the first sentence on.\n\n## Before you begin\n\nHave a module of your own at hand.\n\n'
+                            '## 1. The barkeep\n\n<div align="center">\n<img src="x.webp" alt="Marta behind her bar, with red hair">\n</div>\n\n<b>Behind the bar</b> is a place that the agent knows by itself.\n', "utf-8")
+            some = lookup.from_lessons([study.read(path)])
+        self.assertEqual([(one.where, one.call) for one in some], [("lesson The Oak", 'guide("study inn")'), ("lesson The Oak, Before you begin", 'guide("study inn: 1")'), ("lesson The Oak, 1. The barkeep", 'guide("study inn: 2")')])
+        self.assertEqual(some[-1].text, "Behind the bar is a place that the agent knows by itself.")
+        self.assertEqual(lookup.Search(some).best("which place is behind the bar?")[0][1].call, 'guide("study inn: 2")')
 
     def test_the_passage_with_the_rare_words_wins_and_one_word_is_no_answer(self):
         search = self.search("A door leads to a house.", "A door of an oven.", "The oven burns bread when nobody looks.", "Doors, doors, doors.", "A house with windows.")

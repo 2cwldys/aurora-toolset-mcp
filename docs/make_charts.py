@@ -36,6 +36,16 @@ PACK = {"mine": ("📦", "Your module", ""), "look": ("🔍", "Looked at", "What
         "say": ("🔔", "You are told", "before it is packed"), "zip": ("🎒", "Millbrook 1.0.zip", "")}
 FAULT = {"fault": ("💥", "A fault", ""), "kind": ("🔍", "Which kind?", ""), "close": ("❎", "Closed", "the work goes on"), "anew": ("🔄", "Started again", "from the last save"),
          "again": ("🔁", "Once more", "the step is repeated"), "ask": ("🌐", "Looked up", "if you allow it"), "book": ("📖", "Remembered", "for the next time")}
+STOP = {"see": ("👀", "You see it", "not what you meant"), "key": ("🛑", "Ctrl+Alt+End", "from any program"), "still": ("✋", "Hands off", "all stays open"), "say": ("💬", "You write", "as long as you like"),
+        "on": ("▶️", "It goes on", "from there"), "other": ("✏️", "It changes it", "as you said"), "back": ("⏪", "It goes back", "to an earlier time")}
+PULL = {"idea": ("💡", "Your idea", ""), "lib": ("📚", "A library", "one theme, one world"), "eng": ("⚙️", "The engine", "helps every library"), "check": ("🔎", "check", "on your computer"),
+        "pull": ("📬", "Pull request", "small, with a note"), "hub": ("🤖", "GitHub", "looks once more"), "in": ("🏰", "It is in", "for everybody")}
+CLAUDE = {"say": ("💬", "You say it", "what, and for whom"), "plan": ("📋", "A plan", "you read it first"), "make": ("🔨", "Claude builds", "code, test, note"), "look": ("👀", "You look", "in the game, too"),
+          "send": ("📬", "Pull request", "with a picture")}
+LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "Its talk", "step by step"), "why": ("🔎", "Why?", "the first wrong call"), "mend": ("✏️", "A better sentence", "in the tool's answer"),
+         "all": ("🏰", "Better for all", "small models and large")}
+OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
+       "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 
 # name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
 # Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
@@ -66,6 +76,39 @@ CHARTS = {
                  "tall": ((360, 520), {"mine": (180, 50, 130, 72), "look": (180, 158, 146, 84), "pack": (64, 334, 110, 84), "out": (180, 334, 110, 84), "say": (296, 334, 114, 84), "zip": (92, 462, 152, 76)}, [
                      ("mine.b", "look.t", "", "right"), ("look.r", "say.t", "found|nowhere", (306, 180, "start")), ("look.b", "out.t", "in the|game", "right"),
                      ("look.l", "pack.t", "haks,|music,|movies", (54, 164, "end")), ("pack.b", "zip.t-28", "", "right")])}),
+    "stop": (STOP, "You see something that you did not mean and press Ctrl+Alt+End, from any program. The agent takes its hands off at once, and everything stays open. You write what you want, as long as you like. "
+             "Then it goes on from there, changes it as you said, or goes back to an earlier time", {
+                 "": ((830, 306), {"see": (82, 152, 136, 88), "key": (262, 152, 144, 88), "still": (438, 152, 124, 88), "say": (608, 152, 134, 88), "on": (752, 50, 116, 76), "other": (752, 152, 122, 76), "back": (752, 254, 122, 76)}, [
+                     ("see.r", "key.l", "", "over"), ("key.r", "still.l", "", "over"), ("still.r", "say.l", "", "over"), ("say.t", "on.l", "\u201cgo on\u201d", (600, 62, "end")), ("say.r", "other.l", "", "over"),
+                     ("say.b", "back.l", "\u201cgo back\u201d", (600, 252, "end"))]),
+                 "tall": ((360, 620), {"see": (180, 50, 146, 76), "key": (180, 162, 152, 80), "still": (180, 278, 130, 80), "say": (180, 394, 146, 80), "on": (62, 554, 108, 80), "other": (180, 554, 116, 80), "back": (298, 554, 110, 80)}, [
+                     ("see.b", "key.t", "", "right"), ("key.b", "still.t", "", "right"), ("still.b", "say.t", "", "right"), ("say.l", "on.t", "\u201cgo on\u201d", (50, 470, "start")), ("say.b", "other.t", "", "right"),
+                     ("say.r", "back.t", "\u201cgo back\u201d", (310, 470, "end"))])}),
+    "pull": (PULL, "An idea becomes a library if it is about one theme or world, or a change to the engine if it helps every library. You check it on your computer, then send a small pull request with a note. "
+             "GitHub looks at it once more, and then it is in, for everybody", {
+                 "": ((830, 300), {"idea": (66, 150, 104, 80), "lib": (236, 64, 142, 84), "eng": (236, 236, 142, 84), "check": (404, 150, 130, 84), "pull": (558, 150, 130, 84), "hub": (688, 60, 116, 80), "in": (752, 238, 116, 84)}, [
+                     ("idea.t", "lib.l", "", "over"), ("idea.b", "eng.l", "", "over"), ("lib.r", "check.t", "", "over"), ("eng.r", "check.b", "", "over"), ("check.r", "pull.l", "", "over"),
+                     ("pull.t", "hub.l", "", "over"), ("hub.b", "in.t", "all green", "right")]),
+                 "tall": ((360, 620), {"idea": (180, 46, 120, 68), "lib": (94, 164, 150, 84), "eng": (266, 164, 150, 84), "check": (180, 290, 138, 80), "pull": (180, 398, 138, 80), "hub": (92, 540, 116, 80), "in": (268, 540, 118, 80)}, [
+                     ("idea.l", "lib.t", "", "right"), ("idea.r", "eng.t", "", "right"), ("lib.b", "check.l", "", "right"), ("eng.b", "check.r", "", "right"), ("check.b", "pull.t", "", "right"),
+                     ("pull.l", "hub.t", "", "right"), ("hub.r", "in.l", "", "over")])}),
+    "claude": (CLAUDE, "You say what you want and for whom. Claude makes a plan, and you read it first. Then Claude builds: code, test and note. You look at it, in the game, too. Is it not right yet, Claude goes on. "
+               "If it is, it becomes a pull request with a picture", {
+                   "": ((830, 236), {"say": (88, 128, 144, 88), "plan": (258, 128, 136, 88), "make": (430, 128, 142, 88), "look": (598, 128, 134, 88), "send": (756, 128, 122, 88)}, [
+                       ("say.r", "plan.l", "", "over"), ("plan.r", "make.l", "", "over"), ("make.r", "look.l", "", "over"), ("look.r", "send.l", "", "over"), ("look.t", "make.t", "not yet", (514, 34, "middle"))]),
+                   "tall": ((360, 600), {"say": (180, 54, 160, 80), "plan": (180, 172, 150, 80), "make": (180, 290, 156, 80), "look": (180, 408, 150, 80), "send": (180, 538, 150, 84)}, [
+                       ("say.b", "plan.t", "", "right"), ("plan.b", "make.t", "", "right"), ("make.b", "look.t", "", "right"), ("look.b", "send.t", "", "right"), ("look.r", "make.r", "not|yet", (306, 346, "start"))])}),
+    "local": (LOCAL, "A local model tries the same wish again and again. Its talk shows each step. One looks for the first wrong call and asks why. Often one better sentence in the answer of a tool mends it. "
+              "Then it tries once more, and what helps is better for all models, small and large", {
+                  "": ((830, 236), {"try": (88, 128, 148, 88), "talk": (250, 128, 110, 88), "why": (405, 128, 140, 88), "mend": (578, 128, 148, 88), "all": (744, 128, 148, 88)}, [
+                      ("try.r", "talk.l", "", "over"), ("talk.r", "why.l", "", "over"), ("why.r", "mend.l", "", "over"), ("mend.r", "all.l", "", "over"), ("mend.t", "try.t", "once more", (333, 50, "middle"))]),
+                  "tall": ((360, 600), {"try": (180, 54, 176, 80), "talk": (180, 172, 140, 80), "why": (180, 290, 160, 80), "mend": (180, 408, 172, 80), "all": (180, 538, 178, 84)}, [
+                      ("try.b", "talk.t", "", "right"), ("talk.b", "why.t", "", "right"), ("why.b", "mend.t", "", "right"), ("mend.b", "all.t", "", "right"), ("mend.r", "try.r", "once|more", (318, 226, "start"))])}),
+    "own": (OWN, "What you say about your world, your recipes and your own library go into the engine with all its libraries, beside the updates that come from here. What comes out is your module, and it is yours", {
+        "": ((830, 320), {"say": (110, 58, 158, 80), "again": (110, 160, 158, 80), "lib": (110, 262, 158, 80), "new": (430, 58, 128, 80), "eng": (430, 196, 176, 96), "mod": (716, 196, 144, 92)}, [
+            ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),
+        "tall": ((360, 560), {"say": (64, 60, 112, 92), "again": (180, 60, 112, 92), "lib": (296, 60, 112, 92), "eng": (180, 262, 176, 92), "new": (64, 400, 112, 84), "mod": (214, 484, 150, 88)}, [
+            ("say.b", "eng.t-20", "", "right"), ("again.b", "eng.t", "", "right"), ("lib.b", "eng.t+20", "", "right"), ("new.t", "eng.l", "whenever|you like", (18, 300, "start")), ("eng.b", "mod.t", "", "right")])}),
     "fault": (FAULT, "A fault of the toolset is told apart by its kind. A harmless one is closed, and the work goes on. If the toolset is damaged or gone, it is started again from the last save, and the step is "
               "done once more. One that isn't known yet is looked up, if you allow it. Each is remembered for the next time", {
                   "": ((830, 306), {"fault": (64, 152, 96, 80), "kind": (206, 152, 124, 80), "close": (424, 56, 136, 80), "anew": (424, 152, 142, 80), "ask": (424, 248, 136, 80), "again": (596, 152, 146, 80), "book": (756, 152, 122, 80)}, [

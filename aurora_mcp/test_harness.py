@@ -650,6 +650,13 @@ class Tests(WithToolset):
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
         self.assertRegex(self.call("inspect_module", name="area1")[1], r"^People there: .*\nkind \| tag \| resref")  # by the name of the area, too
 
+    def test_the_long_lessons_are_found_from_the_short_guides(self):
+        """guide("study") gives them, and the guide of an area that has one names it. These tests do without the real pages: see AURORA_STUDY in study.py"""
+        with mock.patch.object(aurora_mcp.study, "told", lambda words: f"told {words!r}"), mock.patch.object(aurora_mcp.study, "about", lambda topic: {"rooms": "inns"}.get(topic, "")):
+            self.assertEqual([aurora_mcp.guide("study"), aurora_mcp.guide("Study voices: 2")], ["told ''", "told 'voices: 2'"])
+            self.assertTrue(aurora_mcp.guide("rooms").endswith("Longer, with a worked example: guide('study inns')."))
+            self.assertNotIn("Longer, with a worked example", aurora_mcp.guide("areas"))
+
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])

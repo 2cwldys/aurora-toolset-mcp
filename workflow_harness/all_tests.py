@@ -32,6 +32,7 @@ def main(names, folder=harness.ROOT, say=print):
     github = bool(os.environ.get("GITHUB_ACTIONS"))
     every = parts(folder, github)
     os.environ["PYTHONIOENCODING"] = "utf-8"  # what they print goes into a file
+    os.environ["AURORA_STUDY"] = "none"  # only test_docs.py looks at the study pages, so whoever writes one waits for no other test
     if github:
         bad = harness.run_all(every, os.cpu_count() or 2, say, MOST)
     else:
