@@ -107,7 +107,7 @@ class AllWall(unittest.TestCase):
                 said = "\n".join(map(str, does(module)))
                 spots[way] = tuple(round(v, 1) for v in aurora_mcp.jobs().start_in("hall"))
                 self.assertTrue(aurora_mcp.jobs().ground("hall").free(*spots[way][:2]), (way, spots[way]))
-                self.assertEqual(len(re.findall(r"Players begin in Hall at [\d., ]+ now, looking \w+, for nobody could stand where they began", said)), way in ("one by one", "each after a yes"), (way, said))
+                self.assertEqual(len(re.findall(r"Players begin in Hall at [\d., ]+ now, looking \w+, for nobody could stand where they began", said)), way != "both after one yes", (way, said))  # there they never began anywhere else
         self.assertEqual(len({*spots.values()}), 1, spots)
 
 

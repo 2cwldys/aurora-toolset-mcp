@@ -1865,7 +1865,8 @@ class Tests(WithToolset):
 
     def test_blueprints_go_by_the_name_people_see(self):
         named = lambda text: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): text})
-        files = {"tiefling.utc": as_gff(struct(FirstName=named("Zariel")), b"UTC "), "old_box.utp": as_gff(struct(LocName=named("Box")), b"UTP "), "old_box.uti": as_gff(struct(LocalizedName=named("Box Key")), b"UTI ")}
+        files = {"tiefling.utc": as_gff(struct(FirstName=named("Zariel")), b"UTC "), "old_box.utp": as_gff(struct(LocName=named("Box")), b"UTP "), "old_box.uti": as_gff(struct(LocalizedName=named("Box Key")), b"UTI "),
+                 "module.ifo": as_gff(struct(), b"IFO ")}
         rows = {"creature": [("tiefling", "Zariel"), ("nw_goblin", "Goblin")], "placeable": [("old_box", "Box")], "item": [("old_box", "Box Key"), ("nw_torch", "Torch")]}
         work = jobs.Jobs(self.drv, None, None)
         work.blueprints = lambda kind: [{"resref": code, "path": ["All", name], "tab": "Custom" if code[:3] != "nw_" else "Standard"} for code, name in rows.get(kind, ())]
@@ -2843,27 +2844,44 @@ class Tests(WithToolset):
 
     def test_blueprints_come_in_through_the_import(self):
         work, did = jobs.Jobs(self.drv, None, None), []
-        item = as_gff(struct(PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(83))])), b"UTI ")
-        pages = [{"title": "Import Resources"}, {"title": "Import Resources"}, {"title": "Loading 5%"}, {"title": "NWN"}]
-        buttons = [[{"kind": "text", "value": "comments"}, {"name": "OK"}], [{"name": "Select All"}, {"name": "OK"}]]  # only the second page asks what to replace
-        work.do = lambda name, **data: did.append((name, *data.values())) or (name == "button" and data["text"] == "OK" and pages.pop(0))
-        work.saved = lambda: did.append("saved")
-        folder = Path(tempfile.mkdtemp())
-        with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", lambda: pages[0] if len(pages) > 2 else pages.pop(0), create=True), \
-                mock.patch.object(self.desk, "fields", lambda *_: buttons[4 - len(pages)] if len(pages) > 2 else [], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
-                mock.patch.object(self.drv, "rest", lambda seconds: None), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
+        item, folder = as_gff(struct(PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(83))])), b"UTI "), Path(tempfile.mkdtemp())
+        # as it was measured: the main window is alone for a moment, and takes input. Then the page for what is there already, if something is, and always the remarks, with a way back
+        main, asks, remarks = ("NWN", [], 3), ("Import Resources", ["Select All", "Select None", "OK", "Cancel"], 0), ("Import Resources", ["", "< Back", "OK", "Cancel"], 0)
+        shows, looks = [], [0]
+
+        def form():
+            looks[0] += 1
+            if len(shows) > 1 and shows[0][2] and looks[0] > shows[0][2]:  # a page goes when it is answered, all else by itself
+                shows.pop(0), looks.clear(), looks.append(0)
+            return {"title": shows[0][0], "class": "TfrmFrame"}
+
+        def do(name, **data):
+            did.append((name, *data.values()))
+            if name == "button" and data["text"] == "OK":
+                shows[0], looks[0] = (*shows[0][:2], 2), 0  # it is still there for two looks
+
+        def imports(files, *pages, **more):
+            did.clear()
+            shows[:], looks[:] = [main, *pages, ("NWN*", [], 0)], [0]
+            work.imported(files, folder, **more)
+            return [one[1] for one in did if one[0] == "button"]
+        work.do, work.saved, begins = do, lambda: did.append("saved"), [("menu", "fileimport"), ("file", "blueprints.erf")]
+        with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", form, create=True), \
+                mock.patch.object(self.desk, "fields", lambda *_: [{"name": name} for name in shows[0][1]], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
+                mock.patch.object(self.desk, "until", lambda ready, seconds: next(filter(None, (ready() for _ in range(50))), None), create=True), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
                 mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}), mock.patch.object(self.drv, "areas", lambda: ["hall"]):
-            work.imported({"axe.uti": item}, folder)
-            self.assertEqual(did, [("menu", "fileimport"), ("file", "blueprints.erf"), ("button", "OK"), ("button", "Select All"), ("button", "OK"), "saved"])
-            pages[:] = [{"title": "NWN"}]
+            self.assertEqual((imports({"axe.uti": item}, asks, remarks), did[:2], did[-1]), (["Select All", "OK", "OK"], begins, "saved"))
+            self.assertEqual((imports({"axe.uti": item}, remarks), did), (["OK"], [*begins, ("button", "OK"), "saved"]))
+            self.assertEqual(imports({"axe.uti": item}, asks, remarks, replace=False), ["OK", "OK"])  # what is there stays
             with self.assertRaisesRegex(RuntimeError, "Not in the saved module as wanted: sword.uti"):
-                work.imported({"sword.uti": item}, folder)
+                imports({"sword.uti": item}, remarks)
+            with self.assertRaisesRegex(RuntimeError, "Nothing came in: .* 'NWN\\*' is in front"):  # it never asks
+                imports({"axe.uti": item})
+            self.assertNotIn("saved", did)
             with mock.patch.object(self.drv.check, "files", lambda: {"greet.nss": b"/// @add"}):  # a script has no fields to compare
-                pages[:] = [{"title": "NWN"}]
-                work.imported({"greet.nss": b"/// @add"}, folder)
-                pages[:] = [{"title": "NWN"}]
+                imports({"greet.nss": b"/// @add"}, remarks)
                 with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
-                    work.imported({"other.nss": b"/// @add"}, folder)
+                    imports({"other.nss": b"/// @add"}, remarks)
 
     def test_classes_go_by_their_words(self):
         self.class_tables()

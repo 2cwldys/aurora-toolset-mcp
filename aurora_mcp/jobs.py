@@ -2567,20 +2567,9 @@ class Jobs:
             for name, data in files.items():
                 out.add_file_data(name, data)
         self.do("menu", command="fileimport")
-        for _ in range(40):
-            if self.desk.file_window():
-                break
-            self.drv.rest(0.25)
+        self.desk.until(self.desk.file_window, 30)
         self.drv.act("file", {"name": file.name, "folder": str(folder), "replace": False})
-        for _ in range(40):  # it asks which of those that are there already to replace
-            self.drv.rest(0.25)
-            title = self.desk.form()["title"]
-            if title == "Import Resources":
-                if replace and any(str(f.get("name", "")).strip(" .") == "Select All" for f in self.desk.fields()):
-                    self.do("button", text="Select All")
-                self.do("button", text="OK")
-            elif "Loading" not in title:
-                break
+        self.through_import(replace)
         self.desk.settle(60)
         self.waiting()
         try:
@@ -2595,6 +2584,23 @@ class Jobs:
             there, wanted = self.drv.check.files(), {n: {} if n.endswith(".nss") else load_gff(data)[0] for n, data in files.items()}  # a script has no fields
             if lost := [n for n, fields in wanted.items() if n not in there or fields and load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
                 raise RuntimeError(f"Not in the saved module as wanted: {', '.join(lost)}. Look.")
+
+    def through_import(self, replace):
+        """Answers the pages of an import: which of those that are there already to replace, if some are, and then the remarks of whoever packed the file. That page always comes, and is the last one. Before
+        it there are moments in which the main window is alone and takes input, as if all was done. Who goes on then saves a module without them, and the page stands in the way of what comes next"""
+        def page():
+            self.stumbled()
+            return self.desk.form()["title"] == "Import Resources" and [str(f.get("name", "")).strip(" .<") for f in self.desk.fields()]
+        before = []
+        while "Back" not in before:
+            if not (names := self.desk.until(lambda: (now := page()) and now != before and now, 30)):  # the page before this one can still be there for a moment
+                self.waiting()
+                raise RuntimeError(f"Nothing came in: the toolset doesn't show its window for it, {self.desk.form()['title']!r} is in front. Look.")
+            if replace and "Select All" in names:
+                self.do("button", text="Select All")
+            self.do("button", text="OK")
+            before = names
+        self.desk.until(lambda: not self.drv.nothing_to_save(0.05), 30)  # as soon as they are in, the module counts as changed
 
     def new_area(self, name, tileset, width, height):
         """-> its file name. What it is stands in self.made_as"""
