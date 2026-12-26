@@ -3459,6 +3459,18 @@ endnode
             self.assertEqual([one if one[0] == "place" else one[1] for one in calls],
                              [("place", "inn", [("marta", 30)]), [("king", "nw_commale", mock.ANY), ("knight", "nw_commale", ["chainmail", "large shield"])], ("place", "inn", [("king", 40, "THE_KING"), ("knight", 50), ("knight", 60)])], text)
 
+    def test_a_stream_has_an_edge_as_a_lake_has_one(self):
+        """A lake is land of its own kind. A stream lies across the land from tile to tile, so "nothing is called water" was the answer beside it"""
+        plan, land = jobs.Jobs.__new__(jobs.Jobs), mock.Mock(corner={(x, y): ("Water" if x > 2 else "Grass", 0) for x in range(5) for y in range(5)}, edge={(0, 1, "h"): "Stream", (1, 2, "v"): "Road", (1, 1, "v"): "stream"})
+        plan.drv = mock.Mock(check=mock.Mock(files=lambda: {"green.are": b""}))
+        with mock.patch.object(plan, "land", lambda area: land, create=True):
+            lake, stream = [(25.0, 10.0 * y) for y in (2, 1, 3, 0, 4)], [(10.0, 15.0), (5.0, 10.0)]
+            self.assertEqual([plan.shore("green", name) for name in ("the lake", "the water", "the stream", "a river")], [lake, lake, stream, stream])
+            land.corner = dict.fromkeys(land.corner, ("Grass", 0))
+            self.assertEqual([plan.shore("green", name) for name in ("the water", "")], [stream, stream])
+        for name in ("the stream", "a brook", "the old canal", "the river's edge"):
+            self.assertTrue(jobs.WATERSIDE.fullmatch(name), name)
+
     def test_the_place_is_taken_out_of_the_sentence(self):
         areas, names = {"meadow1": "Goblin Meadow", "inn": "The Old Inn"}, lambda area: {"meadow1": ["WELL", "Old Marta", "Campfire_01"], "inn": ["Oven"]}[area]
         for text, rest, place in (("a red box next to the well", "a red box", {"next_to": "well"}), ("a man in black armor and put him at 30, 30 in the goblin meadow", "a man in black armor", {"area": "meadow1", "x": 30, "y": 30}),
