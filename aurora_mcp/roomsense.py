@@ -30,7 +30,7 @@ ALSO_THINGS = re.compile(r"\b(?:forges?|shrines?|tombs?|stages?|nests?)$", re.I)
 WAY = re.compile(r"stair|exit|entr|door|ramp|ladder|elevator|portal|transition|gate|\bway\b", re.I)  # a ready-made piece that only leads elsewhere is no room to count
 PASSING = re.compile(r"corridors?|hallways?|galler(?:y|ies)|lobb(?:y|ies)|vestibules?", re.I)  # "in the corridor" is mostly a way, and no room of its own
 NUMBERS = re.compile(r"(?:the )?(?:(?:room|chamber|cave|cavern|cell|hall) (?:number |no\.? ?|#)?(?P<one>\d+(?:(?: ?[+&] ?| and )\d+)*)|(?:rooms|chambers|caves|caverns|cells|halls) (?P<more>\d+(?:(?: ?, ?(?:and )?| ?[+&] ?| and )\d+)*))(?![\w.]*\d)", re.I)
-MANY = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}  # "the last two chambers"
+MANY = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}  # "the last two chambers"
 SAID = re.compile(rf"(?<![\w'’-])(?P<lead>(?:the|its|their|this|that|an?) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z\d'-]+ ){{0,2}}?)"
                   rf"(?P<noun>{NOUN})(?![\w'’-])", re.I)
 INTO = re.compile(r"\b(?:(?P<inside>in|inside|into|within)|(?P<way>from|to|through|across|between|patrol(?:s|l?ing)?)|at|(?:middle|cent(?:er|re)|end|back|front|corners?|walls?|doors?|doorways?|entrances?|floor|sides?) of)\s+", re.I)
@@ -42,7 +42,9 @@ EVERYWHERE = re.compile(r"(?:everywhere|all over(?: the PLACE)?|(?:all of )?(?:t
     "PLACE", r"(?:keep|castle|palace|dungeon|building|house|manor|mansion|place|area|level|floor|mines?|caves|caverns|tunnels|sewers?|catacombs|ruins?|tower|temple|crypt|tomb|fort|fortress|stronghold|monastery|inn|ship|complex|lair|hideout)"), re.I)
 ENDS = r"(?=\s*(?:$|[,.;:!?)&]|(?:and|or|then|who|that|which|with|while|when|where|by|at|in|on|each|every|all|both|during|again|for)\b))"
 SEVERAL = re.compile(rf"(?<![\w'’-])(?P<lead>the|its|their) (?P<some>(?:{_ALL})(?:(?: ?, ?(?:and )?| and | ?& ?)(?:the )?(?:{_ALL}))+) (?P<noun>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?{NOUN})(?![\w'’-])", re.I)
-LEFT_OUT = re.compile(rf"\b(?:to|and|then|in|into|inside|at|from|through|or|(?:end|back|front|middle|cent(?:er|re)|corners?|walls?|sides?|floor|doors?|doorways?|entrances?) of) (?P<words>(?:the|its) (?!back\b)(?:{_ALONE}))(?: one)?{ENDS}", re.I)
+BUT = r"(?:but|except(?:ing)?(?: for)?|excluding|apart from|aside from|other than|save(?: for)?)"  # "in every chamber but the first"
+EACH_OF = re.compile(r"(?:(?:each|every)(?: one)?|all|both) of ", re.I)  # "each of the last two chambers", "each of rooms 3 and 6"
+LEFT_OUT = re.compile(rf"\b(?:to|and|then|in|into|inside|at|from|through|or|{BUT}(?: in)?|(?:end|back|front|middle|cent(?:er|re)|corners?|walls?|sides?|floor|doors?|doorways?|entrances?) of) (?P<words>(?:the|its) (?!back\b)(?:{_ALONE}))(?: one)?{ENDS}", re.I)
 NEXT = re.compile(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:(?:also\s+)?(?:in|inside|into)\s+)?(?=(?:the|its|their|each|every|all|rooms?|chambers?|caves?|cells?|halls?)\b)", re.I)  # another room: "the kitchen and the last chamber"
 
 
@@ -132,6 +134,8 @@ def meant(words, every, order, like, whole="", named=False):
     or None if this is about no room. []: there is none like that, or not so many of them. every() -> {number: (its tiles, what it is or "")}, order(by_way) -> the numbers of those that count,
     by_way: as one comes to them from the way in, like(words): the same thing for all words that mean one kind of room, whole: the name of the area, for "the crypt" may be all of it, named: "the
     kitchen" is one that isn't there, too, and no other word for the area"""
+    if got := of_each(words, lambda rest: meant(rest, every, order, like, whole, named)):
+        return got
     if hit := NUMBERS.match(words):
         those = list(dict.fromkeys(map(int, re.findall(r"\d+", hit[0]))))
         return those if set(those) <= every().keys() else [], hit.end(), True
@@ -155,6 +159,27 @@ def meant(words, every, order, like, whole="", named=False):
     if not how:
         return (those[:many or 1] if len(those) >= many else [], hit.end(), False) if those else none
     return chosen(how, hit["which"] or "", [(n, every()[n][0]) for n in those], many), hit.end(), True
+
+
+def of_each(words, meant):
+    """The two ways to say it that hold another one: "each of the last two chambers", and "every chamber but the first one" is all of them without that one -> as meant(), or None if it is none of them"""
+    if (of := EACH_OF.match(words)) and (NUMBERS.match(words, of.end()) or (one := SAID.match(words, of.end())) and one["which"] and re.search(rf"\b(?:{'|'.join(MANY)}|\d+)\b", one["before"], re.I)):
+        return (got := meant(words[of.end():])) and (got[0], of.end() + got[1], True)
+    if not re.match(r"(?:each|every|all)\b", words, re.I) or not (but := re.search(rf",? {BUT} (?:not )?(?:in )?", words, re.I)):
+        return None
+    if not (all_ := meant(words[:but.start()])) or all_[1] != but.start() or not (less := meant(words[but.end():])):
+        return None
+    without, end = [less[0]], but.end() + less[1]
+    while (joint := NEXT.match(words, end)) and (less := meant(words[joint.end():])) and re.match(ENDS, words[joint.end() + less[1]:], re.I):  # "except the kitchen and the chapel"
+        without, end = [*without, less[0]], joint.end() + less[1]
+    if re.match(r"\s+(?:for|is|are|shall|should|gets?|has|have)\b", words[end:], re.I):  # "loot for level 5 in each chamber, but the last one for level 8": it gets something else
+        return None
+    return [n for n in all_[0] if not any(n in those for those in without)] if all(without) else [], end, True
+
+
+def missing(words):
+    """What there is none of, for "Old Keep has no ...": "the ninth chamber" is the "ninth chamber", and so is "every chamber but the ninth one" """
+    return re.sub(rf"^(?:.*? {BUT} (?:not )?(?:in )?|{EACH_OF.pattern})?(?:(?:the|its) )?", "", words, flags=re.I)
 
 
 def chosen(how, said, those, many=0):

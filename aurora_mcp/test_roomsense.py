@@ -110,6 +110,21 @@ class Words(unittest.TestCase):
         self.assertEqual(roomsense.numbered("three rats in the last two chambers", meant)[0], "three rats in room 5&6")  # so many in both of them together
         self.assertEqual(roomsense.numbered("a guard in the last chamber", meant)[0], "a guard in room 6")
 
+    def test_some_of_all_rooms(self):
+        """"Each of the last two chambers" were all of them, and "every chamber but the first" was the first one, too"""
+        for words, those in (("each of the last two chambers", [5, 6]), ("every one of the first 3 rooms", [2, 3, 4]), ("both of the last two chambers", [5, 6]), ("each of rooms 3 and 6", [3, 6]), ("each of the chambers", [2, 3, 4, 5, 6]),
+                             ("each of the cells", [2, 6]), ("every chamber but the first one", [3, 4, 5, 6]), ("each room, except for rooms 2 and 3", [4, 5, 6]), ("all rooms but not in the kitchen", [2, 3, 4, 6]),
+                             ("each of the last nine chambers", []), ("every chamber but the ninth one", []), ("each of rooms 3 and 9", [])):
+            with self.subTest(words):
+                got = meant(roomsense.spelled_out(words))
+                self.assertEqual(sorted(got[0]), those)
+        for text, new in (("a rat in every chamber but the first", "a rat in room 3+4+5+6"), ("a rat in each of the last two chambers, asleep", "a rat in room 5+6, asleep"), ("three rats in both of the last two chambers", "three rats in room 5&6"),
+                          ("a rat in each room but no cat", "a rat in room 2+3+4+5+6 but no cat"), ("a rat in all rooms except the kitchen and the chapel", "a rat in room 2+4+6"),
+                          ("level 5 in each chamber, but the last one for level 8", "level 5 in room 2+3+4+5+6, but the last chamber for level 8"),  # that one gets something else
+                          ("two rats in every chamber, but in the last one an ogre", "two rats in room 2+3+4+5+6, but in the last one an ogre")):
+            self.assertEqual(roomsense.numbered(roomsense.spelled_out(text), meant)[0], new)
+        self.assertEqual([*map(roomsense.missing, ("the ninth chamber", "every chamber but the ninth chamber", "each of the last nine chambers", "room 9"))], ["ninth chamber", "ninth chamber", "last nine chambers", "room 9"])
+
     def test_a_sentence_about_an_area(self):
         """No word for a place stands before the room: "make the kitchen harder" """
         for text, new, said in (("make the last chamber harder", "make room 6 harder", {"the last chamber": [6]}), ("make the whole keep fit for level 5, but the last two chambers for level 8", "make the whole keep fit for level 5, but room 5&6 for level 8", None),
