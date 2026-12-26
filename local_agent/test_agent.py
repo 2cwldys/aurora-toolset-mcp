@@ -875,6 +875,29 @@ class Tests(unittest.TestCase):
             self.assertEqual("1. The place, in one new_area call with rooms and mood: a hall\n2. Who is there" in told, ordered, told)
             self.assertEqual(it.wished, wish)  # the order is no part of what they said
 
+    def test_the_program_makes_the_ready_calls_of_a_long_wish(self):
+        """What a library has written out needs no model: it only hears what is left. Whatever fails goes to it, and nothing is made twice"""
+        hall, guards = 'new_area(name="Hall", rooms="a hall")', [f"guard {n}" for n in range(10)]
+
+        class Makes(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                seen = str([args for tool, args in self.did if tool == "make_person"])
+                some = [demands.Demand("a hall", "room", start=0, state="there" if any(tool == "new_area" for tool, _ in self.did) else "missing", how=hall)]
+                some += [demands.Demand(one, "person", start=5 + n, state="there" if one in seen else "missing", how=f'make_person(area="AREA", who="{one}")') for n, one in enumerate(guards)]
+                some += [demands.Demand("a riddle", "talk", start=90, state="missing", how="Write that talk yourself")]
+                return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text=f"Made {name}")], meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
+        it = self.make([[words("I can't.")] for _ in range(6)], more=("guide", "new_area", "make_person"))
+        it.client, it.looks = Makes(), False
+        asyncio.run(it.work("a hall with ten guards and a riddle " * 5))
+        built = [(name, args) for name, args in it.client.did if name in ("new_area", "make_person")]
+        self.assertEqual([name for name, _ in built], ["new_area", "make_person"])
+        self.assertEqual("\n".join(args["who"] for _, args in built[1:]).split("\n"), guards)
+        self.assertEqual({args["area"] for _, args in built[1:]}, {"Hall"})
+        told = next(one["content"] for one in it.messages if one["role"] == "user")
+        self.assertIn("do none of them again", told)
+        self.assertIn("isn't there yet as I said it:\n- a riddle\n", told)
+
     def test_what_is_missing_is_asked_for_in_small_groups(self):
         """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
         def rows(cook):

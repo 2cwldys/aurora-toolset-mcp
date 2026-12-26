@@ -38,6 +38,7 @@ import engine
 import inbox
 import oldnames
 import popup
+import ready as own_calls
 import settings
 from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import NotThere, Problem
@@ -959,7 +960,7 @@ class Agent:
         job.tries.update((one.start, one.words) for one in some)
         job.mending, job.refused = True, 0
         some = some if way < 1 else some[:2]
-        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {demands.way(one, way).replace('AREA', job.area or 'the area')}" if one.how and way < 2 else "") for one in some)
+        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {demands.filled(one, way, job.area)}" if one.how and way < 2 else "") for one in some)
         ways = ("Do them now, all people in ONE make_person call with a line for each.", "Your last try did not bring them. Do it another way now, one call for each. Who is there already is changed by the name and never made again.",
                 "Two ways failed. Make the nearest thing that works, or leave it out and say in one sentence why it can't be done.")
         self.messages.append({"role": "user", "content": f"(No new wish. The files show that this part of my wish isn't there as I said it:\n{lines}\n{f'The area is {job.area}. ' if job.area else ''}{ways[way]} Leave all the rest as it is.)"})
@@ -1026,6 +1027,38 @@ class Agent:
         said = demands.outline([one for one in self.wanted if one.state != demands.THERE])
         return f"\n(No wish, only an order for it. Take these parts one after another, and leave none out:\n{said})" if said else ""
 
+    async def does_ready_calls(self, job):
+        """Of a long wish the program makes all calls itself that the libraries have written out for it, one after another, and counts after each what the files show. A small model needs a minute for each of
+        them, and forgets some. All of it stands in one preview, for one yes. -> what the model hears of it: what is done, and what is left for it"""
+        tries, done, stop = {}, [], False
+        while not stop and len(done) < STEPS and time.time() - job.began < MOST_TIME:
+            todo, _ = own_calls.next_calls(self.wanted, tries, job.area)
+            if not (todo := [(name, args) for name, args in todo if name in self.box.known_names]):
+                if not demands.next_ones(self.wanted, tries):
+                    break
+                continue  # what has no call is counted as tried, and those after it may have one
+            for name, args in todo:
+                words = in_words(name, args, self.box.doing)
+                self.screen.step(words)
+                self.screen.status(words)
+                text, _, fine = await self.until_stopped(self.settled(name, args, " | ".join(job.wishes)))
+                if self.stop.is_set():
+                    raise Stopped
+                self.screen.did(fine, text)
+                job.ran_now(name, args, text, fine, words)
+                done.append(f"{brief(name, args)}{'' if fine else ' -> it failed'}"[:120])
+                if fine and name == "new_area" and not self.followed and not self.waiting:
+                    await self.until_stopped(self.page_opens(job.area))
+                if stop := bool(self.screen.lines) or HEARD in text:  # they say something: that comes first
+                    break
+        left = [one for one in self.wanted if one.state in (demands.MISSING, demands.WRONG)]
+        job.tries.update({key: 1 for key, many in tries.items() if many and any(key == (one.start, one.words) for one in left)})  # so the model is not told to do just the same once more
+        met, of = demands.counted(self.wanted)
+        self.screen.note(f"  {met} of {of} are there" + (f". Still to do: {', '.join(one.words for one in left[:6])}" if left else ""))
+        told = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") for one in left[:8])
+        return ("\n(No wish. The program has done these steps for this wish already, so do none of them again:\n" + "\n".join(f"- {one}" for one in done) + "\n"
+                + (f"This isn't there yet as I said it:\n{told}\nDo only that now, in {job.area or 'its area'}." if left else "All that can be counted is there. Say in one sentence that it is done.") + ")")
+
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
         self.busy = True
@@ -1043,7 +1076,11 @@ class Agent:
             await self.heard(wish)
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
-            await self._work(await self.pitfalls() + await self.in_order(wish))
+            order, job = await self.in_order(wish), None
+            if order and own_calls.next_calls(self.wanted, {})[0]:
+                job = Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole)
+                order = await self.does_ready_calls(job)
+            await self._work(await self.pitfalls() + order, job)
         except Stopped:
             self.close_calls()
             self.asks = True  # perhaps: the call that was stopped may have come to a question

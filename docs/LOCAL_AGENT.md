@@ -80,6 +80,9 @@ Type what you want, as you would to Claude. It shows each step while it works.
 not begun, and plans anew with what you said. When it thinks it is finished, the program compares your wishes with the steps that
 really ran, and sends it back for what is missing.
 
+**Of a long wish the program does the most itself.** The libraries know many calls from your words alone: which place, who comes and what they do, what lies where. For a wish of 30 words or more the program makes these, one after
+another, all in one preview and for one yes. The model gets only what is left.
+
 **If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
 words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
 
