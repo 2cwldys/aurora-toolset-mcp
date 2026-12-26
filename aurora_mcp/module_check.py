@@ -2,10 +2,12 @@
 
 This file only ever READS the module. All building happens in the toolset.
 """
+import contextlib
 import hashlib
 import io
 import json
 import re
+import threading
 import time
 
 from nwn import erf, gff
@@ -42,6 +44,23 @@ def read_module(path, tries=10):
             if attempt == tries - 1:
                 raise RuntimeError(f"Could not read {path}: {err}") from err
             time.sleep(0.5)
+
+
+AT_HAND = threading.local()  # .read: {the path of a module: (the state of its file, what is in it)}, only while one call of a tool goes on
+
+
+@contextlib.contextmanager
+def read_once():
+    """Meanwhile an open module is read again only if its file has changed: one call of a tool asks for its files a hundred times and more, and all of it came from the disk each time. Afterwards nothing
+    of it is held, for a module may have a hundred megabytes"""
+    if hasattr(AT_HAND, "read"):  # a tool that calls another one
+        yield
+        return
+    AT_HAND.read = {}
+    try:
+        yield
+    finally:
+        del AT_HAND.read
 
 
 def digest(files):
@@ -137,9 +156,14 @@ class ModuleCheck:
         self.baseline = digest(self.files()) if path.exists() else {}
 
     def files(self):
-        if not self.path.exists():
-            raise RuntimeError(f"{self.path.name} hasn't been saved yet")
-        return {**read_module(self.path), **self.ahead}
+        try:
+            about = self.path.stat()
+        except FileNotFoundError:
+            raise RuntimeError(f"{self.path.name} hasn't been saved yet") from None
+        state, read = (about.st_mtime_ns, about.st_size, about.st_ino), getattr(AT_HAND, "read", {})
+        if read.get(self.path, [None])[0] != state:  # asked before it is read: if the toolset saves just now, the state is another one the next time
+            read[self.path] = state, read_module(self.path)
+        return {**read[self.path][1], **self.ahead}
 
     def before_save(self):
         """Call just before saving, so 'changed' means 'changed by the latest save'."""
