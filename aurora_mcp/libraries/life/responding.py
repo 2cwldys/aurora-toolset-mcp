@@ -124,15 +124,20 @@ class Answers:
         """The trader: who has a shop already, else who has the trade for it. Of several the one next to a store"""
         shops = [spot_of(one) for one in self.root.get("StoreList", ())]
         had = [n for n, one in enumerate(self.those) if {"AU_SHOP", "AU_OPEN"} & variables_of(one).keys()]
-        those = had or [n for n, one in enumerate(self.those) if any(doing.trade_of(name) in KEEPS for name in self.words(n))]
+        by = lambda words: [n for n in range(len(self.those)) if any(doing.trade_of(name) in KEEPS for name in words(n))]
+        those = had or by(self.names) or by(self.made_as)
         return sorted(those, key=lambda n: min((math.dist(spot_of(self.those[n]), spot) for spot in shops), default=0))[:1]
 
-    def words(self, number):
-        """All that is said about somebody: names, tag, and the sentence they were made from"""
+    def names(self, number):
+        entry = self.those[number]
+        return [*names_of(entry), str(entry.get("Tag", "")).replace("_", " ")]
+
+    def made_as(self, number):
+        """What somebody is by the sentence they were made from: "Old Marta: a fat innkeeper" says no trade in the name"""
         entry, kept = self.those[number], self.plan.drv.check.kept
         file = f"{str(entry.get('TemplateResRef', '')).lower()}.utc"
         said = str(load_gff(kept[file])[0].get("Comment", "")).rpartition(" | ")[2] if file in kept else ""
-        return [*names_of(entry), str(entry.get("Tag", "")).replace("_", " "), said]
+        return re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[,.;]", said)[:1]
 
     # ---- what ---------------------------------------------------------------------------------------------
     def rows(self, number, reacts):

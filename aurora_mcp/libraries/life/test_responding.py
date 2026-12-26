@@ -133,6 +133,16 @@ class People(test_life.Calls):
         self.assertEqual((trader["AU_SHOP"], trader["AU_HOURS_1"], trader["AU_DO_H1"]), ("BREAD", "18-8", "stand"))
         self.assertIn(trader["AU_AT_H1"], {str(one["Tag"]) for one in load_gff(self.plan.drv.check.kept[f"{there}.git"])[0]["WaypointList"]})
 
+    def test_the_trader_is_who_has_the_trade(self):
+        """By the name, else by the sentence somebody was made from, and not whoever only guards one"""
+        self.call("a guard at the door\na baker at the table")
+        kept = self.plan.drv.check.kept
+        for name, said in (("guard", "a guard who watches the merchant"), ("baker", "Old Marta: a fat innkeeper in a brown dress")):
+            root, kind = load_gff(kept[f"{name}.utc"]) if f"{name}.utc" in kept else (gff.Struct(0xFFFFFFFF), "UTC ")
+            root["Comment"] = gff.CExoString(f"made | {said}")
+            kept[f"{name}.utc"] = packed(root, kind)
+        self.assertEqual([name for name, one in self.does("the shop is open from eight to six").items() if "AU_OPEN" in one], ["baker"])
+
     # ---- nothing is lost -------------------------------------------------------------------------------------------
     def test_scripts_of_the_user_run_first(self):
         self.call("a guard at the door")
