@@ -1,5 +1,4 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
-find_textures
 make_placeable
 make_thing
 model_for_blender
@@ -8,5 +7,4 @@ objects
 repair_model
 sculpt
 sculpting
-sharpen_textures
 things
