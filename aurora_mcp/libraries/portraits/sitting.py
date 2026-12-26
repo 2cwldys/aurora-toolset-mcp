@@ -7,18 +7,30 @@ from nwn import gff
 import creatures
 import hakbox
 import likeness
+import wardrobe
 from jobs import carried, names_of
 from module_check import load_gff
 from shelf import bench
 
 MOST = 24  # at a time: each is half a megabyte that players load
+CLOTHES = ("ArmorPart_", "xArmorPart_", "Cloth", "Leather", "Metal", "ModelPart", "xModelPart")  # of what they wear
 LOOKS = ("Appearance_Type", "Appearance_Head", "BodyPart_", "xBodyPart_", "ArmorPart_", "xArmorPart_", "Color_", "Wings_New", "Tail_New", "Gender", "Phenotype")
 EVERYBODY = re.compile(r"(?:each (?:and every )?one|every(?:body|one)|all(?: of them| (?:the )?(?:people|npcs|creatures|characters|persons))?|the (?:whole )?crowd|(?:the )?people|everyone there)(?:\s+(?:who (?:is|are) )?(?:in|of|from|at)\s+(?:the area\s+)?(.+))?$", re.I)
 
 
-def look_of(fields):
-    """What of somebody a picture shows, as something that can be compared: of a blueprint and of its placed copy it is the same"""
-    return tuple(sorted((key, str(value)) for key, value in fields.items() if key.startswith(LOOKS))), tuple(sorted(carried(fields).items()))
+def look_of(fields, files=None, haks=()):
+    """What of somebody a picture shows, as something that can be compared: of a blueprint and of its placed copy it is the same. files: those of the module, haks: its haks, where the items are
+    that they wear: one of a crowd may have the clothes of all in other colors"""
+    look = tuple(sorted((key, str(value)) for key, value in fields.items() if key.startswith(LOOKS))), tuple(sorted(carried(fields).items()))
+    own = {}
+    for entry in fields.get("Equip_ItemList", ()) if files is not None else ():
+        try:
+            item = wardrobe.blueprint(carried({"Equip_ItemList": [entry]})[entry.struct_id], files, haks)
+        except ValueError:  # it is nowhere, so nobody knows how it looks
+            continue
+        if other := sorted((key, str(value)) for key, value in entry.items() if key.startswith(CLOTHES) and str(item.get(key, value)) != str(value)):
+            own[entry.struct_id] = tuple(other)
+    return (*look, tuple(sorted(own.items()))) if own else look
 
 
 WISHED = re.compile(r"Portrait: ([^\r\n]*)(?:\r?\n)?")
@@ -66,11 +78,11 @@ def named(words, own):
 
 def sitters(codes, own, areas=()):
     """[Sitter] for these blueprints and all their copies, one for each look. areas: those where everybody counts, also who came straight from the game's palette"""
-    made = {name[:-4]: load_gff(own[name])[0] for name in sorted(own) if name.endswith(".utc")}
-    looks, out = {code: look_of(fields) for code, fields in made.items()}, {}
+    made, haks = {name[:-4]: load_gff(own[name])[0] for name in sorted(own) if name.endswith(".utc")}, bench.module_haks()
+    looks, out = {code: look_of(fields, own, haks) for code, fields in made.items()}, {}
 
     def add(code, fields, file, n=None):
-        look = look_of(fields)
+        look = look_of(fields, own, haks)
         if (code, look) not in out:
             one = out[code, look] = Sitter(creatures.called(fields) or code, fields, code)
             one.code = likeness.code_of(code, "" if looks.get(code) == look else repr(look))

@@ -256,6 +256,36 @@ class Lists(pages.Follows):
         ten, back = answers[1]["below"]
         self.assertEqual((ten["marks"], back["marks"], answers[1]["no"]), ([["only if mill_rich", "script:mill_rich.nss"]], [["goes on at 1", "#1"]], 1))
 
+    def voiced(self):
+        """The miller says his first line aloud, his last one with a sound of the game, and another with one that is gone"""
+        tone = switcher.wavebox.written(switcher.wavebox.Sound(44100, array.array("h", ([9000] * 50 + [-9000] * 50) * 441 * 3)))
+        self.spoken, talk = dialogs.sound_name("mill", "Rats are in my mill!"), self.mine["mill.dlg"]
+        self.mine["mill.dlg"] = dialogs.sounding(talk, {one.number: {"Rats": self.spoken, "Than": "as_an_rat", "Ten ": "gone"}[one.text[:4]] for one in dialogs.said_in(talk)})
+        self.enterContext(mock.patch.object(scenes.Stage, "sound_file", lambda on, name: None if name == "gone" else tone))
+        self.enterContext(mock.patch.object(reading.hakbox, "own_file", lambda haks, name: tone))
+
+    def test_a_line_is_heard_beside_its_words(self):
+        self.tale()
+        self.voiced()
+        self.list()
+        _, first, help_, pay, no = self.shown_parts("talk:mill.dlg")
+        self.assertRegex(first["hear"], r"^sounds/\w+\.wav$")
+        self.assertTrue((self.folder / first["hear"]).is_file())
+        self.assertEqual((help_["below"][0]["hear"], "hear" in help_, "hear" in no), (first["hear"], False, False))
+        self.assertEqual(("hear" in pay["below"][0], pay["below"][0]["marks"][-1]), (False, ["its sound gone is nowhere", ""]))
+
+    def test_the_phone_plays_what_was_spoken_here_and_nothing_of_the_game(self):
+        self.tale()
+        self.voiced()
+        self.list()
+        all_ = self.for_the_phone()["all"]
+        self.assertEqual(all_["clips"], {})  # it stands beside its words
+        _, first, help_, *_ = json.loads((self.away.folder / all_["read"]).read_text("utf-8").split("window.texts = ")[1].rstrip(";\n"))["talk:mill.dlg"]
+        self.assertIn(first["hear"], self.files_there)
+        self.assertLess((self.away.folder / first["hear"]).stat().st_size, 120000)
+        self.assertNotIn("hear", help_["below"][0])
+        self.assertIn("hear", self.shown_parts("talk:mill.dlg")[2]["below"][0])  # the PC has it all the same
+
     def test_a_conversation_without_an_end_ends_on_the_page(self):
         gff = pages.gff
         line = lambda field, index: gff.Struct(0, Text=base.creatures.text("On and on"), **{field: gff.List([gff.Struct(0, Index=gff.Dword(index)), gff.Struct(1, Index=gff.Dword(index)), gff.Struct(2, Index=gff.Dword(99))])})
@@ -493,6 +523,7 @@ class Lists(pages.Follows):
             self.skipTest("needs node 22 and a browser")
         self.tale()
         self.mine["mill_yes.nss"] += b"\r\n// <b>more</b>" * 20
+        self.voiced()
         on = self.stage()
         for n, title in enumerate(("Hut", "Tower", "Hut"), 1):
             self.recipes.add(n, on.written(title, {"title": title, "state": "preview"}), title, [["place", {}]])
@@ -521,7 +552,8 @@ class Lists(pages.Follows):
         self.assertEqual(saw["place"][:2], ["Old Mill", True])
         self.assertIn("Size: 50 x 50 m", saw["place"][2])
         self.assertEqual((saw["sound"][0], saw["sound"][2], round(saw["sound"][1])), ("Hen. 'Hen' by Ann, CC0", False, 6))
-        self.assertLess(sum(path.stat().st_size for path in self.away.folder.glob("*.wav")), 200000)
+        self.assertLess(sum(path.stat().st_size for path in self.away.folder.glob("*.wav")), 320000)
+        self.assertEqual(saw["voice"], [1, "false", "true", "false"])  # one line can be heard, and a second tap ends it
         self.assertIn("Rats are in my mill!", saw["talk"])
         self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
         self.assertGreater(saw["talk_shut"], 0)

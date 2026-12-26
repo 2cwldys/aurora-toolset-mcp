@@ -7,6 +7,7 @@ call: make_person(who="a troll in the ninth chamber", area="Old Keep")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 225, 2026-12-25, 35db8bce: the first one
 accepted: after update 253, 2026-12-25, c9401701: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
+accepted: after update 279, 2026-12-26, a0678ff2: people wear plain and royal clothes now that are put together from the game's own pieces: a vest over a shirt instead of the palette's outfit for everybody
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -47,9 +48,10 @@ said 2
 said 3
   - OK, saved: room 6 of Old Keep, middle at x 110, y 15, has more, plain: 2 chests. Spots: desk 114.4, 16.2; alchemy 105.4, 15.8 and 110, 5.4; open floor 6 x 11 m around 108.5, 11.2
 said 4
-  - Made 'Troll', blueprint troll: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Outfit. 'troll' is only its name. What it looks like and wears, say in other words.
+  - Made 'Troll', blueprint troll: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Blue Vest and White Shirt. 'troll' is only its name. What it looks like and wears, say in other words.
   - Not placed: Old Keep has no ninth chamber. Rooms, their middle in meters: 1 exit at 45, 115 (1 tiles); 2 prison at 35, 85 (9 tiles); 3 armory at 15, 110 (6 tiles); 4 at 20, 40 (16 tiles); 5 storage room at 70, 15 (12 tiles); 6 laboratory at 110, 15 (6 tiles)
   - To place: make_person('Troll', area=..., next_to=...).
+  - new item dark_blue_vest (Dark Blue Vest and White Shirt), put together from pieces of the game
 module
   au_barred.nss: as in libraries/life/scripts
   captain_vex.utc
@@ -60,6 +62,9 @@ module
     Equip_ItemList: nw_aarcl007
     FeatList: 0, 2
     SkillList
+  dark_blue_vest.uti
+    fields: BaseItem 2, Cloth1Color 21, Cloth2Color 25, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Blue Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
   guard.utc
     fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -291,6 +296,6 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth022
+    Equip_ItemList: dark_blue_vest
     FeatList: 0
     SkillList

@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 from nwn import gff
 
+import footprint
 import gamesounds
 import modelbox
 import naming
@@ -122,7 +123,7 @@ def title_of(words):
 def those_in(files):
     """{code: (title, the sentence it was made from)} of the sounds of a module"""
     rows = {name[:-4]: load_gff(data)[0] for name, data in files.items() if name.endswith(".uts")}
-    return {code: (plain(fields.get("LocName", "")), str(fields.get("Comment", ""))) for code, fields in rows.items()}
+    return {code: (plain(fields.get("LocName", "")), footprint.wish_in(fields.get("Comment", ""))) for code, fields in rows.items()}
 
 
 def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
@@ -180,7 +181,7 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
 def settled(wish, old, goes, sounds, spot):
     """The settings of the blueprint. What the sentence doesn't say stays as it was, or is what the game's own ones have"""
     fields = {key: value for key, value in old.items() if key not in ("TemplateResRef", "LocName")}
-    fields |= {"Sounds": gff.List([gff.Struct(0, Sound=gff.ResRef(name)) for name in sounds]), "Comment": wish.sentence if not old or wish.words else str(old.get("Comment", ""))}
+    fields |= {"Sounds": gff.List([gff.Struct(0, Sound=gff.ResRef(name)) for name in sounds]), "Comment": footprint.with_wish(old.get("Comment", ""), wish.sentence) if not old or wish.words else str(old.get("Comment", ""))}
     if not old or wish.goes:
         fields |= {"Active": goes != ONCE, "Continuous": goes == NOW, "Looping": goes == ON, "Interval": 25000 if goes != ON else 0, "IntervalVrtn": 5000 if goes != ON else 0,
                    "PitchVariation": 0.15 if goes == NOW and not re.search(STILL, " ".join([wish.words, *sounds])) else 0.0}

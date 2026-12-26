@@ -8,6 +8,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, portraits portra
 accepted: after update 214, 2026-12-25, 5ba8cc34: the first one
 accepted: after update 231, 2026-12-25, 4f0cbc84: the small game has a wolf now, whose portrait is one more row, so new ones come one later
 accepted: after update 233, 2026-12-25, 952f7a6b: in the small game all races have a body now, and its clothes cover the chest and take their colors
+accepted: after update 279, 2026-12-26, 3f8be145: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron. No free seat is no longer told as a wish that failed, for nobody had asked for one
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -21,13 +22,14 @@ said 1
   - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Full Plate.
-  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Outfit.
+  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
   - In hall and saved, nothing more to do:
   - King Aldric: stand in the open, (16.6, 13.9)
   - Cook: work in the open, (14.1, 13.1)
-  - NOT as said: no free seat for King Aldric: stands instead. furnish(area, 'chairs') brings some
+  - no free seat for King Aldric: stands. furnish(area, 'chairs') brings some
   - King Aldric: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
 said 3
   - Cook: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
   - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
@@ -50,7 +52,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth022
+    Equip_ItemList: white_apron
     FeatList: 0
     SkillList
   hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
@@ -80,6 +82,9 @@ module
     SkillList
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
     Mod_HakList: my_things
+  white_apron.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 1, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
 hak my_things
   po_cook_h.tga: 256 x 512
     | #933c29 #99402c #813534 #652755

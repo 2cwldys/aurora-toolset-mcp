@@ -130,10 +130,12 @@ encounters, your own spells, races, classes, feats, tables and sounds, and the p
   A preview that was shown anew, or made since, stands under "Earlier previews".
 - **Search** finds names, places and file names, in all tabs at once; press a tab to see only its own. The arrows go to the next one, also when you look at the picture.
 - **What is read has a page of text.** A conversation is a tree with who speaks, what a line asks for and what it does. A script shows where it hangs, a quest who writes each entry, a shop its
-  wares and prices, an encounter who comes. The small words with a gold border lead there. Nothing can be changed on the page: say to your agent what should be different.
+  wares and prices, an encounter who comes. The small words with a gold border lead there.
+  A line of a conversation that has a sound plays it with the round button beside it. Nothing can be changed on the page: say to your agent what should be different.
 - **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
-- **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. For all else a tap
+- **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. Lines that
+  your computer has spoken can be heard there, too; sounds of the game stay at your PC. For all else a tap
   shows a larger picture and tells you what to say in the chat, for the page has no way back to your PC. Or press "Ask to see it" on as many as you like: your agent reads that with your next message, or you copy it for the chat. That is only a
   wish to look, never a yes to make something. Up to twelve sounds can be heard there, six
   seconds of each: those that were made here, that are yours, or that are free. Those of the game stay at your PC. At its top stands how old it is, and the bar at the bottom jumps to the preview, to what was built and to the list.
@@ -292,9 +294,14 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 - **A portrait of their own face:** "an old smith with a portrait of his own", or later "paint portraits of everybody in the Royal Hall". They show hair, clothes, armor and crown as they really are, and you see them before you say yes.
   "Closer", "without helmet" and "on dark red" work, too, or a picture of your own.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
-- **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
-- **A crowd has many faces:** "four servants" are four different people. What you said about them is the same on each: red beards are red on every guard.
-- **Change somebody:** "give Old Marta long red hair and a blue dress". Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
+- **Several in one sentence:** "the king and his four loyal servants", "a bandit chief and five of his men", "an old couple", "a family of four", "six guards, two of them with crossbows". Everybody you name stands there.
+  Also with what they do: "the king and queen sit on their thrones while servants bring wine". Without a number, "servants" are three. A list with one of them in each line works, too.
+- **Or as a story:** "The king sits on his throne. Two guards stand at the door. The guards wear red cloaks. A cook works in the kitchen. She is old and grumpy." Each sentence goes to those it is about,
+  and "a jester dances before him", "two guards stand behind them" work, too.
+- **Who belongs to somebody stays with them:** "a merchant with her daughter", "a hunter and his dog", "a knight and his squire" stand side by side, unless you say another place.
+- **A crowd is many people:** "twelve villagers" are men and women, young and old, each with a face, a voice and clothes of their own. What you say holds for all of them:
+  "six women", "four old dwarves with red beards", "six guests in red robes". Who works in armor or an apron looks alike and still has a face of their own.
+- **Change somebody:** "give Old Marta long red hair and a blue dress", "the guards in red cloaks", "the king should wear a blue robe". Those who stand there are meant, and "a guard in a red cloak" is one more. Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
 
 ### Where things and people stand
 "At 40, 30", "next to the well", "facing the gate", "a table and four chairs around it". Nobody is put onto something else: they get the nearest free spot.
@@ -309,6 +316,8 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 <img src="images/people.jpg" alt="Five people in the toolset, each with the words that made them: a red skinned Blackguard in black armor with gold trim, a ranger in green leather, a Paladin in blue full plate with silver trim, a drow wizard in a purple robe, a half-orc barbarian in dark red leather" width="100%">
 
 - **Clothes:** any item of the palette, with a color before it or after "with": "black full plate with gold trim". Colored ones become items of your module.
+- **Plain clothes,** in any colors: "a brown vest over a cream shirt and dark green trousers", "a long gray coat over a white shirt", "a leather apron", "a burgundy doublet with gold sleeves", "rags".
+  They are put together from the game's own pieces, so nobody needs a hak for them. A woman gets a dress, unless you say trousers, a shirt, a vest, a coat or an apron.
 - **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
 - **Armor of an own shape:** "spiked black plate with a red skull on the chest", "only new shoulders: layered bronze, a lion's head on the left". You can dye it in the toolset like the game's own.
 - **A whole set:** "the Frostguard set: heavy ice blue plate with runes, for a paladin" makes suit, helmet, weapon, shield, cloak, boots, gauntlets, belt and ring. Then: "a knight in the full Frostguard set".
@@ -415,6 +424,33 @@ Say what one should hear, and where: "crows now and then by day, everywhere in M
 
 Sounds that the game doesn't have go into your hak, `my_things`. Players need it. With it goes the list `credits.txt`: who made each sound from the internet, and its license. If you publish your
 module, name those authors, for example in its description: some of them ask only for that.
+
+## Voices
+Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
+guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
+
+- **Another one:** "voice 2 for Marta", "Marta sounds older", "the king deeper, and hoarse". Only what has changed is spoken again.
+- **How a line is said:** "the guard whispers 'Halt!'", or write it into the line, as the game does: "[whispers] They are here."
+- **What isn't spoken:** what you answer, brackets, \*gestures\*, and the player's name, for only the game knows it. The text on the screen stays as it is.
+- **A name sounds wrong?** "Say Xvim as Zvim", once for all.
+- **You changed a conversation?** Say "speak the new lines". Those you had stay. "Marta: silent" takes her voice away, and a line that already has a sound of your own keeps it.
+
+The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
+Players need your hak to hear it: about 0.2 MB for five seconds.
+
+## Working together
+Two or more people build the same module, each with an agent of their own. To begin, everybody needs the same module: give the others a copy of it.
+
+- **Hand over:** "pack the harbor for Anna", "pack all that I made since yesterday", "pack everything for Ben". You get one file in `workspace/together`, and a short page beside it: what is in it, what
+  it needs, what is new. All that belongs to it is in there, also what comes from your own haks. You send it, by mail or however you like.
+- **Take in:** put the file into `workspace` and say "take in Anna's pack". You see first what is new and what is different. What only one of you changed comes in by itself. What both of you changed is a
+  question, with both sides beside each other: "theirs for 1 and 3, mine for the rest". Nothing of yours is replaced without your word, and there is a copy from before.
+- **Nothing collides:** if both of you made a "guard", or used the same row of a table, one of them gets another name or number, and everything that belongs to it follows.
+- **Who works where:** name a folder that all of you reach, such as one in your network or a cloud folder: "our shared folder is D:\our module, my name is Anna". Then "I work on the harbor" tells the others,
+  and "the harbor is done" when you are. Whoever changes something in your harbor is told so first by their agent. "Who works where?" shows the list. Packs go into that folder, too.
+- **The same for both:** when each of you has taken in "everything" of the other, both have the same module.
+
+Haks that somebody else made are never in a pack: everybody gets those from their maker. Your name is only in it if you want: "my name is Anna, put that into my packs".
 
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
@@ -536,6 +572,7 @@ The numbers are in `limits.ini`, beside `setup.cmd`. Change one and save, and wh
 |---|---|---|
 | `[big tasks]` textures, tilesets, all tests of the project | 2 | 25 % |
 | `[small tasks]` one file of tests, a quick check | 3 | 5 % |
+| `[graphics card]` what needs most of its memory for a while, such as a model that speaks | 1 | 25 % |
 | `[local model]` the local agent's model. It mostly works on the graphics card | one for each local agent | 50 % |
 
 - **Is it still too much?** Lower `processor percent`, or set `at once = 1`. The work takes longer then.

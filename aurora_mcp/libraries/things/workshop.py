@@ -6,6 +6,7 @@ from collections import namedtuple
 
 from PIL import Image, ImageDraw
 
+import footprint
 import glb
 import hakbox
 import maker
@@ -21,12 +22,12 @@ FIRE = 6, 4  # the light the game's own braziers and candles give, in lightcolor
 
 
 # ---- names --------------------------------------------------------------------------------------------------
-def those_in(hak):
-    """{code: (title, the sentence it was made from)} of the placeables in a hak"""
-    out = {}
-    for file, data in hakbox.all_files(hak, like=r".*\.utp$").items():
+def those_in(hak, own=()):
+    """{code: (title, the sentence it was made from)} of the placeables whose shape is in this hak. own: {file: bytes} of the module, where their blueprints live. An older one still lies in the hak"""
+    out, shapes = {}, hakbox.all_names(hak)
+    for file, data in {**hakbox.all_files(hak, like=r".*\.utp$"), **{file: own[file] for file in own if file.endswith(".utp") and f"{file[:-4]}.mdl" in shapes}}.items():
         fields = load_gff(data)[0]
-        out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), str(fields.get("Comment", ""))
+        out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), footprint.wish_in(fields.get("Comment", ""))
     return out
 
 
@@ -108,8 +109,8 @@ def picture_of(things, side=330, most=4):
 
 
 # ---- all of it ----------------------------------------------------------------------------------------------
-def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, size=None, material="", pattern="", trim="", use="", solid=None, parts=None):
-    """-> ({file: bytes}, [Made]). tables: gives a table by its name, the same one each time"""
+def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, size=None, material="", pattern="", trim="", use="", solid=None, parts=None, own=()):
+    """-> ({file: bytes}, [Made]). tables: gives a table by its name, the same one each time. own: {file: bytes} of the module"""
     rows = [(name, " ".join(str(what).split()))] if parts else naming.lines_of(what)
     if not rows:
         raise ValueError('what: say what it is, such as "a box of black metal with an X lattice"')
@@ -117,7 +118,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         raise ValueError('With several things the names stand in the lines, such as "Old Chest: a mossy oak chest", and name stays empty')
     if len(rows) > 24:
         raise ValueError("24 things at once are the most")
-    files, out, there, names, mine = {}, [], those_in(hak), modelbox.taken(hak, haks), hakbox.all_names(hak)
+    files, out, there, names = {}, [], those_in(hak, own), modelbox.taken(hak, haks)
     for number, (title, sentence) in enumerate(rows, 1):
         title = name or title
         given = {"size": size, "material": material, "pattern": pattern, "trim": trim}
@@ -125,7 +126,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
             many, one = (1, sentence) if parts else naming.how_many(sentence, maker.spread)
             first = maker.first_of(one, parts, **given)
             title = each_of(title, many)
-            code, title_ = naming.named(title or maker.title_of(first), sentence, bool(title), there, names - mine)
+            code, title_ = naming.named(title or maker.title_of(first), sentence, bool(title), there, names)
             says = title_ if title and first.shape == "sign" and not first.says and not parts else ""  # an inn's sign has the inn's name on it
             shapes, moves, sounds, told, whole = maker.made(one, parts, code=code, says=says, **given)
         except ValueError as err:
@@ -135,7 +136,8 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         wish, shape = told[0][:2]
         how = use or wish.use or (shape.use if shape else "static")
         cells = light_of(shapes, tables("lightcolor"), any(s and s.fire and not w.light for w, s, *_ in told))
-        more, said, seen, film = modelbox.placeable(code, title_, path, None, whole if solid is None else solid, how, haks, tables("placeables"), cells, moves, sounds, tables, comment=sentence)
+        more, said, seen, film = modelbox.placeable(code, title_, path, None, whole if solid is None else solid, how, haks, tables("placeables"), cells, moves, sounds, tables, comment=sentence,
+                                                 was=modelbox.made_before(hak, code, own, "utp") if code in there else None)
         files |= more
         low, high = glb.box(shapes)
         said = [s for s in said if not s.startswith("Repaired:")] + ([f"It gives light: {tables('lightcolor').rows[cells['LightColor']][tables('lightcolor').column('LABEL')]}."] if cells else [])
@@ -168,9 +170,10 @@ def claims(name, sentence, own):
 def all_made(rows, tools):
     """shelf.Maker.made. tools.look: size, material, pattern, trim, use, solid; tools.parts: what it is put together from, tools.pictures: whether anybody sees one"""
     what, name = (rows[0][1], rows[0][0]) if len(rows) == 1 else ("\n".join(f"{name}: {sentence}" if name else sentence for name, sentence in rows), "")
-    files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, **tools.look)
+    files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, own=tools.own, **tools.look)
+    prints = {file: files.pop(file) for file in [*files] if file.endswith(".utp")}  # they live in the module, where they can be opened and changed
     short = tools.trying or len(out) > 3
-    return files, {}, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), picture_of(out) if not n and tools.pictures else None, one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
+    return files, prints, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), picture_of(out) if not n and tools.pictures else None, one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
                              f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
 
 

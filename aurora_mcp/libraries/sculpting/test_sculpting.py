@@ -25,6 +25,7 @@ import modelbook  # noqa: E402
 import paintbox  # noqa: E402
 import steps  # noqa: E402
 import studio  # noqa: E402
+import wish  # noqa: E402
 from shelf import bench  # noqa: E402
 
 SIX = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -37,6 +38,143 @@ def block(name, material, low, high):
     corners = [spots[i] for face in faces for i in face]
     ways = [way for face in faces for way in [glb.unit(studio.across(*(spots[i] for i in face)))] * 3]
     return glb.Part(material, corners, ways, [(0.0, 0.0)] * len(corners), [(n, n + 1, n + 2) for n in range(0, len(corners), 3)], name)
+
+
+# the first ten that a small model made by itself: (the wish, the pieces of the original, its steps, faults that were seen). Not one of them was good enough for a module, and two had all their points
+FIRST_TEN = (
+    ("a tall bookshelf of dark walnut with brass corners", "body posts boards", ["paint everything dark walnut", "add four brass corner pieces to the body", "add three shelves inside the body, oak", "add a lattice pattern on the back of the body, stained glass"]),
+    ("a bronze statue of a warrior who holds a shield and a spear", "torso|platform|head|left hand|right hand|left forearm|blade", ["paint everything bronze", "make everything 0.50 times larger", "add a ring around the top of everything, bronze",
+     "add a shield in the left hand, bronze", "add a spear in the right hand, bronze", "add a crystal hanging from the tip of the spear, glowing blue light"]),
+    ("an old mossy stone well with a wooden roof and a bucket", "body posts panel post board", ["paint everything mossy stone", "add a ring around the top of the body, weathered wood", "add a conical roof on top of everything, wooden planks"]),
+    ("a black marble throne with gold trim and a skull on each armrest", "body board", []), ("a broken wooden cart that lost a wheel", "body wheel panels", []), ("a weapon rack of dark wood that holds three swords", "body posts", []),
+    ("a round iron chandelier with eight candles", "body board", []),
+    ("a small stone shrine with a glowing blue crystal on top", "body", ["paint everything stone", "add four pillars at the corners, 0.2 m square, 2.5 m high, granite", "add a flat roof on top of the pillars, 1.6 m wide, 1.3 m deep, slate",
+     "add a pedestal in the center of the roof, 0.4 m wide, 0.8 m high, marble", "add a glowing blue crystal on top of the pedestal, 0.2 m tall"]),
+    ("a red and white tent with a domed roof", "body", ["paint everything white canvas", "make everything 15.00 times larger", "add a conical roof on top of everything, red canvas", "add a smaller cone inside the roof, white canvas"]),
+    ("a war machine: a wagon with iron plates and a big ballista on top", "body block posts panels", ["paint everything oak", "add a large ballista mechanism on top of everything, steel", "add wheels to the body, 0.6 m diameter, iron",
+     "add a cylinder under the wheel, 0.6 m diameter, 0.1 m high, iron", "move the wheel on top of the cylinder"]))
+
+
+def understood(lines, names):
+    """The steps of these sentences, for a thing with such pieces. Its things are made up, for GitHub has no game"""
+    out, things = [], {"piece", "shelf", "shield", "spear", "pedestal", "mechanism", "ballista", "skull"}
+    with mock.patch.object(steps, "THINGS", [lambda noun: ("made_up", (0.3, 0.3, 0.3)) if noun in things else None]):
+        return read_on(lines, names, out)
+
+
+def read_on(lines, names, out):
+    for line in lines:
+        step, _ = steps.understood(line, names)
+        out.append(step)
+        names = steps.named_after(step, names)
+    return out
+
+
+class Wishes(unittest.TestCase):
+    """The user's own words become the steps"""
+    def test_the_first_ten_of_a_small_model_fail_the_strict_check(self):
+        for asked, own, lines in FIRST_TEN:
+            own = own.split("|") if "|" in own else own.split()
+            with self.subTest(asked):
+                self.assertTrue(wish.unfit(asked, understood(lines, own), own))
+
+    def test_nothing_is_wrong_with_what_the_wish_says(self):
+        self.assertEqual([], wish.unfit("a black marble throne with gold trim and a skull on each armrest", understood(["add a skull on each armrest"], ["body"]) + [{"do": "paint", "piece": "all", "look": "gold", "only": ["own1"]}], ["body"]))
+        self.assertEqual([], wish.unfit("a tent with a domed roof", [], ["body"], ["a domed roof"]))
+
+    def test_a_wish_is_told_from_a_name(self):
+        for text, title in (("a black marble throne with gold trim", "Black Marble Throne"), ("a tall bookshelf of dark walnut with brass corners", "Tall Dark Walnut Bookshelf"), ("a red and white tent with a domed roof", "Red-White Tent"),
+                            ("a war machine: a wagon with iron plates", "War Machine Wagon"), ("a golden altar with a skull", "Gold Altar"), ("a wooden bench of dark oak with a skull", "Dark Oak Bench"), ("a bronze statue of a warrior who holds a spear", "Bronze Statue of a Warrior")):
+            with self.subTest(text):
+                self.assertTrue(wish.is_wish(text))
+                self.assertEqual(title, wish.title_of(text))
+        for text in ("Black Iron Chest", "the oak table", "Statue of a Wolf"):
+            self.assertFalse(wish.is_wish(text), text)
+
+    def test_the_place_is_no_part_of_the_thing(self):
+        """A small model hands over "a crypt with a stone coffin with a candle on it", and the game has no crypt to begin with: seven of ten fresh wishes ended there"""
+        with mock.patch.object(begun, "nearest", lambda title, lines=(): ["it"] if "Coffin" in title or "Bust" in title else []):
+            self.assertEqual("stone coffin with a candle on it", wish.plain(wish.thing_of("a crypt with a stone coffin with a candle on it")))
+            self.assertEqual("stone coffin", wish.plain(wish.thing_of("a castle with an old crypt with a stone coffin")))
+            for same in ("a stone coffin with a candle on it", "a house with a red roof", "a bust with a stone coffin"):
+                self.assertEqual(same, wish.thing_of(same))
+
+    def test_a_place_is_told_without_a_list_of_places(self):
+        """An office, a salon and an alchemist's lab are no things of the game, and nobody can list all such words: the desk was never begun, and blocks were built instead"""
+        real = lambda title, lines=(): [types.SimpleNamespace(code="it", kind="placeable")] if re.search("Desk|Armchair|Tomb|Table", title) else []
+        with mock.patch.object(begun, "nearest", real), mock.patch.object(begun, "made_new", lambda title, asked="": ([], "")), mock.patch.object(begun, "palette_has", lambda noun: noun == "statue"):
+            for wished, place, thing in (("a sheriff's office with a big oak desk with a book on it", "Sheriff's Office", "big oak desk with a book on it"), ("a duchess's salon with a red armchair", "Duchess's Salon", "red armchair"),
+                                         ("a big oak desk with a book on it", "", "big oak desk with a book on it"), ("a statue with a stone table", "", "statue with a stone table"), ("an office with a red gloop", "", "office with a red gloop")):
+                with self.subTest(wished):
+                    self.assertEqual((place, thing), (wish.place_of(wished), wish.plain(wish.thing_of(wished))))
+
+    def test_the_points_begin_with_the_wish(self):
+        """These had all their points, or two of three: a death knight as a tomb, sand as coins, a shelf without the potions. What the tool leaves out is lost, and what it was begun with gives none"""
+        for asked, lines, own, left, such, lost in (
+                ("pile of gold coins with a crown on top", ["add a ring called crown on top of everything, gold"], ["body"], [], False, ["Pile of Gold Coins"]),
+                ("knight's tomb with a sword on the lid", ["add a box called sword on top of everything, steel"], ["body"], [], False, ["Knight's Tomb"]),
+                ("crooked wooden shelf with three green potions", ["paint everything oak", "tilt everything 7 degrees to the left"], ["body", "wood"], ["three green potions"], True, ["green potions", "3 of them", "green potions: green"]),
+                ("wooden signpost with a lantern that hangs from it", [], ["body", "wood"], ["a lantern that hangs from it"], True, ["lantern that hangs", "lantern that hangs: from it"]),
+                ("wooden rack with six bottles", ["add 5 cylinders called bottle on top of everything, green glass"], ["body", "wood"], [], True, ["6 of them"]),
+                ("black iron chest with a silver crown on top", ["paint everything black iron", "add a ring called crown on top of everything, gold"], ["body"], [], True, ["silver crown: silver"]),
+                ("black iron chest with a silver crown on top", ["paint everything black iron", "add a ring called crown on top of everything, silver"], ["body"], [], True, [])):
+            with self.subTest(asked):
+                points = wish.points(asked, understood(lines, own), own, left, such)
+                self.assertEqual(lost, [what for what, there in points if not there])
+
+    def test_only_a_thing_of_the_same_role_is_an_original(self):
+        """"Knight's tomb" was begun with a death knight, "wine rack" with a rack of weapons and "gold coins" with sand"""
+        like = lambda name, code="made_up", kind="placeable": modelbook.Like(name, code, kind, ("m",))
+        for name, title, fits in (("Tomb", "Knight's Tomb", True), ("Death Knight", "Knight's Tomb", False), ("Weapon Rack", "Wine Rack", False), ("Pile of Sand", "Gold Coins", False), ("Chest", "Black Iron Chest", True), ("Crate", "Black Iron Chest", False), ("Bed, Large", "Narrow Bed", True)):
+            with self.subTest(f"{name} for {title}"):
+                self.assertEqual(fits, begun.such(like(name), title))
+
+    def test_a_blueprint_is_read_whole_and_a_color_is_no_name(self):
+        self.assertEqual("add a x2_easy_crate2 called crate", steps.words_of("add a x2_easy_crate2 called crate"))
+        self.assertEqual("the tower base", steps.words_of("the tower_base"))
+        with mock.patch.object(steps, "THINGS", [lambda noun: ("made_up", (0.1, 0.1, 0.3)) if noun == "potion" else None]):
+            made = steps.understood("add 3 green potions on top of the body", ["body"])[0]
+        self.assertEqual(("green", 3, "potion"), (made["look"], made["many"], made["name"]))
+
+    def test_rims_flames_crowns_and_flat_swords(self):
+        for line, wanted in (("add a crown on top of the body", {"shape": "crown", "rel": "top"}), ("add a flame on top of the body, glowing blue light", {"shape": "flame", "look": "glowing blue light"}), ("add a cushion on top of the body", {"shape": "cushion"}),
+                             ("add a ball on the rim of the body", {"shape": "ball", "rel": "rim"}), ("break a hole into everything", {"do": "break", "piece": "all"})):
+            with self.subTest(line):
+                made = steps.understood(line, ["body"])[0]
+                self.assertEqual(wanted, {key: made.get(key) for key in wanted})
+
+    def test_words_are_parted_where_the_wish_parts_them(self):
+        self.assertEqual(("cart", [("lost", "a wheel")]), wish.parted("cart that lost a wheel"))
+        self.assertEqual(("table", [("with", "a candle"), ("with", "an open book on it")]), wish.parted("table with a candle and an open book on it"))
+        self.assertEqual(("banner", [("with", "red and white stripes")]), wish.parted("banner with red and white stripes"))
+
+    @unittest.skipUnless(modelbook.closest("chest"), "the game is not there")
+    def test_a_wish_becomes_steps_and_what_has_no_place_is_named(self):
+        with mock.patch.object(bench, "own_files", lambda: {}), mock.patch.object(bench, "module_haks", lambda: ()):
+            for asked, lines, left in (("a black marble throne with gold trim and a skull on each armrest", ["paint the trim gold", "add a skull on each armrest"], []),
+                                       ("a broken wooden cart that lost a wheel", ["take off the left wheel"], []), ("a weapon rack of dark wood that holds three swords", ["take off the weapons", "add 3 swords on the front of everything"], []),
+                                       ("an oak door with an iron lattice and three legs", ["add a iron lattice on the front of everything"], ["three legs"]), ("a red and white tent with a domed roof", ["paint everything red cloth with white stripes"], ["a domed roof"]),
+                                       ("a stone pillar with gold bands", ["put gold bands around everything"], []), ("an old barrel with rusty iron bands", [], ["rusty iron bands"]), ("an altar with a silver cup on top", ["add a silver cup on top of everything"], []),
+                                       ("a forge with a brick chimney", ["split the top 45% of the body called chimney", "paint the chimney brick"], []), ("a fountain in which a bronze dragon sits", ["add a bronze dragon statue called dragon on top of everything"], []),
+                                       ("a fountain with a dragon on top", ["add a grey stone dragon statue called dragon on top of everything"], []), ("a bed with a red blanket", ["paint the cloth red"], [])):
+                with self.subTest(asked):
+                    plan = wish.read(asked)
+                    self.assertEqual((lines, left), (plan.steps, [what for what, _ in plan.left]))
+            two = wish.read("an oak table with a candle and an open book on it").steps
+            self.assertRegex(two[0], r"candle on top of everything, 0\.\d+ m to the left")
+            self.assertRegex(two[1], r"book on top of everything, 0\.\d+ m to the right")
+
+    @unittest.skipUnless(modelbook.closest("chest"), "the game is not there")
+    def test_books_and_blankets_are_told_from_the_wood(self):
+        kinds = lambda code: {one.kind for one in dress.told_apart(modelbook.parts(begun.like_of(code).models, ()))[1].values()}
+        self.assertLessEqual({"books", "wood"}, kinds("plc_bookshelf"))
+        self.assertIn("books", dress.NEVER)
+        self.assertLessEqual({"cloth", "wood"}, kinds("plc_bed"))
+
+    def test_one_flat_side_is_of_one_material(self):
+        """The top of a silver pedestal was brass on one side of its diagonal and silver on the other"""
+        square = glb.Part(types.SimpleNamespace(name="plc_rck"), [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)], [(0, 0, 1)] * 4, [(0.6, 0.4), (0.9, 0.4), (0.9, 0.6), (0.6, 0.6)], [(0, 1, 2), (0, 2, 3)], "top")
+        self.assertEqual(1, len({*dress.regions(square)}))
 
 
 class Played:
@@ -105,9 +243,8 @@ def why_not():
 def world():
     """For kept results: the small game, and a played Blender. Without pictures: sizes and counts tell enough there"""
     import test_smallgame
-    small, no_picture = test_smallgame.world(), lambda *a, **k: None
-    return small._replace(files=small.files | {"placeableobjsnds.2da": b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest_large a b c **** d wood\n"},
-                          instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
+    no_picture = lambda *a, **k: None
+    return test_smallgame.with_lids()._replace(instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
 
 
 def step(line, *names):
@@ -242,6 +379,27 @@ class Sculptures(base.WithToolset):
         self.assertIn("It hangs 3.00 m above the ground", said)
         self.assertEqual(studio.all_kept(), ["Black Chest"])
 
+    def test_a_wish_with_its_place_is_brought_there_at_once(self):
+        """Four of twenty were sculpted and never stood anywhere: the small model stopped after the picture"""
+        came = []
+        said, _ = studio.sculpted("a garden with a marble statue", [], bring=lambda what, area: came.append((what, area)) or "It stands there.")
+        self.assertEqual([("sculpted Marble Statue", "Garden")], came)
+        self.assertIn("IT IS BROUGHT INTO Garden, nothing more to do for it: It stands there.", said)
+        self.assertNotIn("IT IS NOT IN THE MODULE YET", said)
+        said, _ = studio.sculpted("a cellar with a marble statue", [], begin="", bring=mock.Mock(side_effect=ValueError("no module is open")))
+        self.assertIn("It could not be brought into Cellar: no module is open", said)
+        self.assertIn('make_thing("sculpted Marble Statue", area=', said)
+
+    def test_what_the_game_has_nothing_like_is_built_from_plain_shapes(self):
+        """A wine rack was a rack of weapons that still showed its sword, and a wish without an original ended in a question"""
+        steps_, put = begun.made_new("Dark Oak Wine Rack")
+        self.assertEqual((7, "on the third board"), (len(steps_), put))
+        self.assertTrue(all("dark oak" in line for line in steps_))
+        self.assertEqual(([], ""), begun.made_new("Weapon Rack"))
+        self.assertEqual("marble", begun.made_new("Marble Bust of an Old King")[0][0].split(", ")[-1])
+        said, _ = studio.sculpted("an oak shelf", [])
+        self.assertIn("The game has nothing that is a oak shelf, so it was built from plain shapes".replace("a oak", "an oak"), said.replace("a oak", "an oak"))
+
     def test_a_name_that_was_forgotten_or_given_twice_is_no_obstacle(self):
         """As the 9B called it"""
         lines = ["add a box called body, 1 x 0.6 x 0.6 m, black iron", "add a lid called lid on top of the body, 1 x 0.5 x 0.1 m, black iron"]
@@ -270,7 +428,7 @@ class Sculptures(base.WithToolset):
             with mock.patch.object(modelbook, "closest", lambda *_, **__: [cart]), mock.patch.object(modelbook, "whole", lambda *_: shafts):
                 self.assertIn('Its two shafts (posts) stand upright, 1.9 m high, as in the original. To lay them down: "tilt the posts 80 degrees to the front"', begun.begun_with("Old Wagon", [])[2][1])
                 self.assertEqual(len(begun.begun_with("Old Wagon", ["tilt the posts 80 degrees to the front"])[2]), 1)  # it is done already
-                self.assertEqual(len(begun.begun_with("Old Throne", [])[2]), 1)  # its posts belong upright
+                self.assertEqual([], begun.begun_with("Old Throne", [], cart)[2])  # its posts belong upright
             with mock.patch.object(begun, "begun_with", return_value=("", ["add a box called side, 1 x 1 x 1 m, oak"], [])) as start, mock.patch.object(begun, "nearest", lambda *_: [chest]):
                 said, _ = studio.sculpted("", ["add a box called side, 1 x 1 x 1 m, oak"], begin="Black Iron Box")
                 self.assertEqual(start.call_args.args[0], "Black Iron Box")  # it is a name and nothing to begin with
@@ -422,7 +580,8 @@ class Sculptures(base.WithToolset):
         self.assertEqual(begun.shaped("Twisted Pillar", ["twist the body 90 degrees"]), (["twist the body 90 degrees"], []))
         self.assertEqual(begun.shaped("Leaning Stone Pillar", [])[0], ["tilt everything 7 degrees to the left"])
         self.assertEqual(begun.shaped("Broken Statue", ["cut off the head"])[1], [])
-        self.assertEqual(begun.shaped("Broken Cart", []), (["add cracks to everything"], ["The name says so: add cracks to everything."]))
+        self.assertEqual(begun.shaped("Broken Cart", []), (["break a hole into everything"], ["The name says so: it is broken."]))  # thin boards have no room for a crack
+        self.assertEqual(begun.shaped("Broken Gravestone", [])[0], ["add cracks to everything"])
 
     def test_the_whole_name_means_all_of_it(self):
         work = studio.Work({"title": "Black Iron Lamp Post", "begin": "", "steps": []})
@@ -434,6 +593,36 @@ class Sculptures(base.WithToolset):
         self.game(plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .5)), "bands": ((-.61, -.41, .2), (.61, .41, .6))}))
         self.assertNotIn("floats", studio.sculpted("Iron Chest", [])[0])
         self.assertIn("ball floats", studio.sculpted("Iron Chest", "add a ball at 0, 0, 2")[0])
+
+    def test_what_the_original_has_is_no_fault(self):
+        """A chandelier hangs in the game's own files, and "move everything 3.38 m down" would put it on the ground"""
+        self.game(plain_lamp=("Lamp", "lamp1", {"body": ((-.6, -.4, 2), (.6, .4, 5.5))}))
+        said = studio.sculpted("Iron Lamp", [])[0]
+        self.assertNotIn("above the ground", said)
+        self.assertNotIn("longest side", said)
+
+    def test_the_same_call_is_not_done_twice(self):
+        """A small model gave the same step thirteen times"""
+        for why in ("", "word for word the call that failed"):
+            with self.assertRaisesRegex(ValueError, why):
+                studio.sculpted("Oak Thing", "wobble the frob")
+        with self.assertRaisesRegex(ValueError, "nothing that is called like"):
+            studio.sculpted("a frobnicator of oak with a skull on top", "")
+        self.game(plain_table=("Table", "tab1", {"body": ((-.6, -.4, 0), (.6, .4, .8))}))
+        said, picture = studio.sculpted("an oak table with a gold ball on it", "add a cube called base, 3 m wide, stone", "from scratch")  # what a small model says by itself, and then builds a block
+        self.assertIn("begun with the game's own thing all the same", said)
+        self.assertEqual("plain_table", studio.kept("Oak Table")["begin"])
+        self.assertTrue(said.rstrip().endswith('area="NAME OF THE AREA").'), "the next call is the last thing it reads")
+        shutil.rmtree(studio.folder())
+        said, picture = studio.sculpted("an oak table with a gold ball on it", ["add a lattice on the front, steel"])
+        self.assertTrue(picture)
+        self.assertIn("Your steps were not needed", said)
+        self.assertNotIn("lattice", str(studio.kept("Oak Table")["steps"]))
+        said, picture = studio.sculpted("an oak table with a gold ball on it", [])
+        self.assertIsNone(picture)
+        self.assertIn("Nothing was changed", said)
+        self.assertIn("no word for the ring", studio.sculpted("Oak Table", "add a ring on top of the body, steel")[0])
+        self.assertIn("takes its place", studio.sculpted("an oak table with a gold cone on it", [])[0])
 
     def test_paint_lies_on_each_side_and_pictures_of_its_own_stay(self):
         own = glb.Material("wood", (1, 1, 1, 1), studio.Image.new("RGBA", (8, 8), "red"), False)
@@ -486,7 +675,26 @@ class OnPaper(unittest.TestCase):
             with self.assertRaisesRegex(Exception, "That is step 1 of preview 1 already"):
                 say("make_thing", what="sculpted Old Oak")
             module.yes()
-            self.assertEqual([one for one in module.haks()["my_things"] if one.startswith("old_oak") and one.endswith(".utp")], ["old_oak.utp"])
+            self.assertEqual([one for one in module.files() if one.startswith("old_oak")], ["old_oak.utp"])
+
+    def test_with_another_shape_it_keeps_what_it_got(self):
+        """Its blueprint lay in the hak, where the toolset can't open it. A lock and a name of its own were gone with the next shape"""
+        import paper
+        import whole
+        from module_check import load_gff, packed
+        from nwn import gff
+        with paper.opened(world()) as module:
+            for size in (0.5, 0.7):
+                module.call("sculpt", name="Old Oak", begin="nothing", steps=[f"add a box called body, 1 x 0.6 x {size} m, black iron"])
+                said = str(module.call("make_thing", what="sculpted Old Oak", use="container")[0])
+                fields, kind = load_gff(module.files()["old_oak.utp"])
+                if size == 0.5:
+                    self.assertIn("Made 'Old Oak', blueprint old_oak, a container", said)
+                    fields |= {"Locked": gff.Byte(1), "LocName": whole.words("Grandma's Chest")}
+                    module.take({"old_oak.utp": packed(fields, kind)})
+            self.assertIn("Changed \"Grandma's Chest\", blueprint old_oak, a container, 1.00 x 0.60 x 0.70 m", said)
+            self.assertEqual((fields["Locked"], [*fields["LocName"].entries.values()]), (1, ["Grandma's Chest"]))
+            self.assertEqual([one for one in module.haks()["my_things"] if one.endswith(".utp")], [])
 
     def test_one_called_like_a_sword_gets_files_of_its_own(self):
         """It took no notice of what its own hak holds, so the pictures of the sword could become those of the statue. Shown first it had another name than made at once"""
@@ -497,7 +705,7 @@ class OnPaper(unittest.TestCase):
                 module.call("sculpt", name="Thorn", begin="nothing", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron"])
                 module.call("make_thing", what="sculpted Thorn")
                 module.yes()
-                self.assertEqual([one for one in sorted(module.haks()["my_things"]) if one.endswith((".utp", ".pwk")) or one == "thorn_1.dds"], ["thorn2.pwk", "thorn2.utp", "thorn_1.dds"])
+                self.assertEqual([one for one in sorted({**module.haks()["my_things"], **module.files()}) if one.endswith((".utp", ".pwk")) or one == "thorn_1.dds"], ["thorn2.pwk", "thorn2.utp", "thorn_1.dds"])
 
 
 @unittest.skipIf(why_not(), why_not() or "-")
@@ -582,6 +790,21 @@ class InBlender(base.WithToolset):
         self.assertEqual(work.read(lines), (len(lines), ""))
         work.carve()
         return {p["name"]: p for p in work.found["pieces"]}, work
+
+    def test_a_crown_sits_around_a_head_and_lies_on_a_lid(self):
+        pieces, _ = self.made("add a box called body, 1 x 0.6 x 0.5 m, oak", "add a crown on top of the body", "add a cylinder called head at 3, 0, 0, 0.2 m across, 0.3 m high, stone", "add a crown called other on top of the head")
+        self.assertGreater(pieces["crown"]["low"][2], 0.47)
+        self.assertLess(pieces["other"]["low"][2], 0.28)
+        self.assertAlmostEqual(0.22, pieces["other"]["high"][0] - pieces["other"]["low"][0], delta=0.03)
+
+    def test_something_on_the_rim_is_no_lid(self):
+        pieces, _ = self.made("add a bowl called body, 1 x 1 x 0.5 m, iron", "add a ball on the rim of the body, 0.1 x 0.1 x 0.1 m, bone")
+        middle = [(a + b) / 2 for a, b in zip(pieces["ball"]["low"], pieces["ball"]["high"])]
+        self.assertAlmostEqual(0.48, math.hypot(middle[0], middle[1]), delta=0.06)
+
+    def test_a_broken_crate_has_a_hole_with_walls_behind_it(self):
+        pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "hollow out the body, walls 2 cm", "break a hole into everything")
+        self.assertGreater(pieces["body"]["faces"], 60)
 
     def test_each_shape_is_whole_and_as_large_as_asked(self):
         shapes = dict.fromkeys(form.shape for form in steps.FORMS)
@@ -775,6 +998,47 @@ class InBlender(base.WithToolset):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")
         self.assertAlmostEqual(pieces["leg"]["low"][2], 0, places=3)
         self.assertAlmostEqual(pieces["body"]["high"][2], 1.2, delta=0.01)
+
+    def test_a_wheel_is_lost_with_its_iron_and_the_cart_leans(self):
+        size = "0.1 x 1 x 1 m"
+        pieces, work = self.made("add a box called body, 1.6 x 2 x 0.4 m, oak at 0, 0, 0.5", f"add a wheel called one, {size}, oak at -0.86, 0, 0", f"add a wheel called two, {size}, oak at 0.86, 0, 0")
+        self.assertIn("two", pieces)
+        work = studio.Work({"title": "x", "begin": "", "steps": []})
+        work.read(["add a box called body, 1.6 x 2 x 0.4 m, oak at 0, 0, 0.5", "add a box called one, 0.1 x 1 x 1 m, oak at -0.86, 0, 0", "add a box called iron, 0.12 x 1.05 x 0.03 m, iron at -0.86, 0, 1.0", "add a box called two, 0.1 x 1 x 1 m, oak at 0.86, 0, 0",
+                   "take off the left wheel"])
+        work.carve()
+        left = {p["name"]: p for p in work.found["pieces"]}
+        self.assertEqual({"body", "two"}, {*left})
+        self.assertAlmostEqual(0, min(p["low"][2] for p in left.values()), delta=0.01)
+        self.assertGreater(left["body"]["high"][2] - left["body"]["low"][2], 0.6, "it leans")
+
+    def test_armrests_corners_and_walls_are_found_on_the_shape(self):
+        seat = ("add a box called body, 1 x 1 x 0.5 m, oak", "add a box called back, 1 x 0.1 x 1.6 m, oak at 0, 0.45, 0", "add a box called arm, 0.15 x 0.9 x 0.8 m, oak at -0.42, -0.05, 0", "add a box called arm2, 0.15 x 0.9 x 0.8 m, oak at 0.42, -0.05, 0")
+        pieces, work = self.made(*seat, "add a ball called skull, 0.12 m across, gold on each armrest")
+        self.assertAlmostEqual(0.8, pieces["skull"]["low"][2], delta=0.02)
+        self.assertGreater(pieces["skull"]["high"][0] - pieces["skull"]["low"][0], 0.8, "one on each side")
+        self.assertEqual([], work.found["loose"])
+        with self.assertRaisesRegex(studio.NotDone, "no armrests"):
+            self.made("add a cone called body, 1 m across, 1 m high, oak", "add a ball called skull, 0.12 m across, gold on each armrest")
+        pieces, work = self.made("add a box called body, 1 x 0.6 x 1.8 m, oak", "add fittings in the corners of everything, brass")
+        self.assertAlmostEqual(1.02, pieces["corners"]["high"][0] - pieces["corners"]["low"][0], delta=0.02)
+        self.assertEqual([], work.faults())
+        with self.assertRaisesRegex(studio.NotDone, "no corners"):
+            self.made("add a ball called body, 1 m across, oak", "add fittings in the corners of everything, brass")
+        pieces, _ = self.made("add a cylinder called body, 0.6 m across, 2 m high, stone", "put gold bands around everything")
+        self.assertAlmostEqual(0.63, pieces["bands"]["high"][0] - pieces["bands"]["low"][0], delta=0.02)
+        self.assertEqual(0, pieces["bands"]["open"])
+        pieces, _ = self.made("add a box called body, 1 x 2 x 0.8 m, oak", "put iron plates on both sides of the body")
+        self.assertLess(pieces["plates"]["high"][0] - pieces["plates"]["low"][0], 1.1)
+        self.assertGreater(pieces["plates"]["high"][1] - pieces["plates"]["low"][1], 1.7)
+
+    def test_a_roof_stands_over_a_well_and_candles_are_counted(self):
+        pieces, work = self.made("add a cylinder called body, 2 m across, 1 m high, stone", "add a canopy called roof over everything, old oak", "add a bucket over the middle of the body, old oak")
+        self.assertGreater(pieces["roof"]["high"][2], 1.3)
+        self.assertAlmostEqual(0, pieces["roof"]["low"][2], delta=0.01)
+        self.assertGreater(pieces["bucket"]["low"][2], 1.0)
+        pieces, work = self.made("add a disc called body, 2 m across, 0.1 m high, iron", "add 6 candles in a circle on top of the body", "change the number of the candles to 8")
+        self.assertIn("8 now instead of 6", " ".join(work.found["told"]))
 
 
 if __name__ == "__main__":

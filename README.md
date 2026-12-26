@@ -636,6 +636,7 @@ You listen in your browser and take the one you like. They come from three place
 - **Monsters and things:** what a wolf sounds like when it attacks, or a chest when it opens.
 - **Only free ones:** public domain, or free with the author's name, which is kept in your hak.
 - **You are asked first.** You see the words that go out to the internet, and nothing else goes out.
+- **Conversations can be spoken aloud:** *"give the king and his servants a voice"*. You choose between three for each person, and all of it is made on your computer ([more](docs/USING.md#voices)).
 - **It remembers what you prefer:** *"always look online for sounds"* or *"never go online"*.
 
 </details>

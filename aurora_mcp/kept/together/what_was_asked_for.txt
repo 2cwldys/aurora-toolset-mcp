@@ -9,6 +9,7 @@ user: a hall with a long table, two guards in red and a cook. No bard, please
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 232, 2026-12-25, 7d2530c5: the first one
 accepted: after update 273, 2026-12-25, ef2902a9: red chainmail has red metal since update 261, and a guard of level 3 the feats of update 242
+accepted: after update 279, 2026-12-26, 7c035bd2: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -28,9 +29,10 @@ said 3
   - Guard: 2, stand guard at the door, (34.4, 23.2), (36.9, 25.0)
   - new item red_chainmail (Red Chainmail): Leather 1, Cloth 1: 37 (red), Leather 2, Cloth 2: 103 (dark red), Metal 1: 88 (red), Metal 2: 90 (dark red)
 said 4
-  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Outfit.
+  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
   - In hall and saved, nothing more to do:
   - Cook: work in the open, (16.1, 14.9)
+  - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
 module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
@@ -39,7 +41,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth022
+    Equip_ItemList: white_apron
     FeatList: 0
     SkillList
   guard.utc
@@ -109,6 +111,9 @@ module
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
   red_chainmail.uti: ArmorPart_Torso 4, BaseItem 2, Cloth1Color 37, Cloth2Color 103, Leather1Color 37, Leather2Color 103, LocalizedName "Red Chainmail", Metal1Color 88, Metal2Color 90, ModelPart1 11
+  white_apron.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 1, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
 said while it was only shown
   - What was asked for: 1 of 6 are there. Missing: a long table; two guards; a cook; red (two guards). 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: furnish(area="hall", what="a long table")
   - What was asked for: 2 of 6 are there. Missing: two guards; a cook; red (two guards). 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="two guards in red")

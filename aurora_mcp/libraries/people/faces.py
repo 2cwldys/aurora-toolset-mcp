@@ -121,10 +121,22 @@ def head(body, wanted, seed="", there=None):
     return pick(marks, seed)
 
 
+@functools.lru_cache(maxsize=8)
+def portraits(haks=()):
+    """{name: its number in portraits.2da}"""
+    table = hakbox.read_table("portraits", haks)[0]
+    return {str(row[table.column("BaseResRef")] or "").lower(): n for n, row in enumerate(table.rows)}
+
+
+def forget(path=None):
+    """After a hak was written: it may have brought heads, portraits and voices"""
+    voices.cache_clear()
+    portraits.cache_clear()
+
+
 def portrait(race, female, wanted, seed="", haks=()):
     """(number, name) in portraits.2da of the picture that fits best. race: such as "human" or "drow", wanted: {word: weight}"""
-    table = hakbox.read_table("portraits", haks)[0]
-    names = {str(row[table.column("BaseResRef")] or "").lower(): n for n, row in enumerate(table.rows)}
+    names = portraits(tuple(haks))
     sex = "f" if female else "m"
     for word in sorted(wanted, key=wanted.get, reverse=True):
         if (name := NAMED.get(f"{word} {sex} {race}") or NAMED.get(f"{word} {sex}")) in names:
@@ -137,6 +149,14 @@ def portrait(race, female, wanted, seed="", haks=()):
 
 def voice(race, female, roles, seed="", haks=()):
     """(number, name) in soundset.2da of the voice that fits best. It says of itself who speaks: "Human, Male, Guard, Gruff" """
+    found, marks = voices(race, female, tuple(roles), tuple(haks))
+    best = pick(marks, seed)
+    return (best, found[best]) if best is not None else (None, "")
+
+
+@functools.lru_cache(maxsize=64)
+def voices(race, female, roles, haks=()):
+    """({number: name}, {number: how well it fits}): for a crowd it is asked once and not for each of them"""
     table = hakbox.read_table("soundset", haks)[0]
     cell = lambda row, name: str(row[table.column(name)] or "")
     race, found, marks = race.replace("half-elf", "elf"), {}, {}
@@ -152,5 +172,4 @@ def voice(race, female, roles, seed="", haks=()):
             fits = SPEAKS.get(role, "").split()
             marks[n] += next(((5.0 - 0.5 * k) / (1 + 0.6 * place) for k, word in enumerate(fits) if word in words), 0.0)
         marks[n] -= sum(2.0 for word, role in (("evil", "evil"), ("older", "old"), ("old", "old"), ("noble", "noble")) if word in words and role not in roles) + (4.0 if "old" in roles and "young" in words else 0.0)
-    best = pick(marks, seed)
-    return (best, found[best]) if best is not None else (None, "")
+    return found, marks

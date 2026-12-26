@@ -148,7 +148,7 @@ class Online(BaseModel):
     answer: Literal["Only now", "Always", "No"] = Field(title="May it?")
 
 
-WRITES = {"choose_file", "open_module"}  # they also save where they are told to
+WRITES = {"choose_file", "open_module", "prefer"}  # they also save where they are told to
 ONLINE = {  # the only tools that go to the internet, for what, when, and with which words if they aren't its argument words. Libraries add theirs
           "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
 
@@ -187,6 +187,7 @@ def allowed_now(given, write, said, net=""):
         allowed.opened(path, write)
 
 
+heeded = set()  # what the user was told of others who work in an area: once is enough for steps that are made at once
 MORE = {}  # tool -> all about it, if its description is only the beginning
 TAGGED = {"place", "furnish", "make_person", "make_thing", "make_it", "set_properties", "preview"}  # they take the user's numbered tags as places
 UNASKED = "NOTHING WAS MADE YET."  # the local agent knows it by these words
@@ -356,6 +357,7 @@ def tool(fn, library=None):
             if not only_shown and not helper:
                 said += caught_up(fn.__name__, given)
                 if may_be_step(fn.__name__):
+                    said += "".join(f"\n{line}" for line in others_there(fn.__name__, files, own_files()) if not (line in heeded or heeded.add(line)))
                     remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
                 follow_along(given)
             said += "" if helper else phone.news(hurry=bool(fast_until)) + goes_on_beside()
@@ -490,10 +492,16 @@ def reopened(between=None):
         time.sleep(0.1)
     if loose:
         handover.into_module(drv.module, loose)
-    if between:
-        between()
+    fault = None
+    try:
+        if between:
+            between()
+    except Exception as err:  # noqa: BLE001  the user has their module open again in any case
+        fault = err
     open_again(drv.module)
     session.rooms = drv.rooms
+    if fault:
+        raise fault
     if now().opening:
         raise RuntimeError("The toolset was started anew, but isn't ready yet. Use wait and look, then do this again")
     return now()
@@ -1023,7 +1031,8 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
     their strength). For place: what = the name, or the blueprint name if several have the same name."""
     rows = jobs().blueprints(kind)
     found = [r for r in rows if contains.lower() in " > ".join(r["path"]).lower() or contains.lower() in r["resref"].lower()]
-    return listed(found, 80) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
+    other = guests.whose(module_haks(), own_files(), contains, [ENDINGS[kind]], part=True).strip() if its_module() else ""
+    return "\n".join(filter(None, [listed(found, 80), other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
         "with kind building and the name. Folders: " + ", ".join(sorted({' > '.join(r['path'][:-1]) for r in rows}))
 
 
@@ -1138,10 +1147,10 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 
 @tool
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
-    """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines are what they may say first: the first one whose condition is true,
-    so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": scripts that make_script made, never names you think of, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
-    "quest_entry": "1: what the journal then says", "2 end: ..".
+    """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
+    so one without comes last. Each line is {"text": .., "replies": [..]}: after an NPC's line the player's choices, after a player's line what
+    the NPC says next. Optional: "if", "do": scripts that make_script made, no invented names, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
+    "quest_entry": "1: what the journal then says", "2 end: ..", "sound": "a_wav".
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
@@ -1970,9 +1979,9 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 @tool
 def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
                 outline: bool = False, turns: Literal[0, 1, 2, 3] = 0, button: Literal["left", "right"] = "left"):
-    """Click spots in the area with what is chosen in the palette. Each is {"x":..,"y":..} from the southwest, on raised ground also "z", its height in
+    """Click spots in the area with what is chosen in the palette. Each is {"x":..,"y":..} from the southwest, on raised ground also "z" in
     meters. mode: 'corner' = grid corners for terrain, 'tile' = center of a tile for buildings, 'meters' = exact place of objects. keep_active: place it again and
-    again. outline=true draws a trigger or encounter, the spots are its corners. turns: quarter turns of a building. button "right" lowers the ground with the
+    again. outline=true: the corners of a trigger or encounter. turns: quarter turns of a building. button "right" lowers the ground with the
     Raise/Lower brush."""
     return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None,
                turns=turns or None, button=button if button != "left" else None)
@@ -1988,7 +1997,7 @@ def list_tilesets(contains: str = "") -> str:
 
 @tool
 def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
-    """What a tileset can do and how it is meant: which kinds of ground can lie side by side, hills, where roads, streams, walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
+    """What a tileset can do: which kinds of ground can lie side by side, hills, where roads, streams, walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
     what: only buildings with this word or in this folder, such as "Barn". pictures shows them from above, to choose by look."""
     found = tileset_by(tileset)
     text = tilebook.describe(found, what)
@@ -2359,7 +2368,7 @@ class Row(TypedDict):
 @tool
 def change_2da(table: str, changes: list[Row], hak: str) -> str:
     """Change rows of a .2da table or add new ones, and put the whole table into a hak of your own; read guide('haks') first. It starts from the version
-    the module uses now, so nothing of its haks is lost. A hak of others is never changed: give a new name, then add_haks.
+    the module uses now. A hak of others is never changed: give a new name, then add_haks.
     Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
@@ -2475,10 +2484,13 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
 def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
     kinds, names, own = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}, hakbox.all_names(hak), own_files()
+    away = guests.elsewhere(hak, own)
     for ending, code in kinds.items():  # the pictures of both would have the same names
-        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own}  # the module has the blueprint, and the hak its pictures
+        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own, *away}  # a module has the blueprint, and the hak its pictures
         if other := [n for n in there if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
+        if own and (theirs := away.get(f"{code}{ending}")):
+            said = [*said, f"LOOK: {next(iter(guests.called({f'{code}{ending}': theirs})))}, made for {theirs[1] or 'another module'}, has the same code in {hak}.hak, so it looks like this from now on, too. If this is another thing: once more with a code of its own."]
     if dry is not None:
         dry.update(files | (blueprints or {}))
         return ["\n".join(said)]
@@ -2528,16 +2540,18 @@ def goes_into(steps):
     return list(dict.fromkeys(str(name).lower().removesuffix(".hak") for name in names if name and name is not inspect.Parameter.empty))
 
 
-def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
+def brought_in(hak, files, blueprints=None, meanwhile=None, later=None, belong=None):
     """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
-    blueprints: {file: bytes} that go into the module itself. later: those that the caller brings into it afterwards. meanwhile: is called with the module while no program has it open"""
+    blueprints: {file: bytes} that go into the module itself. later: those that the caller brings into it afterwards. meanwhile: is called with the module while no program has it open.
+    belong: {blueprint: [those of the files that were made with it]}, else all belong to each of the blueprints"""
     if dry is not None:
+        said = []
         if dry is terrain.over:
-            session.added(files, blueprints)
+            said = session.added(files, blueprints)
             session.alone |= bool(meanwhile)
         else:
             dry.update(files | (blueprints or {}))
-        return ""
+        return "\n".join(said)
     def write(into):
         done = into(hak, files, DATA / "backups")
         WRITTEN.append(done[0].stem)
@@ -2547,19 +2561,22 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
         path, fresh = write(guests.put)
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
     # One that this hak has from before is changed there, too: the toolset takes that of the module, and the game that of the hak (nwn.wiki, "Content Load Order"; not tried in the game yet)
-    mine, waits = {**(later or {}), **(blueprints or {})}, guests.waiting(hak)
+    mine, waits, name = {**(later or {}), **(blueprints or {})}, guests.waiting(hak), session.module.stem.removesuffix("_agent")
+    was = {file: own_files()[file] for file in blueprints or () if file in own_files()}
+    belong = {file: [*files] for file in blueprints or ()} if belong is None else belong
     files = files | {file: mine[file] for file in (hakbox.files_of(hakbox.hak_path(hak), missing=()) if mine else ()) if file in mine and file not in waits}
     if not files:
         jobs().imported(blueprints, DATA / "import")
-        guests.arrived(hak, mine)
-        return "The blueprint is in the module and in the palette under Custom. It needed no hak."
+        guests.arrived(hak, mine, name)
+        return "\n".join(["The blueprint is in the module and in the palette under Custom. It needed no hak.", *jobs().go_along(was)])
     blueprints = {file: data for file, data in guests.due(hak, own_files()).items() if file not in mine} | (blueprints or {})  # those that wait in the hak come along
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
     bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
     close_toolset(True)
     try:
         path, _ = write(guests.leave)
-        guests.arrived(hak, mine)  # nobody needs what was made under these names before
+        guests.arrived(hak, mine, name)  # nobody needs what was made under these names before
+        guests.at_home(hak, {file: mine[file] for file in belong if file in mine}, belong, name)
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
@@ -2579,7 +2596,40 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
     if blueprints and not bare:
         jobs().imported(blueprints, DATA / "import")
     jobs().show_blueprints(DATA / "import")
-    return f"{path} {how}. New things are in the palette under Custom."
+    return "\n".join([f"{path} {how}. New things are in the palette under Custom.", *jobs().go_along(was)])
+
+
+def brought_whole(new):
+    """Brings what an exchange.Written holds into the open module: files of any kind, also areas that are there, the settings, haks, texts, and what goes. The toolset is closed for it -> what to say.
+    It can only be done by itself, not in the middle of a wish"""
+    texts = {f"{new.talk.name}.tlk": new.talk.data()} if new.talk and new.talk.changed else {}
+    into = {file: data for its in new.haks.values() for file, data in its.items()} | texts
+    codes = {f"{name}.nss": code.replace("\r\n", "\n").replace("\n", "\r\n").encode("cp1252", "replace") for name, code in new.loose.items()}
+    if isinstance(session, rehearsal.OnStage):
+        for name in new.gone:
+            session.check.kept.pop(name, None)
+        session.added(into, new.files | codes)
+        session.alone = True
+        return []
+    work, backups, module, had = jobs(), DATA / "backups", session.module, [hak.lower() for hak in module_haks()]
+    work.saved()
+    back_up(module, backups)
+
+    def between():
+        for hak, files in new.haks.items():  # first what can fail, as when the game has one of them open
+            WRITTEN.append(hakbox.write(hak, files, backups=backups)[0].stem)
+        if new.talk and new.talk.changed:
+            new.talk.save(backups)
+        handover.into_module(module, new.files | codes, gone=new.gone)
+        for hak in reversed([hak for hak in new.haks if hak not in [one.lower() for one in content.in_module(session.check)[0]]]):
+            content.put_on_top(module, hak)
+        if new.talk and new.talk.changed and new.talk.new_to_module:
+            content.use_tlk(module, new.talk.name)
+    work.renewed(between)
+    if blueprints := {name: data for name, data in new.files.items() if name[-4:-2] == ".u"}:
+        jobs().imported(blueprints, DATA / "import", ours=False)  # only what is imported is in the palette
+    told = scripts_made(new.loose) if new.loose else []
+    return [*told, *([f"{' and '.join(f'{hak}.hak' for hak in fresh)} is now one of the haks of the module"] if (fresh := [hak for hak in new.haks if hak not in had]) else []), f"As it was before: open_module({module.stem.removesuffix('_agent')!r}, back_to=\"last\"), if they want that"]
 
 
 LAST = []  # (area, x, y) of what make_person and make_thing placed last, for "next to him"
@@ -2740,7 +2790,7 @@ def made_by(maker, rows, tools):
 def forge(maker, title, sentence, hak="my_things"):
     """A new look for an item, from the library that has one -> (its code, [what to say], [pictures])"""
     own = own_files()
-    files, blueprints, made = made_by(maker, [(title, sentence)], made_for(hak, own, without=maker))
+    files, blueprints, made = made_by(maker, [(title, sentence)], made_for(hak, without=maker))
     return made[0].code, [*(one.told for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(one.picture) for one in made if one.picture]
 
 
@@ -2773,7 +2823,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
     also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
     also, held = {**terrain.over} if also is None else also, {}
-    own, haks, tables = own_files() if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
+    own, haks, tables = guests.at_hand(hak, own_files()) if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
 
     def table(name):
         if (data := also.get(f"{name}.2da")) is None:
@@ -2853,7 +2903,7 @@ def are_people(own, haks):
     """-> what says whether words are about somebody, and not about a thing"""
     items, beings = item_rows(), palette.rows("creature", own, haks)
     known = lambda words: bool(shelf.FOLK) and shelf.folk().is_somebody(words, items, beings, own, haks)
-    return lambda words: known(words) or (rest := gifts_in([words], haks)[0][0]) != words and known(rest)  # "a dwarf in plate with a skull on the chest", as far as a library understands it
+    return lambda words: known(words) or (rest := gifts_in([words], haks)[0][0]) != words and not re.fullmatch(rf"\W*(?:on\s+)?(?:{whereto.THEY})\W*", rest, re.I) and known(rest)  # "a dwarf in plate with a skull on the chest", as far as a library understands it, but not "a crown on him"
 
 
 def called_in(lines, name, own):
@@ -2864,24 +2914,33 @@ def called_in(lines, name, own):
     return next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
 
 
-THAT_ONE = r"\s*(?:the|his|her|their)\s+((?:(?:old|young|fat|thin|tall|small|poor|rich|wounded)\s+)*){name}(?:\s+(?:man|woman))?(?=\s+(?:in|with|wearing|dressed)\s)"
+def those_there(lines, wheres, wishes, home, own):
+    """"The guards in red cloaks", where guards stand already, are these and no others -> (the lines, with their blueprint before what they get: "guard: in red cloaks", their places and wishes,
+    [what to say]). wheres: see places_of, wishes and home: see who_lives"""
+    out, more, known, told = [], [], {}, []
+    for number, (line, where) in enumerate(zip(lines, wheres)):
+        if (area := where.area if where else home) not in known:
+            known[area] = load_gff(own[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in own else ()
+        codes = [str(entry.get("TemplateResRef", "")).lower() for entry in known[area]]
+        if hit := whereto.those_said(line, [plans.names_of(entry) for entry in known[area]]):
+            those, rest = hit
+            first, *others = dict.fromkeys(codes[n] for n in those)
+            if rest is None:
+                told.append(f"{line!r}: {len(those)} of them are in {area}, and which one is meant wasn't said, so this is one more. All of them would be 'the ...s'.")
+            elif not rest and not (where and (where.x is not None or where.next_to or where.rooms)):
+                told.append(f"{line!r}: {len(those)} in {area} already, so nobody was made. One more would be 'a ...'.")
+                continue
+            elif rest and all(f"{code}.utc" in own for code in (first, *others)):
+                line = f"{first}: {rest}"
+                more += [f"{code}: {rest}" for code in others]
+        out.append((number, line, where))
+    return [line for _, line, _ in out] + more, [*(where for *_, where in out), *[None] * len(more)], {n: wishes[number] for n, (number, *_) in enumerate(out) if number in wishes}, told
 
 
-def that_one(lines, name, stood):
-    """"the king in a blue robe" is the king who stands in this area, if he is the only one there, and no second king -> (his name, [what was said of him]). stood: the .git file"""
-    if name or len(lines) != 1 or not stood:
-        return name, lines
-    names = collections.Counter(called for entry in load_gff(stood)[0].get("Creature List", ()) for called in {str(one).lower() for one in plans.names_of(entry)})
-    for called in sorted((one for one, many in names.items() if many == 1), key=len, reverse=True):
-        if hit := re.match(THAT_ONE.format(name=re.escape(called)), lines[0], re.I):
-            return called, [f"{hit[1]}{lines[0][hit.end():].strip()}"]
-    return name, lines
-
-
-def lines_about(who):
-    """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
+def lines_about(who, name=""):
+    """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for). name: all of it is about this one"""
     heard, who = [], life.first(str(who)) if (life := shelf.life()) else str(who)
-    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n"))), heard
+    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n")), name), heard
 
 
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
@@ -2952,10 +3011,10 @@ def settled(work, crowd, wheres, lives, known, home):
     for n, wish in lives.items():
         one, where = crowd[n], wheres[n]
         exact, new = where and (where.x is not None or where.next_to and isinstance(where.next_to, str)), bool(one.base) or one.named
-        if where == () or wish.title and (not where or not new or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
+        those = {its: [k for k, entry in enumerate(load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
+        if where == () or wish.title and (not where or not new and those[where.area] or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
             continue
         halls = roomsense.shares(one.many, where.rooms, where.among) if where and not exact else {}
-        those = {its: [k for k, entry in enumerate(load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
         its = where.area if where else home if new or those[home] else next((its for its in those if those[its]), home)
         if those[its] and not new:
             wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
@@ -2984,7 +3043,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
     What they do and how they react, too: "the king sits on the throne", "the guard greets dwarves with 'Hail!'", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
-    (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
+    (lines, heard), own, haks, life = lines_about(who, name), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
     stood = own.get(f"{home}.git")
@@ -2993,8 +3052,6 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     name, lines = called_in(lines, name, own)
-    if x is None and not next_to:  # a name with a place puts one more there
-        name, lines = that_one(lines, name, stood)
     lines, those, does = (lines, [], []) if name else of_them(lines, area, own)
     if not lines and not does:
         return shown("\n".join(those))
@@ -3005,12 +3062,17 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
         if not lines and not does:
             raise ToolError("\n".join(those))
-    together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
+    together = None if name else whereto.People(somebody, shelf.folk())
     lines, wishes, known, home = who_lives(lines, name, area, own, together)
     lives = wishes, [*known, *does], home
     if not lines:  # all of them are there already, and only what they do was said
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
+    if not name:
+        lines, wheres, wishes, told = those_there(lines, wheres, lives[0], home, own)
+        those, lives = [*those, *told], (wishes, *lives[1:])
+        if not lines:
+            return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
     text += life.voiced(jobs(), home, speak, stood) if life and stood else []
     return shown("\n".join(dict.fromkeys([*text, *those]))) + pictures
@@ -3094,7 +3156,7 @@ Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file:
 
 def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, also=None, **look):
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
-    own, tables, asked = own_files(), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
+    own, tables, asked = guests.at_hand(hak, own_files()), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
     extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
     out, todo = Crafted({}, {}, [], {}, []), {}
@@ -3376,7 +3438,7 @@ def tables_seen(files):
 
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
-    (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    (lines, heard), own, haks = lines_about(who, name), own_files(), tuple(module_haks())
     if life := shelf.life():  # "when it rains they go inside" is about those who are there, and nobody to be shown
         lines = [line for line in lines if name or life.without(line) is not None]
     whole, (lines, given) = lines, gifts_in(lines, haks)
@@ -3590,7 +3652,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well. number: go on with that plan, or alone: shows that preview again.
     tool with values: what that tool would make. wait: at most so many seconds for the user's answer.
 
-    It takes no toolset, module or hak, so a wrong idea costs seconds. tool is one of new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint,
+    tool is one of new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint,
     change_tileset or build_into. All other tools that make something show it by themselves, unless the user wants no previews or fast mode is on. What only looks (area_map, review_area, find_blueprints,
     the verify tools) sees the module as it will be."""
     lines, one = [line.strip() for line in re.split(LINES, what) if line.strip()], open_wish()
@@ -3851,7 +3913,7 @@ def acted(name, values):
             with only_tried() as files:
                 said = (own.do if own else globals()[name])(**values)
             prints = {file: data for file, data in files.items() if file[-4:] in (".utp", ".uti", ".utc")}
-            session.added({file: data for file, data in files.items() if file not in prints}, prints)
+            said = [*([said] if isinstance(said, str) else said), *session.added({file: data for file, data in files.items() if file not in prints}, prints)]
         else:
             said = (own.do if own else globals()[name])(**values)
     return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
@@ -3889,12 +3951,25 @@ def joined(one, name, given, sure=False, changes=False):
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
-        if changes and not unseen and not for_hak and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
+        theirs = [line for line in others_there(name, before, after) if line.removeprefix(rehearsal.HEED) not in one.heed]
+        lines, shown = [*lines, *theirs], [*shown, *theirs]
+        if changes and not unseen and not for_hak and not stage.pages and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.behind[len(one.steps)] = behind(name, given)
         one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
         return new, shown, before
+
+
+def others_there(name, before, after):
+    """What libraries know of the areas that a step changed, such as who else works there -> lines for the user, see rehearsal.HEED. before, after: the files of the module"""
+    if not shelf.TAKEN or not (areas := {file[:-4] for file, data in after.items() if file[-4:] in (".are", ".git") and before.get(file) != data}):
+        return []
+    areas, out = {area: parcel.title(after[f"{area}.are"]) for area in areas if f"{area}.are" in after}, []
+    for taken in shelf.TAKEN:
+        with contextlib.suppress(Exception):  # the step itself is all right, whatever becomes of that
+            out += taken(areas, name)
+    return [f"{rehearsal.HEED}{line}" for line in dict.fromkeys(out)]
 
 
 def replayed(one, steps, tell=0):
@@ -3974,7 +4049,7 @@ def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
     again, own = one.has_area(given["name"]) if name == "new_area" else 0, library_tool(name)
     if own and own.instead:
-        code = lambda had: rehearsal.code_of(area_file(had.get("area") or ""))
+        code = own.instead if callable(own.instead) else lambda had: rehearsal.code_of(area_file(had.get("area") or ""))
         again = next((n for n, (tool, had) in enumerate(one.steps, 1) if tool == name and code(had) == code(given)), 0)
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         again = one.steps.index([name, given]) + 1
@@ -4035,6 +4110,14 @@ def first(name, /, **values):
     with footprint.by(None):
         answer = globals()[name](**called_so(name, values))
     return "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, (list, tuple)) else str(answer)
+
+
+def then(name, /, **values):
+    """For libraries: the next call in the same trip, as if the agent had made it itself, so it is shown first and asks for permission as ever -> what it says. ValueError: why it could not be done"""
+    try:
+        return "\n".join(one for part in tools_done([[name, values]])[1] for one in part if isinstance(one, str))
+    except ToolError as err:  # what the library has done until then is told all the same
+        raise ValueError(f"{err}") from err
 
 
 HANDS_ON = {"new_area", "place", "furnish", "shape_terrain", "make_person"}  # tools of the engine that get whole sentences, so other things may be in them, too
@@ -4324,6 +4407,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
         except (ToolError, ValueError, KeyError, IndexError, OSError) as err:
             told.append(f"No picture: {brief_of(err)}")
+    todo += one.pages
     if not todo and not told and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
         try:
             with on_stage(one.earlier):  # it makes it once more for that, and on this stage it would be there already
@@ -4384,7 +4468,7 @@ def at_once(number, steps, seen=None):
         return 0, []
     if seen.files:
         try:
-            in_hak = brought_in(*seen.into, {**seen.files}, later=seen.changes)
+            in_hak = brought_in(*seen.into, {**seen.files}, later=seen.changes, belong=seen.belong)
         except (ToolError, ValueError, RuntimeError):
             return 0, []  # one by one it says why
         work = jobs()  # the toolset opened the module anew for that
@@ -4636,14 +4720,17 @@ def add_haks(haks: list[str], on_top: bool = False) -> str:
     What you made before its hak was in the module goes into the module itself with that, where edit_blueprint finds it. After you renewed a hak that the module
     has, and opened the module again, it does the same, and brings new blueprints into the palette.
     A tileset in one of them can then be used with new_area, a blueprint with place."""
-    came, stay = guests.sorted_out([hak.lower().removesuffix(".hak") for hak in (*haks, *module_haks())], own_files())
+    before = own_files()
+    came, stay = guests.sorted_out([hak.lower().removesuffix(".hak") for hak in (*haks, *module_haks())], before)
     new = jobs().add_haks(haks, on_top)
     shown_now = [name for name in jobs().show_blueprints(DATA / "import") if name not in came]
     came = [name for name in came if name in own_files()]  # without an area they still wait
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
             + (f". In the module itself now, where they can be changed: {', '.join(name[:-4] for name in came)}" if came else "")
             + (f". The module has its own, which stay (edit_blueprint changes them): {', '.join(name[:-4] for name in stay)}" if stay else "")
-            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks)))
+            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks))
+            + "".join(f"\n{line}" for line in jobs().go_along({name: before[name] for name in came if name in before}))
+            + "".join(f"\n{line}" for hak in haks if (line := guests.told_of(hak, own_files(), now().module.stem.removesuffix("_agent")))))
 
 
 def without_words(hak):
@@ -4898,7 +4985,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
+LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, brought_whole, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, then, photographed)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

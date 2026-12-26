@@ -34,7 +34,12 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **Also:** "hostile", "lawful good", "a priest of Torm", "called Old Marta".
 - **Where:** area with x and y or next_to, or in the sentence: "next to the well", "at 30, 31", "facing the gate", "around the campfire".
 - **What they do:** "who sits on the throne", "at the door", "dances", "sweeps the hall, at night sleeps in the inn". See guide life.
-- **Several:** one in each line, which is much quicker than one by one. "Two dwarf guards" are two copies of one blueprint, each with a head of its own; "a guard and a wolf" become two.
+- **Several:** in one sentence, as the user says it: "the king and his four servants", "a bandit chief and five of his men", "an old couple", "a family of four", "six guards, two of them with crossbows". Or one in each
+  line, which is much quicker than one by one. "Two dwarf guards" are two copies of one blueprint, each with a head of its own. "Servants" without a number are three.
+  Whole stories, too: "The king sits on his throne. Two guards stand at the door. The guards wear red cloaks." "A merchant with her daughter" stand side by side.
+- **Those who stand there:** "the guards in red cloaks" and "the king is old" change them, and "a guard" is one more. The answer says so if "the guard" may be one of several.
+- **A crowd:** "twelve people live there", "eight villagers", "six wedding guests". One blueprint, and its copies are men and women, young and old, each with a face, a voice and clothes of
+  their own. What you say holds for all: "six women", "six guests in red robes". So never make them one by one for that.
 - **To change somebody:** the name and only what changes: `make_person("long red hair, a blue dress", name="Old Marta")`. The placed copies change, too.
 - **Another one of somebody:** only the name, and a place.
 - The answer names the words it had no use for, such as "tall" or the color of the eyes.
@@ -47,6 +52,8 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **wears:** an item of the palette, with colors before it or after "with": "dark red leather armor with black trim", "Longsword", "Torch". Trim is the second of the two
   metals, cloths and leathers. Colored ones become the module's own items. "armor: dark red" dyes what it wears, "left hand: Torch" names the place, "no helmet"
   empties it. What it had there is gone, not in its backpack.
+- **Plain clothes** from pieces of the game, without a hak: "a brown vest over a cream shirt and dark green trousers", "a long gray coat over a white shirt", "a leather apron", "a burgundy doublet
+  with gold sleeves", "rags". A woman gets a dress unless trousers, a shirt, a vest, a coat or an apron are named.
 - **Weapons and shields in any look:** "a flaming black greatsword", "a longsword with glowing blue runes", "a dark red tower shield with gold trim". What the game doesn't have
   is made on the way (guide items). For that the module is closed and opened once: put all of it into one call.
 - **Cloaks** without magic in any color: "a red hooded cloak", "a black cloak with a dragon on it", "a blue cloak with gold trim". `make_thing("dark green", name="Watch Cloak")` colors one that is there, cut and magic stay. The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.

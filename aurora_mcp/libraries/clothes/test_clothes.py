@@ -16,6 +16,7 @@ import colors  # noqa: E402
 import creatures  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
+import plainwear  # noqa: E402
 import plans  # noqa: E402
 import shelf  # noqa: E402
 import tailor  # noqa: E402
@@ -84,6 +85,69 @@ class Clothes(base.WithToolset):
         self.assertIn("clothes", shelf.SHELF)
         with mock.patch.object(wardrobe, "CUTS", []):
             self.assertIsNone(wardrobe.cut_for("a red hooded cloak"))
+
+
+class Plainwear(unittest.TestCase):
+    """Shirts, vests, coats, aprons, doublets and rags that are put together from the game's own pieces"""
+    def test_words(self):
+        with paper.opened(test_smallgame.world()):
+            for phrase, garb, tones, title in (
+                    ("a brown vest over a cream shirt and dark brown trousers", "vest", {"vest": "brown", "shirt": "cream", "trousers": "dark brown"}, "Brown Vest and Cream Shirt"), ("a cream shirt under a brown vest", "vest", {"vest": "brown", "shirt": "cream"}, "Brown Vest and Cream Shirt"),
+                    ("Dark grey shirt", "shirt", {"shirt": "dark gray"}, "Dark Gray Shirt"), ("black trousers", "shirt", {"trousers": "black"}, "Black Trousers"), ("a leather apron", "apron", {"apron": "brown"}, "Leather Apron"),
+                    ("a long green coat with silver buttons", "coat", {"coat": "green", "trim": "silver"}, "Green Coat and Silver Buttons"), ("coat: dark red", "coat", {"coat": "dark red"}, "Dark Red Coat"), ("clothes: a red shirt", "shirt", {"shirt": "red"}, "Red Shirt"),
+                    ("burgundy regalia with white lining", "regalia", {"regalia": "burgundy", "lining": "white"}, "Burgundy Regalia"), ("royal clothes", "regalia", {}, "Royal Clothes"), ("a red vest and a blue vest", "vest", {"vest": "blue"}, "Blue Vest"), ("rags", "rags", {}, "Rags"), ("tattered clothes", "rags", {}, "Tattered Clothes"), ("a coat over a very old shirt", "coat", {}, "Coat and Shirt")):
+                plain = plainwear.understood(phrase)
+                self.assertEqual((plain.garb, plain.tones, plain.title, plain.unused), (garb, tones, title, ()), phrase)
+            self.assertEqual(plainwear.understood("a torn, dirty red shirt").unused, ("torn", "dirty"))  # nobody would see it, so it is told
+            for phrase in ("noble's tunic", "chainmail with a red vest", "a coat of mail", "a purple coat of stars", "a red dress", "full plate", "", "a box of shirts"):  # these are for others
+                self.assertIsNone(plainwear.understood(phrase), phrase)
+            dyes = lambda phrase: {layer: int(plainwear.numbers(plainwear.understood(phrase))[f"{layer.replace(' ', '')}Color"]) for layer in ("Cloth 1", "Cloth 2", "Leather 1", "Metal 1")}
+            of = lambda *names: {layer: colors.number(layer, name) for layer, name in zip(("Cloth 1", "Cloth 2", "Leather 1", "Metal 1"), names)}
+            self.assertEqual(dyes("purple regalia"), of("purple", "purple", "gold", "gold"))  # what isn't said goes with the rest
+            self.assertEqual(dyes("regalia with white lining and silver trim"), of("burgundy", "white", "silver", "silver"))
+            self.assertEqual(dyes("green vest and gray trousers"), of("gray", "green", "cream", "iron"))
+        with mock.patch.object(plainwear.tilebook, "base", dict):
+            self.assertIsNone(plainwear.understood("a green coat"))  # a game that lacks the pieces
+
+    def test_each_garment_dresses_a_man_and_a_woman(self):
+        """The trousers of a man leave a woman's hips bare, so she has other pieces. What is no skin has the color that was said"""
+        with paper.opened(test_smallgame.world()):
+            for garb in plainwear.GARBS:
+                phrase = f"red {garb}"
+                (cut, wish), look = wardrobe.cut_for(phrase), {}
+                self.assertIs(cut, plainwear.CUT, phrase)
+                for female in (0, 1):
+                    mine = cut.fitted(wish, {"Gender": female})
+                    fields = look[female] = module_check.load_gff(cut.item(mine, "red_thing", ()))[0]
+                    self.assertTrue(cut.same(fields, mine, ()))
+                    layer = next(layer for layer, piece in plainwear.GARBS[garb].dyes.items() if piece == garb)
+                    self.assertEqual((str(fields["TemplateResRef"]), int(fields[f"{layer.replace(' ', '')}Color"])), ("red_thing", colors.number(layer, "red")), phrase)
+                    self.assertEqual({int(value) == int(fields[field[1:]]) for field, value in fields.items() if field.startswith("xArmorPart_")} | {True}, {True})  # each number is there twice, and the second counts
+                self.assertNotEqual(*(tuple(int(look[female][f"ArmorPart_{part}"]) for part in ("Pelvis", "LThigh")) for female in (0, 1)))
+
+    def test_what_was_made_for_a_woman_is_not_for_a_man(self):
+        """An item of the same name was taken as it is: a man in the "Gray Rags" of a woman stood there in her robe"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            for who in ("Ann: a woman in gray rags", "Bob: a man in gray rags", "Cid: a man in gray rags", "Dot: a woman in a brown coat over a white shirt", "Eve: a woman in a brown coat over a white shirt"):
+                module.call("make_person", who=who, area="Hall")
+            files = module.files()
+            worn = {name[:-4]: str(next(one["EquippedRes"] for one in module_check.load_gff(files[name])[0]["Equip_ItemList"] if one.struct_id == 2)) for name in files if name.endswith(".utc")}
+            robe = lambda who: int(module_check.load_gff(files[f"{worn[who]}.uti"])[0]["ArmorPart_Robe"])
+            self.assertEqual([robe(who) for who in ("ann", "bob", "cid", "dot", "eve")], [3, 0, 0, 20, 20])  # Dot stood there in a robe, too, with "coat" and "over" left over
+            self.assertEqual((worn["bob"], worn["dot"]), (worn["cid"], worn["eve"]))  # the same clothes are one item
+
+    def test_the_rags_of_the_palette_are_nothing_to_wear(self):
+        """The game has a misc item "Rags", so "a beggar in rags" ended in "A miscsmall can't be worn there" """
+        with paper.opened(test_smallgame.world()) as module:
+            rows, carry = aurora_mcp.palette.rows, {"path": ["Miscellaneous", "Other", "Rags"], "resref": "nw_it_msmlmisc21", "tab": "Standard"}
+            self.enterContext(mock.patch.object(aurora_mcp.palette, "rows", lambda kind, *given: [*rows(kind, *given), *([carry] if kind == "item" else [])]))
+            blueprint, misc = wardrobe.blueprint, base.template("UTI ", LocalizedName="Rags", BaseItem=gff.Int(24))
+            self.enterContext(mock.patch.object(wardrobe, "blueprint", lambda code, *given: module_check.load_gff(misc)[0] if code == "nw_it_msmlmisc21" else blueprint(code, *given)))
+            module.call("new_area", name="Hall", tileset="tkeep", width=2, height=2)
+            module.call("make_person", who="Bob: a beggar in rags")
+            worn, = module_check.load_gff(module.files()["bob.utc"])[0]["Equip_ItemList"]
+            self.assertEqual(int(module_check.load_gff(module.files()[f"{worn['EquippedRes']}.uti"])[0]["ArmorPart_Torso"]), plainwear.GARBS["rags"].his["Torso"])
 
 
 class OnPaper(unittest.TestCase):

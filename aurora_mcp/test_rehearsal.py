@@ -820,7 +820,8 @@ class OwnLooks(unittest.TestCase):
         self.assertEqual([name for name, data in hak.items() if data != at_once[name]], [])
         self.assertEqual({int(module_check.load_gff(files[f"{code}.uti"])[0]["ModelPart3"]) for code in ("black_longswo", "red_longsword")}, {15, 16})
         self.assertEqual(sum(bool(re.fullmatch(r"wswls_t_\d+\.mdl", name)) for name in hak), 2)
-        self.assertEqual([name for name in sorted(hak) if name.endswith((".utp", ".wav"))], ["growl_1.wav", "growl_2.wav", "growl_22.wav", "growl_3.wav", "stool_2.utp", "wooden_stool.utp"])
+        self.assertEqual([name for name in sorted(hak) if name.endswith((".pwk", ".wav"))], ["growl_1.wav", "growl_2.wav", "growl_22.wav", "growl_3.wav", "stool_2.pwk", "wooden_stool.pwk"])
+        self.assertEqual([name for name in sorted(files) if name.endswith(".utp")], ["stool_2.utp", "wooden_stool.utp"])
 
     def test_the_same_words_for_another_model_show_it_again(self):
         """Who changes a model in Blender saves it under its old name. The same call was refused then, as step 1 of the preview, which is there already, and nobody saw the new shape before the yes"""

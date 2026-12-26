@@ -94,6 +94,18 @@ class Given(unittest.TestCase):
         for _, number in stand:
             self.assertIn(f"po_{table.rows[number][table.column('BaseResRef')]}h.tga", self.in_hak(module))
 
+    def test_the_same_clothes_in_other_colors_are_another_look(self):
+        """Of six villagers each wears the item of the first one, dyed anew where they stand. By its name alone all of them had one picture"""
+        module = self.begun()
+        module.call("make_person", who="six men", area="Royal Hall")
+        there, files = self.people(), aurora_mcp.own_files()
+        looks = [sitting.look_of(one, files) for one in there]
+        self.assertEqual((len(there), len({look[:2] for look in looks}), len(set(looks))), (6, 6, 6))
+        plain = {key: value for key, value in there[1].items() if key != "Equip_ItemList"} | {"Equip_ItemList": there[0]["Equip_ItemList"]}
+        self.assertEqual(sitting.look_of(plain, files)[0], looks[1][0])  # the same face in other clothes
+        self.assertNotEqual(sitting.look_of(plain, files), looks[1])
+        self.assertEqual(sitting.look_of(load_gff(files["man.utc"])[0], files), looks[0])  # the first one looks like the blueprint
+
     def test_who_looks_different_later_is_painted_anew_in_the_same_way(self):
         module = self.begun()
         module.call("make_person", who="King Aldric, a king in full plate, with a portrait of his own on dark blue", area="Royal Hall", x=20, y=30)

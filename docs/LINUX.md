@@ -66,6 +66,7 @@ After changing the card, run `upscaler/setup.sh` again.
 - **The protection of your mouse and focus, and the short waits of fast mode,** change Windows functions in memory. Wine has its own versions of those. Fast mode goes on without them.
 - **"Don't open the page while a game runs"** can't be told under Wine: the page opens anyway. Say `never open the preview by itself` if that disturbs you.
 - **The half speed of the upscaler while you play** can't be told either.
+- **Voices for conversations** come from `espeak-ng`, if you have installed it from your distribution. Without it the agent says so.
 - **Capital letters:** Wine finds `Inn.hak` as `inn.hak`, a real Linux server doesn't. The server folder that the agent makes takes care of that.
 - **ARM computers** aren't supported.
 

@@ -2,7 +2,7 @@
 of a preview, never what somebody says about them. Where the files can't tell, such as whether somebody is loyal, it says so and doesn't count it as seen"""
 import re
 
-import asked, colors, creatures, demands, faces, furniture, people, wardrobe
+import asked, colors, creatures, demands, faces, footprint, furniture, people, wardrobe
 from demands import MISSING, THERE, WRONG
 from shelf import bench
 
@@ -38,7 +38,7 @@ def folk(files, areas):
         for one in demands.opened(files[f"{area}.git"]).get("Creature List", ()) if f"{area}.git" in files else ():
             code = str(one.get("TemplateResRef", "")).lower()
             own = demands.opened(files[f"{code}.utc"]) if f"{code}.utc" in files else {}
-            remark = re.sub(r"^make_\w+: ", "", str(own.get("Comment", "")))
+            remark = re.sub(r"^make_\w+: ", "", footprint.own_words(own.get("Comment", "")))
             name, _, rest = remark.partition(": ") if re.match(r"[^,.;]{1,40}: ", remark) else ("", "", remark)
             made_from = asked.STOP.split(rest)[0]  # "a maid who serves the king" is no king
             out.append((" . ".join((creatures.called(one), str(one.get("Tag", "")), name, made_from)).lower().replace("_", " "), one, worn(one, files, haks), area))

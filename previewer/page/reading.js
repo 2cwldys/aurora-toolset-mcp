@@ -1,6 +1,7 @@
 // What is read and not looked at: a conversation, a script, a quest. Python sends parts and says what stands where (reading.py); here they only get their looks.
 const FOLD = 14; // lines of a script that need no tap on a small screen
 const SIDES = ['', 'npc', 'you'];
+export const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="halt" d="M8 6v12M16 6v12"/></svg>';
 
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
@@ -24,9 +25,19 @@ function mark([words, key], place, has, go) {
   return button;
 }
 
-function piece(part, place, has, go, fold) {
+/** A round button that plays what is said */
+function listen(part, hear) {
+  const button = element('button', undefined, { type: 'button', className: 'hear', title: 'Listen' });
+  button.setAttribute('aria-label', `Listen to: ${part.text ?? ''}`);
+  button.innerHTML = PLAY;
+  button.addEventListener('click', (event) => { event.preventDefault(); hear(button, part.hear); }); // the line may be what opens and shuts the answers below it
+  return button;
+}
+
+function piece(part, place, has, go, fold, hear) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
+  if (part.hear && hear) row.append(listen(part, hear));
   if (part.by) row.append(element('strong', part.by));
   if (part.picture) row.append(element('img', undefined, { src: part.picture, alt: part.by ?? '' }));
   if (part.text) row.append(element('p', part.text));
@@ -49,13 +60,13 @@ function piece(part, place, has, go, fold) {
   const head = element('summary');
   head.append(row);
   const below = element('div', undefined, { className: 'below' });
-  below.append(...part.below.map((one) => piece(one, place, has, go, fold)));
+  below.append(...part.below.map((one) => piece(one, place, has, go, fold, hear)));
   more.append(head, below);
   return more;
 }
 
-/** has(key): whether the list has that row, go(key): shows it. fold: a small screen shows what comes after an answer, and a long script, only on a tap */
-export function read(place, parts, has, go, fold = false) {
-  place.replaceChildren(...parts.map((part) => piece(part, place, has, go, fold)));
+/** has(key): whether the list has that row, go(key): shows it. fold: a small screen shows what comes after an answer, and a long script, only on a tap. hear(button, file): plays a line that has a voice */
+export function read(place, parts, has, go, fold = false, hear = null) {
+  place.replaceChildren(...parts.map((part) => piece(part, place, has, go, fold, hear)));
   place.scrollTop = 0;
 }

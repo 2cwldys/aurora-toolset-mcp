@@ -4,8 +4,12 @@ import functools
 import re
 from typing import NamedTuple
 
+from nwn import gff
+
 import colors
+import crowds
 import faces
+import groups
 import hakbox
 import levels
 import paintbox
@@ -51,15 +55,16 @@ TEMPLATES = ("Vampire", "Half-Fiend", "Half-Celestial", "Half-Dragon")  # the to
 class Job(NamedTuple):
     words: str
     cls: str  # its class
-    clothes: str
+    clothes: str  # in words as somebody would say them, with | between what is taken if the first can't be made
     arms: tuple = ()
     side: str = ""  # its faction, "" is Commoner
     roles: str = ""  # for its picture and voice
     level: int = 0
 
 
+MASTERS = r"harbou?r|dock|guild|stable|school|head|quarter|house|station|post|toll|ring|horse|kennel|ware ?house|feast|hunt"  # "the harbor master" is no master of anything else
 JOBS = [
-    Job(r"(?:town |city |palace |temple |royal |house |caravan )?guards?(?:m[ae]n|wom[ae]n)?|watchm[ae]n|sentr(?:y|ies)|sentinels?|jailers?|gatekeepers?|bodyguards?", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard"),
+    Job(r"(?:town |city |palace |temple |royal |house |caravan )?guards?(?:m[ae]n|wom[ae]n)?|watchm[ae]n|sentr(?:y|ies)|sentinels?|jailers?|gatekeepers?|doorkeepers?|doorm[ae]n|bouncers?|bodyguards?", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard"),
     Job(r"soldiers?|militia(?:m[ae]n)?|troopers?|infantr(?:y|ym[ae]n)|legionnaires?|men[- ]at[- ]arms|man[- ]at[- ]arms", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard fighter"),
     Job(r"knights?|templars?|cavaliers?|crusaders?", "Fighter", "full plate", ("longsword", "large shield"), "Defender", "knight fighter", 5),
     Job(r"death knights?|dark knights?|anti-?paladins?|blackguards?", "Blackguard", "black full plate", ("greatsword",), "", "blackguard evil"),
@@ -71,7 +76,7 @@ JOBS = [
     Job(r"executioners?|torturers?|headsm[ae]n", "Fighter", "black leather armor", ("greataxe",), "", "evil barbarian"),
     Job(r"thugs?|ruffians?|brutes?|bull(?:y|ies)|enforcers?|goons?|henchm[ae]n", "Fighter", "leather armor", ("club",), "Hostile", "bandit evil"),
     Job(r"bandits?|brigands?|outlaws?|highwaym[ae]n|robbers?|raiders?|marauders?|poachers?", "Rogue", "studded leather", ("short sword",), "Hostile", "bandit rogue evil"),
-    Job(r"pirates?|buccaneers?|corsairs?", "Rogue", "bloodsailor uniform", ("scimitar",), "Hostile", "sailor rogue evil"), Job(r"sailors?|seam[ae]n|deckhands?", "Commoner", "commoner's tunic", (), "", "sailor commoner"),
+    Job(r"pirates?|buccaneers?|corsairs?", "Rogue", "bloodsailor uniform", ("scimitar",), "Hostile", "sailor rogue evil"), Job(r"sailors?|seam[ae]n|crewm[ae]n|(?:first|second) mates?|helmsm[ae]n|boatswains?|navigators?|deckhands?|dockers?|dock ?workers?|ferrym[ae]n", "Commoner", "dark blue vest over a white shirt and gray trousers|commoner's tunic", (), "", "sailor commoner"),
     Job(r"thie(?:f|ves)|burglars?|pickpockets?|cutpurses?|smugglers?|rogues?|spy|spies|scouts?|scoundrels?|shadowdancers?|harper scouts?", "Rogue", "rogue's tunic", ("dagger",), "", "rogue"),
     Job(r"assassins?|killers?|murderers?|hitm[ae]n", "Assassin", "assassin's garb", ("dagger",), "Hostile", "assassin evil"),
     Job(r"paladins?|champions? of torm|divine champions?|holy knights?", "Paladin", "full plate", ("longsword", "large shield"), "", "paladin"),
@@ -87,26 +92,31 @@ JOBS = [
     Job(r"monks?|martial artists?|senseis?", "Monk", "monk's outfit", (), "", "monk"), Job(r"ninjas?", "Monk", "assassin's garb", ("kama",), "", "assassin monk"),
     Job(r"bards?|minstrels?|musicians?|singers?|troubadours?|storytellers?|poets?", "Bard", "bard's tunic", ("rapier",), "", "bard"),
     Job(r"performers?|entertainers?|dancers?|acrobats?", "Bard", "performer's outfit", (), "", "bard"), Job(r"jesters?|fools?|clowns?", "Bard", "jester's outfit", (), "", "jester bard"),
-    Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|counts?|countess(?:es)?|kings?|queens?|princes?|princess(?:es)?|emperors?|empress(?:es)?|aristocrats?|mayors?|governors?|diplomats?|"
-        r"ambassadors?|dames?|(?:court |royal )?advis[eo]rs?|counsell?ors?|chancellors?|viziers?|chamberlains?|(?:court |royal |high )?stewards?|ministers?", "Commoner", "noble outfit", (), "", "noble"),
-    Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|jewell?ers?|peddlers?|tailors?|bankers?", "Commoner", "green noble's tunic", (), "Merchant", "merchant"),
-    Job(r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|cooks?|bakers?|butchers?|brewers?", "Commoner", "commoner's outfit", (), "", "innkeeper"),
+    Job(r"kings?|queens?|emperors?|empress(?:es)?|monarchs?", "Commoner", f"{crowds.ROYAL}|noble outfit", (), "", "noble"),
+    Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|counts?|countess(?:es)?|princes?|princess(?:es)?|aristocrats?|mayors?|governors?|diplomats?|"
+        r"ambassadors?|dames?|(?:court |royal )?advis[eo]rs?|counsell?ors?|chancellors?|viziers?|chamberlains?|(?:court |royal |high )?stewards?|ministers?", "Commoner", f"{crowds.FINE}|noble outfit", (), "", "noble"),
+    Job(rf"(?:{MASTERS})[- ]?(?:masters?|mistress(?:es)?)", "Commoner", "dark blue coat over a white shirt and gray trousers|green noble's tunic", (), "", "merchant noble", 5),
+    Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|jewell?ers?|peddlers?|tailors?|bankers?", "Commoner", "dark green doublet with gold sleeves and brown trousers|green noble's tunic", (), "Merchant", "merchant"),
+    Job(r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|cooks?|bakers?|butchers?|brewers?", "Commoner", "white apron over a beige shirt and brown trousers|commoner's outfit", (), "", "innkeeper"),
     Job(r"barmaids?|waitress(?:es)?|maids?|maidens?|housewi(?:fe|ves)|seamstress(?:es)?|nurses?|midwi(?:fe|ves)", "Commoner", "blue dress", (), "", "innkeeper commoner"),
-    Job(r"(?:black|gold|silver)?smiths?|weaponsmiths?|armou?rers?|miners?|carpenters?|masons?|workers?|labou?rers?|stonecutters?", "Commoner", "commoner's outfit", ("light hammer",), "", "smith commoner"),
+    Job(r"(?:black|gold|silver)?smiths?|weaponsmiths?|armou?rers?|tanners?|cobblers?|shoemakers?", "Commoner", "leather apron over a gray shirt and dark brown trousers|commoner's outfit", ("light hammer",), "", "smith commoner"),
+    Job(r"miners?|carpenters?|masons?|workers?|labou?rers?|stonecutters?", "Commoner", f"{crowds.PLAIN}|commoner's outfit", ("light hammer",), "", "smith commoner"),
     Job(r"lumberjacks?|woodcutters?", "Commoner", "woodsman outfit", ("handaxe",), "", "farmer smith"),
-    Job(r"farmers?|peasants?|fisherm[ae]n|shepherds?|stable ?(?:hands?|boys?)|gardeners?|millers?", "Commoner", "commoner's tunic", (), "", "farmer commoner"),
-    Job(r"servants?|butlers?|scribes?|clerks?|librarians?|scholars?|teachers?|villagers?|towns(?:folk|people|m[ae]n|wom[ae]n)|citizens?|commoners?|locals?|slaves?|messengers?", "Commoner", "commoner's tunic", (), "", "commoner"),
+    Job(r"farmers?|peasants?|fisher(?:m[ae]n|folk)|shepherds?|stable ?(?:hands?|boys?)|gardeners?|millers?", "Commoner", f"{crowds.PLAIN}|commoner's tunic", (), "", "farmer commoner"),
+    Job(r"servants?|butlers?|messengers?|heralds?", "Commoner", "dark red vest over a white shirt and black trousers|commoner's tunic", (), "", "commoner"),
+    Job(r"scribes?|clerks?|librarians?|scholars?|teachers?", "Commoner", "dark gray coat over a white shirt and dark brown trousers|commoner's tunic", (), "", "commoner"),
+    Job(r"villagers?|towns(?:folk|people|m[ae]n|wom[ae]n)|citizens?|commoners?|locals?|inhabitants?|residents?|settlers?|refugees?|slaves?", "Commoner", f"{crowds.PLAIN}|commoner's tunic", (), "", "commoner"),
     Job(r"brides?|bridesmaids?", "Commoner", "white dress", (), "", "noble young"), Job(r"(?:bride)?grooms?|best m[ae]n", "Commoner", "black noble outfit", (), "", "noble young"),
-    Job(r"(?:\w+ )?guests?|courtiers?|gentry|celebrants?|dignitar(?:y|ies)|mourners?", "Commoner", "noble outfit", (), "", "noble"),
-    Job(r"patrons?|customers?|travell?ers?|visitors?|passers?[- ]?by|onlookers?|attendants?|(?:\w+ )?keepers?|helpers?|assistants?|widow(?:er)?s?|landlords?|landlad(?:y|ies)", "Commoner", "commoner's outfit", (), "", "commoner"),
-    Job(r"pupils?|students?|school ?(?:boys?|girls?|children)|apprentices?", "Commoner", "squire's tunic", (), "", "young commoner", 1),
-    Job(r"beggars?|vagabonds?|vagrants?|urchins?|prisoners?|madm[ae]n|madwom[ae]n|lunatics?|drunk(?:ard)?s?|lepers?", "Commoner", "vagabond rags", (), "", "beggar commoner")]
-RANKS = ((r"grand ?masters?|arch(?=mage)|supreme|legendary|epic", 20), (r"bosse?s?|overlords?|mighty|powerful|master", 12), (r"high(?= priest)|elite|captains?|commanders?|chiefs?|chieftains?|leaders?|generals?|champion|warchief", 8),
+    Job(r"(?:\w+ )?guests?|courtiers?|gentry|celebrants?|dignitar(?:y|ies)|mourners?", "Commoner", f"{crowds.FINE}|noble outfit", (), "", "noble"),
+    Job(r"patrons?|customers?|travell?ers?|visitors?|passers?[- ]?by|onlookers?|strangers?|attendants?|(?:\w+ )?keepers?|helpers?|assistants?|widow(?:er)?s?|landlords?|landlad(?:y|ies)", "Commoner", f"{crowds.PLAIN}|commoner's outfit", (), "", "commoner"),
+    Job(r"pupils?|students?|school ?(?:boys?|girls?|children)|apprentices?", "Commoner", "gray vest over a white shirt and dark brown trousers|squire's tunic", (), "", "young commoner", 1),
+    Job(r"beggars?|vagabonds?|vagrants?|urchins?|prisoners?|slaves?|madm[ae]n|madwom[ae]n|lunatics?|drunk(?:ard)?s?|lepers?", "Commoner", f"{crowds.POOR}|vagabond rags", (), "", "beggar commoner")]
+RANKS = ((r"grand ?masters?|arch(?=mage)|supreme|legendary|epic", 20), (rf"bosse?s?|overlords?|mighty|powerful|{''.join(f'(?<!{one}[ -])' for one in MASTERS.replace('u?', '').replace(' ?', '').split('|'))}(?<!harbour[ -])master", 12), (r"high(?= priest)|elite|captains?|commanders?|chiefs?|chieftains?|leaders?|generals?|champion|warchief", 8),
          (r"veterans?|experienced|seasoned|hardened|lieutenants?|sergeants?", 6), (r"young|novices?|apprentices?|initiates?|recruits?|rookies?|trainees?|weak", 1))
 WOMAN = (r"wom[ae]n|female|lad(?:y|ies)|girls?|she|her|hers|(?:arch)?priestess(?:es)?|sorceress(?:es)?|enchantress(?:es)?|huntress(?:es)?|witch(?:es)?|barmaids?|maids?|maidens?|waitress(?:es)?|nuns?|queens?|princess(?:es)?|countess(?:es)?|"
-         r"duchess(?:es)?|baroness(?:es)?|empress(?:es)?|brides?|bridesmaids?|mother|grandmother|grandma|granny|wi(?:fe|ves)|housewi(?:fe|ves)|midwi(?:fe|ves)|widows?|daughters?|sisters?|aunt|heroines?|matrons?|hostess|seamstress(?:es)?|mistress|abbess|"
+         r"duchess(?:es)?|baroness(?:es)?|empress(?:es)?|brides?|bridesmaids?|nurses?|mothers?|grandmothers?|granddaughters?|nieces?|grandma|granny|wi(?:fe|ves)|housewi(?:fe|ves)|midwi(?:fe|ves)|widows?|daughters?|sisters?|aunt|heroines?|matrons?|hostess|seamstress(?:es)?|mistress|abbess|"
          r"shieldmaidens?|\w+wom[ae]n|dames?|matriarch|crones?|hags?|vampiress|miss|mrs|ms|madam|madame")
-MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|princes?|lords?|dukes?|counts?|barons?|emperors?|father|grandfather|grandpa|husbands?|sons?|brothers?|uncle|fellow|guy|patriarch|monks?|friars?|abbot|butlers?|(?:bride)?grooms?|widowers?|"
+MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|princes?|lords?|dukes?|counts?|barons?|emperors?|fathers?|grandfathers?|grandsons?|nephews?|grandpa|husbands?|sons?|brothers?|uncles?|fellow|guy|patriarch|monks?|friars?|abbot|butlers?|(?:bride)?grooms?|widowers?|"
        r"(?:swords|hunts|watch|guards|noble|towns|fisher|woods|bow|marks|tribes|seam|crossbow|mad|heads|high?way|infantry|militia)?m[ae]n")
 ALIGNED = r"(lawful|neutral|chaotic|true)?[ -]?(good|evil|neutral)\b|\b(lawful|chaotic)"
 SIDES = ((r"hostile|enem(?:y|ies)|aggressive|attacks? (?:everyone|everybody|players?|on sight)|unfriendly", "Hostile"), (r"friendly|peaceful|harmless|neutral to all|commoner faction", "Commoner"), (r"defenders?|protects? the (?:town|city|village)", "Defender"),
@@ -116,8 +126,9 @@ LADIES = (r"(?!(?:luca|joshua|ezra|elia|nikita|attila|garona|kota|barda|kava|sas
           r"eowyn|esther|ethel|faith|florence|freydis|genevieve|gertrude|gudrun|guinevere|gwen|gwendolyn|gwyneth|hannah|hazel|heather|helen|hild(?:e|egard)?|brunhilde?|ingrid|iris|irene|isabel(?:le)?|isolde|ivy|jane|jenny|jill|joan|judith|"
           r"juliet|kate|katherine|kathryn|lily|linu|lucy|mabel|madeleine|margaret|margery|marie|marigold|mary|matilde|maude?|meg|meredith|mildred|millicent|miriam|molly|nancy|nell|nelly|peggy|poppy|rachel|rosalind|rose|rosemary|rosie|ruth|"
           r"sarah|scarlett|sharwyn|sigrid|solveig|sophie|susan|sylvie|tess|violet|vivienne|willow|winifred|yvonne|zoe")
-CHILD = r"child(?:ren)?|kids?|(?:little|small|young)? ?(?:girls?|boys?)|toddlers?|orphans?"
+CHILD = r"child(?:ren)?|grand(?:child(?:ren)?|sons?|daughters?)|kids?|(?:little|small|young)? ?(?:girls?|boys?)|toddlers?|orphans?"
 BODY = r"skins?|hairs?|beards?|wings?|tails?|eyes?|horns?|heads?|faces?|hands?|ears?|noses?|legs?|arms?|teeth|fangs?|scars?|tattoos?"  # never something to wear
+KIN = r"wi(?:fe|ves)|husbands?|daughters?|sons?|(?:grand)?(?:mothers?|fathers?)|sisters?|brothers?|uncles?|aunts?|cousins?|nephews?|nieces?|spouses?"  # what one is to somebody else, and no trade
 TITLES = r"captains?|commanders?|generals?|chiefs?|chieftains?|leaders?|lieutenants?|sergeants?|boss(?:es)?|overlords?"
 SKINNY = r"pale|tann?ed|ashen|albino|sunburn(?:t|ed)|ruddy|swarthy|ebony"  # words that only skin is described with
 STOUT = r"fat|obese|stout|plump|chubby|overweight|heavy ?set|burly|bulky|big[- ]bellied|pot[- ]bellied|round"
@@ -125,7 +136,7 @@ OLD, YOUNG = r"old|elderly|aged|ancient|wrinkled|aging|grizzled|venerable", r"yo
 LOOKS = {"bald": r"bald(?:[- ]headed)?|hairless|shaved head|shaven head", "shaven": r"clean[- ]?shaven|beardless", "beard": r"beard(?:ed|s)?", "moustache": r"mou?stach(?:e|ed|es|ioed)|mustached", "goatee": r"goatee|chin beard",
          "stubble": r"stubble|stubbly|unshaven", "sideburns": r"sideburns|mutton ?chops|side whiskers", "ponytail": r"pony ?tails?", "topknot": r"top ?knot", "mohawk": r"mohawk", "bun": r"(?:hair )?bun|updo|hair up|pinned[- ]up",
          "braids": r"braid(?:s|ed)?|plaits?|pigtails", "dreadlocks": r"dread(?:lock|lock)?s|dreadlocked", "curly": r"curl(?:y|s|ed)|wavy", "bob": r"bob(?:bed)?", "slicked": r"slicked(?:[- ]back)?|greasy", "receding": r"receding|balding|thinning",
-         "bowl": r"bowl cut|tonsure", "messy": r"messy|unkempt|wild|tousled|dishevell?ed", "spiky": r"spiky", "straight": r"straight", "eyepatch": r"eye ?patch|one[- ]eyed", "scar": r"scar(?:s|red)?", "piercings": r"piercings?|pierced|nose ring",
+         "bowl": r"bowl cut|tonsure", "messy": r"messy|unkempt|wild|tousled|dishevell?ed", "spiky": r"spiky", "straight": r"straight", "eyepatch": r"eye ?patch(?:es)?|one[- ]eyed", "scar": r"scar(?:s|red)?", "piercings": r"piercings?|pierced|nose ring",
          "horns": r"horn(?:s|ed)?", "fangs": r"fang(?:s|ed)?", "ears": r"pointed ears|pointy ears", "glasses": r"glasses|spectacles|monocle", "earrings": r"ear ?rings?", "headband": r"head ?band|bandan(?:n)?a", "tiara": r"tiara|circlet|diadem",
          "turban": r"turban", "veil": r"veil(?:ed)?|masked?|face scarf", "hat": r"hat|cap|beret", "feathers": r"feathers", "undead": r"undead|rotting|decaying", "hood": r"hood(?:ed|s)?|cowl(?:ed)?"}
 LENGTHS = {"long": "long", "flowing": "long", "short": "short", "cropped": "short", "shoulder-length": "medium", "medium": "medium"}
@@ -134,8 +145,9 @@ HOW = (r"long|short|flowing|cropped|shoulder-length|medium|thick|thin|big|bushy|
 BEARDED = r"beard(?:ed|s)?|mou?stach(?:e|ed|es|ioed)|mustached|goatee|stubble|sideburns|eyebrows"
 HAIR = rf"hair(?:ed|s)?|locks|mane|curls|pony ?tails?|braids?|plaits?|pigtails|dreadlocks|mohawk|bun|top ?knot|{BEARDED}"
 SHADED = {"blond": r"blonde?s?", "brown": r"brunettes?", "red": r"red ?heads?(?:ed)?", "ginger": r"gingers?", "raven black": r"raven", "gray": r"gr[ae]y(?= ?(?:wom[ae]n|m[ae]n|old))"}  # words for hair without the word hair
-NATURAL = {"Human": ("brown", "dark brown", "black", "blond", "dark blond", "auburn"), "Elf": ("blond", "brown", "black", "golden blond", "auburn"), "Dwarf": ("brown", "red", "black", "auburn", "dark brown"), "Gnome": ("brown", "white", "gray", "blond"),
+NATURAL = {"Human": ("brown", "dark brown", "black", "blond", "dark blond", "auburn"), "Elf": ("blond", "brown", "black", "golden blond", "auburn"), "Half-Elf": ("brown", "blond", "dark brown", "auburn", "black"), "Dwarf": ("brown", "red", "black", "auburn", "dark brown"), "Gnome": ("brown", "white", "gray", "blond"),
            "Halfling": ("brown", "dark brown", "blond", "auburn"), "Half-Orc": ("black", "dark brown")}
+GRAYS = ("gray", "white", "light gray")
 TATTOOED = ("Left Bicep", "Right Bicep", "Left Forearm", "Right Forearm", "Left Thigh", "Right Thigh", "Left Shin", "Right Shin", "Torso")  # look 2 of these has them
 WINGS = (("Dragon", r"drag\w+|scal\w+"), ("Bat", r"bat|vampire"), ("Demon", r"dem\w+|devil\w*|fiend\w*|leather\w*|infernal"), ("Butterfly", r"butterfly|fairy|pixie|insect|gossamer"), ("Bird", r"bird|raven|crow|eagle|falcon|owl"),
          ("Angel", r"ange\w+|feather\w*|holy|celestial|white|swan|dove"))
@@ -150,6 +162,11 @@ HEAVY = {"Fighter": "Full Plate", "Paladin": "Full Plate", "Blackguard": "Full P
 ARMORS = {"plate": "Full Plate", "heavy": "Full Plate", "heavily": "Full Plate", "chain": "Chainmail", "medium": "Chainmail", "scale": "Scale Mail", "splint": "Splint Mail", "banded": "Banded Mail", "hide": "Hide Armor", "fur": "Hide Armor",
           "padded": "Padded Armor", "cloth": "Padded Armor", "studded": "Studded Leather Armor", "leather": "Leather Armor", "light": "Leather Armor", "lightly": "Leather Armor"}
 FINE, POOR = r"fine|noble|rich|elegant|royal|expensive|fancy|luxurious|courtly", r"poor|ragged|torn|tattered|dirty|worn|shabby|filthy"
+# what somebody is like and nobody can see
+CHARACTER = (r"loyal|faithful|trusty|trustworthy|devoted|dutiful|obedient|brave|courageous|bold|fearless|cowardly|kind|kind-hearted|friendly|gentle|generous|polite|rude|grumpy|gruff|angry|furious|proud|arrogant|humble|modest|wise|clever|smart|"
+             r"cunning|sly|stupid|dumb|shy|timid|nervous|anxious|worried|frightened|scared|cheerful|merry|jolly|happy|sad|lonely|gloomy|bored|jealous|greedy|stingy|lazy|hard-?working|curious|nosy|suspicious|stern|strict|cruel|mean|wicked|"
+             r"honest|crooked|talkative|quiet|mysterious|eccentric|crazy|confused|forgetful|hot-tempered|patient|impatient|romantic|superstitious|pious|religious")
+OVER = r"(?:over)?coats?|jackets?|aprons?|vests?"  # what is worn over a shirt or a dress
 WORN = ("clothes", "armor", "robe", "dress", "tunic", "habit", "uniform", "rags")
 PRECIOUS = (r"\b(?:glow\w*|aura|light|flam\w+|fire|lightning|frost\w*|sparks?|runes?|glyphs?|sigils?|gems?|jewels?|rub(?:y|ies)|emeralds?|sapphires?|diamonds?|topaz|amethysts?|crystals?|orb|blades?|pommel|hilt|crossguard|handle|grip|haft|"
             r"shaft|engravings?)\b")
@@ -164,7 +181,7 @@ JOINT = (r"(?:and|but|plus|also|with|in|wearing|wears?|wielding|wields?|holding|
          r"who(?:se| is| has| wears| wields| holds| carries)?|(?:that|which) (?:is|has|wears|holds|carries)|(?:he|she|it|they) (?:is|are|has|have|wears?|holds?|carr(?:y|ies)|wields?)|riding|on|using|uses?)")
 CUT = re.compile(rf"\s*(?:[,;()]|\.(?=\s|$)|/|(?<=\s)-+(?=\s))\s*((?:{JOINT}\s+)*)|\s+({JOINT}(?:\s+{JOINT})*)\s+|\s+(?=without\b)")
 IDLE = (r"\b(?:an?|the|some|any|its?|his|her|their|is|are|was|has|have|very|quite|rather|really|big|large|little|tiny|small|nice|good[- ]looking|own|full of|kind of|sort of|look(?:s|ing)?(?: like)?|like|as|of|all|both|with|and|to|by|for|from|in|on|at|who|that|this|"
-        r"person|people|characters?|npcs?|creatures?|races?|sub-?races?|class(?:es)?|levels?|lvl|hands?|head|face|body|eyes?|please|wearing|holding|named|called|made|it|he|she|him|they|them|adult|middle[- ]aged|normal|typical|ordinary|simple|plain|color(?:ed)?|colour(?:ed)?)\b")
+        r"person|people|persons|lives?|living|there|here|everywhere|characters?|npcs?|creatures?|races?|sub-?races?|class(?:es)?|levels?|lvl|hands?|head|face|body|eyes?|please|wearing|holding|named|called|made|it|he|she|him|they|them|adult|middle[- ]aged|normal|typical|ordinary|simple|plain|color(?:ed)?|colour(?:ed)?)\b")
 NUMBERS = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
            "eighteen": 18, "nineteen": 19, "twenty": 20, "a pair of": 2, "a couple of": 2, "a few": 3, "several": 4, "some": 3, "a group of": 4, "a dozen": 12}
 GODS = ("Lolth|Tyr|Torm|Helm|Lathander|Mystra|Selune|Shar|Bane|Cyric|Bhaal|Myrkul|Moradin|Corellon Larethian|Corellon|Gruumsh|Tempus|Oghma|Mask|Tymora|Beshaba|Chauntea|Silvanus|Mielikki|Ilmater|Talos|Umberlee|Auril|Malar|Kossuth|Gond|Sune|Eldath|Hoar|"
@@ -226,7 +243,8 @@ CALLED = re.compile(rf",?\s*\b(?:(?:who|that|which) (?:is|are) |(?:whose|his|her
 
 HOW_MANY = set("the a an some two three four five six seven eight nine ten several many both all another".split())
 NO_NAMES = set("""old young elderly ancient aged big large huge small little tiny tall short fat thin slim ugly pretty beautiful
-    handsome dead undead evil good holy brave poor rich drunk blind lame wounded armed next here there""".split())  # what else may stand first in a sentence
+    handsome dead undead evil good holy brave poor rich drunk drunken blind lame wounded armed tired weary sleepy hungry thirsty
+    strong weak bald bearded cloaked hooded masked next here there""".split())  # what else may stand first in a sentence
 
 
 @functools.cache
@@ -255,6 +273,11 @@ def name_in(text, is_thing, haks=()):
         return named[1].strip(), named[2]
     if not CALLED.search(text) and (named := name_first(text, haks)):
         return named
+    if (does := re.match(rf"\s*({groups.NAME})\s+((?:{groups.DEEDS})(?:e?s)?(?![\w'’-]).*)$", text, re.S)) and all(word.lower() in NO_NAMES or not plain(word) for word in does[1].split()) and not all(map(plain, does[1].split())) \
+            and not are_guards(does[1], does[2]):
+        return does[1], does[2]  # "Marta sits at the table"
+    if (knight := re.match(r"\s*((?:Sir|Dame)(?:\s+(?:(?:of|the|von|van|de)\s+)?[A-ZÀ-Þ][\w'’-]+)+)(?![\w'’-])(.*)$", text, re.S)) and not re.search(rf"(?<![\w-])(?:{'|'.join(job.words for job in JOBS)})(?![\w-])", knight[2], re.I):
+        return knight[1], f"a {'female ' if knight[1].startswith('Dame') else ''}knight{knight[2]}"
     person = ""
     while hit := CALLED.search(text):
         said = next(g for g in hit.groups() if g)
@@ -306,7 +329,7 @@ class Reader:
             name, text = marked[1], " ".join((text[:marked.start()] + text[marked.end():]).split())
         if held := re.search(r"‹(\w*)›", text):
             hand, text = held[1], " ".join((text[:held.start()] + text[held.end():]).split())
-        text = re.sub(r"^(?:(?:an?|the|some|his|her|its|their|full|suit of|set of|also|only|just)\s+)+", "", text)
+        text = re.sub(rf"^(?:(?:{JOINT}|an?|the|some|his|her|its|their|full|suit of|set of|also|only|just)\s+)+", "", text)  # "king: in a red cloak" was the cloak "in Red Cloak"
         if re.match(r"(?:no|without)\b", text):
             return None
         text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
@@ -339,6 +362,9 @@ class Reader:
         text = re.sub(r"^(?:(?:an?|the|some|its?|his|her|their|with)\s+)+", "", piece)
         arms, worn = [t for t in self.things if t.kind in ("weapon", "shield")], [t for t in self.things if t.kind in WORN]
         last = self.things[-1] if self.things else None
+        if last and last.kind == "tunic" and wardrobe.cut_for(text):  # "and black trousers"
+            last.extras.append(text)
+            return True
         if last and last.kind == "cloak" and (lined := re.fullmatch(r"(.+?) (?:lining|inside|collar|clasps?|hem|emblem|edges?|borders?)", text)) and color_of(lined[1]):
             last.extras.append(f"{lined[1]} trim")
             return True
@@ -397,8 +423,10 @@ class Reader:
     def describe(self, piece):
         """Who it is and how it looks"""
         self.text = f" {piece} "
-        if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for k in KINDS.values()] + list(RACES.values()))})\b", self.text) and (hit := self.monster()):
+        who = who_ends(self.text)
+        if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for k in KINDS.values()] + list(RACES.values()))})\b", self.text[:who]) and (hit := self.monster()) and hit[0].start() < who:
             self.beast = hit[1]  # first of all, for a black bear has no black skin and an orc shaman is no druid
+            who = min(who, does_what(self.text, hit[0]) or who)  # "a troll guards the bridge" is no guard
             self.blank(*hit[0].span())
         if hit := self.take(r"head (?:number |no\.? |#)?(\d{1,3})"):
             self.head = int(hit[1])
@@ -451,17 +479,18 @@ class Reader:
             self.deity = titled(hit[1])
         while hit := self.take(ALIGNED):
             self.align = hit[1] or hit[3] or self.align[0], hit[2] or self.align[1]
-        self.nouns()
-        if left := [w for w in re.sub(IDLE, " ", self.text).split() if re.search(r"\w", w)]:
-            self.unused.append(" ".join(left))
+        self.nouns(who)
+        for part in (self.text[:who], self.text[who:]):
+            if left := [w for w in re.sub(IDLE, " ", part).split() if re.search(r"\w", w)]:
+                self.unused.append(" ".join(left))
 
-    def nouns(self):
-        """Its race, classes, trade and rank. All are looked for before one is used up, for "fighter" is a class and a trade"""
+    def nouns(self, who):
+        """Its race, classes, trade and rank. All are looked for before one is used up, for "fighter" is a class and a trade. who: see who_ends"""
         if hit := self.take(r"sub-?race"):  # "human subrace tiefling"
             if after := re.match(r"[:\s]*(?:(?:an?|is|of)\s+)?([\w'-]+)", self.text[hit.end():]):
                 self.subrace = after[1]
         spots, names = [], class_names(self.haks)
-        find = lambda pattern: list(re.finditer(rf"(?<![\w-])(?:{pattern})(?![\w-])", self.text))
+        find = lambda pattern: [hit for hit in re.finditer(rf"(?<![\w-])(?:{pattern})(?![\w-]|['’]s?\s)", self.text) if hit.start() < who]  # "the smith's daughter" is no smith
         for name, kind in KINDS.items():
             spots += [(hit, "kind", name) for hit in find(kind.words)]
         for name, pattern in RACES.items():
@@ -507,6 +536,12 @@ class Reader:
                 self.rank = max(self.rank, value)
             self.blank(*hit.span())
 
+    def is_somebody(self, piece):
+        """Whether a piece is about somebody else: "his two guards", "a wolf", but not "the skills of a thief" """
+        self.text = f" {piece} "
+        begins = r"\s*(?:an?|the|his|her|its|their|two|three|four|five|six|some|\d+)\s+(?:(?!of\b)[\w'’-]+\s+){0,3}?"
+        return bool(re.match(rf"{begins}(?:{beings(self.haks)})(?![\w'’-])(?!\s+(?:{BODY})\b)", self.text) or (hit := self.monster()) and re.fullmatch(begins, self.text[:hit[0].start()]))
+
     def monster(self):
         """(where, row) of the creature of the palette whose name is here, if it is none of the people: a goblin, a lizardfolk shaman, a red dragon"""
         words, named = list(re.finditer(r"[\w'-]+", self.text)), {}
@@ -526,6 +561,27 @@ class Reader:
                 if row:
                     return re.compile(re.escape(self.text[span[0]:span[1]])).search(self.text, span[0]), row
         return None
+
+
+PLACED = r"at|by|near|beside|besides|behind|under|beneath|around|next to|in front of|on|onto|into|inside|outside|against|between|among|opposite|across|along|towards?|from|for|to"
+IS_ONE = r"\b(?:who|that|which)(?:\s+(?:is|are|was|were|works?\s+as|became|becomes)|['’]s)\s|\bas\s+(?:an?|the)\s"  # "a dwarf from the hills who is a smith"
+
+
+def who_ends(text):
+    """Where the words end that say who somebody is. What they do and where they are comes behind that and names others: "two maids | offer cake to the guests", "a cook | for the king",
+    "an old man | at the table" """
+    place, ends = re.search(rf"(?<=[\w'’])\s+(?:(?:{PLACED})|(?:who|that|which)(?!\s+(?:is|are|was|were|has|have|had|wears?|holds?|carr\w+|looks?|can|knows?)\b))\s", text), []
+    if place and text[:place.start()].strip() and not re.search(IS_ONE, text[place.start():]):
+        ends.append(place.start())
+    return min((*ends, *filter(None, (does_what(text, hit) for hit in re.finditer(rf"(?<![\w-])(?:{beings()})(?![\w'’-])", text)))), default=len(text))
+
+
+def does_what(text, hit):
+    """Where somebody ends whose deed is told behind them, or None. hit: of who it is"""
+    rest = text[hit.end():]
+    more = re.match(rf"\s+(?:{beings()})(?![\w'’-])(?!\s+(?:the|an?|his|her|its|their|this|that|each|every)\s)", rest)  # "two dwarf guards", but "a dwarf guards the door"
+    does = not more and not re.search(IS_ONE, rest) and does_something(rest, "the" if text.split()[:1] == ["the"] else "a", hit[0].split()[-1])
+    return hit.end() if does else None
 
 
 # ---- the whole person --------------------------------------------------------------------------------------------
@@ -607,10 +663,23 @@ def number_in(text):
     return 1, text
 
 
+SOME = 3  # of whom no number was said
+
+
+def is_several(text):
+    """Whether words are about more than one, without a number: "loyal servants with trays", "the townsfolk", but not "a walrus" or "a priestess" """
+    head = re.split(r"[,.;:\"“”]|\s(?:with(?:out)?|in|of|who|that|which|[a-z]+ing)(?!\w)", text[:who_ends(text)].strip(), maxsplit=1)[0].strip()
+    last = head.split()[-1].lower() if head else ""
+    if re.fullmatch(r"(?:\w*(?:folk|people)|gentry|children|men|women|gentlemen|\w+(?:smen|swomen|kmen))", last):
+        return True
+    one = rf"(?<![\w-])(?:{beings()}|{groups.COMPANIONS}|(?:{groups.PEOPLES})s?)$"
+    return bool(last) and singular(last) != last and bool(re.search(one, head, re.I) and re.search(one, f"{head[:-len(last)]}{singular(last)}", re.I))
+
+
 def known(look):
     """-> (the words that are a color, [the others])"""
     words = look.replace("grey", "gray").split()
-    colored = [w for n, w in enumerate(words) if w in shades() or re.fullmatch(r"#[0-9a-f]{6}", w)]
+    colored = [w for n, w in enumerate(words) if w in shades() and (w != "royal" or words[n + 1:n + 2] == ["blue"]) or re.fullmatch(r"#[0-9a-f]{6}", w)]  # royal clothes are of any color
     return color_of(" ".join(colored)), [w for w in words if w not in colored and not re.fullmatch(IDLE, w)]
 
 
@@ -623,11 +692,15 @@ class Sentence:
         said, pictures = without_pictures(spoken(sentence))
         self.read.unused += pictures
         name, text = name_in(unfolded(said, self.read.thing_in), self.read.thing_in, haks)
-        self.text = lowered(text)
+        self.text, self.guess = lowered(text), ""
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
+        if not given and not name and self.many == 1 and is_several(self.text):  # "his loyal servants" were a single one
+            self.many = SOME
+            self.guess = f"no number was said, so they are {SOME}: 'two' or 'six' before the word makes as many"
         if given and self.many > 1 and re.search(rf"(?<!\w){re.escape(given.split()[-1])}(?!\w)", self.text, re.I):
             given = each_of(given, self.many)
-        self.name, self.told, self.seed, self.heads = given or name, [], self.text, ""  # heads: the piece that says who it is
+        self.name, self.told, self.seed, self.heads = given or name, [self.guess] if self.guess else [], self.text, ""  # heads: the words that say who it is
+        self.beyond = []  # what they do, and where they are
         self.code = self.known_as(self.name) or self.known_as(spoken(sentence))
         self.old = self.there.get(self.code)
         if self.old and not given and self.is_another(name, text):
@@ -651,7 +724,8 @@ class Sentence:
 
     def first_name(self):
         """"Marta" of "Cook Marta", "Old Marta" and "Marta the Bold", "John" of "John Garcia": the first word of a name that is no trade, no rank and no age. "" for a guard from Luskana"""
-        words = re.findall(r"[^\W\d_][\w'’-]*", re.split(r"\s(?:of|from|at|in|with)\s", self.name)[0])
+        begins = re.match(groups.NAME, re.sub(ASKED, "", self.sentence, flags=re.I))
+        words = re.findall(r"[^\W\d_][\w'’-]*", re.split(r"\s(?:of|from|at|in|with)\s", self.name or (begins[0] if begins else ""))[0])
         ranks = "|".join(said for said, _ in RANKS)
         return next((word for word in words if not re.fullmatch(rf"(?:the|an?|{OLD}|{YOUNG}|{STOUT}|{ranks}|{beings(self.haks)})", word, re.I)), "")
 
@@ -670,11 +744,17 @@ class Sentence:
                 if joint.startswith("and") and last and last.what == "clothes" and last.look and not last.extras and thing.kind in WORN and color_of(thing.look):  # "in red and black armor"
                     thing.look, thing.extras = last.look, [f"{thing.look} trim"]
                     read.things.pop()
+                elif last and last.kind == thing.kind == "tunic" and wardrobe.cut_for(both := f"{last.look} {last.what} and {thing.look} {thing.what}"):  # "in a white shirt and a brown vest"
+                    thing.look, thing.what, thing.extras = "", " ".join(both.split()), last.extras
+                    read.things.pop()
                 read.things.append(thing)
             elif re.search(r"\b(?:in|wear\w*)$", joint) and color_of(piece):
                 read.things.append(Thing("clothes", color_of(piece), "", "clothes"))
             elif last and last.kind in WORN and joint in ("and", "") and color_of(piece):
                 last.extras.append(f"{color_of(piece)} trim")
+            elif self.heads and (re.match(r"with\b|holding|carrying", joint) and read.is_somebody(piece) or re.search(r"\b(?:who|that|which)$", joint) and not re.search(IS_ONE, f"who {piece} ")):  # "a ranger with a wolf" is no wolf, "an orc who serves the wizard" no wizard
+                read.unused.append(piece)
+                self.beyond.append(piece)
             elif not read.adds_to(piece):
                 for word, noun in (("armored", "armor"), ("robed", "robe"), ("cloaked", "cloak"), ("uniformed", "uniform")):  # "a black armored knight"
                     read.text = f" {piece} "
@@ -682,7 +762,9 @@ class Sentence:
                         read.things.append(Thing(noun, " ".join([*found[2], found[1]]).strip(), "", noun))
                         piece = read.text
                 read.describe(piece)
-                self.heads = self.heads or piece
+                who = who_ends(f" {piece} ") - 1
+                self.heads = self.heads or piece[:who].strip()
+                self.beyond += [piece[who:].strip()] if piece[who:].strip() else []
         if not self.old and not read.kind and not read.beast and re.search(rf"(?<![\w-])(?:{KINDS['Ghost'].words})(?![\w-])", self.name, re.I):  # "the ghost of the miller: a pale old man"
             read.kind = "Ghost"
         if not self.old and not read.tags & {"old", "young"}:  # Old Marta
@@ -738,7 +820,10 @@ class Sentence:
         kind = KINDS.get(read.kind)
         fresh, people = not old, not read.beast and (not old or wardrobe.body(old, {}, self.haks)[1] or int(old.get("Race", 99)) <= 6)
         self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
-        said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", self.whole))]
+        whole = self.whole
+        for part in self.beyond:  # "a bard sings for the queen" is no woman because of her, but "a bard sings her song" is one
+            whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
+        said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", whole))]
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.fullmatch(LADIES, self.first_name(), re.I):
             said = [(0, True, "")]
@@ -747,7 +832,8 @@ class Sentence:
         if not old and not read.job and not read.classes and not read.beast and re.search(rf"(?<![\w-])(?:{CHILD})(?![\w-])", self.text):  # the game has models of its own for them
             code = "nw_femalekid01" if self.female else "nw_malekid01"
             read.beast = next((r for r in read.creatures if r["resref"].lower() == code), None)
-            people = not read.beast
+            people, read.called = not read.beast, read.called if read.beast else "child"
+            read.unused = [rest for one in read.unused if (rest := " ".join(re.sub(rf"(?<![\w-])(?:{CHILD}|play(?:s|ing)?)(?![\w-])", " ", one).split()))]  # who they are, and what children do
         title = self.new_name or self.titled()
         if fresh or self.new_name:
             values |= {"First Name": title} | ({"Last Name": ""} if read.beast or old else {})
@@ -782,6 +868,12 @@ class Sentence:
             code = wardrobe.code_of(title, set(self.there) | {n[:-4] for n in self.files if n.endswith(".utc")})
             values["Tag"] = code.upper()
         values["Comment"] = f"{note} | {self.sentence}" if note else MARK + self.sentence
+        if self.many > 1 and people and is_mixed(self.text, title) and not is_name(title, self.sentence, self.haks):
+            self.told.append(f"placed, the {self.many} are men and women, young and old, each with a face of their own{'' if read.things else ' and clothes of their own'}; say 'men' or 'women' for only these")
+        inner = [word for one in read.unused for word in one.split() if re.fullmatch(CHARACTER, word)]  # "his loyal servants" had a word that was "not used", as if something were missing
+        if inner:
+            read.unused = [" ".join(word for word in one.split() if word not in inner) for one in read.unused]
+            self.told.append(f"{', '.join(map(repr, dict.fromkeys(inner)))} can show only in what {'they say' if self.many > 1 else 'is said'}")
         return Person(code if fresh else self.code, title, base, values, wears, self.many, self.told, [w for w in read.unused if w])
 
     def again(self):
@@ -809,18 +901,19 @@ class Sentence:
         if self.name:
             return titled(re.sub(r"^(?:the|an?) (?=.)", "", self.name)) if self.name == self.name.lower() else self.name
         what = (read.kind or read.subrace or ("" if read.race in ("", "Human") else read.race)).lower()
-        does = read.called or next((name for name, _ in read.classes), "").lower() or ("woman" if self.female else "man" if self.sexed else "")
+        kin = re.search(rf"(?<![\w-])(?:{KIN})(?![\w'’-])", self.heads, re.I)  # his wife is a wife, and no woman
+        does = read.called or next((name for name, _ in read.classes), "").lower() or (singular(kin[0].lower()) if kin else "woman" if self.female else "man" if self.sexed else "")
         if read.beast:
-            what, does = read.beast["path"][-1].lower(), read.called
+            what, does = "child" if self.many > 1 and not self.sexed and read.beast["resref"].lower() in crowds.KIDS else read.beast["path"][-1].lower(), read.called
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
-        elif not what and does in ("", "man", "woman") and (word := next((one for one in read.unused if one in self.heads or one in self.heads.replace("old ", "")), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
+        elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
             named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
-            what, does = word if named else singular(word), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
-        elif not what and not does and not read.ranked:
-            what = "stranger"
+            what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
+        elif not what and (not does and not read.ranked or does in ("man", "woman") and re.search(BOTH, self.text)):
+            what, does = "commoner" if does or re.search(r"\b(?:people|persons|living)\b", self.text) else "stranger", ""
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))
 
     def classes(self, values):
@@ -831,7 +924,7 @@ class Sentence:
         if not own and (self.old or read.beast):
             return {"Classes": str(read.level)} if read.level else {}
         if not own:
-            fights = any(t.kind in ("weapon", "shield", "armor") and not re.search(r"staff|club|dagger|knife|sickle|cane|walking stick", t.what) for t in read.things)
+            fights = any(t.kind in ("weapon", "shield", "armor") and not re.search(r"staff|club|dagger|knife|sickle|cane|(?:walking )?stick", t.what) for t in read.things)
             own = [[read.job.cls if read.job else "Fighter" if fights else "Commoner", None]]
             if own[0][0] == "Commoner" and read.kind in ("Vampire", "Half-Fiend", "Half-Celestial", "Half-Dragon"):
                 own, level = [["Fighter", None]], level or 8
@@ -1029,12 +1122,16 @@ class Sentence:
 
     def usual(self, cls):
         """What somebody of its trade wears, or None if the palette has nothing of that kind"""
-        read, words = self.read, self.read.job.clothes if self.read.job else {"Commoner": "commoner's outfit"}.get(cls, "")
+        read, words = self.read, self.read.job.clothes if self.read.job else {"Commoner": f"{crowds.PLAIN}|commoner's outfit"}.get(cls, "")
         words = words or next((job.clothes for job in JOBS if job.cls == cls), "commoner's outfit")
+        words = f"{crowds.PLAIN}|commoner's tunic" if words == "blue dress" and not self.female else words  # a nurse may be a man
+        *first, words = words.split("|")
+        if first and (not self.female or "apron" in first[0] or first[0] in (crowds.POOR, crowds.ROYAL)) and wardrobe.cut_for(phrase := self.put_on(first[0])):
+            return Thing(phrase, "", "", "clothes")
         noun = next((some for n in range(len(words.split())) if (some := " ".join(words.split()[n:])) == "dress" or read.row_of(some)[0]), "")
         if not noun:
             return None
-        look = read.tint or words.removesuffix(noun).strip()
+        look = read.tint or known(words.removesuffix(noun).strip())[0]  # where the palette has no "noble's tunic", nobody said "noble's"
         if self.female and re.match(r"commoner|noble|woodsman", noun) and (cls == "Commoner" or read.job and read.job.cls == "Commoner"):  # the game has trousers and bare legs for women
             rich = noun.startswith("noble")
             look = look or ("purple" if rich else faces.pick(dict.fromkeys(("brown", "dark green", "blue", "burgundy", "beige"), 1.0), self.text))
@@ -1043,10 +1140,35 @@ class Sentence:
             return thing
         return Thing(noun, look, "", "clothes")
 
+    def put_on(self, words):
+        """One outfit of those that people of this kind wear, in the color that was said of them: "a red cook" has a red apron"""
+        if words in crowds.OUTFITS:
+            words = faces.pick(dict.fromkeys(crowds.OUTFITS[words], 1.0), self.seed)
+        return crowds.tinted(words, self.read.tint)
+
+    def in_own_words(self, thing):
+        """A shirt, a coat, an apron or rags put together from pieces of the game, as the user said it, or "". Of a tunic the game has no more than a short one, so a woman gets a dress for that"""
+        words = f"{thing.look} {thing.what}".strip()  # its last word is what it is, so "a brown coat over a white shirt" is a shirt
+        if self.female and thing.kind != "rags" and not re.search(rf"\b(?:{OVER}|shirts?|blouses?|trousers|pants|breeches|leggings|hose)\b", " ".join([words, *thing.extras])):
+            return ""
+        return self.together(words, thing.extras) if wardrobe.cut_for(words) else ""
+
+    def together(self, words, extras):
+        """Clothes that are put together from pieces, with what else was said of them: "with black boots and gold buttons" """
+        for extra in extras:
+            more = re.sub(r" leather$", " boots", re.sub(r" cloth$", " trousers", extra))
+            if wardrobe.cut_for(f"{words} and {more}"):
+                words = f"{words} and {more}"
+            else:
+                self.read.unused.append(extra)
+        return words
+
     def dressed(self, thing, cls):
         """The phrase for its clothes: what "armor" is depends on who wears it"""
         look, odd = known(thing.look)
         what = thing.what
+        if (thing.kind in ("tunic", "rags") or thing.kind in ("dress", "robe") and re.search(rf"\b(?:{OVER})\b", thing.look)) and (words := self.in_own_words(thing)):  # "a white apron over a blue dress"
+            return words
         if not look and thing.kind in ("armor", "clothes") and {"shining", "shiny", "polished", "gleaming"} & set(odd):
             look, odd = "silver", [w for w in odd if w not in ("shining", "shiny", "polished", "gleaming")]
         if thing.kind == "armor":
@@ -1058,9 +1180,13 @@ class Sentence:
         elif thing.kind == "clothes" and re.fullmatch(GARMENTS["clothes"][0], what) or thing.kind == "dress":
             usual = self.usual(cls) or thing
             rich, poor = ([w for w in odd if re.fullmatch(pattern, w)] for pattern in (FINE, POOR))
-            rich = rich or re.fullmatch("finery|regalia", what)
-            what = "Conjurer's Robe" if thing.kind == "dress" else "Vagabond Rags" if poor else "Noble Outfit" if rich else "Conjurer's Robe" if usual.kind == "dress" else usual.what
+            rich = rich + [{"finery": "fine", "regalia": "royal"}[what]] if what in ("finery", "regalia") else rich
+            royal = "royal" in rich
+            fine = self.put_on(crowds.ROYAL if royal else crowds.FINE) if rich and (royal or not self.female) and thing.kind != "dress" else ""
+            what = "Conjurer's Robe" if thing.kind == "dress" else ("rags" if wardrobe.cut_for("rags") else "Vagabond Rags") if poor else fine if fine and wardrobe.cut_for(fine) else "Noble Outfit" if rich else "Conjurer's Robe" if usual.kind == "dress" else usual.what
             look = look or usual.look
+            if wardrobe.cut_for(what):  # "a cook in red": of what is put together one sees one piece most
+                what, look = crowds.tinted(what, look), ""
             if rich and thing.kind == "dress":
                 thing.extras.append("gold trim")
             odd = [w for w in odd if not re.fullmatch(f"{FINE}|{POOR}", w)]
@@ -1068,6 +1194,8 @@ class Sentence:
             what = "Conjurer's Robe" if self.female and thing.kind == "tunic" else GARMENTS[thing.kind][1]  # a woman's tunic of the game is bare legs and little else, see usual
         self.read.tags |= {"hood"} & {w.removesuffix("ed") for w in odd}
         self.read.unused += [w for w in odd if w not in ("hooded", "long", "short")]
+        if wardrobe.cut_for(f"{look} {what}".strip()):
+            return self.together(f"{look} {what}".strip(), thing.extras)
         return self.colored_so(f"{look} {what}".strip(), thing.extras)
 
     def armed(self, thing):
@@ -1096,29 +1224,96 @@ def heads_there(body, haks=()):
 BODIES = ("Dwarf", "Elf", "Gnome", "Halfling", "Half-Elf", "Half-Orc", "Human")  # the first rows of appearance.2da, which are made of parts
 
 
-def another(fields, nth, haks=()):
-    """What the nth copy of somebody has of their own: four guards of one sentence have four faces. fields: of their blueprint, nth: 1 for the second of them -> {field: value}. What was said about
-    them holds for all, so red beards are red on each, and whoever has a name is the same person wherever they stand"""
-    said, look = str(fields.get("Comment", "")).partition(MARK)[2].lower(), int(fields.get("Appearance_Type", 99))
-    if not nth or not said or look >= len(BODIES) or not re.search(rf"(?:{beings(haks)})$", called(fields), re.I):
-        return {}
-    race, body = BODIES[look], f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{LETTER[BODIES[look]]}{int(fields.get('Phenotype', 0))}"
-    old, out = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), {}
+BOTH = r"(?<![\w-])(?:men (?:and|or) women|women (?:and|or) men)(?![\w-])"
 
-    def next_of(numbers, field):
-        if (now := int(fields.get(field, 0))) in numbers and len(numbers) > 1:
-            out[field] = type(fields[field])(numbers[(numbers.index(now) + nth) % len(numbers)])
-    if not re.search(r"\bhead\W*\d", said):
+
+def is_mixed(said, title):
+    """Whether these are men and women: people of a peaceful trade, or only of a race, of whom nobody said which"""
+    trade = next((job for job in JOBS if re.fullmatch(rf"(?:.* )?(?:{job.words})", title, re.I)), None)
+    said = f"{said} {title.lower()}"
+    if re.search(BOTH, said):
+        return True
+    return (not trade or trade.cls in ("Commoner", "Bard") or bool(re.fullmatch(crowds.FREE, title, re.I))) and not re.search(rf"(?<![\w-])(?:{WOMAN}|{MAN}|{BEARDED}|dress(?:es)?|gowns?)(?![\w-])", said)
+
+
+def is_name(title, comment, haks=()):
+    """Whether somebody has a name of their own, and is no "Guard" or "Usher": such a word stands in their sentence with a small letter, or begins it for several: "Ushers in red coats" """
+    if re.search(rf"(?:{beings(haks)})$", title, re.I):
+        return False
+    first = comment.strip().split(" ")[0].lower()
+    words = [*([singular(first)] if singular(first) != first else []), *re.findall(r"(?<![\w'’-])[a-zà-þ][\w'’-]*", comment)]  # "James" is no "Jame"
+    return bool(CALLED.search(comment) or re.match(r"[^,]{2,40}?:", comment)) or not {word for one in words for word in (one, singular(one))} >= set(title.lower().split())
+
+
+def is_commoner(fields, haks=()):
+    """Whether somebody has no class but that of the plain people"""
+    rows = levels.Rules(haks).rows("classes")
+    return all(str(rows[int(one["Class"])].get("Label")).lower() == "commoner" for one in fields.get("ClassList", ()) if int(one["Class"]) < len(rows))
+
+
+def looks_said(said):
+    """What a sentence asks of heads, in the words of faces.HEADS: "scarred", "with long hair". A dark red coat, a long skirt and a hooded cloak ask nothing of them"""
+    worn = "|".join(pattern for pattern, _ in GARMENTS.values())
+    found = {tag for tag, pattern in LOOKS.items() if re.search(rf"(?<![\w-])(?:{pattern})(?![\w-])(?! (?:[\w-]+ )?(?:{worn})(?![\w-]))", said)}
+    return found | {LENGTHS[word] for word in re.findall(rf"(?<![\w-])({'|'.join(LENGTHS)})(?:,? [\w-]+){{0,2}} (?:hair(?:ed)?|locks|mane|curls|braids?|plaits?)(?![\w-])", said)}
+
+
+def another(fields, nth, haks=(), files=None):
+    """What the nth copy of somebody has of their own: four guards of one sentence have four faces, and of six villagers three are women. fields: of their blueprint, nth: 1 for the second of them,
+    files: those of the module -> {field: value}. What was said about them holds for all, so red beards are red on each, and whoever has a name is the same person wherever they stand"""
+    comment = str(fields.get("Comment", "")).partition(MARK)[2]
+    said, look, title = comment.lower(), int(fields.get("Appearance_Type", 99)), called(fields)
+    if not nth or not said:
+        return {}
+    if look >= len(BODIES) or is_name(title, comment, haks):
+        return crowds.child(fields, said, nth, haks)
+    race, was, mixed = BODIES[look], bool(int(fields.get("Gender", 0))), is_mixed(said, title)
+    female, turn = was ^ bool(mixed and nth % 2), nth // 2 if mixed else nth  # turn: which of the men, or of the women
+    body = f"p{'f' if female else 'm'}{LETTER[race]}{int(fields.get('Phenotype', 0))}"
+    aged = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said)
+    old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
+
+    def give(field, number):
+        if number != int(fields.get(field, -1)):
+            out[field] = type(fields.get(field, gff.Byte(0)))(number)
+
+    def next_of(numbers, field, step=turn):
+        now = int(fields.get(field, 0))
+        if len(numbers) > 1 and (now in numbers or female != was or old):
+            give(field, numbers[((numbers.index(now) if now in numbers else now) + step) % len(numbers)])
+        elif numbers and (female != was or old):
+            give(field, numbers[0])
+    if female != was:
+        give("Gender", int(female))
+    if female != was or not re.search(r"\bhead\W*\d", said):
         there, heads = heads_there(body, haks) or heads_there(f"{body[:3]}0", haks), faces.table_of(faces.HEADS[f"{body[:3]}0"])
-        named = faces.STRIKING | {"bald"} | {word for word in faces.STYLES if re.search(rf"\b{word}\b", said)}  # what one would see at once, and what was asked for
-        named |= faces.BEARDS if race == "Dwarf" or re.search(r"beard|m(?:o)?ustache|goatee|stubble|sideburns|shaven", said) else set()
-        its = heads.get(str(fields.get("Appearance_Head")), frozenset()) & named
-        next_of(sorted(int(n) for n, words in heads.items() if words & named == its and int(n) in there), "Appearance_Head")
-    if not old and not re.search(r"hair|beard|m(?:o)?ustache|blond|brunette|redhead", said):
-        next_of([colors.number("Hair", color, haks) for color in NATURAL[race]], "Color_Hair")
+        asked, first = looks_said(said), faces.words_of(f"p{'f' if was else 'm'}{LETTER[race]}0", fields.get("Appearance_Head"))
+        dwarf, shaved = race == "Dwarf" and not asked & {*faces.BEARDS, "shaven"}, asked & {*faces.BEARDS, "shaven"}
+        named = faces.STRIKING | asked & faces.STYLES | (set() if dwarf else {"bald"}) | (faces.BEARDS if dwarf or shaved else set())  # what one would see at once, and what was asked for
+        its = (first & named | (asked & named if female != was else set()) | ({"old"} if old else set())) - (faces.BEARDS if female else set())
+
+        def fits(wanted):
+            """The heads with just these of the words that count. One beard is as good as another, and a dwarf has one, whichever"""
+            bearded = lambda words: bool(words & {"beard", "moustache", "goatee"}) if dwarf and not female else "beard" in words if "beard" in wanted else words & named & faces.BEARDS == wanted & faces.BEARDS
+            return sorted(int(n) for n, words in heads.items() if int(n) in there and bearded(words) and words & named - faces.BEARDS == wanted - faces.BEARDS)
+        some = fits(its) + (fits(its | {"scar"}) if "old" in its else [])  # few heads are old
+        next_of(some or (fits(its - {"old"}) or fits(its & {"old"}) or fits(frozenset()) if female != was or old else []), "Appearance_Head", turn // 3 if old else turn)
+    if not re.search(r"hair|beard|m(?:o)?ustache|blond|brunette|redhead", said):
+        shades = [colors.number("Hair", color, haks) for color in (GRAYS if old or aged else NATURAL[race])]
+        give("Color_Hair", shades[(turn // 3 + female) % 3]) if old else next_of(shades, "Color_Hair", nth)
     if not fields.get("Subrace") and not re.search(r"skin", said) and race != "Half-Orc":
-        next_of([colors.number("Skin", color, haks) for color in ("normal", "fair", "tan")], "Color_Skin")
-    return out
+        next_of([colors.number("Skin", color, haks) for color in ("normal", "fair", "tan")], "Color_Skin", nth)
+    free = re.fullmatch(rf"(?:.* )?(?:{crowds.FREE})", title, re.I)
+    if not mixed and not free:
+        return out
+    trade = next((job for job in JOBS if re.fullmatch(rf"(?:.* )?(?:{job.words})", title, re.I)), None)
+    roles = tuple([*(trade.roles.split() if trade else ()), *(["old"] if old or aged else [])] or ["commoner"])
+    wanted = {role: 2.0 for role in roles} | ({"gray": 1.4} if old or aged else {})
+    for field, (number, _) in (("PortraitId", faces.portrait(race.lower(), female, wanted, f"{said}\n{turn}", haks)), ("SoundSetFile", faces.voice(race.lower(), female, roles, f"{said}\n{turn}", haks))):
+        if number is not None:
+            give(field, number)
+    kind = crowds.of_kind(trade) or (crowds.PLAIN if not trade and is_commoner(fields, haks) else "")
+    return out | crowds.worn(fields, said, kind if free else "", female, turn, haks, files)
 
 
 LABELS = {"name": "called", "race|species|kind|type|class(?:es)?|gender|sex|job|trade|role|occupation|profession|alignment|faction|side|age|build|look|appearance|description": "", "level|levels?|lvl": "level", "deity|god": "worships",
@@ -1127,12 +1322,63 @@ LABELS = {"name": "called", "race|species|kind|type|class(?:es)?|gender|sex|job|
           "gloves": "gloves", "belt": "belt", "trim": "trim"}
 
 
-def lines_of(text):
-    """One person in each line, or with semicolons between them. A list of what one is like is about one of them"""
+def lines_of(text, name=""):
+    """One person in each line, or with semicolons between them, or in a sentence of their own. A list of what one is like is about one of them. name: whoever is named, and then each sentence is about them"""
     lines = [line.strip(" -*•\t") for line in str(text).splitlines() if line.strip()]
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
-    return [one for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line for some in introduced(line) for one in each_in(some)]
+    lines, told = [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line], None
+    if not name and any(groups.SENTENCE.search(line) for line in lines):
+        told = story()
+    return [one for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence)) for each in groups.told_apart(some, beings(), WOMAN, MAN, plain) for one in each_in(each)]
+
+
+def story():
+    return groups.Told(beings(), WOMAN, MAN, plain, lambda line: hers(f"{line} and her daughter").removesuffix(" and her daughter"))
+
+
+def whom(lines):
+    """"Before him", "behind them" in the lines of one text: the words for who that is, see groups.Told.whom"""
+    return story().whom(lines) if len(lines) > 1 and any(groups.WHOM.search(line) for line in lines[1:]) else lines
+
+
+def plain(word):
+    """Whether a word with a capital letter is no name: a color, a trade, an age"""
+    return word.lower() in shades() or word.lower() in NO_NAMES or bool(re.fullmatch(beings(), word, re.I))
+
+
+def are_guards(first, rest):
+    """"Two guards at the door", "Loyal guards stand there" and "City cooks work here" are about guards and cooks, and "Marta guards the door" and "Marta cooks" about Marta. rest: what stands behind the first words"""
+    words = first.lower().split()
+    if words[0] in {*HOW_MANY, *NUMBERS, *"every each those these most few more other no".split()}:
+        return True
+    deed = re.match(r"[\w'’-]+", rest)[0]
+    if not re.fullmatch(beings(), deed, re.I) or re.match(rf"{re.escape(deed)}\s+(?:the|an?|his|her|its|their|this|that|each|every)\s", rest):
+        return False
+    return bool(re.fullmatch(CHARACTER, words[-1]) or re.fullmatch(beings(), f"{first} {deed}", re.I) or re.match(rf"{re.escape(deed)}\s+(?:who|are|have|carry|wear|{groups.DEEDS})(?![\w'’-])", rest))
+
+
+def hers(line):
+    """"A merchant and her daughter": she is a woman, and nothing would say so any more once each of them has a line of their own"""
+    hit = re.match(r"([^.;\"“”]*?)(\s*,?\s+(?:and|with)\s+|\s*,\s+)her\s+(?=[\w'’-]+)", line)
+    if not hit or not is_family(line[hit.end():]):
+        return line
+    if at := max((one.end() for one in re.finditer(rf"(?:\s*,\s+(?:and\s+)?|\s+and\s+)(?:{ONE_MORE}|(?=the\s|(?-i:[A-ZÀ-Þ])))", hit[1], re.I)), default=0):  # "a guard, a merchant and her daughter": whoever stands right before "her"
+        return f"{line[:at]}{hers(line[at:]).replace(': a woman', ', a woman', 1)}"
+    if re.search(rf"(?<![\w-])(?:{WOMAN}|{MAN})(?![\w-])", hit[1], re.I):
+        return line
+    who = hit[1]
+    if re.fullmatch(rf"\s*(?:[^:]*:\s+)?{groups.NAME}\s*", who) and not all(map(plain, who.split())):
+        return f"{who}{', ' if ':' in who else ': '}a woman{line[hit.end(1):]}"
+    end = who_ends(f" {who} ") - 1
+    those = [one for one in re.finditer(rf"(?<![\w-])(?:{beings()})(?![\w'’-])", who[:end], re.I)]
+    before = re.sub(r"(?<![\w-])an\s+$", "a ", who[:those[0].start()]) if those else ""
+    return f"{before}female {line[those[0].start():]}" if those else line
+
+
+def is_family(words):
+    """Whether "daughter Mira" or "two bodyguards", behind "her", are people, and no "golden crown" """
+    return bool(re.match(rf"(?:[\w'’-]+\s+){{0,3}}?(?:{beings()}|{groups.COMPANIONS})(?:\s+(?-i:[A-ZÀ-Þ])|(?![\w'’-]))", words, re.I))
 
 
 ONE_MORE = rf"(?=(?:an?|one|another|{'|'.join(sorted(NUMBERS, key=len, reverse=True))}|\d+)\s)"
@@ -1147,8 +1393,8 @@ def introduced(line):
     text = line[start.end():] if start else line
     if re.match(r"[^:,]{2,40}:\s", text):
         return [line]
-    plain = lambda word: word.lower() in shades() or word.lower() in NO_NAMES or re.fullmatch(beings(), word, re.I)
-    hits = [hit for hit in INTRODUCED.finditer(text) if hit[2].split()[0].lower() not in HOW_MANY and not all(map(plain, hit[2].split()))]
+    others = re.compile(rf"(?:his|her|their)\s+(?:[\w'’-]+\s+){{0,2}}?(?:{beings()})(?:\s+(?-i:[A-ZÀ-Þ])|\s+and\s|\s*,\s+(?:and\s+)?(?:his|her|their|{ONE_MORE}))", re.I)  # "Tom, his wife Marta and their sons": a list
+    hits = [hit for hit in INTRODUCED.finditer(text) if hit[2].split()[0].lower() not in HOW_MANY and not all(map(plain, hit[2].split())) and not others.match(text, hit.end())]
     each = [listed_after(text[hit.end():after]) for hit, after in zip(hits, [*(hit.start() for hit in hits[1:]), len(text)])]
     if not hits or not all(others or told for told, others in each):
         return [line]
@@ -1164,14 +1410,18 @@ def introduced(line):
 def listed_after(text):
     """What is said of somebody after their name -> (what they are, [who else is told of behind it])"""
     text = text.strip(" ,")
-    told, *more = re.split(rf"(\s*,\s+(?:and\s+)?{ONE_MORE}|\s+and\s+{ONE_MORE})", text, flags=re.I)
-    others = []
+    another = rf"(?={ONE_MORE}|(?:his|her|their)\s|(?-i:[A-ZÀ-Þ]))"
+    told, *more = re.split(rf"(\s*,\s+(?:and\s+)?{another}|\s+and\s+{another})", text, flags=re.I)
+    others, sure = [], False
     for joint, piece in zip(more[::2], more[1::2]):
-        if others or somebody_in(piece):
-            others.append(piece)
+        named = bool(re.match(rf"{groups.NAME}{groups.END}", piece)) and not all(map(plain, re.match(groups.NAME, piece)[0].split()))  # "and Queen Mira", "her husband Tom"
+        whose = bool(re.match(rf"(?:his|her|their)\s+(?:[\w'’-]+\s+){{0,2}}?(?:{beings()})(?:\s+(?-i:[A-ZÀ-Þ])|(?![\w'’-]))", piece, re.I))
+        if others or named or whose or somebody_in(piece):
+            others.append(re.sub(r"^(?:his|her|their)\s+", "the ", piece, flags=re.I) if whose else piece)
+            sure = sure or named or whose
         else:
             told += joint + piece  # what they have: "and a golden crown"
-    if len(others) == 1 and number_in(others[0].lower())[0] < 2 and not re.search(r"\s(?:with|in|who|that|which|wearing|holding)\s|,", told):  # "Tom, a guard and a drunk"
+    if len(others) == 1 and not sure and number_in(others[0].lower())[0] < 2 and not re.search(r"\s(?:with|in|who|that|which|wearing|holding)\s|,", told):  # "Tom, a guard and a drunk"
         return text, []
     return told, others
 
@@ -1209,7 +1459,18 @@ def one_of(line, who):
 NAMED = r"[\w'’-]+(?-i:(?:\s+(?:the\s+[A-Z][\w'’-]+|[IVX]+\b|(?:of|von|de)\s+[A-Z][\w'’-]+|[A-Z][\w'’-]+))*)"
 
 
-LIKENESS = "statue|statues|bust|figure|figurine|idol|doll|puppet|painting|portrait|picture|poster|tapestry|banner|sign|signpost|note|book|tattoo|grave|gravestone|tomb|scarecrow|carving|relief|mask"
+WHERE_WORN = r"chest|breast|back|shoulders?|lap|necks?|sleeves?|front|sides?|belts?|top|lid|blade|handle|hilt|tabards?|surcoats?|banners?|flags?|shields?|armou?r|breastplate|collar|hem"
+LIKENESS = "dummy|dummies|statue|statues|bust|figure|figurine|idol|doll|puppet|painting|portrait|picture|poster|tapestry|banner|sign|signpost|note|book|tattoo|grave|gravestone|tomb|scarecrow|carving|relief|mask"
+
+
+def does_something(rest, article, one):
+    """Whether what stands behind somebody is what they do: "an old woman | sells bread", "the queen | stands beside him", "guards | patrol the walls", but not "the guard | towers" or "a king | statue" """
+    several, does = singular(one) != one, re.match(r"\s*([a-zà-þ'’-]+)", rest)
+    if not does or re.search(rf"\b(?:{LIKENESS})\b", rest):
+        return False
+    base = re.sub(r"(?:(?<=sh)|(?<=ch)|(?<=ss)|(?<=x))es$|(?<=[a-rt-z])s$", "", does[1])
+    return bool(re.fullmatch(groups.DEEDS, does[1] if several else base, re.I) or re.fullmatch(r"[a-z]{2,}(?<!paint)(?<!carv)(?<!draw)(?<!r)(?<!w)(?<!k)(?<!train)ing|(?:sitt|stand|danc|wear|work|look|cook|talk|walk|drink|bark|draw|follow|answer|wander|train)ing", does[1])
+                or not several and article in ("a", "an", "one", "his", "her") and re.fullmatch(r"[a-z]{2,}[a-rt-z]s", does[1]))
 
 
 def is_somebody(words, items, creatures, files, haks=()):
@@ -1219,14 +1480,19 @@ def is_somebody(words, items, creatures, files, haks=()):
     if (hit := re.match(rf"\s*((?:[\w'’-]+\s+)*?(?:{beings(haks)}))\s+(?-i:(?=[A-Z])){NAMED}\s*(?:$|[,.;:]|\s(?:with|in|on|who|that|wear|hold|carry))", str(words), re.I)) and not Reader(
             items, creatures, files, haks).thing_in(lowered(spoken(words)).lower()):
         return True
-    head = re.split(r"\s(?:with(?:out)?|in|on|of|at|by|for|from|next|near|beside|around|facing|who|that|which|called|named|aged|(?:wear|hold|carry|wield|stand|sitt?|wait)\w*)\b|[,.;:\"“”]", lowered(spoken(words)))[0].strip()
+    head = re.split(r"\s(?:with(?:out)?|in|on|of|at|by|for|from|next|near|beside|around|behind|before|under|over|across|facing|who|that|which|called|named|aged|(?:wear|hold|carry|wield|stand|sitt?|wait)\w*)\b|[,.;:\"“”]", lowered(spoken(words)))[0].strip()
     head, read = re.sub(r"\s*\b(?:level|lvl)?\s*\d+$", "", head), Reader(items, creatures, files, haks)
-    if not head or re.search(r"'s?\s", head) or read.thing_in(head) or re.search(r"\b(?:on|over|across) (?:his|her|its|their|the|it|them)\b", str(words), re.I):  # "a dragon on his robe"
+    upon = re.search(r"\b(?:on|over|across) (?:(?:his|her|its|their|the)\s+((?:[\w'’-]+\s+){0,2}[\w'’-]+)|(?:it|them|him|her)\b)", str(words).lower())  # "a crown on him"
+    ends = bool(re.search(rf"(?<![\w-])(?:{beings(haks)})$", head))
+    if not head or re.search(r"['’]s?\s", head) and not ends or read.thing_in(head) or upon and (not upon[1] and not (ends and upon[0].endswith(("him", "her"))) or upon[1] and re.search(rf"\b(?:{BODY}|{WHERE_WORN})\b", upon[1]) or upon[1] and read.thing_in(upon[1])):  # "a dragon on his robe", but "a king on his throne"
         return False
-    if re.search(rf"(?<![\w-])(?:{beings(haks)})$", head):
+    if ends:
+        return True
+    article = head.split()[0]
+    if any(does_something(head[hit.end():], article, hit[0].split()[-1]) for hit in re.finditer(rf"(?<![\w-])(?:{beings(haks)})(?![\w'’-])", head)):
         return True
     read.text = f" {head} "
-    return bool(hit := read.monster()) and not read.text[hit[0].end():].strip()
+    return bool(hit := read.monster()) and (not (rest := read.text[hit[0].end():]).strip() or does_something(rest, article, read.text[hit[0].start():hit[0].end()].split()[-1]))
 
 
 def understood(sentence, items, creatures, files, haks=(), given="", there=None, whole=None, meant=None):
@@ -1241,7 +1507,7 @@ def understood(sentence, items, creatures, files, haks=(), given="", there=None,
         odd, sentence = " ".join(person.unused).split(), str(sentence)
         for hit in re.finditer(rf"(?=(?<![\w-])({beings(haks)})\s+(?-i:(?=[A-Z]))({NAMED}))", sentence, re.I):
             if hit[2].split()[0].lower() in odd:
-                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there, whole, meant)
+                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, hit[2] if re.fullmatch(KIN, hit[1].split()[-1], re.I) else f"{titled(hit[1])} {hit[2]}", there, whole, meant)  # "her husband Tom" is Tom
     return person
 
 

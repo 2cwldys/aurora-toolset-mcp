@@ -11,6 +11,7 @@ from PIL import Image
 import armorforms as forms
 import colors
 import dyelayers
+import footprint
 import glb
 import hakbox
 import modelbox
@@ -100,6 +101,8 @@ def color_in(text):
 def is_about(text):
     """Whether a sentence asks for armor of an own shape: the game's armor in other colors is tailor.py's"""
     low = text.lower()
+    if not re.search(OWN, low) and wardrobe.cut_for(low):
+        return False  # "a long green coat": pieces of the game that need no hak do all of it
     pieces = re.split(ENDS, low)
     others = ", ".join(piece for n, piece in enumerate(pieces) if n % 2 == 0 and not (sign_in(piece) and is_on_it("".join(pieces[:n]), piece)))  # "plate with a golden sword on the chest" is about no sword
     if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", others)) and not is_set(low):
@@ -480,8 +483,9 @@ def those_of(own, opened):
     for file, data in (own or {}).items():
         if file.endswith(".uti") and MARK.encode() in data:
             fields = opened(data)
-            piece, group, *said = str(fields.get("Comment", "")).split(MARK)[-1].split(" | ")
-            out.append(Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), piece, "" if group == "-" else group, tuple(said), fields))
+            piece, group, *said = noted if len(noted := footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")) > 2 else ("", "")
+            if said:  # else somebody wrote something else there
+                out.append(Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), piece, "" if group == "-" else group, tuple(said), fields))
     return out
 
 
@@ -581,7 +585,7 @@ def made(rows, tools):
 
     def one(line, order, piece, title, history, group, old=None):
         code, unused = old.code if old else tools.code(short(title), {*blueprints, *files}), f" Not used: {', '.join(map(repr, order.unused))}." if order.unused and line >= 0 else ""
-        note, dyed = gff.CExoString(f"{MARK}{piece} | {group or '-'} | {' | '.join(history)}"), {}
+        note, dyed = gff.CExoString(footprint.with_wish(old.fields.get("Comment", "") if old else "", f"{piece} | {group or '-'} | {' | '.join(history)}", MARK)), {}
         if old and piece in ("armor", "helmet"):
             before = order_of(old.said, piece)
             now, then = modelbox.color_fields(numbers_of(order)), modelbox.color_fields(numbers_of(before))

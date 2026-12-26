@@ -30,7 +30,7 @@ except ImportError:  # the checks can also run with the Python of Linux
         fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 HOME = Path(__file__).resolve().parent.parent
-BIG, SMALL, MODEL = "big tasks", "small tasks", "local model"
+BIG, SMALL, MODEL, CARD = "big tasks", "small tasks", "local model", "graphics card"  # CARD: what needs most of its memory for a while, such as a model that speaks
 WITHIN = "AURORA_TURN"  # set for programs that were started within a turn: they are part of it
 LIMITED = "AURORA_PERCENT"  # how much of the whole processor it and all that it starts may use together, since Windows itself only tells the innermost limit
 LATER, NO_WINDOW = 0x4000, getattr(subprocess, "CREATE_NO_WINDOW", 0)  # LATER: what the user does comes first
@@ -45,7 +45,7 @@ class Limits(NamedTuple):
     percent: int  # of the whole processor, for each. 0: no limit
 
 
-USUAL = {BIG: Limits(2, 25), SMALL: Limits(3, 5), MODEL: Limits(1, 50)}
+USUAL = {BIG: Limits(2, 25), SMALL: Limits(3, 5), MODEL: Limits(1, 50), CARD: Limits(1, 25)}
 
 
 def main_folder(home=HOME):

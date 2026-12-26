@@ -43,6 +43,15 @@ await drive(async ({ run, until, shot, open, type, touch }) => {
   await kind('Conversations');
   await row('Ann');
   out.talk = await card();
+  const pressed = () => run("return document.querySelector('#read .hear').getAttribute('aria-pressed')");
+  out.voice = [await run("return document.querySelectorAll('#read .hear').length"), String(await pressed() ?? false)];
+  for (let n = 0; n < 2; n++) {
+    const [x, y] = await run("const one = document.querySelector('#read .hear'); one.scrollIntoView({ block: 'center' }); const { x, y, width, height } = one.getBoundingClientRect(); return [x + width / 2, y + height / 2]");
+    await touch('touchStart', x, y); // a page may play something only after a real tap
+    await touch('touchEnd');
+    await sleep(400); // long enough for a sound that can't be played to give up
+    out.voice.push(await pressed());
+  }
   out.talk_shut = await run("return document.querySelectorAll('#read details:not([open])').length");
   out.low = await run("return [...document.querySelectorAll('#card button, #jump button, #kinds button, #read summary')].filter((one) => one.offsetParent && one.getBoundingClientRect().height < 44).map((one) => one.outerHTML.slice(0, 90))");
   out.wide = await run('return [document.documentElement.scrollWidth, $("card").scrollWidth]');

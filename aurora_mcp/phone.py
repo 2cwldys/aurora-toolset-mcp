@@ -47,6 +47,7 @@ STEP, STEPS, ROUND = 1.6, 20, 7  # of a walk: meters between two pictures, how m
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
 CLIPS, HEARD = 12, 6  # sounds on that page, and seconds of one. Each is a file that loads when somebody plays it
+LINES, LINE = 40, 20  # the same for what is said in conversations
 SILENT = "The user can't hear anything on the phone. Tell them what it is called and like, and that they hear it at their PC, or on the page if it is their own or free."
 SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 - An answer has a line "PHONE: file | words"? Send that file at once: SendUserFile with status proactive, display render, and those words. No such tool? Write the file and the words.
@@ -58,6 +59,11 @@ SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
   without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ...", "Phone wishes ..." or "Phone leaves out ..." in a message? Hand that over the same way.
 - What they want to see comes with their tags. Show it, and make nothing because of it. What they crossed out there comes the same way: leave it out.
 - They are back: mobile_mode(false)."""
+
+
+def with_voices(parts, files):
+    """Parts of a page that is read, with the files that the phone has of what is said in them: {the name of a sound: its file}. Those of the page on the PC aren't there"""
+    return [{key: with_voices(value, files) if key == "below" else files[one["sound"]] if key == "hear" else value for key, value in one.items() if key != "hear" or one.get("sound") in files} for one in parts]
 
 
 def tied(process):
@@ -213,7 +219,7 @@ class Phone:
         self.on, self.camera, self.job, self.only_small = False, None, None, False  # only_small: the hidden page is there for the list on the page
         self.numbers, self.waiting = itertools.count(1), {}
         self.texts = lambda room, long: {}  # the list of all there is gives what can be read, see switcher.Switcher.texts
-        self.clips = lambda most, seconds: {}  # and what can be heard
+        self.clips = lambda most, seconds, read=False: {}  # and what can be heard
         self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
         self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
         self.sure = set()  # numbers that the agent was asked about, None: it has read what the user set on the phone, and no preview came since
@@ -476,9 +482,9 @@ class Phone:
             sheets.append({"name": f"picture{n}", "kind": "still", "word": part.get("by") or "Picture", "frames": 1, "columns": 1, "rows": 1, "size": size, "file": name})
         return {"photo": sheets[0]["file"], "sheets": sheets, "pieces": None}
 
-    def playable(self):
+    def playable(self, read=False):
         try:
-            return self.clips(CLIPS, HEARD)
+            return self.clips(*((LINES, LINE) if read else (CLIPS, HEARD)), read)
         except Exception:  # a broken file in the module costs its sounds, not the page
             return {}
 
@@ -551,6 +557,13 @@ class Phone:
             places.setdefault(look, len(places))
         small, large = (sheets_of(switch, [*places], self.folder, *how) for how in (("all", CELL, ACROSS, DOWN), ("large", LARGE, SIDE, SIDE)))
         names = [*small, *large]
+
+        def heard(data):
+            stage.keep(self.folder / (name := f"heard-{hashlib.sha1(data).hexdigest()[:8]}.wav"), data)
+            names.append(name)
+            return name
+        voices = {key: {name: heard(data) for name, data, _ in some} for key, (_, some) in self.playable(True).items()} if texts else {}
+        texts = {key: with_voices(parts, voices.get(key, {})) for key, parts in texts.items()}
         read = ""
         if texts:
             code = f"window.reading = (() => {{\n{READING.read_text('utf-8').replace('export ', '')}\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
@@ -560,10 +573,7 @@ class Phone:
         clips = {}
         for key, (_, some) in self.playable().items():
             for title, data, by in some:
-                name = f"heard-{hashlib.sha1(data).hexdigest()[:8]}.wav"
-                stage.keep(self.folder / name, data)
-                names.append(name)
-                clips.setdefault(key, []).append([name, title, by])
+                clips.setdefault(key, []).append([heard(data), title, by])
         return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": small, "side": SIDE, "large": large,
                 "read": read, "clips": clips, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
                 "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names

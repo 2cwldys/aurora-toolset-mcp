@@ -207,6 +207,19 @@ def credited(data):
     return {line.split(" | ")[0]: line for line in (data or b"").decode("utf-8", "replace").splitlines() if " | " in line}
 
 
+def own_file(haks, name):
+    """The bytes of a file in the first of these haks that has it, if that is one that was made here, or None"""
+    for hak in haks:
+        try:
+            path = hak_path(hak)
+            if path.is_file() and name.lower() in files_of(path):
+                with path.open("rb") as file:
+                    return erf.Reader(file)[name.lower()] if ours(path) else None
+        except (ValueError, OSError, KeyError):  # not a hak, or being written
+            continue
+    return None
+
+
 def hak_folder():
     return Path(environ.resolve_alias(environ.Alias.HAK))
 

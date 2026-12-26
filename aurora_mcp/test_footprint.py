@@ -101,5 +101,25 @@ class Line(unittest.TestCase):
         self.assertEqual(maker and shelf.of(maker).name, maker and "weapons")
 
 
+class Wishes(unittest.TestCase):
+    """The sentence that something was made from stands in its comment. So does more: what somebody wrote there, and which module it came from"""
+    ORIGIN = "Brought from Ruby Hall > blade | 2026-12-25"
+
+    def test_only_the_line_of_the_library_is_a_wish(self):
+        both = lambda comment, wish, mark="make_thing: ": (footprint.wish_in(comment, mark), footprint.with_wish(comment, wish, mark))
+        theirs = "For the smith's quest.\r\nmake_thing: {}\r\nAsk Bob first.\r\n" + self.ORIGIN
+        self.assertEqual(both(theirs.format("a black sword | with gold trim"), "a red sword"), ("a black sword | with gold trim", theirs.format("a red sword")))
+        self.assertEqual(both(f"an old chest\r\n{self.ORIGIN} | own", "a new chest", ""), ("an old chest", f"a new chest\r\n{self.ORIGIN} | own"))  # a thing has no mark, so its first line counts
+        self.assertEqual(both("Bob's", "a sword"), ("", "Bob's\r\nmake_thing: a sword"))
+        self.assertEqual(both("", "a sword", ""), ("", "a sword"))
+        self.assertEqual(footprint.own_words(theirs), theirs.removesuffix(f"\r\n{self.ORIGIN}"))
+
+    def test_a_line_that_an_older_version_broke_is_whole_again(self):
+        for own in ("", " | own"):
+            broken = f"make_thing: a black sword\r\n{self.ORIGIN}{own} | with a green glow"
+            self.assertEqual(footprint.wish_in(broken, "make_thing: "), "a black sword | with a green glow")
+            self.assertEqual(footprint.with_wish(broken, "a red sword", "make_thing: "), f"make_thing: a red sword\r\n{self.ORIGIN}{own}")
+
+
 if __name__ == "__main__":
     unittest.main()

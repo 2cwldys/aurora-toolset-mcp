@@ -6,6 +6,7 @@ from collections import Counter
 
 import dialogs
 import doing
+import footprint
 import living
 import reacting
 import roomsense
@@ -135,7 +136,7 @@ class Answers:
         """What somebody is by the sentence they were made from: "Old Marta: a fat innkeeper" says no trade in the name"""
         entry, kept = self.those[number], self.plan.drv.check.kept
         file = f"{str(entry.get('TemplateResRef', '')).lower()}.utc"
-        said = str(load_gff(kept[file])[0].get("Comment", "")).rpartition(" | ")[2] if file in kept else ""
+        said = footprint.own_words(load_gff(kept[file])[0].get("Comment", "")).rpartition(" | ")[2] if file in kept else ""
         return re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[,.;]", said)[:1]
 
     # ---- what ---------------------------------------------------------------------------------------------

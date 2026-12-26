@@ -148,7 +148,8 @@ class Plan(Jobs):
             told = ["Not understood: " + "; ".join(left) if line.startswith("Not understood: ") and (left := [part for part in line.removeprefix("Not understood: ").split("; ") if not any(
                 len(word) > 3 and word in built.lower() for word in part.lower().split()[-1:])]) else "" if line.startswith("Not understood: ") else line for line in told]
             told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
-        return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added]
+        bare = [] if rooms or piece or not (ground := self.ground(area)).bare() else [self.no_room(area, ground)]  # and its picture is only black
+        return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added, *bare]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
         """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""
@@ -343,7 +344,7 @@ class Plan(Jobs):
         """An object into the file of an area, where it stands in meters, turned so many degrees counterclockwise"""
         root, file = load_gff(self.drv.check.kept[f"{area}.git"])
         names = ("XPosition", "YPosition", "ZPosition") if kind not in ("placeable", "door") else ("X", "Y", "Z")
-        entry = gff.Struct({"creature": 4, "placeable": 9, "door": 8}.get(kind, 0), **fields | (shelf.own_face(root.get(LISTS[kind], ()), fields, self.haks()) if kind == "creature" else {}))
+        entry = gff.Struct({"creature": 4, "placeable": 9, "door": 8}.get(kind, 0), **fields | (shelf.own_face(root.get(LISTS[kind], ()), fields, self.haks(), self.drv.check.kept) if kind == "creature" else {}))
         for name, value in zip(names, at):
             entry[name] = gff.Float(value)
         way = math.radians(turn)

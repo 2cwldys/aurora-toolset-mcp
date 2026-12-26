@@ -82,7 +82,9 @@ LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library tha
 NEWS = Hook("shelf.NEWS", tools=False)  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 MADE = Hook("shelf.MADE", tools=False)  # made(Made): this step is in the open module now. It tells nothing, and a fault in it stops nobody
 OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk should know about the module that is open now, in few characters: each talk pays for them
+TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that a step changes, the tool) -> [what the user should know of them, a line each]: that somebody else works there. Asked at each step, so it is quick
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
+ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -104,7 +106,8 @@ class Tool(NamedTuple):
     takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
     # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own. It is a Where, which knows more than that
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
-    instead: bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before
+    instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
+    # instead(given) -> what there is only one of, if that is no area
 
 
 class Made(NamedTuple):
@@ -137,24 +140,37 @@ class Folk(NamedTuple):
     """What a library knows about people and creatures in words. items, creatures: the rows of the palettes, files: those of the module"""
     understood: Callable   # understood(sentence, items, creatures, files, haks, their name or "", {file name: fields} of the creatures of the module, the whole sentence, meant) -> Person. meant(file names of those who were made from the same words) -> which of them it is, or "" for somebody new
     is_somebody: Callable  # is_somebody(words, items, creatures, files, haks) -> whether they are about somebody: "an old guard with a spear", but not "a wolf cloak"
-    lines_of: Callable     # lines_of(text) -> [a sentence for each person in it]
+    lines_of: Callable     # lines_of(text, name) -> [a sentence for each person in it]. name: all of it is about this one, or ""
     told_of: Callable      # told_of(Person, the fields of the saved creature, files, haks, first) -> what it is now. first: what that begins with, if not that it was made
     beings: Callable       # beings(haks) -> a pattern of all that people and creatures are called
-    another: Callable | None = None  # another(the fields of a blueprint, nth, haks) -> {field: value} that the nth copy of it in an area has of its own, such as another head. nth: 1 for the second one
+    another: Callable | None = None  # another(the fields of a blueprint, nth, haks, the files of the module) -> {field: value} that the nth copy of it in an area has of its own, such as another
+    # head, sex or color of the clothes. nth: 1 for the second one. What they wear may name an item as a blueprint does, with those of its fields beside it that differ
+    beside: Callable | None = None  # beside("her daughter", "with") -> "her daughter beside her": who belongs to the one before stays there, if nobody says where they are or what they do
+    whom: Callable | None = None    # whom(["the king sits there", "a jester dances before him"]) -> the same lines, with "before the king": each of them is read alone later
 
 
-def own_face(there, fields, haks=()):
-    """What one more copy of somebody has of its own, among those who are there already: a crowd from one sentence has more than one face. fields: of the blueprint -> {field: value}"""
-    many = sum(str(one.get("TemplateResRef", "")).lower() == str(fields.get("TemplateResRef", "")).lower() for one in there)
-    return FOLK[-1].another(fields, many, haks) if many and FOLK and FOLK[-1].another else {}
+FACE = ("Appearance_", "Color_", "Gender")  # the fields that tell one of a crowd from the next. A portrait or a hat may have come later
+
+
+def another(fields, nth, haks=(), files=None):
+    """What the nth copy of somebody has of its own, see Folk.another, or {}. The game keeps the number of a head twice, in Appearance_Head and in xAppearance_Head, which holds more than 255 and
+    counts where it is there: what a library says of the one is said of the other here. With the head of a man in the second a woman stands there without any"""
+    own = FOLK[-1].another(fields, nth, haks, files or {}) if nth and FOLK and FOLK[-1].another else {}
+    return own | {twin: type(fields[twin])(int(value)) for field, value in own.items() if (twin := f"x{field}") in fields and twin not in own}
+
+
+def own_face(there, fields, haks=(), files=None):
+    """What one more copy of somebody has of its own, among those who are there already: a crowd from one sentence has more than one face. fields: of the blueprint, files: those of the module
+    -> {field: value}"""
+    return another(fields, sum(str(one.get("TemplateResRef", "")).lower() == str(fields.get("TemplateResRef", "")).lower() for one in there), haks, files)
 
 
 def face_given(copy, fields, haks=(), many=40):
-    """Which number own_face had when it gave this copy its face, or 0: such a face follows its blueprint, and one that somebody chose by hand doesn't"""
-    if not (FOLK and FOLK[-1].another):
-        return 0
-    faces = ((nth, FOLK[-1].another(fields, nth, haks)) for nth in range(1, many + 1))
-    return next((nth for nth, face in faces if any(fields.get(field) != value for field, value in face.items()) and all(copy.get(field) == value for field, value in face.items())), 0)
+    """Which number own_face had when it gave this copy its face, or 0: such a face follows its blueprint, and one that somebody chose by hand doesn't. Of several that fit it is the one that says most:
+    the second of a crowd may be a woman and nothing else, and so is the eighth, with another head"""
+    faces = ((nth, {field: value for field, value in another(fields, nth, haks).items() if field.startswith(FACE)}) for nth in range(1, many + 1))
+    fit = [(len(face), -nth) for nth, face in faces if any(fields.get(field) != value for field, value in face.items()) and all(copy.get(field) == value for field, value in face.items())]
+    return -max(fit)[1] if fit else 0
 
 
 def folk():
@@ -249,6 +265,12 @@ class Life(NamedTuple):
 def life():
     """None if no library that is here knows what people do"""
     return LIVES[-1] if LIVES else None
+
+
+def aloud(code, fields, lines):
+    """What somebody says in passing, spoken with their own voice -> {line: (name of its sound, its .wav)}. The first library that knows their voice gives it. Without one, or for somebody who has no voice,
+    it is empty, and the words stand over their head without a sound. Whoever writes such lines asks this, and brings the sounds into the hak"""
+    return next(filter(None, (one(code, fields, lines) for one in ALOUD)), {})
 
 
 class Maker(NamedTuple):

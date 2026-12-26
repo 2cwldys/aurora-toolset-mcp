@@ -142,6 +142,11 @@ section { scroll-margin-top: 8px; }
 #read .npc { border-color: var(--mark); background: var(--field); }
 #read .you { border-color: var(--soft); margin-left: 14px; }
 #read .no { float: right; min-width: 24px; padding: 0 6px; border: 1px solid var(--line); border-radius: 99px; text-align: center; font-size: 13px; font-weight: 400; }
+#read .hear { float: right; width: 44px; height: 44px; margin-left: 10px; padding: 8px; border: 1px solid var(--mark); border-radius: 50%; background: none; color: var(--mark); }
+#read .hear .go { fill: currentcolor; }
+#read .hear .halt { fill: none; stroke: currentcolor; stroke-width: 3; }
+#read .hear .halt, #read .hear[aria-pressed=true] .go { display: none; }
+#read .hear[aria-pressed=true] .halt { display: inline; }
 #read .marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 #read .marks > * { padding: 4px 11px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; text-align: left; }
 #read .marks button { min-height: 44px; border-color: var(--mark); color: var(--mark); }
@@ -769,6 +774,7 @@ time { color: var(--soft); font-size: 14px; }
 
   const way = []; // the rows that one came through
   async function card(row) {
+    hush();
     if (!$('card').open) way.length = 0;
     way.push(row);
     const sort = row.key.split(':')[0];
@@ -809,10 +815,26 @@ time { color: var(--soft); font-size: 14px; }
     } else if (heard || row.place < 0) return;
     const got = (await texts())?.[row.key];
     if (way.at(-1) !== row) return;
-    if (got) window.reading($('read'), got, (key) => rows.some((one) => one.key === key), (key) => card(rows.find((one) => one.key === key)), true);
+    if (got) window.reading($('read'), got, (key) => rows.some((one) => one.key === key), (key) => card(rows.find((one) => one.key === key)), true, hear);
     else if (reads) $('read').replaceChildren(element('p', 'Its text is not on this page. Your PC has it.'));
   }
-  $('card').addEventListener('close', () => { for (const sound of $('read').querySelectorAll('audio')) sound.pause(); });
+  let voice = null; // {button, sound} of the line that is heard
+  function hush() {
+    voice?.sound.pause();
+    voice?.button.setAttribute('aria-pressed', false);
+    voice = null;
+  }
+  function hear(button, file) {
+    const again = voice?.button === button;
+    hush();
+    if (again) return;
+    const mine = voice = { button, sound: new Audio(file) };
+    const done = () => { if (voice === mine) hush(); };
+    button.setAttribute('aria-pressed', true);
+    mine.sound.addEventListener('ended', done);
+    mine.sound.play().catch(done);
+  }
+  $('card').addEventListener('close', () => { hush(); for (const sound of $('read').querySelectorAll('audio')) sound.pause(); });
   $('shut').addEventListener('click', () => $('card').close());
   $('back').addEventListener('click', () => { way.pop(); card(way.pop()); });
   $('card').addEventListener('click', (event) => { if (event.target === $('card') && event.clientY < $('card').getBoundingClientRect().top) $('card').close(); });

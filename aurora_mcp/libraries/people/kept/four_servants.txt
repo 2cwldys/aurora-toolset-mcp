@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 231, 2026-12-25, d8a275e7: the first one
 accepted: after update 217, 2026-12-25, d3d89252: the fourth has a number as well now: with the tag of the palette he shared his post with the next servant from there
 accepted: after update 233, 2026-12-25, f8f49ca3: in the small game all races have a body now, and its clothes cover the chest and take their colors
+accepted: after update 279, 2026-12-26, 5db7d483: people wear plain and royal clothes now that are put together from the game's own pieces, and the four servants are men and women
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -19,19 +20,21 @@ said 1
   - Players begin in Hall at 45.0, 35.0, looking south
   - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Brown Commoner's Tunic.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 13; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Brown Vest and White Shirt. Placed, the 4 are men and women, young and old, each with a face of their own; say 'men' or 'women' for only these.
   - In hall and saved, nothing more to do:
   - Servant: 4, stand along the wall, (20.1, 5.6), (17.1, 5.6), (23.1, 5.6), (14.1, 5.6)
-  - new item brown_commoners (Brown Commoner's Tunic): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+  - new item brown_vest_white (Brown Vest and White Shirt), put together from pieces of the game
   - Silent when a player clicks on them: Servant. Shall they speak? make_person("everybody has something to say", area="hall")
 said 3
-  - Changed 'Servant', blueprint servant: Human, Commoner 1, True Neutral. Chosen or said: hair red. Wears: Brown Commoner's Tunic.
+  - Changed 'Servant', blueprint servant: Human, Commoner 1, True Neutral. Chosen or said: hair red. Wears: Brown Vest and White Shirt.
   - To place: make_person('Servant', area=..., next_to=...).
   - 4 placed copies of servant changed, too
 module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
-  brown_commoners.uti: ArmorPart_Torso 3, BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Commoner's Tunic", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  brown_vest_white.uti
+    fields: BaseItem 2, Cloth1Color 23, Cloth2Color 3, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Brown Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
   hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 4 3, turned 2
@@ -43,13 +46,15 @@ module
       | 6/2 14/2 14/2 6/3 0/0
     lights: a is 4 14 3 3
   hall.git
-    creature servant: at 14.1 5.6, 0°, Appearance_Head 18, ScriptHeartbeat au_life, Tag SERVANT_4
+    creature servant: at 14.1 5.6, 0°, Appearance_Head 17, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag SERVANT_4
       VarTable: AU_DO stand
-    creature servant: at 17.1 5.6, 0°, Appearance_Head 15, Color_Skin 1, ScriptHeartbeat au_life, Tag SERVANT_2
+      wears brown_vest_white as: ArmorPart_LHand 1, ArmorPart_LShin 63, ArmorPart_LThigh 63, ArmorPart_Pelvis 63, ArmorPart_RHand 1, ArmorPart_RShin 63, ArmorPart_RThigh 63
+    creature servant: at 17.1 5.6, 0°, Color_Skin 1, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag SERVANT_2
       VarTable: AU_DO stand
+      wears brown_vest_white as: ArmorPart_LHand 1, ArmorPart_LShin 63, ArmorPart_LThigh 63, ArmorPart_Pelvis 63, ArmorPart_RHand 1, ArmorPart_RShin 63, ArmorPart_RThigh 63
     creature servant: at 20.1 5.6, 0°, ScriptHeartbeat au_life, Tag SERVANT_1
       VarTable: AU_DO stand
-    creature servant: at 23.1 5.6, 0°, Appearance_Head 16, ScriptHeartbeat au_life, Tag SERVANT_3
+    creature servant: at 23.1 5.6, 0°, Appearance_Head 15, ScriptHeartbeat au_life, Tag SERVANT_3
       VarTable: AU_DO stand
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
@@ -59,6 +64,6 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 5, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: brown_commoners
+    Equip_ItemList: brown_vest_white
     FeatList: 0
     SkillList
