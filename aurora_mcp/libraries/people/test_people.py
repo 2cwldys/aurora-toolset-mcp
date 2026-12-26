@@ -167,11 +167,17 @@ class People(base.WithToolset):
 
     def test_a_name_after_a_title(self):
         who = self.society()
-        for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
+        for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("Captain Elsbeth in full plate", "Captain Elsbeth", []), ("a captain in full plate", "Captain", []), ("Usher Thomas in a blue robe", "Usher Thomas", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
             one = who(sentence)
             self.assertEqual((one.title, one.unused), (title, unused), sentence)
         for words, is_one in (("King Aldric", True), ("Jester Pip with a dagger", True), ("king aldric", False), ("Stone Statue", False), ("Wolf Cloak", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
+    def test_a_first_name_tells_a_woman_wherever_it_stands(self):
+        who = self.society()
+        for sentence, sex in (("Marta the cook", "Female"), ("Cook Marta", "Female"), ("Old Marta: an innkeeper", "Female"), ("Captain Elsbeth in full plate", "Female"), ("Guard Rose", "Female"),
+                              ("John Garcia: a cook", "Male"), ("Cook Luca", "Male"), ("Guard Rolf of Luskana", "Male"), ("Guard of Luskana", "Male"), ("Brother Ezra", "Male"), ("Marta: a man in a dress", "Male")):
+            self.assertEqual(who(sentence).values["Gender"], sex, sentence)
 
     def test_a_name_before_a_colon_is_somebody_if_what_follows_is(self):
         self.society()
