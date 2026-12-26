@@ -9,6 +9,7 @@ import zlib
 from nwn import gff
 from nwn.types import FileMagic
 
+import editors
 import gameplay
 import jobs
 import meant
@@ -40,7 +41,7 @@ class Kept(ModuleCheck):
         return dict(self.kept)
 
 
-class Still:
+class Still(editors.Session):
     """Stands where the driver of the toolset would, and does nothing"""
     desktop = view = None
     last_save = safe_point = 0

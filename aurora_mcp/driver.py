@@ -8,7 +8,9 @@ import time
 from pathlib import Path
 
 import allowed
+import compiler
 import copies
+import editors
 import health
 import online
 import pitfalls
@@ -42,7 +44,7 @@ def in_words(name, data):
     return f"{name} {' '.join(value[:40] for value in values if len(value) < 200)}".strip()[:80]
 
 
-class Driver:
+class Driver(editors.Session):
     def __init__(self, desktop, module, data):
         self.desktop, self.module = desktop, Path(module)
         self.check, self.memory = ModuleCheck(self.module), Memory(data)
@@ -301,6 +303,10 @@ class Driver:
             raise RuntimeError("The text read back doesn't match what was entered. The cursor may not be in the code "
                                f"area. Read back {len(got)} characters, starting {got[:120]!r}")
         self.codes[script.lower().removesuffix(".nss")] = code
+
+    def verdict(self, script, within=15):
+        """What the compiler said about this script, see compiler.result"""
+        return compiler.result(self.desktop.pid, script, within, getattr(self.desktop, "compiled", ()))
 
     # ---- the area view -------------------------------------------------
     def set_view(self, corners, size, on_screen=False, lens=None):

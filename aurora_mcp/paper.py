@@ -31,11 +31,10 @@ from PIL import Image, ImageDraw
 import allowed
 import aurora_mcp
 import browser
-import compiler
 import content
 import creatures
+import editors
 import hakbox
-import handover
 import levels
 import newmodule
 import online
@@ -98,13 +97,9 @@ class Nobody(PanicKey):
 
 class Desk:
     """Stands where the toolset's windows would be. The only one that is there is the script editor, with one script in it"""
-    fast = takes_mouse = False
+    fast, takes_mouse, shielded = False, False, True  # nobody's mouse is touched
     pid, panic = 1, Nobody()
     script, said, compiled = "", None, ()  # which one is open there, and what the compiler said about it
-
-    @staticmethod
-    def _find_pid():  # the tools ask whether the module is open
-        return 1
 
     def form(self):
         return {"class": "TdlgScriptEditor" if self.script else "TfrmFrame", "title": "On paper"}
@@ -194,6 +189,10 @@ class Module(plans.Still):
         return 0
 
     # ---- its scripts ---------------------------------------------------------------------
+    def verdict(self, script, within=0):
+        """What the compiler said about the script that is open"""
+        return self.desktop.said
+
     def finds(self, name):
         """A script of the module, its haks or the game"""
         try:
@@ -331,6 +330,7 @@ class Work(plans.Plan):
 
     def handed(self, files):
         self.drv.take(files)
+    slipped_in = handed
 
     def taken_in(self, area, made, start=None):
         self.drv.take(made)
@@ -370,6 +370,27 @@ class Work(plans.Plan):
                     entry.update({key: value for key, value in new.items() if key not in NOT_COPIED - {"Equip_ItemList"}})
             self.drv.check.kept[name] = packed(root, form)
         self.drv.asked = "", "Finished updating", ["OK"]
+
+
+class Paper(editors.Editor):
+    """The second editor: it writes a file, and there is no program. It is for whoever opens a module here, so it isn't among those that a user can take"""
+    name, title = "paper", "a module on paper"
+
+    def lacking(self):
+        return ""
+
+    def opened(self, module, data, attach=False, mouse=False):
+        return Module(module, Path(data).parent)
+
+    def jobs(self, session, tileset, fit):
+        return Work(session)
+
+    def closed(self, session, keep):
+        session.close()
+        return ""
+
+
+Module.editor = Paper()
 
 
 # ---- the program while a module on paper is open ---------------------------------------------
@@ -566,15 +587,10 @@ def opened(world=None, module=None, looks_first=False):
         if world and world.module:
             open_one.take(world.module)
             open_one.close()
-        staged = aurora_mcp.jobs  # while something is only shown, its own jobs do it
-        aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(open_one)
         aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
-        aurora_mcp.shown = lambda text, pause=0, near=False: [text]
         aurora_mcp.page.show = lambda scene, *given, **more: (open_one.scenes.append(scene), (None, ""))[1]  # nobody looks at it
-        aurora_mcp.scripts_made, aurora_mcp.open_script = scripts_made, open_one.edits
-        compiler.result = lambda pid, script, within=15, before=(): open_one.desktop.said
+        aurora_mcp.scripts_made = scripts_made
         aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
-        handover.folder_of, handover.put = lambda *given: open_one, lambda place, new: place.take(new)
         online.fetch = refused("Nothing is fetched from the internet")
         allowed.go_online = refused("Nobody goes to the internet")
         with fenced(home):

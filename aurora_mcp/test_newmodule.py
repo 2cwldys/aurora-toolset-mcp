@@ -11,8 +11,10 @@ from nwn import gff
 
 import aurora_mcp
 import background
+import editors
 import module_check
 import newmodule
+import toolset
 
 
 class NewModule(unittest.TestCase):
@@ -87,14 +89,14 @@ class OneCall(unittest.TestCase):
             def form(self): return {"title": "all of it is saved"}
             def close(self, keep_changes): started.clear()
         (self.dir / "nwtoolset.exe").touch()
-        for where, name, value in ((background, "BackgroundWindow", Pretend), (aurora_mcp, "DATA", self.dir / "data"), (aurora_mcp, "session", None), (aurora_mcp, "ready", lambda *_: True),
-                                   (aurora_mcp, "shown", lambda text, *_: text), (aurora_mcp, "leftovers", mock.Mock()), (aurora_mcp, "Driver", self.driver),
+        for where, name, value in ((background, "BackgroundWindow", Pretend), (aurora_mcp, "DATA", self.dir / "data"), (aurora_mcp, "session", None), (toolset.jobs, "ready", lambda *_: True),
+                                   (aurora_mcp, "shown", lambda text, *_: text), (toolset, "Leftovers", mock.Mock()), (toolset, "Driver", self.driver),
                                    (aurora_mcp.environ, "resolve_alias", lambda _: str(self.dir)), (aurora_mcp.allowed, "opened", lambda *_, **__: None)):
             self.enterContext(mock.patch.object(where, name, value))
         self.enterContext(mock.patch.dict("os.environ", {"AURORA_TOOLSET": str(self.dir / "nwtoolset.exe"), "AURORA_TRIAL": ""}))  # as for a user, also where trials run
 
     def driver(self, window, target, data):
-        return mock.Mock(desktop=window, module=target, areas=lambda: [], check=module_check.ModuleCheck(target), halted=False)
+        return mock.Mock(desktop=window, module=target, areas=lambda: [], check=module_check.ModuleCheck(target), halted=False, editor=editors.EDITORS[0], log_file=data / "actions.jsonl")
 
     def test_a_new_module_is_made_and_opened(self):
         said = aurora_mcp.open_module("dining_hall", create=True)

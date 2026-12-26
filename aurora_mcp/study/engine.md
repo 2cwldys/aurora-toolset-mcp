@@ -64,6 +64,7 @@ runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words wha
 
 ## Small things
 
+- **No library knows which program has your module open.** It says what shall be in the module, and one small part of the engine does that in the Aurora toolset: the only part that knows buttons and windows. So another toolset can be added as a library, too, and all the others work with it from the first day. What such a program has to be able to do stands in one table: [Editors](../../docs/ENGINE.md#editors).
 - **What others found out is at hand, too.** The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset), another toolset for the same modules, wrote down how the game really behaves, and how they checked it. Fetch it once, see [other people's projects](../../submodules#moonglow-for-what-its-makers-found-out), and ask: *"What does Moonglow say about haks over 2 GB?"* An agent asks with `look_up("haks over 2 GB", where="moonglow")`. A plain `look_up` finds it, too.
 
 ## When it goes wrong

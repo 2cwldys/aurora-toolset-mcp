@@ -1624,7 +1624,7 @@ class Tests(WithToolset):
             self.assertLess(time.time() - began, 30)
             self.assertIn("It is ready", self.call("press_button", text="No")[1])
             asks[0], copy = ("Confirmation", "The toolset did not close properly", ["Yes", "No"]), self.dir / "data" / "backups" / "not_closed_1"
-            with mock.patch.object(aurora_mcp.Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
+            with mock.patch.object(Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
                 text = self.call("open_module", module=str(self.mod), attach=True)[1]
             self.assertIn("It is ready", text)
             self.assertIn("not_closed_1", text)
@@ -2382,7 +2382,7 @@ class Tests(WithToolset):
     def test_a_script_that_lost_a_part_is_typed(self):
         desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor", "title": "Script Editor"}, tabs=lambda: [], pid=7, compiled=(), fast=True, pasted=True, board=True)
         driver, wrote = mock.Mock(question=lambda: None, codes={"one": CODE}, check=mock.Mock(stale={})), []
-        driver.module, folder = self.dir / "t.mod", self.dir / "temp0"
+        driver.module, folder, driver.desktop, driver.verdict = self.dir / "t.mod", self.dir / "temp0", desk, lambda *given: Driver.verdict(driver, *given)
         folder.mkdir()
         (folder / "One.nss").write_bytes(CODE.encode()[:-9])
 

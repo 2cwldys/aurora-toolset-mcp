@@ -52,6 +52,7 @@ import creatures
 import demands
 import dialogs
 import drafts
+import editors
 import gameplay
 import guests
 import hakbox
@@ -79,7 +80,7 @@ import phone as phones
 import phonetags
 import pitfalls
 import plans
-from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed, ready
+from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed  # noqa: F401  Jobs: the tests change one of its jobs
 from land import Land
 from module_check import digest, load_gff, normal_code, objects_in, packed, read_once
 import popups
@@ -101,6 +102,7 @@ import switcher
 import terrain
 import tilebook
 import toolroom
+import toolset  # it hangs itself up in editors.EDITORS
 import tilesense
 import tryout
 import viewpoint
@@ -108,7 +110,6 @@ import walk
 import wardrobe
 import whereto
 import worlds
-from leftovers import Leftovers
 from original import Original, stamp
 from copies import back_up, working_copy
 from driver import Driver
@@ -137,7 +138,7 @@ mcp = MCPServer("aurora-toolset", instructions=(
     "The work is in a copy, NAME_agent.mod: ask the user to test it, and use update_original only as it says."))
 lock = drafts.Gate()
 recording: pictures_of.Recorder | None = None
-session: Driver | None = None
+session: editors.Session | None = None
 worlds.named.append(lambda: session.module.stem if session and session.module else "")
 
 
@@ -560,7 +561,7 @@ def none_open(for_what=""):
             f"open_module(\"{newmodule.named(for_what, 'my_module')}\", create=true) makes a new one. Then call this again.")
 
 
-def now() -> Driver:
+def now() -> editors.Session:
     if session is None:
         raise ToolError(none_open())
     return session
@@ -587,7 +588,7 @@ def windows():
 
 def shown(text, pause=0.4, near=False):
     """The answer to an action: what was done, any question the toolset asks now, and a picture of what changed."""
-    if isinstance(session, rehearsal.OnStage):
+    if isinstance(session, rehearsal.OnStage) or session and not session.editor.windows:
         return [text]
     fast = getattr(session.desktop, "fast", False) if session else False
     time.sleep(0.05 if fast else pause)
@@ -690,10 +691,6 @@ def about_fault(words):
         "" if book.seen else " So far there was none."))
 
 
-def leftovers():
-    return Leftovers(environ.resolve_alias(environ.Alias.MODULES), DATA / "temp_folders.json")
-
-
 def area_list():
     drv = now()
     named = []
@@ -721,14 +718,11 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     attach=true reconnects to a toolset that already has the copy open.
     use_real_mouse=true takes over the user's mouse and keyboard: only when they agreed to it. Normally they keep theirs."""
     global session
-    from toolset_window import ToolsetWindow  # Windows only
-    if not use_real_mouse:
-        from background import BackgroundWindow as ToolsetWindow
-    path = module_path(module)
+    path, editor = module_path(module), editors.EDITORS[0]
     if back_to:
         return taken_back(path, back_to)
     if create:
-        if session and session.module == path and ToolsetWindow._find_pid() and session.desktop.shows_module(path.stem):
+        if session and session.module == path and session.editor.shows(session):
             return shown(f"{path.name} is made and open already. Go on there.", 0)
         if path.exists() or path.with_name(f"{path.stem}_agent.mod").exists():
             raise ToolError(f"There is a module {path.stem} already. open_module(\"{path.stem}\") opens it. For a new one take another name, such as {free_name(path)!r}.")
@@ -741,15 +735,14 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             raise ToolError(f"{target} doesn't exist, so it can't be the open module")
     else:
         target = path
-    if session and not create and not attach and ToolsetWindow._find_pid():
+    if session and not create and not attach:
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
-        if ours and session.desktop.shows_module(session.module.stem):
+        if ours and session.editor.shows(session):
             return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{known_of_it()}", 0)
-    exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
     if not attach:
-        if not Path(exe).is_file():
-            raise ToolError(f"nwtoolset.exe isn't at {exe}. Set AURORA_TOOLSET to its full path.")
-        if ToolsetWindow._find_pid():
+        if missing := editor.lacking():
+            raise ToolError(missing)
+        if editor.running():
             raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
                             "has the _agent copy open.")
         if path == staying:
@@ -764,27 +757,24 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
                 mine.remember(original=stamp(mine.original))
         if create:
             newmodule.make(target, DATA)
-        leftovers().clean(keep_last=True)
         guests.let_go(DATA / "backups")
         pictures_of.tidy(PREVIEWS)
-        leftovers().watch(target)
     progress.say(f"The toolset opens {target.name}")
-    window = ToolsetWindow(exe, target, attach=attach)
+    try:
+        session = editor.opened(target, DATA, attach=attach, mouse=use_real_mouse)
+    except editors.NotThere as err:
+        raise ToolError(str(err)) from None
     if attach:
-        if not window.shows_module(target.stem):
-            raise ToolError(f"The open toolset doesn't show {target.stem} in its title, so it may have the original or "
-                            f"another module open. Nothing was touched. Titles: {window.titles()}")
         back_up(target, DATA / "backups")
-    session = Driver(window, target, DATA)
     session.anew, session.opening_mended = reopened, "" if create or attach else mended
-    window.fast = bool(fast_until)
-    window.panic.clear()
+    session.desktop.fast = bool(fast_until)
+    session.desktop.panic.clear()
     note = f"Made {target.name}, a new and empty module of the user's own. Make its first area now, with new_area." if create else f"Working on {target.name}."
     if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     if session.opening_mended:
         note += f" WARNING: {session.opening_mended} Tell the user."
-    if not window.takes_mouse and not window.shielded:
+    if not session.desktop.takes_mouse and not session.desktop.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
     if use_real_mouse:
         return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
@@ -831,16 +821,14 @@ def taken_back(path, words):
 
 def finish_opening():
     drv = now()
-    if ready(drv.desktop, len(drv.areas()), drv.module.stem):
+    if drv.editor.ready(drv):
         note, drv.opening = drv.opening, None
         if hidden := ingame.hiding(module_haks()):
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
         return shown(f"{note} It is ready. {area_list()}{known_of_it()}")
     asked = drv.question()
-    if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
-        # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
-        drv.act("button", {"text": "No", "number": 1})
+    if asked and (copy := drv.editor.cut_off(drv, asked)):
         drv.opening += f" The last toolset of the agent was cut off. What it hadn't saved, if anything, is kept in {copy}. Tell the user."
         return finish_opening()
     if asked:
@@ -891,26 +879,14 @@ def close_toolset(keep_changes: bool) -> str:
     loose = None
     if keep_changes and drv.desktop.form()["title"].rstrip().endswith("*"):
         _, loose = saved_or_loose(drv)  # first of all: it can still stumble while it closes
-    try:
-        asked = drv.desktop.close(keep_changes and loose is None)
-    except RuntimeError:
-        if not drv.desktop.faults:
-            raise
-        with contextlib.suppress(RuntimeError):
-            drv.mended()  # for the logbook
-        drv.desktop.stop()  # it stumbled while it closed, and hangs. All is saved, or not wanted
-        asked = "none, for it stumbled over a fault of its own and was stopped"
+    asked = drv.editor.closed(drv, keep_changes and loose is None)
     session = None
     if recording:  # never finished, so nobody asked for it
         recording.done.set()
         recording = None
     pictures_of.tidy(PREVIEWS)
-    for _ in range(20):
-        if not type(drv.desktop)._find_pid():
-            leftovers().clean()
-            guests.let_go(DATA / "backups")
-            break
-        time.sleep(0.25)
+    if drv.editor.gone(drv):
+        guests.let_go(DATA / "backups")
     if loose:
         handover.into_module(drv.module, loose)
     return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
@@ -936,7 +912,7 @@ def jobs():
     if isinstance(session, rehearsal.OnStage):
         return rehearsal.Staged(session.plan)
     background()
-    return Jobs(now(), lambda area: tileset_named(now().check.fields(f"{area}.are", "Tileset")), fit)
+    return now().editor.jobs(now(), lambda area: tileset_named(now().check.fields(f"{area}.are", "Tileset")), fit)
 
 
 @tool
@@ -1543,6 +1519,8 @@ def scripts_open(desk):
 
 def open_script(script):
     """Brings the script to the front in the script editor: its own tab, or a new one. Others that are open there stay as they are"""
+    if not now().editor.windows:
+        return now().edits(script)
     desk, work = background(), jobs()
     there = f"{script}.nss" in now().check.files()
     if desk.form()["class"] != "TdlgScriptEditor":
@@ -1640,8 +1618,7 @@ def compile_script(name: str):
             jobs().do("field", id="Resource Name", value=script)
             drv.act("button", {"text": "Save"})
             named = True
-        elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
-                                      getattr(desk, "compiled", ())):
+        elif found := drv.verdict(script, round(time.time() - began) + 1):
             summary, details, desk.compiled = found
             if getattr(desk, "pasted", False) and not went_in(script):  # a part got lost, so it is typed instead
                 desk.board = False
@@ -2547,7 +2524,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
         done = into(hak, files, DATA / "backups")
         WRITTEN.append(done[0].stem)
         return done
-    if not (its_module() and type(session.desktop)._find_pid()):
+    if not (its_module() and (session.editor.running() or session.editor.shows(session))):
         files = files | (blueprints or {})
         path, fresh = write(guests.put)
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
@@ -4967,8 +4944,7 @@ def self_check():
     """Used by setup.cmd: finds the game without opening anything."""
     good = True
     for label, find in (
-            ("Toolset", lambda: Path(os.environ.get("AURORA_TOOLSET")
-                                     or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe")),
+            ("Toolset", toolset.Aurora.exe),
             ("Modules folder", lambda: Path(environ.resolve_alias(environ.Alias.MODULES)))):
         try:
             path = find()

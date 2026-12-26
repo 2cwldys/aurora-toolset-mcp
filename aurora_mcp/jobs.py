@@ -2725,9 +2725,7 @@ class Jobs:
                 self.show_blueprints(self.drv.log_file.parent / "import")
         else:
             if scripts:
-                if not (folder := handover.folder_of(self.drv.module, before)):
-                    raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
-                handover.put(folder, scripts)  # and the next save packs them
+                self.slipped_in(scripts)
             for made in ({**files, **next(iter(new.values()), {})}, *list(new.values())[1:]):
                 if made:
                     self.any_area()
@@ -2749,6 +2747,12 @@ class Jobs:
             self.drv.show_area(area)
         except RuntimeError as err:
             self.notes.append(f"LOOK: {err}")
+
+    def slipped_in(self, files):
+        """Puts files that no import knows, such as scripts, into the folder where the toolset has the module unpacked: the next save packs them"""
+        if not (folder := handover.folder_of(self.drv.module, self.drv.check.files())):
+            raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
+        handover.put(folder, files)
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
