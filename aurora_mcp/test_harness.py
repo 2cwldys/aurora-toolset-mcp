@@ -3980,6 +3980,24 @@ endnode
         with self.assertRaises(ValueError):
             desk.pick_color("Hair", 176)
 
+    def test_a_minimized_toolset_works_on_without_the_focus(self):
+        """All its windows are hidden then. Only what the minimized window owns is shown again, for the window itself would take the focus"""
+        import background
+        import forms
+        from types import SimpleNamespace
+        desk, hidden, did = background.BackgroundWindow.__new__(background.BackgroundWindow), [True], []
+        desk.pid, desk.panic = 7, mock.Mock(sleep=lambda seconds: None)
+        frame = {"hwnd": 5, "class": "TfrmFrame", "title": "Aurora", "rect": (0, 0, 9, 9)}
+        user32 = mock.Mock(ShowOwnedPopups=lambda hwnd, on: (did.append((hwnd, on)), hidden.__setitem__(0, False)))
+        with mock.patch.object(background.BackgroundWindow, "windows", lambda self: [] if hidden[0] else [frame]), mock.patch.object(background.BackgroundWindow, "_top_level", staticmethod(lambda minimized=False: [3, 4])), \
+                mock.patch.object(forms, "pid_of", lambda hwnd: {3: 7, 4: 8}[hwnd]), mock.patch.object(forms.ctypes, "windll", SimpleNamespace(user32=user32)), mock.patch.object(forms, "win32gui") as gui:
+            gui.IsIconic.return_value = gui.IsWindowEnabled.return_value = True
+            self.assertEqual(desk.form(), frame)
+            self.assertEqual(desk.form(), frame)
+        self.assertEqual(did, [(3, True)])  # not that of another program, and only once
+        gui.ShowWindow.assert_not_called()
+        self.assertEqual(gui.SetWindowPos.call_args.args[:2], (5, forms.win32con.HWND_BOTTOM))
+
     def test_conversation_rows_tabs_and_parameters(self):
         from contextlib import nullcontext
         from unittest import mock
