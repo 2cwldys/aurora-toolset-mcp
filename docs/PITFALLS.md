@@ -67,6 +67,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_the_same_words_for_another_model_show_it_again`.
 
 ## On paper, kept results and tests
+- **Tests that wait until a game is closed are no fault** (`workflow_harness/as_github.py`): those with the real Blender leave themselves out beside a running game, and the harness said "skips tests
+  although the game is here". Nothing could be pushed while somebody played. A reason with "game runs" in it now counts as owed: it is noted, told, and done first as soon as no game runs.
 - **A count left out what nothing could make yet** (`hardones.py`): the banners in blue and gold, the thief who kneels, the two guards at the door. So the percentage praised us. Every part of a wish
   gets its demand, and what no file tells is named at the top of the list.
 - **A word inside another word was counted** (`hardones.py`): a stool was a tool, a meat rack a cart track, the flap of a wing the sound of waves, and any house inside was a castle, so a wish seemed
@@ -434,6 +436,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **One red check costs the time of all of them once more** (`workflow_harness/harness.py`): 1 of 161 checks was red, and after the mend all ran again, for 35 minutes. Each check now has a note of its
+  own at which commits it was green, so only what was red and what the mend touches runs again. Two minutes.
 - **`No module named 'harness'`, and the file lies right beside it** (`all_tests.py`): the bundled Python looks into `aurora_mcp` by itself, but not into the folder of the program that it runs. The
   tests had only imported that program, which works, and `test.cmd` stopped at once. A program says its own folder to `sys.path` before it imports a neighbor; the workflow harness names each that
   doesn't.
