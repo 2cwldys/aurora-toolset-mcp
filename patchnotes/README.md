@@ -11,6 +11,10 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 325 | 2026-12-26 | [Birch is birch, an arch opens to its side, and a robe holds at the belt](0325-birch-is-birch-an-arch-opens-to-its-side-and-a-rob.md) |
+| 324 | 2026-12-26 | [Three programs beside this one, each one yes away, and Moonglow looks over your module](0324-three-programs-beside-this-one-each-one-yes-away-a.md) |
+| 323 | 2026-12-26 | [Everybody in your module can speak with a natural voice](0323-everybody-in-your-module-can-speak-with-a-natural.md) |
+| 322 | 2026-12-26 | [See it painted first, then it is built after the picture you take](0322-see-it-painted-first-then-it-is-built-after-the-pi.md) |
 | 321 | 2026-12-26 | [The wiki follows by itself, whoever merges and however](0321-the-wiki-follows-by-itself-whoever-merges-and-howe.md) |
 | 320 | 2026-12-26 | [A sword that you see first keeps its name, its price and its magic](0320-a-sword-that-you-see-first-keeps-its-name-its-pric.md) |
 | 319 | 2026-12-26 | [Armor and clothes are one library, and one table knows every place of equipment](0319-armor-and-clothes-are-one-library-and-one-table-kn.md) |
