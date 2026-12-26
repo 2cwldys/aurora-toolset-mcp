@@ -3475,6 +3475,20 @@ endnode
         self.assertIn("STOPPED at step 2", text)
         self.assertNotIn(("type", "no"), self.desk.did)
 
+    def test_the_next_call_of_a_library_is_shown_and_stopped_as_any_other(self):
+        """sculpt brings what it made into the area in the same trip, and that must not go around the preview, a permission or the panic key"""
+        from unittest import mock
+        self.desk.did.clear()
+        with mock.patch.object(aurora_mcp, "shown_first", lambda name, given, do: f"only shown: {name} {given['keys']}"):
+            self.assertIn("only shown: press_key f7", aurora_mcp.then("press_key", keys="f7"))
+        self.assertEqual([], self.desk.did)
+        aurora_mcp.then("press_key", keys="f7")
+        self.assertEqual(1, len(self.desk.did))
+        self.desk.panic.stop_now()
+        with self.assertRaisesRegex(ValueError, "stopped you"):
+            aurora_mcp.then("press_key", keys="f7")
+        self.assertEqual(1, len(self.desk.did))
+
     def test_user_can_talk_while_it_works(self):
         import inbox
         from unittest import mock
