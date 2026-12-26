@@ -1193,7 +1193,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         target = path
     if session and not create and not attach:
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
-        if ours and session.editor is editor and editor.shows(session):
+        if ours and (session.editor is editor or instead) and session.editor.shows(session):  # instead: nobody asked for the other editor, so what is open stays where it is
             return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{known_of_it()}", 0)
     if session and not attach:
         before = set_aside(editor)

@@ -292,6 +292,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A module that was open in the toolset was refused where the toolset's program isn't found** (`aurora_mcp.py`): which editor is taken was asked first, and only then whether the module is open
+  already. So on GitHub, where there is neither game nor toolset, the test of a module that stays open was red. An editor that nobody asked for never takes away what is open in another one (`instead`
+  in `open_module`). Whatever asks what is installed is tried with nothing installed, too: `workflow_harness/as_github.py`. Test: `test_harness.Tests.test_open_module_stays_open`.
 - **`change_armor` was refused without a toolset, and the page said that all of it works.** The toolset's list calls a piece "Part 003", and that is what came to the setting, which wanted a number.
   The measurement had seen it and put it under "refused for another reason than a window", where nobody looked. Such a call says nothing about its tool: a chest had got another tag two calls before,
   so nobody had seen whether it can be locked either. A test names each of them now (`test_none_is_refused_for_another_reason`, `test_single_pieces_of_an_armor`).
