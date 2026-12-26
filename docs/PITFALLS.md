@@ -661,6 +661,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One more library, and the texts of all tools were too long, whatever it said** (`toolroom.py`): each text was cut once, to at most 170 letters, and when all were cut nothing more could be done.
+  They are cut closer now, round by round, the longest first and always from the whole text. The rest stays with `guide(NAME)`, with the first wrong call and with local agents.
+  `test_the_tighter_it_is_the_closer_they_are_cut`.
 - **A game begins, and the model keeps the graphics card for another minute** (`agent.py`): "stop" was only looked at between two words. While Ollama loads a model or reads a long talk nothing comes
   at all, and `asyncio` waits for the thread that reads. Now whoever reads looks for the stop ten times a second and hangs up, and Ollama stops as well. On Windows, closing or shutting down the socket
   from another thread does not wake somebody who waits in `recv`. Tests: `test_panic_stops_a_tool_and_a_thought`, `test_a_game_that_starts_gets_the_graphics_card_at_once`.

@@ -40,8 +40,8 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 only given by `guide("make_lantern")`.
 
 **All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
-first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
-its examples behind a colon. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
+first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. The more libraries there are, the closer they are cut, down to 75 characters. So let the
+first sentence begin with what the tool is for, and put its examples behind a colon: there it is cut first. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
 less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
 | Argument | What it is |
