@@ -2,16 +2,21 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
 
 import demands
+import palette
 import ready
 import shelf
 
 shelf.load()
 import sites  # noqa: E402  the shelf knows where it stands
+
+
+GHOUL = {"path": ["Undead", "Ghoul"], "resref": "ghoul", "tab": "Standard"}
 
 
 class Sites(unittest.TestCase):
@@ -29,6 +34,7 @@ class Sites(unittest.TestCase):
         self.assertEqual((made["Frozen Valley"]["rooms"], made["Mill"]["inside_of"]), ("a mill", "Frozen Valley > mill"))
         self.assertEqual({one.words: one.place for one in demands.heard(wish) if one.kind == "person"}, {"A shepherd": "Frozen Valley", "a miller": "Mill"})
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
     def test_levels(self):
         wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
         made = self.calls(wish)
