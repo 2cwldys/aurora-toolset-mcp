@@ -78,12 +78,14 @@ class OneCall(unittest.TestCase):
         self.started = started = []
 
         class Pretend:
-            takes_mouse, shielded, panic, fast = False, True, mock.Mock(), False
+            takes_mouse, shielded, panic, fast = False, True, mock.Mock(**{"pressed.is_set.return_value": False}), False
             def __init__(self, exe, module, attach=False): started.append(module)
             @staticmethod
             def _find_pid(): return 7 if started else None
             def shows_module(self, name): return bool(started) and started[-1].stem == name
             def question(self): return None
+            def form(self): return {"title": "all of it is saved"}
+            def close(self, keep_changes): started.clear()
         (self.dir / "nwtoolset.exe").touch()
         for where, name, value in ((background, "BackgroundWindow", Pretend), (aurora_mcp, "DATA", self.dir / "data"), (aurora_mcp, "session", None), (aurora_mcp, "ready", lambda *_: True),
                                    (aurora_mcp, "shown", lambda text, *_: text), (aurora_mcp, "leftovers", mock.Mock()), (aurora_mcp, "Driver", self.driver),
@@ -92,7 +94,7 @@ class OneCall(unittest.TestCase):
         self.enterContext(mock.patch.dict("os.environ", {"AURORA_TOOLSET": str(self.dir / "nwtoolset.exe"), "AURORA_TRIAL": ""}))  # as for a user, also where trials run
 
     def driver(self, window, target, data):
-        return mock.Mock(desktop=window, module=target, areas=lambda: [], check=module_check.ModuleCheck(target))
+        return mock.Mock(desktop=window, module=target, areas=lambda: [], check=module_check.ModuleCheck(target), halted=False)
 
     def test_a_new_module_is_made_and_opened(self):
         said = aurora_mcp.open_module("dining_hall", create=True)
@@ -104,6 +106,14 @@ class OneCall(unittest.TestCase):
         self.assertEqual(len(self.started), 1)
         self.assertTrue(newmodule.ours(self.dir / "dining_hall.mod", self.dir / "data"))
         self.assertFalse(newmodule.ours(self.dir / "mine.mod", self.dir / "data"))
+
+    def test_a_hak_lets_go_of_its_guests_while_no_toolset_runs(self):
+        """Before it starts and after it ended: a hak of the open module can't be written, see guests.py"""
+        ran = []
+        with mock.patch.object(aurora_mcp.guests, "let_go", lambda backups: ran.append((len(self.started), backups))):
+            aurora_mcp.open_module("dining_hall", create=True)
+            self.assertIn("Closed", aurora_mcp.close_toolset(True))
+        self.assertEqual(ran, [(0, self.dir / "data" / "backups")] * 2)
 
     def test_a_taken_name_is_told_with_a_free_one(self):
         for name in ("hall.mod", "hall_2.mod", "inn_agent.mod"):

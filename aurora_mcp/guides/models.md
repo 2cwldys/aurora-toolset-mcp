@@ -56,7 +56,8 @@ Plain colors look like a toy beside the game's things. Give everything a real pi
 `make_placeable(hak, code, name, model)`, for example `make_placeable("my_things", "my_well", "Roofed Well", "well.glb", use="usable")`. A name alone is a file in
 your workspace, `{workspace}`: export to there.
 1. Look at the picture in the answer, and at its lines Repaired and LOOK. Gray parts have no picture.
-2. `add_haks([hak], on_top=True)`. The toolset builds the module again, about a minute. Make all your models first, so that this happens once.
+2. `add_haks([hak], on_top=True)`. The toolset builds the module again, about a minute. Make all your models first, so that this happens once. Their
+   blueprints go into the module itself with it: from then on `edit_blueprint` changes them.
 3. `place(area, [{"kind": "placeable", "what": "Roofed Well", "x": 12, "y": 8}])`, then look at it beside a person or a house: is the size right?
 - `use`: "static" for scenery (the quickest for the game), "usable" for what a script or a conversation reacts to, "container" for what holds items.
 - People walk around each part that stands on the ground, and through an arch or between table legs where there is room. `solid=False` for carpets,
@@ -99,7 +100,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
   icon and the helmet then take the colors set in the toolset. Other names ("iron", "gold trim", "red cloth") are understood, too, and what has none goes by its look: the answer says what became which; `colors={"metal1": 3}` sets them here (0 to 175, as in the toolset's color window).
 - **Other things** (miscsmall, miscmedium, misclarge, amulet, ring, book): stand them as they should lie on the ground. Potions and boots only have an icon.
 - Look at the icon in the answer at its real size: can one tell at a glance what it is? Thin parts vanish. `icon_view=[30, 20]` turns the model for it.
-- Magic: `edit_blueprint("rune_sword_1", copy_of="rune_sword", effects=[...])`. To see it worn, give it to a creature.
+- Magic, once it is in the module: `edit_blueprint("rune_sword", effects=[...])`. To see it worn, give it to a creature.
 - Cloaks that move are made from a sentence, see `guide("armor")`. Not possible yet: robes from a model.
 
 ## Armor and clothes
@@ -129,7 +130,7 @@ a hak as your own work.
 ## Change one later
 Call the tool again with the same `code`: its row, its look number and everything placed stay, and so does what its blueprint got since, such as magic, price and scripts.
 Its name and colors are those of the new call. If the module uses the hak already: `close_toolset`, make it, `open_module`, then `add_haks` with the hak again, which brings
-new blueprints into the palette in seconds.
+new blueprints into the module in seconds.
 
 ## Say it as it is
 The toolset shows what the game shows, but how it sounds, or whether people get stuck, only a visit in the game tells. Tell the user which hak

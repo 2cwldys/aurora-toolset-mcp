@@ -53,6 +53,7 @@ import demands
 import dialogs
 import drafts
 import gameplay
+import guests
 import hakbox
 import handover
 import flags
@@ -758,6 +759,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         if create:
             newmodule.make(target, DATA)
         leftovers().clean(keep_last=True)
+        guests.let_go(DATA / "backups")
         pictures_of.tidy(PREVIEWS)
         leftovers().watch(target)
     progress.say(f"The toolset opens {target.name}")
@@ -900,6 +902,7 @@ def close_toolset(keep_changes: bool) -> str:
     for _ in range(20):
         if not type(drv.desktop)._find_pid():
             leftovers().clean()
+            guests.let_go(DATA / "backups")
             break
         time.sleep(0.25)
     if loose:
@@ -2408,10 +2411,10 @@ hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size an
 
 
 def after_hak(path):
-    more = "".join(f"\n{one}" for one in followed)
+    more, new = "".join(f"\n{one}" for one in followed), guests.waiting(path.stem)
     if path.stem in [h.lower() for h in module_haks()]:
-        return more + "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change."
-    return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
+        return more + "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change." + (f" Then add_haks([{path.stem!r}]) for the new blueprints." if new else "")
+    return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has." + (" Its new blueprints go into the module itself then." if new else "")
 
 
 @tool
@@ -2475,7 +2478,7 @@ def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     if blueprints:
         text = "\n".join([*said, brought_in(hak, files, blueprints)])
     else:
-        path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+        path, fresh = guests.put(hak, files, DATA / "backups", own)
         text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
     return [text, picture(modelbox.sheet(parts, icon=icon))] if parts and not hurried() else text
 
@@ -2528,25 +2531,28 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
         else:
             dry.update(files | (blueprints or {}))
         return ""
-    def write():
-        done = hakbox.write(hak, files, backups=DATA / "backups")
+    def write(into):
+        done = into(hak, files, DATA / "backups")
         WRITTEN.append(done[0].stem)
         return done
     if not (its_module() and type(session.desktop)._find_pid()):
         files = files | (blueprints or {})
-        path, fresh = write()
+        path, fresh = write(guests.put)
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
     # One that this hak has from before is changed there, too: the toolset takes that of the module, and the game that of the hak (nwn.wiki, "Content Load Order"; not tried in the game yet)
-    mine = {**(later or {}), **(blueprints or {})}
-    files = files | {file: mine[file] for file in (hakbox.files_of(hakbox.hak_path(hak), missing=()) if mine else ()) if file in mine}
+    mine, waits = {**(later or {}), **(blueprints or {})}, guests.waiting(hak)
+    files = files | {file: mine[file] for file in (hakbox.files_of(hakbox.hak_path(hak), missing=()) if mine else ()) if file in mine and file not in waits}
     if not files:
         jobs().imported(blueprints, DATA / "import")
+        guests.arrived(hak, mine)
         return "The blueprint is in the module and in the palette under Custom. It needed no hak."
+    blueprints = {file: data for file, data in guests.due(hak, own_files()).items() if file not in mine} | (blueprints or {})  # those that wait in the hak come along
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
     bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
     close_toolset(True)
     try:
-        path, _ = write()
+        path, _ = write(guests.leave)
+        guests.arrived(hak, mine)  # nobody needs what was made under these names before
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
@@ -3151,7 +3157,7 @@ def make_item(hak: str, code: str, name: str, model: str, base: str, height: flo
     """Make a new shape for an item from a 3D model (.glb), in a hak of your own: in the hand, on the body, on the ground, its icon and a blueprint; read
     guide('models') and guide('make_item') first (only another color or a shape of the game: edit_blueprint; a weapon from a sentence: make_thing). base: a
     base item such as longsword, smallshield, helmet, miscmedium, amulet: it decides damage, slot and size of the icon. Then add_haks([hak], on_top=True);
-    edit_blueprint with copy_of=code gives it magic.
+    edit_blueprint gives it magic.
 
     height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the
     item's colors on a helmet: colors {"metal1": "black"}.
@@ -4603,11 +4609,16 @@ def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
     uses, or above them with on_top: the higher one wins if both have the same file.
 
-    After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette.
+    What you made before its hak was in the module goes into the module itself with that, where edit_blueprint finds it. After you renewed a hak that the module
+    has, and opened the module again, it does the same, and brings new blueprints into the palette.
     A tileset in one of them can then be used with new_area, a blueprint with place."""
+    came, stay = guests.sorted_out([hak.lower().removesuffix(".hak") for hak in (*haks, *module_haks())], own_files())
     new = jobs().add_haks(haks, on_top)
-    shown_now = jobs().show_blueprints(DATA / "import")
+    shown_now = [name for name in jobs().show_blueprints(DATA / "import") if name not in came]
+    came = [name for name in came if name in own_files()]  # without an area they still wait
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
+            + (f". In the module itself now, where they can be changed: {', '.join(name[:-4] for name in came)}" if came else "")
+            + (f". The module has its own, which stay (edit_blueprint changes them): {', '.join(name[:-4] for name in stay)}" if stay else "")
             + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks)))
 
 
