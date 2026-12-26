@@ -203,7 +203,7 @@ class Settled(unittest.TestCase):
         self.assertEqual(self.lines("Two bards sit there. Odilia, a woman in blue, sings, and Ruprecht, an old man in black, listens."), ["Odilia: a woman bard in blue, sings", "Ruprecht: an old man bard in black, listens"])
 
     def test_some_of_them_are_among_those_who_were_named_before(self):
-        self.assertEqual(self.lines("Six sailors sit at the table. Two of them are dwarves."), ["four sailors sit at the table", "two dwarf sailors called Sailor sit at the table"])
+        self.assertEqual(self.lines("Six sailors sit at the table. Two of them are dwarves."), ["four sailors sit at the table", "two dwarf sailors called Dwarf Sailor sit at the table"])  # a name of their own: two lines about one name are refused, and then nobody comes
 
     def test_each_has_one(self):
         self.assertEqual(self.lines("A guard stands beside each door"), ["A guard stands beside the door"] * 2)

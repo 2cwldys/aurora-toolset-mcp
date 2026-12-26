@@ -332,6 +332,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Of a quest the player only gets the words** (`wishes/telling.py`): a talk needs its conditions, its step in the journal and its reward, and that is one whole call now. Test: `test_a_quest_reaches_the_journal_and_gives_its_reward`.
 - **A wish with an inn, a cave and a pass becomes one meadow** (`rooms/sites.py`): only the first words made an area. Now each place, each level and each way out of a wish has its own `new_area`, in the order in which
   one comes to them, and all that is told after "Below:" or "Inside the mill" belongs there. A place that is only spoken of, such as "at the gate" or what a letter tells of, is none. Test: `test_sites.py`.
+- **Two of the guests are elves, and not one guest comes** (`wishes/cast.py`): both lines had the same name, and make_person refuses that for the whole call. Those two have a name of their own now, "Elf Guest". Test:
+  `test_some_of_them_are_among_those_who_were_named_before`.
 - **A long wish is ready in the preview, and nothing of it is ever made** (`local_agent/agent.py`): the program had made all ready calls, and the model went on adding to the rest until the time was up. After 16 calls of
   the model the user is asked now, and what is still missing comes after their yes. Test: `test_what_is_ready_is_offered_although_the_model_goes_on`.
 - **The witch at the cauldron in front of her hut isn't there at all, and the dead troll is there twice** (`wishes/cast.py`, `wishes/telling.py`): two places for one person are one too many when the second isn't known, and

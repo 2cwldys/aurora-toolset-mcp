@@ -253,7 +253,7 @@ def some_are(wish, out):
             lines = lines[:-few]
         kind = trimmed(re.sub(r"^(?:an?|the)\s+", "", hit["kind"], flags=re.I))
         does = tail if few > 1 or not re.search(rf"\b{DOES}\b", one.line, re.I) else ""
-        own = one.line if few == 1 else f"{spelled(few)} {single(kind)} {all_.what} called {noun.title()}"
+        own = one.line if few == 1 else f"{spelled(few)} {single(kind)} {all_.what} called {single(kind).title()} {noun.title()}"
         done[whole] = all_._replace(line="\n".join(lines), many=all_.many - few)
         done[n] = one._replace(line=f"{f'Old {noun}'.title() if few == 1 and re.search('old', kind, re.I) else noun.title()}: {own}{tail}" if few == 1 and does else f"{own}{tail}", many=few)
     return done
