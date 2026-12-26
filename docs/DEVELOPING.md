@@ -116,8 +116,8 @@ write in the order in which they end. Does yours have something to say? Then it 
 it goes to. So what was green on `try/next` isn't tested once more on `main`. What was red or was stopped counts for nothing: whatever it looked at is looked at again. The secret scan and the patch notes always run.
 When in doubt everything does: after a change of the workflows, for a file that no job names, if there is nothing to compare with, or if you start a run once more.
 
-Each job says in `checks.yml`, right below its name, what it looks at: `# covers: nwntilemaker`. Does yours look at something new? Add it there. A test compares that line with what the steps name, and the harness
-with every file that the tests open. `runtime\python.exe workflow_harness\what_changed.py look` tells which jobs your changes take, and why.
+Each job says in `checks.yml`, right below its name, what it looks at: `# covers: nwntilemaker`. Does yours look at something new? Add it there. `!aurora_mcp/*study/*.md` means "but not these": nothing that the
+job does ever reads them, so a new page of the wiki doesn't start the long tests. A test compares that line with what the steps name, and the harness with every file that the tests open. `runtime\python.exe workflow_harness\what_changed.py look` tells which jobs your changes take, and why.
 
 **The workflow error harness** does all of that here first, and explains what went wrong there:
 
@@ -220,6 +220,26 @@ Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each pack
 ## Docs and wiki
 Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`, to look at. `harness.py ship` publishes it by itself once `main` is green, so it is
 never behind, and `harness.py wiki` does only that. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+
+**What was achieved is explained in the wiki, in the same update,** with pictures, for people who operate an agent and as study material for the agents themselves, Claude and local ones. What it is decides what it gets,
+so not all pages look alike:
+
+| It is | It gets | `kind` |
+|---|---|---|
+| A small wish, a mend | A line under "Small things" on the page of its area | |
+| Something new that one can ask for | A page with pictures: what it looks like, what to say, step by step, when it goes wrong | `feature` |
+| Something that carries many features, such as engine and libraries | A page on why it is like that, how it works, and how to add to it | `system` |
+| Something finished, from the first sentence on | A journey with a picture for each step | `journey` |
+| A task that an agent can learn from | A lesson with one solution, how to check it, and what often goes wrong. A test plays its calls, so it teaches only what works | `lesson` |
+| Help for whoever takes part or makes this their own | A page of its own | `contribute` |
+
+- The pages lie in `aurora_mcp\study`, those of a library in its own folder `study`. Their first line says what they are and which guides and tools they cover, see `aurora_mcp\study.py`. In the wiki, the updates and pitfalls that
+  belong to a page stand at its end by themselves.
+- `runtime\python.exe aurora_mcp\study.py` says what is missing: a part, the words of a picture, a call that nobody could make as it stands there, a guide or tool without a page. What had none when this began stands in
+  `study\owed.txt`. That list only gets shorter.
+- Each patch note says in its line `- **Wiki** SORT:` what sort of thing it is, with a link to the page where it is explained. One of its commits changes that page. `notes.py check` looks at that, and says how the line has to be.
+- An agent reads them in pieces: `guide("study")` lists them, `guide("study inn")` gives the parts of one and what an agent needs first.
+- The wiki itself is an inn: `docs\wiki_tavern.py` has its signs and rooms, `docs\wiki_look.py` the rest.
 
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
 `runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".

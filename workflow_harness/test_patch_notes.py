@@ -70,6 +70,19 @@ class Tests(unittest.TestCase):
                 (Path(folder) / "0001-x.md").write_text(text(line), "utf-8")
                 self.assertEqual(not any(notes.MENDED in one for one in notes.chain()), right, line)
 
+    def test_what_is_new_is_explained_in_the_wiki(self):
+        """Its line "Wiki" says what sort of thing it is and leads to its page, and one of its commits has changed that page"""
+        page, leads = "aurora_mcp/study/inn.md", "[The Gilded Oak](../aurora_mcp/study/inn.md)"
+        said = lambda line, *files: "\n".join(notes.shown_where(300, f"# Update 300: X\n\n{line}\n", [commit("a1", "", "X", CODE, *files)]))
+        self.assertIn("What sort of thing was made? small, feature, system, journey, contribute, lesson, or 'none: ' and why", said(""))
+        self.assertIn("What sort of thing was made?", said(f"{notes.EXPLAINED}none"))
+        self.assertIn("leads to no study page", said(f"{notes.EXPLAINED}small: the inn"))
+        self.assertIn("there is no aurora_mcp/study/cellar.md", said(f"{notes.EXPLAINED}small: [The cellar](../aurora_mcp/study/cellar.md)"))
+        self.assertIn(f"none of its commits changes {page}", said(f"{notes.EXPLAINED}small: {leads}"))
+        self.assertIn(f"calls it a feature, but {page} is a page of the kind 'journey'", said(f"{notes.EXPLAINED}feature: {leads}", page))
+        for right in (f"small: {leads}", f"journey: {leads}", "none: only the checks of this project are faster"):
+            self.assertEqual(said(f"{notes.EXPLAINED}{right}", page), "", right)
+
     def test_the_pitfalls_of_a_file_are_found_before_it_is_changed(self):
         with tempfile.TemporaryDirectory() as folder:
             page = Path(folder) / "PITFALLS.md"
