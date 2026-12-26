@@ -444,7 +444,7 @@ def refused(what):
     return refuse
 
 
-MAY, WENT = [], []  # the folders and files that may change while a module on paper is open, and what somebody wanted to change besides
+MAY, WENT, SHARED = [], [], []  # the folders and files that may change while a module on paper is open, what somebody wanted to change besides, and the folder for temporary files, looked up once for all
 
 
 def fence(event, given):
@@ -452,7 +452,7 @@ def fence(event, given):
     made for themselves meanwhile in the folder for temporary files"""
     if not MAY or event != "os.mkdir" and event not in allowed.CHANGES:
         return
-    temporary = allowed.real(tempfile.gettempdir())
+    temporary, = SHARED
     for path in allowed.CHANGES[event](*given) if event != "os.mkdir" else given[:1]:
         file = None if isinstance(path, int) else allowed.real(os.fsdecode(path))
         if file in (None, temporary) or any(allowed.inside(file, place) for place in MAY) or "__pycache__" in file.parts or str(file).lower().endswith(("\\nul", "/dev/null")):
@@ -469,7 +469,7 @@ def fenced(home):
     if fence not in FENCES:
         FENCES.append(fence)
         sys.addaudithook(fence)
-    tempfile.gettempdir()  # the first time it tries out whether it can write there
+    SHARED[:] = [allowed.real(tempfile.gettempdir())]  # the first time it tries out whether it can write there, so before anybody listens
     MAY[:], WENT[:] = [allowed.real(home)], []
     try:
         yield
