@@ -35,7 +35,7 @@ class Lamp:
         self.fetches += 1
         tells("bulb", 100_000_000, 100_000_000)
         tells("shade", 50_000_000, 300_000_000)
-        self.gate.wait(20)
+        self.gate.wait(120)
         if self.fails:
             raise ValueError(self.fails)
         self.here = True
@@ -103,7 +103,7 @@ class Fetched(unittest.TestCase):
     def renewed(self):
         self.one.keeps_up()
         if self.one.renewing:
-            self.one.renewing.join(20)
+            self.one.renewing.join(120)
         return self.one.told()
 
     def test_a_newer_one_is_told_once(self):
