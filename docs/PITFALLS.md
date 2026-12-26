@@ -9,7 +9,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Files and haks
 - **A file of the game holds what belongs to another one**, such as "There is no class 'fighter'. There are: Acid Fog, Aid ..." (`terrain.py`): the readers of the library `nwn` go to a place and then
   read, and two threads share one open file. All of them read in turn now, `test_two_who_read_at_once_get_what_they_asked_for`. Whoever opens game files past these readers needs a lock, too.
-- **"my_things.hak is in use by the toolset or the game", though neither runs** (`stage.py`, `hakbox.py`): a stage keeps the haks open that it reads. Let go of `bench.stage_for()` before you write into one: `on = None`.
 - **A blueprint isn't found although it was just made** (`rehearsal.py`): it lies in a hak, or is only shown so far, and is no file of the module. Ask the palette's list, which has them all.
 - **What only the user has counts as a part of the game** (`release.py`, `rulebook.py`): the game's own way to find a file also looks into the user's folders. Ask where it lies before you leave it out of something.
 - **"Blacklake" isn't found in the game's own modules** (`parcel.py`): names there are numbers of the game's texts. `palette.spoken` gives the words.
@@ -32,6 +31,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Going through all areas takes twice as long as soon as somebody keeps what was read** (`gfftree.py`): Python's collector comes by after every 2,000 new objects, so in the middle of a file, and
   each of its full rounds goes through all that is kept. It rests now while a file is read (`at_rest`), and what is kept lies in few and flat tuples:
   `test_the_collector_of_python_waits_until_a_file_is_read`. A sampler that looks from another thread points to the wrong lines, those that let go of the lock; `gc.callbacks` tells it.
+- **With a big hak in the module everything takes long, or the hak is "in use by the toolset or the game" though neither runs** (`terrain.found_file`, `stage.py`): for each file that somebody looked
+  for, the list of all files in each hak was read again, `name in erf.Reader(...)` reads even the file itself, and a preview held its haks open. `hakfile.Hak` reads the list once for as long as the
+  hak stays as it is, and opens it only to take something out: `test_its_list_is_read_once_for_all_who_look_for_a_file`, `test_nobody_finds_it_in_use`.
 
 ## Shown first, then made
 - **A candlestick stands right before the king in the picture** (`inside.js`, `left`): what hides somebody was counted alike at any distance, and a thin thing as next to nothing. How wide a thing is

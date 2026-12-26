@@ -1,0 +1,98 @@
+"""Tests of how haks are looked into"""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import find_game  # noqa: F401  must come before nwn.environ is used
+from nwn import erf
+from nwn.types import FileMagic
+
+import hakbox
+import hakfile
+import rulebook
+import stage
+import terrain
+from hakfile import Hak
+
+
+def written(path, **files):
+    with path.open("wb") as handle, erf.Writer(handle, FileMagic(b"HAK ")) as out:
+        for name, data in files.items():
+            out.add_file_data(f"{name}.2da", data)
+
+
+class Looking(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(terrain.environ, "resolve_alias", lambda _: self.folder))
+        self.enterContext(mock.patch.object(hakfile, "known", {}))
+        self.path = self.folder / "lamps.hak"
+        written(self.path, lamp=b"one", post=b"two")
+        self.reads = self.enterContext(mock.patch.object(hakfile.erf, "Reader", wraps=erf.Reader))
+
+    def test_its_list_is_read_once_for_all_who_look_for_a_file(self):
+        written(self.folder / "others.hak", lamp=b"not this one", flame=b"three")
+        for _ in range(5):
+            self.assertEqual([terrain.found_file(name, ("lamps", "gone", "others")) for name in ("lamp.2da", "flame.2da")], [(b"one", "the hak lamps"), (b"three", "the hak others")])
+            pictures = stage.Pictures(self.folder / "page", {}, ("lamps", "gone", "others"))
+            self.assertEqual((pictures.find("post.2da"), pictures.find("flame.2da")), (b"two", b"three"))
+            self.assertEqual(sorted(hakbox.files_of(self.path)), ["lamp.2da", "post.2da"])
+            with mock.patch.object(rulebook, "base", dict), mock.patch.object(hakbox, "games_own", lambda name: self.folder / "none" / name):
+                self.assertEqual(rulebook.Shelf(("lamps", "others")).get("flame.2da"), b"three")
+        self.assertEqual(self.reads.call_count, 2)
+
+    def test_one_that_was_written_anew_is_another_one(self):
+        hak = Hak(self.path)
+        self.assertEqual(hak["lamp.2da"], b"one")
+        written(self.path, lamp=b"three", flame=b"four")
+        self.assertEqual((sorted(hak), hak["lamp.2da"]), (["flame.2da", "lamp.2da"], b"three"))
+        written(self.folder / "new", lamp=b"seven", spark=b"nine")
+        (self.folder / "new").replace(self.path)  # as large as before, and maybe within the same moment
+        self.assertEqual((sorted(hak), hak["lamp.2da"], "flame.2da" in hak), (["lamp.2da", "spark.2da"], b"seven", False))
+        self.path.unlink()
+        self.assertEqual((len(hak), "lamp.2da" in hak), (0, False))
+
+    def test_it_says_what_the_reader_of_the_package_says(self):
+        hak = Hak(self.path)
+        with self.path.open("rb") as file:
+            right = erf.Reader(file)
+            self.assertEqual((hak.filenames, dict(hak), len(hak), hak["LAMP.2DA"], "Lamp.2da" in hak), (right.filenames, dict(right), 2, b"one", True))
+        with self.assertRaises(KeyError):
+            hak["flame.2da"]
+        self.path.write_bytes(b"no hak at all")
+        with self.assertRaises(ValueError):
+            "lamp.2da" in hak
+
+    def test_nobody_finds_it_in_use(self):
+        """Windows lets nobody replace a file that somebody has open, and a preview reads haks all the time"""
+        pictures, hak, shelf = stage.Pictures(self.folder / "page", {}, ("lamps",)), Hak(self.path), Hak(self.path)
+        self.assertEqual((pictures.find("lamp.2da"), hak["post.2da"], shelf["post.2da"]), (b"one", b"two", b"two"))
+        written(self.folder / "new", lamp=b"three")
+        (self.folder / "new").replace(self.path)
+        self.assertEqual(pictures.find("lamp.2da"), b"three")
+
+    def test_who_goes_through_all_of_it_opens_it_once(self):
+        """A check of 20,000 files took two seconds more, one opening for each"""
+        with mock.patch.object(hakfile, "open", wraps=open, create=True) as opens:
+            whole = Hak(self.path).in_memory()
+            self.assertEqual(({name: whole[name] for name in whole.filenames}, opens.call_count), ({"lamp.2da": b"one", "post.2da": b"two"}, 1))
+            with mock.patch.object(hakfile, "LARGE", 10):
+                giant = Hak(self.path)
+                self.assertIs(giant.in_memory(), giant)
+        self.assertEqual(len(Hak(self.folder / "gone.hak").in_memory()), 0)
+        with mock.patch.object(rulebook, "base", dict), mock.patch.object(Hak, "__getitem__", side_effect=AssertionError("one after the other")), mock.patch.object(rulebook.Shelf, "get", return_value=None):
+            self.assertIn("lamps.hak: 2 files", rulebook.check(rulebook.Shelf(("lamps",)), "lamps"))
+
+    def test_only_so_many_lists_are_kept(self):
+        with mock.patch.object(hakfile, "MOST", 2):
+            for name in ("one", "two", "three"):
+                written(self.folder / f"{name}.hak", lamp=name.encode())
+                self.assertEqual(Hak(self.folder / f"{name}.hak")["lamp.2da"], name.encode())
+            self.assertEqual([Path(one).stem for one in hakfile.known], ["two", "three"])
+
+
+if __name__ == "__main__":
+    unittest.main()

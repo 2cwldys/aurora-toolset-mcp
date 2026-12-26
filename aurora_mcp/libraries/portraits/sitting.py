@@ -111,7 +111,6 @@ def given(codes, hak, words="", picture="", areas=()):
         one.row = likeness.row_of(table, one.code, one.fields)
         files |= likeness.files_of(one.code, pages)
         shown.append((one.name, pages["h"]))
-    on = None  # it holds the hak open that is written now
     done = [one for one in some if one.row is not None]
     if not done:
         return said, []
