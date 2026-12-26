@@ -24,8 +24,9 @@ SCALED = range(2, 7)   # rows of iprp_chargecost.2da: 5 charges a use down to 1
 
 
 def amount(row, name, usual=0.0):
+    """A number with a fraction, as exact as the toolset keeps those of a table"""
     try:
-        return float((row or {}).get(name))
+        return single(float((row or {}).get(name)))
     except (TypeError, ValueError):
         return usual
 
@@ -168,7 +169,7 @@ class Book(levels.Feats):
         first = second = 0.0
         for part in spells:  # as the toolset does it: of two the second only counts if it comes after the dearest one
             first, second = (part, second) if part > first else (first, max(second, part))
-        worth = int(single(cost + single(sum(spells) / 2 + first / 2 + second / 4))) + int(single(single(good * good) * 1000)) - int(single(single(bad * bad) * 1000))
+        worth = int(single(cost + single(sum(spells) / 2 + first / 2 + second / 4))) + int(good * good * 1000) - int(bad * bad * 1000)
         return (int(single(max(worth, 0) * amount(base, "ItemMultiplier", 1))) + int(item.get("AddCost", 0))) * max(1, int(item.get("StackSize", 1)))
 
 

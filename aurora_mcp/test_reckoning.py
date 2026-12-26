@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
 
+import itemeffects  # noqa: E402
 import levels  # noqa: E402
 import paper  # noqa: E402
 import ratings  # noqa: E402
@@ -104,10 +105,10 @@ class Reckoned(unittest.TestCase):
 
     def test_a_price_comes_from_what_an_item_is_and_does(self):
         item = lambda base, *effects, **more: gff.Struct(0, BaseItem=gff.Int(base), PropertiesList=gff.List(effects), **more)
-        for one, price in ((item(0), 30), (item(1, ArmorPart_Torso=gff.Byte(1)), 10), (item(0, does(0, much=2)), (15 + 3240) * 2 - 2), (item(0, does(0, much=1), does(1, 1, 1)), (15 + 8410) * 2 - 2), (item(2, StackSize=gff.Word(50)), 50),
+        for one, price in ((item(0), 30), (item(1, ArmorPart_Torso=gff.Byte(1)), 10), (item(0, does(0, much=2)), (15 + 3240) * 2 - 2), (item(0, does(0, much=1), does(1, 1, 1)), (15 + 8410) * 2), (item(2, StackSize=gff.Word(50)), 50),
                            (item(0, does(16)), 0), (item(0, AddCost=gff.Dword(70)), 100), (item(3, does(15, 1, 1), does(15, 0, 1)), 375), (item(3, does(15, 0, 1), does(15, 1, 1)), 350), (item(3, does(15, 1, 2), Charges=gff.Byte(25)), 75), (item(99), 0)):
             with self.subTest(one=dict(one)):
-                self.assertAlmostEqual(self.book.price(one), price, delta=2)
+                self.assertEqual(self.book.price(one), price)
         reckoning.priced(one := item(0), self.book)
         self.assertEqual((type(one["Cost"]), int(one["Cost"])), (gff.Dword, 30))
 
@@ -126,6 +127,13 @@ class TheGame(unittest.TestCase):
                 with self.subTest(name=name):
                     one = load_gff(base[f"{name}.uti"])[0]
                     self.assertEqual(book.price(one), int(one["Cost"]))
+
+    def test_a_sword_of_ones_own_costs_what_the_toolset_made_of_it(self):
+        """Seen there: it was two pieces of gold less than here. 0.9 is no number that a table can keep exactly, and what is worked out of it must not be rounded on the way"""
+        blade, book = load_gff(terrain.found_file("nw_wswls001.uti", ())[0])[0], reckoning.Book()
+        itemeffects.Effects(blade, book).changed([{"effect": "Enhancement Bonus", "value": "+1"}, {"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], [])
+        blade["AddCost"] = gff.Dword(151)
+        self.assertEqual(book.price(blade), 10759)
 
     def test_whoever_is_in_the_game_is_found_as_dangerous_as_the_toolset_found_them(self):
         book, find = reckoning.Book(), whole.finder({}, ())

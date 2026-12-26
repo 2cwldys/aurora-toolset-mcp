@@ -453,6 +453,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A sword of one's own costs two pieces of gold more than in the toolset** (`reckoning.py`): a table says 0.9, the toolset keeps that as the nearest number that it can write, and works out the rest
+  in one go. Whoever rounds in between gets another price, for one item in twenty of the game. Which way of rounding is the right one was tried on all 2,520 items with magic. Test:
+  `test_a_sword_of_ones_own_costs_what_the_toolset_made_of_it`.
 - **A guard of level 6 is as weak as a commoner in the game, and brings as little experience** (`creatures.py`, `reckoning.py`): hit points and challenge are worked out by the toolset's window for
   somebody, and it isn't opened if nothing else is left to be done there. Whoever is made without it gets both from the same rules now. Test:
   `test_hit_points_and_the_challenge_come_from_all_that_is_set`.
