@@ -23,7 +23,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
-| `install_pictures.cmd` | Gets the painter for [image help](#image-help-pictures-before-models): Stable Diffusion on your computer. The local agent and Claude share it |
+| `setup_stable_diffusion.cmd` | Gets Stable Diffusion onto your computer, the painter for [image help](#image-help-pictures-before-models). The local agent and Claude share it |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -144,8 +144,8 @@ A name says little about a look. With image help on, your agent paints a few pic
 - Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
 
 **The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
-The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `install_pictures.cmd`, here in `local_agent` or in `tools`. It is the
-same script and the same painter. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `setup_stable_diffusion.cmd` here in `local_agent`. `install_pictures.cmd` in
+`tools` does the same. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
 
 | Graphics memory | Download |
 |---|---|
