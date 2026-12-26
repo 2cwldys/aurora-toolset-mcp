@@ -180,7 +180,7 @@ class Scripts(unittest.TestCase):
 
     def test_every_script_was_compiled_as_it_is(self):
         known = dict(line.split() for line in (doing.SCRIPTS / "compiled.txt").read_text("utf-8").splitlines() if line and not line.startswith("#"))
-        self.assertEqual(known, {file.stem: doing.print_of(file.stem) for file in doing.SCRIPTS.glob("*.nss")}, "A source was changed: compile it in the toolset, put the new .ncs beside it, and its fingerprint into scripts/compiled.txt")
+        self.assertEqual(known, {file.stem: doing.print_of(file.stem) for file in doing.SCRIPTS.glob("*.nss")}, "A source was changed: compile it, in the toolset or as test_scripts.py does, put the new .ncs beside it, and its fingerprint into scripts/compiled.txt")
         for name in known:
             self.assertTrue((doing.SCRIPTS / f"{name}.ncs").read_bytes().startswith(b"NCS V1.0"), name)
 
@@ -188,7 +188,8 @@ class Scripts(unittest.TestCase):
         source = (doing.SCRIPTS / "au_life.nss").read_text("utf-8")
         for do in doing.ORDER:
             self.assertRegex(source, rf"\b{do}\b", do)
-        for name in ("AU_DO_N", "AU_AT_N", "AU_GROUP", "AU_UP", "AU_SAYS", "AU_EVERY", "AU_SAY_", "AU_SOUND", "AU_SOUNDS", "AU_NEXT"):
+        self.assertTrue(all(part in source for part in ('"AU_DO" + sNow', '"AU_AT" + sNow', '"_N"', '"_R"', '"_H"')))  # by night, in the rain, at an hour
+        for name in ("AU_GROUP", "AU_UP", "AU_SAYS", "AU_EVERY", "AU_SAY_", "AU_SOUND", "AU_SOUNDS", "AU_NEXT"):
             self.assertIn(f'"{name}"', source)
         self.assertTrue(all(len(line) < 90 and line.encode("cp1252") for lines in doing.LINES.values() for line in lines))
 

@@ -1,8 +1,12 @@
 // au_life: heartbeat (every 6 seconds) of somebody who does something. Made by the Aurora toolset MCP, GPLv3.
 // It reads these variables of the creature. Change them in its properties under Advanced > Variables:
-//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol
-//   AU_AT     tag of the seat, thing or waypoint for it. Without one: where the creature was placed
+//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol, follow, lead
+//   AU_AT     tag of the seat, thing or waypoint for it, or of the one it follows. Without one: where the creature was placed
 //   AU_DO_N, AU_AT_N   the same from dusk to dawn, if that is something else
+//   AU_DO_R, AU_AT_R   the same while it rains or snows where it lives
+//   AU_HOURS_1, AU_DO_H1, AU_AT_H1, AU_HOURS_2 ...   the same in these hours, "12-14"
+//   AU_GO, AU_WAIT, AU_THERE   what somebody who leads says when it begins, when the player falls behind, and at the goal
+//   AU_REACTS  how many reactions it has, see au_react, which runs with each heartbeat then
 //   AU_SAY_1, AU_SAY_2 ... and AU_SAYS, how many: what it says, in turn. "*laughs*" is shown and done
 //   AU_GROUP  those with the same word talk with each other, never two at once. AU_EVERY: seconds between two lines
 //   AU_SOUND, AU_SOUNDS   sound of the work without its number, and how many of them there are
@@ -173,36 +177,112 @@ void WorkSound()
     if (sSound != "") PlaySound(nMany > 0 ? sSound + IntToString(Random(nMany) + 1) : sSound);
 }
 
+// Which of its variables count now: the end of their names. Rain goes before the hour and the day, and whoever has a bed at night stays in it
+string Now()
+{
+    int nHour = GetTimeHour(), n = 1;
+    int bNight = GetLocalString(OBJECT_SELF, "AU_DO_N") != "" && (GetIsNight() || GetIsDusk());
+    if (GetLocalString(OBJECT_SELF, "AU_DO_R") != "" && !bNight)
+    {
+        int nWeather = GetWeather(GetAreaFromLocation(GetLocalLocation(OBJECT_SELF, "AU_HOME")));  // inside it never rains
+        if (nWeather == WEATHER_RAIN || nWeather == WEATHER_SNOW) return "_R";
+    }
+    string sHours = GetLocalString(OBJECT_SELF, "AU_HOURS_1");
+    while (sHours != "")
+    {
+        int nAt = FindSubString(sHours, "-");
+        int nFrom = StringToInt(GetStringLeft(sHours, nAt)), nTo = StringToInt(GetSubString(sHours, nAt + 1, 4));
+        if (nFrom < nTo ? nHour >= nFrom && nHour < nTo : nHour >= nFrom || nHour < nTo) return "_H" + IntToString(n);
+        sHours = GetLocalString(OBJECT_SELF, "AU_HOURS_" + IntToString(++n));
+    }
+    return bNight ? "_N" : "";
+}
+
+// Shows a player the way and waits for them. -> whether it is on its way
+int Lead(object oGoal, object oPlayer)
+{
+    object oLed = GetLocalObject(OBJECT_SELF, "AU_LED");
+    if (!GetIsObjectValid(oLed))
+    {
+        if (!GetIsObjectValid(oPlayer) || GetDistanceToObject(oPlayer) > 5.0 || GetDistanceBetween(oPlayer, oGoal) < 8.0) return FALSE;
+        SetLocalObject(OBJECT_SELF, "AU_LED", oPlayer);
+        ClearAllActions();
+        SpeakString(GetLocalString(OBJECT_SELF, "AU_GO"));
+        ActionMoveToObject(oGoal, FALSE, 1.5);
+        return TRUE;
+    }
+    if (GetArea(oLed) != GetArea(OBJECT_SELF) || GetIsDead(oLed) || GetDistanceToObject(oLed) > 50.0)  // lost: back to where it stood
+    {
+        DeleteLocalObject(OBJECT_SELF, "AU_LED");
+        ClearAllActions();
+        return FALSE;
+    }
+    if (GetDistanceToObject(oGoal) < 3.0)
+    {
+        DeleteLocalObject(OBJECT_SELF, "AU_LED");
+        SetFacingPoint(GetPosition(oLed));
+        SpeakString(GetLocalString(OBJECT_SELF, "AU_THERE"));
+    }
+    else if (GetDistanceToObject(oLed) > 10.0)
+    {
+        ClearAllActions();
+        SetFacingPoint(GetPosition(oLed));
+        if (Random(2) == 0) SpeakString(GetLocalString(OBJECT_SELF, "AU_WAIT"));
+    }
+    else if (GetCurrentAction() != ACTION_MOVETOPOINT) ActionMoveToObject(oGoal, FALSE, 1.5);
+    return TRUE;
+}
+
 void main()
 {
     object oSelf = OBJECT_SELF;
-    int bNight = GetLocalString(oSelf, "AU_DO_N") != "" && (GetIsNight() || GetIsDusk());
-    string sDo = GetLocalString(oSelf, bNight ? "AU_DO_N" : "AU_DO"), sAt = GetLocalString(oSelf, bNight ? "AU_AT_N" : "AU_AT");
-    string sNext = GetLocalString(oSelf, "AU_NEXT");
-    int bWalks = sDo == "guard" || sDo == "patrol";
-
-    LetWalk(bWalks);
-    ExecuteScript(sNext == "" ? "nw_c2_default1" : sNext, oSelf);
-
-    if (GetIsDead(oSelf) || !GetCommandable(oSelf)) return;
-    if (GetIsInCombat(oSelf) || IsInConversation(oSelf) || GetIsObjectValid(GetAttackTarget(oSelf))) { GetUp(); return; }
-
     if (!GetLocalInt(oSelf, "AU_BEGUN"))
     {
         SetLocalInt(oSelf, "AU_BEGUN", TRUE);
         SetLocalLocation(oSelf, "AU_HOME", GetLocation(oSelf));
     }
+    string sNow = Now();
+    string sDo = GetLocalString(oSelf, "AU_DO" + sNow), sAt = GetLocalString(oSelf, "AU_AT" + sNow), sNext = GetLocalString(oSelf, "AU_NEXT");
+    int bWalks = sDo == "" || sDo == "guard" || sDo == "patrol";  // without a word for it, it only reacts, and all else is as the game does it
+
+    LetWalk(bWalks);
+    ExecuteScript(sNext == "" ? "nw_c2_default1" : sNext, oSelf);
+
+    if (GetIsDead(oSelf) || !GetCommandable(oSelf)) return;
+    if (GetLocalInt(oSelf, "AU_REACTS") > 0) ExecuteScript("au_react", oSelf);
+    if (GetIsInCombat(oSelf) || IsInConversation(oSelf) || GetIsObjectValid(GetAttackTarget(oSelf))) { GetUp(); return; }
+    if (GetIsObjectValid(GetLocalObject(oSelf, "AU_LEADER"))) return;  // it follows somebody
+    int nFlees = GetLocalInt(oSelf, "AU_FLEES");
+    if (nFlees > 0)
+    {
+        if (Seconds() < nFlees && nFlees - Seconds() < 60) return;
+        DeleteLocalInt(oSelf, "AU_FLEES");
+        SetLocalInt(oSelf, "AU_AWAY", TRUE);
+    }
     if (GetLocalString(oSelf, "AU_NOW") != sDo + sAt)  // the day or the night began
     {
         GetUp();
-        if (GetLocalString(oSelf, "AU_NOW") != "") ClearAllActions();
+        if (GetLocalString(oSelf, "AU_NOW") != "")
+        {
+            ClearAllActions();
+            SetLocalInt(oSelf, "AU_AWAY", TRUE);
+        }
         SetLocalString(oSelf, "AU_NOW", sDo + sAt);
     }
 
     object oPlayer = GetNearestCreature(CREATURE_TYPE_PLAYER_CHAR, PLAYER_CHAR_IS_PC);
     int bPlayer = GetIsObjectValid(oPlayer);
     int bSeen = bPlayer && GetDistanceToObject(oPlayer) < SEEN;
-    if (bWalks) { if (bSeen) Speak(FALSE, FALSE); return; }
+    if (bWalks)
+    {
+        if (sDo == "" && GetLocalInt(oSelf, "AU_AWAY"))  // back to its place, once
+        {
+            DeleteLocalInt(oSelf, "AU_AWAY");
+            ActionMoveToLocation(GetLocalLocation(oSelf, "AU_HOME"));
+        }
+        if (bSeen) Speak(FALSE, FALSE);
+        return;
+    }
 
     object oAt = OBJECT_INVALID;
     if (sAt != "")
@@ -216,6 +296,18 @@ void main()
         if (bPlayer) { if (GetCurrentAction() != ACTION_MOVETOPOINT) ActionMoveToObject(oAt); }
         else { ClearAllActions(); JumpToObject(oAt); }
         return;
+    }
+    if (sDo == "follow")
+    {
+        if (bThere && GetDistanceToObject(oAt) > 4.0 && GetCurrentAction() != ACTION_FOLLOW) { ClearAllActions(); ActionForceFollowObject(oAt, 2.5); }
+        else if (bSeen) Speak(FALSE, FALSE);
+        return;
+    }
+    if (sDo == "lead")
+    {
+        if (bThere && Lead(oAt, oPlayer)) return;
+        bThere = FALSE;  // nobody to lead: it stands where it was placed
+        sDo = "stand";
     }
     if (sDo == "sit")
     {
