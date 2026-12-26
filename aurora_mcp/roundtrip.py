@@ -34,6 +34,7 @@ from module_check import packed
 # What a toolset may change, under its name in editors.py. (which files, which path in them, which kind of KINDS, why, how it is known, only if). In a path * is any name, [*] any number and ** any way down.
 # How it is known: "FILE: words that stand there", or the day of the run in which it was seen. "" if nobody has seen it yet: what such a rule lets pass is told under a heading of its own.
 # Only if: a key of ONLY, or how far apart two numbers with decimals may be, such as 0.001. A new rule after a real run is one line here, and needs no other change.
+SEEN = "a run on 2026-12-26: the toolset v89.8193.37-17 opened, changed, built and saved a module that was made on files alone"
 MAY = {
     "aurora": [
         ("*.are", "*", "field new", "it adds fields that were never written, with a 0", "docs/PITFALLS.md: when the toolset saves an area, it adds fields such as `SunFogAmount` with a 0", "a 0"),
@@ -45,6 +46,15 @@ MAY = {
         ("*.utc", "x*", "field new", "a part of a body stands there twice, once for numbers beyond 255", "aurora_mcp/digests.py: the newest game writes the parts of a body twice", "the same without x"),
         ("*.uti", "x*", "field new", "a look stands there twice, once for numbers beyond 255", "aurora_mcp/modelbox.py: once the toolset has saved it, a look stands there twice", "the same without x"),
         ("*.git", "**/x*", "field new", "a look stands there twice, once for numbers beyond 255", "aurora_mcp/digests.py: the newest game writes the parts of a body twice", "the same without x"),
+        ("*.git", "Creature List[*]/Comment", "field gone", "what its maker wrote about somebody stands in the .gic beside it, and in here only until the area is saved once more", SEEN),
+        ("*.git", "StoreList[*]/StoreList", "order", "each page of a shop is known by its number, and the toolset writes them in an order of its own", SEEN),
+        ("*.utc", "SkillList[*]", "entry new", "a rank for each skill that came into the game since", SEEN, "a rank of 0"),
+        ("*.utc", "Wings", "field gone", "there are more than 255 wings by now, so the number stands in Wings_New", SEEN, "the newer one says it"),
+        ("*.utc", "Tail", "field gone", "there are more than 255 tails by now, so the number stands in Tail_New", SEEN, "the newer one says it"),
+        ("*.utc", "FeatList", "order", "once its window is closed it lists the feats by the names that it shows for them", SEEN),
+        ("*.git", "**/FeatList", "order", "once its window is closed it lists the feats by the names that it shows for them", SEEN),
+        ("*.uti", "PropertiesList", "order", "once its window is closed it lists what an item can do by the names that it shows for that", SEEN),
+        ("*.git", "**/PropertiesList", "order", "once its window is closed it lists what an item can do by the names that it shows for that", SEEN),
         ("*palcus.itp", "", "file new", "it lists the user's own blueprints itself", "aurora_mcp/aurora_mcp.py: the toolset keeps the lists of its palettes itself"),
         ("*palcus.itp", "**[*]", "entry new", "it lists the user's own blueprints itself", "aurora_mcp/aurora_mcp.py: the toolset keeps the lists of its palettes itself"),
         ("*palcus.itp", "**/LIST", "field new", "a folder of the palette that was empty has something in it", "aurora_mcp/aurora_mcp.py: the toolset keeps the lists of its palettes itself"),
@@ -70,11 +80,13 @@ NOTHING = {
 }
 
 
-ONLY = {  # (what is stored in the field afterwards, what is stored in the one without its first letter) -> whether the rule holds. (None, None) for a field that isn't there
-    "": lambda its, other: True,
-    "a 0": lambda its, other: its[0] in SIZES and its[1] == 0,
-    "nothing in it": lambda its, other: its[1] in (0, b"", (), SILENT),
-    "the same without x": lambda its, other: its[0] in SIZES and other[0] in SIZES and its[1] == other[1],
+ONLY = {  # (what is stored in the field afterwards, what is stored in the one beside it, see holds(), the Finding) -> whether the rule holds. (None, None) for a field that isn't there
+    "": lambda its, other, one: True,
+    "a 0": lambda its, other, one: its[0] in SIZES and its[1] == 0,
+    "nothing in it": lambda its, other, one: its[1] in (0, b"", (), SILENT),
+    "the same without x": lambda its, other, one: its[0] in SIZES and other[0] in SIZES and its[1] == other[1],
+    "a rank of 0": lambda its, other, one: str(one.after) == "Rank 0",
+    "the newer one says it": lambda its, other, one: other[0] in SIZES and other[1] == one.before,
 }
 STUCK, LOST, CHANGED, NEW, ORDER = "stuck", "lost", "changed", "new", "order"
 HEADINGS = {STUCK: "DIDN'T GO ROUND", LOST: "LOST", CHANGED: "CHANGED", NEW: "NEW", ORDER: "IN ANOTHER ORDER"}
@@ -611,8 +623,11 @@ class Look:
         """Whether what a rule asks for besides is so"""
         if not isinstance(rule.only, str):
             return one.apart is not None and one.apart <= rule.only
-        name = one.path.rpartition("/")[2]
-        return ONLY[rule.only](*((beside or {}).get(each, (None, None)) for each in (name, name[1:])))
+        name, beside = one.path.rpartition("/")[2], beside or {}
+        other = f"{name}_New" if one.kind == "field gone" else name[1:]
+        if other not in beside and len(name) == 16:  # xArmorPart_LThigh has 17 letters, and a name has room for 16
+            other = next((each for each in beside if each.startswith(other)), "")
+        return ONLY[rule.only](beside.get(name, (None, None)), beside.get(other, (None, None)), one)
 
     def files(self, was, now):
         """Compares them as what they are"""

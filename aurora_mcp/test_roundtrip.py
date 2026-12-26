@@ -526,6 +526,18 @@ def head(code, **fields):
     return {f"ann.{code}": file(code.upper(), Appearance_Head=gff.Byte(3), **fields)}
 
 
+def pages(*numbers):
+    return gff.List([gff.Struct(n, ItemList=gff.List([gff.Struct(0, Tag=gff.CExoString(f"WARE_{n}"))])) for n in numbers])
+
+
+def ranks(*numbers):
+    return gff.List([gff.Struct(0, Rank=gff.Byte(n)) for n in numbers])
+
+
+def feats(*numbers):
+    return gff.List([gff.Struct(1, Feat=gff.Word(n)) for n in numbers])
+
+
 ALLOWED = [  # (a rule of the Aurora toolset by its files, path and kind, before, afterwards, [the same with something that it doesn't name])
     (("*.are", "*", "field new"), area(), area(SunFogAmount=gff.Byte(0)),
      [area(SunFogAmount=gff.Byte(1)), area(Name=gff.CExoString("")), {"hall.are": area()["hall.are"], "hall.git": thing(SunFogAmount=gff.Byte(0))["hall.git"]},
@@ -538,6 +550,17 @@ ALLOWED = [  # (a rule of the Aurora toolset by its files, path and kind, before
     (("*.utc", "x*", "field new"), head("utc"), head("utc", xAppearance_Head=gff.Word(3)), [head("utc", xAppearance_Head=gff.Word(4)), head("utc", xBodyPart_Neck=gff.Word(3)), head("utc", Head=gff.Word(3)), head("utc", xAppearance_Head=gff.CExoString("3"))]),
     (("*.uti", "x*", "field new"), head("uti"), head("uti", xAppearance_Head=gff.Word(3)), [head("uti", xAppearance_Head=gff.Word(4))]),
     (("*.git", "**/x*", "field new"), thing(), thing(xAppearance_Head=gff.Word(3)), [thing(xAppearance_Head=gff.Word(4))]),
+    (("*.uti", "x*", "field new"), head("uti", ArmorPart_LThigh=gff.Byte(4), ArmorPart_LThing=gff.Byte(4)), head("uti", ArmorPart_LThigh=gff.Byte(4), ArmorPart_LThing=gff.Byte(4), xArmorPart_LThig=gff.Word(4)),
+     [head("uti", ArmorPart_LThigh=gff.Byte(4), ArmorPart_LThing=gff.Byte(4), xArmorPart_LThig=gff.Word(5)), head("uti", ArmorPart_LThigh=gff.Byte(4), ArmorPart_LThing=gff.Byte(4), xArmorPart_LFoot=gff.Word(4))]),
+    (("*.git", "Creature List[*]/Comment", "field gone"), thing(Comment=gff.CExoString("a guard")), thing(), [thing(Comment=gff.CExoString("a thief")), thing("StoreList")]),
+    (("*.git", "StoreList[*]/StoreList", "order"), thing("StoreList", StoreList=pages(0, 1, 2)), thing("StoreList", StoreList=pages(0, 2, 1)), [thing("StoreList", StoreList=pages(0, 2)), thing("StoreList", StoreList=pages(0, 2, 3))]),
+    (("*.utc", "SkillList[*]", "entry new"), head("utc", SkillList=ranks(3, 1)), head("utc", SkillList=ranks(3, 1, 0, 0)), [head("utc", SkillList=ranks(3, 1, 2)), head("utc", SkillList=ranks(3, 0))]),
+    (("*.utc", "Wings", "field gone"), head("utc", Wings=gff.Byte(2), Wings_New=gff.Dword(2)), head("utc", Wings_New=gff.Dword(2)), [head("utc", Wings_New=gff.Dword(3)), head("utc")]),
+    (("*.utc", "Tail", "field gone"), head("utc", Tail=gff.Byte(0), Tail_New=gff.Dword(0)), head("utc", Tail_New=gff.Dword(0)), [head("utc", Tail_New=gff.Dword(1)), head("utc")]),
+    (("*.utc", "FeatList", "order"), head("utc", FeatList=feats(1, 2, 3)), head("utc", FeatList=feats(2, 1, 3)), [head("utc", FeatList=feats(2, 1)), head("utc", FeatList=feats(1, 2, 4))]),
+    (("*.git", "**/FeatList", "order"), thing(FeatList=feats(1, 2, 3)), thing(FeatList=feats(2, 1, 3)), [thing(FeatList=feats(2, 1, 4))]),
+    (("*.uti", "PropertiesList", "order"), head("uti", PropertiesList=feats(1, 2, 3)), head("uti", PropertiesList=feats(2, 1, 3)), [head("uti", PropertiesList=feats(2, 1, 4))]),
+    (("*.git", "**/PropertiesList", "order"), thing("List", PropertiesList=feats(1, 2, 3)), thing("List", PropertiesList=feats(2, 1, 3)), [thing("List", PropertiesList=feats(2, 1, 4))]),
     (("*palcus.itp", "", "file new"), {"a.txt": b"a"}, {"a.txt": b"a", **listing(["my_sword"])}, [{"a.txt": b"a", "b.txt": b""}, {"a.txt": b"a", "itempalstd.itp": listing(["my_sword"])["itempalcus.itp"]}]),
     (("*palcus.itp", "**[*]", "entry new"), listing(["my_sword"], ["my_axe"]), listing(["my_axe_2", "my_sword"], ["my_axe"], []), [listing(["my_sword"], []), listing(["my_sword"]), listing(["my_sword"], ["my_bow"])]),
     (("*palcus.itp", "**/LIST", "field new"), listing(["my_sword"], None), listing(["my_sword"], ["my_axe"]), [listing(["my_sword"])]),
