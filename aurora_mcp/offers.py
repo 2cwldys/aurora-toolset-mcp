@@ -1,5 +1,7 @@
 """What a library can do besides, if the user likes it, such as pictures of how something could look before it is made. It stays off until they turn it on: with its switch on the preview page, in the
 chat, or in settings.txt. Once in each talk the page asks whether they want it, in a small card beside what is shown, where it stands in nobody's way. Whoever says no is told how to turn it on later"""
+import sys
+
 import settings
 import shelf
 
@@ -19,7 +21,14 @@ def switches():
 def card(tool, given):
     """What the page asks beside a preview, or None: the user has decided already, was asked in this talk, or no library can help with this"""
     for one in shelf.OFFERS:
-        if settings.of(one.setting) == ASK and one.setting not in asked and (text := one.fits(tool, given)):
+        if settings.of(one.setting) != ASK or one.setting in asked:
+            continue
+        try:
+            text = one.fits(tool, given)
+        except Exception as err:  # the card comes at the end of an answer, and what was just made must not be lost for it
+            text, asked[one.setting] = "", (tool, given)
+            print(f"{one.title} can't be offered: {type(err).__name__}: {err}", file=sys.stderr)
+        if text:
             asked[one.setting] = tool, given
             back = f"The switch {one.title} on this page turns it on whenever you like."
             return {"id": f"offer {one.setting}", "title": f"{one.title}?", "text": text, "beside": True, "words": "",

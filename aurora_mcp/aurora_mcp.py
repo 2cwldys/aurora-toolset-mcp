@@ -500,7 +500,7 @@ def pressed_there(ask, answer, words):
         page.switch()
     elif ask in choices and ask not in waits_for:  # they took their time, and the tool didn't wait so long
         title, then = choices[ask]
-        left_there(f"On the preview page the user {'wants others' if answer == 'more' else f'takes number {answer}'} of {title!r}: {then.format(answer)}")
+        left_there(f"On the preview page the user wants others of {title!r}: make the same call once more." if answer == "more" else f"On the preview page the user takes number {answer} of {title!r}: {then.format(answer)}")
     else:
         clicks[ask] = answer
 
