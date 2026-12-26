@@ -21,7 +21,7 @@
 
 - The palette stays as it is. Whoever gets levels is a blueprint of its own, such as goblin_2, and one that came with the wish and is used nowhere else is changed itself.
 - Without previews each step is a wish of its own, and nobody can tell who is new. Then name them: "make this fit for level 5, also the goblins". The check of an area says so, too, with the words to use.
-- Not seen yet: the goblins climbing their levels in the real toolset, and a fight in the real game. On paper, with the game's own files, the levels, feats and challenge come out as the toolset's rules say.
+- Seen in the real toolset, with a goblin lair for level 5: the four goblins have two levels each and their chief has nine as a fighter, with the hit points, feats and challenge that go with them, and the same after saving. Not seen yet: a fight in the real game.
 - **Local agents** use the same tool, `grade`, with one more example in its text.
 - **Pitfalls** two new entries in [the list](../docs/PITFALLS.md): goblins for level 1 beside chests for level 5, and an answer that told only of the first room.
 - **Wiki** feature: [Fights, loot and traps that fit a level](../aurora_mcp/libraries/levels/study/levels.md). The goblin lair and its lesson say what happens now.

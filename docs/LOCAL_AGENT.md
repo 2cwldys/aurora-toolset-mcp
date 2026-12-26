@@ -23,6 +23,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
+| `install_pictures.cmd` | Gets the painter for [image help](#image-help-pictures-before-models): Stable Diffusion on your computer. The local agent and Claude share it |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -132,6 +133,10 @@ On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one
 ## Image help: pictures before models
 A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
 
+<div align="center">
+<img src="images/imagine_choice.webp" alt="The preview page asks: which one comes closest? Three painted watchtowers of the elves stand side by side, with snow on their roofs, horns and ivy, and below each a button: Take this one" width="85%">
+</div>
+
 **It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
 
 - The switch **Image help** stays at the top of the preview page, also after a no.
@@ -139,13 +144,27 @@ A name says little about a look. With image help on, your agent paints a few pic
 - Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
 
 **The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
-The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `tools\install_pictures.cmd`. What else that script can do, such as
-trying it once or deleting all of it, stands in [tools](../tools).
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `install_pictures.cmd`, here in `local_agent` or in `tools`. It is the
+same script and the same painter. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
 
 | Graphics memory | Download |
 |---|---|
 | 4 to 9 GB | 5.3 GB |
 | 10 GB or more | 7.2 GB |
+
+**Nothing has to be hooked up.** The server has a tool for it, `imagine`, and every agent that talks to the server has that tool: the local agent, Claude, and any other program that speaks MCP. The first call after your yes fetches the painter, starts
+it, and ends it again when the pictures are there. An agent that can't see pictures reads what is on yours in words: how high it is for its width, how wide each part is, and its colors.
+
+| | What you do | What the agent does |
+|---|---|---|
+| 1 | Say *"paint me first how it could look: a dwarven war hammer with glowing blue runes"* | `imagine("a dwarven war hammer with glowing blue runes")` |
+| 2 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
+| 3 | Look at the model beside the picture, say what shall be different, say yes | It builds after the picture, shows it, and makes it after your yes |
+
+The first step was tried with the small local model (qwen3.5:9b): it had three hammers painted, looked at them, and asked which one it shall be. The second step is not reliable with it yet if you only type *"I take the
+second picture"*: it may start on something else. Then stop it and say *"build the hammer after picture 2"*. Claude does all three.
+
+With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
 
 **The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
 Nothing is painted while a game runs.
