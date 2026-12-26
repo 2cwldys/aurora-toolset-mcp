@@ -92,6 +92,14 @@ class Settled(unittest.TestCase):
             self.assertEqual(len(self.lines(wish)), 1, wish)
 
     # ---- wares.py: who sells what
+    def test_who_died_is_only_told_of_unless_they_lie_there(self):
+        self.assertFalse([one for one in self.lines("A baker mourns in the kitchen. Her husband fell in the war.") if "husband" in one])
+        self.assertTrue([one for one in self.lines("A hunter who fell in the snow lies there.") if "hunter" in one])
+
+    def test_the_reward_is_the_one_they_named(self):
+        some = self.of("A miller asks for help: his flour is gone. Make a quest of it, with a reward of 350 gold.")
+        self.assertIn('"gold": "350"', " ".join(one.how for one in some))
+
     def test_a_stall_shows_what_is_sold_there(self):
         self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "A potter called Ulla stands behind the stall")
         self.assertIn(("make_thing", {"what": "a market stall", "name": "Pottery Stall", "area": "AREA"}), self.calls("A potter called Ulla sells pots at a stall", "thing"))

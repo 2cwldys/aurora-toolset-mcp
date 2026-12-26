@@ -23,7 +23,7 @@ EACH = re.compile(rf",?\s*\b(?:one\s+)?(?:each\s+)?(?:for|of|from)\s+(?P<list>{I
 DOES = (r"(?:sits?|stands?|plays?|sleeps?|guards?|walks?|works?|patrols?|lies?|lie|kneels?|drinks?|eats?|dances?|sings?|waits?|reads?|prays?|cooks?|talks?|rests?|keeps?|watch(?:es)?|leans?|begs?|wanders?|paces?|sweeps?|serves?|carr(?:y|ies)|holds?|"
         r"wears?|cleans?|hides?|plays?|fish(?:es)?|mends?|repairs?|argues?|laughs?|snores?)")
 ASKS = re.compile(r"\s*\b(?:asks? (?:for|the|about)|tells?|warns?|says?|complains?|praises?|explains?|speaks? of|gives? the quest)\b.*$", re.I | re.S)
-AWAY = re.compile(r"\b(?:never (?:arrived|came(?: back| home)?|returned)|(?:is|are|was|were) (?:gone|missing|lost)|disappeared|vanished|was (?:kidnapped|abducted|taken))\b", re.I)
+AWAY = re.compile(r"\b(?:never (?:arrived|came(?: back| home)?|returned)|(?:is|are|was|were) (?:gone|missing|lost)|disappeared|vanished|died|fell(?! (?:asleep|in love|in with|ill|to)\b)|drowned|(?:is|are|was|were) (?:dead|killed|buried|kidnapped|abducted|taken))\b", re.I)
 HE_IS = re.compile(r"(?:^|[;,.]|\band\b)\s*(?:he|she|they)\s+(?:is|are)\s+(?P<how>[^.;,!?\n]+)", re.I)
 HURT = re.compile(r"\b(?:wounded|injured|hurt|dying|unconscious|sick|ill)\b", re.I)
 # What people say, and how one says the same so that somebody can stand there and do it
@@ -317,6 +317,8 @@ def hurt(wish, one, stop):
             how = HE_IS.search(wish[a:min(len(wish), b + 90)])
             line = re.sub(rf"[\s,]*{AWAY.pattern}", "", one.line, flags=re.I)
             return one._replace(place=a, line=f"{line} {'sleeps on the ground' if how and HURT.search(how['how']) else 'waits'}")
+    if re.search(r"\b(?:died|fell|drowned|dead|killed|buried)$", away[0], re.I) and re.match(r"(?:an?|the)\s", wish[one.start:one.end], re.I):
+        return one  # "a warrior who fell in battle lies there": he is seen. Her husband is only told of
     again = re.search(rf"\b{re.escape(single(one.what))}\b(?!['’])", wish[stop:], re.I)
     return one if again else one._replace(place=NOWHERE, line="")
 

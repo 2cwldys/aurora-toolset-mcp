@@ -181,7 +181,8 @@ def quest(wish, some, talks, talk_of, demand):
     tag = re.sub(r"\W+", "_", title.lower()).strip("_")[:32]
     at = lambda step: {"if": "quest_at", "if_values": {"quest": tag, "step": str(step)}}
     goes = lambda step, words, end="": {"quest": title, "quest_entry": f"{step}{end}: {words}"}
-    reward = {"do": "quest_reward", "do_values": {"gold": str(60 * level), "xp": str(100 * level)}}
+    gold = re.search(r"\b(\d{1,6})\s+(?:gold|gp|coins?)\b", wish, re.I)
+    reward = {"do": "quest_reward", "do_values": {"gold": gold[1] if gold else str(60 * level), "xp": str(100 * level)}}
     start.scripts += ["quest_at", "quest_reward"]
     witness = found or next((one for one in reversed(ones) if one is not giver and one.words not in [each.about for each in some if each.kind == "talk"]), None) if lost or not enemies else None
     if witness:
