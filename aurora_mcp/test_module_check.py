@@ -1,4 +1,5 @@
-"""Tests of how the files of the open module are read: from the disk only once for each call of a tool, and never in another state than they have there"""
+"""Tests of how the files of the open module are read: from the disk only once for each call of a tool, and never in another state than they have there. And of what stands beside them in the
+file of a module or a hak, which stays as it was, see modfile.py"""
 import os
 import sys
 import tempfile
@@ -10,10 +11,14 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from nwn import erf
+from nwn import erf, gff
 from nwn.types import FileMagic
 
 import aurora_mcp  # noqa: F401  paper needs the server
+import hakbox
+import hakfile
+import handover
+import modfile
 import module_check
 import paper
 
@@ -99,6 +104,44 @@ class ReadOnce(unittest.TestCase):
                     module.call("inspect_module")
                     self.assertGreater(len(asked), 1)
                     self.assertEqual(self.read.call_count, 1)
+
+
+class Heads(unittest.TestCase):
+    """People and other programs read what stands before the files: a description in each language, and its number in the game's own texts"""
+    head = modfile.Pack(words=((0, b"A hall"), (4, "Eine Halle für dich".encode("cp1252")), (999, b"no language of the game")), number=17, spelled={"hall.are": "HALL"}, others=(("odd", 8000, b"??"),))
+
+    def setUp(self):
+        self.path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "hall.mod"
+
+    def test_a_description_in_two_languages_is_no_hindrance(self):
+        """The package nwn could open no such hak at all, and none with a file of a kind that it doesn't know. So no tool could, as soon as a module used it"""
+        modfile.write(self.path, {"lamp.2da": b"2DA", "post.2da": b"two"}, self.head)
+        with self.path.open("rb") as file:
+            one = erf.Reader(file)
+            self.assertEqual((one.filenames, [*one.localized_strings.values()], one.description_strref, one["LAMP.2DA"]), (["lamp.2da", "post.2da"], ["A hall", "Eine Halle für dich"], 17, b"2DA"))
+        self.assertEqual((hakfile.Hak(self.path)["post.2da"], hakbox.contents(self.path), hakbox.ours(self.path)), (b"two", {"lamp.2da": b"2DA", "post.2da": b"two"}, False))
+
+    def test_a_module_that_is_written_anew_keeps_its_head(self):
+        files = {"module.ifo": module_check.packed(gff.Struct(0xFFFFFFFF, Mod_Tag=gff.CExoString("HALL")), FileMagic(b"IFO ")), "hall.are": b"ground"}
+        modfile.write(self.path, files, self.head)
+        handover.into_module(self.path, {"lamp.utp": b"lamp", "hall.are": b"changed"})
+        there = modfile.read(self.path.read_bytes())
+        self.assertEqual((there[1:], [*there.files], there.files["hall.are"]), (self.head[1:], ["module.ifo", "hall.are", "lamp.utp"], b"changed"))
+        self.assertEqual(module_check.read_module(self.path), there.files)
+
+    def test_what_is_no_such_file_or_not_whole_is_told(self):
+        modfile.write(self.path, {"hall.are": b"ground"}, self.head)
+        whole = self.path.read_bytes()
+        for size in (0, 7, 159, 200, len(whole) - 1):
+            with self.assertRaisesRegex(ValueError, "cut off|end is missing"):
+                modfile.read(whole[:size])
+        with self.assertRaisesRegex(ValueError, "only V1.0 is known here"):
+            modfile.read(whole.replace(b"V1.0", b"V9.9"))
+        with self.assertRaisesRegex(ValueError, "has 1 to 16 letters. These don't: a_name_much_too_long"):
+            modfile.write(self.path, {"a_name_much_too_long.nss": b""})
+        self.assertEqual(self.path.read_bytes(), whole)
+        with self.assertRaises(FileExistsError):
+            modfile.write(self.path, {}, new=True)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from nwn import gff  # noqa: E402
 from nwn.types import FileMagic  # noqa: E402
 
 import byfiles  # noqa: E402
+import modfile  # noqa: E402
 import newmodule  # noqa: E402
 import palette  # noqa: E402
 import paper  # noqa: E402
@@ -59,6 +60,15 @@ class Saved(Opened):
         self.assertIn("lamp_shop.mod saved. In it: ", said)
         self.assertEqual((self.open.nothing_to_save(), read_module(self.file)), (True, self.open.check.kept))
         self.assertEqual([path.name for path in self.file.parent.iterdir() if "new" in path.name], [], "What it was made in beside the module is still there")
+
+    def test_what_else_stands_in_the_file_stays(self):
+        """Other programs show the description in its head, and somebody may have put a file there that nobody here knows"""
+        head = modfile.Pack(words=((0, b"A lamp shop"), (4, b"Ein Lampenladen")), number=17, spelled={"module.ifo": "MODULE"}, others=(("odd", 8000, b"??"),))
+        modfile.write(self.file, newmodule.files("Lamp Shop"), head)
+        self.open = byfiles.Open(self.file, self.home / "data")
+        self.open.take(lamp())
+        self.assertTrue(self.open.save()[0])
+        self.assertEqual(modfile.read(self.file.read_bytes())[1:], head[1:])
 
     def test_what_a_call_changed_is_saved_by_itself(self):
         self.open.take(lamp())

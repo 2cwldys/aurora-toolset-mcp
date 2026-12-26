@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 import find_game  # noqa: F401  (must come before nwn.environ is used)
-from nwn import erf, gff
+from nwn import gff
 from nwn.types import FileMagic
 
 import content
@@ -23,6 +23,7 @@ import creatures
 import editors
 import hakbox
 import levels
+import modfile
 import online
 import palette
 import pitfalls
@@ -32,7 +33,7 @@ import terrain
 import tilebook
 import whole
 from jobs import ENDINGS, NOT_COPIED, Jobs, copies_in
-from module_check import digest, load_gff, packed, read_module
+from module_check import digest, load_gff, packed
 from panic import PanicKey
 from roomsense import Known
 
@@ -81,8 +82,9 @@ class Open(plans.Still):
     windowless = "a module that is open as files"  # who is meant when somebody looks for a window
 
     def __init__(self, module, data):
-        super().__init__(read_module(module))
         self.module, self.desktop, self.front, self.skeletons = Path(module), Desk(self.windowless), None, {}
+        self.head = modfile.read(self.module.read_bytes())  # and what else stood in the file, for it has to stay there
+        super().__init__(self.head.files)
         data = Path(data)
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(data), data / "actions.jsonl", [], [], {}, {}, set()
         self.pitfalls, self.rooms = pitfalls.Logbook(data / "pitfalls.json", self.library(data)), Known(data / "rooms.json", self.module.stem.removesuffix("_agent"))
@@ -163,9 +165,7 @@ class Open(plans.Still):
     # ---- its file ------------------------------------------------------------------------
     def written(self, files, path):
         """Makes a module of these files. path is nobody's yet -> what to say about it, or "" """
-        with path.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
-            for name, data in files.items():
-                out.add_file_data(name, data)
+        modfile.write(path, files, self.head, surely=True)
         return ""
 
     def nothing_to_save(self, seconds=0):
@@ -189,11 +189,11 @@ class Open(plans.Still):
         new = self.module.with_name(f"{self.module.stem}.new.mod")  # a program that is given it goes by its ending
         try:
             said = self.written(kept, new)
-            there = read_module(new)
+            there = modfile.read(new.read_bytes()).files
             if wrong := sorted(one for one in {*kept, *there} if kept.get(one) != there.get(one)):
                 return False, f"{len(wrong)} files didn't come out as they are in here: {', '.join(wrong[:8])}. {name} is as it was at the last save"
             os.replace(new, self.module)
-        except (OSError, RuntimeError) as err:
+        except (OSError, RuntimeError, ValueError) as err:
             return False, f"{name} couldn't be written: {err}. It is as it was at the last save"
         finally:
             new.unlink(missing_ok=True)
@@ -209,7 +209,8 @@ class Open(plans.Still):
 
     def open(self):
         """What is in the file is in here"""
-        before, self.check.kept = self.check.kept, read_module(self.module)
+        before, self.head = self.check.kept, modfile.read(self.module.read_bytes())
+        self.check.kept = self.head.files
         self.on_disk, self.state = dict(self.check.kept), state_of(self.module)
         self.palettes({name for name in {*before, *self.check.kept} if before.get(name) != self.check.kept.get(name)})
         self.palettes()

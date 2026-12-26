@@ -15,6 +15,7 @@ from nwn import erf, gff
 import brief
 import footprint
 import gfftree
+import modfile  # noqa: F401  it mends erf.Reader
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",

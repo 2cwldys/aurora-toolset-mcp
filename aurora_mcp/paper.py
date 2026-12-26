@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import find_game  # must come before nwn.environ is used
-from nwn import environ, erf, gff, resman
+from nwn import environ, gff, resman
 from nwn.types import FileMagic
 from PIL import Image, ImageDraw
 
@@ -31,6 +31,7 @@ import aurora_mcp
 import browser
 import byfiles
 import hakbox
+import modfile
 import newmodule
 import online
 import outside
@@ -43,7 +44,7 @@ import turns
 import whole
 from byfiles import NoWindow
 from jobs import ENDINGS
-from module_check import load_gff, packed, read_module
+from module_check import load_gff, packed
 
 HOME = Path(__file__).resolve().parent.parent
 SCRIPTS_MADE = aurora_mcp.scripts_made  # as it is while something is only shown
@@ -123,10 +124,11 @@ class Module(byfiles.Open):
         return True, ""
 
     def close(self):
-        self.written(self.check.kept, self.module)
+        modfile.write(self.module, self.check.kept, self.head)
 
     def open(self):
-        self.check.kept = read_module(self.module)
+        self.head = modfile.read(self.module.read_bytes())
+        self.check.kept = self.head.files
         self.palettes()
 
     def in_haks(self):
@@ -358,9 +360,7 @@ def opened(world=None, module=None, looks_first=False):
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
         for name, its in (world.others if world else {}).items():
-            with (home / "modules" / f"{name}.mod").open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
-                for file, data in its.items():
-                    out.add_file_data(file, data)
+            modfile.write(home / "modules" / f"{name}.mod", its)
         aurora_mcp.session = open_one = Module(path, home)
         if world and world.module:
             open_one.take(world.module)

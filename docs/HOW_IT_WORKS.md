@@ -31,6 +31,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `lookup.py` | One question through all that is known here, then the wiki, the forum and the issue list: which passage answers it, what may go out, and what is kept of what comes back |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
+| `modfile.py` | The file of a module or a hak as a whole: a description in several languages and files of unknown kinds are read, and stay when it is written anew |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |

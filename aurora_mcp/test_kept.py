@@ -199,7 +199,7 @@ class OnPaper(unittest.TestCase):
         """Some tools read the file of the module, such as the one that prepares a server"""
         with paper.opened(world()) as module:
             ask(module, GREEN)
-            self.assertIn("green.are", paper.read_module(module.module))
+            self.assertIn("green.are", module_check.read_module(module.module))
 
     def test_what_lies_beside_the_server_is_what_the_world_says(self):
         """What somebody fetched on this computer isn't there on another one. In a made-up game it is only there if that says so"""
