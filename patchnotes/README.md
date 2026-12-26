@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 276 | 2026-12-25 | [On the phone you stand inside the hall](0276-on-the-phone-you-stand-inside-the-hall.md) |
+| 275 | 2026-12-25 | [Cracks you can see, round is round, and a spear in the hand of a statue](0275-cracks-you-can-see-round-is-round-and-a-spear-in-t.md) |
+| 274 | 2026-12-25 | [A chest of black iron keeps its golden lock](0274-a-chest-of-black-iron-keeps-its-golden-lock.md) |
 | 273 | 2026-12-25 | [Cook Marta is a woman](0273-cook-marta-is-a-woman.md) |
 | 272 | 2026-12-25 | [The local model stops at once](0272-the-local-model-stops-at-once.md) |
 | 271 | 2026-12-25 | [Openings, cracks and tips of a sculpture go where you say](0271-openings-cracks-and-tips-of-a-sculpture-go-where-y.md) |

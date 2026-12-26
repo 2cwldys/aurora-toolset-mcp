@@ -18,7 +18,6 @@ You say it in everyday words, and it happens to the piece you mean.
 ## Good to know
 
 - Where one call of `make_thing` does the same without Blender, you hear that first. It is quicker.
-- Cracks are an uneven surface, not drawn lines.
 - An opening that is too large for its front becomes smaller, and the answer says so.
 - **Local agents** needed this most: they say "at the front" and give no numbers.
 - **Pitfalls** eleven of them, from the oven that shrank to the crystal in the foot of the lamp, stand in [the list](../docs/PITFALLS.md) now.
