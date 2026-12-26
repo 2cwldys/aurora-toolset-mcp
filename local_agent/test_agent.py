@@ -1643,6 +1643,11 @@ class Trials(unittest.TestCase):
         with mock.patch.object(hard, "held", lambda _: [({"locked": 1}, "gold piece"), ({"locked": 0}, "a letter to the mayor")]):
             self.assertEqual([many(check) for check in (hard.locked_in("gold"), hard.locked_in("letter"), hard.carried("letter"))], [True, False, True])
 
+    def test_red_hair_is_red_though_it_is_no_flag(self):
+        hard, built, rows = self.trials.hardones, self.saved.Built(), [(152, 102, 36), (133, 55, 31), (82, 12, 17), (23, 30, 38), (191, 99, 96)]
+        with mock.patch.object(hard.colors, "seen", lambda *_: rows), mock.patch.object(hard.colors, "MOST", 4):
+            self.assertEqual([bool(hard.haired("red")(built, {"fields": {"Color_Hair": n}})) for n in range(5)], [False, True, True, False, True])
+
     def test_a_count_is_never_rounded_up(self):
         counted = self.trials.hardones.counted
         self.assertEqual(counted([("a", n < 94) for n in range(99)]), "94 of 99, 94 %")  # 94.9

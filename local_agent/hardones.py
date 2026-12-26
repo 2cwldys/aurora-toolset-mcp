@@ -6,6 +6,7 @@ them; what stands here is apart from that, so that no library can praise itself.
 
 All that was asked for stands in the list, also what nothing can make yet: a list without that would praise us. Only what no file tells is left out, such as "soft", "big" or "with a grand staircase".
 Whoever mends anything for these wishes must not look at what was missing in those of APART: only how many were met is told of them."""
+import colorsys
 import functools
 import math
 import re
@@ -95,7 +96,9 @@ def in_color(built, one, color, slot=CHEST):
 
 
 def hair(built, one):
-    return colors.called(colors.seen("Hair", built.haks)[min(int(one["fields"].get("Color_Hair", 0)), colors.MOST)])
+    seen = colors.seen("Hair", built.haks)[min(int(one["fields"].get("Color_Hair", 0)), colors.MOST)]
+    hue, _, full = colorsys.rgb_to_hls(*(part / 255 for part in seen))
+    return colors.called(seen) + (" red" if (hue < 20 / 360 or hue > 340 / 360) and full > 0.5 else "")  # nobody's red hair is red as a flag: that of the game is (133, 55, 31)
 
 
 @functools.lru_cache(64)
