@@ -1376,12 +1376,14 @@ class Jobs:
         if not best(rows, [name], lambda row: row[:1]):  # nothing is really called "The Bar", so it is about a bar
             name = re.sub(r"^\s*(?:the|an?|this|that|my|our|his|her|their)\s+(?=\S)", "", name, flags=re.I)
         asked = set(re.findall(r"\w+", name.lower()))
-        if (hits := best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]) or (  # a long table is a "Table, Long"
-                f"{area}.are" not in self.drv.check.files()):
+        hits = best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]  # a long table is a "Table, Long"
+        if any(asked <= set(re.findall(r"[^\W_]+", row[0].lower())) for row in hits) or f"{area}.are" not in self.drv.check.files():
             return hits
         roles = {name.lower(), name.lower().removesuffix("s")} | {role for start, end, role in furniture.spans(name.lower()) if name.lower()[start:end] == name.lower().strip()}  # a hearth is a fireplace
-        if used := [thing for role, thing in self.all_in(area, True) if role in roles]:
+        if used := [thing for role, thing in self.all_in(area, True) if role in roles]:  # before parts of words: a barrel begins with "bar"
             return [row for row in rows if row[1] in used]
+        if hits:
+            return hits
         land, kin = self.land(area), {}
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
             kin[one] = entry["path"][-1]

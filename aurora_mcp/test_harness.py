@@ -3692,8 +3692,9 @@ endnode
         self.assertEqual(found("Throne, Gilded"), [25])  # a real name counts first
         self.assertEqual({name for name, _ in job.all_in(area)} & {"armchair", "throne"}, set())  # and nobody is told of names that stand nowhere
         with mock.patch.object(job, "all_in", lambda _, roles=False: [("fireplace" if roles else "Stone thing", 1), ("bar" if roles else "Table, Long", 2), ("The Old Sign", 3)]):
-            named = lambda name: [row[1] for row in job.called_so(area, name, [["Stone thing", 1], ["Table, Long", 2], ["The Old Sign", 3]])]
+            named = lambda name: [row[1] for row in job.called_so(area, name, [["Barrel", 4], ["Stone thing", 1], ["Table, Long", 2], ["The Old Sign", 3]])]
             self.assertEqual((named("the hearth"), named("a chimney"), named("the bar")), ([1], [1], [2]))
+            self.assertEqual((named("the barrel"), named("barr")), ([4], [4]))  # and "bar" is no barrel, though it begins like one
             self.assertEqual((named("The Old Sign"), named("the long table")), ([3], [2]))  # a real name counts first, also with "The"
 
     def test_kind_is_corrected_when_only_one_other_fits(self):
