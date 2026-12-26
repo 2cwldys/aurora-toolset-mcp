@@ -60,6 +60,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"No picture: nothing is called ..." for what a tool of a library has just taken out, though its words are right** (`aurora_mcp.py`): a library draws its last step by doing it once more, and on the
   stage it was done already. `shown_so_far` calls `sees` on `one.earlier`, the wish without its last step. A fault in the drawing costs the picture and not the wish; kept results and tests still see
   it (`rehearsal.strict`).
+- **A model was changed in Blender, and "That is step 1 of preview 1 already"** (`aurora_mcp.py`): it is saved under its old name, so the call was the same to the letter, and nobody saw the new shape
+  before the yes. A step also goes by what lies behind its words (`behind`): the files that it names, what the user said of their world, and what a maker adds with `shelf.Maker.behind`.
+  `test_the_same_words_for_another_model_show_it_again`.
 
 ## On paper, kept results and tests
 - **"No tool may change \\\\.\\nul"** (`paper.py`): on paper nobody could start a program that isn't heard, such as the hidden browser. Windows calls that place `\\.\nul`, and `Path` finds no name
