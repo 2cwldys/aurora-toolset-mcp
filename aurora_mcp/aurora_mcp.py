@@ -1903,7 +1903,7 @@ def from_the_web(question, search):
 def look_up(question: str, where: Literal[("all", *reference.PLACES)] = "all", web: bool = False) -> str:
     """Stuck or unsure? Looks through all guides, notes, faults, functions, tables and the store at once, and answers with the few lines that matter.
     If nothing fits, the user is asked for the web; web=true asks at once.
-    where: only there, each line with that text, such as "nw_it_torch001", or functions by plain words.
+    where: only there, each line with that text, such as "nw_it_torch001"; functions also by plain words.
 
     {places}. read_script then shows a script."""
     global no_web
@@ -2485,7 +2485,7 @@ def describe_tiles(tileset: str, what: str = "", pictures: bool = False, note: d
 def original_areas(tileset: str, show: str = "", contains: str = ""):
     """How the game's own makers used a tileset: lists the areas of the original campaigns made with it, by name and size. show = one of these names shows it
     from above, with its ground, roads, buildings and furniture. contains: only names with this word, such as "inn". Look at one or two before you design an
-    area in a tileset you don't know. Nothing is copied into the module."""
+    area in a tileset you don't know. Nothing is copied."""
     found = tileset_by(tileset)
     if not show:
         return tilebook.examples(found, contains)
@@ -2614,7 +2614,7 @@ def save_module():
 @tool
 def update_original(module: str, user_said: str | None = None) -> str:
     """Replace the user's own module with the saved work from its copy NAME_agent.mod; a backup is made first. Call it when a piece of work is finished and saved,
-    first without user_said: it changes nothing and gives the question for the user, who must have tested the copy. After their yes call it again with user_said =
+    first without user_said: that changes nothing and gives the question for the user, who must have tested the copy. After their yes call it again with user_said =
     their own words, never yours. With a file dont_ask.txt of the user the first call replaces it at once. Never make that file."""
     return Original(module_path(module), DATA, OPT_OUT).replace(user_said)
 
@@ -4119,15 +4119,14 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     """Show in the user's browser how it will look in the game, and you one small picture. Nothing is made. The tools show what is new by themselves like this: go on as if it was there, all of
     a wish is one preview, and make_it makes it after the user's yes. This is for the rest:
     drop: takes steps of preview number out again: "3", "2-4" or "all".
-    area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > sky": who looks up, "NAME > way in", "NAME > heart": the finished scene.
-    what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
+    area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > sky": looking up, "NAME > way in", "NAME > heart": the finished scene.
+    what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything: creature,
     placeable, item, door, model, area, tileset, building of tileset, or what the list on the page has: "conversation Ann (mill.dlg)".
-    area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well. number: go on with that plan, or alone: shows that preview again.
+    area with steps as in shape_terrain and things as in place: a plan; a new area: also tileset and size [wide, high] in tiles. number: go on with that plan; alone: shows it again.
     tool with values: what that tool would make. wait: at most so many seconds for the user's answer.
 
     tool is one of new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint,
-    change_tileset or build_into. All other tools that make something show it by themselves, unless the user wants no previews or fast mode is on. What only looks (area_map, review_area, find_blueprints,
-    the verify tools) sees the module as it will be."""
+    change_tileset or build_into. The others show it by themselves, except in fast mode. What only looks (area_map, review_area, find_blueprints, the verify tools) sees the module as it will be."""
     lines, one = [line.strip() for line in re.split(LINES, what) if line.strip()], open_wish()
     if len(lines) == 1 and (again := re.fullmatch(r"(?:show me )?preview (\d+)", lines[0], re.I)):
         lines, number = [], int(again[1])
@@ -5212,8 +5211,8 @@ def made_so(name, values, where=()):
 
 @tool
 def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", user_said: str = ""):
-    """Make exactly what preview showed, without sending it again, in the open module and its palette; a plan is built. area with x and y in meters, or next_to,
-    also places it. number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
+    """Make exactly what preview showed, without sending it again, in the open module. area with x and y in meters, or next_to, also places it.
+    number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
     user_said: their own words then, never yours."""
     global calm, wish, agreed_until, stopped
     one = previewed(number)
