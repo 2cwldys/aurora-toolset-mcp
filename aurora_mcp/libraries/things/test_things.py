@@ -57,6 +57,7 @@ class Things(base.WithToolset):
                 self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
             self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
             self.assertEqual(maker.understood("a barrel with loot").use, "container")
+            self.assertEqual([maker.understood(s).shape for s in ("a pickaxe", "a rusty pick", "a shovel", "gold ore", "pick a nice chest")], ["pickaxe", "pickaxe", "shovel", "ore", "chest"])
             self.assertIn("wobbly", maker.understood("a wobbly table").unused)
             # its fire has a color, and burning coals are no trim
             self.assertEqual([maker.understood(s).light for s in ("a torch with blue flames", "a campfire with green fire", "an iron brazier with burning coals")],

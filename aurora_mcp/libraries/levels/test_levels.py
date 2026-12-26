@@ -415,6 +415,19 @@ class Traps(Made):
         self.assertIn("its trap goes", self.grade("remove the traps, level 5"))
         self.assertEqual((self.set(), len(self.root["TriggerList"])), ([], 0))
 
+    def test_the_deeper_the_harder(self):
+        """And not where they come in: that keeps twice as much ground free there"""
+        said = snares.read("six traps, never on the way in, and no gas")
+        self.assertEqual(([order[:3] for order in said.orders], said.never, said.apart), ([(6, "", "way")], {"gas"}, 15.0))
+        self.assertEqual(snares.read("six traps, no gas and not at the entrance")[1], {"gas"})
+        said = self.grade("three traps, the deeper the harder, never on the way in, level 12")
+        far = ways.Ways(self.ground, [(1.0, 15.0)])
+        those = sorted((far.meters(*yardstick.spot(one)), self.yard.traps[int(one["TrapType"])].harm) for one in self.root["TriggerList"])
+        self.assertGreater(len(those), 1, said)
+        self.assertEqual([harm for _, harm in those], sorted(harm for _, harm in those), said)
+        self.assertGreater(those[-1][1], those[0][1], said)
+        self.assertGreater(those[0][0], 14)
+
     def test_what_is_not_possible_is_said(self):
         said = self.grade("four traps on the doors, level 5")
         self.assertEqual([name for name, _ in self.set()], ["Inner Door"])  # not the one that leads out of the area

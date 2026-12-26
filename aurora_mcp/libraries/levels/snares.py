@@ -31,6 +31,9 @@ TOWARDS = re.compile(r"\b(?:(?P<entry>before|in front of|outside(?: of)?|(?:entr
 ELSEWHERE = re.compile(r"\b(?:back|end|last|farthest|front|first|entrance|nearest|other|another|every|each|all)\b", re.I)  # "one on the chest at the back" is not about the room that was just spoken of
 ONE_MORE = re.compile(rf"\s*(?:(?:put|set|place|lay|add|hide)\s+)?{COUNT}(?:\s+(?:new|more))?(?=\s+(?:on|in|at|before|by|near|under|behind)\b)", re.I)  # "and one at the entrance"
 NEAREST, APART, DEEP = 7.0, 4.0, 2.0  # meters: from the entrance, from one to the next, and how long one is on the way
+FREE = 15.0  # from the entrance, if nobody wants one on the way in
+WORSE = r"(?:harder|stronger|worse|deadlier|nastier|(?:more )?dangerous)"  # what a wish says of them, the deeper they lie
+WAY_IN = re.compile(r"\b(?:but )?(?:never|not|no|none|nothing)(?: traps?)?(?: (?:right|directly|near|close to|at|on|in|by|around|the))+ (?:way in|entrance|entry|entryway)\b", re.I)
 ALL = 99
 
 
@@ -51,6 +54,7 @@ class Said(NamedTuple):
     gone: bool     # whether those that are there shall go
     rest: str      # the sentence without what was about traps
     rooms: tuple = ()  # where those that are there shall go, or fit. () everywhere
+    apart: float = NEAREST  # meters from the entrance that stay free
 
 
 AS_THEY_ARE = Said([], set(), False, "")  # those that are there shall only fit the level
@@ -77,6 +81,7 @@ def its_rooms(clause):
 
 
 def read(what):
+    apart, what = FREE if WAY_IN.search(what) else NEAREST, WAY_IN.sub(" ", what)
     orders, never, rest, about, there, near, going = [], set(), [], False, {True: [], False: []}, (), False
     goes, at = [hit.end() for hit in GONE.finditer(what)], 0
     for joint in [*JOINT.finditer(what), None]:
@@ -118,7 +123,7 @@ def read(what):
                             rooms, among, () if rooms or ELSEWHERE.search(place) else near))
         near = rooms or near
     gone = bool(goes)
-    return Said(orders, never, gone, ", ".join(rest), () if () in there[gone] else tuple(sorted({n for rooms in there[gone] for n in rooms})))
+    return Said(orders, never, gone, ", ".join(rest), () if () in there[gone] else tuple(sorted({n for rooms in there[gone] for n in rooms})), apart)
 
 
 def fitting(yard, level, kind="", never=()):
@@ -205,11 +210,11 @@ def disarm(entry):
     with_variables(entry, {MARK: None})
 
 
-def set_up(root, yard, level, said, ways, seed, hands, given=None, up=lambda x, y: 0.0, every=None, limit=(), but=(), there_=None):
+def set_up(root, yard, level, said, ways, seed, hands, given=None, up=lambda x, y: 0.0, every=None, limit=(), but=(), there_=None, climbs=0):
     """said: what read() found, every: {number of a room: its tiles}, limit: the rooms that the whole wish is about, but: those that it is not about. hands: yardstick.Hands. there_(x, y): the level at that
-    spot, if it isn't the same everywhere
+    spot, if it isn't the same everywhere. climbs: 1 if they get harder the deeper they lie, -1 if easier
     -> ([(name, spot, what becomes of it)], whether something was changed, [what wasn't possible])"""
-    given, every, rows, lacks, before, (orders, never, gone, _, there) = given or {}, every or {}, [], [], repr(root), said
+    given, every, rows, lacks, before, (orders, never, gone, _, there, apart) = given or {}, every or {}, [], [], repr(root), said
     lies = lambda one, key, inside: inside(*yardstick.spot(one), yardstick.AT_A_DOOR if key == "Door List" else 0.0)
     things = lambda key: [one for one in root.get(key) or ()]
     if gone or orders:
@@ -259,7 +264,7 @@ def set_up(root, yard, level, said, ways, seed, hands, given=None, up=lambda x, 
     for number, order in enumerate(orders):
         many = order.many < ALL
         for room, share in (roomsense.shares(order.many, order.rooms or limit, order.among and many) if order.rooms or limit else {0: order.many}).items():
-            rows += put(root, yard, there_ or (lambda *_: level), order._replace(many=share if many else ALL), never, ways, f"{seed} {number}{f' {room}' if room else ''}", given, up, taken, lacks, every, (room,) if room else (), but)
+            rows += put(root, yard, there_ or (lambda *_: level), order._replace(many=share if many else ALL), never, ways, f"{seed} {number}{f' {room}' if room else ''}", given, up, taken, lacks, every, (room,) if room else (), but, apart, climbs)
     return rows, repr(root) != before, lacks
 
 
@@ -281,7 +286,7 @@ def goals_of(root, kind, inside):
     return [one for one in root.get(key) or () if fits(one) and inside(*yardstick.spot(one), slack)]
 
 
-def on_foot(root, order, ways, every, room, but):
+def on_foot(root, order, ways, every, room, but, apart=NEAREST):
     """[(how good, which goal, how many steps from the entrance, the spot, its way)] of all places on the ground for an order. room: the number of one, or () for the whole area"""
     inside, allowed, spots = yardstick.within(every, room, () if order.where in ("entry", "to") else but), yardstick.within(every, (), but), []  # on the way to a room that has a level of its own
     goals = goals_of(root, "door", inside) if order.where == "before" and DOOR.search(order.what) else goals_of(root, "chest", inside) if order.where in ("before", "way") else []
@@ -299,7 +304,7 @@ def on_foot(root, order, ways, every, room, but):
                 good, score = n < comes and (order.where == "to" or math.dist(spot, way[comes]) <= 5), ways.wide(*spot) if order.where == "to" else comes - n
             else:
                 good, score = inside(*spot) and (left >= 2 if order.where == "way" else 1 <= left <= 5), ways.wide(*spot) if order.where == "way" else abs(left - 2.5)
-            if good and allowed(*spot) and ways.meters(*spot) >= NEAREST:
+            if good and allowed(*spot) and ways.meters(*spot) >= apart:
                 spots.append((score, number, n, spot, way))
     return sorted(spots, key=lambda one: one[:3])
 
@@ -320,8 +325,19 @@ def shared_out(spots, order, many, ways):
     return out
 
 
-def put(root, yard, level_at, order, never, ways, seed, given, up, taken, lacks, every, room, but):
-    fit = lambda spots: [(level, chosen(yard, level, len(spots), seed, order.kind, never)[n]) for n, level in enumerate(level_at(*spot) for spot in spots)]  # each for the level of its own spot
+def by_harm(yard, traps, spots, climbs):
+    """The same traps for these spots, the worst one where the level is highest, and of spots with one level the farthest from the entrance. traps: [(level, trap)], spots: [meters on foot]. None becomes too strong
+    for its spot: of the traps for the first so many spots none is for a higher level than the last of these"""
+    row = sorted(range(len(traps)), key=lambda n: (traps[n][0], climbs * spots[n]))
+    sorted_ = sorted((trap for _, trap in traps), key=lambda trap: (yard.level_of_trap(trap), trap.harm, trap.row))
+    return [(traps[n][0], trap) for n, trap in sorted(zip(row, sorted_), key=lambda one: one[0])]
+
+
+def put(root, yard, level_at, order, never, ways, seed, given, up, taken, lacks, every, room, but, apart=NEAREST, climbs=0):
+    def fit(spots):
+        """[(level, trap)], each for the level of its own spot"""
+        some = [(level, chosen(yard, level, len(spots), seed, order.kind, never)[n]) for n, level in enumerate(level_at(*spot) for spot in spots)]
+        return by_harm(yard, some, [ways.meters(*spot) for spot in spots], climbs) if climbs else some
     inside, there = yardstick.within(every, room, but), f" in room {room[0]}" if room else ""
     if order.where in ("chest", "door"):
         those = [one for one in goals_of(root, order.where, inside) if not is_trap(one)]
@@ -330,14 +346,15 @@ def put(root, yard, level_at, order, never, ways, seed, given, up, taken, lacks,
         those = hoard.ranked(those, ways) if order.where == "chest" else sorted(those, key=lambda one: -ways.meters(*yardstick.spot(one)))
         if order.where == "chest" and re.search(r"\b(?:front|first|nearest)\b", order.what):
             those.reverse()
-        those = those[:order.many]
+        near = [one for one in those if apart > NEAREST and ways.meters(*yardstick.spot(one)) < apart]
+        those = [one for one in those if not any(one is other for other in near)][:order.many]
         for one, (level, trap) in zip(those, fit([yardstick.spot(one) for one in those])):
             arm(one, trap, level)
         lost = order.many - len(those) if order.many < ALL else int(not those)
-        lacks += [f"NOT POSSIBLE: {lost} {'more ' if those else ''}on a {order.where}{there}, for there is " + ("no other one without a trap" if goals_of(root, order.where, inside) else "none")
+        lacks += [f"NOT POSSIBLE: {lost} {'more ' if those else ''}on a {order.where}{there}, for there is " + ("no other one without a trap" if goals_of(root, order.where, inside) else "none") + (" that far from the entrance" if near else "")
                   + (f'. One on the ground where people come in: "a trap at the entrance of room {room[0]}"' if room and order.where == "door" else "")] if lost else []
         return [(yardstick.name_of(one), yardstick.spot(one), told(yard.traps[int(one["TrapType"])])) for one in those]
-    many, out, spots = min(order.many, 12), [], on_foot(root, order, ways, every, room, but)
+    many, out, spots = min(order.many, 12), [], on_foot(root, order, ways, every, room, but, apart)
     groups = shared_out(spots, order, many, ways)
     for some, each in [*((group, 1) for group in groups), (spots, many if order.many < ALL or order.where != "before" else 0)]:
         for *_, n, spot, way in some:

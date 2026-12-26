@@ -182,6 +182,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   many parts as there are traps.
 - **"The king is there", and it is his guard** (`proof.py`): a word that stands somewhere in a name, or in the sentence that somebody was made from, is not yet who was asked for. "The King's Guard" and "a maid
   who serves the king" are no kings, and "no guards" is only right if none is there. What no file can tell counts as open. Tests: `test_a_kings_guard_is_no_king`, `test_how_many_are_there`.
+- **A king's dining hall is no dining hall, and a hall full of plates holds no food** (`fittings.py`): one throne made it a throne room, and a plate with stew is called a plate. A room is what stands in
+  it, a thing also what else it goes by. Before a check says that something is missing, try it on a scene that was seen to be right. Tests: `test_a_room_is_what_stands_in_it`, `test_names_that_say_it_in_another_way`.
+- **"Cook: work at the stove", and he stands at the fireplace of the king's hall** (`living.py`): what stands in for a stove counted as much as the stove itself, because most of the others were in that room.
+  The count of the wish found it. Test: `test_servants_come_to_the_king_and_a_cook_stays_in_the_kitchen`.
+- **Each step takes seven seconds longer** (`demands.py`): each of thirty checks read the same area file again, and it is counted after each call. Checks read with `demands.opened`, which keeps a file until
+  it changes. Test: `test_a_file_is_read_once_for_all_checks`.
+- **A choice "is there" because some talk has two answers** (`deeds.py`): "the king lets him go or not" was found in a talk about supper, and by the word "not". A check says "there" only for what it has
+  seen; what only a reader can tell stays open. Try each new check on a scene without the thing as well. Test: `test_what_a_talk_is_about`.
 - **"From the first chamber to the last" ends in the first one** (`roomsense.py`): people leave out what they have just said. `spelled_out` says it in full, "to the last chamber", before a sentence is
   taken apart. "To the last king" is no room: what comes behind decides.
 - **"A drunk at the bar, a cook at the stove" is one person** (`whereto.py`): a comma mostly tells more about the same one, "an old man, a farmer". If each part has a place of its own, they are two.
@@ -221,6 +229,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 - **"crows now and then" becomes two things, "crows now" and "then"** (`rooms.py`): the words for rooms were cut at each "and". Look for sayings that hold the word at which you cut; `test_a_sound_that_the_engine_cannot_use_is_made_here`.
 - **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
+- **"The deeper the harder" gave traps in any order** (`snares.py`): a part of a sentence that a reader does not know was passed over without a word. Now they are sorted by harm along the way, and
+  "never on the way in" keeps more ground free. (Test: test_the_deeper_the_harder.)
 
 ## People and their things
 - **"KeyError: ''" or "StopIteration" for every person in a module with tables of its own** (`people.py`): no row of its classes had a name, and a pattern made of no words fits everywhere; or its item

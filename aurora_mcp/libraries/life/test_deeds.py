@@ -1,0 +1,123 @@
+"""Tests of what people do and say in a wish, and whether they do. People and things are made up, neither the game nor the toolset is needed"""
+import io
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+
+import creatures
+import demands
+import dialogs
+import shelf
+
+shelf.load()
+import asked  # noqa: E402  the shelf knows where it stands
+import deeds  # noqa: E402
+import fittings  # noqa: E402
+from demands import MISSING, OPEN, THERE, WRONG  # noqa: E402
+
+
+def somebody(name, x, y, does="", talk="", **more):
+    own = {"AU_DO": does, **more} if does else more
+    return gff.Struct(4, FirstName=creatures.text(name), Tag=gff.CExoString(name.upper().replace(" ", "")), TemplateResRef=gff.ResRef("x"), Race=gff.Byte(6), FactionID=gff.Word(2), Conversation=gff.ResRef(talk), XPosition=gff.Float(x),
+                      YPosition=gff.Float(y), ZPosition=gff.Float(0), VarTable=gff.List([gff.Struct(0, Name=gff.CExoString(key), Type=gff.Dword(3), Value=gff.CExoString(value)) for key, value in own.items()]))
+
+
+def thing(name, x, y):
+    return gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("T"), TemplateResRef=gff.ResRef("x"), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0))
+
+
+def area(*those, points=()):
+    root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+    root["Creature List"] = gff.List([one for one in those if "FirstName" in one])
+    root["Placeable List"] = gff.List([one for one in those if "LocName" in one])
+    root["WaypointList"] = gff.List([gff.Struct(5, Tag=gff.CExoString(tag)) for tag in points])
+    gff.write(out, root, b"GIT ")
+    return {"hall.git": out.getvalue()}
+
+
+class Deeds(unittest.TestCase):
+    def setUp(self):
+        for what in (asked, fittings):
+            here = mock.patch.object(what, "rows", lambda: ())
+            here.start()
+            self.addCleanup(here.stop)
+
+    def heard(self, wish):
+        return [(one.words, one.kind, one.about) for one in demands.heard(wish) if one.kind in ("doing", "talk")]
+
+    def states(self, wish, files):
+        return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
+
+    def test_what_happened_to_them_is_told(self):
+        """"Who fled" shows nowhere but in what they say, in whatever words"""
+        wish = "Three miners who fled and tell what happened"
+        self.assertEqual(self.heard(wish), [("who fled", "talk", "Three miners"), ("tell what happened", "talk", "Three miners")])
+        self.assertEqual(self.states(wish, area(*[somebody("Miner", n, 1, AU_SAY_1="We ran for our lives!") for n in range(3)])), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(*[somebody("Miner", n, 1, AU_SAY_1="Fine weather.") for n in range(3)]))[0], WRONG)
+        self.assertEqual(self.heard("An ogre with a magic hammer of our own"), [])  # which is no work of his
+
+    def test_what_they_do_and_where(self):
+        self.assertEqual(self.heard("Six guests sit at the long table, and a cook works at the stove"), [("sit at the long table", "doing", "Six guests"), ("works at the stove", "doing", "a cook")])
+        self.assertEqual(self.heard("Four guards: two at the door, two beside the throne"), [("two at the door", "doing", "Four guards"), ("two beside the throne", "doing", "Four guards")])
+        self.assertEqual(self.heard("A thief kneels before the king"), [("kneels before the king", "doing", "A thief")])
+        self.assertEqual(self.heard("a dining hall with a long table"), [])
+
+    def test_what_they_have_to_say(self):
+        self.assertEqual(self.heard("A harbor master in a hat. A cook. The harbor master tells of a ship that never came back"), [("The harbor master tells of a ship that never came back", "talk", "A harbor master")])
+        self.assertEqual(self.heard("two maids. Everybody has something to say"), [("Everybody has something to say", "talk", "everybody")])
+        self.assertEqual(self.heard("A king and a thief. The player may speak for him"), [("The player may speak for him", "talk", "a thief")])
+
+    def test_him_is_who_was_spoken_of(self):
+        how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
+        self.assertEqual(how, ['make_person(area="AREA", who="the queen sits beside the king")'])
+        for x, state in ((3, THERE), (30, WRONG)):
+            self.assertEqual(self.states("A king. The queen sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
+
+    def test_another_way_brings_the_place_first(self):
+        how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")
+        self.assertEqual(how, ['make_person(area="AREA", who="two of the guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then ' + how[0]])
+
+    def test_whether_they_do_it_and_there(self):
+        wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)
+        self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + n, 6, "sit") for n in range(2)])), [THERE])
+        self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + n, 6, "stand") for n in range(2)])), [WRONG])
+        self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + 20 * n, 6, "sit") for n in range(2)])), [WRONG])
+        self.assertEqual(self.states(wish, area(*[somebody("Guest", 5, 6, "sit")] * 2)), [WRONG])  # no table
+        self.assertEqual(self.states(wish, area(table)), [MISSING])
+        self.assertEqual(self.states("Two maids serve, a cook", area(*[somebody("Maid", 1, 1, "work")] * 2)), [THERE])
+        self.assertEqual(self.states("two guards stand at the gate", area(*[somebody("Guard", 5, 6)] * 2)), [OPEN])  # the gate can be a part of the ground
+
+    def test_some_of_them_are_enough(self):
+        four = [somebody("Guard", x, 1) for x in (1, 2, 20, 21)]
+        self.assertEqual(self.states("Four guards: two beside the throne", area(thing("Throne", 1, 1), *four)), [THERE])
+        self.assertEqual(self.states("Four guards: three beside the throne", area(thing("Throne", 1, 1), *four)), [WRONG])
+
+    def test_the_games_own_walk(self):
+        self.assertEqual(self.states("a guard patrols", area(somebody("Guard", 1, 1), points=("WP_GUARD_01", "WP_GUARD_02"))), [THERE])
+        self.assertEqual(self.states("a guard patrols", area(somebody("Guard", 1, 1), points=("WP_GUARD_01",))), [WRONG])
+
+    def test_what_a_talk_is_about(self):
+        def told(*lines):
+            return area(somebody("Captain Ahab", 1, 1, talk="ahab")) | {"ahab.dlg": dialogs.written(dialogs.understood([*lines])[0])}
+        wish = "a captain tells of a ship that never came back"
+        self.assertEqual(self.states(wish, told("The ship sailed at dawn and never came back.")), [THERE])
+        self.assertEqual(self.states(wish, told("Good day to you.")), [WRONG])
+        self.assertEqual(self.states(wish, area(somebody("Captain Ahab", 1, 1))), [MISSING])
+        wish = "a captain. The player may speak for him"
+        self.assertEqual(self.states(wish, told("Good day to you.")), [MISSING])
+        self.assertEqual(self.states(wish, told({"text": "Shall he hang?", "replies": ["Yes.", "No."]})), [OPEN])  # whether it is this choice, only a reader can tell
+        self.assertEqual(self.states("a captain. The captain lets him go or not", told({"text": "Not one of us can swim.", "replies": ["Yes.", "No."]})), [OPEN])  # "not" is no sign of it
+
+    def test_who_is_silent(self):
+        wish = "two maids. Everybody has something to say"
+        self.assertEqual(self.states(wish, area(somebody("Maid", 1, 1, talk="maid"), somebody("Maid", 2, 1))), [MISSING])
+        self.assertEqual(self.states(wish, area(somebody("Maid", 1, 1, talk="maid"))), [THERE])
+
+
+if __name__ == "__main__":
+    unittest.main()

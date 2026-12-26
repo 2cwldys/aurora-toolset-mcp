@@ -1,0 +1,62 @@
+"""Tests of tools and nature in a wish. The areas are made up, neither the game nor the toolset is needed"""
+import io
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+
+import creatures
+import demands
+import shelf
+
+shelf.load()
+import maker  # noqa: E402  the shelf knows where they stand
+import wished  # noqa: E402
+from demands import MISSING, THERE, WRONG  # noqa: E402
+
+
+def area(*names):
+    """(a name, its row in placeables.2da)"""
+    root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+    root["Placeable List"] = gff.List([gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("X"), Appearance=gff.Dword(row)) for name, row in names])
+    gff.write(out, root, b"GIT ")
+    return {"mine.git": out.getvalue()}
+
+
+class Wished(unittest.TestCase):
+    def setUp(self):
+        for what, name, its in ((demands, "HEARS", [wished.hears]), (demands, "CHECKS", [wished.checks]), (wished.walk, "column", lambda *_: ("****", "6"))):  # alone, so that no palette counts
+            here = mock.patch.object(what, name, its)
+            here.start()
+            self.addCleanup(here.stop)
+
+    def states(self, wish, files):
+        return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("mine",)) if one.kind]
+
+    def test_the_words_for_it(self):
+        self.assertEqual([(one.words, one.kind, one.many, one.about) for one in demands.heard("glowing mushrooms, picks and two shovels, some ore. A smith at the anvil") if one.kind],
+                         [("glowing", "looks", 1, "mushrooms"), ("mushrooms", "thing", 2, ""), ("picks", "thing", 2, ""), ("two shovels", "thing", 2, ""), ("some ore", "thing", 1, "")])
+
+    def test_the_call_that_brings_it_is_understood(self):
+        for one in demands.heard("glowing mushrooms, picks and shovels, gold ore"):
+            if one.kind:
+                self.assertIn(maker.understood(one.how.split('"')[1]).shape, ("mushroom", "pickaxe", "shovel", "ore"), one.how)
+        self.assertEqual(maker.understood("pick a nice chest").shape, "chest")
+
+    def test_they_are_counted_by_their_names(self):
+        self.assertEqual(self.states("picks and a shovel", area(("Pickaxe", 0), ("Rusty Pickaxe", 0), ("Shovel", 0))), [("picks", THERE), ("a shovel", THERE)])
+        self.assertEqual(self.states("picks and a shovel", area(("Pickaxe", 0))), [("picks", MISSING), ("a shovel", MISSING)])
+
+    def test_what_glows_gives_light(self):
+        wish = "glowing mushrooms"
+        self.assertEqual(self.states(wish, area(("Mushroom", 1), ("Mushroom", 0))), [("glowing", THERE), ("mushrooms", THERE)])
+        self.assertEqual(self.states(wish, area(("Mushroom", 0), ("Mushroom", 0))), [("glowing", WRONG), ("mushrooms", THERE)])
+        self.assertEqual(self.states(wish, area()), [("glowing", MISSING), ("mushrooms", MISSING)])
+
+
+if __name__ == "__main__":
+    unittest.main()

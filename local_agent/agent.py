@@ -75,6 +75,7 @@ A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'
 FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
 HEARD = "THE USER SAYS, WHILE YOU WORK"  # so the server hands on what they said on the page or with tell.cmd
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
+WORDY = 30  # words: a wish of so many can hold more than a small model keeps in its head
 ENOUGH, MOST_TIME = 95, 12 * 60  # percent of what was asked for, and seconds since the wish: then the program asks for nothing more that is missing
 MENDS = 3              # so many things it may change after it looked at what it made
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
@@ -928,7 +929,7 @@ class Agent:
         job.tries.update((one.start, one.words) for one in some)
         job.mending, job.refused = True, 0
         some = some if way < 1 else some[:2]
-        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {one.how}" if one.how and way < 2 else "") for one in some)
+        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {demands.way(one, way).replace('AREA', job.area or 'the area')}" if one.how and way < 2 else "") for one in some)
         ways = ("Do them now, all people in ONE make_person call with a line for each.", "Your last try did not bring them. Do it another way now, one call for each. Who is there already is changed by the name and never made again.",
                 "Two ways failed. Make the nearest thing that works, or leave it out and say in one sentence why it can't be done.")
         self.messages.append({"role": "user", "content": f"(No new wish. The files show that this part of my wish isn't there as I said it:\n{lines}\n{f'The area is {job.area}. ' if job.area else ''}{ways[way]} Leave all the rest as it is.)"})
@@ -984,6 +985,16 @@ class Agent:
                 return f"\n(No wish, only a warning. This went wrong here before:\n{said[:WARNED]})"
         return ""
 
+    async def in_order(self, wish):
+        """A long wish gets its order from the program: what the server hears in it, the place first and the talks last -> some lines, or \"\""""
+        if self.fast or len(wish.split()) < WORDY or "guide" not in self.box.known_names:
+            return ""
+        self.wanted = []
+        with contextlib.suppress(Exception):
+            await self.server("guide", {"topic": "start"})  # any call will do: the list comes along with each answer
+        said = demands.outline([one for one in self.wanted if one.state != demands.THERE])
+        return f"\n(No wish, only an order for it. Take these parts one after another, and leave none out:\n{said})" if said else ""
+
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
         self.busy = True
@@ -1001,7 +1012,7 @@ class Agent:
             await self.heard(wish)
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
-            await self._work(await self.pitfalls())
+            await self._work(await self.pitfalls() + await self.in_order(wish))
         except Stopped:
             self.close_calls()
             self.asks = True  # perhaps: the call that was stopped may have come to a question

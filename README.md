@@ -601,7 +601,7 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 <img src="docs/images/things.jpg" alt="Eight things beside a person, each made from the sentence below it: a box of black metal with an X lattice, a mossy oak chest, a table with candles and a book, an inn sign, a gravestone with writing, a striped market stall, a torch with blue flames and an obelisk with glowing green runes" width="100%">
 
-- **88 shapes:** chests, tables, thrones, altars, wells, stalls, signs, lamps, portals, and more put together.
+- **91 shapes:** chests, tables, thrones, altars, wells, stalls, signs, lamps, portals, and more put together.
 - **Any material and color,** painted from the pictures of your own game.
 - **Patterns and writing:** X lattice, studs, stripes, glowing runes, and the words on a sign or a gravestone.
 - **It works at once:** chests open, levers move, fire gives light, and people walk around it.

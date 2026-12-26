@@ -146,8 +146,9 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
-| `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, the demands so far) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
+| `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell | wishes: "Guard 2: outfit isn't red" |
+| `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
@@ -186,12 +187,19 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 
 - `words` are cut out of the wish as they stand there, and `start` is their place. Words that the user never said are left out.
 - `kind` is one of `demands.KINDS`, which stand in the order in which things are made. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
+- Each library is asked three times, and `so_far` is empty the first time. After that it holds what all of them heard, so that a halberd in somebody's hand is no furniture. Only the last answer counts.
+- `demands.whole(wish, start)` is where the words around a noun begin ("three old servants"), `demands.number(words, noun)` how many it means.
 - What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
 - `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or
   `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
-- `how` is the call that brings it, written out, such as `make_person(who="two guards in blue")`: a local model gets it as it stands when something is missing.
+- `how` is the call that brings it, written out, such as `make_person(area="AREA", who="two guards in blue")`: a local model gets it as it stands when something is missing. A second line in it is another way, which it gets when the first one didn't help.
+- A check reads a file with `demands.opened(files["hall.git"])`, which reads it once for all of them, and never changes what it gets.
+- `demands.gap(some, area)` is the count at the end of a preview's answer, only while something is missing, with the call that brings the first of it. Answers have it if the client tells the user's words.
+- `demands.outline(some)` puts a long wish into the order in which it is best made: the place, its things, its people, their talks.
 - `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
   shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
+- The row of a preview in `agent_data/stage/shown.json` holds the list for the page as `asked`: `[{"words": "blue", "state": "wrong", "why": "...", "area": "hall", "about": "two guards"}]`. The page crosses
+  one out by saying `Leave out: "a dog"` in the user's name; they may type that as well.
 - `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
 - `demands.in_order(some)` sorts them for the work, `plain` and `read` write them down as JSON and read them again.
 

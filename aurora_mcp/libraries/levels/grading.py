@@ -253,9 +253,9 @@ class Work:
             self.changed, self.scripts[hoard.SCRIPT] = True, hoard.CODE.read_text("utf-8")
         return yardstick.together(rows), new, end
 
-    def traps(self, level, said, every, rooms=(), but=(), level_at=None):
+    def traps(self, level, said, every, rooms=(), but=(), level_at=None, climbs=0):
         up = self.paths.ground.up if self.paths.ground else lambda x, y: 0.0
-        rows, new, lacks = snares.set_up(self.root, self.yard, level, said, self.paths, self.code, self.hands, snares.blueprints(self.haks) if said.orders and self.given else {}, up, every, rooms, but, level_at)
+        rows, new, lacks = snares.set_up(self.root, self.yard, level, said, self.paths, self.code, self.hands, snares.blueprints(self.haks) if said.orders and self.given else {}, up, every, rooms, but, level_at, climbs)
         self.changed |= new
         return (["Traps:", *yardstick.together(rows)] if rows else []) + lacks
 
@@ -280,7 +280,8 @@ class Work:
             idle += [] if rows else [part.name]
         if "traps" in wish.parts and (said.orders or said.gone):
             at = lambda x, y: next((part.level for part, inside in zip(parts, mine) if inside(x, y)), 0) or own
-            out += self.traps(own, said, self.every, wish.rooms, wish.but, at)
+            levels = [part.level or own for part in parts]
+            out += self.traps(own, said, self.every, wish.rooms, wish.but, at, 1 if levels[-1] >= levels[0] else -1)
         looked = " and ".join(name for part, name in (("loot", "chests"), ("fights", "fights")) if part in wish.parts)
         return out + ([f"Nothing to change in the {looked} of {' and '.join('; '.join(idle).rsplit('; ', 1))}."] if idle and looked else [])  # the new traps are told above
 

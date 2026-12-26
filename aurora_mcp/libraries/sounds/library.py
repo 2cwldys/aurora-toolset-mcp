@@ -6,7 +6,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 import allowed
 import ambience
+import demands
 import gamesounds
+import listened
 import naming
 import settings
 import soundbook
@@ -95,3 +97,5 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
 
 switcher.SHOWS.append(soundlist.KIND)
 gamesounds.SOURCES.append(gamesounds.Source(soundbook.known, "no number of find_sounds", f"nothing that is made here ({', '.join(soundbook.HERE)})"))
+demands.HEARS.append(listened.hears)
+demands.CHECKS.append(listened.checks)

@@ -40,14 +40,21 @@ class Demands(unittest.TestCase):
 
     def test_each_library_hears_what_was_heard_before(self):
         seen = []
-        self.of(WISH, lamps, lambda wish, so_far: seen.append(so_far) or [])
-        self.assertEqual([one.words for one in seen[0]], ["two red lamps", "red"])
+        self.of(WISH, lambda wish, so_far: seen.append(so_far) or [], lamps)
+        self.assertEqual([[one.words for one in some] for some in seen], [[], ["two red lamps", "red"], ["two red lamps", "red"]])  # also what others hear who come later
 
     def test_the_same_words_twice(self):
         """A place that is given counts, otherwise it is the first one"""
         wish = "a lamp at the door and a lamp at the well"
         both = self.of(wish, lambda wish, so_far: [Demand("a lamp", "thing"), Demand("a lamp", "thing", start=wish.rindex("a lamp"))])
         self.assertEqual([one.start for one in both if one.kind], [0, wish.rindex("a lamp")])
+
+    def test_how_many_and_whose_words(self):
+        for wish, noun, words, many in (("put three old lamps there", "lamps", "three old lamps", 3), ("a row of lamps", "lamps", "a row of lamps", 2), ("many candles", "candles", "many candles", demands.MANY), ("a dozen lamps", "lamps", "a dozen lamps", 12),
+                                        ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1)):
+            start = wish.index(noun)
+            said = wish[demands.whole(wish, start):start + len(noun)]
+            self.assertEqual((said, demands.number(said, noun)), (words, many), wish)
 
     def test_the_order_of_making(self):
         some = [Demand("a talk", "talk", start=0), Demand("odd", start=3), Demand("a king", "person", start=9), Demand("a throne", "thing", start=20), Demand("a table", "thing", start=12)]
@@ -80,6 +87,30 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
 
+    def test_a_file_is_read_once_for_all_checks(self):
+        """Counting a hall took seven seconds after each call, for thirty checks read its file again"""
+        demands.opened.cache_clear()
+        with mock.patch.object(demands, "load_gff", side_effect=lambda data: ({"it": data}, "GIT")) as reads:
+            self.assertIs(demands.opened(b"a hall"), demands.opened(b"a hall"))
+        demands.opened.cache_clear()
+        self.assertEqual(reads.call_count, 1)
+
+    def test_who_has_seen_it_is_right(self):
+        """One library knows only what is inside, another only what is outside"""
+        lacks, sees = lambda one, files, areas: (demands.MISSING, "none inside"), lambda one, files, areas: (demands.THERE, "")
+        for checks, many, state in (((lacks, sees), 1, demands.THERE), ((lacks, lacks), 1, demands.MISSING), ((sees, lambda *_: (demands.WRONG, "one is left")), 0, demands.WRONG)):
+            with mock.patch.object(demands, "CHECKS", checks):
+                self.assertEqual(demands.checked([Demand("a smithy", "room", many)], {}, ())[0].state, state)
+
+    def test_what_words_mean(self):
+        """Each library names its own, and one with a fault takes nothing away"""
+        def broken(words, files, areas):
+            raise KeyError("wick")
+        lamp, king = {"X": 1.0, "Y": 2.0, "Z": 0.5}, {"XPosition": 3.0, "YPosition": 4.0, "ZPosition": 0.0}
+        with mock.patch.object(demands, "MEANT", (broken, lambda words, files, areas: [("hall", lamp)] if "lamp" in words else None, lambda words, files, areas: [("hall", king)])):
+            self.assertEqual(demands.meant("the lamp", {}, ("hall",)), [("hall", lamp), ("hall", king)])
+            self.assertEqual([demands.spot(one) for _, one in demands.meant("the lamp", {}, ())], [(1, 2, 0.5), (3, 4, 0)])
+
     def test_the_share_is_never_rounded_up(self):
         self.assertEqual([demands.share(*one) for one in ((19, 20), (948, 1000), (949, 1000), (0, 3), (0, 0))], [95, 94, 94, 0, 100])
         self.assertEqual(demands.told([]), "")
@@ -96,9 +127,43 @@ class Demands(unittest.TestCase):
         self.assertEqual(names(tries=tried | {(0, "a king"): 3, (30, "white"): 3}), [])
         self.assertEqual(len(demands.next_ones([row(f"a cook {n}", "person", n) for n in range(9)])), 6)
 
+    def test_a_long_wish_gets_an_order(self):
+        kinds = ("person", "talk", "thing", "room", "loot", "mood", "")
+        some = [Demand(f"{kind or 'odd'} {n}", kind, start=n) for n in range(2) for kind in kinds]
+        lines = demands.outline(some).splitlines()
+        self.assertEqual([line.rpartition(": ")[2] for line in lines], ["room 0; mood 0; room 1; mood 1", "thing 0; thing 1", "person 0; person 1", "talk 0; talk 1", "loot 0; loot 1", "odd 0; odd 1"])
+        self.assertEqual(demands.outline(some[:5]), "")
+
+    def test_another_way_after_each_try(self):
+        one = Demand("a well", how="place(...)\nmake_thing(...)")
+        self.assertEqual([demands.way(one, tries) for tries in range(3)], ["place(...)", "make_thing(...)", "make_thing(...)"])
+
     def test_the_count_for_the_user(self):
         some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a queen", state=demands.WRONG), Demand("a cook", "person", state=demands.MISSING), Demand("sings"), Demand("scary", state=EYES)]
         self.assertEqual(demands.short(some), "1 of 4 that you asked for. Missing: a cook. Not as you said: blue (a queen). I can't check: sings. For your own eyes: scary.")
+
+    def test_what_a_preview_still_lacks(self):
+        """Short, the first thing to make first, and nothing if there is nothing to do"""
+        some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a king", state=demands.WRONG, why="it is red"), Demand("a cook", "person", state=demands.MISSING, how='make_person(area="AREA", who="a cook")'), Demand("sings"), Demand("scary", state=EYES)]
+        self.assertEqual(demands.gap(some, "hall"), 'What was asked for: 1 of 4 are there. Missing: a cook; blue (a king): it is red. 1 more can\'t be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="a cook")')
+        self.assertEqual(demands.gap([one for one in some if one.state not in (demands.MISSING, demands.WRONG)]), "")
+        self.assertIn('First: make_person(area="the area", who="a cook")', demands.gap([Demand("a cart track", "area", state=demands.MISSING), *some]))  # nobody knows a call for the track
+        self.assertIn("; and 4 more. ", demands.gap([Demand(f"a cook {n}", "person", state=demands.MISSING) for n in range(9)]))
+
+    def test_what_they_cross_out_stays_out(self):
+        """On the page or in words, and also when they add something to the wish afterwards"""
+        with mock.patch.multiple(demands, HEARS=(lamps,), CHECKS=()):
+            ledger, wish = demands.Ledger(), "two red lamps and a bell"
+            state = lambda words: [(one.words, one.state) for one in ledger.now(words, "a", {})]
+            state(wish)
+            self.assertFalse(ledger.cross("without the bell, please"))
+            self.assertTrue(ledger.cross('Leave out: "bell"'))
+            self.assertEqual(demands.counted(ledger.some), (0, 2))
+            self.assertEqual(state(f'{wish}. Leave out: "two red lamps". A keeper'), [("two red lamps", demands.CROSSED), ("red", demands.OPEN), ("bell", demands.CROSSED), ("keeper", demands.OPEN)])
+            self.assertEqual(state("a bell"), [("bell", demands.OPEN)])  # another wish
+
+    def test_the_list_for_the_page(self):
+        self.assertEqual(demands.ticks([Demand("red", "looks", about="a king", state=demands.WRONG, why="it is blue", area="hall")]), [{"words": "red", "state": "wrong", "why": "it is blue", "area": "hall", "about": "a king"}])
 
     def test_only_what_changed_since_the_wish_counts(self):
         """Two guards who stood there before are not the ones that were asked for now"""

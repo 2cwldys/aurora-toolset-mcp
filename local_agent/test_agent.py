@@ -857,6 +857,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(one.told(False), "Done: King Alaric changed (red cloak).")
         self.assertEqual([closing.question(text) for text in ("It is there. Which color shall the door have?", "Done. Would you like more?", "Done.")], ["Which color shall the door have?", "", ""])
 
+    def test_a_long_wish_gets_its_order_from_the_program(self):
+        """The place first and the talks last, in the user's words. A short wish needs none"""
+        some = [demands.Demand(f"a guard {n}", "person", start=n) for n in range(11)] + [demands.Demand("a hall", "room", start=20)]
+
+        class Hears(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text="How to work")], meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
+        for wish, ordered in (("many guards and a hall " * 8, True), ("many guards and a hall", False)):
+            it = self.make([[words("Which hall?")]], more=("guide",))
+            it.client = Hears()
+            asyncio.run(it.work(wish))
+            told = next(one["content"] for one in it.messages if one["role"] == "user")
+            self.assertEqual("1. The place, in one new_area call with rooms and mood: a hall\n2. Who is there" in told, ordered, told)
+            self.assertEqual(it.wished, wish)  # the order is no part of what they said
+
     def test_what_is_missing_is_asked_for_in_small_groups(self):
         """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
         def rows(cook):

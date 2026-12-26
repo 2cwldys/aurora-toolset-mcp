@@ -47,10 +47,10 @@ class Asked(unittest.TestCase):
             self.assertEqual([(words, many) for words, many, _ in self.heard(wish)], gone, wish)
 
     def test_the_list_hears_them_and_loses_nothing(self):
-        """What people do is not heard here yet, so it stands open in the list"""
+        """What people do the library life hears, and nothing is heard twice"""
         with mock.patch.object(asked, "rows", lambda: ROWS):
             said = demands.heard("Two guards in blue stand at the gate")
-        self.assertEqual([(one.words, one.kind) for one in said if one.kind in ("person", "looks", "")], [("Two guards", "person"), ("blue", "looks"), ("stand at the gate", "")])
+        self.assertEqual([(one.words, one.kind) for one in said if one.kind in ("person", "looks", "doing", "")], [("Two guards", "person"), ("blue", "looks"), ("stand at the gate", "doing")])
 
     def test_animals_are_known_by_the_palette(self):
         with mock.patch.object(asked, "bench", object()), mock.patch.object(asked.palette, "rows", lambda kind, files, haks: ROWS if (kind, files, haks) == ("creature", {}, ()) else 1 / 0):

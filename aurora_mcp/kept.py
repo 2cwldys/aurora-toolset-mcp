@@ -4,7 +4,7 @@
     runtime\\python.exe aurora_mcp\\kept.py check [NAME ...]             makes them anew and compares. NAME: rules/ice_burst, or rules for all of that library, or engine for those of the engine
     runtime\\python.exe aurora_mcp\\kept.py look NAME                    both side by side, with pictures, in one page. It says where that lies, and opens nothing
     runtime\\python.exe aurora_mcp\\kept.py accept NAME ... "why"        from now on the new result is the right one. The reason stands in the file, so git shows it
-    runtime\\python.exe aurora_mcp\\kept.py new NAME "what it shows" CALL ... [--world WORLD] [--shown-first]
+    runtime\\python.exe aurora_mcp\\kept.py new NAME "what it shows" CALL ... [--world WORLD] [--shown-first] [--user WORDS]
 
     --without-game, --with-game     only those that need no installed game, or only the others
     --part 1/2                      only every second one, beginning with the first: so two can share the work
@@ -17,6 +17,7 @@ A case is a file: aurora_mcp/libraries/LIBRARY/kept/NAME.txt, aurora_mcp/kept/NA
     world: test_spellbook.world
     call: make_rule(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage")
     also: shown first, and made after a yes
+    user: a ball of blue fire
     shows: rules make_rule
     accepted: after update 76, 2026-12-25, 1a2b3c4d: the first one
     ---
@@ -24,7 +25,8 @@ A case is a file: aurora_mcp/libraries/LIBRARY/kept/NAME.txt, aurora_mcp/kept/NA
 
 world: a function without arguments that makes up a small game (paper.World), in a test file of the library or of the engine: test_smallgame.world has rooms, furniture and people. Or "none" if nothing
 of a game is needed. These run everywhere, on GitHub, too. Or "installed" for the real game: those run where it is, and are named as left out elsewhere. call: a tool as a client calls it, one line for each, never the library's own functions. All of it is made at
-once. also: with that line it is played a second time, the way of a user who looks first (rehearsal.py): nothing may be made before the yes, and then the very same. shows is found out, not written:
+once. also: with that line it is played a second time, the way of a user who looks first (rehearsal.py): nothing may be made before the yes, and then the very same. user: what the user said, if it is told
+beside each call, as the program of a local agent does: then the digest also has what is told of it while all is only shown. shows is found out, not written:
 the tools and hooks of libraries without which the result would be another one. Each thing that a library adds needs a case that shows it (lacks).
 All of it happens on paper (paper.py): no toolset runs, and a tool that wants to change any file but those of its module makes the case red. Nothing of the game may stand in a digest but names and
 numbers. Engine: it knows no library."""
@@ -74,6 +76,7 @@ class Case(NamedTuple):
     shows: tuple     # the parts of libraries that it would miss: "rules make_rule", "villages jobs.MORE"
     accepted: tuple  # why its result is the right one, the newest last
     digest: str
+    user: str = ""   # what the user said, told beside each call
 
 
 class Made(NamedTuple):
@@ -91,21 +94,21 @@ def read(path):
     path = Path(path)
     library = next((name for name, folder in APART.items() if folder == path.parent), path.parent.parent.name)
     head, _, digest = path.read_text("utf-8").partition("\n---\n")
-    words, told = [], {"world": [], "call": [], "also": [], "shows": [], "accepted": []}
+    words, told = [], {"world": [], "call": [], "also": [], "user": [], "shows": [], "accepted": []}
     for row in head.splitlines():
         if row.startswith("#"):
             words.append(row[1:].strip())
-        elif (found := re.match(r"(world|call|also|shows|accepted): *(.+)", row)) and (found[1] != "also" or found[2].strip() == SHOWN_FIRST):
+        elif (found := re.match(r"(world|call|also|user|shows|accepted): *(.+)", row)) and (found[1] != "also" or found[2].strip() == SHOWN_FIRST):
             told[found[1]].append(found[2].strip())
         elif row.strip():
-            raise ValueError(f"{path.name}: nobody knows what {row!r} is. Before the line --- stand # words, world:, call:, also: {SHOWN_FIRST}, shows: and accepted:")
+            raise ValueError(f"{path.name}: nobody knows what {row!r} is. Before the line --- stand # words, world:, call:, also: {SHOWN_FIRST}, user:, shows: and accepted:")
     if not told["call"] or len(told["world"]) != 1:
         raise ValueError(f"{path.name}: it needs one line world: and at least one line call:")
-    return Case(f"{library}/{path.stem}", path, " ".join(words), told["world"][0], tuple(told["call"]), tuple(told["also"][:1]), tuple(one for row in told["shows"] for one in row.split(", ")), tuple(told["accepted"]), digest.strip("\n"))
+    return Case(f"{library}/{path.stem}", path, " ".join(words), told["world"][0], tuple(told["call"]), tuple(told["also"][:1]), tuple(one for row in told["shows"] for one in row.split(", ")), tuple(told["accepted"]), digest.strip("\n"), " ".join(told["user"]))
 
 
 def written(case):
-    rows = [f"# {case.words}", f"world: {case.world}", *(f"call: {one}" for one in case.calls), *(f"also: {one}" for one in case.also), *([f"shows: {', '.join(case.shows)}"] if case.shows else []), *(f"accepted: {one}" for one in case.accepted), "---", case.digest, ""]
+    rows = [f"# {case.words}", f"world: {case.world}", *(f"call: {one}" for one in case.calls), *(f"also: {one}" for one in case.also), *([f"user: {case.user}"] if case.user else []), *([f"shows: {', '.join(case.shows)}"] if case.shows else []), *(f"accepted: {one}" for one in case.accepted), "---", case.digest, ""]
     case.path.parent.mkdir(parents=True, exist_ok=True)
     case.path.write_text("\n".join(rows), "utf-8", newline="\n")
 
@@ -240,10 +243,24 @@ def leaves_nothing():
         os.environ.update(before)
 
 
+@contextlib.contextmanager
+def says(server, words):
+    """Meanwhile these words of the user come along with each call"""
+    if not words:  # nor does an older server need to know of this
+        yield
+        return
+    before, server.told_along = server.told_along, lambda call: (words, "a client")
+    try:
+        yield
+    finally:
+        server.told_along = before
+
+
 @leaves_nothing()
 def made(case, look=False, without=None, shown_first=False):
     """What it becomes with today's code. look: with pictures. without: the name of a part of a library that isn't there this time. shown_first: all of it is only shown, and then made after a yes"""
     import allowed
+    import aurora_mcp
     import content
     import digests
     import paper
@@ -268,7 +285,7 @@ def made(case, look=False, without=None, shown_first=False):
             else:
                 out.extend(f"  - {' '.join(row.split())}" for row in tidy(str(part), module.home).splitlines() if row.strip())
 
-    with paper.opened(world, looks_first=shown_first) as module:
+    with paper.opened(world, looks_first=shown_first) as module, says(aurora_mcp, case.user):
         every, before = parts(), dict(module.files())
         if without:
             every[without].hook.remove(every[without].entry)
@@ -288,6 +305,10 @@ def made(case, look=False, without=None, shown_first=False):
             out += [title, *digests.deeper(lines)] if lines else []
         if look:
             seen += drawn(module, {name for name, data in files.items() if before.get(name) != data}, haks)
+    if case.user and not shown_first:  # what they get to read of it before their yes, played once more from the beginning
+        import demands
+        told = [row for row in made(case, without=without, shown_first=True).digest.splitlines() if row.strip().startswith((f"- {demands.ASKED}", "refused", BROKE))]
+        out += ["said while it was only shown", *(told or ["  - nothing"])]
     return Made("\n".join(out), frozenset(name for name, part in every.items() if any(one.__code__ in ran for one in part.does)), tuple(seen))
 
 
@@ -467,7 +488,7 @@ def accept(names, why, say=print, thorough=False):
     return not left
 
 
-def new(name, words, calls, world=NONE, say=print, shown_first=False):
+def new(name, words, calls, world=NONE, say=print, shown_first=False, user=""):
     """Keeps the result of these calls -> its Case"""
     import digests
     library, _, short = name.partition("/")
@@ -483,7 +504,7 @@ def new(name, words, calls, world=NONE, say=print, shown_first=False):
         meant(call)
     if world == INSTALLED and not game_is_here():
         raise ValueError("The game isn't here")
-    case = Case(name, path, " ".join(words.split()), world, tuple(calls), (SHOWN_FIRST,) if shown_first else (), (), (), "")
+    case = Case(name, path, " ".join(words.split()), world, tuple(calls), (SHOWN_FIRST,) if shown_first else (), (), (), "", " ".join(user.split()))
     first = whole(case, made(case))
     written(case)
     try:  # once more in a process of its own: there sets have another order, and nothing was made before it
@@ -625,6 +646,7 @@ def main(given=None):
     one.add_argument("calls", nargs="+")
     one.add_argument("--world", default=NONE)
     one.add_argument("--shown-first", action="store_true", help="it must also become the same if it is only shown first, and made after a yes")
+    one.add_argument("--user", default="", help="what the user said, told beside each call: then the digest also has what is told of it while all is only shown")
     one = does.add_parser("make")  # for elsewhere
     one.add_argument("name")
     one.add_argument("folder")
@@ -646,7 +668,7 @@ def main(given=None):
                     raise ValueError('Say which, and why: accept rules/ice_burst "the text of a spell names its school now"')
                 return 0 if accept(args.names[:-1], args.names[-1], thorough=args.thorough) else 1
             elif args.what == "new":
-                new(args.name, args.words, args.calls, args.world, shown_first=args.shown_first)
+                new(args.name, args.words, args.calls, args.world, shown_first=args.shown_first, user=args.user)
             else:
                 make(args.name, args.folder, args.look)
     except (ValueError, TimeoutError) as err:

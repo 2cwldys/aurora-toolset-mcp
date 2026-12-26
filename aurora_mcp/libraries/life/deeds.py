@@ -1,0 +1,232 @@
+"""What people do in a wish, where they do it and what they have to say, and whether that is so: for demands.HEARS and demands.CHECKS. It reads what living.py and the conversations left in the files of the
+module or of a preview. Whom and what the words mean, the other libraries tell (demands.MEANT)"""
+import math
+import re
+from typing import NamedTuple
+
+import creatures
+import demands
+import dialogs
+import doing
+import furniture
+import speaking
+from demands import MISSING, THERE, WRONG, Demand
+
+DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
+                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies|lying)\b", re.I)
+FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
+PLACE = re.compile(rf"\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are)\b)[\w'’-]+)?)", re.I)
+OBJECT = re.compile(r"\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
+SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
+TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks? for|complains?|explains?)\b[^.;:!?\n]*", re.I)
+ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
+HIM = re.compile(r"\b(?:him|her)$", re.I)
+TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves?|guards?|watch(?:es)?)\s*$", re.I)  # before "the king" of "kneels before the king", who is not the next one to be spoken of
+# what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
+FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("play", "cheer", "dance", "laugh"), "guard": ("guard", "patrol", "stand"), "stand": ("stand", "guard", "talk", "work", "drink", "cheer", "laugh", "beg", "play"),
+        "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
+OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "eat": "drink", "feast": "drink"}
+REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6}  # meters. For all else NEAR
+NEAR = 5
+WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
+# What happened to somebody before they stood there: nothing shows it but what they say. The words for it, and others that say the same
+PAST = {r"fled|escaped|got away|ran away": r"\b(?:fled|flee\w*|ran|run\w*|escap\w+|got (?:away|out))\b", r"survived": r"\b(?:surviv\w+|alive|lived)\b", r"lost (?:\w+ )?\w+": r"\b(?:lost|lose|gone)\b", r"(?:was|were) (?:robbed|attacked|betrayed|cursed|captured)": r"\b(?:rob\w*|stole\w*|attack\w*|betray\w*|curs\w+|captur\w+|caught)\b"}
+HAPPENED = re.compile(rf"\bwho\s+(?:(?:had|have|has|just|barely)\s+)*(?:{'|'.join(PAST)})\b", re.I)
+CHOICE = re.compile(r"\b(?:the |a )?players? (?!(?:may|can|could)(?: not| never)? rest\b)(?:may|can|could|shall|should|must|has to|have to|is able to|decides?|chooses?)\b[^.;:!?\n]*|\b(?:the )?[\w-]+ (?:lets?|frees?|spares?|pardons?|helps?|gives?)\b[^.;:!?\n]*\bor not\b", re.I)
+SMALL_TALK = re.compile(r"(?:tells?|telling|speaks?|talks?|says?|warns?|asks?|begs?|the|an?|of|about|that|who|what|for|player|players|them|him|her|his|their|its|is|are|was|were|and|to|from|in|on|at|never|came|has|have|with|happened|explains?|complains?|me|you|us|how|why|where|not|or|lets?|may|can|could|shall|should|must|gives?|if|whether|but|this|than|then|there)$", re.I)
+
+
+class Again(NamedTuple):
+    """Somebody is spoken of once more: their first words, and where they stand now"""
+    words: str
+    end: int
+    start: int
+
+
+# ---- hearing ------------------------------------------------------------------------------------------------------
+def spoken_of(wish, so_far):
+    """[(a person's demand, where the words about them end)]: up to the next one, or to the end of the sentence"""
+    folk = [one for one in so_far if one.kind == "person" and one.many]
+    taken, out = [(one.start, one.end) for one in so_far if one.kind == "person"], []
+    for one in folk[:]:  # "The harbor master tells of a ship", three sentences later
+        for hit in re.finditer(rf"\b(?:the|his|her|their)\s+(?:[\w-]+\s+)?{re.escape(furniture.one_of(one.words.split()[-1]))}s?\b(?!['’])", wish[one.end:], re.I):
+            start, end = one.end + hit.start(), one.end + hit.end()
+            if all(end <= a or start >= b for a, b in taken):
+                taken.append((start, end))
+                folk.append(Again(one.words, end, start))
+    folk.sort(key=lambda one: one.start)
+    for one in folk:
+        stop = re.search(r"[.;!?\n]", wish[one.end:])  # "Four guards: two at the door" goes on
+        till = one.end + stop.start() if stop else len(wish)
+        if later := [other.start for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
+            till = min(later)
+        out.append((one, till))
+    return out
+
+
+def with_place(call, words):
+    """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
+    place = PLACE.search(words)
+    what = re.sub(rf"^{demands.FIRST}\s+", "", place["what"], flags=re.I) if place else ""
+    return f"{call}\nfurnish(area=\"AREA\", what=\"{with_a(what)}\") if it isn't there yet, then {call}" if what and furniture.spans(what.lower()) else call
+
+
+def with_a(what):
+    return what if furniture.one_of(what) != what else f"{'an' if what[0].lower() in 'aeiou' else 'a'} {what}"
+
+
+def hears(wish, so_far=()):
+    out, folk = [], spoken_of(wish, so_far)
+    taken = [(one.start, one.end) for one in so_far if one.kind in ("looks", "mood")]
+    free = lambda start, end: all(end <= a or start >= b for a, b in taken)
+
+    def add(start, end, kind, about, many=1, how=""):
+        end = start + len(re.sub(r"(?:[\s,]|\b(?:and|but|while|then|or))+$", "", wish[start:end], flags=re.I))
+        if end > start and free(start, end):
+            taken.append((start, end))
+            out.append(Demand(wish[start:end], kind, many, about, start, how=how))
+
+    for one, till in folk:
+        who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)  # they stand there already when this is asked for
+        begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
+        for hit in HAPPENED.finditer(wish, one.end, till):
+            add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
+        for hit in TELLS.finditer(wish, one.end, till):
+            add(begin(hit.start()), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=""))
+        for hit in SOME.finditer(wish, one.end, till):
+            if place := PLACE.match(wish, hit.end(), till):
+                add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
+        for hit in DEED.finditer(wish, one.end, till):
+            if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or re.match(r"\s+of\b", wish[hit.end():]) and not re.search(r"(?:s|ing)$", hit[0], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):
+                continue
+            end = hit.end()
+            if way := FAR_FROM.match(wish, end, till):
+                end = way.end()
+            else:
+                if not PLACE.match(wish, end, till) and (what := OBJECT.match(wish, end, till)):
+                    end = what.end()
+                if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
+                    end = place.end()
+            what = wish[hit.start():end]
+            if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
+                what = what[:him.start()] + re.sub(rf"^{demands.FIRST}\s+", "the ", other, flags=re.I)
+            add(begin(hit.start()), end, "doing", one.words, 1, with_place(f'make_person(area="AREA", who="{who} {what}")', what))
+    for hit in CHOICE.finditer(wish):
+        if before := [one for one, _ in folk if one.start < hit.start()]:
+            add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=re.sub(rf"^{demands.FIRST}\s+", "the ", before[-1].words, flags=re.I), more=", with one answer of the player for each choice"))
+    if folk:
+        for hit in ALL_TALK.finditer(wish):
+            add(*hit.span(), "talk", "everybody", 1, 'make_person(area="AREA", who="everybody has something to say")')
+    return out
+
+
+# ---- looking ------------------------------------------------------------------------------------------------------
+def act_of(verb):
+    """A word of doing.ORDER for "sits", "kneeling" or "serve" """
+    low = verb.lower()
+    stem = re.sub(r"(?:ing|es|s|e)$", "", low)
+    if its := next((do for word, do in OTHERS.items() if stem.startswith(word) or word.startswith(stem) and len(stem) > 2), None):
+        return its
+    return next((do for do, said in doing.VERBS.items() for form in (low, f"{low}s", f"{low}es") if re.match(rf"(?:{said})(?!\w)", f"{form} the food")), "")
+
+
+def does(entry, points):
+    """What somebody does by the files: {words of doing.ORDER}. The game's own walk has only waypoints and no variable"""
+    has = {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+    own = {str(has[name]) for name in ("AU_DO", "AU_DO_N") if has.get(name)}
+    tag = str(entry.get("Tag", ""))
+    many = sum(bool(re.fullmatch(rf"W[PN]_{re.escape(tag)}_\d+", point, re.I)) for point in points)
+    return own | ({"patrol"} if many > 1 else set()) | ({"guard"} if f"POST_{tag}" in points else set()) or {"stand"}, has
+
+
+def names_nothing(what):
+    """Whether these words can mean something that no file lists, such as a gate or a quay that is a part of the ground"""
+    low = re.sub(rf"^(?:{demands.FIRST}|each|every)\s+", "", what.lower())
+    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?)", low))
+
+
+def is_near(place, entry, area, files, areas, told):
+    """Whether somebody is where the words say. None if nothing in the files has that name, though it can be there"""
+    how, what = place["how"].lower(), place["what"]
+    if HIM.match(what):
+        return None
+    those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    if not those:
+        told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
+        return None if names_nothing(what) else False
+    x, y, _ = demands.spot(entry)
+    return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
+
+
+def deed(demand, files, areas):
+    told, words = [], demand.words
+    those = demands.meant(demand.about, files, areas)
+    if not those:
+        return MISSING, "nobody is there who could do it"
+    verb = DEED.search(words) if not SOME.match(words) else None
+    wanted = act_of(verb[0]) if verb else ""
+    place = PLACE.search(words) if not FAR_FROM.search(words) else None
+    if place and HIM.match(place["what"]):  # the call that brings it says who "him" is
+        place = PLACE.search(demand.how.partition('who="')[2], len(demand.about)) or place
+    noun = re.sub(r"\W+$", "", demand.about).split()[-1].lower()
+    many = min(demand.many, len(those)) if not verb else min(demands.number(demand.about, noun), len(those))
+    good, open_, wrong = 0, 0, []
+    for area, entry in those:
+        points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
+        its, _ = does(entry, points)
+        name = creatures.called(entry) or str(entry.get("Tag", ""))
+        if wanted and not its & {*FITS.get(wanted, ()), wanted}:
+            wrong.append(f"{name} does {' and '.join(sorted(its))}")
+            continue
+        near = is_near(place, entry, area, files, areas, told) if place else True
+        good, open_ = good + (near is True), open_ + (near is None)
+        if near is False:
+            wrong.append(f"{name} is not {place[0].strip()}")
+    if good >= many:
+        return THERE, ""
+    if good + open_ >= many:
+        return None
+    return WRONG, "; ".join(dict.fromkeys([*filter(None, told), *wrong[:3]]))
+
+
+def stems(words):
+    return {furniture.one_of(word)[:6] for word in re.findall(r"[a-z]{3,}", words.lower()) if not SMALL_TALK.match(word)}
+
+
+def every_npc(lines):
+    for line in lines:
+        yield line
+        for answer in line["replies"]:
+            yield from every_npc(answer["replies"])
+
+
+def talk(demand, files, areas):
+    if demand.about == "everybody":
+        there = [area for area in areas if f"{area}.git" in files]
+        mute = [creatures.called(demands.opened(files[f"{area}.git"])["Creature List"][n]) for area in there for n in speaking.silent(files, area)]
+        many = sum(len(demands.opened(files[f"{area}.git"]).get("Creature List", ())) for area in there)
+        return (MISSING, "nobody is there who could speak") if not many else (THERE, "") if not mute else (MISSING, f"silent: {', '.join(mute[:5])}")
+    those = demands.meant(demand.about, files, areas)
+    if not those:
+        return MISSING, "nobody is there who could say it"
+    past = next((others for said, others in PAST.items() if HAPPENED.fullmatch(demand.words) and re.search(rf"\b(?:{said})$", demand.words, re.I)), None)
+    wanted, best, spoken, most = stems(demand.words) - stems(demand.about), 0, False, 0
+    for _, entry in those:
+        has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
+        file = f"{str(entry.get('Conversation', '')).lower()}.dlg"
+        lines = dialogs.lines_in(files[file]) if file in files else []
+        most = max([most, *(len(line["replies"]) for line in every_npc(lines))])
+        said = " ".join(line["text"] for line in dialogs.every(lines)) + " " + " ".join(value for name, value in has.items() if name.startswith("AU_SAY_"))
+        spoken = spoken or bool(said.strip())
+        best = max(best, len(wanted & stems(said)) if not past else 99 * bool(re.search(past, said, re.I)))
+    if not spoken:
+        return MISSING, "says nothing"
+    if demand.many > 1:  # a choice of the player
+        return (MISSING, "that talk gives the player no choice") if most < demand.many else (THERE, "") if wanted and best * 2 >= len(wanted) else None  # whether it is this choice, only a reader can tell
+    if not wanted:
+        return THERE, ""
+    return (THERE, "") if best * 2 >= len(wanted) else (WRONG, "speaks, but not of that")
+
+
+def checks(demand, files, areas):
+    return None if not demand.about else deed(demand, files, areas) if demand.kind == "doing" else talk(demand, files, areas) if demand.kind == "talk" else None
