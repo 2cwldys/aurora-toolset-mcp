@@ -28,6 +28,7 @@ OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
 SMALLS = 3000  # small pictures of what a module has, see switcher.py
+FOLDERS = 4  # so many browsers without a window can draw at once: each needs a folder of its own
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
 
 
@@ -107,17 +108,52 @@ def on_windows():
     return next((p for p in places if os.path.isfile(p)), None) or next(filter(None, map(shutil.which, ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"))), None)
 
 
+def tied(process):
+    """It ends with this program, whatever happens to that. Keep what this returns"""
+    with contextlib.suppress(Exception):  # not on Windows
+        import win32api
+        import win32job
+        job = win32job.CreateJobObject(None, "")
+        limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+        limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
+        win32job.AssignProcessToJobObject(job, win32api.OpenProcess(0x0101, False, process.pid))
+        return job
+
+
+def free(folder):
+    """The folder for a browser without a window: the first that no other one has. The browser of another agent may be drawing just now"""
+    every = [folder / "hidden", *(folder / f"hidden_{n}" for n in range(2, FOLDERS + 1))]
+    for one in every:
+        try:
+            (one / "lockfile").unlink(missing_ok=True)  # Chrome and Edge keep it open for as long as they run, and so Windows doesn't let it go
+            return one
+        except OSError:
+            continue
+    return every[0]
+
+
 def hidden(url, folder, gently=False):
-    """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere"""
+    """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere. End it with gone()"""
     path = on_windows()
     linux = None if path or not outside.here() else outside.which(*outside.BROWSERS)
     if not path and not linux:
         return None
+    own = free(folder)
     call = [path or linux, "--headless=new", "--mute-audio", "--no-first-run", "--disable-extensions", "--window-size=1280,860",
-            f"--user-data-dir={outside.name_of(folder / 'hidden') if linux else folder / 'hidden'}", *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url]
+            f"--user-data-dir={outside.name_of(own) if linux else own}", *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url]
     if linux:
         return outside.Program(call, most=120)
-    return subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    program = subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    program.job = tied(program)  # one left behind by a server that broke off would keep its folder for good
+    return program
+
+
+def gone(program, seconds=10):
+    """Ends a browser without a window, and waits until it is gone: until then it has its folder, and the next one that wants this ends at once"""
+    program.kill()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        program.wait(seconds)
 
 
 class Browser:
@@ -241,23 +277,20 @@ class Browser:
         while not self.said.empty():
             self.said.get_nowait()
         self.since = self.since if self.scene == scene else float("inf")
-        self.scene, said, unseen = scene, "", None
+        self.scene, said, why, unseen = scene, "", "", None
         self.tell(show=scene)
         self.showing()
         flat = self.as_it_is(scene) if picture else None
+        begin = lambda: hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
         if not self.pages:
             why, said = self.comes(how)
             if picture and not flat and (said or how == "off"):
-                unseen = hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
+                unseen = begin()
             if not unseen and (said or how in ("off", "")):
                 return flat, said
         if flat or not picture:
             return flat, said
-        try:
-            shot, trouble = self.drawn(scene, seconds)
-        finally:
-            if unseen:
-                unseen.kill()
+        shot, trouble = self.drawn(scene, seconds, begin, unseen)
         return shot, " ".join(filter(None, (said, trouble)))
 
     def comes(self, how):
@@ -302,18 +335,29 @@ class Browser:
         stage.saved(whole, shots / f"{scene}-all.jpg", "JPEG", quality=88)
         return shots / f"{scene}-all.jpg"
 
-    def drawn(self, scene, seconds):
-        """Waits for the page's picture -> (its file or None, what went wrong)"""
-        until = time.time() + seconds
-        while (left := until - time.time()) > 0:
-            try:
-                what = self.said.get(timeout=left)
-            except queue.Empty:
-                break
-            if what.get("scene") == scene and "picture" in what:
-                return Path(what["picture"]), ""
-            if what.get("scene") == scene and "trouble" in what:
-                return None, f"The page can't show it: {what['trouble'][:300]}"
+    def drawn(self, scene, seconds, begin, unseen=None):
+        """Waits for the page's picture -> (its file or None, what went wrong). unseen: the browser that nobody sees and that draws it, begin: starts one. This happens here once nobody draws it any
+        more: the user closed the page meanwhile, or the browser ended at once, as that of another agent took the same folder in the same moment"""
+        until, seen, more = time.time() + seconds, 0, 3  # seen: when a page was open last
+        try:
+            while (now := time.time()) < until:
+                seen = now if self.pages else seen
+                alone = unseen.poll() is not None if unseen else seen and now - seen > 1  # one that is loaded again is back within a second
+                try:
+                    what = self.said.get(timeout=min(until - now, 0.2))
+                except queue.Empty:
+                    if alone:
+                        unseen, more = more and begin(), more - 1
+                        if not unseen:
+                            break
+                    continue
+                if what.get("scene") == scene and "picture" in what:
+                    return Path(what["picture"]), ""
+                if what.get("scene") == scene and "trouble" in what:
+                    return None, f"The page can't show it: {what['trouble'][:300]}"
+        finally:
+            if unseen:
+                gone(unseen)
         return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
 
     def follow(self, scene):

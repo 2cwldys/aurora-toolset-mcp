@@ -9,6 +9,7 @@ import os
 import queue
 import re
 import secrets
+import select
 import socket
 import sys
 import threading
@@ -134,11 +135,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"), ("Connection", "close")):
                 self.send_header(name, value)
             self.end_headers()
-            while True:
+            quiet = 0
+            while not self.left():
                 try:
-                    self.wfile.write(f"data: {json.dumps(mine.get(timeout=5))}\n\n".encode())
+                    said = f"data: {json.dumps(mine.get(timeout=0.5))}\n\n"
                 except queue.Empty:
-                    self.wfile.write(b": still here\n\n")
+                    quiet += 1
+                    if quiet % 10:
+                        continue
+                    said = ": still here\n\n"
+                self.wfile.write(said.encode())
                 self.wfile.flush()
         except OSError:
             pass
@@ -147,6 +153,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with server.at_open:
                 pages.discard(mine)
                 server.told()
+
+    def left(self):
+        """Whether the page is gone. A write alone tells that only seconds later, and meanwhile a picture would be waited for in vain"""
+        return bool(select.select([self.connection], [], [], 0)[0]) and not self.connection.recv(1, socket.MSG_PEEK)
 
     def body(self):
         """What a page of this server sends, or None: then somebody else asked, and has heard 403"""

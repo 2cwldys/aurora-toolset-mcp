@@ -75,6 +75,18 @@ class Drawn(unittest.TestCase):
             (red, _, blue), (was_red, _, was_blue) = (ImageStat.Stat(page, where).mean for page in (seen, before))
             self.assertGreater(blue - red, was_blue - was_red + 5, name)
 
+    def test_two_agents_take_their_pictures_at_the_same_moment(self):
+        """Both browsers wanted the same folder. The second one ended at once, and its picture was waited for in vain"""
+        other, took = browser.Browser(self.page.folder, opens=lambda url: False), []
+        self.addCleanup(other.close)
+        take = lambda page: took.extend(bool(page.shown(self.scene, 60, "off", True)[0]) for _ in range(3))
+        both = [threading.Thread(target=take, args=(page,)) for page in (self.page, other)]
+        for one in both:
+            one.start()
+        for one in both:
+            one.join()
+        self.assertEqual(took, [True] * 6)
+
     def used(self, script, *more):
         """Somebody uses the page in a real browser -> what they saw"""
         program = browser.on_windows()

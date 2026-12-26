@@ -1039,6 +1039,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A picture of the preview is waited for in vain, now and then and more often on a busy computer** (`browser.py`, `pageserver.py`): three causes. The browser before it had been told to end, but it
+  still had the folder `hidden` for a moment, and Chrome and Edge end at once with code 21 when another one has their folder; `gone` waits until it is gone now. Two agents of one user drew at the same
+  moment; `free` gives each browser a folder that no other one has. And the user closed the page just then, so nobody drew any more; `drawn` starts an unseen browser for it now, and the page server
+  written in Python notices a closed page at once, as the one of Node.js does. Tests: `test_the_next_one_starts_once_the_one_before_it_is_gone`, `test_nobody_waits_for_a_browser_that_has_ended`,
+  `test_two_browsers_never_have_the_same_folder`, `test_a_page_that_is_closed_meanwhile_is_not_waited_for`, `test_two_agents_take_their_pictures_at_the_same_moment`.
 - **"No module named 'engine'", and nobody was ever asked about image help** (`tools/extra_pictures.py`): the server knows its own folder and those of its libraries, not `local_agent`. The tests put
   that folder   on the path themselves, so all of them were green. A file in `tools` imports `extras` first, which says where the others lie, and `test_extras.py` opens each of them as the server
   does: in a new Python, with   `aurora_mcp` alone.

@@ -923,6 +923,8 @@ class Pages(Tried):
                 self.assertEqual(server.wait(120), 0)
                 line.close()
 
+    UNSEEN = staticmethod(lambda code=None, **more: mock.Mock(**{"poll.return_value": code}, **more))  # stands for a browser without a window that runs, or that has ended with a code
+
     def reader(self, url, draws=True, says=None):
         """Acts as an open page: draws what it shall show"""
         port, secret, how = int(url.split(":")[2].split("/")[0]), *url.split("/")[3:]
@@ -962,7 +964,7 @@ class Pages(Tried):
 
     def test_it_does_not_open_over_a_game(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or mock.Mock())
+        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or self.UNSEEN())
         with mock.patch.object(browser, "in_the_way", lambda: "a game is running"), mock.patch.object(browser, "hidden", hidden):
             shot, said = page.show("a-1")
         self.assertEqual(shot.read_bytes(), b"drawn a-1")
@@ -971,24 +973,67 @@ class Pages(Tried):
 
     def test_an_unseen_browser_that_never_came_is_started_again(self):
         page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
-        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or mock.Mock()
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN()
         with mock.patch.object(browser, "hidden", hidden):
             self.assertEqual(page.show("a-1", 3, how="off")[0].read_bytes(), b"drawn a-1")
         self.assertEqual(len(came), 2)
+
+    def test_the_next_one_starts_once_the_one_before_it_is_gone(self):
+        """That still had their folder for a moment. The next one ended at once for it, and its picture was waited for in vain: three of twenty"""
+        page, did = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        hidden = lambda url, folder, gently: did.append("starts") or self.reader(url) or self.UNSEEN(kill=lambda: did.append("ends"), wait=lambda seconds: did.append("is gone"))
+        with mock.patch.object(browser, "hidden", hidden):
+            for name in ("a-1", "a-2"):
+                self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual(did, ["starts", "ends", "is gone"] * 2)
+
+    def test_nobody_waits_for_a_browser_that_has_ended(self):
+        page, came, begun = self.browser(opens=lambda url: self.fail("it opened a window")), [], time.time()
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN(21 if len(came) == 1 else None)
+        with mock.patch.object(browser, "hidden", hidden):
+            self.assertEqual(page.show("a-1", 60, how="address")[0].read_bytes(), b"drawn a-1")
+        self.assertEqual(len(came), 2)
+        self.assertLess(time.time() - begun, 40)
+
+    def test_a_page_that_is_closed_meanwhile_is_not_waited_for(self):
+        """It was still open when the picture was asked for, so nobody else drew it"""
+        page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        page.start()
+        line, begun = http.client.HTTPConnection(page.url.split("/")[2], timeout=60), time.time()
+        line.request("GET", f"/{page.url.split('/')[3]}/news")
+        news = line.getresponse()
+        while not page.pages and time.time() < begun + 20:
+            time.sleep(0.02)
+        self.assertEqual(page.pages, 1)
+        threading.Timer(0.5, lambda: (news.close(), line.close())).start()
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or self.UNSEEN()):
+            self.assertEqual(page.show("a-1", 60)[0].read_bytes(), b"drawn a-1")
+        self.assertEqual((came, page.pages), ([f"{page.url}?unseen"], 0))
+        self.assertLess(time.time() - begun, 40)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows keeps a file that somebody has open")
+    def test_two_browsers_never_have_the_same_folder(self):
+        """Two agents of one user draw at the same moment"""
+        own = self.folder / "hidden"
+        own.mkdir(parents=True)
+        self.assertEqual(browser.free(self.folder), own)
+        with open(own / "lockfile", "wb"):  # so Chrome and Edge do it while they run
+            self.assertEqual(browser.free(self.folder).name, "hidden_2")
+        self.assertEqual(browser.free(self.folder), own)
 
     def test_a_browser_that_nobody_sees_is_no_open_page(self):
         """Its line stays for some seconds after it was ended. While that counted as an open page no new browser was started, so each third picture was waited for in vain"""
         page, came, counted = self.browser(opens=lambda url: self.fail("it opened a window")), [], []
         hears = page.hears
         page.hears = lambda what, ready: counted.append(what.get("pages", 0)) or hears(what, ready)
-        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or mock.Mock()):
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or self.UNSEEN()):
             for name in ("a-1", "a-2", "a-3"):
                 self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
         self.assertEqual((came, set(counted), page.is_open), ([f"{page.url}?unseen"] * 3, {0}, False))
 
     def test_it_can_stay_closed(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or mock.Mock()):
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or self.UNSEEN()):
             self.assertEqual(page.show("a-1", how="off")[1], "")
         page.close()
         with mock.patch.object(browser, "hidden", lambda *_, **__: None):
