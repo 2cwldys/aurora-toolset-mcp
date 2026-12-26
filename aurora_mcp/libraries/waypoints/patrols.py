@@ -11,6 +11,7 @@ import contextlib
 import functools
 import math
 import re
+import struct
 from typing import NamedTuple
 
 import creatures
@@ -133,9 +134,15 @@ class Walkers:
     """All that is asked about those who walk through a module. files: {name: bytes}, haks: its haks. grounds: whether ways are looked for, too, which takes a moment"""
     def __init__(self, files, haks=(), grounds=True):
         self.files, self.haks, self.grounds = files, tuple(haks), grounds
-        self.crosses = "module.ifo" in files and bool(variables_of(demands.opened(files["module.ifo"])).get(CROSSES))
         self.find, self.ground, self.begins = functools.cache(self.found), functools.cache(self.ground_of), functools.cache(self.begun_by)
         self.rated, self.ways = ratings.Ratings(self.table), {}
+
+    @functools.cached_property
+    def crosses(self):
+        """Whether their walk goes on in other areas. Settings that cannot be read say no: the toolset may be writing them right now, and an area without patrols never asks"""
+        with contextlib.suppress(ValueError, KeyError, IndexError, struct.error):
+            return bool(variables_of(demands.opened(self.files["module.ifo"])).get(CROSSES))
+        return False
 
     def git(self, area):
         return self.files.get(f"{area}.git") or b""

@@ -132,6 +132,13 @@ class Rules(unittest.TestCase):
         one, = patrols.Walkers(files, grounds=False).rounds("hall")
         self.assertEqual(([(way.area, way.tag) for way in one.stations], one.lost), ([("hall", "WP_GUARD_01"), ("cellar", "WP_GUARD_02"), ("hall", "WP_GUARD_03")], ()))
 
+    def test_settings_of_the_module_that_cannot_be_read(self):
+        """As while the toolset writes them. The ways inside the area are told all the same, and nothing stops the picture that asked for them"""
+        files = module(hall=[somebody("GUARD"), point("WP_GUARD_01"), point("WP_GUARD_02", 25)]) | {"module.ifo": b""}
+        one, = patrols.Walkers(files, grounds=False).rounds("hall")
+        self.assertEqual(([way.tag for way in one.stations], one.lost), (["WP_GUARD_01", "WP_GUARD_02"], ()))
+        self.assertEqual(patrols.faults(patrols.Walkers(files, grounds=False), "hall"), [])
+
     # ---- does it walk? --------------------------------------------------------------------------------------------------
     def test_a_script_has_to_begin_the_walk(self):
         """None of the game's people walks because there are waypoints: their OnSpawn begins it, or another of their scripts later"""
