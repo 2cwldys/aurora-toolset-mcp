@@ -39,6 +39,14 @@ class Skies(unittest.TestCase):
         for words, now, sky in (("overcast and gloomy", 1, 2), ("a thunderstorm", 1, 2), ("a sunny day", 2, 1), ("rain", 3, None), ("snow", 1, 4), ("sunset", 1, None), ("a clear sky", 0, 1), ("overcast", 0, None), ("no sky, dark", 1, 0), ("without a sky", 1, 0)):
             self.assertEqual(self.fields(words, SkyBox=now).get("SkyBox"), sky, words)
 
+    def test_a_sunny_morning_is_no_sunrise(self):
+        """A village on "a sunny morning" lay in the red light of a sunset, dark in the preview and in the toolset"""
+        for words, scheme, inside in (("a sunny morning", 0, 12), ("a bright and clear morning in spring", 0, 12), ("a lovely summer afternoon", 0, 12), ("morning sun", 0, 12), ("sunshine", 0, 12), ("a sunny day", 0, 12),
+                                      ("early morning", 3, None), ("a golden evening", 3, None), ("dawn", 3, None), ("a beautiful sunset", 3, 12), ("dark and gloomy", 2, 14)):
+            self.assertEqual(moods.mood(words, True, {}).scheme, scheme, words)
+            if inside:
+                self.assertEqual(moods.mood(words, False, {}).scheme, inside, words)
+
     def test_the_color_of_a_sky_is_not_that_of_the_ground(self):
         """"An icy sky" made all the snow blue-green, and "a blue sky" all the grass blue"""
         for words in ("an icy sky", "a blue sky", "a clear blue sky"):

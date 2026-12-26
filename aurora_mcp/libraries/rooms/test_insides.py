@@ -540,6 +540,9 @@ class Insides(unittest.TestCase):
                             ("the street before the tavern", "tcn01"), ("a tavern outside", "ttr01"), ("a hut and a well", "ttr01"), ("a tavern with a bar, a fireplace and a well", "tin01"), ("three cottages, inside", "tin01")):
             self.assertEqual(insides.fitting("The Rusty Anchor", rooms)[0], file, rooms)
         self.assertEqual(insides.fitting("Old Keep", "a mill, a barn")[0], "tic01")  # what its name says comes first
+        inn = "a tavern with a large taproom, a kitchen, a storeroom and two guest rooms"
+        for name, file, door in (("The Drowned Bell", "tin01", "nw_door_normal"), ("The Drowsy Cat", "tin01", "nw_door_normal"), ("The Slumbering Giant", "tin01", "nw_door_normal"), ("Drow Outpost", "tid01", "nw_door_jeweled"), ("The Slums", "tin01", "nw_door_weak")):
+            self.assertEqual((insides.fitting(name, inn)[0], insides.door(name)), (file, door), name)  # the drowned were taken for drow, and got a hall of theirs with purple light
 
     def test_what_a_place_is_stands_last(self):
         for name, words, file in (("Smugglers Cave", "a smugglers' cave with a hidden store", "tdm01"), ("Cottage", "a haunted lighthouse keeper's cottage", "tin01"), ("Thieves Den", "a thieves' den under the tavern", "tdm01"),

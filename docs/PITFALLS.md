@@ -535,6 +535,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## The user's words
 - **A blue robe with two ruby gems is a red robe** (`wardrobe.py`): gems have names of colors. The clothes of the game have no gems, so they are left out of the colors and told as not used.
   `test_gems_on_clothes_are_told_as_missing`.
+- **"A sunny morning" lies in the red light of a sunset** (`moods.py`): "morning" stood before "sunny" in the table, and the first word that fits counts. `test_a_sunny_morning_is_no_sunrise`.
+- **The Drowned Bell, an inn, is a hall of the drow with purple light** (`libraries/rooms/insides.py`): `drow\w*` fits "drowned" and "drowsy", and `slum\w*` "slumbering". A pattern with `\w*` behind a
+  short word is tried with names of taverns. `test_one_building_is_its_inside_and_several_stand_outside`.
 - **`material="black steel"`, and the runes are of black steel** (`naming.with_more`): what was given beside the sentence was put at its end, and there it belongs to whatever was named last. It goes
   right behind the thing itself. `test_a_material_beside_the_sentence_is_that_of_the_thing`.
 - **"Runes that glow blue", and the whole sword glows** (`paintbox.in_order`): makers read what stands before a thing. "A war hammer with runes carved into its head with a blue glow" lost its color,
