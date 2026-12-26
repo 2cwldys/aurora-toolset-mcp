@@ -11,8 +11,11 @@ from demands import MISSING, THERE, WRONG, Demand
 HEARD = re.compile(r"\b(?:(?:can |shall |should |to )?(?:hear|listen to)|(?:the )?(?:sounds?|noises?|cries|calls?|howling|murmur|crackling|roar) of)\s+(?P<what>[^.;:!?\n]+)", re.I)
 MUSIC = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!(?:and|with|to|of|in|the|a|an|plays?|makes?|hears?|for|some|is|or)\b)[\w-]+\s+){0,2}music\b(?! (?:stand|box|room|book))|\bno sounds?\b|\b(?:complete |total )?silence\b", re.I)
 FAR = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:\w+\s+)?(?:drums?|bells?|horns?|gulls?|crickets?|owls?|crows?|wol(?:f|ves)|waves|screams?|whispers?|footsteps|chanting|laughter|birds)\s+(?:(?:sound|toll|ring|howl|hoot|cry|chirp|sing|beat|crash|echo|roll)(?:s|ing)?\b(?:\s+(?:far away|in the distance|from afar))?|far away|in the distance|from afar)", re.I)
+HOWLS = re.compile(r"\b(?:the\s+)?wind\s+(?:howls|whistles|moans|roars)\b", re.I)  # its weather is in the area, but nobody hears that
+SPELLS = re.compile(r"\b(?:magical|eerie|strange)\s+(?:[\w-]+\s+and\s+)?(?P<what>sounds|noises)\b", re.I)  # "soft magical light and sounds"
+ONLY_PLACED = r"drum|bell|horn|gull|wolf|owl|drip|howl|crowd|scream|step|chime"  # no background of the game is only this, so it has to be placed: "a battle" plays no war drums
 DRIPS = re.compile(r"\b(?:dripping(?: water)?|water drips|birdsong|bird ?song|(?:crackling|howling) \w+)\b", re.I)
-ALSO = {"wave": "sea(?! ?gull)|surf|wtr|water|beach", "gull": "seagull", "bird": "chirp|robin", "wolf": "howl", "drip": "drop", "drum": "drum", "sea": "wave|surf|ocean", "fire": "flame|crackl", "bell": "gong"}  # words of the names of sounds
+ALSO = {"wave": "sea(?! ?gull)|surf|wtr|water|beach", "gull": "seagull", "bird": "chirp|robin", "wolf": "howl", "crowd": "city|market|talk|people", "drip": "drop", "drum": "drum", "sea": "wave|surf|ocean", "fire": "flame|crackl", "bell": "gong"}  # words of the names of sounds
 NOT_NAMES = r"(?:far|away|in|the|distance|from|afar|and|now|then|a|an|some|of|by|at|near|always|softly|quietly|loud|soft|quiet|sound|noise|water|hear|sounds)"
 
 
@@ -35,6 +38,11 @@ def hears(wish, so_far=()):
                 add(hit.start() if n == 0 else end - len(words), end, f'make_sound(area="AREA", what="{words}, everywhere")')
     for hit in (*FAR.finditer(wish), *DRIPS.finditer(wish)):
         add(*hit.span(), f'make_sound(area="AREA", what="{hit[0]}, everywhere")')
+    for hit in HOWLS.finditer(wish):
+        verb = hit[0].split()[-1]
+        out.append(Demand(verb, "mood", start=hit.end() - len(verb), how='make_sound(area="AREA", what="howling wind, everywhere")'))
+    for hit in SPELLS.finditer(wish):
+        out.append(Demand(hit["what"], "mood", start=hit.start("what"), how=f'make_sound(area="AREA", what="{"magical chimes" if hit[0].lower().startswith("magical") else "whispers"}, everywhere")'))
     return out
 
 
@@ -65,6 +73,10 @@ def checks(demand, files, areas):
     words = [furniture.one_of(word) for word in re.findall(r"[a-z]{3,}", low) if not re.fullmatch(NOT_NAMES, word)]
     if not words:
         return None
+    if re.fullmatch(r"howls|whistles|moans|roars", low):
+        words = ["wind", "gust"]
+    if re.fullmatch(r"sounds|noises", low):
+        words = ["magic", "chime", "whisper"]
     said = "|".join([re.escape(word) for word in words[-2:]] + [ALSO[word] for word in words if word in ALSO])
-    background = rows(moods.SOUNDS, low) & {one[name] for one in has for name in ("AmbientSndDay", "AmbientSndNight")}
+    background = rows(moods.SOUNDS, low) & {one[name] for one in has for name in ("AmbientSndDay", "AmbientSndNight")} if not re.search(ONLY_PLACED, low) else set()
     return (THERE, "") if background or any(re.search(said, one) for git in gits for one in placed(git)) else (MISSING, "nobody hears it there")

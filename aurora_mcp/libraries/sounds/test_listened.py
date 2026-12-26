@@ -54,6 +54,15 @@ class Listened(unittest.TestCase):
         self.assertEqual(self.state("hear gulls and waves", area(AmbientSndDay=108)), [MISSING, THERE])
         self.assertEqual(self.state("hear gulls and waves", area(("Sea Gulls", "as_an_gull1"))), [THERE, MISSING])
 
+    def test_wind_and_magic_have_sounds_of_their_own(self):
+        self.assertIn("howls", self.heard("a tower where the wind howls"))
+        self.assertEqual([one.how for one in demands.heard("soft magical light and sounds") if one.words == "sounds"], ['make_sound(area="AREA", what="magical chimes, everywhere")'])
+        howls = next(one for one in demands.heard("the wind howls") if one.words == "howls")
+        self.assertEqual(listened.checks(howls, area(("Howling Wind", "as_wt_gustsoft1")), ("land",))[0], THERE)
+
+    def test_no_background_of_the_game_plays_drums(self):
+        self.assertEqual(self.state("war drums far away", area(AmbientSndDay=108)), [MISSING])
+
 
 if __name__ == "__main__":
     unittest.main()
