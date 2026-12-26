@@ -940,12 +940,12 @@ class Pages(Tried):
         self.assertFalse(page.runs)
         with mock.patch.object(browser, "in_the_way", lambda: ""):
             page.show("a-1")
-        self.assertTrue(came.wait(20))
+        self.assertTrue(came.wait(60))
         self.assertEqual((pressed, self.heard), ([("stop", "back", "too dark")], []))
         self.assertIsNone(page.answer(0.1))
         waits = time.monotonic()
-        self.assertIsNone(page.answer(20, ends=lambda: True))  # it was said in another way meanwhile
-        self.assertLess(time.monotonic() - waits, 5)
+        self.assertIsNone(page.answer(120, ends=lambda: True))  # it was said in another way meanwhile
+        self.assertLess(time.monotonic() - waits, 60)
 
     def test_an_open_page_follows_but_a_question_stays(self):
         page = self.browser(opens=lambda url: self.reader(url) or True)

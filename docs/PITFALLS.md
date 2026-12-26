@@ -670,6 +670,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A page for the wiki that lies in a library's own folder makes the tests of the code run** (`shelving.py`): the rule for libraries read every file of the folder, also `study/people.md`, while the
+  line `# covers:` of its job leaves study pages out. A page that alone was changed would then have been skipped by a job that looks at it. The rule leaves them to `test_docs.py` and to the search for
+  secrets.
 - **It is called online, and nobody can see it** (`wiki.py`): a push had gone through, or only a picture of the page was there. The owner looked, and the page was as before. Online is what the front
   page shows to somebody without a key: the harness opens it after publishing, and says when the update isn't there. Test: `test_only_what_the_front_page_shows_is_called_online`.
 - **What somebody wrote on the wiki is gone after the next update** (`wiki.py`): the pages were made anew from the docs, and nobody was told that one had been changed by hand. Now what was changed

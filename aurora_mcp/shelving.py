@@ -113,6 +113,8 @@ def in_its_files(folder):
             out.append(f"{name} looks like a part of a game or a program. Only what you made or may pass on belongs here: then name the file in a LICENSE.txt beside library.py, with who made it and its license")
         if path.stat().st_size > LARGE:
             out.append(f"{name} has {path.stat().st_size / 1e6:.1f} MB: everybody would have to load it. Make it while it runs, or let the user load it")
+        if path.parent.name == "study":  # a page for the wiki: test_docs.py and the search for secrets look at those, and no test of the code waits for them
+            continue
         if path.suffix.lower() not in PARTS and (found := PRIVATE.search(text_of(path))):
             out.append(f"{name} holds something private, {found[0]!r}: take it out")
         if path.suffix != ".py":
