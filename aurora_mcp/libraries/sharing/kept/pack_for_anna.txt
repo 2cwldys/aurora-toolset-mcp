@@ -5,6 +5,7 @@ call: make_person(who="Hilda: a dwarf who says \"No ship leaves!\"", area="Harbo
 call: share_work(what="pack the harbor for Anna")
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, sharing share_work
 accepted: after update 288, 2026-12-26, 57b03586: the first one
+accepted: after update 321, 2026-12-26, a7e1bb0f: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 ---
 said 1
   - Made and saved: harbor (Harbor), Keep, 5 x 5 tiles
@@ -44,7 +45,7 @@ module
   hilda.dlg
     | No ship leaves!
   hilda.utc
-    fields: Appearance_Head 1, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation hilda, Dex 10, FactionID 2, FirstName "Hilda", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, SoundSetFile 2, Str 10, Wis 10
+    fields: Appearance_Head 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, Conversation hilda, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Hilda", Gender 1, GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, SoundSetFile 2, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

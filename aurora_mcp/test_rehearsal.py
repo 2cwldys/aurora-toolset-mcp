@@ -652,6 +652,22 @@ class Wishes(Stage):
         self.assertEqual(did[1:], [([("guard", [("Fighter", 4, 5)])], {"guard.utc": [1]}, False, True),  # it comes in as it was, and climbs there. For the maid no window opens
                                    ({"guard": [5]}, True)])  # and who stands there already gets what came of it
 
+    def test_hit_points_of_a_preview_are_not_counted_twice(self):
+        """The preview counts them with the levels. The toolset begins at the level before, and adds each level's to what is there"""
+        self.camp()
+        wish, one = aurora_mcp.wish, lambda level: gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(level))])
+        points = lambda many: {"HitPoints": gff.Short(many), "CurrentHitPoints": gff.Short(many), "MaxHitPoints": gff.Short(many + 5), "ChallengeRating": gff.Float(many / 10)}
+        wish.changes["guard.utc"] = blueprint("guard", "Guard", b"UTC ", ClassList=one(5), **points(30))
+        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {}, points(10))}
+        came = []
+        _, meanwhile = self.importing()
+        with meanwhile:
+            toolset = aurora_mcp.jobs()
+            toolset.brought = lambda plan, brought=toolset.brought, **more: came.append(module_check.load_gff(plan.drv.check.kept["guard.utc"])[0]) or brought(plan, **more)
+            with mock.patch.object(aurora_mcp, "jobs", lambda: toolset):
+                self.fine("make_it", user_said="yes")
+        self.assertEqual([(int(its["ClassList"][0]["ClassLevel"]), int(its["HitPoints"]), int(its["MaxHitPoints"]), round(float(its["ChallengeRating"]))) for its in came], [(1, 10, 15, 1)])
+
     def test_what_a_library_gives_comes_after_the_levels(self):
         """Somebody lost the user's own spell: the window for the levels writes each class anew, and what was put in there before is gone"""
         self.camp()
@@ -837,6 +853,29 @@ def after(calls, looks_first, world=None):
             module.call(tool, **values)
         module.yes()
         return module.haks()["my_things"], module.files()
+
+
+class Levels(unittest.TestCase):
+    """What a level brings is there before the toolset has given it"""
+    def test_a_higher_level_brings_its_hit_points_and_is_harder(self):
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            says = lambda tool, **given: "\n".join(str(part) for part in module.call(tool, **given))
+            person = lambda code: module_check.load_gff(aurora_mcp.wish.changes[f"{code}.utc"])[0]
+            says("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty chamber")
+            says("make_person", who="Bron, a fighter of level 2", area="Hall", x=20, y=20)
+            low = person("bron")
+            says("edit_blueprint", name="Bron", values={"Classes": "8"})
+            high = person("bron")
+            self.assertEqual([int(its["ClassList"][0]["ClassLevel"]) for its in (low, high)], [2, 8])
+            self.assertGreater(int(high["MaxHitPoints"]), 3 * int(low["MaxHitPoints"]))
+            self.assertGreater(float(high["ChallengeRating"]), 2 * float(low["ChallengeRating"]))
+            self.assertIn("matching: ", says("verify_creature", area="Hall", match="bron", level=8))
+            # somebody who stands there, and not the blueprint
+            says("make_person", who="Tom, a fighter of level 2", area="Hall", x=15, y=15)
+            self.assertIn("after the yes", says("set_properties", what="Hall > Tom", values={"Classes": "8"}))
+            stands = next(one for one in module_check.load_gff(aurora_mcp.wish.changes["hall.git"])[0]["Creature List"] if str(one["TemplateResRef"]) == "tom")
+            self.assertEqual((int(stands["ClassList"][0]["ClassLevel"]), int(stands["MaxHitPoints"])), (8, int(high["MaxHitPoints"])))
+            self.assertEqual(aurora_mcp.wish.by_hand, {5})  # the toolset's window gives it after the yes. It counted as done, and the level was lost
 
 
 class OwnLooks(unittest.TestCase):

@@ -2235,7 +2235,7 @@ class Jobs:
                 self.locate(area, kind, path, number, {**over, **exact}, spot)
                 spot = there
                 done = [f"{name} {value if isinstance(value, str) else format(value, 'g')}" for name, value in exact.items()]
-            if not values and not puts:
+            if not values and not puts and not climb:  # the levels alone are a change, too
                 self.saved()
                 return done
             done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)

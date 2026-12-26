@@ -103,6 +103,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **An ogre of level 10 has the hit points and the challenge of level 4, as long as it is only shown** (`trained` in `plans.py`): a preview wrote the new level, and left the rest to the toolset, which
+  counts it after the yes. `ratings.risen` works both out by the toolset's rules now, also for somebody who stands in an area. `Undone.was` keeps what was there before: the toolset begins from that,
+  or each level would count twice. `verify_creature` with a level finds one that has too few hit points for it. Test: test_a_higher_level_brings_its_hit_points_and_is_harder,
+  test_hit_points_of_a_preview_are_not_counted_twice
 - **"No shape is known in 'king's frost with a red glow'"** (`changed_look` in `aurora_mcp.py`): the preview made a sentence of an item's own name and of what changes, and the weapons only understood
   it if that name was a word for a weapon. The toolset itself asks for the file and says only what changes, so after a yes it would have worked. Both do the same now. A name is no description: what is
   the user's own is asked for by its file. Seen in the real toolset, for on paper the item was called Frostbite. Test:
@@ -684,6 +688,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Set: ", and Bron, who stands in the mine, is still of level 6** (`set_properties` in `jobs.py`): {"Classes": "Fighter 9"} becomes a plan of levels, and nothing is left in the values. "Nothing to
+  set" ended it there, without a word, in the real toolset too. A plan of levels is a change of its own now. Test: test_a_higher_level_brings_its_hit_points_and_is_harder
 - **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
   without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. `ratings.py` works it out as the toolset does, by BioWare's own description of the
   file, and whoever comes out more than two steps harder than their file says counts like that (`yardstick.challenge`): of the 647 creatures of the game that is a single one. Tests:

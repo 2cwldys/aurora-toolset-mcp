@@ -9,7 +9,7 @@ Everything is made at once. With looks_first=True whatever is new is only shown,
 The game's files are those of the installed game, or made-up ones, a World: then everything is the same on every computer, and GitHub has no game.
 While it is open, no tool can change a file elsewhere on this computer: it gets an Elsewhere for it, and WENT tells which one that was, also if the tool goes on.
 Scripts are compiled, by the game's own compiler: it comes with the runtime. A made-up game needs an nwscript.nss for that, which says what functions there are; without one the code only goes in.
-Not here is what only the toolset does: hit points and spells of a class, and all that is set in its windows. Those tools say so. Engine."""
+Not here is what only the toolset does: the spells of a class, and all that is set in its windows. Those tools say so. Engine."""
 import contextlib
 import functools
 import inspect
@@ -332,16 +332,10 @@ class Work(plans.Plan):
             self.bring_in(more)
         return done
 
-    def trained(self, later, ready, files, look=False, go_on=False):
-        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
-        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
-        out = super().trained(later, ready, files, look, go_on)
-        for code, _, climb, *_ in later:
-            if code in before:
-                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
-                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
-                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
-        return out
+    def with_feats(self, fields, feats):
+        """The feats that come with their classes: which ones the toolset's window would have chosen doesn't matter"""
+        fields["FeatList"] = creatures.feat_list(feats)
+        return fields
 
     def by_import(self, files, folder, replace, first, ours):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
