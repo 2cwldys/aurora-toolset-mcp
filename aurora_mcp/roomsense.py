@@ -190,7 +190,8 @@ def numbered(text, meant, anywhere=False):
             if anywhere and hit["inside"] and (one := SAID.match(hidden, begin)) and one["before"] and re.fullmatch(r"rooms?|chambers?|halls?|cells?|vaults?", one["noun"], re.I):
                 said[text[begin:one.end()]], at = [], one.end()
             continue
-        if not (hit["inside"] or got[2] or (hit["way"] or anywhere) and not ALSO_THINGS.search(hidden[begin:begin + got[1]])):  # "at the forge" is the forge, and no room
+        if not (hit["inside"] or got[2] or (hit["way"] or anywhere or re.search(r"\bof\s+$", hit[0], re.I)) and not ALSO_THINGS.search(hidden[begin:begin + got[1]])):  # "at the forge" is the forge, and no room, but
+            # "at the door of the kitchen" is a door of that room
             continue
         at = begin
         row, joints = [(at, at + got[1], got[0])], []

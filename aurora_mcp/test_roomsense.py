@@ -61,6 +61,12 @@ class Words(unittest.TestCase):
             self.assertEqual(roomsense.numbered(text, meant), (new, said), text)
         self.assertEqual([roomsense.numbers(words) for words in ("room 7", "the room 3+4", "rooms 2, 3 and 5", "room 7 and a bed", "the last room")], [[7], [3, 4], [2, 3, 5], [], []])
 
+    def test_a_part_of_a_room_by_its_name(self):
+        """"At the door of the kitchen" was some other door: behind "the door of" only counted rooms were understood"""
+        for text, new in (("a guard at the door of the kitchen", "a guard at the door of room 5"), ("a guard at the entrance of the chapel", "a guard at the entrance of room 3"), ("a cat in the middle of the kitchen", "a cat in the middle of room 5"),
+                          ("a broom in the corner of the kitchen, asleep", "a broom in the corner of room 5, asleep"), ("a smith at the side of the forge", None), ("a guard at the door of the brewery", None), ("a piece of the kitchen", None)):
+            self.assertEqual(roomsense.numbered(text, meant)[0], new or text)
+
     def test_what_is_left_out_is_said_in_full(self):
         for text, full in (("a woman who patrols from the first chamber to the last", "a woman who patrols from the first chamber to the last chamber"), ("two guards in the first and last cave", "two guards in the first cave and the last cave"),
                            ("a bat in the first, second and the northern hall", "a bat in the first hall, the second hall and the northern hall"), ("a guard in the first room and two goblins in the last one", "a guard in the first room and two goblins in the last room"),
