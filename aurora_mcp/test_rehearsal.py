@@ -204,6 +204,10 @@ class Wishes(Stage):
             text = self.fine(name, **given)
             self.assertTrue(text.startswith("(As preview 1 shows it. Nothing of that is made yet.)\n"), text)
             self.assertIn(words, text)
+        # a plan of the ground changes nothing either. It was asked of the module as it is, "No area is called Goblin Camp"
+        road = {"area": "Goblin Camp", "steps": [{"do": "path", "what": "Road", "tiles": [[0, 1], [3, 1]]}]}
+        self.assertRegex(self.fine("shape_terrain", plan_only=True, **road), r"^\(As preview 1 shows it\. Nothing of that is made yet\.\)\nThis is possible, with \d+ clicks\. Nothing was changed yet\.")
+        self.assertEqual(len(self.recipes.get()["steps"]), 3)
         self.untouched()
         aurora_mcp.wish = None
         self.assertNotIn("goblincamp", self.fine("inspect_module"))

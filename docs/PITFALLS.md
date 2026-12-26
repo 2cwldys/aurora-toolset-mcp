@@ -106,6 +106,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"No area is called Goblin Camp", from `shape_terrain` with `plan_only`, though the preview shows it** (`only_looks` in `aurora_mcp.py`): what only looks sees the module as the preview leaves it,
+  and that was a list of tools. A call that changes nothing because of one of its settings was asked of the module as it is. `plan_only` belongs to `only_looks` now, so it goes over the stage, and its
+  answer is in the words of the plan. Test: test_tools_that_look_see_it_as_if_it_was_there
 - **`preview(name="Ridgeford", tileset=..., size=...)` made an area called "New Area"** (`preview` in `aurora_mcp.py`): there the area is `area=`, `name=` belongs to people and things, and whoever
   knows `new_area` says `name=`. What a tool is given and doesn't use has to be told. Now `name=` is the area if nothing else can be meant by it, and with both of them the answer says which one was
   not used. Test: test_a_plan_is_called_as_it_was_asked_for

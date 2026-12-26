@@ -391,7 +391,7 @@ def changes_nothing(name, given, own):
         return given.get("do") != "take"
     if name == "run_skill":  # a script is shown first by itself, and its rest was agreed to. Recorded clicks are work by hand
         return bool(scripts().read(str(given.get("name"))))
-    return name in held.FREE | LOOKS or bool(given.get("plan_only") or own and (own.looks is True or own.beside) or only_looks(name, given, own))
+    return name in held.FREE | LOOKS or bool(own and (own.looks is True or own.beside)) or only_looks(name, given, own)
 
 
 def still_by_hand(words=None):
@@ -4488,7 +4488,7 @@ def replayed(one, steps, tell=0):
 
 def only_looks(name, given, own):
     """Whether this call only tells something about the module. own: the shelf.Tool, if it is one of a library"""
-    return name in THERE or bool(own and callable(own.looks) and own.looks(given))
+    return name in THERE or bool(given.get("plan_only") or own and callable(own.looks) and own.looks(given))
 
 
 def first_in_any_case(name, given, own):
@@ -4516,7 +4516,7 @@ def shown_first(name, given, do):
     if one and comes_along(one, name, given):
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
     always = first_in_any_case(name, given, own) or bool(place_first(name, given)) or held.only_click() and may_be_step(name)
-    if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
+    if only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
     if not (its_module() or name in FOR_HAK or own and own.in_hak):
         return None  # the tool itself says which module to open
@@ -4841,7 +4841,7 @@ def made_together(steps):
         if comes_along(one, name, given):
             said, many = [*said, ["Nothing to do: that hak comes into the module with these steps."]], many + 1
             continue
-        if given.get("plan_only") or only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
+        if only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
             break
         try:
             with rehearsal.in_earnest():

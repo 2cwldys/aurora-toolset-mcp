@@ -117,6 +117,7 @@ where_fits(area="Ridgeford", what="Well")
 - `rooms` draws one road or crossroads and one stream. Its answer names their course, so don't draw them again. More roads, or a road to a certain door, are steps of `shape_terrain`: `path`, `what="Road"`.
 - Order: ground, heights, water, roads and walls, buildings, features, objects, creatures. Ground painted later takes what stands on it.
 - `preview` with `steps` plans an area that is not there yet. Its name goes into `area`; `name` works too. `make_it` builds it under that name.
+- `shape_terrain` with `plan_only=True` draws the map of a plan and changes nothing. It works on an area that is only shown so far, too.
 - Read the answer: `NOT POSSIBLE` lines are what did not happen. Repeat only those, elsewhere.
 - After building, `review_area` and look at the picture. Its remarks are questions. `verify_terrain` compares corners with what you meant.
 - `build_into` sets a building of your own (a `.glb`) into a cliff or a castle wall: `guide("tilesets")` first.

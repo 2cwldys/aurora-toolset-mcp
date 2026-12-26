@@ -253,8 +253,9 @@ class Plan(Jobs):
 
     def shape_as(self, area, goal, notes, plan_only=False):
         said = super().shape_as(area, goal, notes, plan_only=True)
-        if not plan_only:
-            self.lay(area, *self.planned)
+        if plan_only:
+            return said
+        self.lay(area, *self.planned)
         return ["OK, as planned.", *said[1:-1]]
 
     def furnish(self, area, things):
