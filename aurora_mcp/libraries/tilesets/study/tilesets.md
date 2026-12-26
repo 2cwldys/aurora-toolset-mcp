@@ -52,11 +52,37 @@ study_places("ttr01", "cliff")
 The answer measures the place, names the materials, and writes a model of it for Blender. You model around it, and `build_into` makes the tile. Its picture paints green where people walk and red where they cannot.
 
 ### 4. A world from nothing
-`make_tileset` turns a design of ground, walls and buildings into a whole tileset, then `use_tileset` puts it into the module. It needs Node.js and Blender, and you set the tile maker up once with `setup` in `nwntilemaker`. The guide `tilesets` has the design.
+`make_tileset` turns a design of ground, walls and buildings into a whole tileset. This small one has a desert floor, brick walls and a tower made of two simple shapes:
+
+```python
+make_tileset(design={"name": "Red Desert", "description": "Sand and ruins", "interior": False, "floorSurface": "Sand",
+    "textures": {"floor": {"pattern": "rough", "tint": [0.8, 0.55, 0.35]}, "wall": {"pattern": "blocks", "tint": [0.75, 0.5, 0.35]}},
+    "features": [{"name": "Watchtower", "size": [1, 1], "parts": [
+        {"shape": "cylinder", "x": 0, "y": 0, "radius": 2, "radiusTop": 1.7, "height": 7, "sides": 8, "material": "wall"},
+        {"shape": "box", "x": 0, "y": 0, "z": 7, "width": 5, "depth": 5, "height": 1, "material": "trim"}]}]})
+use_tileset("red_desert")
+```
+
+It was built and checked in seconds (`ok ... (422 checks)`), and answered with pictures of each building and of the ground:
+
+<div align="center">
+<img src="../../../../docs/images/tiles_tower.webp" alt="The tile maker's own picture of the new watchtower: a round brick tower with a square stone top on sand" width="48%">
+<img src="../../../../docs/images/tiles_ground.webp" alt="The tile maker's picture of the ground: rooms of sand between brick walls, black where nothing is" width="48%">
+</div>
+
+The answer also names the tileset's **code** (here `ztf11`). `new_area` wants the code, not the name. A tower placed in an area of it:
+
+<div align="center">
+<img src="../../../../docs/images/tiles_dunes.webp" alt="The preview of an area of the new tileset: the brick watchtower on a square of sand, walls around it" width="80%">
+</div>
+
+An open-air tileset without roads or heights starts as solid wall, so paint the floor first. It needs Node.js and Blender, and you set the tile maker up once with `setup` in `nwntilemaker`.
 
 ## When it goes wrong
 
 - **"There is no picture ttr01_grass01."** Picture names are not guessable: use the ones `describe_tileset` names.
+- **"Unrecognized keys" in a design.** The answer says which field of which part is wrong: a cylinder takes `radius`, a box `width` and `depth`.
+- **"No tileset is called red_desert."** Give `new_area` the code from the answer.
 - **"The tile maker isn't set up yet."** Run the setup of `nwntilemaker` once.
 - **The toolset keeps the old version.** It stays loaded: close the toolset and open the module again.
 - **Areas show other tiles.** Don't take a building away from a tileset of your own, or change their order, once areas use it.
