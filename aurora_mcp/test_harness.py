@@ -3146,6 +3146,10 @@ endnode
         self.assertTrue(len(nine) == 9 and min(walk.math.dist(a, b) for a in nine for b in nine if a != b) > 1.3 and max(walk.math.dist(spot, (5, 5)) for spot in nine) < 5, nine)
         self.assertTrue(walk.math.dist(nine[0], nine[1]) < 2)  # close together
         self.assertEqual(set(self.field(chest).beside(chest, 0.4, 4, close=False)), {(6.5, 5), (5, 6.5), (5, 3.5), (3.5, 5)})  # chairs around it
+        fire = (20, 10, 0, (-0.5, -0.5, 0.5, 0.5))
+        tents = self.field(fire).beside(fire, 1.5, 8, close=False)  # who sits at the fire was shut in between them
+        self.assertTrue(len(tents) == 8 and all(walk.math.dist(spot, (20, 10)) >= 4.5 for spot in tents) and min(walk.math.dist(a, b) for a in tents for b in tents if a != b) > 2 * 1.5 + 1.4, tents)
+        self.assertEqual(len(self.field(chest).beside(chest, 1.5, 8, close=False)), 8)  # in a corner there is no room for a circle
         work = jobs.Jobs(self.drv, None, None)
         work.ground = lambda area: self.field(chest, guard)
         self.assertEqual(work.next_to("a", whereto.THERE, 6.5, 5), (8, 5))  # beside the guard, who is there
