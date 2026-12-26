@@ -2735,9 +2735,9 @@ def makers(without=None):
 
 
 def behind(name, given):
-    """What the makers go by for this call besides its words, see shelf.Maker.behind"""
-    said = str(given.get("what") or "") if name == "make_thing" else ""
-    return [found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None]
+    """What this call goes by besides its words: the user's files that it names, as they are now, what the user said of their world, and what the makers go by, see shelf.Maker.behind"""
+    said, module = str(given.get("what") or "") if name == "make_thing" else "", worlds.named[-1]()
+    return [allowed.stamps(given), worlds.read(module).lines if module else [], *(found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None)]
 
 
 def new_look(values, what=""):
@@ -2788,7 +2788,9 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak, {**own_files()}, also=files)
+                if tools is None:
+                    tools = made_for(hak, {**own_files()}, also=files)
+                    tools.pictures = False  # they are shown when they wear it, not each thing before that
                 with footprint.by(shelf.of(giver.before), counts=False):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
@@ -3440,7 +3442,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
-        more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]))
+        more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]), *viewpoint.tour(git, more.get("rooms")))
     news = changes.between(was, state()) if was and does else None
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if drafted else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
@@ -3656,32 +3658,33 @@ def seen_words(lines, name, tileset, more):
             entries = list({entry["group"]: entry for _, hit in hits for entry in hit}.values()) or tryout.some(found)
             return on.buildings(found.file, found.title, found, entries[:tryout.SHOWN], state="game"), found.title, [
                 f"{len(entries)} of the {len(found.entries)} buildings and features of {found.title} ({found.file})." if len(entries) > 1 else tilebook.shown(entries[0])], []
-    pieces, text, does, sentences, hak = [], [], [], [], more.pop("hak", "my_things")
+    pieces, folk, text, does, sentences, hak = [], [], [], [], [], more.pop("hak", "my_things")
     for line in lines:
         if name or not (known := there_already(line, on)):
             sentences.append(line)
             continue
         ending, code, title = known
         new = [on.any(code)] if ending == "mdl" else tryout.pieces(on, ending, on.fields(f"{code}.{ending}"), title)
-        pieces += new
+        (folk if ending == "utc" else pieces).extend(new)
         text.append(f"{title or code} ({code}) is there already: " + ", ".join(f"{fact[0].lower()} {fact[1]}" for fact in new[0].facts[:4]) + ".")
     somebody = are_people(own, tuple(haks)) if sentences else None
-    if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
+    if sentences and not pieces and not folk and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
     changed = bool(name and name.lower() in {str(v) for e in creatures.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
     if who:
         others, said = seen_people("\n".join(who), name, hak)
-        pieces, text = pieces + others, text + said
+        folk, text = folk + others, text + said
         does.append(["make_person", {"who": "\n".join(who), "name": name, "hak": hak}])
     if things:
         others, said = seen_things(things, name, hak, **more)
         pieces, text = pieces + others, text + said
         does.append(["make_thing", {"what": "\n".join(things), "name": name, "hak": hak, **more}])
-    title = ", ".join(dict.fromkeys(p.thing["name"] for p in pieces if p.thing["name"].strip()))
+    pieces = folk + pieces
+    title, names = tryout.titled([p.thing["name"] for p in pieces], len(folk))
     text += dict.fromkeys(note for piece in pieces for note in piece.notes)
-    more = {"state": "preview", "said": "; ".join(sentences), "number": recipes.next()} if does else {"state": "game"}
-    return on.together(title or "preview", title if len(title) < 60 else f"{title[:57]}...", pieces, **more), title, text, does
+    more = {"state": "preview", "said": names if len(folk) > 1 else "; ".join(sentences), "number": recipes.next()} if does else {"state": "game"}
+    return on.together(title or "preview", title, pieces, **more), f"{title}: {names}" if len(folk) > 1 else title, text, does
 
 
 def somebody_waits():
@@ -3909,7 +3912,7 @@ def joins(one, name, given, sure=False, changes=False):
     again = one.has_area(given["name"]) if name == "new_area" else 0
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         again = one.steps.index([name, given]) + 1
-        if one.behind.get(again, []) == behind(name, given):
+        if one.behind.get(again) in (None, behind(name, given)):
             raise ToolError(f"That is step {again} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
@@ -4236,9 +4239,11 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
             if free_to_make():
                 raise ToolError("the user wants none")
             if new.looks:
-                pieces = [piece for file in new.looks[:6] for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(new.looks) < 3)]
-                title = ", ".join(dict.fromkeys(piece.thing["name"] for piece in pieces if piece.thing["name"].strip())) or new.looks[0][:-4]
-                todo.append((title, on.together(new.looks[0][:-4], title, pieces, number=number, said=" ".join([f"{rehearsal.in_short(*one.steps[-1])}.", *one.heed]) if one.heed else rehearsal.in_short(*one.steps[-1]))))
+                people, things = tryout.worth_a_look(new.looks, on.fields, [file for file, data in kept.items() if file.endswith(".utc") and stage.check.own.get(file) != data], " ".join(map(str, one.steps[-1][1].values())))
+                pieces = [piece for file in (*people, *things) for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(things) < 3)]
+                title, names = tryout.titled([piece.thing["name"] for piece in pieces], len(people))
+                first, told_ = (people or things)[0][:-4], names if len(people) > 1 else rehearsal.in_short(*one.steps[-1])
+                todo.append((f"{title}: {names}" if len(people) > 1 else title or first, on.together(first, title or first, pieces, number=number, said=" ".join([f"{told_}.", *one.heed]) if one.heed else told_)))
             for area in new.areas[:1]:
                 scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground, " ".join(one.heed))
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
@@ -4277,7 +4282,7 @@ def area_seen(on, plan, area, was, ground, said=""):
     more = {"rooms": following.rooms_of(plan, area)} if found.interior else {}
     more |= {"said": said} if said else {}
     if phone.on:
-        more["way"] = phones.way_through(walk.Walk(state[0], found, plan.haks(), state[1]))
+        more["way"] = phones.way_through(walk.Walk(state[0], found, plan.haks(), state[1]), *viewpoint.tour(git, more.get("rooms")))
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(state[1]) if o["kind"] in ("creature", "door")]
     notes = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(state[0], found, reached, grave=True)[0] if weight > 1][:4] if ground else []
     return on.area(area, plan.shown(area), are, git, found, None, 38, changes.between(was, state) if was else None, state="preview", number=recipes.next(), person=on.person(), **more), notes

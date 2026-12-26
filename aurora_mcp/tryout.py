@@ -6,12 +6,31 @@ import tilebook
 from module_check import load_gff
 from scenes import Worn, palette_name
 
+MOST = 8  # people side by side in one picture. Of more one sees no face
 SHOWN = 24  # buildings of a tileset, if nobody asked for some of them
 
 
 def blueprints(files):
     """[(kind of file, its code, its fields)]"""
     return [(name[-3:], name[:-4], load_gff(data)[0]) for name, data in files.items() if name[-4:] in (".utp", ".uti", ".utc", ".utd")]
+
+
+def worth_a_look(files, fields_of, wearers=(), said=""):
+    """Which of these blueprints one picture shows, people first. Clothes are part of whoever wears them: they are shown alone only if nobody does. files: names of files, fields_of(file): its fields,
+    wearers: people who may wear one of them and are no news themselves, said: the words of the wish, for people come in the order they were named -> ([people], [things])"""
+    ones = [*dict.fromkeys(file for file in (*files, *(wearers if any(file.endswith(".uti") for file in files) else ())) if file.endswith(".utc"))]
+    wears = {one: {f"{entry.get('EquippedRes') or entry.get('TemplateResRef') or ''}.uti".lower() for entry in (fields_of(one) or {}).get("Equip_ItemList", ())} for one in ones}
+    people = [one for one in ones if one in files or wears[one] & {*files}]
+    place = {one: said.lower().find(palette_name(fields_of(one) or {}).lower()) for one in people}
+    dressed = set().union(*(wears[one] for one in people))
+    return sorted(people, key=lambda one: (place[one] < 0, place[one]))[:MOST], [file for file in files if not file.endswith(".utc") and file not in dressed][:max(0, MOST - 2 - len(people))]
+
+
+def titled(names, people=0):
+    """(what a picture is called, all names in it). names: of what it shows, people: so many of them, the first ones, are somebody"""
+    names = [name for name in names if name.strip()]
+    title = ", ".join(dict.fromkeys([f"{people} people", *names[people:]] if people > 1 else names))
+    return title if len(title) < 60 else f"{title[:57]}...", ", ".join(dict.fromkeys(names))
 
 
 def pieces(on, kind, fields, name="", both=False):

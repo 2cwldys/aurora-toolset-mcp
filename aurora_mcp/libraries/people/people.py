@@ -111,7 +111,11 @@ MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|prince
 ALIGNED = r"(lawful|neutral|chaotic|true)?[ -]?(good|evil|neutral)\b|\b(lawful|chaotic)"
 SIDES = ((r"hostile|enem(?:y|ies)|aggressive|attacks? (?:everyone|everybody|players?|on sight)|unfriendly", "Hostile"), (r"friendly|peaceful|harmless|neutral to all|commoner faction", "Commoner"), (r"defenders?|protects? the (?:town|city|village)", "Defender"),
          (r"merchant faction", "Merchant"))
-LADIES = r"(?!(?:luca|joshua|ezra|elia|nikita|attila|garona|kota|barda|kava|sasha|mika)\b)[\w'-]*[^\W\d_]{2}a\b"  # a name such as Marta, if nothing else tells
+LADIES = (r"(?!(?:luca|joshua|ezra|elia|nikita|attila|garona|kota|barda|kava|sasha|mika|ninja|militia)\b)[\w'’-]*[^\W\d_]{2}a|"  # a first name such as Marta or Elsbeth, if nothing else tells
+          r"agnes|ali[cs]e|alys|anne?|annie|aribeth|arwen|astrid|beatrice|bess|beth|betty|bronwyn|bridget|catherine|cecily|charlotte|chloe|clare|claire|constance|daisy|deirdre|dorothy|edith|eleanor|elsbeth|elspeth|eli[sz]abeth|emily|"
+          r"eowyn|esther|ethel|faith|florence|freydis|genevieve|gertrude|gudrun|guinevere|gwen|gwendolyn|gwyneth|hannah|hazel|heather|helen|hild(?:e|egard)?|brunhilde?|ingrid|iris|irene|isabel(?:le)?|isolde|ivy|jane|jenny|jill|joan|judith|"
+          r"juliet|kate|katherine|kathryn|lily|linu|lucy|mabel|madeleine|margaret|margery|marie|marigold|mary|matilde|maude?|meg|meredith|mildred|millicent|miriam|molly|nancy|nell|nelly|peggy|poppy|rachel|rosalind|rose|rosemary|rosie|ruth|"
+          r"sarah|scarlett|sharwyn|sigrid|solveig|sophie|susan|sylvie|tess|violet|vivienne|willow|winifred|yvonne|zoe")
 CHILD = r"child(?:ren)?|kids?|(?:little|small|young)? ?(?:girls?|boys?)|toddlers?|orphans?"
 BODY = r"skins?|hairs?|beards?|wings?|tails?|eyes?|horns?|heads?|faces?|hands?|ears?|noses?|legs?|arms?|teeth|fangs?|scars?|tattoos?"  # never something to wear
 TITLES = r"captains?|commanders?|generals?|chiefs?|chieftains?|leaders?|lieutenants?|sergeants?|boss(?:es)?|overlords?"
@@ -645,6 +649,12 @@ class Sentence:
         said = next((female for female, words in ((1, WOMAN), (0, MAN)) if re.search(rf"(?<![\w-])(?:{words})(?![\w-])", text, re.I)), None)
         return "Gender" not in self.old or said is not None and said != int(self.old["Gender"])  # one of the same call has none yet
 
+    def first_name(self):
+        """"Marta" of "Cook Marta", "Old Marta" and "Marta the Bold", "John" of "John Garcia": the first word of a name that is no trade, no rank and no age. "" for a guard from Luskana"""
+        words = re.findall(r"[^\W\d_][\w'’-]*", re.split(r"\s(?:of|from|at|in|with)\s", self.name)[0])
+        ranks = "|".join(said for said, _ in RANKS)
+        return next((word for word in words if not re.fullmatch(rf"(?:the|an?|{OLD}|{YOUNG}|{STOUT}|{ranks}|{beings(self.haks)})", word, re.I)), "")
+
     def known_as(self, name):
         """The file name of the creature of the module that has this name or file name, or "" """
         name = re.sub(r"^(?:the|an?) (?=.)", "", " ".join(str(name).lower().split()))
@@ -730,7 +740,7 @@ class Sentence:
         self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
         said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", self.whole))]
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
-        if not old and not said and re.match(LADIES, self.name, re.I):
+        if not old and not said and re.fullmatch(LADIES, self.first_name(), re.I):
             said = [(0, True, "")]
         self.female = min(said)[1] if said else bool(old and int(old.get("Gender", 0)))
         self.sexed, values = bool(said), {}
@@ -802,11 +812,14 @@ class Sentence:
         does = read.called or next((name for name, _ in read.classes), "").lower() or ("woman" if self.female else "man" if self.sexed else "")
         if read.beast:
             what, does = read.beast["path"][-1].lower(), read.called
+        elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
+            pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
         elif not what and does in ("", "man", "woman") and (word := next((one for one in read.unused if one in self.heads or one in self.heads.replace("old ", "")), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
-            what, does = singular(word), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
-        elif not what and not does:
+            named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
+            what, does = word if named else singular(word), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
+        elif not what and not does and not read.ranked:
             what = "stranger"
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))
 

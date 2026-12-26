@@ -24,3 +24,4 @@ You say yes to a finished scene. The cook doesn't come an hour later.
 - The end of a preview says how much of what was asked for is there, and what is missing before the yes
 - A kept result can say what the user asked for, and then shows what the preview tells of it
 - A preview names the call for the first missing thing that has one
+- The kept result about a wish has the red metal and the feats of updates 242 and 261

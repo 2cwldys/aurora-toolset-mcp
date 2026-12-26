@@ -1,5 +1,6 @@
 """What a sculpture begins with. A wish for a thing that the game has is begun with the game's own one, and nobody has to choose that: steps that build a body give it their size and material instead, and what they add is put
 on the original. The original is a start and no mold: every step changes it, and "from scratch" or begin="from scratch" does without it."""
+import functools
 import re
 
 import furniture
@@ -27,6 +28,22 @@ ALSO = {"chimney": ("post",), "leg": ("post",), "foot": ("post", "leg"), "tablet
 SMOOTHED = {"hollow", "round", "smooth", "simpler"}  # what makes a body out of a plain box, and only spoils one that has its shape
 
 
+# a word of the name that means a shape: what a step says that does it already, the step that does it otherwise, and whether that comes first. A new such word is one more row
+SHAPES = ((r"\b(?:round|circular)\b", r"\bround\b(?! the edges)", "make everything round", True), (r"\btwisted\b", r"\btwist", "twist everything 120 degrees", True),
+          (r"\b(?:leaning|crooked|tilted|lopsided)\b", r"\b(?:tilt|lean|turn)", "tilt everything 7 degrees to the left", False), (r"\b(?:tapering|tapered)\b", r"\btaper", "taper the top of everything to 65%", True),
+          (r"\bbent\b", r"\b(?:bend|bent|curve)", "bend the top of everything forward 40 degrees", True), (r"\b(?:cracked|crumbling)\b", r"\bcrack", "add cracks to everything", False),
+          (r"\b(?:broken|ruined|shattered|damaged)\b", r"\b(?:cut|remove|break|crack|trim|tilt)", "add cracks to everything", False))
+SAME = {"cart": "wagon", "handcart": "wagon", "trebuchet": "catapult", "war machine": "catapult", "siege engine": "catapult", "siege weapon": "catapult", "shrine": "altar", "stool": "chair", "bookcase": "bookshelf", "lantern": "lamp post",
+        "hearth": "fireplace", "candlestick": "candelabra", "urn": "vase"}  # what the game has under another name only
+
+
+PLAIN = {"sword": "nw_wswls001", "shield": "nw_ashlw001", "axe": "nw_waxbt001", "bow": "nw_wbwln001", "crossbow": "nw_wbwxl001", "staff": "nw_wdbqs001", "hammer": "nw_wblhw001", "skull": "dag_skullstat:head", "candle": "nw_plc_candle1",
+         "helmet": "nw_arhe001", "lantern": "", "head": "", "cup": "tm_pl_gbltgoldmt", "goblet": "tm_pl_gbltgoldmt", "fire": "", "flame": ""}  # which one is meant by a plain word; CODE:PIECE is one piece of it. "": none, for the nearest is something else
+
+
+HIGH = {"skull": 0.28}  # m, of what the game has in another size only
+
+
 class Pieces(list):
     """[glb.Part] whose names are the pieces already"""
     named = True
@@ -41,6 +58,33 @@ def like_of(text):
     if re.fullmatch(r"\w{3,16}", name) and f"{name}.mdl" in modelbox.game():
         return modelbook.Like(name, name, "model", (name,))
     return next((like for like in modelbook.closest(name, own, haks, 1) if like.name.lower() == name), None)
+
+
+def thing_parts(code):
+    """[glb.Part] of what is put on a sculpture as a whole. Where a hand holds it is at 0"""
+    code, _, piece = code.partition(":")
+    like = like_of(code)
+    return [part for part in modelbook.parts(like.models, tuple(bench.module_haks())) if not piece or part.name == piece] if like else []
+
+
+@functools.lru_cache(200)
+def measured_thing(noun, haks):
+    code = PLAIN.get(noun)
+    if code is None:
+        near = [like for like in modelbook.closest(noun, bench.own_files(), haks, 8) if furniture.one_of(re.split(r",|\(| - ", like.name.lower())[0].split()[-1]) == furniture.one_of(noun.split()[-1])]
+        plain = [like for like in near if like.name.lower() == noun]
+        code = (plain or near)[0].code if near else ""
+    try:
+        spots = [p for part in thing_parts(code) for p in part.spots] if code else []
+    except (ValueError, KeyError, IndexError):
+        spots = []
+    if not spots:
+        return None
+    size = [max(p[i] for p in spots) - min(p[i] for p in spots) for i in range(3)]
+    return code, tuple(round(v * HIGH.get(noun, size[2]) / max(size[2], 1e-3), 3) for v in size)
+
+
+words.THINGS.append(lambda noun: measured_thing(noun, tuple(bench.module_haks())))
 
 
 def of_thing(text):
@@ -91,6 +135,9 @@ def nearest(title, lines=()):
         return some
     haks = tuple(bench.module_haks())
     likes = modelbook.closest(title, bench.own_files(), haks, 8)
+    if other := next((other for word, other in SAME.items() if re.search(rf"\b{word}$", modelbook.head_of(title))), None):
+        exact = [like for like in likes if furniture.one_of(like.name.lower()) == furniture.one_of(modelbook.head_of(title).split()[-1])]
+        likes = exact or modelbook.closest(other, bench.own_files(), haks, 8) or likes
     said = " ".join(lines).lower()
     has = lambda like: sum(bool(re.search(rf"\b{re.escape(piece[0])}\b", said)) for piece in modelbook.whole(like.models, haks)["pieces"] if piece[0] != "body")
     return sorted(likes, key=lambda like: -has(like)) or beasts(title)
@@ -187,6 +234,17 @@ def taken_over(title, lines, like):
     return [*paint, *sized, *out], said
 
 
+def shaped(title, lines):
+    """"Round Brick Oven": round is a wish, too, and a small model often leaves it in the name -> (the steps with what is missing, [what to say])"""
+    said, first, last, low = " ".join(lines).lower(), [], [], title.lower()
+    for word, done, line, early in SHAPES:
+        if (found := re.search(word, low)) and not re.search(done, said) and line not in last:
+            (first if early else last).append(line)
+            said += f" {line}"
+    paint = next((n for n, line in enumerate(lines) if not re.match(r"(?:paint|make everything [\d.]+ times)", line)), len(lines))
+    return [*lines[:paint], *first, *lines[paint:], *last], [f"The name says so: {'; '.join([*first, *last])}."] if first or last else []
+
+
 def begun_with(title, lines, own=None):
     """-> (what a sculpture begins with that nobody named, the steps, [what to say]): the nearest thing of the game with the material of the wish, or "" if the game has nothing like it. own: the thing that somebody chose"""
     likes = [own] if own else nearest(title, lines)
@@ -197,6 +255,8 @@ def begun_with(title, lines, own=None):
         lines, more = taken_over(title, lines, best)
     else:
         lines = [*made_of(title, lines), *lines]
+    lines, formed = shaped(title, lines)
+    more += formed
     row, tall = modelbook.whole(best.models, haks), []
     if "lid" in [piece[0] for piece in row["pieces"]] and not any(re.search(r"\bopens?\b", line.lower()) for line in lines):
         lines = [*lines, "the lid opens at the back"]

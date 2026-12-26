@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 import allowed
 import begun
 import blender
+import dress
 import furniture
 import glb
 import maker
@@ -105,6 +106,7 @@ class NotDone(ValueError):
         self.number = number
 
 
+DARK = "#1a1613 stone"  # the inside of a crack
 FIGURES = r"\b(statue|skeleton|skull|gargoyle|angel|lion|dragon|horse|animal|person|knight|head|torso)s?\b"
 
 
@@ -117,7 +119,7 @@ def asked(own, call, *given):
     return json.loads(found[1])
 
 
-def carved(todo, start=None):
+def carved(todo, start=None, kinds=()):
     """Does the steps in Blender -> ([glb.Part], {"pieces": ..., "loose": ...}). What was done once is taken from the folder. NotDone with the number of the step that can't be done"""
     looks, plain = [], []
     for step in todo:
@@ -127,6 +129,19 @@ def carved(todo, start=None):
                 looks.append(step["look"])
             step["look"] = f"look{looks.index(step['look'])}"
         plain.append(step)
+    kinds, things = dict(kinds), {}
+    for step in plain:
+        if code := (step.get("options") or {}).get("thing"):
+            if code not in things:
+                some, more = dress.told_apart(begun.thing_parts(code), len(kinds))
+                for part in some:
+                    part.name = f"_thing{len(things)}"
+                kinds |= more
+                things[code] = some, more
+            step["options"] = {**step["options"], "thing": things[code][0][0].name}
+            if step.get("look"):
+                step["keep"] = dress.main_of(things[code][1], None, paintbox.stuff(looks[int(step["look"][4:])].partition(" with ")[0]).kind)[1]
+    start = [*(start or ()), *(part for some, _ in things.values() for part in some)] or None
     key = hashlib.sha256((CHISEL.read_text("utf-8") + json.dumps(plain) + (start_key(start) if start else "")).encode()).hexdigest()[:20]
     made, model = folder() / "made", folder() / "made" / f"{key}.glb"
     note = model.with_suffix(".json")
@@ -151,10 +166,12 @@ def carved(todo, start=None):
         note.write_text(json.dumps(result), "utf-8")
     parts = glb.read(model)
     for part in parts:
-        if found := re.fullmatch(r"look(\d+)(?:\.\d+)?", part.material.name):
-            part.look = looks[int(found[1])]
-        else:
-            part.look = None
+        found = re.fullmatch(r"(~)?(?:look(\d+))?@?(own\d+)?(?:\.\d+)?", part.material.name)
+        part.look = looks[int(found[2])] if found and found[2] else None
+        part.base = kinds[found[3]] if found and found[3] and found[3] in kinds else None  # what the game made it of
+        part.kept = bool(found and found[1])  # it keeps its own material, beside something new
+        if part.base and part.look is None:
+            part.material = part.base.source
     return parts, json.loads(note.read_text("utf-8"))
 
 
@@ -166,7 +183,7 @@ def start_key(parts):
 def look_of(text, unit=0.25):
     """What a piece is made of, from words: "black iron with studs, frame" """
     main, _, marks = text.partition(" with ")
-    stuff = paintbox.stuff(main)
+    stuff = dress.natural(main)
     patterns = tuple(paintbox.patterns_in(marks)) if marks else ()
     trim = paintbox.TRIMS.get(stuff.kind)
     return shapebox.Look(stuff, patterns, paintbox.stuff(trim) if trim and patterns else None, unit)
@@ -220,20 +237,36 @@ def laid_flat(spots, way):
     return right, up
 
 
+def redressed(part, known):
+    """The picture of the original with the new material on it, or None if a surface of its own is better: courses of bricks and boards have to lie level"""
+    look, base = look_of(part.look), part.base
+    if not part.kept and (look.patterns or look.stuff.glows or base.stuff != look.stuff.kind and (look.stuff.busy or look.stuff.grain) or look.stuff.name.startswith("brick") or "brick" in look.stuff.name):
+        return None
+    key = part.kept, part.look, id(base.source), base.region
+    if key not in known:
+        picture = dress.beside(base, look.stuff) if part.kept else dress.dressed(base, look.stuff)
+        known[key] = material = base.source.like(picture.convert("RGBA"))
+        material.name = f"{base.source.name} {len(known)}"
+    return known[key]
+
+
 def painted(parts, code):
     """The parts with their materials painted, all in one picture with the shadows of their corners. What brought its own pictures keeps them"""
     builder, out, known = shapebox.Builder(None, None), [], {}
     for part in parts:
-        faces, look = part.faces, part.look
-        if look is None and part.material.picture is not None:
+        faces, look, base = part.faces, part.look, getattr(part, "base", None)
+        onto = redressed(part, known) if base and look else None
+        if look is None and part.material.picture is not None or onto:
             own = [f for f in faces if abs((part.laid[f[1]][0] - part.laid[f[0]][0]) * (part.laid[f[2]][1] - part.laid[f[0]][1])
                                            - (part.laid[f[2]][0] - part.laid[f[0]][0]) * (part.laid[f[1]][1] - part.laid[f[0]][1])) > 1e-9]
             if own:
-                old = part.like(part.spots, part.normals, part.laid, own)
-                out.append(old)
+                out.append(part.like(part.spots, part.normals, part.laid, own, material=onto))
             faces = [f for f in faces if f not in {*own}]
             if not faces:
                 continue
+        if base and (look is None or part.kept):  # where it was cut one sees more of the same, and not all that lies on its picture
+            here = known.setdefault(base.code, shapebox.Look(paintbox.Stuff(base.kind, base.cut(), max(0.1, base.meters[0] * (base.region[2] - base.region[0])), base.stuff if base.stuff in paintbox.KINDS else "stone")))
+        elif look is None and part.material.picture is not None:
             here = known.setdefault(id(part.material), shapebox.Look(paintbox.Stuff(part.material.name, part.material.picture.convert("RGB"), 1.0, "stone")))
         elif look is None:
             here = known.setdefault(id(part.material), shapebox.Look(paintbox.Stuff("plain", part.material.image().convert("RGB"), 1.0, "stone")))
@@ -309,7 +342,10 @@ class Work:
     """A sculpture as it is now"""
     def __init__(self, draft):
         self.draft, self.title = draft, draft["title"]
-        self.start = beginning(draft["begin"]) if draft.get("begin") else None
+        self.start, self.kinds = beginning(draft["begin"]) if draft.get("begin") else None, {}
+        if getattr(self.start, "named", False):
+            self.start, self.kinds = dress.told_apart(self.start)
+            self.solid = bool(re.search(dress.SOLID, f"{self.title} {draft['begin']}".lower()))
         self.names = [*dict.fromkeys(p.name for p in self.start or ())]
         self.todo, self.unused, self.told, self.missing = [], [], [], []
         self.parts, self.found = None, {"pieces": [], "loose": []}
@@ -319,6 +355,9 @@ class Work:
         """Understands the steps, one after the other -> (how many were understood, why the next was not)"""
         for n, line in enumerate(lines):
             try:
+                if step := self.part_painted(line):
+                    self.todo.append(step)
+                    continue
                 line, gone = begun.without(self.about_all(line), self.names)
                 step, unused = words.understood(line, self.names)
                 if gone:
@@ -329,6 +368,10 @@ class Work:
                     raise ValueError("undo stands alone, as the first step")
                 if step["do"] in ("add", "paint"):
                     self.dressed(step)
+                if step["do"] == "crack":  # as dark as the inside of a thing is
+                    step["look"] = DARK
+                if step["do"] == "paint" and self.kinds and not re.search(r"\b(?:completely|entirely|all of it|(?:and|with) (?:the |its |all )?(?:bands|lock|fittings))\b", line.lower()):
+                    self.keeps(step)
                 self.names = words.named_after(step, self.names)
             except ValueError as err:
                 return n, str(err)
@@ -341,8 +384,30 @@ class Work:
         """"twist the pillar", and the pillar has pieces of its own: then all of it is meant. So is "the tip of the Black Iron Lamp Post", also of one that has only a body"""
         head = modelbook.head_of(self.title).split()
         nouns = [noun for many in range(len(head), 0, -1) if (noun := " ".join(head[-many:]))]
-        nouns = [noun for noun in (*nouns, "body") if not any(noun in (name, f"{name}s") for name in self.names)] if self.names else []
+        several = lambda noun: sum(bool(re.fullmatch(rf"{re.escape(noun)}\d*", name)) for name in self.names) > 1  # the lantern of a lamp post is called post, too, and nobody means that
+        nouns = [noun for noun in (*nouns, "body") if noun != "body" and several(noun) or not any(noun in (name, f"{name}s") for name in self.names)] if self.names else []
         return re.sub(rf"(?i)\b(?:the|its|my|this) (?:whole )?(?:{'|'.join(map(re.escape, nouns))})\b(?! ?\d)", "everything", line) if nouns else line
+
+    def keeps(self, step):
+        """A new material is meant for what the thing is mostly made of: a chest of black iron still has its bands and its lock"""
+        within, piece = {}, step["piece"]
+        for part in self.start:
+            if piece in ("all", part.name) and part.material.name in self.kinds:
+                within[part.material.name] = within.get(part.material.name, 0.0) + dress.measured([(part, face) for face in part.faces])[0]
+        wanted = paintbox.stuff(step["look"].partition(" with ")[0]).kind if within else ""
+        _, others = dress.main_of(self.kinds, within, wanted)
+        step["keep"] = [code for code in others if code in within and not (self.solid and self.kinds[code].kind == "dark")]
+
+    def part_painted(self, line):
+        """"paint the bands brass": what the original is made of has names, too"""
+        line = re.sub(r"(?i)^(?:add|give it|with) (.{3,30}?) (trim|bands|straps|fittings|lock)\b.*", r"paint the \2 \1", line) if self.kinds else line  # "add gold trim": it has some
+        found = re.match(rf"(?i)(?:paint|colou?r|make) (?:all )?(?:the |its )?({'|'.join(dress.NAMES)})\b (.+)", line) if self.kinds else None
+        if not found or found[1].lower() in self.names or not (said := words.look_in(words.Text(found[2], []))):
+            return None
+        only = [code for code, one in self.kinds.items() if one.kind in dress.NAMES[found[1].lower()]]
+        if not only:
+            raise ValueError(f"it has no {found[1]}. It is made of: {dress.told(self.kinds)}")
+        return {"do": "paint", "piece": "all", "look": said, "only": only}
 
     def dressed(self, step):
         """A piece of which nobody says what it is made of is of the same as what it is put to"""
@@ -352,6 +417,8 @@ class Work:
             if not step["look"] and near not in look.values():
                 self.told.append(f"What lies under it became {near}: name another material with it if that is wrong.")
             step["look"] = f"{over} {step['look'] or near}"
+        elif not step["look"] and step.get("shape") == "thing":  # it looks as it does in the game
+            pass
         elif not step["look"]:
             step["look"] = near
             self.told.append(f"{step['name']} is of {near}, for no material was named.")
@@ -359,7 +426,7 @@ class Work:
             step["look"] += " light" if re.search(r"\b(?:glow|shin|bright)", step["look"]) else f" {maker.plain_kind(near.partition(' with ')[0])}"
 
     def carve(self):
-        self.parts, self.found = carved([s for s in self.todo if s["do"] not in ("hinge", "spin")], self.start)
+        self.parts, self.found = carved([s for s in self.todo if s["do"] not in ("hinge", "spin")], self.start, self.kinds)
         return self
 
     def paint(self, code="sculpture"):
@@ -399,6 +466,12 @@ class Work:
             i = max(range(2), key=lambda i: size[i])
             if size[i] > 1.6 * max(others) and (self.start or one["name"] != self.todo[0].get("name")):  # the first is what the others are put on
                 out.append(f"The {one['name']} is {size[i]:.2f} m {'wide' if not i else 'deep'}, and all the rest only {max(others):.2f} m large. If that isn't meant: \"make the {one['name']} {others[i]:.2f} m {'wide' if not i else 'deep'}\".")
+        for name, share in self.found.get("stuck", {}).items():
+            if share > 0.6 and not any(s["do"] == "cut" and s.get("with") == name for s in self.todo):
+                out.append(f"The {name} is mostly inside of the rest, where nobody sees it. \"move the {name} 0.2 m up\", or to the front, brings it out.")
+        for do, much in self.found.get("did", ()):
+            if much < 0.004 and do != "circle":  # that one says so itself
+                out.append(f"\"{do}\" changed nothing that one sees. Say it stronger, or for a larger piece.")
         low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
         touched = {s.get(key) for s in self.todo for key in ("piece", "name", "to") if s["do"] not in ("paint", "add", "hinge", "spin")} | new  # what hangs in the original hangs there as its makers wanted it
         for name in [name for name in self.found["loose"] if not self.start or name in touched]:
@@ -425,7 +498,7 @@ class Work:
         """The pieces with their sizes and places"""
         pieces, looks = self.found["pieces"], {}
         for part in self.parts:
-            looks.setdefault(part.name, []).append(part.look or "its own picture")
+            looks.setdefault(part.name, []).append(f"its {dress.CALLED.get(part.base.kind, part.base.kind)}".replace("its other", "its own picture") if part.base and (part.kept or not part.look) else "dark cracks" if part.look == DARK else part.look or "its own picture")
         low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
         out = [f"{self.title}: {' x '.join(f'{b - a:.2f}' for a, b in zip(low, high))} m (wide, deep, high), {sum(p['faces'] for p in pieces)} triangles. Its pieces:"]
         large = sorted(pieces, key=lambda p: -math.prod(b - a + 0.01 for a, b in zip(p["low"], p["high"])))[:TOLD]
@@ -540,10 +613,17 @@ def sculpted(name, lines, begin="", look_at=""):
         said.append(f"For its proportions, of the game: {modelbook.told(likes[0], tuple(bench.module_haks()))}. begin=\"{likes[0].code}\" goes on from that one instead.")
     if not (lines or draft["steps"] or draft["begin"]):
         raise ValueError('steps: say what to do, one sentence for each, such as ["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a lattice on top of the body, rusty iron"]')
-    before, work, wrong = draft["steps"], Work(draft), ""
+    before, work, wrong, unread = draft["steps"], Work(draft), "", []
     work.read(before)
     first, work.unused, work.told, work.missing = len(work.todo), [], [], []
     good, why = work.read(lines)
+    while good < len(lines) and len(lines) > 1:  # one that nobody understands is left out and named, and the others are done
+        unread.append(f"NOT DONE: {lines[good]!r}: {why}. Say it another way.")
+        lines = [*lines[:good], *lines[good + 1:]]
+        work = Work(draft)
+        work.read(before)
+        work.unused, work.told, work.missing = [], [], []
+        good, why = work.read(lines)
     if not (work.todo or work.start):
         raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
     while True:
@@ -586,13 +666,17 @@ def sculpted(name, lines, begin="", look_at=""):
         wrong = f"NOT DONE: {lines[good]!r}: {why}." + (f" The {len(rest)} after it weren't tried: say it another way, and give them again behind it." if rest else " Say it another way.")
     draft["steps"] = [*before, *lines[:good]]
     keep(draft)
-    said += [wrong] * bool(wrong) + work.said() + work.told + work.found.get("told", [])
+    named = next((word for word in ("bands", "lock", "brass", "wood", "stone") for one in work.kinds.values() if one.kind in dress.NAMES[word]), "")
+    if named and len({one.kind for one in work.kinds.values()} - {"dark"}) > 1 and not before:
+        said.append(f"It is made of {dress.told(work.kinds)}. A material for all of it goes to the most of it, and the rest stays as it is beside that; \"paint the {named} ...\" changes only that.")
+    said += unread + [wrong] * bool(wrong) + work.said() + work.told + work.found.get("told", [])
     if lines and lines[:good] and len(before) >= good and before[-good:] == lines[:good]:
         said.append("That is the same step as before. If the picture is still not right, say it another way, or take it back with \"undo\".")
     said += [f"In {lines[n]!r} I did not use: {', '.join(unused)}." for n, unused in work.unused]
     if missing := list(dict.fromkeys([*work.missing, *(word for _, unused in work.unused for word in unused if word in begun.PIECES and word not in {p["name"] for p in work.found["pieces"]})])):  # "on top of the lid" of a box without one
         said.append(f"LOOK: It has no {' and no '.join(missing)}{', so what belongs there is put to all of it' if work.missing else ''}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
-    said += [f"LOOK: {line}" for line in work.faults()]
+    faults = work.faults()
+    said += [f"LOOK: {line}" for line in faults]
     if itself and (sentence := begun.ready(title, work.todo)):
         said.append(f"make_thing knows such a one, too, without Blender and in one call: make_thing(\"{sentence}\"). Sculpt it where the wish asks for that, or for more.")
     sized = itself and any(s["do"] == "size" and s["piece"] == "all" for s in work.todo)  # a size that the steps named was said above already
@@ -602,6 +686,7 @@ def sculpted(name, lines, begin="", look_at=""):
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
     parts = work.paint()
     draft["boxes"] = {p["name"]: (p["low"], p["high"]) for p in work.found["pieces"]}
+    draft["seen"] = {"faults": len(faults), "materials": len({part.look or part.base and part.base.kind for part in work.parts}), "changed": dict(work.found.get("did", ()))}
     keep(draft)
     if near := begun.alike(title, work.parts, draft["begin"]):
         keep(draft | {"near": near[1:]})
@@ -646,6 +731,21 @@ def high_up(words):
 
 def opens_in_front(old, new):
     return any(s["do"] == "cut" and s.get("rel") == "front" for draft in there(new) for s in read_again(draft).todo)
+
+
+def faultless(old, new):
+    """Nothing floats, is stuck inside the rest or changed nothing: what the last picture was told to have"""
+    return bool(there(new)) and all(draft.get("seen", {}).get("faults") == 0 for draft in there(new))
+
+
+def of_several(least):
+    """... it is made of several materials: a chest of black iron alone, without bands and lock, had all its points"""
+    return lambda old, new: any(draft.get("seen", {}).get("materials", 0) >= least for draft in there(new))
+
+
+def shaped_by(do, least=0.02):
+    """... the mesh really has another shape by such a step, as a share of its size: the word "twist" alone twists nothing"""
+    return lambda old, new: any(draft.get("seen", {}).get("changed", {}).get(do, 0) >= least for draft in there(new))
 
 
 def nothing_added(old, new):

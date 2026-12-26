@@ -313,8 +313,9 @@ so a picture takes a fraction of a second. It ends with the server, whatever hap
 After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
 seconds for it at most; a later picture comes with the next one.
 
-For a preview `album.js` draws sheets: 24 to 30 small pictures all around on one large one, the same by night, up to 20 of each movement, and a walk that `phone.py` finds on the walk maps, from the way in to the
-far end. The page for the phone only moves these sheets behind a window, so it needs no 3D, no library and no other server. The numbers on it are ordinary tags, set by the page itself, so all
+For a preview `album.js` draws sheets: 20 to 24 small pictures all around on one large one, the same by night, up to 20 of each movement, and a walk that `phone.py` finds on the walk maps, from the door past the
+people to the heart of the room (`viewpoint.tour`). An area inside begins with a look into the room that matters (`scenes.main_room`, `inside.js`), then the other rooms, one picture each; from above all higher than
+3.6 m is cut off. The pictures are lighter than the area, and behind it is no black: that is only for the phone. The page for the phone only moves these sheets behind a window, so it needs no 3D, no library and no other server. The numbers on it are ordinary tags, set by the page itself, so all
 tools know them; those of the user go first. The page never holds more than three previews or 5 MB.
 
 Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 600 KB at most (a seventh of that on its way), scripts last, and `reading.js` with them, which draws them at the PC as

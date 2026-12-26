@@ -74,11 +74,12 @@ class Here(unittest.TestCase):
         self.assertEqual(harness.unasked(self.dir), ["aurora_mcp/test_bare.py starts git in A.test_it, and doesn't ask before whether it is there"])
 
     def test_a_test_gives_a_busy_computer_time(self):
-        """A helper stopped after 4 s instead of 3, and an update that was right couldn't go online"""
-        lines = ("self.assertLess(time.time() - began, 5)", "self.assertLess(time.monotonic() - began, 30)", "self.assertRegex(text, r'stopped, after [0-N] s')".replace("N", "3"), "self.assertRegex(text, r'after [0-9]+ s')", "self.assertLess(len(lamps), 5)")
+        """A helper stopped after 4 s instead of 3, a small script got no turn for half a minute, and an update that was right couldn't go online"""
+        lines = ("self.assertLess(time.time() - began, 5)", "self.assertLess(time.monotonic() - began, 30)", "self.assertRegex(text, r'stopped, after [0-N] s')".replace("N", "3"), "self.assertRegex(text, r'after [0-9]+ s')", "self.assertLess(len(lamps), 5)",
+                 "server.wait(10)", "thread.join(timeout=5)", "until = time.time() + 15", "lit.wait(120)", "lit.wait(0.1)", "' '.join(words)", "os.utime(lamp, (time.time() + 5,) * 2)")
         self.write("aurora_mcp/test_lamps.py", "\n".join(["class A(unittest.TestCase):", "    def test_it(self):", *(f"        {line}" for line in lines)]))
         found = harness.hasty(self.dir)
-        self.assertEqual([line.split(" s,")[0] for line in found], ["aurora_mcp/test_lamps.py, line 3, gives something only 5", "aurora_mcp/test_lamps.py, line 5, gives something only 3"])
+        self.assertEqual([line.split(" s,")[0] for line in found], [f"aurora_mcp/test_lamps.py, line {n}, gives something only {few}" for n, few in ((3, 5), (5, 3), (8, 10), (9, 5), (10, 15))])
 
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_tests_that_nobody_runs(self):

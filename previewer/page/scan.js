@@ -85,6 +85,15 @@ export class Scan {
     this.pages.push(this.rows());
   }
 
+  /** [the number of what lies at that spot of the picture just taken or 0 for nothing, how far away it is] */
+  at(x, y) {
+    const [a, b] = [Math.floor(x * this.wide), this.high - 1 - Math.floor(y * this.high)].map((v, n) => Math.min((n ? this.high : this.wide) - 1, Math.max(0, v)));
+    const k = (b * this.wide + a) * 4;
+    const what = this.dots[k + 2] + this.dots[k + 3] * 256;
+    const [low, top] = [1 / this.far, 1 / this.near];
+    return [what, what ? 1 / (low + (top - low) * (this.dots[k] * 256 + this.dots[k + 1]) / 65535) : Infinity];
+  }
+
   /** The dots of one picture: three times as many bytes. First how much each differs from what a flat face would have there, then the numbers */
   rows() {
     const { wide, high, dots } = this;

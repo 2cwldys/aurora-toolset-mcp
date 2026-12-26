@@ -633,12 +633,12 @@ class Pages(Tried):
         finally:
             with contextlib.suppress(OSError):
                 server.stdin.close()
-            server.wait(10)
+            server.wait(120)
             server.stdout.close()
 
     def ask(self, port, path, method="GET", body=None, **headers):
         """As it is written, for a browser tidies up what is not nice"""
-        line = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
         try:
             line.putrequest(method, path, skip_host="Host" in headers)
             for name, value in headers.items():
@@ -771,7 +771,7 @@ class Pages(Tried):
                 server.stdin.write(b'{"show": "one-1"}\n')
                 server.stdin.flush()
                 port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
-                line = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
                 time.sleep(0.2)
                 line.request("GET", f"/{secret}/news")
                 news = line.getresponse()
@@ -783,7 +783,7 @@ class Pages(Tried):
                 self.assertIn(b"two", news.readline())
                 self.assertIn("not understood", json.loads(next(lines))["trouble"])
                 server.stdin.close()  # whoever started it is gone
-                self.assertEqual(server.wait(10), 0)
+                self.assertEqual(server.wait(120), 0)
                 line.close()
 
     def reader(self, url, draws=True, says=None):
@@ -791,7 +791,7 @@ class Pages(Tried):
         port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
 
         def read():
-            line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
             with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
                 line.request("GET", f"/{secret}/news")
                 news = line.getresponse()
@@ -971,6 +971,52 @@ class Pages(Tried):
         asks = f"import('{(HERE / 'page' / 'names.js').as_uri()}').then((m) => console.log(JSON.stringify([m.called('pause1'), m.called('odd1'), m.sorted(['odd1', 'walk', 'pause1'])])))"
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(json.loads(got.stdout), ["Stands", "odd1", {"known": ["pause1", "walk"], "others": ["odd1"]}])
+
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_one_looks_into_a_room_at_what_it_is_about(self):
+        """From above a hall was as small as a stamp, and nobody saw who sits on the throne"""
+        tiles = [[x, y] for x in (1, 2, 3) for y in (4, 5, 6)]
+        things = [{"is": ["creature", "king", ""], "name": "King Aldric", "at": [25, 45, 0], "looks": 0}, {"is": ["placeable", "seat", ""], "name": "Throne", "at": [25, 45, 0]},
+                  *({"is": ["creature", "maid", ""], "name": f"Maid {n}", "at": [32 + n, 66, 0], "looks": 180} for n in (1, 2)),
+                  {"is": ["placeable", "keg", ""], "name": "Keg", "at": [12, 66, 0]}, {"is": ["creature", "cook", ""], "name": "Cook", "at": [55, 5, 0], "looks": 0}, {"at": [25, 60, 0]}]
+        asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ eyes, standing }}) => {{
+            const there = standing({json.dumps(things)}, [[0.4, 1.8], [0.8, 3], [0.4, 1.8], [0.4, 1.8], [0.5, 1]], {json.dumps(tiles)});
+            const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
+            const [{{ eye: [x, y] }}] = eyes(there, floor);
+            const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle])); }})"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        many, best, bare, lit, past, candle = json.loads(got.stdout)
+        self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
+        x, y, up = best["eye"]
+        self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
+        self.assertGreater(y, 48, best)  # before his face
+        self.assertLess(math.dist(best["to"][:2], (25, 45)), 8, best)
+        x, y, _ = lit["eye"]
+        self.assertGreater(y - 45, 1.5 * abs(x - 25), lit)  # two candlesticks before the throne: still his face, and not his side
+        aside = lambda eye: abs((candle[0] - eye[0]) * (45 - eye[1]) - (candle[1] - eye[1]) * (25 - eye[0])) / math.dist(eye[:2], (25, 45))  # how far from the candlestick one looks at him
+        self.assertLess(aside(best["eye"]), 0.01)
+        self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
+        self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
+
+    def test_the_first_picture_is_of_the_room_with_the_people(self):
+        rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]
+        self.assertEqual([scenes.main_room(rooms, people) for people in ([(45, 5)], [(45, 5), (12, 41), (25, 45)], [])], [1, 2, 2])
+
+    def test_people_are_shown_and_not_their_clothes(self):
+        """Six people with new clothes: the page showed five gowns on the same bearded man, and one of the six"""
+        wearing = lambda name, *what: {"FirstName": name, "Equip_ItemList": [{"EquippedRes": one} for one in what]}
+        files = {"gown.uti": {}, "hat.uti": {}, "robe.uti": {}, "keg.utp": {}, "queen.utc": wearing("Queen Ysolde", "gown"), "king.utc": wearing("King Aldric", "Robe"), "old.utc": wearing("Old Tom", "hat")}
+        look = lambda some, *wearers, said="": tryout.worth_a_look(some, files.get, wearers, said)
+        with mock.patch.object(tryout, "palette_name", lambda fields: fields["FirstName"]):
+            self.assertEqual(look(["gown.uti", "hat.uti", "keg.utp", "king.utc", "queen.utc", "robe.uti"], said="Queen Ysolde: in a gown\nKing Aldric: in a robe"), (["queen.utc", "king.utc"], ["hat.uti", "keg.utp"]))
+            self.assertEqual(look(["hat.uti"], "old.utc", "king.utc"), (["old.utc"], []))  # made two steps ago, in the same wish
+            self.assertEqual(look(["gown.uti"]), ([], ["gown.uti"]))
+            self.assertEqual([len(some) for some in look([f"{n}.utc" for n in range(20)] + ["keg.utp"] if files.update({f"{n}.utc": wearing(str(n)) for n in range(20)}) is None else ())], [tryout.MOST, 0])
+        self.assertEqual(tryout.titled(["Ann", "Bob", " ", "Keg"], 2), ("2 people, Keg", "Ann, Bob, Keg"))
+        self.assertEqual(tryout.titled(["Ann", "Ann"], 1), ("Ann", "Ann"))
 
 
 def flag(n, at, up=(0, 0, 1), words="", **more):

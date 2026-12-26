@@ -10,6 +10,8 @@ NEAR = 7  # meters around the heart that one picture shows
 MOST = 14  # so many spots shall not be hidden by a wall
 BEHIND = 12  # meters behind a player that the camera of a picture is, see "eye" in scenes.py
 WEIGHT = {"creature": 3.0, "placeable": 0.4}
+STOPS, TOGETHER, DOORSTEP = 5, 3.5, 2.0  # of a walk: people and things it goes to, meters between those that are one of them, and meters inside of the door where it begins
+HEART = re.compile(r"throne|altar|shrine|dais|stage|(^|\W)(bar|counter|statue of)(\W|$)|portal|coffin|sarcophag", re.I)  # what a room is about, even with nobody there. The same as in inside.js
 SMALL = {"the", "and", "with", "his", "her", "its", "their", "who", "that", "there", "for", "from", "has"}
 
 
@@ -63,6 +65,42 @@ def way_in(info, area, git, ground, to):
     room = lambda on: room_behind(git, ground, (x + on * ahead[0], y + on * ahead[1], 0, way))
     on = max(range(int(min(BEHIND, far / 2)) + 1), key=lambda on: (room(on), -on))
     return ground.look_out(x + on * ahead[0], y + on * ahead[1], way)
+
+
+def tour(git, rooms=()):
+    """What a walk through an area shows -> (where it begins or None, [(x, y) of what it goes to, the heart of it all last]). git: the fields of its .git, rooms: see scenes.main_room, or none outside.
+    In the room that matters it begins at the door which is farthest from its heart, for so one has it before one's eyes"""
+    there = [one for one in standing(git) if one[0] == "creature" or HEART.search(one[1])]
+    tiles = None
+    if rooms:
+        number = scenes.main_room(rooms, [one[2:4] for one in there if one[0] == "creature"])
+        tiles = {tuple(spot) for spot in next(room[2] for room in rooms if room[0] == number)}
+        there = [one for one in there if (int(one[2] // scenes.TILE), int(one[3] // scenes.TILE)) in tiles]
+    many = collections.Counter(re.sub(r"[\d\s]+$", "", one[1]).lower() for one in there)
+    groups = []  # [[how much it counts, x, y, how many]]
+    for one in sorted(there, key=lambda one: many[re.sub(r"[\d\s]+$", "", one[1]).lower()]):
+        worth = 1.5 if many[re.sub(r"[\d\s]+$", "", one[1]).lower()] > 1 and one[0] == "creature" else 3
+        if near := next((group for group in groups if math.dist(group[1:3], one[2:4]) < TOGETHER), None):
+            near[:] = near[0] + worth, (near[1] * near[3] + one[2]) / (near[3] + 1), (near[2] * near[3] + one[3]) / (near[3] + 1), near[3] + 1
+        else:
+            groups.append([worth, one[2], one[3], 1])
+    groups = sorted(groups, key=lambda group: -group[0])[:STOPS]
+    begin, last = None, groups[0][1:3] if groups else None
+    if tiles:
+        middle = [sum(tile[k] for tile in tiles) / len(tiles) * scenes.TILE + scenes.TILE / 2 for k in (0, 1)]
+        last = last or middle
+        beside = lambda x, y: any(a * scenes.TILE - 1 <= x <= (a + 1) * scenes.TILE + 1 and b * scenes.TILE - 1 <= y <= (b + 1) * scenes.TILE + 1 for a, b in tiles)
+        doors = [spot for one in git.get("Door List", ()) if beside(*(spot := (float(one.get("X", 0)), float(one.get("Y", 0)))))]
+        begin = max(doors or [((a + 0.5) * scenes.TILE, (b + 0.5) * scenes.TILE) for a, b in tiles], key=lambda spot: (math.dist(spot, last), spot))
+        if doors and (far := math.dist(begin, middle)):
+            begin = tuple(v + (m - v) * min(1, DOORSTEP / far) for v, m in zip(begin, middle))
+    stops, here = [], begin
+    others = [tuple(group[1:3]) for group in groups[1:]]
+    while others:  # each time to the nearest
+        here = min(others, key=lambda spot: math.dist(spot, here or (0, 0)))
+        others.remove(here)
+        stops.append(here)
+    return begin, stops + ([tuple(last)] if groups else [])
 
 
 def told(there):

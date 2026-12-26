@@ -14,6 +14,8 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import aurora_mcp
 import browser
+import glb
+import modeltext
 import module_check
 import paper
 import plans
@@ -119,7 +121,7 @@ class Stage(base.WithToolset):
         self.pages = []
         self.page = mock.Mock(show=lambda scene, how="browser", picture=True: self.pages.append(scene) or (None, "It is open."), url="http://here", answered=set())
         self.recipes, found, count = browser.Recipes(self.dir / "stage" / "shown.json"), hills(), iter(range(1, 99))
-        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None)
+        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None, fields=lambda file: {})
         self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=ALWAYS, page=self.page, recipes=self.recipes, stage_for=lambda *_, **__: on, tileset_by=lambda name: found, fast_until=0.0, made_here=[],
                                               tileset_named=lambda name: found if name == "thill" else aurora_mcp.tilebook.load(name, ("core",)), follow_along=lambda given: None, on_the_page=[], background=lambda: True))
         self.enterContext(mock.patch.object(aurora_mcp.tryout, "pieces", lambda *_, **__: []))
@@ -801,6 +803,29 @@ class OwnLooks(unittest.TestCase):
         self.assertEqual({int(module_check.load_gff(files[f"{code}.uti"])[0]["ModelPart3"]) for code in ("black_longswo", "red_longsword")}, {15, 16})
         self.assertEqual(sum(bool(re.fullmatch(r"wswls_t_\d+\.mdl", name)) for name in hak), 2)
         self.assertEqual([name for name in sorted(hak) if name.endswith((".utp", ".wav"))], ["growl_1.wav", "growl_2.wav", "growl_22.wav", "growl_3.wav", "stool_2.utp", "wooden_stool.utp"])
+
+    def test_the_same_words_for_another_model_show_it_again(self):
+        """Who changes a model in Blender saves it under its old name. The same call was refused then, as step 1 of the preview, which is there already, and nobody saw the new shape before the yes"""
+        tower = dict(hak="my_things", code="my_tower", name="Watchtower", model="tower.glb")
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            say = lambda tool, **values: "\n".join(one for one in module.call(tool, **values) if isinstance(one, str))
+            self.assertIn("4.00 x 4.00 x 8.00 m", say("make_placeable", **tower))
+            say("make_thing", what="a stool")
+            for tool, values in (("make_placeable", tower), ("make_thing", {"what": "a stool"})):
+                with self.assertRaisesRegex(Exception, "That is step . of preview 1 already, so nothing was added"):
+                    say(tool, **values)
+            path = module.home / "workspace" / "tower.glb"
+            glb.write(path, [part.moved(lambda p: (p[0], p[1], p[2] / 2)) for part in glb.read(path)])
+            told = say("make_placeable", **tower)
+            self.assertIn("4.00 x 4.00 x 4.00 m", told)
+            self.assertIn("1. placeable Watchtower; 2. thing a stool", told)
+            say("world", says="dark oak and black iron")
+            self.assertIn("what it is made of from 'dark oak and black iron'", say("make_thing", what="a stool"))
+            with self.assertRaisesRegex(Exception, "That is step 1 of preview 1 already"):
+                say("make_placeable", **tower)
+            module.yes()
+            corners = [spot for node in modeltext.read(module.haks()["my_things"]["my_tower.mdl"]).nodes for spot in node.tables.get("verts", ())]
+            self.assertEqual(max(float(spot[2]) for spot in corners), 4)  # what they saw last
 
     def test_nobody_who_makes_something_asks_the_disk_alone(self):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""
