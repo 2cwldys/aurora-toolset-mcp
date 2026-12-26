@@ -161,6 +161,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .listening #tools, .listening #about, .listening #tags { display: none; }
 
 #read { position: fixed; left: 50%; top: 128px; bottom: 96px; transform: translateX(-50%); width: min(860px, calc(100vw - 44px)); padding: 14px 18px; overflow: auto; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+@media (width < 1560px) { #read { top: 168px; } }
 #read .part { padding: 7px 10px; border-radius: 9px; border-left: 3px solid transparent; }
 #read .part + .part, #read details { margin-top: 5px; }
 #read p { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }

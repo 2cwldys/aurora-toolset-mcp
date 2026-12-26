@@ -57,6 +57,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A conversation on the preview page covers its own title** (`look.css`): in windows under 1560 points the text begins in the middle, right where a long title still stands. It begins lower there.
+  Look at each page of the preview at 1280 points as well, for that is what a laptop has. Test: `test_preview.py`, the rules of look.css.
 - **"Preview 1, step 8: portrait ."** (`rehearsal.py`, `in_short`): a step is named after who or what it is about, and `portrait` calls that `of`, which nobody had thought of. A tool whose first
   argument has a new name needs it in that row, or its step has none in the answer, on the page and in the history. Test: `test_steps_are_named_and_taken_out_again`.
 - **The light that shows what is new stands beside the elf who sits** (`changes.py`, `for_page`): the module has somebody who sits next to the chair, and the page shows them on it, as the game does.

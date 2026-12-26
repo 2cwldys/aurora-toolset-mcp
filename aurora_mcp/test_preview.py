@@ -761,6 +761,7 @@ class Pages(Tried):
         self.assertEqual(re.findall(r"^if \((.*?)\) fold\(true\);$", script, re.M), ["document.documentElement.classList.contains('framed')"])
         self.assertIn('id="fold" aria-expanded="true" hidden', (page / "index.html").read_text("utf-8"))
         self.assertIn("#about.folded section { display: none; }", (page / "look.css").read_text("utf-8"))
+        self.assertRegex((page / "look.css").read_text("utf-8"), r"@media \(width < 1560px\) \{ #read \{ top: 168px; \} \}")  # what is read begins below a long title there, and not on it
 
     def test_it_takes_only_what_its_own_page_sends(self):
         for command in self.servers():
