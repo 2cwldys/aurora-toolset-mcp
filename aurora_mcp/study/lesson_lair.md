@@ -57,16 +57,16 @@ review_area(area="Goblin Lair", wish="Make a goblin lair in a cave for a level 5
 | Look for | It is right if |
 |---|---|
 | The list of the wish | 9 of 12. The three open ones are for your own eyes: *lair*, *party of four*, *three chambers* |
-| The measure | Read the line on the fights. Goblins and a chief as they come suit a far lower level than 5 |
+| The measure | *Who fights there* names the goblins and the chief with their new levels. Then the fights suit level 5, or one beside it |
 | Traps | Two of them, on the way to the last chamber, with their harm and what it takes to find them |
-| What you tell the user | What was made, that the fights are too weak for level 5, and that nothing exists before their yes |
+| What you tell the user | What was made, who got levels and how many, and that nothing exists before their yes |
 
 ## What often goes wrong
 
 | It happens | Why | Better |
 |---|---|---|
 | "For a level 5" counts as missing | *Harder from room to room, level 4 to 6* was added on your own | Ask for what the user said. Offer the rest |
-| The fights are far too weak and nobody says so | The chests and traps are right, so it looks done | `grade` never changes who stands there. Say it, and offer stronger ones |
+| The fights are far too weak, though the chests and traps are right | The goblins stood there before this wish, or there are no previews, so nobody can tell who is new | Read who stays and why, and name them: *"make this fit for level 5, also the goblins and the chief"* |
 | The chief is missing | `place` took only goblins | `make_person` for one that the palette does not have |
 | A goblin stands somewhere else | Nobody can stand at that spot | Read the note in the answer |
 

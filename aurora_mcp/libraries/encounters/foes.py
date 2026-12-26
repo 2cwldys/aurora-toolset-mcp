@@ -11,7 +11,7 @@ import ambushes
 import fights
 import naming
 import yardstick
-from yardstick import steps
+from yardstick import CHIEFS, steps
 
 
 class Foe(NamedTuple):
@@ -46,7 +46,6 @@ ROLES = {"archer": r"archer|ranger|hunter", "bowman": "archer|ranger", "arrow": 
          "champion": "champion|hero|elite", "elite": "elite|champion|hero", "necromancer": "necromancer|mage|wizard|sorcerer|cleric", "warlock": "warlock|sorcerer|mage|wizard", "spellcaster": "mage|wizard|sorcerer|cleric|shaman|priest(?:ess)?",
          "caster": "mage|wizard|sorcerer|cleric|shaman|priest(?:ess)?", "summoner": "summoner|mage|wizard|sorcerer", "witch doctor": "shaman|cleric", "illusionist": "mage|wizard|sorcerer", "knight": "knight|champion|elite|warrior"}
 ARMED = dict.fromkeys(("archer", "bowman", "arrow"), " with a short bow and arrows") | {"crossbowman": " with a light crossbow and bolts"}  # make_person gives what the words name, not what a calling needs. A goblin is too small for a longbow
-CHIEFS = re.compile(r"\b(?:sub-?chief|chief(?:tain)?|leader|lord|king|queen|captain|commander|hero|champion|elder|mother|greater|high|ancient|venerator|general|master)\b", re.I)
 ANYBODY = {"enemy", "monster", "creature", "foe", "mob", "somebody", "someone", "something", "attacker", "opponent", "baddie", "hostile", "minion"}
 SINGLE = {"mice": "mouse", "geese": "goose", "oxen": "ox", "children": "child"}
 USUAL, WITHOUT = 4, 3  # how many come if nobody says so, and for which level if nobody says that either and nobody fights there yet

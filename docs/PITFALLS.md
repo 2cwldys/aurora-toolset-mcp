@@ -804,6 +804,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Chests and traps for level 5, and goblins for level 1 beside them** (`newcomers.py`): grade changed nobody who stands somewhere, for they could be the user's own work. Whoever came with the same
+  wish isn't: `bench.this_wish()` has the files from before its first step, also when it goes on after a stop. They get levels now, or somebody stronger of the palette takes the place. Test:
+  `test_whoever_came_with_the_wish_fits_after_one_yes`
 - **Twenty goblins by one fire were as easy as one of them** (`yardstick.py` of levels): the level of an area was the middle of its single creatures, and an encounter counted without how many it
   brings. Eight chapters of the game's own campaigns came out three levels too low like that, and an ambush that a trigger calls was no fight at all. Whoever stands within 15 m of one another is
   one fight now, twice as many are two steps more, encounters at one spot begin together, and a trigger that calls enemies says how hard they are (`yardstick.CALLS`). Tests:
