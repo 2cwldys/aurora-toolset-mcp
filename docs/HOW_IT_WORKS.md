@@ -264,7 +264,8 @@ The blueprint is written as a file and comes in through the toolset's own import
 windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window. That window is the
 slowest part of a wish, so people of the same race, class, level and values go through it once: the others get what it wrote for the first, and keep their own name, looks, clothes and talk.
 
-Copies follow through the toolset's Update Instances. The saved areas are compared with the old blueprint first: a copy that somebody changed by hand is left alone.
+Copies follow through the toolset's Update Instances, as long as they are as their blueprint was. That command takes from a copy all it has of its own: tag, name, scripts, variables, where a door leads, how many
+there are in a stack. So the saved areas are compared with the old blueprint first. A copy with something of its own keeps that, and gets the rest written field by field.
 
 ## Weapons in any look
 Nearly all weapons of the game take their picture from one sheet, with a field for steel, for gold, for wood and for leather. So each face of a weapon tells what

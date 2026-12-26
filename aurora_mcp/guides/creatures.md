@@ -116,9 +116,9 @@ Creature weapons and hides are items (palette creature items: nw_it_crew*, nw_it
 there, so keep them when re-equipping a monster.
 
 ## Placed copies
-A placed creature is a copy. `edit_blueprint` and `make_person` change the copies in all areas with it, and leave those alone that somebody changed by hand: the answer
-says how many. By hand it takes a right-click on the custom blueprint > Update Instances, which overwrites EVERY copy, including those. Where it stands, its size and
-where it looks stay. Right-click a placed creature > Add to Palette makes a blueprint from it.
+A placed creature is a copy. `edit_blueprint` and `make_person` change the copies in all areas with it. What somebody gave one of them by hand, a tag, other hair, a
+variable, stays, and the answer names it. By hand it takes a right-click on the custom blueprint > Update Instances, which takes all of that from EVERY copy: its own
+tag, name, scripts and variables. Only where it stands, its size and where it looks stay. Right-click a placed creature > Add to Palette makes a blueprint from it.
 
 ## Making a monster stronger or weaker
 Change one lever, read CR, then play test. From gentle to large:

@@ -1884,7 +1884,7 @@ class Tests(WithToolset):
     def test_copies_of_every_kind_follow(self):
         sword = lambda **own: gff.Struct(0, **{**dict(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(1)), **own})
         guard = lambda *items: gff.Struct(4, TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Equip_ItemList=gff.List(list(items)))
-        shop = gff.Struct(11, ResRef=gff.ResRef("shop"), Tag=gff.CExoString("SHOP"), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([sword(StackSize=gff.Word(3))]))]))
+        shop = gff.Struct(11, ResRef=gff.ResRef("shop"), Tag=gff.CExoString("SHOP"), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([sword(StackSize=gff.Word(3), Cost=gff.Dword(15))]))]))
         area = {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
         self.assertEqual([kind for kind, _ in jobs.copies_in(module_check.load_gff(area["a.git"])[0])], ["creature", "item", "merchant", "item", "item"])
         work, did = jobs.Jobs(self.drv, None, None), []
@@ -1893,11 +1893,18 @@ class Tests(WithToolset):
         work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None
         work.choose_blueprint = lambda kind, code, then=None: did.append((kind, code))
         work.any_area = lambda: did.append("an area")
-        old = module_check.load_gff(as_gff(struct(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(9)), b"UTI "))[0]
+        old = module_check.load_gff(as_gff(sword(), b"UTI "))[0]
+        came = []
+        work.plan, work.brought = lambda: plans.Plan({**area, "frost.uti": as_gff(sword(Cost=gff.Dword(7), AddCost=gff.Dword(2)), b"UTI ")}, (), None), lambda plan, **_: came.append(plan)
         with mock.patch.object(self.drv, "question", lambda: asked[-1] if asked else None), mock.patch.object(self.drv.check, "files", lambda: area):
+            self.assertEqual(work.renew({"frost": old}, "placeable"), [])
+            self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])  # the toolset would make one of the three in the shop, so its list isn't asked for that
+            wares = [(int(one["StackSize"]), int(one["AddCost"]), int(one["Cost"])) for kind, one in jobs.copies_in(module_check.load_gff(came[0].drv.check.kept["a.git"])[0]) if kind == "item"]
+            self.assertEqual((did, sorted(wares)), ([], [(1, 2, 7), (1, 2, 7), (3, 2, 21)]))
+            shop["StoreList"][0]["ItemList"][0] = sword()
+            area |= {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
             self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])
             self.assertEqual(did, ["an area", ("item", "frost"), "Yes", "Yes", "OK", "saved"])
-            self.assertEqual(work.renew({"frost": old}, "placeable"), [])
 
     def test_one_line_about_several_becomes_several(self):
         rows, *_ = self.armory()

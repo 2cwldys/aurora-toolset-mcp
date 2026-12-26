@@ -93,7 +93,8 @@ def dragon_of(wish):
 
 
 NOT_COPIED = {"ItemList", "StoreList", "Comment", "PaletteID", "Priority", "TemplateResRef", "VisTransformList"}  # what the copies of a blueprint have for themselves, or not at all
-SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "Appearance_Type": "its look", "FactionID": "its faction"}
+SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "LocName": "its name", "LocalizedName": "its name", "Appearance_Type": "its look", "FactionID": "its faction",
+        "StackSize": "how many there are", "Charges": "its charges", "VarTable": "its variables", "LinkedTo": "where it leads to"}
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
@@ -543,18 +544,18 @@ class Jobs:
                 out.append((*spot, facing or (come if come and math.dist(come, spot) > 1 else None)))
         return out
 
-    def anew(self, before, signed=False):
-        """The placed people of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
+    def anew(self, before, signed=False, kind="creature"):
+        """The placed copies of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
         changed by hand. before: {file name: its old fields}, signed: see brought -> [what to say]"""
         plan, said = self.plan(), {}
         kept, haks = plan.drv.check.kept, plan.haks()
         for name in [one for one in kept if one.endswith(".git")]:
             (root, form), touched = load_gff(kept[name]), False
-            for n, entry in enumerate(root.get("Creature List", [])):
-                if not (old := before.get(code := str(entry.get("TemplateResRef", "")).lower())):
+            for its_kind, entry in copies_in(root):
+                if its_kind != kind or not (old := before.get(code := str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower())):
                     continue
-                new, stays, mine = load_gff(kept[f"{code}.utc"])[0], [], {}
-                if face := shelf.face_given(entry, old, haks):  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
+                new, stays, mine = load_gff(kept[f"{code}.{ENDINGS[kind]}"])[0], [], {}
+                if face := shelf.face_given(entry, old, haks) if kind == "creature" else None:  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
                     its = shelf.another(old, face, haks, kept)
                     first = lambda key: key[1:] if key[0] == "x" and key[1:] in its else key  # the second number of a head goes with the first, also where only the first was given once
                     mine = {key: value for key, value in its.items()
@@ -562,12 +563,14 @@ class Jobs:
                     entry.update({key: old[key] for key in mine if key in old})
                 for key, value in new.items():
                     worn = key == "Equip_ItemList"
-                    if key in NOT_COPIED or (carried(new) == carried(old) if worn else value == old.get(key)):
+                    if key in NOT_COPIED or key == "Cost" or (carried(new) == carried(old) if worn else value == old.get(key)):
                         continue
                     if carried(entry) == carried(old) if worn else entry.get(key, old.get(key)) == old.get(key):
                         entry[key] = value
                     elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
                         stays.append(key)
+                if "Cost" in entry and price_of_one(entry) == price_of_one(old):  # nobody gives it: a stack of three costs three times as much
+                    entry["Cost"] = gff.Dword(round(price_of_one(new) * max(1, int(entry.get("StackSize", 1)))))
                 entry.update({key: value for key, value in shelf.another(new, face, haks, kept).items() if key in mine} if face else {})
                 said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
                 touched = True
@@ -582,27 +585,23 @@ class Jobs:
         return out
 
     def renew(self, before, kind="creature"):
-        """Changes the copies of blueprints that nobody changed by hand, those in the areas and those that somebody carries, sells or keeps in a chest, through the
-        toolset's own Update Instances. before: {file name: the old fields of the blueprint} -> what to say. It replaces everything of a copy but its place, its
-        size and where it looks to. So people with something of their own, a tag, a chair, another cloak, keep that and get the rest: see anew(). All others stay as they are"""
+        """Changes the copies of blueprints, those in the areas and those that somebody carries, sells or keeps in a chest. before: {file name: the old fields of the blueprint} -> what to say.
+        The toolset's own Update Instances does it. It replaces everything of a copy but its place, its size and where it looks to, and of what somebody holds how it lies there: so where a copy
+        has something of its own, a tag, a chair, another cloak, a stack of ten or a variable, that stays, and it gets the rest: see anew()"""
         same, others = {}, {}
-        own = {"Equip_ItemList", *NOT_COPIED, *(("StackSize", "Charges", "Identified", "Dropable", "Pickpocketable") if kind == "item" else ())}
+        own = {"Equip_ItemList", *NOT_COPIED, *(("Dropable", "Pickpocketable", "Infinite") if kind == "item" else ())}
         for name, data in self.drv.check.files().items():
             for its_kind, entry in copies_in(load_gff(data)[0]) if name.endswith(".git") else ():
                 code = str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower()
                 if its_kind != kind or (old := before.get(code)) is None:
                     continue
-                apart = {key for key, value in old.items() if key in entry and key not in own and entry[key] != value}
+                apart = {key for key, value in old.items() if key in entry and key not in own and entry[key] != value} or entry.get("VarTable", []) != old.get("VarTable", [])
                 (others if apart or carried(entry) != carried(old) else same).setdefault(code, []).append(str(entry.get("Tag", "")))
-        if kind == "creature" and others:
-            same = {code: tags for code, tags in same.items() if code not in others}
+        same = {code: tags for code, tags in same.items() if code not in others}  # its list would have to be ticked one by one, and equal tags look alike there
         said = []
-        if set(same) - set(others):
+        if same:
             self.any_area()  # without an open area there is no palette
         for code, tags in same.items():
-            if code in others:  # its list would have to be ticked one by one, and equal tags look alike there
-                others[code] += tags
-                continue
             self.choose_blueprint(kind, code, then="Update Instances")
             last = ""
             for _ in range(1200):
@@ -618,9 +617,7 @@ class Jobs:
         if said:
             self.waiting()
             self.saved()
-        if kind == "creature" and others:
-            return said + self.anew({code: before[code] for code in others})
-        return said + [f"{len(tags)} placed {'copy' if len(tags) == 1 else 'copies'} of {code} (tag {', '.join(dict.fromkeys(tags))}) stay as they are, for somebody changed them by hand: set_properties or place it anew" for code, tags in others.items()]
+        return said + (self.anew({code: before[code] for code in others}, kind=kind) if others else [])
 
     def hide(self, values):
         """What a half-dragon has to wear besides, if its template is wanted: a skin that is safe from what it breathes"""
@@ -3057,6 +3054,10 @@ class Jobs:
 def carried(one):
     """{slot: blueprint} of what somebody wears"""
     return {item.struct_id: str(item.get("EquippedRes") or item.get("TemplateResRef") or "").lower() for item in one.get("Equip_ItemList", [])}
+
+
+def price_of_one(item):
+    return int(item.get("Cost", 0)) / max(1, int(item.get("StackSize", 1)))
 
 
 def copies_in(root):

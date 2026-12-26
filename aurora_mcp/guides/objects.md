@@ -22,8 +22,8 @@ Placing step by step
 5. `save_module`, then `verify_object`.
 
 Modifying
-- A placed object is a copy. `set_properties` changes only that one. `edit_blueprint` changes the blueprint and all its copies, in the areas and in what people carry,
-  but not those that somebody changed by hand. Ask which is meant if it isn't clear.
+- A placed object is a copy. `set_properties` changes only that one. `edit_blueprint` changes the blueprint and all its copies, in the areas and in what people carry.
+  What somebody gave a copy by hand stays: its tag, its key, how many there are. Ask which is meant if it isn't clear.
 - Properties opens its dialog: name, tag, appearance, stats, classes, feats, inventory, faction, scripts,
   conversation. Use `choose_tab`, `read_form` and `set_field` with the field's label ("Tag", "Hardness"), one tab at a time.
 - Tags: the user needn't think of them. A placed object has its blueprint's tag, so all copies share it. Give everything that a link, key,
