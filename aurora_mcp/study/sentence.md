@@ -25,7 +25,7 @@ A builder can't judge a room from a list of blueprint names. So whatever is new 
 
 **One question for one wish.** What the agent adds to the same wish joins the same preview: the tavern, the dwarf and the conversation are asked about once.
 
-**Not everything waits.** A look-up is answered at once. So is putting down up to three things whose blueprints are there already. In fast mode, or if you want no previews, nothing is asked at all.
+**Not everything waits.** A look-up is answered at once. So is putting down up to three things whose blueprints are there already. In fast mode, or if you want no previews, nothing is asked at all, unless you have decided that [only your own click counts](control.md).
 
 **What can't be shown is named.** Some things only the toolset's windows can do. The preview says of such a step that there is nothing to see, and that it is done after the yes.
 
@@ -57,7 +57,7 @@ A new tool of a library gets this whole way by itself, if it says how it is show
 ```python
 new_area(name="The Low Beam", tileset="City Interior 2", rooms="a taproom with a bar")
 make_person(who="a dwarf woman, an innkeeper behind the bar", area="The Low Beam")
-make_it(user_said="yes, make it")
+make_it(user_said="yes, make it")  # what the user really wrote
 save_module()
 review_area(area="The Low Beam")
 ```

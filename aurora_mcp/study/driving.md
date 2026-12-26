@@ -21,7 +21,7 @@ The toolset is an old program that now and then moves the pointer to the middle 
 | An **orange frame** around the toolset's windows | The agent has it. It goes away with Ctrl+Alt+End and when the agent's session ends. Clicks go through it |
 | A **second cursor** over the toolset | The agent's own. It is a picture: it can't be clicked and never takes the keys |
 | Your pointer and clipboard, left alone | Clicks and letters are window messages. A script is pasted from a clipboard that only the toolset sees |
-| **Ctrl+Alt+End** | Stops it, from any program, also in the middle of a step. A sound tells you that it was heard |
+| **Ctrl+Alt+End** | Stops it, from any program, also in the middle of a step. A sound tells you that it was heard, and it stays stopped until you say how it goes on |
 
 Before each step `driver.py` looks: is the toolset done with the last one, is it asking a question, is an Open or Save window in front? A question is read and passed to you, not clicked away. Each step is written to a log, so it can be repeated as a skill.
 
@@ -53,7 +53,7 @@ A step that takes many clicks and is wanted often becomes a whole tool in `jobs.
 
 | What you see | Why | What helps |
 |---|---|---|
-| "The user stopped you" | Ctrl+Alt+End, or the corner with the real mouse | Say what you want, then that it shall go on. The agent calls `resume` |
+| "The user stopped you" | Ctrl+Alt+End, or the corner with the real mouse | Answer the card on the preview page, or in the chat: go on, take the last step back, or something else. See [Stay in control](control.md) |
 | "Nothing was done" and a question of the toolset | It waits for an answer | Answer what the agent asks you |
 | The toolset asks for a file name when saving | It has lost track of its file | The agent cancels, closes the toolset and opens the module again |
 | Your pointer jumps | A call that moves it got through | It is put back. Tell us what you did just before |
@@ -62,7 +62,7 @@ A step that takes many clicks and is wanted often becomes a whole tool in `jobs.
 
 - Take a whole tool if there is one: `new_area`, `place`, `make_person`, `set_properties`. The small ones are for what is left.
 - `x` and `y` are pixels of the latest full picture, so `look` before you click.
-- If a tool says that the user stopped you, stop.
+- If a tool says that the user stopped you, stop. `resume` works only after the user has said how it goes on.
 
 ```python
 read_form()

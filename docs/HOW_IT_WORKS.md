@@ -1,7 +1,8 @@
 # How it works
 
 An MCP server in Python. It starts `nwtoolset.exe`, operates it by sending messages to its windows, and reads the saved `.mod`
-to prove what changed. It never writes a module file itself.
+to prove what changed. The toolset saves the module. Only while no program has it open does the server write into the file itself, such as the
+first area of a new one, and it reads the new file back before that takes the old one's place.
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/flow_work_tall.svg">

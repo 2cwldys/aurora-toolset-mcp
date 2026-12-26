@@ -17,6 +17,8 @@ A `.mod` file is a box with many small files in it. The server reads them to pro
 | `.utc` `.uti` `.utp` `.utd` | Blueprints of creatures, items, placeables, doors |
 | `.ute` `.utm` `.uts` `.utt` `.utw` | Blueprints of encounters, stores, sounds, triggers, waypoints |
 | `.dlg` | A conversation |
+| `module.jrl` | The journal: each quest and what players read at each of its steps |
+| `repute.fac` | The factions, and who likes or hates whom |
 | `.nss` `.ncs` | A script, and the compiled script that the game runs |
 | `.itp` | The lists of the palettes |
 
