@@ -395,7 +395,7 @@ The agent answers with a picture and names the words it could not use. Whoever p
 Ask "how hard is the old mine?", and the agent measures it: the fights, what lies in the chests, the traps and the locks, by the game's own tables and scripts.
 - **A level:** "make this fit for a level 10 party of four", or "for one player of level 3". Without a level it takes the one that the monsters there are for.
 - **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
-  them in the toolset: right click on the area, Properties, Variables.
+  them in the toolset: right click on the area, Properties, Variables. The best ones lie by the chief, if there is one. Not all sixty coffins shall have something? "Only in the ten best places".
 - **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
 - **Monsters:** goblins that came with the same wish get levels until their fight is fair, or somebody stronger of their kind takes the place. Those who stood there before stay, until you say "also the goblins".
 - **In one go:** "a cave with three chests, four goblins and traps for level 5" is one preview and one yes.

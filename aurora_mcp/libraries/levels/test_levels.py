@@ -345,6 +345,69 @@ class Loot(Made):
     def kinds_of_all(self):
         return [kind for one in self.root["Placeable List"] if (kind := hoard.variable(one, "AU_LOOT"))]
 
+    def test_the_best_loot_lies_by_the_chief(self):
+        """It lay at the far end, whoever kept it: a dragon in the great hall slept beside an old barrel"""
+        self.ground = Corridor()
+        self.root["Door List"] = gff.List([placed("Gate", 1.0, 15.0, LinkedTo=gff.CExoString("OUT"))])
+        here = lambda *who: self.root.update({"Creature List": gff.List(who), "Placeable List": gff.List([chest("Chest", 28.0, 25.0), chest("Coffer", 5.0, 27.0), chest("Barrel", 4.0, 28.0)])})
+        for who, best in (((), "Chest"), ((monster("Goblin Chieftain", 3, x=3.0, y=26.0),), "Coffer"), ((monster("Goblin", 1, x=3.0, y=26.0),), "Chest"), ((monster("Goblin", 1, x=25.0, y=5.0), monster("Dragon", 9, x=3.0, y=26.0)), "Coffer"),
+                          ((monster("Goblin", 4, x=25.0, y=5.0), monster("Ogre", 5, x=3.0, y=26.0)), "Chest"), ((monster("Old King", 5, group=2, x=3.0, y=26.0),), "Chest")):  # an ogre among such goblins keeps no treasure, and a friend has none to keep
+            here(*who)
+            self.grade("loot for level 5")
+            self.assertEqual({name for name, kind in self.kinds().items() if kind == "best"}, {best}, [yardstick.name_of(one) for one in who])
+        here(monster("Goblin Chieftain", 3, x=9.0, y=5.0))
+        far = hoard.keeper(self.root, self.saved(), self.yard, ways.Ways(self.ground, [(1.0, 15.0)]))
+        self.assertTrue(far(5, 5) < 6 and far(21, 5) > 25, "12 meters through the wall are 30 on foot")
+        here(monster("Goblin Chieftain", 3, x=3.0, y=26.0))
+        self.grade("loot for level 5, the chest at the back is the best one")  # what the user says counts more
+        self.assertEqual(self.kinds()["Chest"], "best")
+        self.grade("a trap on the chest, level 5")  # that one, and not the one that would be the best by itself
+        self.assertEqual([yardstick.name_of(one) for one in self.root["Placeable List"] if int(one.get("TrapFlag", 0))], ["Chest"])
+
+    def test_how_many_shall_have_something(self):
+        for said, few in (("loot for level 5", (None, False)), ("loot for level 5, only in the ten best places", (10, True)), ("loot in the best ten, level 5", (10, False)), ("loot for level 5 in 10 of the coffins", (10, False)),
+                          ("fill three of them, level 5", (3, False)), ("ten of the coffins get loot for level 5", (10, False)), ("loot for level 5, at most 12 containers", (12, True)), ("loot for level 5, but only in some of them", (0.2, True)),
+                          ("not every coffin has something in it, loot for level 5", (0.2, True)), ("loot for level 5 in one in four", (0.25, False)), ("loot for level 5 in every fifth coffin", (0.2, False)),
+                          ("loot for level 5 in half of them, the others stay empty", (0.5, True)), ("only one of the chests has loot for level 5", (1, True)),
+                          ("better loot for level 5, two of the chests are locked", (None, False)), ("the two best items in the chest at the back, level 5", (None, False)), ("better loot in the first two chambers", (None, False)),
+                          ("better loot and traps on three of the chests, level 5", (None, False)), ("two traps, only one on a chest, and loot for level 5", (None, False)), ("fill the chests again every other hour", (None, False)),
+                          ("only better loot, no traps", (None, False)), ("loot for a party of ten, level 5", (None, False))):
+            self.assertEqual(grading.understood(said).few, few, said)
+
+    def test_only_some_of_them_have_loot(self):
+        """Every one of sixty coffins had something in it, and nobody could say it otherwise"""
+        things = lambda: self.root.update({"Placeable List": gff.List([*(chest("Coffin", 5.0 + 20 * (n // 10), 5.0 + n % 10, OnOpen=gff.ResRef("nw_o2_generallow"), OnDeath=gff.ResRef("nw_o2_generallow")) for n in range(40)),
+                                                                       chest("Altar", 6.0, 6.0, OnOpen=gff.ResRef("my_own"))])})
+        opens = lambda: collections.Counter((hoard.variable(one, "AU_LOOT"), str(one["OnOpen"])) for one in self.root["Placeable List"])
+        things()
+        said = self.grade("loot for level 5, only in the eight best places")
+        self.assertEqual(opens(), {("best", "au_loot"): 1, ("good", "au_loot"): 2, ("common", "au_loot"): 5, ("", ""): 32, ("", "my_own"): 1}, "what the game puts into them is taken out, too, and what somebody made by hand is not")
+        self.assertRegex(said, r"- 32 x Coffin at [\d,; ]+ and 28 more: empty")
+        self.assertIn("32 of the 41 things that players can open in Old Mine are empty: Coffin. They look into each one, so tell the user.", said)
+        full = collections.Counter(5 + 20 * ((int(yardstick.spot(one)[0]) - 5) // 20) for one in self.root["Placeable List"] if hoard.variable(one, "AU_LOOT"))
+        self.assertEqual((len(full), max(full, key=full.get)), (4, 65), "something in each of the four heaps, and the most at the far end")
+        self.assertIn('32 of the 41 things that players can open in Old Mine are empty: Coffin. They look into each one. Tell the user: "loot for level 5" fills them all, "loot for level 5, only in the ten best places" a few.',
+                      self.told("does it fit level 5?"))
+        self.assertIn("Nothing had to change", self.grade("loot for level 5, only in the eight best places"))
+        self.grade("loot for level 5 in half of them")
+        self.assertEqual((opens()["", ""], opens()["common", "au_loot"]), (20, 17))
+        self.assertIn("Few places have so many. Would less do?", self.grade("loot for level 5"))
+        self.assertEqual(opens()["", ""], 0)
+        self.grade("loot for level 5, but not in every coffin")
+        self.assertEqual((opens()["", ""], opens()["best", "au_loot"]), (32, 1))
+        things()
+        said = self.grade("loot for level 5 in three of the coffins")  # of the others nobody said a word
+        self.assertEqual(opens(), {("best", "au_loot"): 1, ("good", "au_loot"): 1, ("common", "au_loot"): 1, ("", "nw_o2_generallow"): 37, ("", "my_own"): 1})
+        self.assertRegex(said, r"- 37 x Coffin at .*: stays as it is")
+        self.assertNotIn("empty", said)
+
+    def test_a_few_empty_ones_are_no_matter(self):
+        self.root["Placeable List"] = gff.List([chest("Crate", 5.0 * n, 5.0) for n in range(1, 5)])
+        self.root["Creature List"] = gff.List([monster("Ogre", 5)])
+        self.assertNotIn("They look into each one", self.told())
+        self.root["Placeable List"].append(chest("Crate", 40.0, 5.0))
+        self.assertIn("All 5 things that players can open in Old Mine are empty: Crate.", self.told())
+
     def test_times(self):
         for said, again in (("fill it again after 20 minutes", 1200), ("refill every hour", 3600), ("loot that comes back after half an hour", 1800), ("refill the chests", 1200), ("better loot", None), ("fill them only once", 0)):
             self.assertEqual(grading.understood(said).again, again, said)

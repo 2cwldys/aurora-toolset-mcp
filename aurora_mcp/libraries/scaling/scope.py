@@ -153,7 +153,7 @@ def compares(title, kind, has, size, level):
 
 
 USUAL = "It has what such a place usually has."
-OPENED = ("Players open all {} of them and hope for something. In the game's own places what can be opened has something in it, and that is one thing in five: whatever only decorates is Static there, or not Useable.")
+OPENED = "Players look into all {} of them. In the game's own places about one thing in five can be opened: whatever only decorates is Static there, or not Useable."
 
 
 def verdict(kind, level, has, few, much):

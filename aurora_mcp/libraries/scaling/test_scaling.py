@@ -268,7 +268,7 @@ class Sizes(Made):
     def test_more_boxes_than_anybody_wants_to_open(self):
         said = self.said("Crypt", "is it too full?", module(area("a", "Old Crypt", [5] * 10, things=[made.chest(f"Box {n}") for n in range(64)])))
         self.assertIn("- 64 chests and other containers: many, mostly 7 to 22", said)
-        self.assertIn("Players open all 64 of them", said)
+        self.assertIn("Players look into all 64 of them", said)
 
     def test_crowded(self):
         said = self.said("Crypt", "is it too full?", module(area("a", "Old Crypt", [5] * 14, 4, 4)))
