@@ -752,6 +752,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A necromancer who attacks everybody was a commoner** (`libraries/people/people.py`): the words for a faction knew "attacks everybody" and "attacks on sight", but only the part that says who
+  somebody is was searched for them. What stands behind "who" is a deed and was cut off before, and "on sight" was cut at "on". `FOE` looks through the whole sentence first now. Who is attacked, who
+  never attacks, and who attacks only those that draw a weapon, isn't hostile. Test: test_who_attacks_everybody_is_hostile
 - **A goblin archer had a morningstar, a gnoll archer a battleaxe, and a lizardfolk archer was a man** (`people/people.py`): somebody of the bestiary keeps what its blueprint holds, and the trade only
   gave its name. A trade that is called by its weapon (archer, crossbowman, swordsman) takes the creature of the same name that holds one, the game has a goblin and an orc with a bow, else it gets the
   weapon. A longbow is a large weapon: who is small gets a short one, and is told so where the user named the long one. A lizardfolk is in the game only as warrior, shaman and chieftain, so the word

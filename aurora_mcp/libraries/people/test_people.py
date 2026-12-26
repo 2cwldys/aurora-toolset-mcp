@@ -215,6 +215,16 @@ class People(base.WithToolset):
                               ("Frostbite, a longsword that glows", False), ("Statue, a king with a crown", False), ("Red Cloak, a wolf cloak", False), ("A chest, a smith could have made it", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
 
+    def test_who_attacks_everybody_is_hostile(self):
+        """"Who" begins what somebody does, and that is cut off first: a necromancer who attacks everybody was a commoner, and players walked past him"""
+        who = self.society()
+        for words, side in (("a necromancer who attacks everybody", "Hostile"), ("a guard with a greatsword who attacks on sight", "Hostile"), ("two guards who attack everyone they see", "Hostile"), ("a farmer, attacks all players at once", "Hostile"),
+                            ("an old man who always attacks anybody who comes too close, with a red cloak", "Hostile"), ("a farmer who is hostile to players", "Hostile"), ("a farmer who kills strangers on sight", "Hostile"),
+                            ("a farmer who attacks wolves", "Commoner"), ("a farmer who attacks everybody who draws a weapon", "Commoner"), ("a farmer who is attacked by everybody", "Commoner"), ("a guard who never attacks anybody", "Defender")):
+            one = who(words)
+            self.assertEqual((one.values["Faction"], one.unused if side == "Hostile" else []), (side, []), words)
+        self.assertIn("red cloak", who("an old man who attacks everybody, with a red cloak").wears)
+
     def test_who_is_naked_wears_nothing(self):
         who = self.society()
         self.assertEqual((who("a naked man").wears, who("a woman without clothes").wears), (["no armor"], ["no armor"]))  # or the outfit of a commoner stays on

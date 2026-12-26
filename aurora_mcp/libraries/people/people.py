@@ -119,8 +119,13 @@ WOMAN = (r"wom[ae]n|female|lad(?:y|ies)|girls?|she|her|hers|(?:arch)?priestess(?
 MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|princes?|lords?|dukes?|counts?|barons?|emperors?|fathers?|grandfathers?|grandsons?|nephews?|grandpa|husbands?|sons?|brothers?|uncles?|fellow|guy|patriarch|monks?|friars?|abbot|butlers?|(?:bride)?grooms?|widowers?|"
        r"(?:swords|hunts|watch|guards|noble|towns|fisher|woods|bow|marks|tribes|seam|crossbow|mad|heads|high?way|infantry|militia)?m[ae]n")
 ALIGNED = r"(lawful|neutral|chaotic|true)?[ -]?(good|evil|neutral)\b|\b(lawful|chaotic)"
-SIDES = ((r"hostile|enem(?:y|ies)|aggressive|attacks? (?:everyone|everybody|players?|on sight)|unfriendly", "Hostile"), (r"friendly|peaceful|harmless|neutral to all|commoner faction", "Commoner"), (r"defenders?|protects? the (?:town|city|village)", "Defender"),
+SIDES = ((r"(?:hostile|aggressive|unfriendly)(?: (?:to|towards?|against) (?:every(?:one|body)|any(?:one|body)|(?:(?:all|the) )*(?:players?|party|adventurers?|strangers?|travell?ers?)))?|enem(?:y|ies)", "Hostile"), (r"friendly|peaceful|harmless|neutral to all|commoner faction", "Commoner"), (r"defenders?|protects? the (?:town|city|village)", "Defender"),
          (r"merchant faction", "Merchant"))
+# "who attacks everybody" says whose side somebody is on. "Who attacks everybody who draws a weapon" is how they react, and that is for others to read
+AT_SIGHT = r"(?:(?:on|at) (?:first )?sight|at once|right away|immediately)"
+FOE = re.compile((r"(?:[\s,]*\b(?:(?:and|but) )?(?:who|that|which|he|she|they|it) )?(?<!never\s)(?<!not\s)(?<!n['’]t\s)\b(?:(?:always|will|would|immediately|instantly|simply) )*(?:attack|fight|kill|slay|hunt)s? "
+                  rf"(?:{AT_SIGHT}|(?:every(?:one|body)|any(?:one|body)|(?:(?:all|any|the) )*(?:players?|party|adventurers?|strangers?|travell?ers?|intruders?|visitors?|passers-?by|living))(?: else)?"
+                  rf"(?: (?:(?:that |whom? )?(?:he|she|it|they) (?:sees?|meets?|finds?)|(?:who|that) (?:comes?|gets?) (?:too )?(?:near|close|by|in)))?(?: {AT_SIGHT})?)(?![\w'’-])(?! (?:who|that|with|when|if|as|unless)\b)").replace(" ", r"\s+"), re.I)
 LADIES = (r"(?!(?:luca|joshua|ezra|elia|nikita|attila|garona|kota|barda|kava|sasha|mika|ninja|militia)\b)[\w'’-]*[^\W\d_]{2}a|"  # a first name such as Marta or Elsbeth, if nothing else tells
           r"agnes|ali[cs]e|alys|anne?|annie|aribeth|arwen|astrid|beatrice|bess|beth|betty|bronwyn|bridget|catherine|cecily|charlotte|chloe|clare|claire|constance|daisy|deirdre|dorothy|edith|eleanor|elsbeth|elspeth|eli[sz]abeth|emily|"
           r"eowyn|esther|ethel|faith|florence|freydis|genevieve|gertrude|gudrun|guinevere|gwen|gwendolyn|gwyneth|hannah|hazel|heather|helen|hild(?:e|egard)?|brunhilde?|ingrid|iris|irene|isabel(?:le)?|isolde|ivy|jane|jenny|jill|joan|judith|"
@@ -762,6 +767,8 @@ class Sentence:
 
     def pieces(self):
         read = self.read
+        if foe := FOE.search(self.text):  # what stands behind "who" is cut off, for it is a deed
+            read.side, self.text = "Hostile", f"{self.text[:foe.start()]} {self.text[foe.end():]}"
         for joint, piece in cut(self.text):
             last = read.things[-1] if read.things else None
             if not piece:
