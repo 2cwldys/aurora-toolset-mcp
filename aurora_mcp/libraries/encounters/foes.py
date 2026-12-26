@@ -46,6 +46,7 @@ ROLES = {"archer": r"archer|ranger|hunter", "bowman": "archer|ranger", "arrow": 
          "champion": "champion|hero|elite", "elite": "elite|champion|hero", "necromancer": "necromancer|mage|wizard|sorcerer|cleric", "warlock": "warlock|sorcerer|mage|wizard", "spellcaster": "mage|wizard|sorcerer|cleric|shaman|priest(?:ess)?",
          "caster": "mage|wizard|sorcerer|cleric|shaman|priest(?:ess)?", "summoner": "summoner|mage|wizard|sorcerer", "witch doctor": "shaman|cleric", "illusionist": "mage|wizard|sorcerer", "knight": "knight|champion|elite|warrior"}
 ARMED = dict.fromkeys(("archer", "bowman", "arrow"), " with a short bow and arrows") | {"crossbowman": " with a light crossbow and bolts"}  # make_person gives what the words name, not what a calling needs. A goblin is too small for a longbow
+WILD = {"Aberrations", "Animals", "Constructs", "Dragons", "Elementals", "Insects", "Magical Beasts", "Miscellaneous", "Planar", "Shapechangers"}  # folders of those who have no calling: a mage beside wolves is somebody else
 CHIEFS = re.compile(r"\b(?:sub-?chief|chief(?:tain)?|leader|lord|king|queen|captain|commander|hero|champion|elder|mother|greater|high|ancient|venerator|general|master)\b", re.I)
 ANYBODY = {"enemy", "monster", "creature", "foe", "mob", "somebody", "someone", "something", "attacker", "opponent", "baddie", "hostile", "minion"}
 SINGLE = {"mice": "mouse", "geese": "goose", "oxen": "ox", "children": "child"}
@@ -110,9 +111,11 @@ class Folk:
         if role:
             does = lambda rows: [row for row in rows if re.search(rf"\b(?:{ROLES[role]})\b", row["path"][-1], re.I) and "," not in row["path"][-1]]
             some = does(self.people(others) if others else before or self.called(["bandit"]))
-            if not some and before and not others:  # "zombies and a necromancer": a mage of the undead, for no zombie is one
-                tops = {row["path"][0] for row in before}
-                some = does(row for row in self.kind.rows if row["path"][0] in tops and len(row["path"]) > 1)
+            if not some and before and not others:
+                if all("Undead" in row["path"] for row in before):  # "zombies and a necromancer": a mage of the undead, for no zombie is one
+                    some = does(row for row in self.kind.rows if "Undead" in row["path"])
+                elif all(WILD & {*row["path"]} for row in before):
+                    some = does(self.called(["bandit"]))
             if some:
                 first = next(one for one in ROLES[role].split("|") if any(re.search(rf"\b(?:{one})\b", row["path"][-1], re.I) for row in some))
                 return [row for row in some if re.search(rf"\b(?:{first})\b", row["path"][-1], re.I)], left
@@ -201,7 +204,7 @@ def aims(said, fair, many):
 
 def gather(said, folk, level=0, around=()):
     """-> ([Band], [what has to be told]). level: of the players, 0 if nobody knows. around: the rows of those who fight in that area already"""
-    told, before, rows, fair = [], [], [], yardstick.Yard.fair(level or WITHOUT, said.party)
+    told, before, rows, fair, people = [], [], [], yardstick.Yard.fair(level or WITHOUT, said.party), ""
     for group in said.groups:
         its, left = folk.meant(group.who, before) if group.who else ([], [])
         if group.who and not its and set(left) and {single(word) for word in left} <= ANYBODY:
@@ -215,13 +218,16 @@ def gather(said, folk, level=0, around=()):
             raise ValueError(f"Nobody in this module, its haks or the game is called \"{group.who}\"{f'. Names like it: {', '.join(near)}' if near else ''}. find_blueprints shows who there is; make_monster and make_person make somebody "
                              "new, then say it again with that name. Nothing was changed.")
         if left and left[-1] in ROLES:
-            one = " ".join((*group.who.lower().split()[:-1], single(group.who.lower().split()[-1])))
-            told.append(f"Nobody among them is called {left[-1]}: ordinary ones come instead. For real ones: make_person(who=\"{yardstick.an(one)}{ARMED.get(left[-1], '')}\"), then here \"make them {group.who}\".")
+            who = f"{people} {group.who}" if people and len(group.who.split()) == 1 else group.who  # "four goblins, two archers"
+            one = " ".join((*who.lower().split()[:-1], single(who.lower().split()[-1])))
+            told.append(f"Nobody among them is called {left[-1]}: ordinary ones come instead. For real ones: make_person(who=\"{yardstick.an(one)}{ARMED.get(left[-1], '')}\"), then here \"make them {who}\".")
         elif left:
             told.append(f"Not understood: {', '.join(left)}, in \"{group.who}\".")
         its = its or before or [*around]
         if not its:
             raise ValueError("Say who comes: goblins, bandits, undead, two ogres. Nobody fights in this area yet, so there is nobody to take more of. Nothing was changed.")
+        if group.who and single(group.who.lower().split()[-1]) not in ROLES:
+            people = single(group.who.lower().split()[-1])
         before = its
         rows.append(its)
     groups = [group for group, its in zip(said.groups, rows) if its]

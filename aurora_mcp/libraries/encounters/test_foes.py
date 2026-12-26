@@ -89,6 +89,16 @@ class Who(unittest.TestCase):
             self.assertEqual(self.come(words)[0], come, words)
         self.assertEqual(self.come("reinforcements when they raise the alarm", 3, ROWS[4:6])[0][0].split()[-1] in ("Bandit", "Archer"), True)  # more of those who fight there
 
+    def test_a_calling_is_one_of_their_own_people(self):
+        """The palette of the game is deeper than the small one: under "Monsters" stand goblins and satyrs, zombies and beholders. "Archers" after goblins were satyrs there, and a necromancer after zombies could be a beholder"""
+        deep = [(("Monsters", "Humanoid", "Goblin"), "Goblin", 0.25), (("Monsters", "Humanoid", "Fey"), "Satyr Archer", 4), (("Monsters", "Undead", "Zombie"), "Zombie", 1), (("Monsters", "Undead", "Skeleton"), "Skeleton Mage", 4), (("Monsters", "Aberrations"), "Beholder Mage", 15),
+                (("Monsters", "Animals", "Canine"), "Wolf", 1), (("NPCs", "Humans"), "Bandit", 0.5), (("NPCs", "Humans"), "Bandit Archer", 0.5), (("NPCs", "Humans"), "Bandit Mage", 4), (("NPCs", "Elves"), "Drow", 1), (("NPCs", "Elves"), "Elf Ranger", 4)]
+        folk = foes.Folk({}, (), yardstick.Yard(get=bestiary().get), [{"path": [*path, name], "resref": code_of(name), "tab": "Standard", "cr": cr} for path, name, cr in deep])
+        for words, come in (("four goblins, two archers", ["4 Goblin", "2 Goblin"]), ("two zombies and a necromancer", ["2 Zombie", "1 Skeleton Mage"]), ("two wolves and a mage", ["2 Wolf", "1 Bandit Mage"]), ("two bandits, two archers", ["2 Bandit", "2 Bandit Archer"]), ("two drow, two archers", ["2 Drow", "2 Drow"])):
+            bands, told = foes.gather(ambushes.read(words), folk)
+            self.assertEqual([" + ".join(f"{many} {foe.name}" for foe, many in band.some) for band in bands], come, words)
+        self.assertIn("make_person(who=\"a goblin archer with a short bow and arrows\"), then here \"make them goblin archers\".", foes.gather(ambushes.read("four goblins, two archers"), folk)[1][0])
+
     def test_a_level_chooses_who_and_how_many(self):
         """A number that was said stays, and who comes then is as strong as the level can stand"""
         hard = lambda words, level: foes.hard(foes.gather(ambushes.read(words), self.folk, level)[0])

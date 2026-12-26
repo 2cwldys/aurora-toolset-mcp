@@ -467,6 +467,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Four goblins, two archers" brought two satyrs, and after zombies "a necromancer" could be a beholder** (`foes.py`): nobody of the goblins is called archer, so it looked among all who stand in the
+  same top folder of the palette. In the small game of the tests that is "Undead" or "Goblins", in the real one it is "Monsters", which is nearly everybody. Now it is the undead for the undead, a
+  human beside animals, and else ordinary ones of the same people with the call that makes real ones. A test palette has to be as deep as the game's. Test: `test_a_calling_is_one_of_their_own_people`
 - **The guide of ambushes said "every time", "from ten to four" and "easy", and each of them became somebody's name: "Nobody is called goblins every time"** (`ambushes.py`): nobody had said the
   guide's own examples to the tool. A test takes all that stands in quotes in the guide and in the table of the wiki page now, reads it, and nothing may be left over, change nothing or be a name that
   is none. It found these three at once. Also read since then: "whenever somebody walks by", "from 10 pm to 4 am", "from dusk till dawn", "2-4 goblins", "in the crypt two ghouls rise". Test:
