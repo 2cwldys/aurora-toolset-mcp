@@ -21,7 +21,7 @@ here = Library(__file__, "1.0", "how large a place should be, what belongs in it
                tries=[("an old crypt with five chambers, and skeletons in the first one for level 8", {"somebody to fight": lambda old, new: fights_in(new) >= 1}),
                       ("is the crypt too empty for level 8? If it is, add fights until it has as many as usual", {
                           "as many fights as usual": lambda old, new: fights_in(new) >= scope.usual("crypt", 8)["fights"][0],
-                          "no other area": lambda old, new: [*new.areas] == [*old.areas]})])
+                          "no other area": lambda old, new: [*new.areas] == [*old.areas] != []})])
 
 
 def rooms(code):
