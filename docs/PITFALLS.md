@@ -639,6 +639,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## The toolset's windows
+- **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
+  Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"No toolset window takes input. It is busy", for ever, in the middle of a job** (`forms.py`): somebody minimized the toolset, and then all its windows are hidden. They are shown again behind all
   others. Never with ShowWindow on the minimized window: the toolset then takes the focus from whoever is typing. Tried in the real toolset, `test_a_minimized_toolset_works_on_without_the_focus`.
 - **"A module must have at least one area to be valid" comes again and again** (`jobs.py`, `driver.py`, `handover.py`): the toolset never saves a module without an area. Something was imported before
@@ -658,6 +660,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A box is grey until something else is ticked** (`jobs.py`): the tag of a key was refused if it was named before "Key required". Grey boxes are filled in last now, and a refusal names the others on
+  that tab. Test: `test_a_grey_box_waits_for_what_opens_it`.
+- **A setting is refused though its box is there** (`forms.py`, `jobs.py`): beside the list for the perception range stands "Challenge Rating", and beside the boxes for fortitude, for what a shop pays
+  and for the height of a sound no label at all. A box is found by the toolset's own name for it now where no label fits ("Perception Range" is cbPerceptionRange), and `jobs.CALLED` has the others.
+  Test: `test_a_box_is_found_by_its_own_name_where_its_label_is_wrong`.
 - The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature
   Properties and compare `read_form` and `read_table` with the picture. If labels are gone, the offsets moved.
 - The feats grid never notices its own ticks. The summary box under it has the real list.

@@ -41,6 +41,7 @@ import compiler
 import creatures
 import faces
 import footprint
+import forms
 import gamemodels
 import gameplay
 import gamesounds
@@ -2431,6 +2432,52 @@ class Tests(WithToolset):
         work.do = lambda name, **data: did.append((data.get("id") or data.get("text"), data.get("value")))
         work.fill({"Name": "Frostbite", "Description": "Cold."})
         self.assertEqual(did[:2], [("Item Name", "Frostbite"), ("Identified Description", "Cold.")])
+
+    def test_a_box_is_found_by_its_own_name_where_its_label_is_wrong(self):
+        """Beside the box for the perception range stands "Challenge Rating", and beside that for fortitude nothing at all"""
+        boxes = [{"id": 1, "kind": "text", "label": "Tag", "part": "eTag"}, {"id": 2, "kind": "list", "label": "Challenge Rating", "part": "cbPerceptionRange"}, {"id": 3, "kind": "text", "label": "Range", "part": "eTagRange"}, {"id": 4, "kind": "button", "label": "OK"}]
+        hits = lambda name: forms.Forms.field_hits(types.SimpleNamespace(fields=lambda values=True: boxes), name)
+        self.assertEqual([hits(name) for name in ("Tag", "eTag", "Perception Range", "cbPerceptionRange", "Range", "OK", "Speed")], [[1], [1], [2], [2], [3], [], []])
+
+    def test_a_grey_box_waits_for_what_opens_it(self):
+        """The tag of a key can only be set once a key is asked for. Said in the other order, it was refused"""
+        work, did = jobs.Jobs(self.drv, None, None), []
+        boxes = [{"id": 1, "kind": "text", "name": "Key Tag", "disabled": True}, {"id": 2, "kind": "check", "name": "Key required"}, {"id": 3, "kind": "text", "part": "eMarkDown"}]
+
+        def do(name, **data):
+            if data.get("id") == "Key Tag" and "Key required" not in did:
+                raise ValueError("Key Tag is greyed out")
+            did.append(data.get("id") or data.get("text"))
+        self.desk.form, self.desk.tabs, self.desk.fields = lambda: {"class": "TdlgStoreEdit", "hwnd": 1}, lambda: [], lambda values=True: boxes
+        self.desk.field_hits = lambda name: forms.Forms.field_hits(self.desk, name)
+        work.do, work.opened, work.waiting = do, lambda: None, lambda: None
+        self.assertEqual(work.fill({"Key Tag": "K", "Buy Mark Down": 40, "Key required": True}), ["Buy Mark Down = 40", "Key required = True", "Key Tag = K"])
+        self.assertEqual(did, ["eMarkDown", "Key required", "Key Tag", "OK"])
+        did.clear()
+        with self.assertRaisesRegex(ValueError, r"^Key Tag = 'K': Key Tag is greyed out\. Nothing was changed\. Something else on its tab opens it: Key Tag, Key required, eMarkDown\.$"):
+            work.fill({"Key Tag": "K"})
+        self.assertEqual(did, ["Cancel"])
+
+    def test_a_hide_that_was_made_of_two_is_worn(self):
+        """Whoever has a hide and becomes a vampire gets one of both. The toolset makes that item, asks for its name, and leaves them without any"""
+        man = as_gff(struct(TemplateResRef=gff.ResRef("man"), Equip_ItemList=gff.List([gff.Struct(16, EquippedRes=gff.ResRef("sword"))])), b"UTC ")
+        files, brought, work = {"man.utc": man, "vampire_skin.uti": as_gff(struct(TemplateResRef=gff.ResRef("old_hide")), b"UTI ")}, [], jobs.Jobs(self.drv, None, None)
+        front = ["TInputQueryForm", "TdlgCreatureEdit", "TdlgCreatureEdit"]
+        with mock.patch.multiple(self.desk, create=True, form=lambda: {"class": front.pop(0) if len(front) > 1 else front[0]}, fields=lambda values=True: [{"id": 5}]):
+            work.do, work.files, work.skins = lambda name, **data: None, lambda: {}, []
+            self.assertEqual((work.template("Vampire"), work.skins), ("Vampire", ["vampire_skin"]))
+
+        def fill(left, climb=None, look=False):
+            work.skins = ["vampire_skin"]
+            return ["Template = Vampire"]
+        work.haks, work.fill, work.saved, work.as_wanted, work.choose_blueprint = lambda: (), fill, lambda: None, lambda *_: None, lambda *_, then=None: None
+        work.bring_in = lambda more: brought.append(sorted(more)) or files.update(more)
+        with mock.patch.object(self.drv.check, "files", lambda: files):
+            work.trained([("man", {"Template": "Vampire"}, None, {}, {})], {"man.utc": man}, {}, look=False)
+        self.assertEqual(brought, [["man.utc", "vampire_skin.uti"]])
+        worn = module_check.load_gff(files["man.utc"])[0]["Equip_ItemList"]
+        self.assertEqual({one.struct_id: str(one["EquippedRes"]) for one in worn}, {16: "sword", jobs.HIDE: "vampire_skin"})
+        self.assertEqual(str(module_check.load_gff(files["vampire_skin.uti"])[0]["TemplateResRef"]), "vampire_skin")  # it had the name of the old one in it
 
     def test_save_and_script_checks(self):
         self.call("write_script", name="hello", code=CODE)

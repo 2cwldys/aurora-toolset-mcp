@@ -78,12 +78,23 @@ DRAGONS = {"red": ("Chaotic Evil", "Fire"), "gold": ("Lawful Good", "Fire"), "br
            "copper": ("Chaotic Good", "Acid"), "green": ("Lawful Evil", "Poison"), "blue": ("Lawful Evil", "Lightning"), "bronze": ("Lawful Good", "Lightning")}
 HIDES = {"Fire": "nw_creitemhdr", "Frost": "nw_creitemhd2"}  # items of the game that make immune against it
 AGAINST = {"Acid": (20, 6, 7), "Poison": (20, 6, 7), "Lightning": (20, 9, 7)}  # the same as properties, for the breaths without such an item
-CALLED = {"TdlgItemEdit": {"name": "Item Name", "description": "Identified Description"}, "TdlgCreatureEdit": {"name": "First Name"}}  # what people say: the label there
+CALLED = {  # what people say, or what stands in the window beside a box to which no label belongs, or to which another one does: the label there, or the box itself
+    "TdlgItemEdit": {"name": "Item Name", "description": "Identified Description"},
+    "TdlgCreatureEdit": {"name": "First Name", "fortitudebonus": "eSaveFortitudeBonus", "reflexbonus": "eSaveReflexBonus", "willbonus": "eSaveWillBonus"},
+    "TdlgStoreEdit": {"buymarkdown": "eMarkDown", "blackmarketmarkdown": "eBMMarkDown"}, "TfrmIFOProp": {"xpscale": "eXPScale"},
+    "TdlgSoundEdit": {"north-southrandomrange(m)": "eRandomRangeY", "height(m)": "eElevation", "pitchvariation(octaves)": "ePitchVariation"}}
+BOX = re.compile(r"(?:e|m|cb|xb|rb|tb)[A-Z]")  # how the toolset itself calls a box
+HIDE = wardrobe.SLOTS["creature hide"][1]
 ON_TAB = {}  # (kind of window, setting): the tab it was seen on, to go there directly next time
 
 
 def plain(name):
     return str(name).replace(" ", "").strip(":.").lower()
+
+
+def worn_by(fields):
+    """The slots in which somebody has something"""
+    return {one.struct_id for one in fields.get("Equip_ItemList", ())}
 
 
 def dragon_of(wish):
@@ -115,6 +126,8 @@ class NotListed(RuntimeError):
 
 
 class Jobs:
+    skins = ()  # hides that the toolset mixed while the last window was open, see template()
+
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
         self.drv, self.desk, self.tileset, self.fit = driver, driver.desktop, tileset, fit
@@ -355,6 +368,9 @@ class Jobs:
         if after is None:
             raise RuntimeError(f"{name} is not in the saved module. Look.")
         self.as_wanted(load_gff(after)[0], puts, self.dyes, climb)
+        if self.skins and HIDE not in worn_by(load_gff(after)[0]):
+            self.bring_in(self.in_its_skin(name, self.skins[-1], self.drv.check.files()))
+            done.append(f"creature hide: {self.skins[-1]}, which has what its old skin could do and what this one can")
         if before:
             self.notes += self.renew({name: before}, kind)
         return [*done, *(["Its effects: " + ("; ".join(listed_now) or "none")] if effects or remove else [])]
@@ -398,7 +414,7 @@ class Jobs:
     def trained(self, later, ready, files, look=True, go_on=False):
         """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
         opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
-        out, haks, first, twins, begun = [], self.haks(), {}, {}, {}  # begun: {who climbs: (their fields before, the Climb)}, first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
+        out, haks, first, twins, begun, skins = [], self.haks(), {}, {}, {}, {}  # begun: {who climbs: (their fields before, the Climb)}, first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
         for n, (code, left, climb, puts, dyes) in enumerate(later, 1):
             if left is None:
                 out.append((None, None))
@@ -421,6 +437,7 @@ class Jobs:
                     continue
                 self.choose_blueprint("creature", code, then="Edit")
                 told = self.fill(left, climb=again, look=look)
+                skins |= {code: skin for skin in self.skins}
             except (ValueError, RuntimeError) as err:
                 if self.drv.question():
                     raise
@@ -447,6 +464,9 @@ class Jobs:
             if "Template" in left and any(row and has.get(wardrobe.SLOTS[slot][1]) != row["resref"].lower() for slot, row in puts.items()):
                 fields, kind = load_gff(there[f"{code}.utc"])
                 again[f"{code}.utc"] = creatures.written(fields, kind, code, {}, None, {slot: row["resref"] for slot, row in puts.items() if row}, lambda name: wardrobe.blueprint(name, there, haks), there, haks)[0]
+        for code, skin in skins.items():
+            if HIDE not in worn_by(load_gff(again.get(f"{code}.utc") or there[f"{code}.utc"])[0]):
+                again |= self.in_its_skin(code, skin, {**there, **again})
         for code, (one, was, _) in twins.items():
             fields, kind = load_gff(there[f"{code}.utc"])
             again[f"{code}.utc"] = packed(levels.like(was, load_gff(there[f"{one}.utc"])[0], fields), kind)
@@ -2169,7 +2189,11 @@ class Jobs:
                 self.saved()
                 return done
             done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
-            self.as_wanted(self.placed(area, f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}"), puts, self.dyes, climb)
+            its = self.placed(area, f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}")
+            self.as_wanted(its, puts, self.dyes, climb)
+            if self.skins and HIDE not in worn_by(its):
+                self.notes.append(f"The toolset made one hide of the one they had and that of the template, {self.skins[-1]}, and didn't put it on. This does: "
+                                  f"set_properties(\"{area} > {values.get('Tag', tag)}\", wears=[\"creature hide: {self.skins[-1]}\"])")
             return done
         return self.fill(values, save=True)
 
@@ -2318,7 +2342,8 @@ class Jobs:
         self.do("button", text="bApplySelectedTemplates")
         while self.desk.form()["class"] == "TInputQueryForm":  # it mixed the skin of the template with the one that was there, and asks for a file name
             files = self.files()
-            self.do("field", id=self.desk.fields()[0]["id"], value=wardrobe.code_of(f"{wish.split(',')[0]} skin", {n[:-4] for n in files if n.endswith(".uti")}))
+            self.skins.append(wardrobe.code_of(f"{wish.split(',')[0]} skin", {n[:-4] for n in files if n.endswith(".uti")}))
+            self.do("field", id=self.desk.fields()[0]["id"], value=self.skins[-1])
             self.do("button", text="OK")
         if not color:
             return wish.strip()
@@ -2330,6 +2355,13 @@ class Jobs:
         if breath != "Frost":
             self.abilities(f"no Cone of Frost, Cone of {breath}")
         return f"Half-Dragon, {color.title()}"
+
+    def in_its_skin(self, code, skin, files):
+        """{file name: bytes}: somebody wears the hide that the toolset mixed of the one they had and that of a template. It makes the item, with the name of the old one in it, and then leaves them without any"""
+        (fields, kind), (hide, its) = load_gff(files[f"{code}.utc"]), load_gff(files[f"{skin}.uti"])
+        hide["TemplateResRef"] = gff.ResRef(skin)
+        fields["Equip_ItemList"] = gff.List([*(one for one in fields.get("Equip_ItemList", ()) if one.struct_id != HIDE), gff.Struct(HIDE, EquippedRes=gff.ResRef(skin))])
+        return {f"{code}.utc": packed(fields, kind), f"{skin}.uti": packed(hide, its)}
 
     def abilities(self, wish):
         """What it can do like a spell, so often a day: "Cone of Fire 2, Fireball 1 (level 9), no Fear" """
@@ -2354,7 +2386,8 @@ class Jobs:
         """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing. Colors are chosen in its chart, puts goes into the inventory,
         climb are the levels of a creature, and its skills and feats go by their names"""
         self.opened()
-        seen, done, window = {}, [], self.desk.form()["class"]
+        seen, done, window, self.skins = {}, [], self.desk.form()["class"], []
+        said = {box: name for name in values if BOX.match(box := CALLED.get(window, {}).get(plain(name), name))}  # it is told as it was said
         values = left = {CALLED.get(window, {}).get(plain(name), name): value for name, value in values.items()}
         try:
             dyes, plain_ones = colors.numbers(values, self.haks(), DYED[window]) if window in DYED else ({}, list(values))
@@ -2386,11 +2419,15 @@ class Jobs:
                 names = {f.get("name") or f.get("label") or f.get("part") for f in self.desk.fields(False) if f["kind"] != "button"}
                 seen[tab] = sorted(names - {"", None})
                 ON_TAB.update({(window, plain(name)): tab for name in seen[tab]})
-                for name in list(left):
-                    if len(self.desk.field_hits(name)) == 1:
-                        value = left.pop(name)
+                grey = {f.get("id") for f in self.desk.fields(False) if f.get("disabled")}
+                for name in sorted((name for name in left if len(self.desk.field_hits(name)) == 1), key=lambda name: self.desk.field_hits(name)[0] in grey):  # those last, for a tick may open them
+                    value = left.pop(name)
+                    try:
                         self.do("field", id=name, value=str(value))
-                        done.append(f"{name} = {value}")
+                    except ValueError as err:
+                        raise ValueError(f"{said.get(name, name)} = {value!r}: {str(err).rstrip('.')}. Nothing was changed." + (
+                            f" Something else on its tab opens it: {', '.join(sorted(names - {'', None}))}." if "greyed out" in str(err) else "")) from None
+                    done.append(f"{said.get(name, name)} = {value}")
                 if not left:
                     break
             if left:
