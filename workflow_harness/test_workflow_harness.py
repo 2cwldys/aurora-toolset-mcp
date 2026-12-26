@@ -44,6 +44,8 @@ class Causes(unittest.TestCase):
 
     def test_what_is_new_says_where_it_goes(self):
         self.assertIn("workflow_harness/causes.py", causes.explained("something nobody has seen"))
+        for said in ("The table lamps.2da is neither in the module's haks nor in the game. Nothing was changed.", "ValueError: The game has no picture 'oil01'. Similar: oil01, oil02"):
+            self.assertIn("needs the installed game", causes.cause_of(said).means)
 
     def test_the_first_failure_is_told_with_what_helps(self):
         said = harness.told("Lamps", RED)

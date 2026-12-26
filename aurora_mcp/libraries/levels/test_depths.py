@@ -11,6 +11,7 @@ from nwn import gff
 
 import creatures
 import demands
+import palette
 import shelf
 import ways
 
@@ -19,6 +20,7 @@ import depths  # noqa: E402  the shelf knows where it stands
 import yardstick
 from demands import MISSING, THERE, WRONG  # noqa: E402
 
+BEASTS = [{"resref": f"nw_{name.lower()}", "path": ["Humanoids", name], "tab": "Standard"} for name in ("Goblin", "Ogre", "Shaman")]
 TRAPS = {0: yardstick.Trap(0, "spike", "minor", 7, 10, 10), 1: yardstick.Trap(1, "fire", "strong", 28, 12, 12), 2: yardstick.Trap(2, "frost", "deadly", 70, 14, 14)}
 
 
@@ -44,9 +46,8 @@ def module(rest=True, **levels):
 
 class Depths(unittest.TestCase):
     def setUp(self):
-        yard = mock.patch.object(yardstick.Yard, "traps", TRAPS)
-        yard.start()
-        self.addCleanup(yard.stop)
+        for owner, name, made_up in ((yardstick.Yard, "traps", TRAPS), (yardstick.Yard, "dice", [10, 4]), (palette, "rows", lambda kind, files, haks=(): BEASTS if kind == "creature" else [])):
+            self.enterContext(mock.patch.object(owner, name, made_up))
 
     def heard(self, wish):
         return [(one.words, one.kind, one.many, one.about) for one in demands.heard(wish) if depths.checks(one, {}, ())]

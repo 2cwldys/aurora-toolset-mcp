@@ -114,7 +114,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Windows setup and tests
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
@@ -245,7 +245,7 @@ jobs:
       - name: Every example is a valid design
         run: node tools/tileforge.js list
   wine:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Linux through Wine (experimental)
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'wine')
