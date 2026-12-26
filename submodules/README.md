@@ -38,7 +38,8 @@ git submodule update --init --depth 1 submodules/moonglow-toolset
 
 About 60 MB. Whoever builds a toolset anew has to find out how the game really behaves. Moonglow's makers wrote that down, and how they checked each thing.<br>
 Ask for example: *"What does Moonglow say about haks over 2 GB?"* or *"Does the game compute the price of an item anew?"* The answer names them, and says how it was checked.<br>
-To build modules through Moonglow as well is planned. Until then nothing of it is started or built, and its program isn't in it: get that from its own page.
+It is kept at its newest state: GitHub looks every day whether its makers have changed something. In your copy `git pull` and `git submodule update --depth 1 submodules/moonglow-toolset` bring that.<br>
+Its program is something else: `tools\install_moonglow.cmd` fetches it, and it looks over a module of yours. See [Things to fetch besides](../aurora_mcp/study/extras.md). To build modules through Moonglow as well is planned.
 
 ## What the licenses ask
 

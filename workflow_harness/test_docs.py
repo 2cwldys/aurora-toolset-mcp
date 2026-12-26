@@ -301,5 +301,18 @@ class Study(unittest.TestCase):
                 self.assertIn(f"{found[1]} demands of the user", last)
 
 
+class Theirs(unittest.TestCase):
+    """What others write and agents read here. GitHub fetches it for this, so a pull request of dependabot is tried with their newest state"""
+    @unittest.skipUnless((ROOT / "submodules/moonglow-toolset/docs/findings.md").is_file(), "Moonglow isn't fetched here")
+    def test_what_the_makers_of_moonglow_found_out_can_be_read(self):
+        import moonglow
+        some = moonglow.findings()
+        self.assertGreater(len(some), 120, "They write it down in another way now: aurora_mcp/moonglow.py has to learn it")  # 181 in version 5.41.0
+        self.assertGreater(sum(bool(checked) for _, _, checked in some), len(some) // 2, "Most of them say how they were checked")
+        for head, text, _ in some[::12]:
+            with self.subTest(head):
+                self.assertIn(text[:80], moonglow.answer(head, (), (), None))
+
+
 if __name__ == "__main__":
     unittest.main()

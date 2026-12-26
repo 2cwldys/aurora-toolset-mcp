@@ -172,6 +172,9 @@ jobs:
           persist-credentials: false
       - name: Links in the docs, and the wiki
         run: python3 -m compileall -q docs && python3 docs/make_wiki.py --check
+      - name: Moonglow in the state that this project names, for the next step reads it
+        if: always()
+        run: git submodule update --init --depth 1 submodules/moonglow-toolset || echo "::warning::Moonglow can't be fetched now, so nobody looked whether its findings can still be read"
       - name: Cards, buttons and flow charts, and each page of the wiki
         if: always()
         run: python3 workflow_harness/test_docs.py

@@ -526,7 +526,7 @@ class Workflows(unittest.TestCase):
         done = {"Which jobs have something to do", "The version before and this one, measured in turns", "The engine works without any library, and each library is whole", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts",
                 "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "Old wishes come out as they did, and what was tested before still is", "No key, no address and no private name, in the files and in the commits",
                 "Every example is a valid design", "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
-        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
+        only_there = {"Moonglow in the state that this project names, for the next step reads it", "Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
 
 
