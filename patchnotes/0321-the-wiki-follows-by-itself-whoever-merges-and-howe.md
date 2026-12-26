@@ -17,7 +17,7 @@ The pages that you read are those of the program that you have.
 
 - The job may write into the project's wiki and nowhere else, and it never runs for a copy of the project or for a pull request.
 - **Local agents** read the pages from the program's folder, so nothing changes for them.
-- **Pitfalls** in [Git, patch notes and GitHub](../docs/PITFALLS.md): a test that is green on your computer and red on GitHub's Windows, because one folder has two names there. The tests here get such a folder now, too.
+- **Pitfalls** in [On paper, kept results and tests](../docs/PITFALLS.md): a test that is green on your computer and red on GitHub's Windows, because one folder has two names there. The tests here get such a folder now, too.
 - **Wiki** system: [Notes, updates and this wiki](../aurora_mcp/study/from_change_to_page.md)
 
 ## Commits in it
