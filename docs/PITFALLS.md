@@ -310,6 +310,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Of a quest the player only gets the words** (`wishes/telling.py`): a talk needs its conditions, its step in the journal and its reward, and that is one whole call now. Test: `test_a_quest_reaches_the_journal_and_gives_its_reward`.
 - **A wish with an inn, a cave and a pass becomes one meadow** (`rooms/sites.py`): only the first words made an area. Now each place, each level and each way out of a wish has its own `new_area`, in the order in which
   one comes to them, and all that is told after "Below:" or "Inside the mill" belongs there. A place that is only spoken of, such as "at the gate" or what a letter tells of, is none. Test: `test_sites.py`.
+- **"In the chest lie a silver ring and 200 gold", and the chest has random loot** (`levels/stash.py`): only "a chest with ..." was heard, and only letters and gems. Rings, blades and other things get the name of the
+  wish, and gold its number. Test: `test_what_lies_in_a_chest_is_heard_in_other_orders_too`, `test_a_ring_gets_the_name_of_the_wish_and_gold_its_number`.
 - **"He knows of a hidden door", and says nothing of it** (`life/deeds.py`, `wishes/telling.py`): only "tells" and "warns" were talks. Whoever knows, confesses, whispers, suspects or wants a price for something says it, as
   "I". Test: `test_what_somebody_knows_confesses_or_wants_for_it_is_said`.
 - **"Two smiths: a dwarf and an old woman" are four people, and "two of them are dwarves" are two more** (`wishes/cast.py`): who is named after a group is that group, and who is one of them does what they do. "Beside

@@ -137,5 +137,20 @@ class Stash(unittest.TestCase):
         self.assertEqual([call[1]["what"].endswith("for level 3") for line in how.split("\n") for call in ready.calls(line)], [False, True])
 
 
+    def test_what_lies_in_a_chest_is_heard_in_other_orders_too(self):
+        for wish, what in (("In a locked chest lie a golden ring and 200 gold.", "a locked chest holds a golden ring and 200 gold"), ("A yard with a chest in the corner, which holds a map.", "a chest holds a map")):
+            self.assertTrue([one for one in demands.heard(wish) if one.kind == "loot" and what in one.how], wish)
+
+    def test_a_ring_gets_the_name_of_the_wish_and_gold_its_number(self):
+        with mock.patch.object(stash.hoard, "of_the_palette", lambda haks: PALETTE):
+            made = stash.Stash("a chest holds a silver sword and 200 gold")
+            one, gold = [*stash.re.finditer(stash.THINGS, made.holds[0]["list"], stash.re.I)]
+            with mock.patch.object(stash.yardstick, "Yard", lambda haks: mock.Mock(get=GAME.get)):
+                things, told = made.thing(one, "den", {}, (), 3)
+                coins, _ = made.thing(gold, "den", {}, (), 3)
+        self.assertEqual((things[0][0], told), ("silver_sword", "Silver Sword, like Longsword"))
+        self.assertEqual(int(stash.load_gff(coins[0][1])[0]["StackSize"]), 200)
+
+
 if __name__ == "__main__":
     unittest.main()

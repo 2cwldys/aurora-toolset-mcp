@@ -19,7 +19,9 @@ from module_check import load_gff
 
 BOX = r"(?:(?:iron|old|big|large|small|heavy|wooden|golden|hidden)\s+)*(?:chests?|coffers?|strongbox(?:es)?|safes?|treasure chests?)"
 OWN = r"(?:an?|the)\s+(?P<magic>magic(?:al)?\s+)?(?P<kind>[a-z]+(?: [a-z]+)?)(?:\s+of (?:our|my|his|her|its) own)?\s+(?:called|named)\s+(?P<name>[A-Z][\w'’-]*(?:\s+(?:of|the|and|[A-Z][\w'’-]*))*)"
-THINGS = rf"(?:gold(?: coins| pieces)?|coins|gems?|jewels?|(?:an?|the)\s+(?:letter|note|deed|ledger|diary)\b(?:\s+(?:that|which|from|to|about)\s+(?:(?!;)[^.;!?\n])+)?|(?:an?|the)\s+(?:key|potion|scroll)s?|potions|scrolls|{OWN})"
+VALUED = r"(?:an?|the)\s+(?P<look>[a-z-]+\s+)?(?P<thing>ring|amulet|necklace|crown|goblet|dagger|sword|bow|staff|wand|shield|helmet|cloak)\b"
+PAPERS = r"(?:letter|note|deed|ledger|diary|contract|will|map|journal|book|spell ?book)"
+THINGS = rf"(?:(?P<many>\d+\s+)?gold(?: coins| pieces)?|(?:\d+\s+)?coins|gems?|jewels?|(?:an?|the)\s+(?:[a-z]+\s+)?{PAPERS}\b(?:\s+(?:that|which|from|to|about|of)\s+(?:(?!;)[^.;!?\n])+)?|(?:an?|the)\s+(?:key|potion|scroll)s?|potions|scrolls|{OWN}|{VALUED})"
 OWNS = re.sub(r"\?P<\w+>", "?:", THINGS)
 HOLDS = re.compile(rf"(?:(?:an?|the|its|one)\s+)?(?P<lock>locked\s+)?(?P<box>{BOX})(?:\s+(?:beside|near|next to)\s+(?:the|an?)\s+(?P<by>(?:(?!holds?\b|has\b|with\b)[\w'-]+\s*)+?))?\s+(?:holds?|has|with|contains?)\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
 KEY = re.compile(r"(?:[;,.]\s*(?:and\s+)?)?(?:the\s+)?(?P<who>(?:(?!has\b|carries\b)[\w'-]+\s+){1,4})(?:has|carries|holds)\s+(?:the|its)\s+key\b", re.I)
@@ -139,25 +141,32 @@ class Stash:
             ref = file_name(name)[:16]
             fields["LocalizedName"], fields["Tag"], fields["TemplateResRef"], fields["Identified"] = creatures.text(name), gff.CExoString(ref.upper()), gff.ResRef(ref), gff.Byte(1)
             return [(ref, written(fields))], f"{name}, a {kind} like {base[1]}"
-        if re.match(r"gold|coins", low):
-            return self.gold(code, yard, level, files, haks)
+        if re.match(r"(?:\d+\s+)?(?:gold|coins)\b", low):
+            return self.gold(code, yard, level, files, haks, int(re.match(r"\d+", low)[0]) if re.match(r"\d", low) else 0)
         if re.match(r"gems?|jewels?", low):
             rows = [row for row in hoard.of_the_palette(tuple(haks)) if re.search(r"gems?$", row[2], re.I) and row[3] <= max(50, yard.dearest(level) // 4)]
             some = draw.sample(rows, min(GEMS, len(rows)))
             return [(row[0], None) for row in some], ", ".join(row[1] for row in some)
-        if hit := re.match(r"(?:an?|the)\s+(?P<kind>letter|note|deed|ledger|diary)\b\s*(?P<says>.*)", words, re.I | re.S):
+        if hit := re.match(rf"(?:an?|the)\s+(?P<kind>(?:[a-z]+\s+)?{PAPERS})\b\s*(?P<says>.*)", words, re.I | re.S):
             title = hit["kind"].capitalize()
             says = hit["says"].strip()
             text = f"This {hit['kind'].lower()} {re.sub(r'^(?:that|which) ', '', says)}." if re.match(r"(?:that|which)\s", says) else f"A {hit['kind'].lower()} {says}.".replace(" .", ".")
             ref = file_name(f"{title} {code}")[:16]
             return [(ref, written(plain_thing(title, ref.upper(), text, files, haks)))], f"{title.lower()}: {text}"
+        if one["thing"]:  # "a silver ring": like the cheapest of its kind, with the name that the wish gives it
+            name = re.sub(r"^(?:an?|the)\s+", "", words, flags=re.I).title()
+            if rows := [row for row in hoard.of_the_palette(tuple(haks)) if re.search(rf"(?:\b|(?<=[a-z]{{3}})){one['thing'].lower()}s?\b", f"{row[1]} {row[2]}".lower()) and not re.search(r"creature", row[2], re.I)]:
+                base = min(rows, key=lambda row: row[3])
+                fields, ref = load_gff(yard.get(f"{base[0]}.uti"))[0], file_name(name)[:16]
+                fields["LocalizedName"], fields["Tag"], fields["TemplateResRef"], fields["Identified"] = creatures.text(name), gff.CExoString(ref.upper()), gff.ResRef(ref), gff.Byte(1)
+                return [(ref, written(fields))], f"{name}, like {base[1]}"
         folder = re.sub(r"^(?:an?|the)\s+", "", low).rstrip("s")
         rows = [row for row in hoard.of_the_palette(tuple(haks)) if folder in row[2].lower() and row[3] <= yard.dearest(level)]
         some = draw.sample(rows, min(3 if low.endswith("s") else 1, len(rows)))
         return [(row[0], None) for row in some], ", ".join(row[1] for row in some) or f"no {folder}: the palette has none"
 
-    def gold(self, code, yard, level, files, haks):
-        many = hoard.gold(yard, level, "best") * 2
+    def gold(self, code, yard, level, files, haks, many=0):
+        many = many or hoard.gold(yard, level, "best") * 2
         ref = file_name(f"gold {code}")[:16]
         fields = load_gff(yard.get("nw_it_gold001.uti"))[0]
         fields["StackSize"], fields["TemplateResRef"] = gff.Word(many), gff.ResRef(ref)
@@ -181,7 +190,8 @@ def plain_thing(name, tag, text, files, haks, base=None):
 
 
 # ---- in a wish ----------------------------------------------------------------------------------------
-HELD = re.compile(rf"\b(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\s+(?:with|that holds|holding|full of|in which lie)\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
+LIES_IN = re.compile(rf"\bin\s+(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\s+(?:lies?|lay|is|are|there\s+(?:is|are|lies?))\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
+HELD = re.compile(rf"\b(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\s+(?:(?:in|on|under|beside|behind)\s+(?:the|an?)\s+[\w-]+\s*)?(?:with|,?\s*(?:that|which)\s+(?:holds?|contains?)|holding|full of|,?\s*in which lies?)\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
 FINDS = re.compile(rf"\b(?:the best(?:\s+(?:one|chest|loot))?|one|the last(?: one)?)\s+(?:with|beside|near|next to)\s+(?P<by>(?:the|an?)\s+[\w'-]+(?:\s+(?!holds?\b|has\b)[\w'-]+)?)\s*(?::|,|\bholds?\b|\bhas\b)\s*(?P<own>{OWNS})", re.I)
 ASKED_KEY = re.compile(r"\bwhere the key is\b|\bthe key (?:of|to|for) (?:it|the chest)\b", re.I)
 LEADS = re.compile(r"\b(?:leader|chief|boss|captain|master|mistress)\b", re.I)
@@ -208,11 +218,11 @@ def settles(wish, some):
     def instead(start, end, one, kinds=("thing", "loot", "looks", "area", "room")):
         gone = [other for other in some if other.kind in kinds and lies(other, start, end)]
         some[:] = [other for other in some if other not in gone] + [one._replace(place=next((other.place for other in gone if other.place), one.place))]
-    for hit in HELD.finditer(wish):
+    for hit in (*HELD.finditer(wish), *LIES_IN.finditer(wish)):
         what = f"a {(hit['lock'] or '').lower()}{hit['box'].lower()} holds {quoted(hit['list'])}"
         who = next((named(one) for one in some if one.kind == "person" and LEADS.search(named(one))), "") if hit["lock"] and ASKED_KEY.search(wish) else ""
         box = next((one for one in some if one.kind == "thing" and one.start <= hit.end("box") and lies(one, *hit.span("box"))), None)
-        instead(*hit.span("list"), Demand(hit["list"], "loot", start=hit.start("list"), place=box.place if box else "", how=f'grade(area="AREA", what="{what}{f"; the {who.lower()} has the key" if who else ""}")'))
+        instead(*hit.span("list"), Demand(hit["list"], "loot", start=hit.start("list"), place=box.place if box else "", how=f'grade(area="AREA", what="{what}{f"; the {who.lower()} has the key" if who else ""}")' + ("" if who else f'\nfurnish(area="AREA", what="a chest"), then grade(area="AREA", what="{re.sub(BOX + " holds", "chest holds", what)}{fit or ", for level 3"}")')))
     for hit in [*FINDS.finditer(wish), *(hit for hit in HOLDS.finditer(wish) if hit["by"] and OWN_ONE.fullmatch(hit["list"]))]:
         own = "own" if "own" in hit.re.groupindex else "list"
         by = re.sub(r"^(?:the|an?)\s+", "", hit["by"], flags=re.I)
@@ -308,6 +318,10 @@ def checks(demand, files, areas):
     lacks = []
     for one in re.finditer(THINGS, demand.words, re.I):
         want = one["name"] or re.sub(r"^(?:an?|the)\s+", "", one[0].lower()).split()[0].rstrip("s")
+        if re.match(r"\d", one[0]):
+            want = "gold"
+        elif one["thing"] or re.match(rf"(?:an?|the)\s+(?:[a-z]+\s+)?{PAPERS}\b", one[0], re.I):
+            want = one["thing"] or re.search(PAPERS, one[0], re.I)[0]
         if want in ("gem", "jewel"):  # the palette calls each by its own name
             there = any(re.search(r"\bgem|_gem|it_gem|jewel", text) for text in lying)
         else:
