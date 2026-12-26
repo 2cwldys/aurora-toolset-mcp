@@ -25,6 +25,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   what stands on the stage, too, and `with_own` puts the hak that is written into before those of the module (test_a_new_tileset_and_what_is_built_in_it_are_one_wish).
 
 ## Shown first, then made
+- **A candlestick stands right before the king in the picture** (`inside.js`, `left`): what hides somebody was counted alike at any distance, and a thin thing as next to nothing. How wide a thing is
+  and how near it stands decide now, so the eye goes a step aside.
 - **"That is step 1 of preview 1 already", though the thing has another shape now** (`aurora_mcp.joins`): "sculpted Old Oak" stays the same words when `sculpt` gave it a new lid, and the guard against
   a step said twice only compared the words. A maker says with `behind` what it goes by besides them, and when that is another, the whole wish is drawn again. Test:
   `test_changed_before_the_yes_it_is_shown_again`.

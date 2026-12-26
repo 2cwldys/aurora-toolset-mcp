@@ -983,17 +983,23 @@ class Pages(Tried):
         asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ eyes, standing }}) => {{
             const there = standing({json.dumps(things)}, [[0.4, 1.8], [0.8, 3], [0.4, 1.8], [0.4, 1.8], [0.5, 1]], {json.dumps(tiles)});
             const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0]])); }})"""
+            const [{{ eye: [x, y] }}] = eyes(there, floor);
+            const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
-        many, best, bare, lit = json.loads(got.stdout)
+        many, best, bare, lit, past, candle = json.loads(got.stdout)
         self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
         x, y, up = best["eye"]
         self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
         self.assertGreater(y, 48, best)  # before his face
         self.assertLess(math.dist(best["to"][:2], (25, 45)), 8, best)
         x, y, _ = lit["eye"]
-        self.assertGreater(y - 45, 2 * abs(x - 25), lit)  # two candlesticks before the throne: still his face, and not his side
+        self.assertGreater(y - 45, 1.5 * abs(x - 25), lit)  # two candlesticks before the throne: still his face, and not his side
+        aside = lambda eye: abs((candle[0] - eye[0]) * (45 - eye[1]) - (candle[1] - eye[1]) * (25 - eye[0])) / math.dist(eye[:2], (25, 45))  # how far from the candlestick one looks at him
+        self.assertLess(aside(best["eye"]), 0.01)
+        self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
+        self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
 
     def test_the_first_picture_is_of_the_room_with_the_people(self):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]

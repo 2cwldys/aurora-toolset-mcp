@@ -20,6 +20,15 @@ export function standing(things, boxes, tiles) {
   });
 }
 
+/** The share of somebody that is left when something stands before them, 0 to 1. Right before their middle a thing hides half of them, somebody else more, and what stands a step aside hides less. line: see eyes */
+function left([side, far], line) {
+  return line.reduce((least, [other, before, , , keeps, half]) => {
+    if (keeps === 1 || before > far - 0.3) return least;
+    const off = Math.abs(other - side) - half / before; // from its edge, as an eye there sees it
+    return Math.min(least, off < 0 ? keeps : off < 0.35 / far ? (1 + keeps) / 2 : 1);
+  }, 1);
+}
+
 /** [{eye, to, rank}], the best first. there: see standing, tiles: [[x, y, z]] in tiles and meters up, wide: the width of the picture / its height, open: half of that height / distance. Somebody counts most, more from the front, and more when they are near */
 export function eyes(there, tiles, wide = 1.25, open = 0.52) {
   const middles = tiles.map(([x, y, z]) => [x * 10 + 5, y * 10 + 5, z]);
@@ -40,7 +49,7 @@ export function eyes(there, tiles, wide = 1.25, open = 0.52) {
             const far = Math.hypot(goal[0] - x, goal[1] - y);
             if (far < 4) continue;
             const way = [(goal[0] - x) / far, (goal[1] - y) / far];
-            const line = []; // who stands where: [how far aside, how far away, how much they count, whether it is somebody, what is left of whom they hide]
+            const line = []; // who stands where: [how far aside, how far away, how much they count, whether it is somebody, what is left of whom they hide, half their width]
             for (const [p, q, , worth, looks, half, tall] of seen) {
               const [ahead, aside] = [(p - x) * way[0] + (q - y) * way[1], ((p - x) * way[1] - (q - y) * way[0])];
               const edge = Math.abs(aside) / (ahead * open * wide); // 1 at the edge of the picture
@@ -48,9 +57,9 @@ export function eyes(there, tiles, wide = 1.25, open = 0.52) {
               const turn = looks === null ? 0 : looks * Math.PI / 180; // counterclockwise from north
               const front = looks === null ? 1 : 0.3 + 0.7 * Math.max(0, (x - p) * -Math.sin(turn) + (y - q) * Math.cos(turn)) / Math.hypot(p - x, q - y); // the side of a face is half a face, a back is a back
               const low = ahead * open < up - tall * 0.5 ? 0.4 : 1; // below the picture is only its head
-              line.push([aside / ahead, ahead, worth * front * Math.min(1, 9 / ahead) ** 2 * (1 - 0.6 * edge) * low, looks !== null, looks !== null ? 0.4 : tall > 1.2 && half < 1.5 ? 0.75 : 1]);
+              line.push([aside / ahead, ahead, worth * front * Math.min(1, 9 / ahead) ** 2 * (1 - 0.6 * edge) * low, looks !== null, looks !== null ? 0.4 : tall > 1.2 && half < 1.5 ? 0.5 : 1, half]);
             }
-            const rank = line.reduce((sum, [side, far_, more, one]) => sum + more * (one ? Math.min(1, ...line.filter(([other, before]) => before < far_ - 0.3 && Math.abs(other - side) < 0.6 / far_).map((before) => before[4])) : 1), 0); // nobody shall stand behind another. A candlestick there is better than a look from the side
+            const rank = line.reduce((sum, one) => sum + one[2] * (one[3] ? left(one, line) : 1), 0); // nobody shall stand behind another. A candlestick there is better than a look from the side
             out.push({ eye: [x, y, z + up], to: [goal[0], goal[1], goal[2] + 1.2], rank });
           }
         }
