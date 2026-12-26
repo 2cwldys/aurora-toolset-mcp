@@ -195,10 +195,17 @@ def hostile(files):
     return lambda number: number == 1 or number < len(groups) and takeover.standard(number, groups) == 1
 
 
+def challenge(cr, fields):
+    """How hard somebody is. Whom nobody has saved in the toolset yet still has the challenge of the one they were copied from: 0.25 for a chief of level 8. Of the 647 creatures of the game nobody above level 3
+    has less than a quarter of their levels, and in the middle it is four fifths of them"""
+    levels = sum(int(one.get("ClassLevel", 0)) for one in fields.get("ClassList") or ())
+    return round(0.8 * levels, 2) if levels > 3 and cr < levels / 4 else cr
+
+
 def foes(root, files):
     """[Foe] of those who stand there and fight the player, [(the encounter, [Foe])]"""
     fights = hostile(files)
-    there = [Foe(name_of(one), float(one.get("ChallengeRating", 0)), spot(one)) for one in root.get("Creature List") or () if fights(int(one.get("FactionID", 1)))]
+    there = [Foe(name_of(one), challenge(float(one.get("ChallengeRating", 0)), one), spot(one)) for one in root.get("Creature List") or () if fights(int(one.get("FactionID", 1)))]
     waiting = []
     for one in root.get("Encounter List") or ():
         if int(one.get("Active", 1)):

@@ -596,6 +596,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
+  without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. Of the 647 creatures of the game nobody above level 3 has less than a quarter of
+  their levels, so less than that counts as not worked out yet, and four fifths of the levels are taken (`yardstick.challenge`). Test:
+  `test_whom_nobody_has_saved_in_the_toolset_yet_counts_with_their_levels`.
 - **"Two sweep the floor and two bow" left two servants idle** (`groups.py`): only "the others" were the rest of a group. A second number is one more part of it now.
 - **"The guards salute whoever comes in" saluted nobody** (`reacting.py`): the script waited for somebody by the name of Come.
 - **"When somebody comes near, and two children play beside her" lost the children** (`reacting.py`): what isn't understood behind a "when" went to the end of the sentence. It ends before the next
