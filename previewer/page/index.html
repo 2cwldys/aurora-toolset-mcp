@@ -85,6 +85,12 @@
   <button type="submit">Send</button>
   <button type="button" id="yes">Make it</button>
 </form>
+<form id="ask" role="alertdialog" aria-labelledby="asktitle" aria-describedby="asktext" hidden>
+  <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path class="bars" d="M9.6 8.6v6.8M14.4 8.6v6.8"/></svg><span id="asktitle"></span></h2>
+  <p id="asktext"></p>
+  <input name="words" maxlength="500" autocomplete="off">
+  <div class="answers"></div>
+</form>
 <p id="notice" role="status"></p>
 <p id="name" hidden></p>
 <script type="module" src="page/page.js"></script>

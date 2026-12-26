@@ -48,7 +48,8 @@ Look first, then make
 - **Go on with the whole wish as if it was there:** its people, their clothes, what they say, more furniture. All of it joins the same preview. What only looks sees it, too: `area_map`,
   `review_area`, `find_blueprints`, the verify tools, and `preview(area="NAME > heart")`.
 - **Then ask once whether you shall make it like that, and wait: nothing of it goes into the module without the user's yes.** They press "Make it" on the page, which you hear with your
-  next step or with `wait` in `preview`, or say it in the chat: `make_it(number, user_said="their words")`. Never say yes for them. "Darker" is no yes: change that, it joins, and ask again.
+  next step or with `wait` in `preview`, or say it in the chat: `make_it(number, user_said="their words")`. Never say yes for them: words that come before they can have read it are refused. "Darker" is no yes: change that, it
+  joins, and ask again. With `yes: button` as their setting only their click counts: ask, end your turn, and call it again after their next message.
 - They want something otherwise: the same tool again, with the same name. `preview(number=3, drop="2")` takes step 2 out again, `drop="all"` all of it.
 - `make_it` does these steps in the toolset. If one fails there, it stops and says why: call it again, and it leaves that step out if it fails once more. Or do that step another way first, with its
   own tool: the yes counts for it.
@@ -102,7 +103,9 @@ Where you may go
 
 Rules
 - The toolset has its own pointer, shown in blue, and an orange frame around its windows while you are in control. The user keeps their mouse and keyboard and may be doing something else, also
-  in the game. They can stop you with Ctrl+Alt+End. You can work while other windows cover the toolset, and if they minimize it, too.
+  in the game. You can work while other windows cover the toolset, and if they minimize it, too.
+- **They can stop you with Ctrl+Alt+End.** Then every tool answers STOPPED. Say in one or two sentences what is done and what isn't, and call `resume`: it asks them, and waits. Is there no answer yet, end your turn. After their message:
+  `resume(user_said="their words")`. It tells you what they want: go on, something else, or the last step back, which is done by then. Nothing is a way around it, no shell and no click.
 - The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always before you
   end your turn. The server also saves by itself every two minutes, but only between steps and with no window open.
 - Stay where you are. Keep the toolset open between requests, and the same area, properties window or script tab for as long as

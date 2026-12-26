@@ -129,7 +129,7 @@ class Module(plans.Still):
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
         self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json", pitfalls.Library(home / "data" / "known_faults.json", lambda *given, **more: ""))  # its own, and nothing from the web
-        self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
+        self.scenes, self.questions = [], []  # what the page of the previews got, in turn: the names of its scenes, and the questions with buttons, None when one was taken away
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
@@ -152,9 +152,12 @@ class Module(plans.Still):
         return list(answer) if isinstance(answer, (list, tuple)) else [answer]
 
     def yes(self):
-        """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes"""
-        one = aurora_mcp.open_wish()
-        return self.call("make_it", number=one.number, user_said="yes, make it") if one else []
+        """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes. If only their own click counts, it is that"""
+        if not (one := aurora_mcp.open_wish()):
+            return []
+        if aurora_mcp.held.only_click():
+            aurora_mcp.recipes.agree(one.number, own=True)
+        return self.call("make_it", number=one.number, user_said="yes, make it")
 
     def on_page(self):
         """[what the page got, as it reads it], the newest one of each title"""
@@ -405,7 +408,7 @@ def forget():
 @contextlib.contextmanager
 def as_before():
     """Afterwards everything that the program keeps in mind is as it was, also what was put in the place of something else"""
-    things = (aurora_mcp.page, aurora_mcp.recipes, aurora_mcp.phone, aurora_mcp.follower, shelf.bench)
+    things = (aurora_mcp.page, aurora_mcp.recipes, aurora_mcp.phone, aurora_mcp.follower, aurora_mcp.hold, aurora_mcp.step_before, shelf.bench)
     names = [(space, {name: value for name, value in space.items() if not name.startswith("__")}) for space in (*ours(), *map(vars, things))]
     held = {id(value): (value, list(value.items()) if isinstance(value, dict) else list(value)) for _, its in names for value in its.values() if isinstance(value, (dict, list, set))}
     outside = dict(os.environ)
@@ -571,6 +574,11 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
         aurora_mcp.page.show = lambda scene, *given, **more: (open_one.scenes.append(scene), (None, ""))[1]  # nobody looks at it
+        aurora_mcp.page.ask = lambda question, how="": open_one.questions.append(question) or ""
+        aurora_mcp.held.SOON.update(stop=0, yes=0)  # who answers here needs no time to think
+        aurora_mcp.let_go()
+        aurora_mcp.hold.over()
+        aurora_mcp.step_before.taken()
         aurora_mcp.scripts_made, aurora_mcp.open_script = scripts_made, open_one.edits
         compiler.result = lambda pid, script, within=15, before=(): open_one.desktop.said
         aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()

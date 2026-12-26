@@ -314,7 +314,7 @@ for (const button of document.querySelectorAll('[data-light]')) button.addEventL
 
 addEventListener('keydown', (event) => {
   if (event.key === '/' && !event.target.matches('input:not([type=range])')) { event.preventDefault(); hand?.open(true); return; }
-  if (event.target.matches('input, #hand *, #read, #read *') || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.matches('input, #hand *, #read, #read *, #ask *') || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && $('view').classList.contains('flagging')) act.flag();
   const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, f: act.follow, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
   const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];
@@ -362,6 +362,43 @@ $('yes').addEventListener('click', () => {
   $('words').value = '';
   notice('Said yes. If your agent has stopped, tell it in the chat.', 5200);
 });
+
+/** A question that lies over the page until the user answers it: how it goes on after they stopped everything, or whether something may be done that can't be shown first */
+const THEN = { on: 'It goes on.', back: 'The last step is taken back. That takes a moment.', other: 'Your agent hears it.', yes: 'It may.', no: 'Then it does not.' };
+function ask(what) {
+  const [form, words] = [$('ask'), $('ask').elements.words];
+  const same = !form.hidden && what && form.dataset.id === what.id;
+  form.hidden = !what;
+  document.body.classList.toggle('asked', Boolean(what));
+  if (!what) return;
+  form.dataset.id = what.id;
+  $('asktitle').textContent = what.title;
+  $('asktext').textContent = what.text;
+  if (!same) words.value = '';
+  words.hidden = !what.words;
+  Object.assign(words, { placeholder: what.words });
+  words.setAttribute('aria-label', what.words || 'Your words');
+  form.querySelector('.answers').replaceChildren(...what.answers.map(([key, label]) => {
+    const button = element('button', label, { type: 'button' });
+    button.dataset.answer = key;
+    button.addEventListener('click', () => pressed_it(key));
+    return button;
+  }));
+  if (!same && what.words) words.focus();
+}
+function pressed_it(key) {
+  const form = $('ask');
+  const words = form.elements.words.value.trim();
+  if (key === 'other' && !words) { // the next question would only be: what?
+    form.elements.words.focus();
+    form.elements.words.placeholder = 'What shall be different? Write it here.';
+    return;
+  }
+  send('said', JSON.stringify({ ask: form.dataset.id, answer: key, words }));
+  ask(null);
+  notice(`${THEN[key] ?? 'Your agent hears it.'} If your agent has stopped, tell it in the chat.`, 6000);
+}
+$('ask').addEventListener('submit', (event) => { event.preventDefault(); if ($('ask').elements.words.value.trim()) pressed_it('other'); }); // Enter in the line: what stands there
 
 // what is under the pointer, by its name
 const ray = new THREE.Raycaster();
@@ -434,6 +471,7 @@ if (hand) heard.addEventListener('message', (event) => {
   const what = JSON.parse(event.data);
   hand.heard(what);
   if (what.lost && what.ask === hand.me) notice(what.lost, 6000);
+  if ('ask' in what && (what.ask === null || what.ask.answers)) ask(what.ask);
   if (what.show && before) { // after a reload the user is where they were
     const [id, key] = JSON.parse(before);
     before = '';

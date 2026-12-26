@@ -126,6 +126,7 @@ class Browser:
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
         self.captured = lambda what: None  # what a hidden page took for the phone
+        self.clicked = lambda ask, answer, words: None  # which button of the question ask() the user pressed
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
@@ -188,6 +189,9 @@ class Browser:
             elif "captured" in what:
                 self.captured(what["captured"])
                 continue
+            elif "answer" in what:  # a button of the question that lies over the page
+                self.clicked(what.get("ask", ""), what["answer"], what.get("said", ""))
+                continue
             elif "said" in what:
                 self.answered.add(what.get("scene", ""))
                 self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
@@ -224,14 +228,7 @@ class Browser:
         self.showing()
         flat = self.as_it_is(scene) if picture else None
         if not self.pages:
-            why = in_the_way() if how == "browser" else ""
-            if how == "browser" and not why:
-                if time.time() - self.opened > OPENING:  # else it is just opening
-                    self.opened = time.time()
-                    if not self.opens(self.url):
-                        why = "no browser is set as the usual one"
-            if why or how == "address":
-                said = f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}"
+            why, said = self.comes(how)
             if picture and not flat and (said or how == "off"):
                 unseen = hidden(self.url, self.folder, gently=bool(why))
             if not unseen and (said or how in ("off", "")):
@@ -245,6 +242,25 @@ class Browser:
                 unseen.kill()
                 self.pages = 0  # nobody looks at anything, so nothing has to follow the building
         return shot, " ".join(filter(None, (said, trouble)))
+
+    def comes(self, how):
+        """Opens the page for the user, if they like that -> (why it doesn't open, what to tell them about it). how: as for show"""
+        why = in_the_way() if how == "browser" else ""
+        if how == "browser" and not why and time.time() - self.opened > OPENING:  # else it is just opening
+            self.opened = time.time()
+            if not self.opens(self.url):
+                why = "no browser is set as the usual one"
+        return why, f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}" if why or how == "address" else ""
+
+    def ask(self, question, how=""):
+        """A question with buttons lies over each page until it is answered, see held.py. question: {"id", "title", "text", "answers": [[key, words]], "words": what may be written, or ""}, None takes it
+        away. how: as for show, if the page shall open for it -> what to tell the user about the page"""
+        with self.turn:
+            if question and how in ("browser", "address"):
+                self.start()
+            if self.runs:
+                self.tell(ask=question)
+            return self.comes(how)[1] if question and self.runs and not self.pages and how else ""
 
     def as_it_is(self, scene):
         """The file of a scene that is a picture itself, such as a loading screen: nobody has to draw it. Several are put below each other. None for any other"""
@@ -307,10 +323,15 @@ class Browser:
             self.tell(asked=scene)
         return new
 
-    def answer(self, seconds):
-        """Waits for what the user says on the page -> (words, said yes), or None"""
+    def unmade(self, scene):
+        """It was taken back: a preview again, of which nothing is made"""
+        if flags.changed(self.folder, scene, state="preview", where="") and self.pages and self.scene == scene and self.runs:
+            self.tell(show=scene)
+
+    def answer(self, seconds, ends=lambda: False):
+        """Waits for what the user says on the page -> (words, said yes), or None. ends: nobody waits any longer"""
         until = time.time() + seconds
-        while (left := until - time.time()) > 0:
+        while (left := until - time.time()) > 0 and not ends():
             try:
                 what = self.said.get(timeout=min(left, 1))
             except queue.Empty:
@@ -357,9 +378,9 @@ class Recipes:
         if rows[-1].get("asked"):
             self.told(rows[-1])
 
-    def agree(self, number, words=""):
-        """The user said yes to this one"""
-        rows = [{**one, "yes": words or "yes"} if one["number"] == number else one for one in self.all()]
+    def agree(self, number, words="", own=False):
+        """The user said yes to this one. own: with a click of their own, or typed where a program saw it. Else an agent says so"""
+        rows = [{**one, "yes": words or "yes", **({"own": True} if own else {})} if one["number"] == number else one for one in self.all()]
         self.path.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
 
     def note(self, number, **what):

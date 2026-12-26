@@ -106,11 +106,13 @@ What the model asks for in one answer is done together then, with one import and
 **Mobile mode:** say "I'm on my phone" or "mobile mode", and "I'm back" later. The program hears that, too. After each change the window says where the picture of it is, in `workspace\phone`.
 It sends nothing anywhere. Did you set tags on the page for the phone? Press "Copy for the chat" there and paste the line here: the program reads it, and the model hears what each tag stands on. More in [Using it](USING.md#mobile-mode).
 
+**You stopped it?** Then it asks: go on, take the last step back, or what shall be different? The program hears your answer itself, and its model can't answer for you. "Take it back" is done at once, before the model says anything.
+
 **It saves often:** after each job, and by itself every two minutes between steps.
 
 | | |
 |---|---|
-| `Esc` | Stops the current job |
+| `Esc` | Stops the current job, and asks how it goes on: *Go on*, *Take the last step back*, or what you write |
 | `Ctrl+Alt+End` | The same, from any program and in the middle of a step |
 | `/new` | Starts a new talk |
 | `/resume` | Goes on with the last one, also days later |

@@ -787,6 +787,45 @@ class Pages(Tried):
                 self.assertEqual(self.ask(port, f"/{secret}/scenes/one-1", "POST", b"no", **own)[0], 404)
                 self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["bad.exe", "one-1.jpg", "one-1.json", "secret.json"])
 
+    def test_a_question_waits_on_each_page_until_it_is_answered(self):
+        """Also on one that opens later, such as the phone: whoever stopped everything has to find the buttons"""
+        question = {"id": "stop", "title": "Stopped", "text": "How shall it go on?", "answers": [["on", "Go on"]], "words": "or write it"}
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines), contextlib.ExitStack() as pages:
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                own = {"Origin": f"http://127.0.0.1:{port}"}
+
+                def tells(what):
+                    server.stdin.write(json.dumps(what).encode() + b"\n")
+                    server.stdin.flush()
+
+                def opens():
+                    line = pages.enter_context(contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=60)))
+                    line.request("GET", f"/{secret}/news")
+                    news = line.getresponse()
+
+                    def hears():
+                        while not (text := news.readline()).startswith(b"data: "):
+                            self.assertTrue(text, "the page was closed")
+                        return json.loads(text[6:])
+                    self.assertIn("pages", json.loads(next(lines)))
+                    return hears
+                tells({"show": "one-1"})
+                first = opens()
+                self.assertEqual(first(), {"show": "one-1"})
+                tells({"ask": question})
+                self.assertEqual(first(), {"ask": question})
+                later = opens()
+                self.assertEqual([later(), later()], [{"show": "one-1"}, {"ask": question}])
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", json.dumps({"ask": "stop", "answer": "x" * 99, "words": "slowly"}).encode(), **own)[0], 200)
+                self.assertEqual(json.loads(next(lines)), {"said": "slowly", "yes": False, "scene": "one-1", "ask": "stop", "answer": "x" * 40})
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b'{"ask": "stop", "answer": "on"}', Origin="http://evil.example")[0], 403)  # another page presses nothing here
+                tells({"ask": None})
+                self.assertEqual([first(), later()], [{"ask": None}] * 2)
+                last = opens()
+                tells({"show": "two"})
+                self.assertEqual([last(), last()], [{"show": "one-1"}, {"show": "two"}])
+
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -891,6 +930,22 @@ class Pages(Tried):
         page.made("a-1", "the working copy mill_agent.mod")
         self.assertEqual([self.scene("a-1")[key] for key in ("state", "where")], ["made", "the working copy mill_agent.mod"])
         page.made("gone-1")  # it was tidied away, and nobody minds
+
+    def test_a_pressed_button_is_no_word_for_the_talk(self):
+        """It reaches whoever asked. As words it would be taken for a wish, and the next step would wait for it"""
+        page, pressed = self.browser(opens=lambda url: self.reader(url, says={"ask": "stop", "answer": "back", "words": "too dark"}) or True), []
+        came = threading.Event()
+        page.clicked = lambda *what: (pressed.append(what), came.set())
+        self.assertEqual(page.ask({"id": "stop"}), "")  # nobody has a page, and none is wanted
+        self.assertFalse(page.runs)
+        with mock.patch.object(browser, "in_the_way", lambda: ""):
+            page.show("a-1")
+        self.assertTrue(came.wait(20))
+        self.assertEqual((pressed, self.heard), ([("stop", "back", "too dark")], []))
+        self.assertIsNone(page.answer(0.1))
+        waits = time.monotonic()
+        self.assertIsNone(page.answer(20, ends=lambda: True))  # it was said in another way meanwhile
+        self.assertLess(time.monotonic() - waits, 5)
 
     def test_an_open_page_follows_but_a_question_stays(self):
         page = self.browser(opens=lambda url: self.reader(url) or True)

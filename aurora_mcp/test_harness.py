@@ -48,6 +48,7 @@ import driver
 import gear
 import glb
 import hakbox
+import held
 import ingame
 import jobs
 import land
@@ -83,6 +84,7 @@ import worlds
 from whereto import Where
 import wardrobe
 from leftovers import Leftovers
+import panic
 from panic import PanicKey
 from copies import working_copy
 from driver import Driver
@@ -280,6 +282,8 @@ class FakeDesktop:
 # never the user's own, in any test of any file
 allowed.FILE, settings.FILE, shelf.bench.data, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", HOME / "data", HOME / "data"
 aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
+held.SOON.update(stop=0, yes=0)  # nobody has to read here before they answer. test_held.py asks for it
+panic.tone = lambda: None  # whoever sits at this computer would hear each press of the tests
 ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
 
 
@@ -304,6 +308,9 @@ class WithToolset(unittest.TestCase):
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
         self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=lambda: False, wish=None, agreed_until=0.0, stopped=0))  # that something new is only shown at first is tested in test_rehearsal.py
         aurora_mcp.eyes.__init__()
+        aurora_mcp.hold.over()
+        aurora_mcp.step_before.taken()
+        aurora_mcp.shown_at.clear()
 
     def call(self, name, /, **args):
         """-> (is_error, text, number of pictures), the way a client sees it"""
@@ -3418,7 +3425,7 @@ endnode
         self.desk.corner = False
         self.assertTrue(self.call("press_key", keys="f7")[0])
         self.assertEqual(self.desk.did, [])
-        self.call("resume")
+        self.call("resume", user_said="go on")
         self.assertFalse(self.call("press_key", keys="f7")[0])
 
     def test_panic_key_stops_everything_until_resume(self):
@@ -3437,7 +3444,9 @@ endnode
                            ("do_steps", {"steps": [{"action": "key", "keys": "f7"}]})):
             self.assertIn("stopped you", self.call(name, **args)[1], name)
         self.assertEqual(len(self.desk.did), 2)
-        self.call("resume")
+        self.assertIn("Everything stays stopped", self.call("resume")[1])  # nobody has said anything yet
+        self.assertTrue(self.call("press_key", keys="f7")[0])
+        self.assertEqual(self.call("resume", user_said="go on")[:2], (False, "The user says: go on. Their words: 'go on'. Go on where you were stopped."))
         self.assertFalse(self.call("press_key", keys="f7")[0])
 
     def test_panic_key_cuts_a_wait_short(self):

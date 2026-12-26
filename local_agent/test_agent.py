@@ -319,7 +319,7 @@ class Tests(unittest.TestCase):
         began = time.time()
         asyncio.run(it.work("a pond"))
         self.assertLess(time.time() - began, 30)
-        self.assertIn("Stopped", self.out.getvalue())
+        self.assertIn("Stopped. How shall it go on? (go on, take the last step back, or what shall be different)", self.out.getvalue())
         roles = [m["role"] for m in it.messages]
         self.assertEqual(roles[-3:], ["assistant", "tool", "user"])  # the stopped call has its answer
         # Saying something new goes on, and tells the toolset so.
@@ -334,6 +334,24 @@ class Tests(unittest.TestCase):
             asyncio.run(it.work("think"))  # which also waits for the thread that reads: Ollama goes on for as long as somebody listens
             self.assertLess(time.time() - began, 30)
             self.assertIn("Stopped", self.out.getvalue())
+
+    def test_after_a_stop_the_server_hears_the_user_and_not_the_model(self):
+        """The model wanted to go on, and the server believed it. What is typed goes along as the user's own word, and "take it back" is done before the model says anything"""
+        class Locked(Toolset):
+            async def call_tool(self, name, args, meta=None, **_):
+                self.did.append((name, args, (meta or {}).get("said")))
+                locked = name == "look"
+                return SimpleNamespace(is_error=locked, content=[SimpleNamespace(type="text", text=f"{agent.HOLDS}. look was not done." if locked else says)])
+        for typed, says, told in (("take it back, too dark", f"{agent.TAKEN_BACK}, and it is done. That was: new area Inn.\nMore.", True), ("go on", "The user says: go on.", False)):
+            with self.subTest(typed):
+                it = self.make([[use("look")], [words("The user stopped me.")], [words("Good.")]])
+                it.client = self.tools = Locked()
+                asyncio.run(it.work("a pond"))
+                self.assertTrue(it.held)  # the key was pressed, and not Esc: the server itself is locked
+                asyncio.run(it.work(typed))
+                self.assertEqual((self.tools.did[1], it.held), (("resume", {}, typed), False))
+                mine = [one["content"] for one in it.messages if one["role"] == "user"][-1]
+                self.assertEqual((mine.startswith(typed), agent.TAKEN_BACK in mine, f"{agent.TAKEN_BACK}, and it is done. That was: new area Inn." in self.out.getvalue()), (True, told, told))
 
     def answers(self, line):
         """The user types this as soon as they are asked."""

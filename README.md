@@ -257,7 +257,7 @@ Pictures from the real toolset, one after each step.
 > [!TIP]
 > **No module yet?** Just say what you want: *"a dining hall in a castle"*. You get a new module.<br>
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
-> **Ctrl+Alt+End** stops it at once, from any program, until you tell it to go on.
+> **Ctrl+Alt+End** stops it at once, from any program. Then you say how it goes on.
 
 ## 📱 Mobile mode
 
@@ -893,6 +893,8 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 - **It works on a copy,** `NAME_agent.mod`. Your own module is never opened.
 - **You test first.** Only when you say that all is fine it replaces your own module, and keeps a backup.
 - **You can go back in time:** *"Make it as it was half an hour ago."*
+- **Ctrl+Alt+End locks it** until you say: go on, take the last step back, or something else.
+- **Only your own click as a yes?** Say so once, and nothing changes without it.
 - **It stays where it belongs:** the toolset, this project, the game and your Neverwinter Nights folder.
 - **Any other folder needs your yes.** The question goes to you, not to the agent.
 - **It asks before anything is overwritten or deleted.** Questions of the toolset are read, not clicked away.

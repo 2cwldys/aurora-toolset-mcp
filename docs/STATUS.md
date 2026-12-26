@@ -100,7 +100,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Where it may go | Other folders refused without the user's yes, also through links and `..`; every answer to the question tried with a real client; a model that gives itself permission gets nothing |
 
 ## Built, not tried on the real toolset
-- Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
+- Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press, and so are the buttons that wait for you after it.
 - Replacing the original module after your yes, or with `dont_ask.txt`: done with real module files, not yet at the end of a real session.
 - Real-mouse mode.
 - Freesound with a key of your own, and Wikimedia's own search: only with made-up answers.
