@@ -1,0 +1,93 @@
+<!-- study: feature | 🧰 | Things to fetch besides | A painter, natural voices and a second toolset: three programs of other people, each one yes away, that keep themselves up to date | none | extras_window.webp -->
+# Things to fetch besides
+
+You need none of this. The Aurora toolset MCP works as it is. But three programs of other people make it better at something, and each of them is one yes away.
+
+| | What it does for you | Download | Whose it is |
+|---|---|---|---|
+| 🎨 **The painter** | Paints pictures from your words before something is modeled: [Pictures before models](../libraries/pictures/study/pictures.md) | 7.2 GB, or 5.3 GB for a smaller graphics card | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 klein 4B (Apache 2.0) |
+| 🗣️ **Natural voices** | Everybody in your module speaks with a voice of their own: [Conversations and voices](talk.md#plain-or-natural) | 379 MB | [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
+| 🌙 **Moonglow** | A second toolset looks over a module and names what is missing or can't be right. Its window stays closed | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help (GPLv3) |
+
+## Say it like this
+
+| You say, or press | What happens |
+|---|---|
+| **Yes, paint some**, **Yes, fetch them** on the preview page | It is fetched once, while you go on talking, and used from then on |
+| *"turn image help on"*, *"turn natural voices on"* | The same, whenever you like |
+| *"turn image help off"* | It isn't used any more. What was fetched stays on the disk |
+| *"no image updates"*, *"no voice updates"* | It stays as it is and looks for nothing newer |
+
+The page asks by itself, once in a talk, when one of them would help with what you are doing. This is the card for the voices:
+
+<div align="center">
+<img src="../../docs/images/voices_offer.webp" alt="The preview page with an elf guard, and at its left a small card: Natural voices? The plain voice of this computer speaks here. There are more natural ones, another one for each person, in English. For the first time they are fetched: 379 MB. Three buttons: Yes, fetch them, Not now, Don't ask again. At the top the switches Image help and Natural voices, both off" width="100%">
+</div>
+
+**No is no.** After *Don't ask again* nobody asks again. If you want it later after all: its switch stays at the top of the page.
+
+## Step by step
+
+You need no steps: a yes on the page is enough. Do you want it before you talk to an agent, or for a computer that is soon without internet? Then double-click its script in the folder `tools`.
+
+<div align="center">
+<img src="../../docs/images/extras_window.webp" alt="The window of install_voices.cmd. It names what it downloads, 379 MB in all, where from and into which folder, and asks: Shall it? After the yes three files are fetched, 17, 13 and 326 MB, and at the end stands: Ready. Say, give the innkeeper a voice, and you hear it before anything is made" width="90%">
+</div>
+
+**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd` or `tools\install_moonglow.cmd`.
+
+**2. Read what it says, and answer.** How large it is, where it comes from and where it goes. Without a yes nothing is downloaded.
+
+**3. Wait.** Each file is checked, and at the end the program has to work once. Was the connection cut? Start it again, and it goes on where it was.
+
+| Behind the name of each script | |
+|---|---|
+| `--try "Welcome, traveler!"` | Uses it once. The painter paints these words, the voices speak them, and Moonglow looks over the module that you name |
+| `--newer` | Looks for a newer one now |
+| `--remove` | Asks, and deletes all of it |
+| `--yes` | Doesn't ask |
+
+On Linux the scripts end with `.sh`, and `linux/aurora.sh extras voices` does the same. That works through Wine, and nobody has tried it on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
+
+## What happens to your computer
+
+- **All of it stays in one folder:** `tools\pictures`, `tools\voices` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
+- **Nothing that you say, write or build leaves your computer.** They need no account, and once they are here no internet either.
+- **You get exactly the files that were tried here.** The size and the checksum of each stand beside the script, and a file that differs is thrown away.
+- **They are heavy only when it is their turn.** All that is heavy stands in one line, so your computer stays quick. Beside a game nothing is painted.
+
+## Always up to date
+
+Once a week, while they are in use, the painter and the voices look for a newer program.
+
+1. It is fetched into a folder of its own, beside the old one.
+2. It has to do the same work as the old one: paint a barrel, speak a sentence.
+3. Does it do that as well, and not much slower? Then it takes over, and the old one is deleted. If not, the old one stays, and that version isn't tried again.
+
+The **models** change only with an update of this project. With another one everybody in your module would suddenly sound different.
+
+Moonglow comes twice: as this program, and as its source in `submodules/moonglow-toolset`, where your agent reads how the game really behaves. A small helper on GitHub looks every day whether its makers have changed something, and puts that here once all checks are green.
+
+## When it goes wrong
+
+| It happens | Why, and what to do |
+|---|---|
+| *"Windows doesn't let it start"*, *"Access is denied"* | Something on your computer holds the program back, mostly the virus scanner, because hardly anybody has this file yet. Look there for a message, and allow it if you trust its makers. Nothing here works around your virus scanner |
+| *"There is no room"* | It needs about twice its size while it is unpacked. Make room, and start it again |
+| *"... was damaged on the way"* | The file was deleted. Start it again |
+| *"This needs a graphics card with at least 4 GB"* | The painter can't work on this computer. The other two can |
+| It never asks | A yes or a no was said once. The switch on the page changes it |
+
+## For agents
+
+| | After the user's yes | Then |
+|---|---|---|
+| Painter | `prefer("image help", "on")` | `imagine("a dwarven war hammer with glowing runes")`, `guide("pictures")` |
+| Voices | `prefer("natural voices", "on")` | `give_voice("the innkeeper")`, `guide("speech")` |
+| Moonglow | The user starts `tools\install_moonglow.cmd` | No tool uses it yet. With `--try "MODULE.mod"` its script prints what it found |
+
+- **You never start a script for them.** The first call fetches what is missing and says how far it is. Go on with something else, and call it again after a few minutes. Never wait in a loop.
+- **Offer it where it helps, and once:** in your own words, with its size. The page may have asked already, and the answer to your call tells you so.
+- **It isn't ready?** The answer says why. Tell the user in one sentence, and go on without it.
+- A local agent uses them just like Claude. The painter and its own model take turns on the graphics card.
+- To add another one, two files are enough: [tools](../../tools) and [docs/ENGINE.md](../../docs/ENGINE.md) say how.

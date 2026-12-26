@@ -335,6 +335,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **Birch wood, walnut wood and gold metal all became plain brown wood or gray metal** (`paintbox.py`): of several materials in a text the last one counts, and that was "wood". A word that only says
+  what sort of thing a material   is belongs to the one before it: `end_of()`.
+- **"Like a chest" was a chest that is half buried in sand** (`palette.called`): fifteen placeables of the game are called "Chest", and that one comes first in the palette. Where a name fits several,
+  take the user's own, and   then the one whose file name is only that word: `plc_chest1`.
+- **A chest of black iron that went by the game's chest stayed of wood** (`wording.py`): the painter believes the picture more than the words. "Its own look" was too little. Since it hears what every
+  part is made of   and that nothing is left of the old material, it is iron. `stuff_of()` finds that material before the words "with", "on" and "who", or the wolf with moss on its back would be all
+  of moss.
 - **A picture that shows nothing counts as painted** (`tools/extra_pictures.py`): on some graphics cards the program ends without an error and leaves one gray or black sheet. Each picture is looked
   at: hardly any difference in it, and it is none.
 - **The painter writes over the pictures of the last round** (`tools/extra_pictures.py`): `picture_%d.png` begins at 0 in each run. It is told where to begin with `--output-begin-idx`, and only what
@@ -387,6 +394,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **An arch at the right side of a tower looked to the front and hung in the air** (`chisel.py`): what is made standing is made as seen from the front, and only flat shapes were turned to their side.
+  An arch turns now, leans as   the wall does (`against()`), and stands on the ground if somebody can walk through it. In a sentence "on the left side of" means the wall, and "on the left of" the
+  ground beside it.
 - **There is air between a bird and the stump it sits on, and a larger stump grows into it** (`laid` and `size` in `libraries/sculpting/chisel.py`): what is put under everything reached only as high
   as the lowest spot of the rest, and that was the tip of the tail, which hangs behind the stump. `air` measures the gap where both are above each other, and the stump goes up by it. What it bears
   (`bears`) goes up and down with its top when it gets another size. Test: test_a_stump_touches_the_belly_and_a_larger_one_lifts_the_bird
@@ -945,6 +955,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"No module named 'engine'", and nobody was ever asked about image help** (`tools/extra_pictures.py`): the server knows its own folder and those of its libraries, not `local_agent`. The tests put
+  that folder   on the path themselves, so all of them were green. A file in `tools` imports `extras` first, which says where the others lie, and `test_extras.py` opens each of them as the server
+  does: in a new Python, with   `aurora_mcp` alone.
 - **"May be hard to understand", and everybody understands it** (`libraries/speech/speaker.py`): the speech recognition of Windows only knows clear American English. It missed half of what natural
   British voices said, and 4 of 10 words even of its own. For the natural voices nobody listens: they are only played a little slower or faster than they were made, and not bent as the plain ones are.
 - **A long sentence is spoken only up to its middle** (`tools/kokoro.py`): the model takes about 500 sounds in one go, and what was longer was cut off without a word. The text is taken apart at the

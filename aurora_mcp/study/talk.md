@@ -42,6 +42,27 @@ Look at the names in that picture: *Ysolde, whispers*, *Ysolde, sad*, *Ysolde, c
 
 **4. Say yes.** The voices go into your hak `my_things`; players need it to hear them.
 
+## Plain or natural
+
+At first the plain voice of your computer speaks. Everybody has that one, and it sounds like a machine. **Natural voices** come from [Kokoro](https://github.com/hexgrad/kokoro), a small model that has learned how people speak.
+
+<div align="center">
+<img src="../../docs/images/voices_offer.webp" alt="The preview page with a card at its side: Natural voices? They sound like people and are fetched once, 379 MB. Three buttons: Yes, fetch them, Not now, Don't ask again" width="80%">
+</div>
+
+| You | What happens |
+|---|---|
+| press **Yes, fetch them** | They come once, 379 MB, while you go on talking. Then the lines are spoken anew |
+| press **Not now** | The plain voice speaks. In another talk the page may ask once more |
+| press **Don't ask again** | It never asks again |
+| change your mind | The switch **Natural voices** on the page, or say *"natural voices on"* |
+| want them gone | *"natural voices off"*, and the plain voice speaks again. `tools\install_voices.cmd --remove` deletes them from your disk |
+
+- **Everybody gets another voice.** There are 27, and each person is mixed from two of them. Out of 200 people more than 190 had a voice that nobody else had. Everybody keeps theirs: call again a week later, and the smith is still the smith.
+- **What you say about somebody counts:** old, deep, a child, a dwarf, *"with a rough voice"*.
+- They only speak English. For a talk in another language turn them off.
+- Everything happens on your computer. None of your lines is sent anywhere.
+
 > [!TIP]
 > Call the voices again after a conversation has changed. Only the new lines are spoken, and each person keeps their voice.
 
@@ -58,7 +79,8 @@ Look at the names in that picture: *Ysolde, whispers*, *Ysolde, sad*, *Ysolde, c
 | It happens | Why, and what to do |
 |---|---|
 | *"Nobody with a conversation is called ..."* | That person has no conversation yet, or stands in another area. Write the talk first |
-| The voices sound like a machine | They are those that Windows or Linux has on your computer, and nothing is sent anywhere. Say so before you wonder |
+| The voices sound like a machine | They are those that Windows or Linux has on your computer. Turn on the natural ones: see [Plain or natural](#plain-or-natural) |
+| *"The speaker isn't ready"* | The answer says why: mostly no room on the disk, no internet, or a virus scanner that holds a new program back. The plain voice speaks meanwhile |
 | Players hear nothing | The sounds are in the hak `my_things`. Players need that file |
 | The greeting never changes | The first line whose condition is true is said. The line without a condition comes last |
 | Somebody who is hostile never talks | Their faction attacks. Make them friendly first |
@@ -80,5 +102,6 @@ give_voice(who="Ysolde: an old man, deep\nPip: a child, quick")
 - After an NPC's line come the player's choices; after a player's line what the NPC says next.
 - `speaker` is the name or tag of somebody who is placed: the talk is given to them.
 - You cannot hear. Ask the user which voice they like.
+- **Natural voices are the user's choice.** The page offers them once in a talk; if somebody says *"it sounds like a machine"*, offer them once yourself, with their size. After a yes: `prefer("natural voices", "on")`, and `give_voice` with the same words again. After a no never again.
 - Voices are made up. Never promise the voice of a real person or of one of the game's speakers.
 - After making, `verify` tools name lines that nobody has spoken yet, so check.
