@@ -16,8 +16,6 @@ items
 levels
 life
 list_custom_content
-loading
-loading_screen
 look_in_hak
 look_up
 loot
