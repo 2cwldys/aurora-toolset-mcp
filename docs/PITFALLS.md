@@ -310,6 +310,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Of a quest the player only gets the words** (`wishes/telling.py`): a talk needs its conditions, its step in the journal and its reward, and that is one whole call now. Test: `test_a_quest_reaches_the_journal_and_gives_its_reward`.
 - **A wish with an inn, a cave and a pass becomes one meadow** (`rooms/sites.py`): only the first words made an area. Now each place, each level and each way out of a wish has its own `new_area`, in the order in which
   one comes to them, and all that is told after "Below:" or "Inside the mill" belongs there. A place that is only spoken of, such as "at the gate" or what a letter tells of, is none. Test: `test_sites.py`.
+- **A second area of the same name** (`ready.py`): one of its rooms was still missing, and its call makes the whole place. A place that stands isn't made again, and the calls after it go on. Test:
+  `test_a_place_that_stands_is_not_made_again_and_the_rest_goes_on`.
 - **A trap is asked for, and none is there** (`levels/stash.py`): the wish names no level, and nobody there fights. The second try takes level 3, and the user sees that in the preview. Test:
   `test_a_trap_without_a_level_has_a_second_try`.
 - **"Crickets chirp, a bell tolls" is silent, or crickets are made** (`sounds/listened.py`): only "one hears" was heard. Who makes a sound and does nothing else is one, and so are laughter and applause. "Now and

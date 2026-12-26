@@ -43,6 +43,8 @@ def next_calls(some, tries, area="", most=MOST):
         ready = calls(demands.filled(one, tries.get((one.start, one.words), 0), area))
         without += [] if ready else [one]
         for tool, given in ready:
+            if tool == "new_area" and any(other.state == demands.THERE and other.place and other.place == given.get("name") for other in some):
+                continue  # it stands already, and what is still missing there comes by other calls
             if tool == "make_person" and one.kind == "doing" and not any(other.kind == "person" for other in those):  # they are there: "a thief kneels" would be a second one
                 given = given | {"who": re.sub(r"^(?:an?|one)\s+", "the ", re.sub(r",? without weapons", "", str(given.get("who", ""))), flags=re.I)}
             if tool == "make_person" and "name" not in given and one.kind == "person":
@@ -54,4 +56,4 @@ def next_calls(some, tries, area="", most=MOST):
                 out.append((tool, given))
     for one in those:
         tries[one.start, one.words] = tries.get((one.start, one.words), 0) + 1
-    return out, without
+    return next_calls(some, tries, area, most) if those and not out and not without else (out, without)  # a place that stands already is no reason to stop

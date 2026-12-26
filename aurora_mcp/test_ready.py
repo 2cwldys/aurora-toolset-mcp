@@ -85,5 +85,12 @@ class Places(unittest.TestCase):
         self.assertEqual(demands.filled(one._replace(place=""), area="tavern"), 'furnish(area="tavern", what="wine")')
 
 
+    def test_a_place_that_stands_is_not_made_again_and_the_rest_goes_on(self):
+        area = Demand("a mill", "area", 1, "", 0, "Mill", demands.THERE, place="Mill")
+        pond = Demand("a pond", "area", 1, "", 9, "", demands.MISSING, place="Mill", how='new_area(name="Mill", rooms="a pond")')
+        cat = Demand("a cat", "person", 1, "", 20, "", demands.MISSING, how='make_person(area="AREA", who="a cat")')
+        self.assertEqual([tool for tool, _ in ready.next_calls([area, pond, cat], {}, "Mill")[0]], ["make_person"])
+
+
 if __name__ == "__main__":
     unittest.main()
