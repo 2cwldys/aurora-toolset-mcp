@@ -92,7 +92,8 @@ class OnPaper(unittest.TestCase):
             self.assertIn("green.git", module.files())
             self.assertRegex(ask(module, "inspect_module()"), r"new green\.are.*\n1 areas")
             for call, why in (('place(area="Green", things=[{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}])', "No placeable is called 'Dragon'"),
-                              ('write_script(name="hello", code="void main() {}")', "in a window of the toolset .*, and a module on paper has none")):
+                              ('write_script(name="hello", code="void main() {}")', r"The game here has no nwscript\.nss, so no script can be compiled in it"),
+                              ('press_button(text="OK")', r"^This is done in a window of the toolset \(press_button\), and a module on paper has none\. Nothing was done\.")):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
 

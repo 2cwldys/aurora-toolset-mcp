@@ -5,24 +5,38 @@ modules, an editor, and only by the names that stand in here. So every tool and 
     a Session    a module that is open in it, what now() gives: its files as they are saved, what the editor asks, save
     its jobs     whole pieces of work in that module, what jobs() gives: a jobs.Jobs that does them its way
 
-The first one is the Aurora toolset, worked in its windows: toolset.py. The second is a module on paper, which is only files: paper.py. A library can bring one more:
+The first one is the Aurora toolset, worked in its windows: toolset.py. The second needs no program at all and writes into the files: byfiles.py. A library can bring one more:
 
     editors.EDITORS.append(Lanternmaker())
+
+The user chooses with the setting "editor", by its name.
 
 What each name is for, how to add an editor, and why the cut lies here: docs/ENGINE.md, "Editors". Engine."""
 from shelf import Hook
 
-EDITORS = Hook("editors.EDITORS", tools=False)  # an Editor each, also the engine's own one. The first that this computer has is taken
+EDITORS = Hook("editors.EDITORS", tools=False)  # an Editor each, also the engine's own ones. The first is the usual one
 
 
 class NotThere(LookupError):
     """The module that was asked for is not the one that is open in the editor, in words for the agent"""
 
 
+def chosen(said, runs=False):
+    """The editor of that name -> (it, "" or why it is another one). If this computer doesn't have it, the first one without windows is taken, for that needs nothing. LookupError if nobody is there.
+    runs: it is open already, so nobody asks where it is"""
+    wanted = next((one for one in EDITORS if one.name == said), EDITORS[0])
+    if runs or not (missing := wanted.lacking()):
+        return wanted, ""
+    if other := next((one for one in EDITORS if not one.windows and not one.lacking()), None):
+        return other, f"{missing} So this is done with {other.title}: {other.about}."
+    raise LookupError(missing)
+
+
 class Editor:
     """A program for modules. There is one object for all of them, so it keeps nothing about any module: that is what a Session is for"""
     name = ""        # one small word, by which it is called
     title = ""       # in the middle of a sentence: "the Aurora toolset"
+    about = ""       # what speaks for it, and what it lacks, in one line for the user, who chooses by it
     windows = False  # whether the tools that click, type and read forms find something to work on
 
     def lacking(self):
@@ -32,6 +46,14 @@ class Editor:
     def running(self):
         """Whether it runs already, with whatever module. Then no other one can be opened in it"""
         return False
+
+    def holds(self, module):
+        """Whether it has this file open right now, whoever opened it. Then nobody else may write into it"""
+        return False
+
+    def refuses(self, tool):
+        """A tool for hands, which clicks, types or reads forms: "" if it can work in here, else why not, what does its work here, and who can"""
+        return ""
 
     def shows(self, session):
         """Whether that module is still open in it. Somebody may have closed it meanwhile"""

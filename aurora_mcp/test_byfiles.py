@@ -1,5 +1,8 @@
-"""Tests of a module that is open as files, without any program for modules: byfiles.py. None of them needs the game"""
+"""Tests of the editor for files, which builds without any toolset: byfiles.py. None of them needs the game"""
+import inspect
 import os
+import re
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -10,16 +13,20 @@ import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
 from nwn.types import FileMagic  # noqa: E402
 
+import aurora_mcp  # noqa: E402
 import byfiles  # noqa: E402
+import editors  # noqa: E402
 import modfile  # noqa: E402
 import newmodule  # noqa: E402
 import palette  # noqa: E402
 import paper  # noqa: E402
 import test_smallgame  # noqa: E402
+import toolset  # noqa: E402
 import whole  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
 ITP = FileMagic(b"ITP ")
+OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
 
 
 def lamp(code="lamp", name="Lamp", folder=3):
@@ -105,7 +112,7 @@ class Saved(Opened):
         self.assertEqual(([path.name for path in self.file.parent.glob("lamp_shop*")], self.file.read_bytes()), (["lamp_shop.mod"], before))
 
     def test_a_window_is_refused_with_who_has_none(self):
-        with self.assertRaisesRegex(byfiles.NoWindow, r"^This is done in a window of the toolset \(menu\), and a module that is open as files has none$"):
+        with self.assertRaisesRegex(byfiles.NoWindow, r"^This is done in a window of the toolset \(menu\), and the editor for files has none$"):
             self.open.act("menu", {"command": "module properties"})
         self.assertIsNone(getattr(self.open.desktop, "windows", None))
 
@@ -151,6 +158,117 @@ class Scripts(Opened):
         self.assertRegex(wrong[0], r"^broken\.nss\(3\): ERROR: UNDEFINED IDENTIFIER")
         self.assertNotIn("broken.ncs", self.open.check.kept)
         self.assertIn(b"UndefinedFn", self.open.check.kept["broken.nss"])  # the code itself is there, and can be mended
+
+    def test_where_nobody_can_compile_the_code_stays_and_the_user_hears_it(self):
+        for lacks, what in ((mock.patch.object(byfiles.Open, "finds", lambda one, name: None), "the game's own nwscript.nss wasn't found"),
+                            (mock.patch.dict(sys.modules, {"nwn.nwscript": None}), "the game's compiler doesn't run here")):
+            with lacks:
+                said, wrong, _ = self.open.compiled("greet", "void main() {}")
+            self.assertEqual(said, "1 Errors. Script 'greet' isn't compiled")
+            self.assertRegex(wrong[0], rf"^Nobody could compile it: {what}.*Its code is in the module as greet\.nss, .*The Aurora toolset does so with Build > Build Module\. Tell the user$")
+            self.assertEqual((self.open.check.kept["greet.nss"], "greet.ncs" in self.open.check.kept), (b"void main() {}", False))
+
+
+class Taken(unittest.TestCase):
+    """How a user gets it, and builds with it"""
+    def setUp(self):
+        self.home = self.enterContext(paper.opened(test_smallgame.world())).home
+        self.lacks = self.enterContext(mock.patch.object(toolset.Aurora, "lacking", return_value="nwtoolset.exe isn't at X. Set AURORA_TOOLSET to its full path."))
+        self.enterContext(mock.patch.multiple(toolset.Aurora, running=lambda one: False, holds=lambda one, module: False))
+        self.enterContext(mock.patch.dict("os.environ", {"AURORA_TRIAL": ""}))  # as for a user, also where trials run
+        aurora_mcp.session = None
+
+    def call(self, tool, /, **values):
+        said = aurora_mcp.mcp._tool_manager.get_tool(tool).fn(**values)
+        return said if isinstance(said, str) else "\n".join(one for one in said if isinstance(one, str))
+
+    def files(self, name="lamp_shop"):
+        """What is on the disk"""
+        return read_module(self.home / "modules" / f"{name}.mod")
+
+    def test_it_is_taken_by_itself_where_the_toolset_is_not(self):
+        said = OPEN("lamp_shop", create=True)[0]
+        self.assertIn("Made lamp_shop.mod, a new and empty module of the user's own.", said)
+        self.assertIn("nwtoolset.exe isn't at X. Set AURORA_TOOLSET to its full path. So this is done with the editor for files: it needs no toolset at all", said)
+        self.assertRegex(said, r"Tell the user\. It is open in the editor for files, so there is nothing to click: .*It is ready\. It has no areas yet\.")
+        self.assertEqual(aurora_mcp.session.editor.name, "files")
+
+    def test_a_user_who_has_the_toolset_takes_it_by_saying_so(self):
+        self.lacks.return_value = ""
+        self.assertEqual(editors.chosen("aurora")[0].name, "aurora")
+        self.assertRegex(self.call("prefer", what="editor", choice="files"), r"^Remembered in settings\.txt\. editor: files, it needs no toolset at all.*in$")
+        self.assertIn("editor: files", (self.home / "settings.txt").read_text("utf-8"))
+        said = OPEN("lamp_shop", create=True)[0]
+        self.assertNotIn("isn't at", said)
+        self.assertEqual(aurora_mcp.session.editor.name, "files")
+        self.assertRegex(self.call("prefer", what="editor", choice="aurora"), r"It counts from the next module on: lamp_shop\.mod stays open in the editor for files\. "
+                                                                              r"To change over right now: close_toolset\(keep_changes=true\), then open_module\('lamp_shop'\)$")
+
+    def test_a_house_is_built_saved_closed_and_opened_again(self):
+        OPEN("lamp_shop", create=True)
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+            self.call("new_area", name="Green", tileset="tkeep", width=4, height=4)
+            self.call("make_script", name="greet", code="void main()\n{\n    SpeakString(\"Hello\");\n}\n")
+        there = self.files()
+        self.assertLessEqual({"green.are", "green.git", "greet.nss", "greet.ncs"}, there.keys())  # after each step, without a word about saving
+        self.assertRegex(self.call("save_module"), "SAVED: Nothing to save: lamp_shop.mod has no changes since the last save")
+        self.assertIn("Closed.", CLOSE(True))
+        self.assertIsNone(aurora_mcp.session)
+        self.assertIn("1 areas: green (Green, tkeep, 4 x 4 tiles)", OPEN("lamp_shop")[0])
+
+    def test_the_users_own_module_stays_as_it_is(self):
+        newmodule.make(self.home / "modules" / "old_mill.mod")
+        before = (self.home / "modules" / "old_mill.mod").read_bytes()
+        self.assertIn("Working on old_mill_agent.mod.", OPEN("old_mill")[0])
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+            self.call("new_area", name="Green", tileset="tkeep", width=4, height=4)
+        self.assertEqual((self.home / "modules" / "old_mill.mod").read_bytes(), before)
+        self.assertIn("green.are", self.files("old_mill_agent"))
+
+    def test_one_that_is_open_is_saved_before_the_next_one(self):
+        OPEN("lamp_shop", create=True)
+        aurora_mcp.session.take(lamp())
+        self.assertIn(" lamp_shop.mod was saved and closed before.", OPEN("mill", create=True)[0])
+        self.assertIn("lamp.utp", self.files())
+        aurora_mcp.session.take(lamp())
+        with mock.patch.object(os, "replace", side_effect=PermissionError("somebody reads it")), self.assertRaisesRegex(aurora_mcp.ToolError, "mill.mod is still open, and couldn't be saved: "):
+            OPEN("lamp_shop")
+        self.assertEqual(aurora_mcp.session.module.name, "mill.mod")
+
+    def test_nobody_else_writes_into_the_same_module(self):
+        newmodule.make(self.home / "modules" / "old_mill.mod")
+        asked = []
+        with mock.patch.object(toolset.Aurora, "holds", lambda one, module: asked.append(module.name) or True), \
+                self.assertRaisesRegex(aurora_mcp.ToolError, "^The Aurora toolset has the agent's copy of old_mill open, and would write over what is done here as soon as it saves"):
+            OPEN("old_mill")
+        self.assertEqual((asked, [path.name for path in (self.home / "modules").glob("old_mill*")]), (["old_mill_agent.mod"], ["old_mill.mod"]))
+        shutil.copy(self.home / "modules" / "old_mill.mod", self.home / "modules" / "old_mill_agent.mod")
+        self.call("prefer", what="editor", choice="files")  # else attach=true means a toolset that runs already
+        for how in ({"attach": True}, {"use_real_mouse": True}):
+            with self.subTest(how), self.assertRaisesRegex(aurora_mcp.ToolError, r"There is no program of the editor for files that could run already.*open_module\('old_mill.*'\) alone opens it"):
+                OPEN("old_mill", **how)
+
+    def test_a_tool_for_hands_says_what_does_its_work_here(self):
+        OPEN("lamp_shop", create=True)
+        with self.assertRaisesRegex(aurora_mcp.ToolError, r"^This is done in a window of the toolset \(click\), and the editor for files has none\. Nothing was done\. Here each piece of work takes one call: .*"
+                                                          r"\. The Aurora toolset has it, which isn't on this computer\."):
+            self.call("click", x=4, y=5)
+        self.lacks.return_value = ""
+        with self.assertRaisesRegex(aurora_mcp.ToolError, r'^Step 2: This is done in a window of the toolset \(menu\).*The Aurora toolset has it: prefer\("editor", "aurora"\), if the user wants that\.$'):
+            self.call("do_steps", steps=[{"action": "wait", "seconds": 1}, {"action": "menu", "command": "undo"}])
+        self.assertIn("It has no areas yet.", self.call("look"))
+        self.assertIn("Here the editor for files builds, and not the Aurora toolset", self.call("guide", topic="start"))
+
+    def test_each_of_these_tools_is_among_them(self):
+        """Whoever adds one more that works in windows says here what does its work without"""
+        own = {"open_module", "close_toolset", "fast_mode", "resume", "look", "wait", "do_steps", "write_script", "compile_script", "make_script", "update_original", "save_module", "run_skill",
+               "save_skill", "change_script", "preview"}  # they work both ways
+        there = {one.name: one.fn for one in aurora_mcp.mcp._tool_manager.list_tools()}
+        by_hand = {name for name, one in there.items() if hasattr(aurora_mcp, name) and re.search(r"\bact\(|\bbackground\(\)|\.desktop\b", inspect.getsource(getattr(aurora_mcp, name)))}
+        self.assertEqual(by_hand - own - byfiles.INSTEAD.keys(), set())
+        self.assertEqual({name for name in byfiles.INSTEAD if name not in there and name not in aurora_mcp.STEP_KEYS}, set())
+        named = {name for text in byfiles.INSTEAD.values() for name in re.findall(r"\b[a-z]+_[a-z_]+\b(?=\(|,|$)", text)} - {"if_values", "do_values"}
+        self.assertEqual(named - there.keys(), set(), "No such tool")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,12 @@
-"""An editor without windows: the module that is open is its files, held in here. The jobs change these and saving writes them into the module, so nothing is clicked and nothing has to be drawn.
+"""The editor for files: it needs no toolset at all. The module that is open is its files, held in here. The jobs change these and saving writes them into the module, so nothing is clicked and nothing has
+to be drawn.
 
-    Files    the Editor (editors.py)
+    Files    the Editor (editors.py), which a user takes with the setting "editor: files", or gets where the Aurora toolset isn't
     Open     the Session: a module that is open
     Work     its jobs: a Plan writes what the Aurora toolset would click together, and all else is done as there
 
-Two are made from it: the module on paper (paper.py), for wishes that are only tried, and Moonglow (libraries/moonglow), which hands the files to another program. Whoever makes one more says how a file
-is written (Open.written) and how a script is compiled (Open.compiled), if it does that its own way. See "Editors" in docs/ENGINE.md. Engine."""
+The module on paper is made from it (paper.py), for wishes that are only tried. Whoever makes one more says how a file is written (Open.written) and how a script is compiled (Open.compiled), if it does
+that its own way. See "Editors" in docs/ENGINE.md. Engine."""
 import functools
 import math
 import os
@@ -38,6 +39,28 @@ from panic import PanicKey
 from roomsense import Known
 
 KIND_OF = {ending: kind for kind, ending in ENDINGS.items()}  # of the files that a palette lists
+PIECES = "each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing"
+DRAWS = 'area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground'
+SEEN = 'preview(area="AREA > way in") shows it as a player sees it'
+INSTEAD = {  # each tool that works in a window: what does its work in here
+    "click": PIECES, "drag": PIECES, "scroll": PIECES, "type_text": PIECES, "press_key": PIECES, "choose_popup": PIECES, "press_button": PIECES, "choose_tab": PIECES,
+    "choose_menu": 'save_module() saves, set_properties("module", {...}) and set_properties("area NAME", {...}) change what stands in its windows for settings, and ' + PIECES,
+    "choose_item": 'place("AREA", [{"kind": "placeable", "what": "Barrel", "x": 12, "y": 8}]) puts something there, and edit_blueprint("NAME", values={...}) changes a blueprint',
+    "set_field": 'set_properties("AREA > TAG", {"SETTING": "VALUE"}) and edit_blueprint("NAME", values={"SETTING": "VALUE"}) set it by its name',
+    "choose_cell": 'edit_blueprint("NAME", values={"Discipline": 8, "Dodge": true}) sets skills and feats by their names',
+    "set_parameters": 'write_conversation takes them with the line of a conversation: "if_values" and "do_values"',
+    "pick_color": 'edit_blueprint("NAME", values={"Skin": "red", "Cloth 1": 22}) takes words and numbers',
+    "choose_file": 'install_custom_content("THE PATH", into_module=true) brings a file in',
+    "read_form": 'inspect_module("NAME.utc") shows all that is set',
+    "read_lists": 'find_blueprints("creature", "guard") lists blueprints, and inspect_module() what is in the module',
+    "read_table": 'inspect_module("NAME.utc") shows skills and feats, and read_2da("feat", "dodge") the tables of the game',
+    "read_choices": 'a value that edit_blueprint or set_properties doesn\'t know is answered with those there are, and read_2da("appearance", "wolf") looks them up',
+    "list_controls": "inspect_module() lists what is in the module",
+    "move_camera": DRAWS, "fit_view": DRAWS, "calibrate_view": DRAWS, "click_world": DRAWS, "save_preview": SEEN, "start_recording": SEEN, "stop_recording": SEEN,
+}
+for step, its_tool in {"type": "type_text", "key": "press_key", "menu": "choose_menu", "popup": "choose_popup", "choose": "choose_item", "tab": "choose_tab", "button": "press_button", "cell": "choose_cell",
+                       "field": "set_field", "camera": "move_camera"}.items():
+    INSTEAD[step] = INSTEAD[its_tool]  # so they are called as steps of do_steps
 
 
 class NoWindow(AttributeError, RuntimeError):
@@ -79,10 +102,9 @@ class Open(plans.Still):
     """A module that is open in here. It answers all that tools and jobs ask of a module that is open, see editors.Session and driver.Driver"""
     opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
     halted, save_trouble = False, ""
-    windowless = "a module that is open as files"  # who is meant when somebody looks for a window
 
     def __init__(self, module, data):
-        self.module, self.desktop, self.front, self.skeletons = Path(module), Desk(self.windowless), None, {}
+        self.module, self.desktop, self.front, self.skeletons = Path(module), Desk(self.editor.title), None, {}
         self.head = modfile.read(self.module.read_bytes())  # and what else stood in the file, for it has to stay there
         super().__init__(self.head.files)
         data = Path(data)
@@ -99,8 +121,8 @@ class Open(plans.Still):
         return self.check.files()
 
     def stamp(self):
-        """Another one after each change, for whoever follows the work"""
-        return digest(self.check.kept)
+        """Another one after each change that is saved, for whoever follows the work"""
+        return str(self.state)
 
     # ---- what tools ask the driver -------------------------------------------------------
     def front_area(self):
@@ -119,8 +141,11 @@ class Open(plans.Still):
         desk = self.desktop
         if name == "button" and self.asked:
             self.asked = None  # it was answered
-        elif desk.script and name == "write_script":
-            self.codes[data["script"].lower().removesuffix(".nss")] = data["code"]
+        elif name == "wait":
+            pass  # for nothing takes its time in here
+        elif name == "write_script":
+            self.edits(data["script"].lower().removesuffix(".nss"))
+            self.codes[desk.script] = data["code"]
         elif desk.script and name == "key" and data["keys"] == "f7":
             desk.said = self.compiled(desk.script, self.codes.get(desk.script, ""))
         elif desk.script and name == "button" and data["text"] == "Exit":
@@ -142,15 +167,21 @@ class Open(plans.Still):
             return None
 
     def edits(self, script):
-        """Opens it in the script editor"""
-        if not self.finds("nwscript.nss"):
-            raise NoWindow("The game here has no nwscript.nss, so no script can be compiled in it")
+        """Opens it in the script editor, as it is in the module"""
         self.desktop.script, self.desktop.said = script, None
+        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode("cp1252", "replace")
 
     def compiled(self, script, code):
         """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
-        from nwn.nwscript import comp
         self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
+        try:
+            from nwn.nwscript import comp  # a part of it is made for each kind of computer, and there are some without
+            lacks = "" if self.finds("nwscript.nss") else "the game's own nwscript.nss wasn't found"
+        except (ImportError, OSError) as err:
+            lacks = f"the game's compiler doesn't run here ({err})"
+        if lacks:
+            return self.answer(script, f"Nobody could compile it: {lacks}. Its code is in the module as {script}.nss, but the game does nothing with it before somebody compiles it. The Aurora toolset does so "
+                                       f"with Build > Build Module. Tell the user")
         try:
             self.check.kept[f"{script}.ncs"] = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
         except comp.CompilationError as err:
@@ -186,7 +217,7 @@ class Open(plans.Still):
         if self.state != state_of(self.module):
             return False, (f"another program has changed {name} since it was opened here, so nothing was written over it. close_toolset(keep_changes=false) and open_module take it as it is now. "
                            "What was made in here since the last save is lost then: do it again")
-        new = self.module.with_name(f"{self.module.stem}.new.mod")  # a program that is given it goes by its ending
+        new = half_made(self.module)
         try:
             said = self.written(kept, new)
             there = modfile.read(new.read_bytes()).files
@@ -318,6 +349,11 @@ def put_in(entries, row):
     return gff.List([*entries[:at], row, *entries[at:]])
 
 
+def half_made(module):
+    """Where a module lies while it is written. A program that is given it goes by its ending"""
+    return module.with_name(f"{module.stem}.new.mod")
+
+
 def state_of(path):
     """Another one as soon as somebody has written the file"""
     return (about.st_mtime_ns, about.st_size) if (about := path.stat() if path.exists() else None) else None
@@ -406,13 +442,30 @@ class Work(plans.Plan):
 
 
 class Files(editors.Editor):
-    """An editor that works on files alone. Whoever makes one says who it is and what it lacks, and gives it an Open of its own"""
+    """Works on files alone. Whoever makes one from it says who it is and what it lacks, and gives it an Open of its own"""
+    name, title = "files", "the editor for files"
+    about = "it needs no toolset at all, and changes the files in your module by itself, on every computer. It has no window to watch or to click in"
     opens = Open
 
     def lacking(self):
         return ""
 
+    def refuses(self, tool):
+        if tool not in INSTEAD:
+            return ""
+        said = f"{Desk(self.title).none(tool)}. Nothing was done. Here {INSTEAD[tool]}."
+        if other := next((one for one in editors.EDITORS if one.windows), None):
+            how = ", which isn't on this computer" if other.lacking() else f': prefer("editor", "{other.name}"), if the user wants that'
+            said += f" {other.title[0].upper()}{other.title[1:]} has it{how}."
+        return said
+
+    def shows(self, session):
+        return session.module.is_file()
+
     def opened(self, module, data, attach=False, mouse=False):
+        if attach or mouse:
+            raise editors.NotThere(f"There is no program of {self.title} that could run already, and it touches neither mouse nor keyboard. open_module({module.stem!r}) alone opens it. Nothing was changed.")
+        half_made(module).unlink(missing_ok=True)  # somebody pulled the plug while it was written
         return self.opens(module, data)
 
     def jobs(self, session, tileset, fit):
@@ -421,4 +474,8 @@ class Files(editors.Editor):
     def closed(self, session, keep):
         if keep:
             session.close()
-        return ""
+        return "" if keep else "none, for each step was saved at once. open_module(back_to=\"30 minutes\") goes back"
+
+
+Open.editor = Files()
+editors.EDITORS.append(Open.editor)

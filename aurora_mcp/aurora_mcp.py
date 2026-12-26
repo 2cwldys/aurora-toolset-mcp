@@ -102,7 +102,8 @@ import switcher
 import terrain
 import tilebook
 import toolroom
-import toolset  # it hangs itself up in editors.EDITORS
+import toolset  # it hangs itself up in editors.EDITORS, as the usual one
+import byfiles  # noqa: F401  and so does this one, after it
 import tilesense
 import tryout
 import viewpoint
@@ -128,6 +129,7 @@ for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
     reference.PLACES.update(library.places)
     settings.KNOWN.update(library.settings)
+settings.KNOWN["editor"] = {one.name: one.about for one in editors.EDITORS}, "Which program builds in your modules"
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
@@ -329,6 +331,8 @@ def tool(fn, library=None):
                     tidied({**dialogs_open()}, fn.__name__)
                 dialogs = dialogs_open() if fn.__name__ in JOBS else {}
             try:
+                if why := by_hand(fn.__name__):
+                    raise ToolError(why)
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
                     answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or in_one_trip(fn.__name__, given) or done_and_handed_on(fn.__name__, given, do)
@@ -403,6 +407,16 @@ def goes_on_beside():
         with contextlib.suppress(Exception):  # it is only news: the answer counts
             out.append(news())
     return "".join(f"\n{line}" for line in out if line)
+
+
+def windowless():
+    """The editor that has the module open, if it has no windows. Of what is only shown there is none"""
+    return editor if (editor := getattr(session, "editor", None)) and not editor.windows else None
+
+
+def by_hand(name):
+    """Why a tool that works in windows can't be used in the open module. Nothing: it can"""
+    return editor.refuses(name) if (editor := windowless()) else ""
 
 
 def brief_of(err):
@@ -645,6 +659,10 @@ def guide(topic: Topic | str) -> str:
         title, _, text = text.partition("\n")
         text = title + "\n## What went wrong most often on this computer\n" + ("\n".join(line for _, line in often) or "(Nothing so far.)") + "\n\n" + text
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
+    if topic == "start" and (who := windowless() if session else its_editor()[0]) and not who.windows:
+        title, _, text = text.partition("\n")
+        text = (f"{title}\n**Here {who.title} builds, and not the Aurora toolset: {who.about}.** So leave out guide windows, and all that clicks, types or reads forms: those tools are refused, and say what to "
+                f"call instead. Everything else below is the same.\n{text}")
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
@@ -710,6 +728,27 @@ def module_path(module):
     return place
 
 
+def its_editor(runs=False):
+    """The program that is taken for the next module -> (it, why it isn't the one that the user wants, if so). runs: it is open already"""
+    try:
+        return editors.chosen(settings.of("editor"), runs)
+    except LookupError as err:
+        raise ToolError(str(err)) from None
+
+
+def set_aside(editor):
+    """Another module comes, or another editor: what is open in one without windows is saved and closed, for that takes no time. -> what to say about it"""
+    if session.editor.windows:
+        if session.editor is not editor and session.editor.shows(session):
+            raise ToolError(f"{session.module.name} is still open in {session.editor.title}, and now {editor.title} is wanted. close_toolset(keep_changes=true) closes it, then call this again.")
+        return ""
+    try:
+        session.editor.closed(session, True)
+    except RuntimeError as err:
+        raise ToolError(f"{session.module.name} is still open, and couldn't be saved: {err}. close_toolset(keep_changes=false) lets go of it, then call this again.") from None
+    return f" {session.module.name} was saved and closed before."
+
+
 @tool
 def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False, back_to: str = ""):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
@@ -718,9 +757,10 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     attach=true reconnects to a toolset that already has the copy open.
     use_real_mouse=true takes over the user's mouse and keyboard: only when they agreed to it. Normally they keep theirs."""
     global session
-    path, editor = module_path(module), editors.EDITORS[0]
+    path, before = module_path(module), ""
     if back_to:
         return taken_back(path, back_to)
+    editor, instead = (session.editor, "") if session and path == staying else its_editor(attach)
     if create:
         if session and session.module == path and session.editor.shows(session):
             return shown(f"{path.name} is made and open already. Go on there.", 0)
@@ -737,14 +777,17 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         target = path
     if session and not create and not attach:
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
-        if ours and session.editor.shows(session):
+        if ours and session.editor is editor and editor.shows(session):
             return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{known_of_it()}", 0)
+    if session and not attach:
+        before = set_aside(editor)
     if not attach:
-        if missing := editor.lacking():
-            raise ToolError(missing)
         if editor.running():
             raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
                             "has the _agent copy open.")
+        if other := next((one for one in editors.EDITORS if one is not editor and one.holds(path if path.stem.endswith("_agent") or path == staying else path.with_name(f"{path.stem}_agent.mod"))), None):
+            raise ToolError(f"{other.title[0].upper()}{other.title[1:]} has the agent's copy of {path.stem} open, and would write over what is done here as soon as it saves. Ask the user to close it there, "
+                            "then call this again. Nothing was changed.")
         if path == staying:
             back_up(path, DATA / "backups")
             mended = copies.put_right(target, DATA / "backups")
@@ -759,11 +802,12 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             newmodule.make(target, DATA)
         guests.let_go(DATA / "backups")
         pictures_of.tidy(PREVIEWS)
-    progress.say(f"The toolset opens {target.name}")
+    progress.say(f"{editor.title[0].upper()}{editor.title[1:]} opens {target.name}")
     try:
         session = editor.opened(target, DATA, attach=attach, mouse=use_real_mouse)
     except editors.NotThere as err:
         raise ToolError(str(err)) from None
+    session.editor = editor  # also of one that is made from another and forgot to say so
     if attach:
         back_up(target, DATA / "backups")
     session.anew, session.opening_mended = reopened, "" if create or attach else mended
@@ -774,6 +818,12 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     if session.opening_mended:
         note += f" WARNING: {session.opening_mended} Tell the user."
+    if instead:
+        note += f" {instead} Tell the user."
+    if not editor.windows:
+        note += (f" It is open in {editor.title}, so there is nothing to click: each tool that needs a window is refused, and says what to call instead. look, area_map and preview draw the area. "
+                 "Each step is saved at once.")
+    note += before
     if not session.desktop.takes_mouse and not session.desktop.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
     if use_real_mouse:
@@ -1141,6 +1191,8 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
 def look(region: tuple[int, int, int, int] | None = None):
     """Picture of the whole toolset. Give region [left, top, right, bottom] to enlarge that part; x and y for actions always
     refer to the full picture."""
+    if now() and windowless():
+        return area_map(now().front_area(), picture_too=True) if now().front_area() else [area_list()]
     desk = now().desktop
     return [picture(desk.zoom(region) if region else eyes.all(desk.screenshot(), windows()))]
 
@@ -1222,6 +1274,8 @@ def do_steps(steps: list[dict[str, Any]]):
         needed = STEP_KEYS.get(step.get("action"))
         if needed is None or needed - set(step):
             raise ToolError(f"Step {number} is incomplete or unknown: {step}. Nothing was done.")
+        if why := by_hand(step["action"]):
+            raise ToolError(f"Step {number}: {why}")
     n, last, text, pictures = 0, 0, [], []
 
     def ends(line):
@@ -1519,7 +1573,7 @@ def scripts_open(desk):
 
 def open_script(script):
     """Brings the script to the front in the script editor: its own tab, or a new one. Others that are open there stay as they are"""
-    if not now().editor.windows:
+    if windowless():
         return now().edits(script)
     desk, work = background(), jobs()
     there = f"{script}.nss" in now().check.files()
@@ -1595,7 +1649,10 @@ def compile_script(name: str):
     their line, the code around it and the likely cause. Use after write_script."""
     drv, desk = now(), background()
     script, began, named, messages = name.lower().removesuffix(".nss"), time.time(), False, []
-    if desk.form()["class"] != "TdlgScriptEditor":
+    if windowless():
+        if desk.script != script:
+            drv.edits(script)
+    elif desk.form()["class"] != "TdlgScriptEditor":
         raise ToolError("The script editor isn't in front.")
     names, front = scripts_open(desk)
     if names and names[front] != script and not names[front].startswith("untitled"):
@@ -4876,8 +4933,12 @@ def world(says: str = "", region: str = "") -> str:
 @tool
 def prefer(what: str, choice: str) -> str:
     """Remember for all later talks what the user likes, when they say so. preview: "browser" (the page opens by itself), "address" (you only tell where it is),
-    "off" (only small pictures in the chat)."""
-    return f"Remembered in {settings.FILE.name}. {settings.put(what, choice)}"
+    "off" (only small pictures in the chat). editor: "files" (builds without any toolset), "aurora" (in the toolset, the usual one)."""
+    said = f"Remembered in {settings.FILE.name}. {settings.put(what, choice)}"
+    if session and what.strip().lower() == "editor" and session.editor.name != settings.of("editor"):
+        said += (f". It counts from the next module on: {session.module.name} stays open in {session.editor.title}. "
+                 f"To change over right now: close_toolset(keep_changes=true), then open_module({session.module.stem!r})")
+    return said
 
 
 @tool
@@ -4941,7 +5002,7 @@ mcp._tool_manager.call_tool = call_or_explain
 
 
 def self_check():
-    """Used by setup.cmd: finds the game without opening anything."""
+    """Used by setup.cmd: finds the game without opening anything. A game without the toolset is fine, for there is an editor that needs none"""
     good = True
     for label, find in (
             ("Toolset", toolset.Aurora.exe),
@@ -4951,6 +5012,10 @@ def self_check():
             found = path.exists()
         except Exception as err:
             path, found = err, False
+        else:
+            if not found and label == "Toolset":
+                print(f"  none    {label}: it isn't at {path}. Modules are built without it, as files")
+                continue
         good &= found
         print(f"  {'OK     ' if found else 'MISSING'} {label}: {path}")
     import toolset_window  # noqa: F401  proves the mouse and keyboard packages load

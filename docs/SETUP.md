@@ -46,6 +46,18 @@ Or set these as Windows environment variables, or in an `env` block beside `args
 
 In the toolset's options, keep the built-in script editor.
 
+## Without the Aurora toolset
+Nothing to do. If `nwtoolset.exe` isn't there, your modules are built without it: the agent changes the files in them by itself, and its first answer says so. Your game itself is still needed, for its
+tiles, creatures and scripts lie in it.
+
+If you have the toolset, it is used. Tell the agent `build without the toolset from now on`, or write it into `settings.txt` yourself:
+
+```text
+editor: files
+```
+
+`editor: aurora` goes back. Both work on the same copy, `NAME_agent.mod`, so you can change over whenever you like. What each of them can do: [Editors](ENGINE.md#editors).
+
 ## Making your own tilesets
 Optional. The [tile maker](../nwntilemaker) by Gryphoth needs two programs that are not in this repository, and internet once:
 

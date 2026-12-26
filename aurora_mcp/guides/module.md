@@ -7,6 +7,13 @@ The open module is unpacked into modules/temp0; only Save (Ctrl+S) writes the .m
 Before changing a value, note the old one with `read_fields("module.ifo")` and tell the user what you changed. Afterwards
 `save_module` and check it with `verify_field("module.ifo", field, value)`. Events name scripts that must exist and be compiled.
 
+## Without the Aurora toolset
+Modules are also built without it: the editor for files changes the files in the module by itself. It is taken where the toolset isn't installed, and `open_module` says so. The user wants it though the
+toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor", "files")`, and `prefer("editor", "aurora")` back. It counts from the next `open_module` on, for the same NAME_agent.mod.
+- All that works in one call works there, too: areas, terrain, things, people, conversations, scripts, haks, tilesets. Each step is saved at once, with a new file beside the old one.
+- Tools for its windows (`click`, `read_form`, `choose_menu`, `set_field` ...) are refused there, and the answer names the call that does the same. So don't read guide windows.
+- The user has the copy open in the toolset by themselves: only one of the two may write into it. Ask them to close it there.
+
 ## Module Properties (Edit > Module Properties), saved in module.ifo
 - Basic: Name (Mod_Name), Tag (Mod_Tag), Start Area and X/Y/Z (Mod_Entry_*; easier to set with Paint Start Location).
 - Events (table below).

@@ -164,6 +164,12 @@ def pid_of(hwnd):
     return pid if thread else 0  # of a window that has just closed Windows names anybody as the owner
 
 
+def names_module(titles, stem):
+    """Whether a toolset title names exactly this module ('x' must not pass for 'x_agent')."""
+    name = re.compile(rf"(?<![\w-]){re.escape(stem)}(?:\.mod)?(?![\w-])", re.I)
+    return any(name.search(title) for title in titles)
+
+
 OURS = set()  # the toolset this server works with, as Windows numbers its programs
 
 
@@ -287,6 +293,11 @@ class ToolsetWindow:
                 return pid_of(hwnd)
         return None
 
+    @classmethod
+    def holds(cls, stem):
+        """Whether a toolset that runs has this module open, whoever started it"""
+        return names_module([win32gui.GetWindowText(hwnd) for hwnd in cls._top_level(minimized=True) if exe_of(pid_of(hwnd)) == EXE], stem)
+
     def windows(self):
         """Toolset windows, front to back."""
         out = []
@@ -339,9 +350,7 @@ class ToolsetWindow:
         return [win32gui.GetWindowText(h) for h in self._top_level(minimized=True) if pid_of(h) == self.pid]
 
     def shows_module(self, stem):
-        """Whether a toolset title names exactly this module ('x' must not pass for 'x_agent')."""
-        name = re.compile(rf"(?<![\w-]){re.escape(stem)}(?:\.mod)?(?![\w-])", re.I)
-        return any(name.search(title) for title in self.titles())
+        return names_module(self.titles(), stem)
 
     def focus(self):
         front = win32gui.GetForegroundWindow()

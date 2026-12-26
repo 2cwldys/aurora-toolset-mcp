@@ -44,7 +44,7 @@ import turns
 import whole
 from byfiles import NoWindow
 from jobs import ENDINGS
-from module_check import load_gff, packed
+from module_check import digest, load_gff, packed
 
 HOME = Path(__file__).resolve().parent.parent
 SCRIPTS_MADE = aurora_mcp.scripts_made  # as it is while something is only shown
@@ -81,8 +81,6 @@ class Elsewhere(Exception):
 
 class Module(byfiles.Open):
     """A module in a file that nobody else sees. What the toolset does to it on the way is done to it here, too"""
-    windowless = "a module on paper"
-
     def __init__(self, module, home):
         self.home, self.scenes = home, []  # scenes: what the page of the previews got, in turn, by their names
         super().__init__(module, home / "data")
@@ -111,7 +109,15 @@ class Module(byfiles.Open):
         """[what the page got, as it reads it], the newest one of each title"""
         return [*{one["title"]: one for one in (json.loads((aurora_mcp.page.folder / "scenes" / f"{name}.json").read_text("utf-8")) for name in self.scenes)}.values()]
 
+    def edits(self, script):
+        if not self.finds("nwscript.nss"):
+            raise NoWindow("The game here has no nwscript.nss, so no script can be compiled in it")
+        super().edits(script)
+
     # ---- its file: there is nobody whose work could get lost ------------------------------
+    def stamp(self):
+        return digest(self.check.kept)
+
     def nothing_to_save(self, seconds=0):
         return True
 

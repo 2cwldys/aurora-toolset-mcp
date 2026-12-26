@@ -2,6 +2,7 @@
 pieces of work in jobs.py, and how its windows are found, read and pressed in background.py. Engine."""
 import contextlib
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from leftovers import Leftovers
 
 class Aurora(editors.Editor):
     name, title, windows = "aurora", "the Aurora toolset", True
+    about = "the game's own editor for modules, worked in the background: you can watch it, take over by hand at any time, and its windows can do everything"
 
     @staticmethod
     def exe():
@@ -36,11 +38,19 @@ class Aurora(editors.Editor):
         return Leftovers(environ.resolve_alias(environ.Alias.MODULES), Path(data) / "temp_folders.json")
 
     def lacking(self):
-        exe = self.exe()
+        if sys.platform != "win32":
+            return "The Aurora toolset is a program for Windows, and this server runs without Wine."
+        try:
+            exe = self.exe()
+        except OSError as err:
+            return f"The Aurora toolset wasn't found, for the game itself wasn't: {err}."
         return "" if exe.is_file() else f"nwtoolset.exe isn't at {exe}. Set AURORA_TOOLSET to its full path."
 
     def running(self):
         return bool(self.hands()._find_pid())
+
+    def holds(self, module):
+        return sys.platform == "win32" and self.hands().holds(module.stem)
 
     def shows(self, session):
         return self.running() and session.desktop.shows_module(session.module.stem)

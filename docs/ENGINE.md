@@ -192,7 +192,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `lookup.ALIKE` | The words of a question are read | `{"shop": "store merchant"}`: what people say, and how it is called here | scripts: "npc" is a creature |
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
-| `editors.EDITORS` | A module is opened | An `Editor`: another program that can have it open. See [Editors](#editors) for all that it is asked. The first one that this computer has is taken | The Aurora toolset hangs itself up here, too |
+| `editors.EDITORS` | A module is opened | An `Editor`: another program that can have it open, or none at all. See [Editors](#editors) for all that it is asked. The user chooses it by its name with the setting "editor", the first one is the usual one | The Aurora toolset and the editor for files hang themselves up here, too |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
 
 ### What a wish asks for
@@ -236,24 +236,29 @@ if one does, and `test_editors.py` names the few files of the engine that work i
 
 ### What the engine asks of an editor
 
-| What for | Its name | The Aurora toolset | A module on paper |
+| What for | Its name | The Aurora toolset | The editor for files |
 |---|---|---|---|
-| Who it is | `name`, `title`, `windows` | "aurora", it has windows | "paper", it has none |
+| Who it is | `name`, `title`, `about`, `windows` | "aurora", it has windows | "files", it has none |
+| Which one is taken | `editors.chosen(said)` | The usual one | When the user has said so, and by itself where the toolset isn't: the answer of `open_module` tells it |
 | Is it on this computer | `lacking()`, `running()` | `nwtoolset.exe`, and only one of it can run | always there |
+| Has it this file open | `holds(module)` | Its title says so. Then nobody else may write into the module | no: it reads the file once, and looks before it saves whether somebody else has written it |
 | Open a module | `opened(module, data)`, `ready(session)`, `cut_off(session, asked)` | It starts with the file, and is ready when its list of areas is there. What a session that was cut off left behind is kept | The file is read |
-| Is it still open | `shows(session)` | Its title says so: the user may have closed it | yes |
-| Its files | `check`, `module`, `areas()` of the session | The saved `.mod`: what a window shows proves nothing | The files in memory, as they would be saved |
+| Is it still open | `shows(session)` | Its title says so: the user may have closed it | as long as the file is there |
+| Its files | `check`, `module`, `areas()` of the session | The saved `.mod`: what a window shows proves nothing | The files in memory, as they will be saved |
 | Bring files in, change what is there | `jobs(session, tileset, fit)` gives a `jobs.Jobs` | Its import, its folder `temp0`, its windows | The files take their place |
 | What the user sees | `front_area()`, `show_area(area)` of the session | The tab in front | The area that was named last |
 | What it asks | `question()` of the session | Its windows with a question | Nothing |
-| Save | `save()`, `nothing_to_save()`, `save_often()` of the session | File > Save, and the file is looked at | The file is written |
-| Work by hand | `desktop` of the session | Its windows, for `click`, `read_form` and the other tools for hands | Something that says there is no window |
+| Save | `save()`, `nothing_to_save()`, `save_often()` of the session | File > Save, and the file is looked at | After each call: a new file beside the old one is written, read back and then put in its place |
+| Work by hand | `refuses(tool)`, and `desktop` of the session | Its windows, for `click`, `read_form` and the other tools for hands | Each of these tools says what does its work here, and which editor has it |
 | Close | `closed(session, keep)`, `gone(session)` | It answers its questions, and clears away its folders | The file is written |
 
 Who has the module open is `editor` of the session. A script is compiled where the module is: `verdict(script)` of the session gives what the compiler said, and where there is no window for scripts,
 `edits(script)` says which one is meant. The tools for scripts, their hints and their answers are the same for all.
 
 **A step back is asked of nobody.** `open_module(back_to="20 minutes")` puts back a copy of the file that the engine has made itself, so it works alike with each of them, also after a restart.
+
+**A module on paper** (`paper.py`) is the editor for files with a module that nobody else sees: what is only tried runs through it, and the kept results that show whether an update still makes the same. So whatever
+the editor for files learns is learned for both.
 
 ### Why the line lies here
 - **It asks for a result, not for clicks.** "This plan is in the module" is one thing for the engine. The Aurora toolset needs an import, a folder and three windows for it; for an editor that works on files it is one step.
