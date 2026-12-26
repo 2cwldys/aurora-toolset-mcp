@@ -552,6 +552,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A cocoon isn't found, though there is one** (`jobs.py`): people and models say "a cocoon", and the palette calls it Cocoon. If nothing has the name with its article, `best` looks once more without
+  it, so "the Old Web" is still found by its whole name first. Test: test_whole_jobs_find_what_is_meant
 - **Rooms behind a door count as "nobody gets there on foot", or a way leads over a fence** (`ways.py`, `walk.py`): a way was looked for on a grid of 1 to 3 m. Its points fell beside the doorways: of
   a dungeon of the game with 6,341 m² only 137 were found, and of three more areas a third to a half was missing. In a graveyard it stepped over the wall. So "the last chamber" and traps on the way
   were wrong. The grid is 0.71 m now, 14 steps to a tile: shorter than the room that somebody needs, so no step goes over anything, and equal tiles are looked at once. Tests:
