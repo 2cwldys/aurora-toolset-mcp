@@ -9,6 +9,7 @@ import hoard
 import newcomers
 import rising
 import roomsense
+import shelf
 import snares
 import ways
 import whereto
@@ -38,6 +39,18 @@ CLAUSE = re.compile(r"\s*[,;.]\s*(?:(?:and|but)\s+)?|\s+(?:and|but)\s+", re.I)
 THERE = re.compile(r"\b(?:in there|there|in (?:that|this) (?:room|chamber|cave|cell|hall))\b(?!\s+(?:is|are|was|were|shall|should|must|will)\b)", re.I)  # "and better loot there"
 BOTH = re.compile(rf"^(?:(?!\b(?:this|it|area|everything|everywhere|all|whole)\b)[^,;.])*?\b(?:loot|treasures?|gold|finds)\s+and\s+(?:(?!\band\b)[^,;.])*?\btraps?\s+in\s+(?P<said>{roomsense.NUMBERS.pattern})", re.I)
 BY_HAND = re.compile(r"\bby hand\b|\b(?:I|we|he|she|they|somebody)(?:'ve| have| has)? (?:made|placed|put|set|built|did)\b", re.I)
+
+
+ASKED = shelf.Hook("grading.ASKED", within="grade")  # (means, answer) of libraries that know another question about an area, or about the whole module, whose area is "": means(area, what) -> bool, answer(area, what, files, haks) -> lines
+A_QUESTION = re.compile(r"\?|^\W*(?:(?:and|so|ok|okay|now|hey|please|also|but|then)\W+)*(?:is|are|does|do|will|would|can|could|has|have|how|what|which|tell|say|check|compare|measure|calculate|count|look)\b|"
+                        r"\b(?:tell me|let me know|I wonder|know (?:if|whether|how|what|which))\b|\b(?:is|are|feels?|looks?|seems?|it's)\s+(?:(?:a (?:bit|little)|way|far|much|rather|somewhat|still)\s+)*too\s+(?:large|big|small|empty|full|crowded)\b", re.I)
+AN_ORDER = re.compile(r"(?:^|[,;.:!?]|\b(?:and|but|then|so|please|you|let'?s))\s*(?:(?:please|just|now|also|instead)\s+)*(?:make|put|add|set|turn|raise|lower|fit|fill|give|change|place|remove|double|halve|keep|leave|let|do it)\b", re.I)
+
+
+def asked(area, what):
+    """Who else answers this, or None. An order is never one of their questions, also not in the form of one: "can you make it harder, up to level 8?" """
+    if A_QUESTION.search(what) and not AN_ORDER.search(what):
+        return next((answer for means, answer in ASKED if means(area, what)), None)
 
 
 class Wish(NamedTuple):
@@ -110,6 +123,12 @@ def by_level(what):
     return [text for _, text, _ in parts]
 
 
+def party_in(what):
+    """How many players somebody speaks of. Four if they don't say"""
+    rest = " ".join(A_LEVEL.sub(" ", what).split())
+    return min(next((n for m in A_PARTY.finditer(rest) if (n := number(m[1] or m[2]))), 0), 12) or (1 if ALONE.search(rest) else yardstick.PARTY)
+
+
 def understood(what):
     what, left, hands_off = spared(what)
     but = [n for hit in EXCEPT.finditer(what) for n in roomsense.numbers(hit["said"])]
@@ -123,8 +142,6 @@ def understood(what):
         level = round(sum(some) / len(some))
         if not 1 <= level <= yardstick.HIGHEST:
             raise ValueError(f"Levels go from 1 to {yardstick.HIGHEST}, not {level}. Nothing was changed.")
-    rest = " ".join(A_LEVEL.sub(" ", what).split())
-    many = next((n for m in A_PARTY.finditer(rest) if (n := number(m[1] or m[2]))), 0)
     traps = snares.read(what) if PARTS["traps"].search(what) else None
     apart = traps.rest if traps else what  # "one on the chest" is about a trap then
     named = frozenset(PARTS) if WHOLE.search(apart) else frozenset(part for part, words in PARTS.items() if words.search(what if part == "traps" else apart))
@@ -134,7 +151,7 @@ def understood(what):
     rooms = roomsense.parted(hoard.BEST.sub(" ", apart))[1]  # which chest is the best one says nothing about the others
     if not rooms and traps:
         rooms = traps.rooms if named == {"traps"} and not traps.orders else tuple(roomsense.numbers(both["said"])) if (both := BOTH.search(what)) else ()  # "better loot and two traps in room 5"
-    return Wish(level, min(many, 12) or (1 if ALONE.search(rest) else yardstick.PARTY), asks, named or frozenset(PARTS), again, rich, tuple(left), False if hands_off else True if BY_HAND.search(what) else None,
+    return Wish(level, party_in(what), asks, named or frozenset(PARTS), again, rich, tuple(left), False if hands_off else True if BY_HAND.search(what) else None,
                 rooms, tuple(dict.fromkeys(but)))
 
 
