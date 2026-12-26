@@ -162,6 +162,7 @@ all that other libraries make of its words, and brings the whole of it in once. 
 ## Hooks: where a library hangs itself up
 A hook is a list in the engine. A library appends to it in `library.py`: `jobs.MORE.append(hamlet.built)`. `+=` with a list of several does the same. The engine calls each of them and knows none by name. If a library has a fault and is left
 out, what it had hung up is taken down again. While a function of it makes something, the engine writes the name of your library into what comes out of it: you need not do anything for that.
+A library may have a hook, too, for those that need it: `ASKED = shelf.Hook("grading.ASKED", within="grade")`. Whoever hangs there answers through that tool: its words and guides bring the tool to the front of a small model, so it needs none of its own.
 
 | Hook | When it is called | What it gets, and what it gives back | Example |
 |---|---|---|---|
@@ -174,6 +175,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
+| `grading.ASKED` | Somebody asks something with `grade`, about an area or, with `""`, about the whole module. It belongs to the library levels | `(means(area, what) -> bool, answer(area, what, {name: bytes}, haks) -> [lines])`. Only questions come here, never an order | scaling: "is it too empty?", "is my module enough for levels 1 to 5?" |
 | `scenes.PLANS` | The preview shows somebody alone | `plan(stage, their fields) -> {"title", "wide", "high", "places": [...]}` or None, see `Stage.planned`. The page draws the places with their pictures, tells what lies in the one that is clicked, and shows that thing alone. The page for the phone gets one picture with numbers | equipment: what a knight wears, laid out as in the game |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
 | `scenes.TELLS` | The preview shows somebody, or an area where they stand | `tells(entry) -> [(title, words)]` for the card beside the picture | life: "Greets dwarves: Well met, cousin!" |

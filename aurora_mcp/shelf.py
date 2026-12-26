@@ -44,11 +44,12 @@ HOOKS = {}   # name -> Hook
 
 class Hook(list):
     """A list in the engine to which libraries append a function or a tuple of them. What it is called with stands beside each, and all of them in docs/ENGINE.md"""
-    def __init__(self, name, signs=(), tools=True):
+    def __init__(self, name, signs=(), tools=True, within=""):
         """signs: which functions of such a tuple make something, True: the function itself does. They leave the line of their library, see footprint.py; the others only answer.
-        tools: whether the answer of a tool shows it each time. What only the page calls, or what goes on beside the talk, no kept result of a wish can show, and a test of the library has to"""
+        tools: whether the answer of a tool shows it each time. What only the page calls, or what goes on beside the talk, no kept result of a wish can show, and a test of the library has to.
+        within: for a hook in a library, the tool of that library that asks whoever hangs there. Their words and guides bring it to the front, so they need no tool of their own"""
         super().__init__()
-        HOOKS[name], self.signs, self.tools = self, signs, tools
+        HOOKS[name], self.signs, self.tools, self.within = self, signs, tools, within
 
     def append(self, one):
         super().append(one if not self.signs else signed(one) if self.signs is True else one._replace(**{name: signed(do) for name in self.signs if (do := getattr(one, name))}))
@@ -343,7 +344,9 @@ class Library:
 
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
-        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
+        also = [one for one in SHELF.values() if any(HOOKS[hook].within == tool.do.__name__ for hook in one.hung)]
+        words = "|".join(one.words for one in (self, *also) if one.words != "(?!)") or self.words
+        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": words, "guides": [guide for one in (self, *also) for guide in one.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
                            **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule), ("without", tool.without)) if value}}}
 
 
@@ -464,7 +467,8 @@ def near_call(library, words):
     if part := next((part for part in library.parts if re.search(part[1], words, re.I)), None):
         return part[2]
     tool = next((tool for tool in library.tools if tool.whole or tool.sees), None)
-    return f"{tool.do.__name__}(the user's words)" if tool and re.search(library.words, words, re.I) else ""
+    name = tool.do.__name__ if tool else next((HOOKS[hook].within for hook in getattr(library, "hung", ()) if HOOKS[hook].within), "")
+    return f"{name}(the user's words)" if name and re.search(library.words, words, re.I) else ""
 
 
 def shown():
@@ -506,7 +510,7 @@ def who(engine):
              "themselves, within the same call. An answer names what nobody could use after LEFT OVER.", "", "## The engine", ", ".join(engine), "", "## The libraries"]
     for library in SHELF.values():
         tools = [tool.do.__name__ + (" (what stands in the area comes first)" if tool.adds else "") + (" (also gets its words out of other calls)" if tool.takes else "") for tool in library.tools]
-        inside = [*dict.fromkeys(name for hook in library.hung for name in WITHIN.get(hook, "").split(", ") if name)]
+        inside = [*dict.fromkeys(name for hook in library.hung for name in (WITHIN.get(hook) or HOOKS[hook].within).split(", ") if name)]
         lines.append(f"- {library.name}: {library.what}. " + ". ".join([*([f"Tools: {', '.join(tools)}"] if tools else []), *([f"Works by itself within {', '.join(inside)}"] if inside else [])]) + ".")
     return "\n".join([*lines, *(f"- {name} has a fault and was left out: {why}" for name, why in BROKEN.items())])
 

@@ -179,6 +179,19 @@ class Shelf(unittest.TestCase):
         self.assertEqual(shelf.listed(), "   - dusk: lanterns that go on at dusk")
         self.assertEqual(shelf.without_notes(shelf.guides()["dusk"].read_text("utf-8")), "# Dusk\nLight it.\n")
 
+    def test_a_library_without_a_tool_answers_through_that_of_another(self):
+        """It hangs itself up in a hook of that library"""
+        self.addCleanup(shelf.HOOKS.pop, "lanterns.LASTS")
+        self.library("lamps", lanterns="import shelf\nLASTS = shelf.Hook('lanterns.LASTS', within='make_lantern')\ndef lit(what, data):\n    return what\n")
+        self.library("wicks", "import lanterns\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'how long they burn: ask make_lantern', words=r'\\bburns?\\b', needs=('lamps',))\n"
+                              "def lasts(what):\n    return 'an hour'\nlanterns.LASTS.append(lasts)\n")
+        (self.dir / "wicks/guides/wax.md").write_text("<!-- wiki: W | Wax | How long | The whole module -->\n# Wax\n", "utf-8")
+        lamps, wicks = shelf.load(self.dir).values()
+        sheet = lamps.sheet(lamps.tools[0])["aurora"]
+        self.assertEqual((bool(re.search(sheet["words"], "how long does it burn?")), sheet["guides"], sheet["library"]), (True, ["wax"], "lamps"), "whoever asks for it gets that tool in front, and its guide")
+        self.assertEqual(shelf.near_call(wicks, "how long does it burn?"), "make_lantern(the user's words)")
+        self.assertIn("- wicks: how long they burn: ask make_lantern. Works by itself within make_lantern.", shelf.who([]))
+
     def test_what_a_library_needs_comes_first(self):
         hook = shelf.Hook("test.HOOK")
         self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
