@@ -103,6 +103,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"What have I changed so far?" says nothing, while the page shows a change** (`first_in_any_case` in `aurora_mcp.py`): a tool that makes something was asked only for what lies in the hak already.
+  With `looks` it can say that this one call only asks, and then finds what is just shown; `None` leaves all its other calls as they were. Test:
+  `test_a_tool_that_makes_something_can_answer_questions_too`.
 - **Each preview of a sentence takes three seconds before anything is made** (`aurora_mcp.py`, `seen_words`): to find out whether the sentence is the name of a tileset, all of them were read, three
   dozen in the real game, and the cache holds sixteen. `tilebook.title()` knows the name after the first lines of the file. Only the one that was named is read whole.
 - **The page stays without its list of areas** (`aurora_mcp.py`, `at_hand`): the switch for image help was sent before the list, and when reading the switch failed, the list never came. What everybody

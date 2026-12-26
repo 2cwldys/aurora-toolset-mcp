@@ -849,6 +849,14 @@ class Wishes(Stage):
                 self.fine("make_it", user_said="yes")
             self.assertIn("NOTHING WAS MADE YET", do("fit")[0])  # that yes was for the camp
 
+    def test_a_tool_that_makes_something_can_answer_questions_too(self):
+        """make_rule makes a spell, and tells what is changed so far. Only the question finds what is just shown, and all else is as if it had said nothing about looking"""
+        own = SimpleNamespace(looks=lambda given: True if given["what"].endswith("?") else None)
+        both = lambda what: (aurora_mcp.only_looks("make_rule", {"what": what}, own), aurora_mcp.first_in_any_case("make_rule", {"what": what}, own))
+        self.assertEqual((both("what have I changed?"), both("arrows stack to 500")), ((True, False), (False, False)))
+        own.looks = lambda given: given["what"].endswith("?")  # one that goes through what the user has made
+        self.assertEqual(both("make it harder"), (False, True))
+
     def test_its_own_hak_needs_no_second_call(self):
         self.camp()
         aurora_mcp.wish.files = {"x.mdl": b"1"}
