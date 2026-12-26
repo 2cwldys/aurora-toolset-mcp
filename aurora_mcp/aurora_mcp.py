@@ -3738,7 +3738,7 @@ def changed_wish(number, drop):
         return f"Preview {one.number} is gone. Nothing of it was made."
     wish = rehearsal.Rehearsal(one.number, one.module)
     done, wish.when = replayed(wish, steps), time.time()
-    return shown_so_far(wish, *done, whole=True)
+    return shown_so_far(wish, *done, whole=True, by=steps[0][0] if len(steps) == 1 else "")
 
 
 def seen_so(lines, name, area, tileset, size, steps, things, number, tool, values):
@@ -4036,7 +4036,7 @@ def shown_first(name, given, do):
     if done[0] is None:
         return "\n".join(done[1])
     wish, one.when = one, time.time()
-    return shown_so_far(one, *done, late, anew)
+    return shown_so_far(one, *done, late, anew, name)
 
 
 def as_step(given):
@@ -4343,7 +4343,7 @@ def drafted(helper, name, given, do):
         if done[0] is None:
             return "\n".join(done[1])
         wish, more.when = more, time.time()
-        return shown_so_far(more, *done, whole=anew)
+        return shown_so_far(more, *done, whole=anew, by=name)
     finally:
         helper.new_in(open_wish(), steps)
 
@@ -4386,12 +4386,13 @@ def caught_up(name, given):
     return f"\nThis was step {n} of preview {stopped}. " + (f"Now make_it({stopped}) makes the rest: {len(rest) - 1} more." if rest[1:] else "All of it is made now.")
 
 
-def shown_so_far(one, new, said, before, late=0, whole=False):
-    """Shows what a wish has become by its last step, first who and what looks new, then the area with all of it -> the answer. late: so many of its steps are from a while ago, whole: tells all steps"""
+def shown_so_far(one, new, said, before, late=0, whole=False, by=""):
+    """Shows what a wish has become by its last step, first who and what looks new, then the area with all of it -> the answer. late: so many of its steps are from a while ago, whole: tells all steps,
+    by: the tool that was called, for a library may have made more of its words"""
     shot, told, number = None, [], one.number
     how, hurry = "" if phone.on else settings.of("preview"), bool(getattr(session.desktop, "fast", False))
     own = library_tool(one.steps[-1][0])
-    its_own = bool(own and own.sees and not own.in_hak)  # voices are heard on a page of their own, and in the hall nothing looks different
+    its_own = bool(own and own.sees and not own.in_hak and by == one.steps[-1][0])  # voices are heard on a page of their own, and in the hall nothing looks different
     with on_stage(one) as stage:
         kept, on, todo = stage.check.kept, stage_for(), []
         try:
