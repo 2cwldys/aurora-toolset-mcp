@@ -110,6 +110,7 @@ class NotDone(ValueError):
 OF_ITSELF = {"candle": "wax", "crown": "gold", "flame": "glowing orange light", "cushion": "wine red cloth"}  # what such a thing is made of, if nobody says it
 DARK = "#1a1613 stone"  # the inside of a crack
 FIGURES = r"\b(statue|skeleton|skull|gargoyle|angel|lion|dragon|horse|animal|person|knight|head|torso)s?\b"
+IN_THE_AIR = r"(?i)\b(?:fly|flies|flying|hover\w*|float\w*|hang\w*|soaring)\b"  # a statue that is meant to be up there
 
 
 def asked(own, call, *given):
@@ -473,9 +474,14 @@ class Work:
                 said.append(f"No place was named for the {step['name']}, and it would stand inside of the rest: it is on top now.")
         low, stood = min(a[2] for a, _ in boxes.values()), not self.start or min(p[2] for part in self.start for p in part.spots) < 0.02
         lost = any(s["do"] == "remove" or s["do"] == "trim" and s.get("side") == "under" for s in self.todo)
-        if low > 0.02 and stood and lost and not self.found["loose"] and not any(s["do"] == "move" and s.get("piece") == "all" for s in self.todo):
+        moved = lambda some: any(s["do"] == "move" and s.get("piece") == "all" for s in some)
+        under = next((n for n in reversed(range(len(self.todo))) if self.todo[n]["do"] == "add" and self.todo[n].get("rel") == "under" and self.todo[n].get("to") == "all"), None)
+        if low > 0.02 and stood and lost and not self.found["loose"] and not moved(self.todo):
             out.append(f"move everything {low:.3f} m down")
             said.append(f"What it stood on is gone, so it was set down by {low:.2f} m.")
+        elif low > 0.02 and not self.found["loose"] and (under is not None and not moved(self.todo[under:]) or re.search(begun.STATUE, self.title, re.I) and not re.search(IN_THE_AIR, self.title) and not moved(self.todo)):
+            out.append(f"move everything {low:.3f} m down")  # a raven flies in the game's own files, and a statue of it stands
+            said.append(f"{f'The {self.todo[under]["name"]}' if under is not None else 'It'} stands on the ground now. Before it was {low:.2f} m too high.")
         elif low < -0.02 and not self.start and any(s["do"] == "turn" and s.get("piece") == "all" for s in self.todo) and not any(s["do"] == "move" and s.get("piece") == "all" for s in self.todo):
             out.append(f"move everything {-low:.3f} m up")
         return out, said
@@ -685,7 +691,7 @@ def done(name, lines, begin="", look_at="", bring=None):
         begin, lines, more = begun.begun_with(title, lines, like)
         said += more
     elif draft and draft["steps"] and not begin:
-        said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"from scratch\" or another name starts anew.")
+        said.append(f"This goes on with the {draft['title']} of before ({len(draft['steps'])} steps). begin=\"from scratch\" or another name starts anew.")
     has = [line for line in said if line.startswith("Left out")]  # what the original has already belongs to it as much as a step
     if begin:
         draft = {"title": title, "begin": "" if nothing or begin == "from scratch" else str(begin), "steps": [], **({"itself": True} if itself else {}), **({"has": has} if has else {})}

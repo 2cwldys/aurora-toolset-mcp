@@ -328,6 +328,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **There is air between a bird and the stump it sits on, and a larger stump grows into it** (`laid` and `size` in `libraries/sculpting/chisel.py`): what is put under everything reached only as high
+  as the lowest spot of the rest, and that was the tip of the tail, which hangs behind the stump. `air` measures the gap where both are above each other, and the stump goes up by it. What it bears
+  (`bears`) goes up and down with its top when it gets another size. Test: test_a_stump_touches_the_belly_and_a_larger_one_lifts_the_bird
+- **A cart that lost a wheel stands on the tip of its shaft, and the rest of it is in the air** (`lose` in `libraries/sculpting/chisel.py`): it was turned by a fixed angle to one side and then set on
+  its lowest point. `rest` looks for the pose in which it really lies: the side of its convex hull with the weight above it that is nearest to how it stood. Test:
+  test_a_wheel_is_lost_with_its_iron_and_the_cart_leans
+- **A statue hangs in the air, and so does the stump under it** (`mends` in `libraries/sculpting/studio.py`): the raven of the game flies 1.3 m high in its own file. What hangs there in the original
+  was taken for right, as with a chandelier. A statue stands on the ground, and what was put under everything stands on it, too. The answer says by how much it was set down. The stump also was wider
+  than the spread wings: `footing` measures the feet. Test: test_a_statue_of_what_flies_stands_on_the_ground, test_what_stands_under_a_bird_is_as_wide_as_its_feet_need
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.
 - **An icon has specks of a dye that nobody wears** (`glb.py`): the numbers of the dyes were mixed like colors, and between 1 and 3 lies 2. `soft=False` mixes nothing; the kept result
   `together/tiefling_sorcerer` showed it.

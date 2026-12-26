@@ -176,7 +176,7 @@ def read(name, like=None):
             place = put
         if begun.HAS.get(likes[0].code if likes else "", {}).get(furniture.one_of(thing.split()[-1])) in ((many, 2) if many == 1 else (many,)) and not place:  # one sees them on it
             continue
-        steps, why = part_of(verb, what, thing, place, many, noun, head, own, figure, hands, bool(row) and row["size"][2] > 1.3 * max(row["size"][:2]), max(row["size"][:2]) if row else 0.0)
+        steps, why = part_of(verb, what, thing, place, many, noun, head, own, figure, hands, bool(row) and row["size"][2] > 1.3 * max(row["size"][:2]), lambda: footing(likes[0].models, haks) if row else 0.0)
         out += steps
         left += [(said, why)] if why else []
     many = [n for n, step in enumerate(out) if re.fullmatch(r"add ([2-9]|\d\d+) .+ on top of everything", step)]
@@ -201,14 +201,24 @@ def read(name, like=None):
     return Plan(title, [*fresh, *out], left, asked, bool(fresh))
 
 
-def part_of(verb, what, thing, place, many, noun, head, own, figure, hands, slim=False, wide=0.0):
+def footing(models, haks):
+    """How wide it has to be under this thing: as far as its feet reach, and for what spreads its wings at least two fifths of them"""
+    spots = [p for part in modelbook.parts(models, haks) for p in part.spots]
+    if not spots:
+        return 0.0
+    low, high = [min(p[i] for p in spots) for i in range(3)], [max(p[i] for p in spots) for i in range(3)]
+    feet = [p for p in spots if p[2] < low[2] + 0.05 * (high[2] - low[2])]
+    return max(max(max(p[i] for p in feet) - min(p[i] for p in feet), 0.4 * (high[i] - low[i])) for i in (0, 1))
+
+
+def part_of(verb, what, thing, place, many, noun, head, own, figure, hands, slim=False, wide=lambda: 0.0):
     """One part of the wish -> ([steps], why it is left out or "")"""
     last = furniture.one_of(thing.split()[-1])
     stuff = next((name for *_, name in paintbox.materials_in(thing) if furniture.one_of(name) != last), "") or paintbox.only_color(thing) or ""
     of = f", {stuff}" if stuff else ""
     count = f"{many} " if many > 1 else "a "
-    if verb == "upon" and last in ("stump", "log", "pedestal", "plinth") and known(thing) and wide:
-        return [f"add a {thing} under everything, {1.15 * wide:.2f} m wide"], ""
+    if verb == "upon" and last in ("stump", "log", "pedestal", "plinth") and known(thing) and (much := wide()):
+        return [f"add a {thing} under everything, {1.15 * much:.2f} m wide"], ""
     if verb == "upon":
         return [], f"that is a second thing under it. Make the {noun} alone, and then place it there"
     has = next((piece for piece in own if furniture.one_of(re.sub(r"\d+$", "", piece)) == last), "")
