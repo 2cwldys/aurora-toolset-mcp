@@ -208,6 +208,13 @@ class People(base.WithToolset):
                               ("two guards: old ones", True), ("Frostbite: a longsword that glows", False), ("Statue: a king with a crown", False), ("Old Painting: a guard", False), ("Red Cloak: a wolf cloak", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
 
+    def test_a_name_before_a_comma_is_somebody_as_well(self):
+        """preview(what="Marta, a stout cook in a green apron") knew no shape of that name, though make_person did"""
+        self.society()
+        for words, is_one in (("Marta, a stout guard in a green cloak", True), ("Old Tom, the smith with one eye", True), ("Tom the smith, fat", True), ("Make Tom, a fat smith", True),
+                              ("Frostbite, a longsword that glows", False), ("Statue, a king with a crown", False), ("Red Cloak, a wolf cloak", False), ("A chest, a smith could have made it", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
     def test_who_is_naked_wears_nothing(self):
         who = self.society()
         self.assertEqual((who("a naked man").wears, who("a woman without clothes").wears), (["no armor"], ["no armor"]))  # or the outfit of a commoner stays on

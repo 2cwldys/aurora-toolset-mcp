@@ -1520,6 +1520,8 @@ def is_somebody(words, items, creatures, files, haks=()):
     """Whether words are about somebody: "an old guard with a spear", "two wolves", "King Aldric", "Tom: a smith", but not "a red cloak", "a wolf cloak" or "Statue: a king" """
     if (called := re.match(r"\s*[\"“]?([^\W\d_][^:,;.\"“”]{0,39})[\"”]?\s*:\s+(\S.*)$", str(words), re.S)) and called[1][0].isupper():  # what they are stands after the name
         return not re.search(rf"\b(?:{LIKENESS})$", called[1].strip(), re.I) and is_somebody(called[2], items, creatures, files, haks)
+    if (named := name_first(str(words), haks)) and not re.search(rf"\b(?:{LIKENESS})$", named[0], re.I) and is_somebody(named[1], items, creatures, files, haks):  # "Marta, a stout cook in a green apron"
+        return True
     if (hit := re.match(rf"\s*((?:[\w'’-]+\s+)*?(?:{beings(haks)}))\s+(?-i:(?=[A-Z])){NAMED}\s*(?:$|[,.;:]|\s(?:with|in|on|who|that|wear|hold|carry))", str(words), re.I)) and not Reader(
             items, creatures, files, haks).thing_in(lowered(spoken(words)).lower()):
         return True

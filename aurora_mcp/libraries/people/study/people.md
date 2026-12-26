@@ -114,6 +114,7 @@ portrait(of="Old Bram")
 - Hand over the user's **own words**, unshortened. The sentence decides; what you leave out is left out of the person.
 - The answer begins with `SHOWN ONLY`: nothing exists yet. Go on as if it did, ask once, then `make_it`.
 - Tell the user every `Not used` word and every `NOT` line. Say what was checked, not what you assume.
+- Only to see somebody, without an area: `preview(what="Marta, a stout cook in a green apron")`. It takes the same words.
 - For several people use **one call with one line each**: it is much quicker than one call each.
 - After the yes, check with `verify_creature` and `inspect_module`.
 - A small local model does well with one person per call and no coordinates.

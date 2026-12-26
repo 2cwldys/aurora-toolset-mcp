@@ -474,6 +474,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Marta, a stout cook" was looked for among the shapes of things** (`libraries/people/people.py`): `preview` asks whether words are about somebody, and that was read from what stands before the
+  first comma. "Marta" alone is nobody that is known. A name before a colon had its own rule since long. `make_person` understood both, for it takes the name off first; now `is_somebody` does so, too.
+  Test: test_a_name_before_a_comma_is_somebody_as_well
 - **"A stone lion" was a boulder, and "a chest at the wall" a wall** (`libraries/things/maker.py`): the shape is looked for a second time among the materials, for "a mossy stone" is a stone. So "stone
   lion" was one as well, and "lion" only stood among the words that weren't used. "At the" was no place, and the thing that stands there was taken. A word right after the material names the thing:
   nothing is made then, and the answer names `sculpt`. Test: test_a_stone_lion_is_no_stone
