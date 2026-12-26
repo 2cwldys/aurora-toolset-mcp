@@ -98,6 +98,7 @@ helper.steps(wish)          # [4, 5, 6]: which steps of the open preview are its
 ## Heavy programs wait for their turn
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
 Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it. For models step by step take `blender.at_work`, which stands in the same line.
+What needs most of the memory of the graphics card gives `kind=turns.CARD`: of those only one runs at a time, whatever the big tasks do meanwhile. The model of the local agent may still lie in that memory, so look how much is free.
 
 ## Fast mode: one trip for all of it
 A hak that is written, the module closed and opened for it, an import and a save cost seconds each, whatever is in them. So in fast mode the engine plays a call on the same stage as for the preview, with
