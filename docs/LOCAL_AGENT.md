@@ -98,6 +98,8 @@ A quick one, under 4 seconds an answer, just keeps working.
 and it is made. Say what should be different, and only that changes. "Forget it" drops it. Without your yes nothing is made, whatever the model believes. Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
 [Using it](USING.md#see-it-before-it-is-made).
 
+**Pictures first:** turn on *image help*, and before something gets a look of its own you see some pictures of it and take one. See [below](#image-help-pictures-before-models).
+
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.
@@ -126,6 +128,36 @@ After a stop, just type how to go on.
 
 **Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
+
+## Image help: pictures before models
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
+
+**It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
+
+- The switch **Image help** stays at the top of the preview page, also after a no.
+- Or say "turn image help on", or "off".
+- Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+
+**The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
+The first time your agent says how large the download is and asks. It goes into `local_agent\pictures`, and nothing is installed into Windows. You can also get it yourself:
+
+| | |
+|---|---|
+| `install_pictures.cmd` | Says how large it is, asks once, then downloads. What was stopped goes on where it was |
+| `install_pictures.cmd --yes` | The same without asking |
+| `install_pictures.cmd --try "a tavern sign with a silver raven"` | Paints something, to see whether it works |
+| `install_pictures.cmd --newer` | Looks for a newer painter now |
+| `install_pictures.cmd --remove` | Asks once, then deletes all of it |
+
+| Graphics memory | Download |
+|---|---|
+| 4 to 9 GB | 5.3 GB |
+| 10 GB or more | 7.2 GB |
+
+**The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
+Nothing is painted while a game runs.
+
+**It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
 
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).

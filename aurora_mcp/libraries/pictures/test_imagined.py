@@ -229,7 +229,7 @@ class Imagined(unittest.TestCase):
         self.assertEqual(painting.fits("place", {"things": []}), "")
         self.assertEqual(painting.fits("make_thing", {"what": WISH}), f"Some pictures of “{WISH}” could be painted first, on your own computer. You take the one you like, and your agent builds after it.")
         self.painter.here = False
-        self.assertIn("For the first time it fetches the painter: 6.7 GB from github.com and huggingface.co.", painting.fits("sculpt", {"name": "Hammer"}))
+        self.assertIn("For the first time it fetches the painter: 7.2 GB from github.com and huggingface.co.", painting.fits("sculpt", {"name": "Hammer"}))
         self.painter.card = ""
         self.assertEqual(painting.fits("make_thing", {"what": WISH}), "")  # without such a card one picture takes many minutes
         with mock.patch.object(painting.turns, "game", lambda: "a game"):

@@ -57,6 +57,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **Whoever said no can't find the way back** (`offers.py`): the first draft asked never again and told nobody how to turn it on later. Now a switch stays on the page, and the answer to a no names it.
+- **A question that covers what it asks about** (`previewer/page/look.css`): the offer of help lies beside the picture and over nothing, with the class `beside`. Only what stops everything may lie
+  over the page, and has a button to look first.
+- **Three pictures of four columns, and a hole beside them** (`previewer/page/look.css`): `auto-fit` drops empty columns, but not one that a row over the whole width lies in, such as the button for
+  others. The page says how many pictures there are.
 - **One more of it somewhere else: "multiple values for keyword argument 'area'"** (`aurora_mcp.py`, `made_so`): what was shown at a place has that place in its step, and `make_it(2, area=...)` added
   the new one to it. The new place replaces the old one now. What only puts things of the game somewhere would do the same again at the same spot: that is refused before anybody is asked for a click
   (`not_again`).
@@ -146,6 +151,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What one test leaves in the server is there in the next** (`aurora_mcp/test_held.py`): words of the user that no answer has carried yet lie in `aurora_mcp.unheard`. Alone each test was green.
+  Whatever is kept in the server is emptied in `setUp`.
+- **A test is green here and red in the check** (`aurora_mcp/test_held.py`): the check sets `AURORA_PREVIEW=address`, so that no page opens on the screen of whoever works there. A test that wants to
+  see a page open takes it out of `os.environ` first.
 - **The user heard a tone again and again while the tests ran** (`panic.tone`): they press the stop key, and Windows played its sound for real each time. Whatever is heard or seen outside of the
   program goes through a function of its own, which `test_harness.py` replaces for all tests. Test: `test_no_test_is_heard`.
 - **A result that changed after two branches came together was nearly accepted as "the new clothes"** (`kept.py`): four of five were, and in the fifth the wrong servants bowed. Read each line of each
@@ -219,6 +228,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   green although they never left it. Whoever tests what is written into the hak of an open module holds it open, as `setUp` does there.
 
 ## Models and pictures
+- **A picture that shows nothing counts as painted** (`local_agent/pictures.py`): on some graphics cards the program ends without an error and leaves one gray or black sheet. Each picture is looked
+  at: hardly any difference in it, and it is none.
+- **The painter writes over the pictures of the last round** (`local_agent/pictures.py`): `picture_%d.png` begins at 0 in each run. It is told where to begin with `--output-begin-idx`, and only what
+  is new in the folder counts.
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes
   them anew. So it goes over the numbers of a palette: there each number is one paint.
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
@@ -652,6 +665,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_stream_is_water_and_a_bridge_leads_to_its_other_side`.
 
 ## Local models and other clients
+- **Two models share one graphics card, and both crawl** (`local_agent/agent.py`): the model that talks and the one that paints need most of its memory each. Before something is painted the talking
+  one leaves the card, and it asks for nothing while somebody holds a place in the line `turns.CARD`, for at most four minutes.
 - **A question that is sent to the open pages is not on a page that opens later** (`pageserver.py`, `server.mjs`): somebody stops everything and only then opens the page to see what is there. Both
   servers keep it until it is answered. Test: `test_a_question_waits_on_each_page_until_it_is_answered`.
 - **The stop key stood for all agents of the user, also for those that rested** (`pressed_now` in `aurora_mcp.py`): an hour later they refused everything, and nobody knew why. It means those that
@@ -716,6 +731,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Seven gigabytes in the next commit** (`.gitignore`): whatever a script of ours downloads into the project's folder stands in `.gitignore` before the script is there, and `git check-ignore` says
+  whether it does.
 - **A page for the wiki that lies in a library's own folder makes the tests of the code run** (`shelving.py`): the rule for libraries read every file of the folder, also `study/people.md`, while the
   line `# covers:` of its job leaves study pages out. A page that alone was changed would then have been skipped by a job that looks at it. The rule leaves them to `test_docs.py` and to the search for
   secrets.

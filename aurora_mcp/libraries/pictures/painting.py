@@ -46,7 +46,7 @@ def size_of_it():
     pictures = painter()
     if pictures.installed() or not (size := pictures.advised()):
         return ""
-    return f"{pictures.to_download(size) / pictures.GB:.1f} GB from github.com and huggingface.co"
+    return f"{pictures.to_download(size) / 1e9:.1f} GB from github.com and huggingface.co"
 
 
 def fits(tool, given):

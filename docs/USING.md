@@ -104,6 +104,17 @@ to have no page and no question at all: then everything is made at once. That is
 program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
 One click makes it once. For work by hand, which can't be shown first, one click is for one wish.
 
+### Image help: see some pictures first
+You want a sword *"like the one of an old king who fell in the snow"*? Before it is built, a painter on your own computer can paint three pictures of it. You take the one that comes closest, and your agent builds after it.
+
+- **It is your choice.** It is off at first. The page asks once in a talk, in a small card beside the preview: *Yes, paint some*, *Not now*, *Don't ask again*. It never lies over what you look at.
+- **You said no, and now you want it?** The switch **Image help** stays at the top of the page. Or say "turn image help on". Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+- **None of them is right?** Press *Paint others*, or say what should be different.
+- **It knows this world:** how dwarves forge and elves build, and what stone and light fit the place where it shall stand. "Like the chest there" gives the painter that chest to go by.
+- **In fast mode** nobody asks. If it is on, one picture is painted and taken.
+
+It needs a graphics card with 4 GB or more, and gets the painter once after your yes. Your words and the pictures stay on your computer. More in [The local agent](LOCAL_AGENT.md#image-help-pictures-before-models).
+
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
 
