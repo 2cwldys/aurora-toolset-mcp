@@ -281,7 +281,7 @@ FUNCTIONS = {
         "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK) "
         "ActionAttack(object,int=FALSE) ActionForceFollowObject(object,float=0.0f) ActionMoveAwayFromObject(object,int=FALSE,float=40.0f) DeleteLocalObject(object,string) "
         "OpenStore(object,object,int=0,int=0) SetCampaignInt(string,string,int,object=OBJECT_INVALID) SetIsTemporaryEnemy(object,object=OBJECT_SELF,int=FALSE,float=180.0f) "
-        "SetItemStackSize(object,int)",
+        "SetItemStackSize(object,int) ChangeToStandardFaction(object,int)",
     "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
@@ -291,7 +291,7 @@ FUNCTIONS = {
         "GetAlignmentGoodEvil(object) GetAlignmentLawChaos(object) GetBaseItemType(object) GetCampaignInt(string,string,object=OBJECT_INVALID) GetClassByPosition(int,object=OBJECT_SELF) "
         "GetCurrentlyRunningEvent(int=TRUE) GetInventoryDisturbType(object=OBJECT_SELF) GetIsDM(object) GetIsEnemy(object,object=OBJECT_SELF) GetIsFriend(object,object=OBJECT_SELF) "
         "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
-        "GetWeather(object) HashString(string) StringToInt(string)",
+        "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF)",
     "object": "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
         "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
@@ -301,7 +301,7 @@ FUNCTIONS = {
         "GetSpellTargetObject() "
         "GetAreaFromLocation(location) GetInventoryDisturbItem(object=OBJECT_SELF) GetItemInSlot(int,object=OBJECT_SELF) GetLastAttacker(object=OBJECT_SELF) "
         "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() "
-        "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF)",
+        "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF) CreateObject(int,string,location,int=FALSE,string='')",
     "effect": "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
         "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
         "EffectBeam(int,object,int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) EffectBlindness() EffectCharmed() EffectConcealment(int,int=MISS_CHANCE_TYPE_NORMAL) EffectConfused() "
@@ -343,7 +343,9 @@ NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DOD
            "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
            "EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
            "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
-           "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767")
+           "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
+           "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
+           "STANDARD_FACTION_HOSTILE=0")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()

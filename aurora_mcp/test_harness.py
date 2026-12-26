@@ -3707,6 +3707,8 @@ endnode
         self.assertEqual(len(jobs.best(rows, ["inn"])), 2)
         self.assertEqual(jobs.best(rows, ["Features", "inn"]), [])
         self.assertEqual(jobs.best([["Garden01"], ["Garden10"]], ["Garden 1"]), [["Garden01"]])
+        self.assertEqual([jobs.best([["Webs", "Cocoon"], ["Webs", "The Old Web"], ["A Cocoon - Open"]], said) for said in (["the cocoon"], ["The Old Web"], ["a cocoon"], ["Webs", "a cocoon"], ["a cobweb"])],
+                         [[["Webs", "Cocoon"]], [["Webs", "The Old Web"]], [["A Cocoon - Open"]], [["Webs", "Cocoon"]], []])
         old = [("A", 1, 1), ("B", 5, 5)]
         self.assertIsNone(jobs.landed(old, old, (1, 1)))  # what stood there before is no proof
         self.assertEqual(jobs.landed(old, [*old, ("A", 1, 1)], (1, 1)), "OK")

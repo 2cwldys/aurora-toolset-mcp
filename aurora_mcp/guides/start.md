@@ -14,6 +14,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `set_properties` (module, area or placed object: settings, and where it stands, how large it is, where it looks), `edit_blueprint` (change or copy any blueprint:
      items with effects and colors, creatures with colors, clothes and classes; its placed copies follow)
    - `write_conversation` (all lines at once), `make_script` (write, compile, save, compare)
+   - `make_encounter` (who lies in wait: "four goblins ambush the party at the bridge, and when all are dead a troll comes", nests and waves)
    - `make_thing` (new placeables, weapons and shields from a sentence: "a box of black metal with an X lattice"; it can also place them)
 {strongest}
    - `make_it` (all of these only show what is new at first; this makes it, after the user's yes), `preview` (how anything looks in the game) and `look_at_tags` (what they mean by "my 3rd tag")
@@ -26,7 +27,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - world (the palette of the user's world: what to keep in it, and how it helps)
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
    - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door)
-   - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say, how they react; doors to nowhere), encounters
+   - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say, how they react; doors to nowhere), ambushes (ambushes, nests and waves from a sentence), encounters (all their settings, and balance)
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
    - haks (understand, repair and merge haks and 2da tables)

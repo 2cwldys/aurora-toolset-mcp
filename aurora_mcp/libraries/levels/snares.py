@@ -13,6 +13,7 @@ import palette
 import roomsense
 import yardstick
 from module_check import load_gff, with_variables
+from ways import course
 
 MARK = "AU_TRAP"  # the level of a trap that this library set
 NUMBERS = {"a": 1, "an": 1, "one": 1, "another": 1, "two": 2, "a couple of": 2, "three": 3, "a few": 3, "some": 3, "several": 4, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "many": 6}
@@ -183,8 +184,7 @@ def trigger(trap, level, x, y, z, corners, given=None):
 
 def outline(way, at, wide):
     """Four corners across the way at one of its spots, as wide as the way is there"""
-    (x1, y1), (x2, y2) = way[max(0, at - 2)], way[min(len(way) - 1, at + 2)]
-    turn, half, deep = math.atan2(y2 - y1, x2 - x1), max(1.5, min(wide, 7.0)) / 2, DEEP / 2
+    turn, half, deep = course(way, at), max(1.5, min(wide, 7.0)) / 2, DEEP / 2
     along, across = (math.cos(turn), math.sin(turn)), (-math.sin(turn), math.cos(turn))
     return [(round(a * deep * along[0] + b * half * across[0], 3), round(a * deep * along[1] + b * half * across[1], 3)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 

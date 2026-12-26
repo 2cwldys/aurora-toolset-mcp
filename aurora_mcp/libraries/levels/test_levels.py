@@ -124,6 +124,11 @@ class Made(unittest.TestCase):
 
 
 class Measures(Made):
+    def test_whom_nobody_has_saved_in_the_toolset_yet_counts_with_their_levels(self):
+        """Somebody who was just made still has the challenge of the commoner they were copied from, so a chief of level 8 was measured as one"""
+        for cr, levels, hard in ((0.25, 8, 6.4), (5.0, 8, 5.0), (2.0, 8, 2.0), (0.25, 3, 0.25), (0.25, 1, 0.25)):
+            self.assertEqual(yardstick.challenge(cr, {"ClassList": [{"ClassLevel": levels - 1}, {"ClassLevel": 1}]}), hard, (cr, levels))
+
     def test_what_the_tables_and_scripts_say_counts(self):
         self.assertEqual([self.yard.dearest(level) for level in (0, 1, 5, 10, 40)], [0, 100, 500, 1000, 1000])
         self.assertEqual([self.yard.level_of(price) for price in (0, 100, 101, 5000)], [1, 1, 2, yardstick.HIGHEST])

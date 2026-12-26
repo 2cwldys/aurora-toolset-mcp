@@ -390,6 +390,25 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 
+## Ambushes and waves
+Say who lies in wait. The rest is worked out from your area: the spot where everybody has to pass, places from which nobody sees them coming, who of the game's creatures comes, and how hard the fight will be.
+
+<div align="center">
+<img src="images/ambush_map.svg" alt="A mine from above: the party walks along a dotted line from the way in to the mouth of the second chamber, where the ambush begins. Four goblins and two archers wait in the dark corners behind it" width="70%">
+</div>
+
+- **Who and where:** "four goblins ambush the party at the bridge, two archers behind the rocks". Without a place it is where the way through the area is narrowest.
+- **All in one sentence:** "a mine with three chambers, a chest in the last one, four goblins ambush the party in the second one" makes the mine and the ambush.
+- **Waves:** "three waves of undead, 20 seconds between them, then a boss", or later "and when all are dead a troll comes".
+- **What calls them:** "when somebody opens the chest, two ghosts appear", "when the guard dies", "when they raise the alarm". The chest still does what it did before.
+- **Nests:** "a spider every ten seconds until the nest is destroyed, never more than five at once".
+- **When and how often:** "only at night", "when it rains", "comes back after ten minutes". Without that it happens once.
+- **How hard:** "for level 5", "for two players of level 3". Later "make it harder", "without the archers" or "move it to the gate" change the one that is there.
+- **What you drew yourself** is in the list when you ask "which ambushes are there?", and stays as it is.
+
+It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
+[Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
+
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
 

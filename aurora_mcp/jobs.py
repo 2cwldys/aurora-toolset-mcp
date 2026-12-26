@@ -3293,7 +3293,8 @@ def best(rows, path, names=lambda row: row):
     for fits in (lambda n: n == wanted, lambda n: n.startswith(wanted + " "), lambda n: f" {wanted} " in f" {n} ", lambda n: f" {wanted}" in f" {n}", lambda n: len(wanted) > 4 and wanted in n):
         if hits := [r for r in rows if fits(plain(names(r)[-1]))]:
             return hits
-    return []
+    bare = re.sub(r"^(?:an?|the|one|some) (?=\D)", "", wanted)  # people say "a cocoon", and it is called Cocoon
+    return best(rows, [bare], names) if bare != wanted else []
 
 
 def ready(desk, areas, name, seconds=90):

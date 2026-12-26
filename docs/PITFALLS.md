@@ -454,6 +454,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **`yes: buttons`, and no button was asked for** (`settings.py`, `said`): a choice that nobody knows fell back to the usual one, nobody was told, and the next thing that an agent kept wrote `yes:
   chat` over the line. Of what an agent may not loosen, such a line counts as the strict choice now. It stays as it was written, and the agent tells the user about it.
   "yes button", without its colon, was read by nobody at all: a name that is known needs none now.
+- **Somebody in the words for a place was a word that no tool knows** (`aurora_mcp.py`): "an old miner in the first chamber", said within the sentence for a mine, ended as "No tool knows these words",
+  and a small model gave up on the miner. The answer has the call now that makes them (`handed`). Test: `test_somebody_in_the_words_for_a_place_is_named_with_the_call`.
+- **One sentence for a whole place lost what a library should have done with it** (`aurora_mcp.py`): of "a crypt with three rooms, four skeletons ambush the party in the last one" the engine made a
+  crypt in which four skeletons stand, and the ambush was never heard of again. Words went to a library only if the engine had made nothing of them. Now what a library hears as a whole
+  (`demands.WHOLE`) and takes for its own tool is taken out before the engine reads the sentence (`without_whole`), and done after it. If it can't be done, the answer names the words and why, also
+  when the engine's own part fails (`not_made`). What is somebody's (`about`) and what shall not be there stays in the sentence. Tests:
+  `test_what_is_the_work_of_one_library_from_beginning_to_end_never_reaches_the_engine`, `test_a_wish_without_what_goes_to_somebody_else`.
+- **The enemies of an ambush are missing people** (`aurora_mcp.py`, `demands.py`): after "four goblins ambush the party" `review_area` asked for four goblins who stand there, since the libraries that
+  look for missing people read the whole wish by themselves. What one library hears as a whole is taken out before they look (`demands.apart`), and the call that brings it is named if it is missing.
+  Test: test_what_belongs_together_is_heard_by_one
 - **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
   player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
   taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.
@@ -631,6 +641,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
+  without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. Of the 647 creatures of the game nobody above level 3 has less than a quarter of
+  their levels, so less than that counts as not worked out yet, and four fifths of the levels are taken (`yardstick.challenge`). Test:
+  `test_whom_nobody_has_saved_in_the_toolset_yet_counts_with_their_levels`.
 - **"Two sweep the floor and two bow" left two servants idle** (`groups.py`): only "the others" were the rest of a group. A second number is one more part of it now.
 - **"The guards salute whoever comes in" saluted nobody** (`reacting.py`): the script waited for somebody by the name of Come.
 - **"When somebody comes near, and two children play beside her" lost the children** (`reacting.py`): what isn't understood behind a "when" went to the end of the sentence. It ends before the next
@@ -753,6 +767,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A cocoon isn't found, though there is one** (`jobs.py`): people and models say "a cocoon", and the palette calls it Cocoon. If nothing has the name with its article, `best` looks once more without
+  it, so "the Old Web" is still found by its whole name first. Test: test_whole_jobs_find_what_is_meant
+- **Rooms behind a door count as "nobody gets there on foot", or a way leads over a fence** (`ways.py`, `walk.py`): a way was looked for on a grid of 1 to 3 m. Its points fell beside the doorways: of
+  a dungeon of the game with 6,341 m² only 137 were found, and of three more areas a third to a half was missing. In a graveyard it stepped over the wall. So "the last chamber" and traps on the way
+  were wrong. The grid is 0.71 m now, 14 steps to a tile: shorter than the room that somebody needs, so no step goes over anything, and equal tiles are looked at once. Tests:
+  `test_people_get_through_every_doorway`, `test_nobody_steps_over_a_fence`.
 - **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
   these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
 - **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If

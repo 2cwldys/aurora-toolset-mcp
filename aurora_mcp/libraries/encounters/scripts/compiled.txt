@@ -1,0 +1,2 @@
+# The .ncs files were compiled from sources with these hashes, see test_waves.py. After a change of a source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_waves.py checks that wherever the game is installed
+au_ambush b190e210ad1fc82e6c056b45dc11225bccea30b08becc7939836d19541c4115b
