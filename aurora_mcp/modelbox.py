@@ -11,6 +11,7 @@ from nwn.gff import CExoLocString
 from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
+import footprint
 import gamemodels
 import dyelayers
 import gamesounds
@@ -398,7 +399,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
                                              "BodyBag": 0, "LowGore": None, "Static": 1, **(cells or {})})
     files["placeables.2da"] = table.data()
     say = {"static": (1, 0, 0), "usable": (0, 1, 0), "container": (0, 1, 1)}[use]
-    how, theirs = {"Comment": comment} if comment else {}, str((was or {}).get("OnUsed", "")).lower() not in ("", *moving.SCRIPTS.values())
+    how, theirs = {"Comment": footprint.with_wish((was or {}).get("Comment", ""), comment)} if comment else {}, str((was or {}).get("OnUsed", "")).lower() not in ("", *moving.SCRIPTS.values())
     fit = (*((2, 1) if opens else ()), *((5, 4) if switches else ())) or (0,)  # the states it can begin with, see scenes.STATES
     if (moved or was) and (was or {}).get("AnimationState") not in fit:
         how["AnimationState"] = fit[0]

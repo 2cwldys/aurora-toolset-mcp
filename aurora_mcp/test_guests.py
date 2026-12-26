@@ -413,6 +413,30 @@ class SecondModule(unittest.TestCase):
                         self.assertEqual(take("my_things > Tower Sword"), "1 files: item: my_sword.")
                     self.assertEqual(load_gff(in_module()["my_sword.uti"])[0]["AddCost"], price)
 
+    def test_what_was_taken_over_is_changed_as_at_home(self):
+        """"Brought from ruby_hall" stands behind the sentence that a sword was made from, and was read as a part of it: with a glow it was no longer black and gold. And the same sentence made a second stool"""
+        things = {"night_blade.uti": ("make_thing", "Night Blade: a black longsword with gold trim", "Night Blade: with a green glow"), "frost_plate.uti": ("make_thing", "Frost Plate: blue plate armor with spikes", "Frost Plate: with gold trim"),
+                  "red_cloak.uti": ("make_thing", "Red Cloak: a red cloak with a gold lion", "Red Cloak: with a silver lion"), "wooden_stool.utp": ("make_thing", "a wooden stool", "a wooden stool"),
+                  "old_beast.uts": ("make_sound", "Old Beast: a growl now and then", "Old Beast: a growl on and on")}
+        with paper.opened(world()) as module:
+            def done(one, turn):
+                said = [re.sub(r" placeables\.2da row.*", "", str(one.call(way[0], what=way[turn])[0]).split("\n")[0]) for way in things.values()]
+                return said, {name: str(load_gff(aurora_mcp.own_files()[name])[0]["Comment"]) for name in things}
+            with module.another("ruby_hall") as home:
+                hall(home)
+                self.assertTrue(all(said.startswith("Made ") for said in done(home, 1)[0]))
+            with module.another("mill") as mill:
+                hall(mill)
+                add(mill)
+                mill.call("store", do="add", what="ruby_hall")
+                mill.call("store", do="take", what=f"ruby_hall > {', '.join(things)}")
+                there = done(mill, 2)
+            with module.another("ruby_hall") as home:
+                here = done(home, 2)
+            self.assertEqual(there[0], here[0])
+            for name, comment in there[1].items():
+                self.assertRegex(comment, rf"^{re.escape(here[1][name])}\r\nBrought from ruby_hall > {name[:-4]} \| [\d-]+ \| own$")
+
     def test_the_same_code_there_is_the_same_thing(self):
         """Who gives a tower the code of an older one changes that, too, in whichever module it stands. And a sword under that code took the tower's pictures"""
         with paper.opened(world()) as module:

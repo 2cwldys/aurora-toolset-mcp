@@ -65,6 +65,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   what was sculpted (`studio.py`), `test_with_another_shape_it_keeps_what_it_got`.
 - **Two modules with the same hak, each with its "Old Stool", and both stools look like the second** (`libraries/things/workshop.py`): a free name was only looked for among the blueprints of the hak, and
   not among its models. `modelbox.taken(hak, haks)` has the names of all files, so ask it as it is; `test_in_another_module_the_same_name_is_another_thing`.
+- **A black sword that came from another module gets a green glow, and is no longer black** (`footprint.py`): the sentence that it was made from stands in its comment, and behind it "Brought from Ruby Hall
+  ...". Weapons, armor, cloaks, things and sounds took all of it for the sentence, or for a new one. `footprint.wish_in(comment, mark)` reads the one line, `with_wish` changes it and keeps the rest;
+  `test_what_was_taken_over_is_changed_as_at_home`.
 - **A wolf is made larger, and its level, its talk and its portrait are gone** (`libraries/monsters/monsters.py`): `make_monster` with the same code wrote a new blueprint over the one that somebody
   had changed. It asks for that one first now, as swords and towers do (`modelbox.made_before`), and only its look and its name are new. A program that makes a blueprint asks what is there under that
   name; `test_made_once_more_it_stays_the_same_monster`.

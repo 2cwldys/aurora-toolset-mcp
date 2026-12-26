@@ -6,6 +6,7 @@ from collections import namedtuple
 
 from PIL import Image, ImageDraw
 
+import footprint
 import glb
 import hakbox
 import maker
@@ -26,7 +27,7 @@ def those_in(hak, own=()):
     out, shapes = {}, hakbox.all_names(hak)
     for file, data in {**hakbox.all_files(hak, like=r".*\.utp$"), **{file: own[file] for file in own if file.endswith(".utp") and f"{file[:-4]}.mdl" in shapes}}.items():
         fields = load_gff(data)[0]
-        out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), str(fields.get("Comment", ""))
+        out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), footprint.wish_in(fields.get("Comment", ""))
     return out
 
 

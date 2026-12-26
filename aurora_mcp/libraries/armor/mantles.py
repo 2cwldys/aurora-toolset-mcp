@@ -9,6 +9,7 @@ from nwn import gff
 import armorforms as forms
 import armory
 import capes
+import footprint
 import glb
 import modelbox
 from module_check import load_gff
@@ -178,7 +179,7 @@ def those_of(own, opened):
     for file, data in (own or {}).items():
         if file.endswith(".uti") and MARK.encode() in data:
             fields = opened(data)
-            out.append(armory.Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), "cloak", "", tuple(str(fields.get("Comment", "")).split(MARK)[-1].split(" | ")), fields))
+            out.append(armory.Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), "cloak", "", tuple(footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")), fields))
     return out
 
 
@@ -224,7 +225,7 @@ def made(rows, tools):
                        "Tag": gff.CExoString(code.upper()), "LocalizedName": said(title)})
         if "xModelPart1" in fields:
             fields["xModelPart1"] = gff.Word(int(fields["ModelPart1"]))
-        fields["Comment"] = gff.CExoString(f"{MARK}{' | '.join(history)}")
+        fields["Comment"] = gff.CExoString(footprint.with_wish(fields.get("Comment", "") if old else "", " | ".join(history), MARK))
         blueprints[f"{code}.uti"] = tools.packed(fields, b"UTI ")
         unused = f" Not used: {', '.join(map(repr, order.unused))}." if order.unused else ""
         things.append(Thing(n, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {what}.{unused}", look() if look and getattr(tools, "pictures", True) else None, hint=armory.again(title)))
