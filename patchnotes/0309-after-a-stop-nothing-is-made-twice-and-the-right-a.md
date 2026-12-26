@@ -13,7 +13,8 @@
 - **Several agents:** the one that works on the stopped module stands still, also after a new start. The others go on.
 - **A new start says nothing in your name.** You type "wait, don't touch anything yet" into the local agent, and it waits.
 - **Make it** counts for the picture that you see, and not for the larger one that is still being drawn.
-- **A slip in `settings.txt`**, such as `yes: buttons`, counts as the strict choice. Your line stays, and your agent tells you about it.
+- **A slip in `settings.txt`**, such as `yes: buttons`, counts as the strict choice. Your line stays, and your agent tells you about it. `yes button` without its colon is understood.
+- **A power cut while everything was stopped** no longer breaks the tools: it still counts as stopped, and you are asked.
 - **Every button of the page is heard**, also after a line that holds only "?".
 - **Your list of previews can't get lost any more** when another program holds its file for a moment.
 
@@ -26,9 +27,10 @@ Press the keys whenever you like, also halfway through something. You always hea
 - With `yes: button`, a click for work by hand counts for five minutes at most in Claude's programs, for they don't tell where a wish ends. In the local agent it stays one wish.
 - The tone comes at once now, also while the page draws something large.
 - **Local agents** ask by themselves how it goes on, also when only the server knew of the stop.
-- **Pitfalls** eighteen new ones, in "The user's words" and "Shown first, then made".
+- **Pitfalls** twenty new ones, in "The user's words" and "Shown first, then made".
 - **Wiki** feature: [Stay in control](../aurora_mcp/study/control.md)
 
 ## Commits in it
 
 - A stop tells what is there of a step that was cut off, makes nothing twice, and stands for the right agent
+- Whoever asks for the stop key on the stage gets an answer, and a line of the settings needs no colon
