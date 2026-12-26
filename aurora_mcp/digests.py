@@ -382,6 +382,8 @@ def on_page(scene):
     return [line(scene["title"], [*(f"{n} {kind}{'s' if n > 1 else ''}" for kind, n in sorted(many.items())), *([f"{later} who will come"] if later else []), *([f"{len(scene['lamps'])} lamps"] if scene.get("lamps") else [])]),
             *(line(f"  {thing.get('name')}", [f"{thing.get('start') or 'still'} at {thing['at'][0]:.1f} {thing['at'][1]:.1f}", f"looks to {thing.get('looks', 0)}°"]) for thing in things if (thing.get("is") or [""])[0] == "creature"),
             *(line(f"  {thing.get('name')}, {thing['comes']}", [f"at {thing['at'][0]:.1f} {thing['at'][1]:.1f}", f"looks to {thing.get('looks', 0)}°"]) for thing in things if thing.get("comes")),
+            *([line(f"  {plan['title']}", [*(f"{one['name']} {one['what']}{'' if one.get('picture') else ' without a picture'}" for one in plan["places"] if one.get("what")),
+                                             f"nothing in {len([one for one in plan['places'] if not one.get('what')])} other places"])] if (plan := scene.get("plan")) else []),
             *(f"  told of {name}: {words}" for name, words in scene.get("tells", ())), *(f"  told there: {note}" for note in scene.get("notes", ()))]
 
 

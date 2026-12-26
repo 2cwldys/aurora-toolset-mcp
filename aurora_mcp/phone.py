@@ -10,12 +10,13 @@ import json
 import math
 import queue
 import re
+import textwrap
 import threading
 import time
 from collections import deque
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 import allowed
 import browser
@@ -41,6 +42,7 @@ KEPT = 30  # pictures that stay in the folder, for one may just be on its way
 LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
 LARGE, SIDE = switcher.SMALL, 5  # the same larger, for a tap on a row: fewer on a sheet, for only that one is loaded then
 TEXTS, SCRIPT = 600_000, 12_000  # characters of all that can be read there, and of one script. They lie in a file of their own that is loaded with the first tap
+WIDTH = 720  # dots of a plan of places: so its words can be read on a phone
 DOORWAY = 2.0  # of a walk: so many meters it still looks into the room
 BEFORE, SEEN = (2.6, 5.0), 30  # of a walk: so many meters before what it goes to it stops, and from so far it looks there
 STEP, STEPS, ROUND = 1.6, 20, 7  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
@@ -442,7 +444,7 @@ class Phone:
                     return [f"PHONE: {about['title']} can be heard on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
                 return [f"PHONE: {SILENT}"]
             got = self.as_it_is(scene, flat) if flat else self.take(scene, "view", album=True, seconds=ALBUM)
-            if beside := [{"by": fact[0], "picture": fact[3]} for fact in about.get("facts") or () if fact[4:] == ["wide"]]:
+            if beside := [{"by": fact[0], "picture": fact[3]} for fact in about.get("facts") or () if fact[4:] == ["wide"]] + ([self.laid_out(about["plan"])] if about.get("plan") else []):
                 got["sheets"] = [*got["sheets"], *self.as_it_is(scene, beside)["sheets"]]
             self.sure = set()
             about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))  # the numbers are new
@@ -467,6 +469,29 @@ class Phone:
             stage.keep(self.folder / (name := f"{scene.rsplit('-', 1)[-1]}-picture{n}.jpg"), data)
             sheets.append({"name": f"picture{n}", "kind": "still", "word": part.get("by") or "Picture", "frames": 1, "columns": 1, "rows": 1, "size": size, "file": name})
         return {"photo": sheets[0]["file"], "sheets": sheets, "pieces": None}
+
+    def laid_out(self, plan):
+        """A plan of places, see scenes.Stage.planned, as one picture for a page where nobody can point at a place: each has a number, and below stands what lies there -> as as_it_is() takes it"""
+        square, letters, lies = WIDTH // plan["wide"], [ImageFont.load_default(size) for size in (24, 28)], [one for one in plan["places"] if one.get("what")]
+        lines = [line for n, one in enumerate(lies, 1) for line in textwrap.wrap(f"{n}  {one['what']}: {one['told'][0]}", 46, subsequent_indent="     ")]
+        page = Image.new("RGB", (WIDTH, square * plan["high"] + 24 + 36 * len(lines)), (24, 27, 35))
+        pen = ImageDraw.Draw(page)
+        for one in plan["places"]:
+            left, top, wide, high = (round(value * square) for value in one["at"])
+            pen.rounded_rectangle((left + 3, top + 3, left + wide - 3, top + high - 3), 6, (16, 18, 24), (96, 102, 120) if one in lies else (48, 52, 64), 2)
+            if one.get("picture"):
+                with Image.open(self.page.folder / one["picture"]) as look:
+                    look = ImageOps.contain(look.convert("RGBA"), (wide - 12, high - 12), Image.Resampling.LANCZOS)
+                page.paste(look, (left + (wide - look.width) // 2, top + (high - look.height) // 2), look)
+            if one in lies:
+                pen.text((left + 10, top + 5), str(lies.index(one) + 1), (244, 217, 149), letters[0], stroke_width=3, stroke_fill=(16, 18, 24))
+        for n, line in enumerate(lines):
+            pen.text((14, square * plan["high"] + 14 + 36 * n), line, (226, 224, 216), letters[1])
+        data = io.BytesIO()
+        page.save(data, "JPEG", quality=90)
+        name = f"pictures/{hashlib.sha1(data.getvalue()).hexdigest()[:20]}.jpg"
+        stage.keep(self.page.folder / name, data.getvalue())
+        return {"by": plan["title"], "picture": name}
 
     def playable(self, read=False):
         try:

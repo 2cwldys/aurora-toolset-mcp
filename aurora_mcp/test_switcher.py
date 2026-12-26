@@ -195,6 +195,18 @@ class Lists(pages.Follows):
         self.hand.draw("thing:nobody.utp", "me")
         self.assertEqual(self.told[-1], {"lost": "This can't be shown: It is not there any more", "key": "thing:nobody.utp", "ask": "me"})
 
+    def test_a_thing_of_the_game_is_shown_though_it_is_in_no_list(self):
+        """The plan of what a guard wears holds a sword of the game. A click on it said that it is not there any more"""
+        self.game |= {"sword.uti": base.template("UTI ", LocalizedName="Short Sword", BaseItem=pages.gff.Int(0), ModelPart1=pages.gff.Byte(1)), "wswss_001.mdl": self.game["barrel.mdl"]}
+        self.enterContext(mock.patch.object(scenes.wardrobe, "base_items", lambda haks=(): {0: {"label": "shortsword", "ItemClass": "WSwSs", "ModelType": "0"}}))
+        self.assertNotIn("Short Sword", self.list())
+        self.hand.draw("thing:sword.uti", "me")
+        told = self.told[-1]
+        self.assertNotIn("lost", told)
+        self.assertEqual((told["key"], self.scene(told["picked"])["title"]), ("thing:sword.uti", "Short Sword"))
+        self.hand.draw("person:sword.uti", "me")  # only a thing is lent
+        self.assertIn("not there any more", self.told[-1]["lost"])
+
     def test_a_library_brings_its_own_tab(self):
         drawn = lambda on, code, title, **more: on.written(title, {"title": title, **more})
         row = switcher.Row("7", "Blue Fire", "Wizard 3", b"look")

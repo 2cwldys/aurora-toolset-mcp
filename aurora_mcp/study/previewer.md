@@ -15,6 +15,7 @@ The picture above is the page itself, with a tavern that somebody asked for in o
 |---|---|
 | **Top left** | *Everything* opens a list of all that your module has. Below it stands what you look at: "Preview 1: nothing is made yet", "Made in `oak_agent.mod`" or "Live from `oak_agent.mod`" |
 | **Right, above** | *What you asked for.* Each thing from your own words, with a tick if it was found in the files. A `!` says what is missing, a `?` is something that only your own eyes can judge |
+| **Around a person** | *What they wear.* Each thing with its picture and its name, empty places in gray. A click shows it alone, and at the right stands what it does; an empty place says what you could ask for. In a small window they lie at the right, as in the game's own inventory |
 | **Right, below** | *What it is.* The size and tileset of an area; race, class, clothes and portrait of a person; what an item can do |
 | **Bottom** | The light, somebody beside it for size, turning, its bare shape, back to the start, following what is new, and tags |
 | **The line below** | Write what should be different and press *Send*, or press *Make it* |

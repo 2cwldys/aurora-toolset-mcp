@@ -568,11 +568,20 @@ class Switcher:
         try:
             if key not in self.rows:
                 self.list()
-            if key not in self.rows:
+            if key not in self.rows and not self.lent(key):
                 raise ValueError("It is not there any more")
             self.page.tell(picked=self.scene_of(key), key=key, ask=ask)
         except (ValueError, KeyError, IndexError, OSError, RuntimeError) as err:
             self.page.tell(lost=f"{self.rows[key][1].title if key in self.rows else 'This'} can't be shown: {str(err)[:160]}", key=key, ask=ask)
+
+    def lent(self, key):
+        """A sword of the game that somebody of the module holds stands in no list. Whoever clicks on it in a plan of their things sees it all the same -> whether there is such a thing"""
+        name, _, code = key.partition(":")
+        fields = self.on(self.state).fields(code) if name == "thing" and re.fullmatch(r"\w{1,32}\.uti", code) else None
+        if fields:
+            row = Row(code, palette.spoken(fields.get("LocalizedName")) or code[:-4], "From the game", f"game {code}")
+            self.rows[key] = next(kind for kind in self.kinds() if kind.name == name), row, digest(name, row.look), False
+        return bool(fields)
 
     # ---- small pictures ----------------------------------------------------------------------------------------------------------
     def shrunk(self, path, name, anew=False):
