@@ -107,7 +107,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 <a href="#monsters"><img src="docs/images/card_monsters.webp" alt="Monsters: with movements and a voice" width="264"></a>
 <a href="#-new-models"><img src="docs/images/card_models.webp" alt="New models: from Blender into your palette" width="264"></a>
 <a href="#it-makes-items"><img src="docs/images/card_loot.webp" alt="Loot and shops: chests, traps, treasure, merchants" width="264"></a>
-<a href="docs/USING.md"><img src="docs/images/card_encounters.webp" alt="Encounters: ambushes that wait for players" width="264"></a>
+<a href="docs/USING.md#ambushes-and-waves"><img src="docs/images/card_encounters.webp" alt="Encounters: ambushes that wait for players" width="264"></a>
 <a href="#it-writes-conversations"><img src="docs/images/card_stories.webp" alt="Stories: talks with choices, and a journal" width="264"></a>
 <a href="#it-writes-scripts-and-fixes-its-mistakes"><img src="docs/images/card_scripts.webp" alt="Scripts: written, compiled, and corrected" width="264"></a>
 <a href="docs/USING.md#haks-and-2da-tables"><img src="docs/images/card_tables.webp" alt="Haks and tables: explained, checked, joined, packed" width="264"></a>
@@ -133,7 +133,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
 | 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
-| 🐺&nbsp;**Encounters** | Ambushes with their own spawn points |
+| 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
 | 📜&nbsp;**Stories** | Conversations with conditions, actions and script parameters, and journal entries |
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |

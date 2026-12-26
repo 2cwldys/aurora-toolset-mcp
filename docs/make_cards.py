@@ -32,7 +32,7 @@ CARDS = (
     ("monsters", "Monsters", "With movements and a voice", "#monsters", "monsters.jpg", (430, 0, 600)),
     ("models", "New models", "From Blender into your palette", "#-new-models", "models.jpg", (0, 0, 818)),
     ("loot", "Loot and shops", "Chests, traps, treasure, merchants", "#it-makes-items", "rooms.jpg", (750, 274, 434)),
-    ("encounters", "Encounters", "Ambushes that wait for players", "docs/USING.md", "persons.jpg", (396, 632, 790)),
+    ("encounters", "Encounters", "Ambushes that wait for players", "docs/USING.md#ambushes-and-waves", "persons.jpg", (396, 632, 790)),
     ("stories", "Stories", "Talks with choices, and a journal", "#it-writes-conversations", "conversation.gif", (0, 0, 560)),
     ("scripts", "Scripts", "Written, compiled, and corrected", "#it-writes-scripts-and-fixes-its-mistakes", "script.gif", (0, 40, 560)),
     ("tables", "Haks and tables", "Explained, checked, joined, packed", "docs/USING.md#haks-and-2da-tables", "table", ()),
