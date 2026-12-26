@@ -113,6 +113,7 @@ class Company:
     def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
         self.ground, self.notes, self.inside, self.shore, self.gate, self.halls = ground, [], inside, shore, gate, halls or {}  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
+        self.buildings = tuple(buildings)
         self.named += [one[:3] for one in buildings]
         self.wide = {(round(x, 1), round(y, 1)): wide for _, x, y, wide in buildings}
         room = space.Room(space.Space(ground), tiles, doors, first)
@@ -212,7 +213,7 @@ class Company:
         f = self.frame
         if there := [self.halls[n] for n in roomsense.numbers(said) if n in self.halls]:
             return [Target(x, y, None, name=said, kind="room") for x, y in there]
-        if re.fullmatch(doing.WATER, said) and not any(whereto.fits(said, name) for name, *_ in self.named):
+        if self.shore and doing.shore(said, self.named):
             return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
             out = [] if self.gate is None or re.search("door", said) else [Target(*self.gate[:2], (degrees(self.gate[2]) + 180) % 360, 2.4, 0.3, "the way in", "door")]  # the gate of a village is no house door
@@ -226,6 +227,8 @@ class Company:
         if one in ("head", "end"):
             return [Target(*f.at(f.long), None, name="the end of the room", kind="end")]
         roles = SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
+        if one not in roles and not any(whereto.fits(said, name) for name, *_ in self.named[:len(self.named) - len(self.buildings)]) and (there := [Target(x, y, None, wide, wide, f"the {said}") for word, x, y, wide in self.buildings if word == said and self.near_floor(x, y)]):
+            return there  # outside the inn is a house, and not the table that an inn would have
         if found := self.thing_targets(roles, f"the {said}"):
             return found
         for name, x, y, turn in titles:

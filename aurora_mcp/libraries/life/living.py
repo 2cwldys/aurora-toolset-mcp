@@ -142,7 +142,9 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
     out = []
     for part, act in zip(parts, acts):  # outside: around what was named, or what they need
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words for name, *spot in named if whereto.fits(words, name)]
-        roles = dict.fromkeys(roles_for(part, act))
+        if act and any(doing.shore(words, named) for words in (*act.stations, act.what)):
+            spots += plan.shore(area)[:1]  # who mends a net at the water has no use for the smith's anvil
+        roles = dict.fromkeys(roles_for(part, act) if not spots else ())
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
         if gate is not None and not spots and any(re.fullmatch(company.DOOR, words) and "door" not in words for words in (*(act.stations if act else ()), act.what if act else "")):
             spots = [gate[:2]]

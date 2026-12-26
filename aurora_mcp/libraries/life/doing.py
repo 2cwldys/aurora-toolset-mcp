@@ -179,6 +179,11 @@ def understood(sentence, names=(), speech=True, here=()):
     return text, settled(acts, says, huddle)
 
 
+def shore(words, named):
+    """Whether these words mean the edge of the water: a pier that stands there as a thing is one, and "the water" is never the smith's trough of water. named: [(name, x, y)]"""
+    return bool(words and re.fullmatch(WATER, words) and (words.startswith("water") or not any(whereto.fits(words, name) for name, *_ in named)))
+
+
 def shorter(words):
     if re.fullmatch(r"\s*(?:each ?other|one another)\s*", str(words or ""), re.I):
         return "each other"

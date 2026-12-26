@@ -415,8 +415,28 @@ class Places(World):
             one = self.root["Creature List"][-1]
             far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
             self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
+        with mock.patch.object(living, "roles_for", lambda *_: self.fail("the furniture of a trade was looked for, and not the water")), mock.patch.object(plan, "land", lambda _: mock.Mock(set=mock.Mock(interior=False), size=(9, 9), corner={}, edge={})):
+            living.where(plan, area, None, [mock.Mock(wish=mock.Mock(spots=()), title="Man")], [mock.Mock(stations=(), what="water", to="", do="work")], [], None, ())
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
+
+    def test_a_trough_of_water_is_no_shore(self):
+        """Three fishermen mended their nets at the smith's trough, which is called "Trough - Water" """
+        named = [("Trough - Water", 1, 2), ("Pier", 5, 5)]
+        self.assertEqual([doing.shore(words, named) for words in ("water", "water's edge", "pier", "quay", "trough", "")], [True, True, False, True, False, False])
+
+    def test_the_inn_outside_is_a_house_and_no_table(self):
+        """The master of a harbor walked "to the inn" and stopped at a fishmonger's table, for inside an inn is what has tables"""
+        plan, area, layout, _ = self.hall("a plain tavern")
+        room = lambda *houses: company.Company(layout.room.space.ground, whole.written(gff.Struct(0xFFFFFFFF), b"GIT "), furniture.Store(), layout.room.tiles, [door[:2] for door in layout.room.doors], inside=False, buildings=houses)
+        inner = room().room
+        x, y = inner.spot(next(iter(inner.high)))
+        with mock.patch.object(company.Company, "thing_targets", lambda self, roles, *_: [company.Target(1.0, 2.0, None)] if "table" in roles else []):
+            for word, houses, goal in (("inn", ("inn",), (x, y)), ("inn", (), (1.0, 2.0)), ("table", ("table",), (1.0, 2.0))):  # what is called so stands there itself
+                self.assertEqual([one[:2] for one in room(*((house, x, y, 3.0) for house in houses)).named_target(word)], [goal], word)
+            stall = room(("fish stall", x, y, 3.0))
+            stall.named = [("Fish Stall", 3.0, 4.0), *stall.named]  # a stall that somebody made and that is called so, and not the market of the tileset
+            self.assertNotEqual([one[:2] for one in stall.named_target("fish stall")], [(x, y)])
 
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
