@@ -13,12 +13,12 @@ Tell the user what the answer says: where it begins, who comes, how hard it is, 
 - **How they look** is for `make_person`: "a bandit in black leather who ambushes travellers" is somebody of his own. Make him first, without an area, then here by his name.
 
 ## What can be said
-- **Who:** any name in the module or the game, or a kind: bandits, undead, goblin archers, a necromancer, "their leader", "a boss". Nobody said how many? Then so many as fit the level.
+- **Who:** any name in the module or the game, or a kind: bandits, undead, goblin archers, a necromancer, "their leader", "a boss". Nobody said how many? Then so many as fit the level. "2-4 wolves" are three.
 - **Where they wait:** "at the bridge", "at the gate", "in the last chamber", "on the way to the crypt", "in the middle of the graveyard", "in the north of the forest". Not said: where the way through the area is narrowest.
 - **Where they come from:** "behind the rocks", "from the coffins", "from both sides", "from behind", "from the left", "from the north", "six goblins, two of them from behind, the others from the front". Left and behind are as players see it who come from where the area begins. Not said: out of sight, 8 to 28 m on foot. Until a nest, a portal or a grave is gone: out of it.
 - **When:** at once when a player walks in ("when the party reaches the bridge" is that, and names the place), "when somebody opens the chest", "when the chest is destroyed", "when the guard dies", "when they raise the alarm", "after 20 seconds", "when all are dead".
 - **Waves:** "three waves of undead, 20 seconds between them, then a boss", "each wave is stronger", "a spider every ten seconds until the nest is destroyed", "never more than five at once".
-- **How often:** once, unless they say "comes back after ten minutes", "every time", "every night". "Only at night", "only when it rains", "from ten to four".
+- **How often:** once, unless they say "comes back after ten minutes", "every time" or "whenever somebody walks by" (a minute after the last one is dead), "every night". "Only at night", "only when it rains", "from ten to four", "from 10 pm to 4 am".
 - **How hard:** "for level 5", "for two players of level 3", "easy", "harder". Not said: the level that the monsters there are for.
 - **What they call:** "the leader shouts 'Your money or your life!'".
 

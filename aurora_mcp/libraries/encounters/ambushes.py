@@ -48,7 +48,7 @@ UNITS = {"s": 1, "m": 60, "h": 3600}
 ROUGH = r"(?:(?:like|about|around|roughly|maybe|say|just|only|another|at least|approximately|ca\.?)\s+)*"
 TIME = rf"{ROUGH}(?P<n>\d+(?:\.\d+)?|{'|'.join(sorted(map(re.escape, TIMES), key=len, reverse=True))})?\s*-?\s*(?P<unit>s(?:ec(?:ond)?s?)?|m(?:in(?:ute)?s?)?|h(?:(?:ou)?rs?)?)\b(?P<half>\s+and\s+a\s+half)?"
 A_WHILE = r"(?:(?:quite\s+)?a\s+(?:while|bit|time|moment)|some\s+time)"
-LATER = {"again": 600, "group": 20}  # what "after a while" is
+LATER = {"again": 600, "group": 20, "each time": 60}  # what "after a while" is, and "every time": so long after the last one is dead
 FEW_AT_ONCE = 5  # what "not too many at the same time" is
 
 
@@ -69,7 +69,9 @@ THEY = r"(?:(?:that|which|who|and|but|they|it|these|those|will|would|should|can|
 BACK = rf"{THEY}(?:(?:comes?|coming|came|are|is|be|gets?|rises?|pops?)\s+back|return(?:s|ing)?|re-?spawn(?:s|ing|ed)?|re-?set(?:s|ting)?|re-?appear(?:s|ing)?|repeat(?:s|ing)?|(?:comes?|spawns?|appears?|attacks?|rises?)\s+again|again)(?:\s+again)?"
 NEVER = re.compile(rf"\b{THEY}(?:never|do(?:es)?n't|do(?:es)? not|won't|not|no)\s+(?:comes?\s+back|return|re-?spawn(?:s|ing)?|again)\b|(?<!\bat )\b(?:only\s+|just\s+)?once(?=\s*(?:$|[,.;!]|and\b|but\b))|\b(?:only|just)\s+(?:(?:triggers?|happens?|works?|begins?|starts?|spawns?|appears?|attacks?|comes?)\s+)?once\b(?!\s+(?:the|an?|they|somebody|someone|it|you|we|i)\b)|\b(?:triggers?|happens?)\s+(?:only\s+|just\s+)?once\b|\bone\s+time\s+only\b", re.I)
 AGAIN = (re.compile(rf"\b{BACK}(?:\s+(?:after|every|each|in|within|once(?:\s+an)?)(?=\s))?\s+{TIME}(?:\s+later)?", re.I), re.compile(rf"\b(?:after|every|each|in)\s+{TIME}\s+{BACK}\b", re.I),
-         re.compile(rf"\b{BACK}(?:\s+(?:after|in)\s+{A_WHILE}|\s+later)?(?!\w)", re.I))
+         re.compile(rf"\b{BACK}(?:\s+(?:after|in)\s+{A_WHILE}|\s+later|\s+(?P<each>(?:every|each)\s+(?:single\s+)?time))?(?!\w)", re.I))
+ANEW = "\ue0fe"  # stands for "every time", where that begins a part of a sentence: "every time somebody walks by"
+EACH_TIME = re.compile(rf"\b(?:(?:and|but|it|that|should|shall|must|will|happens?|starts?|begins?|works?|only|anew)\s+)*(?:(?:every|each)\s+(?:single\s+)?time\b|{ANEW})|{ANEW}|\balways(?=\s*(?:$|[,.;!]))", re.I)
 EVERY = re.compile(rf"\b(?:every|each)\s+{TIME}", re.I)
 UNTIL = re.compile(r"\b(?:until|till|as\s+long\s+as|while)\s+(?:(?:somebody|someone|the\s+(?:party|players?|heroes)|you|we|they|i)\s+(?:destroys?|breaks?|smash(?:es)?|burns?|kills?|closes?)\s+(?P<a>(?:the|a|an|its|their|this|that)\s+[\w' -]+?)"
                    r"|(?P<b>(?:the|a|an|its|their|this|that)\s+[\w' -]+?)\s+(?:(?:is|are|gets?|has\s+been)\s+(?:destroyed|broken|smashed|gone|burn(?:ed|t)|killed|dead|closed|intact|there|standing|alive|open)|stands?|lives?|exists?|burns?|remains?))(?=\s*(?:$|[,.;!]|and\b|but\b))", re.I)
@@ -91,7 +93,8 @@ EASY, HARD = rf"{VERY}(?:easy|weak|simple|harmless)", rf"{VERY}(?:hard|tough|dif
 TOO = ((-2, re.compile(r"\b(?:(?:and|but|that|nothing|not|they|is|are|it|a|bit|little|much|far|still|now|make|get|gets)\s+)*(?:easier|weaker|less\s+(?:hard|difficult|dangerous|deadly)|too\s+(?:hard|strong|difficult|dangerous|deadly|tough))\b(?!\s+(?:to|for\s+them\s+to)\b)", re.I)),
        (2, re.compile(r"\b(?:(?:and|but|that|nothing|not|they|is|are|it|a|bit|little|much|far|still|now)\s+)*too\s+(?:easy|weak|simple|boring)\b", re.I)),
        (-2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{EASY}\b", re.I)), (2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{HARD}\b", re.I)),
-       (-2, re.compile(rf"\b{IT_IS}\s+{EASY}\b|\b{EASY}\s+(?={A_FIGHT}\b)", re.I)), (2, re.compile(rf"\b{IT_IS}\s+{HARD}\b|\b{HARD}\s+(?={A_FIGHT}\b)", re.I)))  # "a tough fight at the gate": nobody is called tough
+       (-2, re.compile(rf"\b{IT_IS}\s+{EASY}\b|\b{EASY}\s+(?={A_FIGHT}\b)", re.I)), (2, re.compile(rf"\b{IT_IS}\s+{HARD}\b|\b{HARD}\s+(?={A_FIGHT}\b)", re.I)),  # "a tough fight at the gate": nobody is called tough
+       *((shift, re.compile(rf"(?:^|(?<=[,;.:!]))\s*(?:(?:and|but|something|rather|quite)\s+)*{how}(?=\s*(?:$|[,.;!]))", re.I)) for shift, how in ((-2, EASY), (2, HARD))))  # "goblins at the gate, easy please"
 SEA = r"(?!\s+(?:of|on|from)\s+the\s+(?:sea|ocean|lake|water|shore|beach))"  # those waves are water
 WAVES = re.compile(rf"\bwave\s+(?:after|upon)\s+wave(?:\s+of)?\b|\b(?:in\s+|with\s+|as\s+)?(?:(?P<n>{N})\s+)?(?:(?:big|small|separate|different|enemy)\s+)?(?:waves?|rounds){SEA}\b{SEA}(?:\s+(?:of|with))?", re.I)
 PAUSE = re.compile(rf"\b(?:(?:and|with|every|each)\s+)*(?:(?:a|an)\s+(?:break|pause|delay|gap)\s+of\s+)?{TIME}\s+(?:in\s+between|between|apart|after\s+(?:each|one\s+an)other)(?:\s+(?:them|each(?:\s+(?:one|wave|group|of\s+them))?|(?:the\s+)?(?:waves|groups|two)))?", re.I)
@@ -102,14 +105,19 @@ ONCE = r"(?:(?:only|just|but|and|always|them|it|that|so|make|happen|happens)\s+)
 A_TIME = {
     "rain": rf"{ONCE}(?:(?:when|if|while|during|in)\s+(?:it(?:'s|\s+is)?\s+rain(?:s|ing)|(?:the\s+|a\s+)?(?:rain(?:y\s+weather)?|storms?|stormy\s+weather)|raining)(?:\s+only)?|(?:stormy|rainy)(?=\s+(?:nights?|days?)))",
     "night": rf"{ONCE}(?:(?:at|by|during|in|through)\s+(?:the\s+)?(?:nights?(?:[- ]?times?)?|dark(?:ness)?(?:\s+hours)?|hours\s+of\s+darkness)|(?:after|from)\s+(?:dark|sunset|nightfall)|(?:when|once|while|as\s+soon\s+as)\s+(?:it(?:'s|\s+is|\s+gets|\s+turns)\s+(?:dark|night)"
-             rf"|night\s+falls|the\s+sun\s+(?:is\s+down|sets|goes\s+down|has\s+set))|night[- ]?time|nightly|(?:every|each)\s+night|nights)(?:\s+(?:time\s+)?only)?",
-    "day": rf"{ONCE}(?:(?:at|by|during|in|through)\s+(?:the\s+)?(?:day(?:[- ]?time|s|light)?(?:\s+time|\s+hours)?|broad\s+daylight)|(?:when|once|while|as\s+soon\s+as)\s+(?:it(?:'s|\s+is|\s+gets)\s+(?:light|day)|the\s+sun\s+(?:is\s+up|rises|comes\s+up|shines))|day[- ]?time|daily)(?:\s+only)?",
+             rf"|night\s+falls|the\s+sun\s+(?:is\s+down|sets|goes\s+down|has\s+set))|night[- ]?time|nightly|(?:every|each)\s+night|nights|(?:from\s+)?(?:dusk|sunset|nightfall|evening)\s+(?:to|till|until)\s+(?:dawn|sunrise|morning))(?:\s+(?:time\s+)?only)?",
+    "day": rf"{ONCE}(?:(?:at|by|during|in|through)\s+(?:the\s+)?(?:day(?:[- ]?time|s|light)?(?:\s+time|\s+hours)?|broad\s+daylight)|(?:when|once|while|as\s+soon\s+as)\s+(?:it(?:'s|\s+is|\s+gets)\s+(?:light|day)|the\s+sun\s+(?:is\s+up|rises|comes\s+up|shines))|day[- ]?time|daily|(?:from\s+)?(?:dawn|sunrise|morning)\s+(?:to|till|until)\s+(?:dusk|sunset|nightfall|evening|night))(?:\s+only)?",
     "snow": rf"{ONCE}(?:when|if|while|during|in)\s+(?:it(?:'s|\s+is)?\s+snow(?:s|ing)|(?:the\s+|a\s+)?(?:snow(?:fall|storms?)?|blizzards?)|snowing)(?:\s+only)?",
     "23-2": rf"{ONCE}(?:at|around)\s+midnight(?:\s+only)?", "11-14": rf"{ONCE}(?:at|around)\s+(?:noon|midday)(?:\s+only)?", "5-8": rf"{ONCE}(?:at|around)\s+(?:dawn|sunrise)(?:\s+only)?", "17-20": rf"{ONCE}(?:at|around)\s+(?:dusk|sunset)(?:\s+only)?"}
 A_TIME = {word: re.compile(rf"\b{said}\b", re.I) for word, said in A_TIME.items()}
-HOURS = re.compile(rf"\b{ONCE}(?:from|between)\s+(\d{{1,2}})(?:\s*(?:o'?clock|h|:00))?\s+(?:to|until|till|and|-)\s+(\d{{1,2}})(?:\s*(?:o'?clock|h|:00)\b)?(?!\s*(?:seconds?|minutes?|m\b))", re.I)
+CLOCK = {word: n for n, word in enumerate("midnight one two three four five six seven eight nine ten eleven twelve".split())} | {"noon": 12, "midday": 12}
+AN_HOUR, OF_THE_DAY = rf"\d{{1,2}}|{'|'.join(CLOCK)}", r"(?:\s*(?:o'?\s?clock|h\b|:00))?(?:\s*(?P<{}>[ap]\.?m\b\.?|at\s+night|(?:in|at)\s+(?:the\s+)?(?:night|morning|evening|afternoon)))?"
+HOURS = re.compile(rf"\b{ONCE}(?:from|between)\s+(?P<a>{AN_HOUR}){OF_THE_DAY.format('of_a')}\s*(?:to|until|till|and|-)\s*(?P<b>{AN_HOUR}){OF_THE_DAY.format('of_b')}(?=\s*(?:$|[^\w\s]|(?:and|but|only|at|in|on|by|near|when|with|while|or|then|there)\b))", re.I)  # "between two and four goblins" is no time
 A_PARTY = re.compile(rf"\b(?:(?:for|with|as|we\s+are|we're)\s+(?:(?:a|our|my)\s+)?(?:party|group|team)|(?:a\s+)?party)\s+of\s+(?P<a>{N})(?=\s*(?:$|[,.;!]|(?:players|heroes|people|adventurers|(?:(?:at|of|with|on)\s+)?(?:level|lvl))\b))(?:\s+(?:players|heroes|people|adventurers))?|\bfor\s+(?P<b>{N})\s+(?:players|adventurers|characters|heroes|people)\b", re.I)
 GONE = re.compile(r"^\W*(?:(?:please|can\s+you|now)\s+)*(?:remove|delete|take\s+away|get\s+rid\s+of|clear(?:\s+away)?)\s+(?P<what>.+?)\W*$", re.I)
+
+FEW = rf"\d{{1,2}}|{'|'.join(word for word, n in CLOCK.items() if 0 < n and word not in ('noon', 'midday'))}"
+RANGE = re.compile(rf"(?<!from\s)(?<!level\s)(?<!levels\s)\b(?:between\s+(?P<a>{FEW})\s+and\s+(?P<b>{FEW})|(?P<c>{FEW})(?:\s*[-–]\s*|\s+(?:to|or)\s+)(?P<d>{FEW}))(?=\s+(?!(?:o'?\s?clock|h|[ap]\.?m|and|but|at|in|on|by|when|with|only)\b)[a-z])", re.I)  # "2-4 goblins", "every 10 to 20 seconds"
 
 # ---- when a group comes ----------------------------------------------------------------------------------------
 WHEN = r"(?:only\s+)?(?:when(?:ever)?|once|as\s+soon\s+as|if|after)\s+"
@@ -117,6 +125,7 @@ DEAD = r"(?:dead|killed|slain|gone|defeated|beaten|down|fallen|dies?|died|falls?
 THOSE = (r"(?:(?:all|both|most|each|every\s+one|everyone|everybody|every)(?:\s+of\s+(?:them|those|these))?(?:\s+the\s+\w+)?|the\s+(?:last|first|others?|rest|previous|second|third)(?:\s+(?:(?:one|wave|group|enem(?:y|ies)|two|three|few)s?(?:\s+of\s+them)?|of\s+(?:them|those)))?|they(?:\s+all)?|those|these|it|that)")
 KILLS = r"(?:(?:i|we|you|they|the\s+(?:party|players?|heroes)|somebody|someone)\s+(?:have\s+|has\s+)?(?:kill(?:s|ed)?|slays?|defeat(?:s|ed)?|beat(?:s|en)?|clear(?:s|ed)?|finish(?:es|ed)?)\s+)"
 SOMEBODY = r"(?:somebody|someone|anybody|anyone|(?:the|a|any)\s+(?:party|players?|heroe?s?|character|thief)|players|i|we|you|they|people)"
+WHENEVER = re.compile(rf"\b(?:(?:every|each)\s+(?:single\s+)?time(?:\s+(?:when|that))?|whenever)\s+(?={SOMEBODY}\s)", re.I)
 DOES = r"(?:opens?|opened|loots?|looted|uses?|used|pulls?|pulled|touch(?:es|ed)?|push(?:es|ed)?|press(?:es|ed)?|rings?|rung|strikes?|struck|hits?|beats?|takes?|taken|took|steals?|stolen|reads?|breaks?|broken|destroys?|destroyed|disturbs?|disturbed|lights?|lit|robs?|robbed|clicks?(?:\s+on)?|blows?)"
 A_THING = r"(?:the|a|an|that|this|their|its|his|her)\s+[\w'-]+(?:\s+(?!(?:when|and|but|or|then|with|who|that|comes?|appears?|in|on|at|is|are|gets?|has|have)\b)[\w'-]+){0,3}(?:\s+in\s+room\s+\d+)?"
 WHENS = (  # the first that fits counts
@@ -144,7 +153,9 @@ COVER = re.compile(r"\b(?:rocks?|boulders?|stones|trees?|trunks?|bush(?:es)?|shr
 A_WAY = re.compile(r"\b(?:bridges?|roads?|paths?|ways?|pass|passages?|corridors?|crossings?|crossroads?|ford|trails?|streets?|tracks?|alleys?|gates?|doors?|entrances?|entry|exits?|stairs?|steps)\b", re.I)
 STOP = (rf"(?:{FROM}|{AT}|when|once|after|if|until|while|who|that|which|with|and|or|but|then|comes?|coming|arrives?|appears?|attacks?|attacking|waits?|waiting|jumps?|leaps?|rises?|rush(?:es)?|spawns?|shows?|are|is|only|never|not|as|please|pls|"
         r"at|by|to|for|during|because|every|again|shall|should|must|will|would|can|may|has|have|had|needs?|gets?|becomes?|each\s+(?:with|of)|area(?=\s*$)|spot(?=\s*$)|scene(?=\s*$)|encounter(?=\s*$))")
-A_PLACE = rf"(?:(?:the|a|an|our|my|its|their|each|every|both|this|that|some|all)\s+)?(?:very\s+)?(?:(?!{STOP}\b)[\w'\ue100\ue101.+-]+)(?:\s+(?!{STOP}\b)[\w'\ue100\ue101.+-]+){{0,4}}(?:\s+(?:of|to|into)\s+(?:the|a|an|this|that|our|my|its|their)\s+(?!{STOP}\b)[\w'-]+(?:\s+(?!{STOP}\b)[\w'-]+){{0,3}})?"
+SO_MANY = r"(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|(?<!room\s)(?<!chamber\s)(?<!hall\s)(?<!number\s)\d{1,2})"
+SO_MANY = rf"{SO_MANY}\s+(?!(?:{STOP}|{SO_MANY})\b)[a-z]"  # "in room 3 four goblins" is in room 3
+A_PLACE = rf"(?:(?:the|a|an|our|my|its|their|each|every|both|this|that|some|all)\s+)?(?:very\s+)?(?:(?!{STOP}\b)[\w'\ue100\ue101.+-]+)(?:\s+(?!{STOP}\b|{SO_MANY})[\w'\ue100\ue101.+-]+){{0,4}}(?:\s+(?:of|to|into)\s+(?:the|a|an|this|that|our|my|its|their)\s+(?!{STOP}\b)[\w'-]+(?:\s+(?!{STOP}\b)[\w'-]+){{0,3}})?"
 WHERE = re.compile(rf"(?:\b(?P<hides>{HIDES})\s+)?\b(?:(?P<from>{FROM})|(?P<at>{AT}))\s+(?P<what>{A_PLACE})(?:\s+(?:ambush\s+)?(?:area|spot|scene|encounter)\b)?", re.I)
 TO = re.compile(r"(?:to|into|onto|for|towards?)\b", re.I)
 NO_THING = re.compile(r"(?:(?:the|a|an|one|each|every|its|some|far|dark|very)\s+)*(?:corners?|middle|cent(?:er|re)|walls?|sides?|ends?|back|front|floor|ground|edges?|air|open|distance)(?:\s+of\s+(?:the|this|that|it|a)\b(?:\s+(?:room|area|chamber|map))?)?", re.I)  # "in the corner": nothing is called so
@@ -237,6 +248,26 @@ def cut(pattern, text, each=None):
     return hits, " ".join(pattern.sub(each or " ", text).split()) if hits else text
 
 
+def between(hit):
+    """"2-4 goblins" are three, and "three or four" are four, as they always were here"""
+    low, high = (CLOCK.get(word.lower(), 0) or int(word) for word in (hit["a"] or hit["c"], hit["b"] or hit["d"]))
+    return str((low + high + 1) // 2) if low < high else hit[0]
+
+
+def hours(hit):
+    """"From ten to four", "from 10 pm to 4 am", "between six and eight in the evening" -> "22-4", "18-20". Who gives no part of the day and goes back on the clock means the night"""
+    def of(word, part):
+        n, part = CLOCK[word.lower()] if word.lower() in CLOCK else int(word), re.sub(r"[^a-z]", "", (part or "").lower())
+        late = part == "pm" or "evening" in part or "afternoon" in part or "night" in part and n >= 6
+        return n % 12 + 12 * late if part and n <= 12 else n, bool(part) or word.lower() in ("midnight", "noon", "midday")
+    (a, sure), (b, too) = of(hit["a"], hit["of_a"]), of(hit["b"], hit["of_b"])
+    if not sure and a <= 12 and (a > b or too and b - 12 > a):
+        a += 12
+    elif sure and not too and b <= 12 and a < b + 12 and a >= 12:
+        b += 12
+    return f"{a % 24}-{b % 24}"
+
+
 def settings(text, said, lost):
     """What is said about all of it, wherever it stands -> (the text without it, the same with it, how many waves, the seconds between them or -1)"""
     more, waves, pause = {}, 0, -1
@@ -258,11 +289,11 @@ def settings(text, said, lost):
     if hits:
         more["until"] = " ".join((hits[0]["a"] or hits[0]["b"]).split())
     only, anew = [], re.search(r"\b(?:every|each)\s+(?:single\s+)?(?:night|day|evening|morning)\b|\b(?:nightly|daily)\b", text, re.I)
+    hits, text = cut(HOURS, text)  # before "at night": "from ten at night to four"
+    only += [hours(hits[0])] if hits else []
     for word, times in A_TIME.items():
         hits, text = cut(times, text)
         only += [word] if hits else []
-    hits, text = cut(HOURS, text)
-    only += [f"{int(hits[0][1]) % 24}-{int(hits[0][2]) % 24}"] if hits else []
     more["only"] = " ".join(only)
     hits, text = cut(PAUSE, text)
     pause = seconds(hits[0]) if hits else pause
@@ -271,7 +302,7 @@ def settings(text, said, lost):
     for pattern in AGAIN:
         if "again" not in more:
             hits, text = cut(pattern, text)
-            more |= {"again": seconds(hits[0]) if "unit" in pattern.groupindex else LATER["again"]} if hits else {}
+            more |= {"again": seconds(hits[0]) if "unit" in pattern.groupindex else LATER["each time" if hits[0]["each"] else "again"]} if hits else {}
     more |= {"again": -1} if anew and more.get("again") != 0 else {}
     reinforced = REINFORCED.search(text)
     hits, text = cut(EVERY, text)
@@ -284,6 +315,8 @@ def settings(text, said, lost):
     more |= {"most": min(number(hits[0]["n"]), 40) if hits[0]["n"].lower() != "many" else FEW_AT_ONCE} if hits else {}
     hits, text = cut(STRONGER, text)
     more["stronger"] = bool(hits)
+    hits, text = cut(EACH_TIME, text)  # after "stronger each time"
+    more |= {"again": LATER["each time"]} if hits and "again" not in more else {}
     for shift, pattern in TOO:
         hits, text = cut(pattern, text)
         more |= {"shift": shift} if hits else {}
@@ -411,7 +444,8 @@ def read(what, more_=False):
         return Said(gone=gone["what"])
     quotes, lost, begins = [], [], ""
     text = QUOTE.sub(lambda hit: quotes.append(((hit[1] or hit[2]).strip(), bool(re.search(r"\bfirst\b", hit[0][:hit.start(1 if hit[1] else 2) - hit.start()], re.I)))) or f" \ue000{len(quotes) - 1}\ue001 ", TITLED.sub(lambda hit: f"{hit[1]}{hit[2] or hit[3]}", text))
-    looks, text = cut(LOOKS, text)
+    text = RANGE.sub(between, text)
+    looks, text = cut(LOOKS, WHENEVER.sub(f" {ANEW} when ", text))
     lost += [" ".join(hit[0].split()) for hit in looks]
     text = COMING.sub(lambda hit: " in " if hit["into"] else " at " if hit["onto"] else " ", text)
     text = re.sub(r"\bblock(?:s|ing)?\s+(?=(?:the|their|our)\s+(?:way|road|path|route)\s+(?:to|from|into)\b)", "on ", text, flags=re.I)

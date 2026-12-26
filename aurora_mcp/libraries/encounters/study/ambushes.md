@@ -15,6 +15,8 @@
 | "a spider every ten seconds until the nest is destroyed" | A nest: more and more of them, until the party burns it down |
 | "... never more than five at once" | The others wait until there is room |
 | "... only at night, comes back every night" | By day nobody is there. Who doesn't fight at dawn runs away |
+| "whenever somebody crosses the bridge", "... every time" | It begins anew, a minute after the last of them is dead |
+| "... from ten at night to four in the morning", "from dusk till dawn" | Only at these hours of the game's clock |
 | "... the leader shouts 'Your money or your life!'" | The first of them says it, over their head |
 | "... for level 5", "for two players of level 3" | Who comes, and how many, fits that party |
 | "two wolves in each chamber" | An ambush in every one of them |

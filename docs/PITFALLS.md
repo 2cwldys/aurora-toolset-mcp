@@ -467,6 +467,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The guide of ambushes said "every time", "from ten to four" and "easy", and each of them became somebody's name: "Nobody is called goblins every time"** (`ambushes.py`): nobody had said the
+  guide's own examples to the tool. A test takes all that stands in quotes in the guide and in the table of the wiki page now, reads it, and nothing may be left over, change nothing or be a name that
+  is none. It found these three at once. Also read since then: "whenever somebody walks by", "from 10 pm to 4 am", "from dusk till dawn", "2-4 goblins", "in the crypt two ghouls rise". Test:
+  `test_each_example_of_the_guide_is_understood`, `test_every_time`, `test_the_hours_of_a_clock`
 - **"Four goblins from behind" looked for somebody called "goblins from behind", though the guide said that one can say it, and "from the left" was a thing that nobody had built** (`ambushes.py`,
   `lairs.py`): what a guide promises was never said to the tool. A side is one of fixed forms now, never a place and never part of a name. The spot has to lie on that side, and so has the last of the
   way on foot from there: behind the wall to the left of a corridor may be the next corridor, and whoever waits there comes around the corner, from the front. Each example of a guide belongs in a

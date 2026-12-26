@@ -1,5 +1,6 @@
 """Tests of the library encounters: what a sentence about an ambush means, who comes, and where they lie. The script is played in test_waves.py, the tool in test_foes.py"""
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -93,6 +94,43 @@ class Words(unittest.TestCase):
             self.assertEqual(short(ambushes.on_top(before, words)), after, words)
         for where, parts in (("behind the rocks from the left", ("behind the rocks", "from the left")), ("from behind the rocks", ("from behind the rocks", "")), ("from behind", ("", "from behind")), ("from the southeast", ("", "from the southeast")), ("", ("", ""))):
             self.assertEqual(ambushes.apart(where), parts)
+
+    def test_every_time(self):
+        """The guide said "every time", and "four goblins every time" looked for somebody called "goblins every time" """
+        for words, groups, place, again in (
+            ("four goblins at the bridge every time", ["4 goblins"], "at the bridge", 60), ("every time somebody walks by, four goblins attack", ["4 goblins"], "", 60), ("whenever the party crosses the bridge, two wolves attack", ["2 wolves"], "at the bridge", 60),
+            ("each time somebody enters the crypt two ghouls rise", ["2 ghouls"], "in the crypt", 60), ("each time somebody opens the chest, two ghosts appear", ["2 ghosts, used the chest"], "", 60), ("it should happen every time", [], "", 60), ("it comes back every time", [], "", 60),
+            ("goblins at the gate, always", ["goblins"], "at the gate", 60), ("it comes back after ten minutes every time", [], "", 600), ("three waves of goblins that get stronger each time", ["goblins", "goblins, dead", "goblins, dead"], "", None),
+            ("in room 3 four goblins attack", ["4 goblins"], "in room 3", None), ("behind the three crates two rats wait", ["2 rats, behind the three crates"], "", None)):
+            said = ambushes.read(words)
+            self.assertEqual((short(said), said.place, said.again, said.lost), (groups, place, again, ()), words)
+
+    def test_the_hours_of_a_clock(self):
+        for words, only in (("from 22 to 4", "22-4"), ("from ten to four", "22-4"), ("from 10 pm to 4 am", "22-4"), ("from ten at night to four in the morning", "22-4"), ("between six and eight in the evening", "18-20"), ("from eight in the evening to ten", "20-22"),
+                            ("from six in the evening until midnight", "18-0"), ("from midnight to three", "0-3"), ("from 8 to 12", "8-12"), ("from noon to five o'clock", "12-17"), ("from dusk till dawn", "night"), ("from dawn to dusk", "day"), ("between 9 am and 5 pm", "9-17")):
+            said = ambushes.read(f"goblins at the gate {words}")
+            self.assertEqual((short(said), said.place, said.only, said.lost), (["goblins"], "at the gate", only, ()), words)
+        for words, groups, more in (("between two and four goblins at the gate", ["3 goblins"], {}), ("2-4 goblins at the gate", ["3 goblins"], {}), ("3 or 4 goblins at the gate", ["4 goblins"], {}), ("two to six wolves at the gate", ["4 wolves"], {}),
+                                    ("a goblin every 10 to 20 seconds at the gate", ["1 goblin"], {"every": 15}), ("goblins at the gate for 2-4 players", ["goblins"], {"party": 3}), ("goblins at the gate for level 3-5", ["goblins"], {"level": 4}), ("goblins at the gate, easy", ["goblins"], {"shift": -2})):
+            said = ambushes.read(words)
+            self.assertEqual((short(said), said.place, {name: value for name, value in said._asdict().items() if name not in ("groups", "place") and value != getattr(ambushes.Said(), name)}), (groups, "at the gate", more), words)
+
+    def test_each_example_of_the_guide_is_understood(self):
+        """What a guide says one can say was not always tried. All that stands in quotes there is read here: nothing may be left over, and nobody may have a name that is none"""
+        people = set("bandit bandits undead goblin goblins archer archers necromancer skeleton skeletons wolf wolves troll mage shaman spider ghosts chief".split())
+        names = lambda said: {word for group in said.groups for word in group.who.lower().split()} - people
+        guide, wiki = ((HERE / file).read_text("utf-8") for file in ("guides/ambushes.md", "study/ambushes.md"))
+        part = lambda text, begins, ends: text.partition(begins)[2].partition(ends)[0]
+        quoted = lambda text: re.findall(r'"([^"]+)"', text)
+        for words in (*quoted(part(guide, "- **Where they wait", "## Change it")), *(re.sub(r"^\.\.\. ", "", words) for words in quoted("\n".join(row.split(" | ")[0] for row in part(wiki, "|---|---|\n", "\n\n").splitlines()[:-4])))):
+            said = ambushes.read(words) if ambushes.read(words) != ambushes.Said() else ambushes.read(f"four goblins attack, two wolves come {words}")  # "when somebody opens the chest" is a part of a sentence
+            self.assertTrue(said not in (ambushes.Said(), ambushes.read("four goblins attack, two wolves come")) and not said.lost and not names(said), (words, said))
+        before = ambushes.read("four goblins at the bridge, two archers behind the rocks, and when all are dead a mage comes, 20 seconds later their leader")
+        changes = [words for words in quoted(part(guide, "## Change it", "Two changes in one sentence")) if words != "the zombie"]
+        self.assertGreater(len(changes), 15)
+        for words in changes:
+            now = ambushes.on_top(before, words)
+            self.assertTrue(now != before and not now.lost and not names(now), (words, now))
 
     def test_that_somebody_comes_is_nothing_new(self):
         """An ambush begins when somebody comes, so "when the party walks by" says nothing more. Where they come to is its place"""
