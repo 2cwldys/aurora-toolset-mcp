@@ -5,11 +5,26 @@
 look different. Blender works on this computer without a window. Nothing of the module changes until `make_thing` brings it in.
 
 ## The way
-1. `sculpt(name="Black Iron Chest", steps=["add an x lattice on top of the lid, rusty iron"])`: its material in the name, and as steps only what is special. It begins by itself with the nearest thing of the game and says
-   with which. That gives the right size, the right pieces and what opens. It is a start, not a rule: change of it whatever the wish wants otherwise. "Statue of a wolf" takes the wolf of the game, in stone.
-   Steps that build a body ("add a box called body, 1 x 0.6 x 0.5 m, black iron") get that thing, too, in this size and material; a lid, legs or a base that it has are not added again, and the answer names them.
-2. Look at the picture and read the lines that begin with NOT DONE and LOOK. Mend with new steps only: `sculpt(name="Iron Chest", steps=["move the lock 0.05 m up"])`. `"undo"` takes the last step back.
-3. `make_thing("sculpted Iron Chest", next_to="the well")` shows it in the area, and makes it after the user's yes.
+1. `sculpt(name="a black marble throne with gold trim and a skull on each armrest")`: all of the user's words for the thing, and no steps. They are made of these words, on the nearest thing of the game, which stays whole:
+   what it is made of, what comes on it, what is gone or broken, how large it is. The answer calls it "Black Marble Throne".
+2. Look at the picture and read LEFT OUT: the game has no such thing, or the original no place for it that can be measured. Tell the user, and add nothing of your own instead. A thing with four fifths of the wish is good; something torn or extra is not.
+3. `make_thing("sculpted Black Marble Throne", next_to="the well")` shows it in the area, and makes it after the user's yes.
+4. Only if the user wants a change: `sculpt(name="Black Marble Throne", steps=["make the skull 1.2 times larger"])`. `"undo"` takes the last step back. NOT DONE and LOOK name what went wrong, with the step that mends it.
+
+What such a wish can say:
+
+| Words | What is made |
+|---|---|
+| of dark oak, black iron, a red and white tent | the material goes to what it is mostly made of. Bands, locks, holes and books stay as they are |
+| tall, small, huge, round, twisted, leaning, bent, cracked, broken | its shape or size really changes. For a broken wagon the game has a ruin |
+| with gold trim, brass corners, iron bands, moss | the original's own trim or bands, or fittings on its corners |
+| with a candle and a book on it, a crystal on top | they stand on it, side by side |
+| a skull on each armrest, who holds a shield and a spear | on the two ledges beside the seat, in the hands of the figure |
+| that holds three swords, with eight candles | so many, and what hung there before is gone |
+| that lost a wheel, without its head | that piece is gone, and a cart leans to that side |
+| with a wooden roof, a bucket (a well), iron plates (a wagon), an opening (an oven) | made for the place where such a thing has it |
+
+A name alone ("Black Iron Chest") with steps for what is special works, too. Steps that build a body get the thing of the game instead, in this size and material; a lid, legs or a base that it has are not added again. "Statue of a wolf" takes the wolf of the game, in stone.
 
 From the ground up, for what the game has nothing like, with `begin="from scratch"` or "from scratch" in the name: the largest piece first, then the others, each by the name of the piece it touches.
 

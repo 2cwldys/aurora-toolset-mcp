@@ -39,7 +39,8 @@ FORMS = (  # those above count first
     Form(r"frames?|borders?|rims?", "lattice", (0.8, 0.8, 0.04), True, True, {"many": 1, "straight": True, "one_way": True}),
     Form(r"rings?|hoops?|bands?|torus|donuts?|straps? around", "ring", (0.4, 0.4, 0.05), True, True), Form(r"tubes?|pipes?|chimneys?|barrels? of a cannon", "tube", (0.3, 0.3, 0.8), True),
     Form(r"pyramids?|(?:square |four[- ]sided )?(?:spikes?|studs?)", "pyramid", (0.08, 0.08, 0.12), True), Form(r"thorns?|cones?|round spikes?|points?", "cone", (0.2, 0.2, 0.4), True),
-    Form(r"horns?|tusks?|claws?|fangs?|talons?|tentacles?", "horn", (0.16, 0.3, 0.6)), Form(r"roofs?|gables?|tents?", "roof", (1.2, 1.0, 0.6)), Form(r"wedges?|ramps?", "wedge", (0.6, 0.8, 0.4)),
+    Form(r"candles?", "candle", (0.12, 0.12, 0.34)), Form(r"(?:standing|upright|latin) cross(?:es)?|crucifix(?:es)?", "crucifix", (0.32, 0.06, 0.5)),
+    Form(r"horns?|tusks?|claws?|fangs?|talons?|tentacles?", "horn", (0.16, 0.3, 0.6)), Form(r"canop(?:y|ies)", "canopy", (2.0, 1.8, 2.6)), Form(r"buckets?|pails?", "bucket", (0.5, 0.5, 0.6)), Form(r"roofs?|gables?|tents?", "roof", (1.2, 1.0, 0.6)), Form(r"wedges?|ramps?", "wedge", (0.6, 0.8, 0.4)),
     Form(r"stairs?|steps?|staircases?", "stairs", (1.0, 1.2, 0.8)), Form(r"stars?", "star", (0.4, 0.4, 0.05), True), Form(r"hearts?", "heart", (0.4, 0.4, 0.06), True),
     Form(r"crescents?|half[- ]moons?|moons?|sickles?", "crescent", (0.4, 0.4, 0.05), True), Form(r"gems?|jewels?|diamonds?|ruby|rubies|emeralds?|sapphires?", "gem", (0.12, 0.12, 0.08), True),
     Form(r"crystals?|shards?", "crystal", (0.2, 0.2, 0.7), True), Form(r"spirals?|coils?|springs?|helix|corkscrews?", "spiral", (0.4, 0.4, 0.8)), Form(r"wheels?", "wheel", (0.8, 0.8, 0.1), True),
@@ -47,7 +48,7 @@ FORMS = (  # those above count first
     Form(r"discs?|disks?|coins?|round (?:plates?|tops?|slabs?|lids?|bases?|foot|feet)|(?:round |circular )?(?:holes?|openings?)|(?:rivets?|nails?|buttons?)", "cylinder", (0.4, 0.4, 0.05), True),
     Form(r"plates?|panels?|sheets?|tiles?|shutters?", "box", (0.6, 0.6, 0.03), True, True), Form(r"(?:square |rectangular )?(?:slots?|slits?|windows?|notch(?:es)?|grooves?|recess(?:es)?|niches?)|square (?:holes?|openings?)|rectangular (?:holes?|openings?)", "box", (0.3, 0.3, 0.3), True),
     Form(r"lids?", "box", (0.5, 0.5, 0.12), False, True),
-    Form(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
+    Form(r"box(?:es)?|cubes?|(?:rectangular )?(?:prisms?|cuboids?)|blocks?|bricks?|slabs?|boards?|planks?|beams?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
 )
 THINGS = []  # [function(noun) -> (its code, (wide, deep, high)) or None]: begun.py puts in what the game has. "A sword on the front of the rack" is one of the game's own swords
 TALL = {"cylinder", "cone", "horn", "tube", "crystal", "spiral", "drop", "vase", "pyramid"}  # "0.5 m long" is their height
@@ -56,6 +57,7 @@ WORN = r"(?:scratch(?:es)?|dents?|chips?|nicks?|scars?|damages?|wear|weathering|
 GROWN = {"moss": "mossy", "rust": "rusty", "blood": "bloody", "snow": "snowy", "dirt": "dirty", "mud": "dirty", "soot": "dirty", "grime": "dirty"}  # what lies on a thing changes how it looks, and is no piece
 PUT = r"(?:add|put|make|cut|carve|draw|create|place|spread|give (?:the |it |its )?(?:[a-z0-9]+ )?)"
 DOES = (  # (what a step begins with, the verb)
+    (r"(?:add|put) (?:\w+ )?fittings (?:in|at|on|to) (?:the |all )?corners\b", "fittings"), (r"take off the weapons\b", "bare"), (r"(?:put|fit|add) .{0,30}\bplates on both sides\b", "plated"), (r"put .{0,30}\bbands around everything$", "bands"), (r"(?:take off|lose) (?:the |a )?(?:(?:left|right|front|back) )?wheel\b", "lose"), (r"change the number of\b", "count"),
     (rf"{PUT} ?{SOME}cracks?\b(?! open)|crack\b|make .{{1,40}}\bcracked$", "crack"), (r"make .{1,40}\b(?:round|circular|cylindrical)(?: (?:from above|all around|like a (?:drum|barrel|tower)))?$", "circle"),
     (rf"{PUT} ?{SOME}{WORN}\b", "rough"), (r"make .{1,40}\b(?:chipped|damaged|eroded|scratched)(?: by .*)?$", "rough"), (rf"{PUT} ?{SOME}(?:{'|'.join(GROWN)})\b(?! ?(?:covered|colou?red))|make .{{1,40}}\b(?:{'|'.join(GROWN.values())})$", "grow"),
     (r"(?:cut|carve|bend|curve|turn|shape|form)\b.*\b(?:spiral|helix|helical|corkscrew)\b", "twist"),
@@ -192,6 +194,10 @@ def place_in(text):
     if found := text.take(r"\b(?:one )?(on|at|in|under|below|beneath|on top of|above)? ?(?:each of )?(?:the |all |each |every |its )*(?:four |4 )?(top |upper |bottom |lower )?corners?\b(?: of)?"):
         where = "top" if found[1] == "on top of" or (found[2] or "").strip() in ("top", "upper") else "under" if found[1] in ("under", "below", "beneath") or (found[2] or "").strip() in ("bottom", "lower") else None
         return {"rel": "corners", "where": where, "to": text.piece() or "all"}
+    if text.take(r"\bon (?:each|both|the|its) (?:of the )?(?:arm ?rests?|arms)\b"):
+        return {"rel": "ledges", "to": "all"}
+    if text.take(r"\bover the middle of\b"):
+        return {"rel": "over", "to": text.piece() or "all"}
     if limbs := "|".join(re.escape(n) for n in text.names if re.match(r"(?:left|right) \w+", n)):  # "in the right hand" is a piece, and no side
         if m := text.take(rf"\b(in|into|on|onto|at|to|from) (?:the |its |his |her )?({limbs})\b"):
             return {"rel": "top" if m[1] in ("on", "onto") and "hand" not in m[2] else "inside", "to": m[2]}
@@ -282,7 +288,7 @@ def drawn(text):
 
 def named_in(text):
     """The name that somebody gives, and takes it"""
-    found = text.take(r"\b(?:called|named|name it|call it|as) (?:the |an? )?([a-z][a-z0-9 ]{0,22}?)(?=\s*(?:$|[,.;:]|\b(?:of|on|at|under|in|with|made|around|that|from|and|\d)\b))")
+    found = text.take(r"\b(?:called|named|name it|call it|as) (?:the |an? )?([a-z][a-z0-9 ]{0,22}?)(?=\s*(?:$|[,.;:]|\b(?:of|on|at|over|under|in|with|made|around|that|from|and|\d)\b))")
     return found[1].strip() if found else ""
 
 
@@ -376,6 +382,9 @@ def added(text):
             raise ValueError("a side has 0.002 to 40 m. People are about 1.9 m high")
         step.update(size=size, usual=usual)
     step.update(name=name or singular_name(said, form), flat=form.flat, **place)
+    if step["shape"] == "canopy":  # it stands on its posts over what is there
+        step.update(rel="above", to=place.get("to") or "all")
+        step.pop("free", None)
     if step["shape"] == "thing":
         wide, deep, high = form.size
         if deep > 2 * max(wide, high) and (place.get("rel") not in ("top", None) or text.take(r"\b(?:standing|upright|vertical(?:ly)?)\b")):  # a sword lies in the game's files, and at a wall or in a hand it stands
@@ -648,7 +657,45 @@ def back(text):
     return {"many": (int(found[1]) if found[1].isdigit() else MANY[found[1]]) if found else 1}
 
 
-READS = {"add": added, "grow": grown, "crack": cracked, "circle": plain("circle"), "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
+def fitted_out(text):
+    text.take(r"^(?:add|put) (?:\w+ )?fittings (?:in|at|on|to) (?:the |all )?corners\b(?: of)?")
+    return {"name": "corners", "look": look_in(text), "piece": text.piece() or "all"}
+
+
+def bared(text):
+    text.text = ""
+    return {"what": "weapon"}
+
+
+def plated(text):
+    text.take(r"^(?:put|fit|add)\b")
+    text.take(r"\bplates on both sides\b(?: of)?")
+    piece = text.piece()
+    return {"name": "plates", "look": look_in(text), "piece": piece if piece and piece != "all" else "body"}
+
+
+def banded(text):
+    text.take(r"^put\b")
+    text.take(r"\bbands around everything$")
+    return {"name": "bands", "look": look_in(text), "piece": "all"}
+
+
+def lost(text):
+    side = text.take(r"\b(left|right)\b")
+    text.text = ""
+    return {"what": "wheel", "side": side[1] if side else "left"}
+
+
+def counted(text):
+    many = text.take(r"\bto (\d+)\b")
+    text.take(r"^change the number of\b")
+    piece = text.piece()
+    if not many or not piece or piece == "all":
+        raise ValueError("say it so: change the number of the candles to 8")
+    return {"piece": piece, "many": min(40, int(many[1]))}
+
+
+READS = {"fittings": fitted_out, "bare": bared, "plated": plated, "bands": banded, "lose": lost, "count": counted, "add": added, "grow": grown, "crack": cracked, "circle": plain("circle"), "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
          "smooth": plain("smooth"), "rough": plain("rough"), "repeat": repeated, "mirror": plain("mirror"), "move": moved_step, "turn": turned_step, "size": sized_step, "paint": painted, "hinge": hinged,
          "spin": spun, "rename": renamed, "split": split_step, "remove": removed, "simpler": fewer, "undo": back}
 NAMES = ["box", "cylinder", "cone", "ball", "dome", "bowl", "egg", "drop", "vase", "ring", "tube", "lattice", "grid", "bars", "frame", "plate", "disc", "pyramid", "roof", "wedge", "arch", "stairs", "star",
@@ -690,7 +737,7 @@ def understood(line, names):
 def named_after(step, names):
     """The pieces that are there after a step"""
     names = [*names]
-    if step["do"] in ("add", "split"):
+    if step["do"] in ("add", "split", "fittings", "plated", "bands"):
         name = step["name"]
         n = 2
         while step["do"] == "add" and name in names:
