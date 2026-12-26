@@ -17,7 +17,7 @@ You set up the local agent in one folder and find everything for it there. Claud
 - Not right yet: after "I take the second picture" that model began to furnish a room instead of building the hammer. The page says what to type until that is mended. With Claude all three steps work.
 - **Local agents** have the tool `imagine` like everybody else. A model that sees no pictures reads in words what is on them.
 - **Pitfalls** none this time.
-- **Wiki** small: [The local agent](../docs/LOCAL_AGENT.md)
+- **Wiki** small: [Things to fetch besides](../aurora_mcp/study/extras.md) says that the painter's script is in both folders, and [the local agent's page](../docs/LOCAL_AGENT.md) shows the three steps
 
 ## Commits in it
 
