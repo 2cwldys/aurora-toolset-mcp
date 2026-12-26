@@ -429,6 +429,11 @@ def is_a_thing(word, said):
     return not word.endswith("ly") and bool(re.search(rf"\b(?:with|an?|his|her|its|their|the|two|three|some|and) (?:(?!(?:is|are|was|looks?|who|that|which|and)\b)[\w'-]+ ){{0,2}}{re.escape(word)}\b(?=\s*(?:$|[.,;:!?|]|(?:and|with|on|in|at|for|from|of|to|who|that|beside|near|over|is|are)\b))", said, re.I))
 
 
+def plain_name(words):
+    """Smugglers' Cave, smugglers_cave and smugglerscave are one area"""
+    return re.sub(r"\W|_", "", str(words or "")).lower()
+
+
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=(), alive=(), whole=()):
@@ -441,8 +446,15 @@ class Job:
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
         self.began, self.tries, self.mending = time.time(), Counter(), False  # tries: {(where it begins, a demand of the user): how often the model was asked for it}, mending: it is asked for one now
+        self.planned = set()  # the areas that the program itself had made for this wish: the model makes none of them anew
         self.offered = {}  # {tool: the calls that its answers wrote out}
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
+
+    def stands(self, name, args):
+        """A second new_area of the same name takes the place of the first one, and all that was made in it or lies behind its doors is lost. So it isn't run, unless the user said something meanwhile"""
+        if name == "new_area" and isinstance(args, dict) and plain_name(args.get("name")) in self.planned and len(self.wishes) == 1:
+            return f"NOT RUN: {args['name']} is there already, as the wish needs it, and other things stand in it by now. Add what is missing with furnish, place, make_person or make_thing."
+        return ""
 
     def ran_now(self, name, args, text, fine, words=""):
         """-> how often this tool failed in a row"""
@@ -1053,6 +1065,8 @@ class Agent:
                     return f"{order}\n(No module is open yet, so nothing is made. Call only open_module now: if I named a module, that one, else a new one with create=true. The program does the ready steps after it.)"
                 job.ran_now(name, args, text, fine, words)
                 done.append(f"{brief(name, args)}{'' if fine else ' -> it failed'}"[:120])
+                if fine and name == "new_area":
+                    job.planned.add(plain_name(args.get("name")))
                 if fine and name == "new_area" and not self.followed and not self.waiting:
                     await self.until_stopped(self.page_opens(job.area))
                 if stop := bool(self.screen.lines) or HEARD in text:  # they say something: that comes first
@@ -1206,7 +1220,9 @@ class Agent:
                 words = in_words(name, args if isinstance(args, dict) else {}, self.box.doing)
                 self.screen.step(words)
                 self.screen.status(words)
-                if before := job.barred(name, args):  # small models try the same thing again and again, and in the end nothing more gets done
+                if planned := job.stands(name, args):
+                    before, text, new, fine = "", planned, [], False
+                elif before := job.barred(name, args):  # small models try the same thing again and again, and in the end nothing more gets done
                     text, new, fine = before, [], False
                     job.refused, job.refusal = job.refused + 1, (words, before)
                 elif job.enough(name, args):

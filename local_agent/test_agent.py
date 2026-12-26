@@ -887,11 +887,12 @@ class Tests(unittest.TestCase):
                 some += [demands.Demand(one, "person", start=5 + n, state="there" if one in seen else "missing", how=f'make_person(area="AREA", who="{one}")') for n, one in enumerate(guards)]
                 some += [demands.Demand("a riddle", "talk", start=90, state="missing", how="Write that talk yourself")]
                 return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text=f"Made {name}")], meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
-        it = self.make([[words("I can't.")] for _ in range(6)], more=("guide", "new_area", "make_person"))
+        it = self.make([[use("new_area", name="hall", rooms="a hall with guards")], *([words("I can't.")] for _ in range(6))], more=("guide", "new_area", "make_person"))
         it.client, it.looks = Makes(), False
         asyncio.run(it.work("a hall with ten guards and a riddle " * 5))
         built = [(name, args) for name, args in it.client.did if name in ("new_area", "make_person")]
-        self.assertEqual([name for name, _ in built], ["new_area", "make_person"])
+        self.assertEqual([name for name, _ in built], ["new_area", "make_person"])  # the hall that the model wanted anew would have taken the guards away
+        self.assertIn("NOT RUN: hall is there already", next(one["content"] for one in it.messages if one["role"] == "tool"))
         self.assertEqual("\n".join(args["who"] for _, args in built[1:]).split("\n"), guards)
         self.assertEqual({args["area"] for _, args in built[1:]}, {"Hall"})
         told = next(one["content"] for one in it.messages if one["role"] == "user")
