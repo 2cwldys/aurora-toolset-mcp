@@ -74,6 +74,7 @@ class News(unittest.TestCase):
                      ["make_person", {"who": "two guards", "area": "Castle Hall"}]]
         self.assertEqual(one.told(), "1. new area Castle Hall; 2. person Aldric, a king, in red (Castle Hall); 3. place Barrel, Chair (Castle Hall); 4. person two guards (Castle Hall)")
         self.assertEqual(one.told(last=True), "person two guards (Castle Hall)")
+        self.assertEqual([rehearsal.in_short("portrait", {"of": who}) for who in ("Marta", "everybody in the hall")], ["portrait Marta", "portrait everybody in the hall"])
         left = lambda which: [n for n, step in enumerate(one.steps, 1) if step in one.without(which)]
         for which, stay in (("2", [1, 3, 4]), ("2 and 4", [1, 3]), ("2-4", [1]), ("1 to 3", [4]), ("the guards", [1, 2, 3]), ("all", []), (3, [1, 2, 4])):
             self.assertEqual(left(which), stay, which)
