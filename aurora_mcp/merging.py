@@ -388,30 +388,14 @@ def same(name, one, other):
 
 
 # ---- numbers -----------------------------------------------------------------------------------------------------------------------------
-def apart(base, mine, theirs):
-    """Two people took the same number for different things. base, mine, theirs: {number: what stands there, as a text} -> ({old: new} for ours, {old: new} for theirs). What is the same on both sides gets
-    the same number, the first of two that are different keeps it, whoever asks, and the other goes behind all that is taken"""
-    new, there = [], []  # {number: text} of each side, {text: number}
-    for side in (mine, theirs):
-        met, own = Counter(), {}
-        for number, text in sorted(side.items()):
-            if number not in base:
-                met[text] += 1
-                own[number] = text, met[text]  # somebody may want the very same twice
-        new.append(own)
-        there.append({text: number for number, text in own.items()})
-    moves, taken, holds = ({}, {}), {*base, *mine, *theirs}, {}
-    def free():
-        taken.add(number := max(taken) + 1)
-        return number
-    for text in sorted({*there[0]} & {*there[1]}):  # what both have goes to one of its two numbers
-        holds.setdefault(number := next((n for n in sorted({there[0][text], there[1][text]}) if n not in holds), None) or free(), text)
-        for side in (0, 1):
-            if there[side][text] != number:
-                moves[side][there[side][text]] = number
-    waits = [(number, text, side) for side in (0, 1) for number, text in new[side].items() if text not in there[1 - side]]
-    for number, text, side in sorted(waits):
-        if number in holds:
-            moves[side][number] = free()
-        holds.setdefault(number, text)
-    return moves
+def apart(was, mine, theirs, free):
+    """Two people took the same number, or the same tag, for different things. mine, theirs: {number: which thing it is}, was: {thing: the number that both know it by}, free(thing): one that nobody has ->
+    {thing: its number from now on}. What both have gets one number, and one that it got since then counts. The first of two that are different keeps it, whoever asks, and the other gets a free one"""
+    at = [{thing: number for number, thing in side.items()} for side in (mine, theirs)]
+    wants = lambda thing: sorted({side[thing] for side in at if thing in side}, key=lambda number: (number == was.get(thing), number))
+    holds, out = set(), {}
+    for thing in sorted({*at[0], *at[1]}, key=lambda thing: ((len(wants(thing)) > 1) if thing in at[0] and thing in at[1] else 2, thing not in was, wants(thing)[0], thing)):
+        number = next((one for one in wants(thing) if one not in holds), None)
+        holds.add(number := free(thing) if number is None else number)
+        out[thing] = number
+    return out

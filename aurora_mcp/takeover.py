@@ -68,9 +68,10 @@ def alike(mine, theirs, name):
         return False
 
 
-def free(stem, taken, fits=lambda new: False):
-    """Another name, just as long: so it also fits into a compiled script. fits(new): whether one that is taken holds the very same"""
-    for tail in (*LETTERS, *(a + b for a in "_" + LETTERS for b in LETTERS)):
+def free(stem, taken, fits=lambda new: False, first=0):
+    """Another name, just as long: so it also fits into a compiled script. fits(new): whether one that is taken holds the very same. first: with which tail to begin"""
+    first %= len(LETTERS)
+    for tail in (*LETTERS[first:], *LETTERS[:first], *(a + b for a in "_" + LETTERS for b in LETTERS)):
         if len(tail) <= len(stem) - (len(stem) > 1) and ((new := stem[:-len(tail)] + tail) not in taken or fits(new)):
             return new
     raise ValueError(f"No free name was found for {stem}. Nothing was taken.")

@@ -7,6 +7,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **The number of a faction is its place in the list** (`in_place` in `exchange.py`): the list was merged by name, and new ones stood there in the order of the alphabet. The numbers fitted only
+  because they had been given in that order, too, and a faction without a name was left at the end. Test: `test_the_same_number_and_the_same_name_for_different_things`.
+- **A number doesn't say which row it is** (`things_in` in `exchange.py`): with a third person the last version that two of them share can have other numbers than both have now, and a throne looked
+  like an altar without a question. Each row, text and faction gets its identity once, when it is first seen, and the history keeps it. Played with 700 random stories of two to four people, four of
+  them are `test_whatever_they_do`.
+- **Three people had five guards on the second evening** (`free` in `takeover.py`, `same_things` in `exchange.py`): each had made a `guard`, and who got which new name went by who came first. So two
+  of them had the same two under each other's names. The name follows from the thing itself now, from its first version, and by that one it is known again under any name. Tests:
+  `test_three_of_them_come_to_the_same`, `test_the_same_thing_under_two_names`.
 - **The second evening asked what the first had settled** (`History.taken` in `exchange.py`): what comes out of taking in is a version that both have, but its bytes were never kept. So the next time
   was compared with an older one, and a field that only one of them had changed since then was a question, or fell back. It is kept now. Test: `test_the_next_evening_counts_from_the_last_one`.
 - **A row that was never sent counts as known** (`exchange.py`): Ben got three rows of a table with an area, together with the mark of the whole table. When all of it came later, it "was there already".

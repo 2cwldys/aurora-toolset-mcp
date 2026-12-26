@@ -9,6 +9,7 @@ import re
 import time
 import zipfile
 import zlib
+from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
@@ -66,6 +67,8 @@ class Taken(NamedTuple):
     loose: list    # scripts that have to be compiled anew
     names: dict    # {key of ours: its new one}
     marks: dict    # {key: [marks]} that count afterwards
+    things: dict   # {mark: {number: which thing it is}}, see History
+    places: dict   # {tag: [which place it is, its first tag]}, see places_in
     was: dict      # {key: its name before both had something of that name}
 
 
@@ -142,7 +145,11 @@ def gathered(files, haks=(), talk=""):
 
 
 def packed_json(what):
-    return json.dumps(what, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return plain(what).encode("utf-8")
+
+
+def plain(what):
+    return json.dumps(what, ensure_ascii=False, sort_keys=True)
 
 
 def rows_of(table, below):
@@ -168,6 +175,67 @@ def table_with(data, below, there=None):
     return table.data()
 
 
+def numbered(keys):
+    """Those of them that hold things which others point to by their number: texts, rows of tables, factions. First those that others point to"""
+    tables = {key for key in keys if key.startswith(HAK) and key.endswith(".2da")}
+    to, out = {key: {f"{HAK}{other}.2da" for other, _ in links_of(key[len(HAK):-4]).values()} for key in tables}, [WORDS] if WORDS in keys else []
+    while tables:
+        out.append(min(tables, key=lambda key: (len(to[key] & tables - {key}), key)))
+        tables.discard(out[-1])
+    return [*out, *({"repute.fac"} & {*keys})]
+
+
+def rows_in(key, data):
+    """{number: what stands there}"""
+    if key == "repute.fac":
+        return {n: name.lower() for n, one in enumerate(load_gff(data)[0].get("FactionList", ())) if (name := str(one.get("FactionName", "")))}  # one without a name only keeps a number free, see in_place
+    return {int(n): row for n, row in (json.loads(data) if key == WORDS else json.loads(data)["rows"]).items()} if data is not None else {}
+
+
+def things_in(key, data, things):
+    """{number: which thing it is} where nobody knows it yet: by how it looks, so two people who have made the very same have the same thing. things: {key: that of the tables that it points to}"""
+    to, met, out = links_of(key[len(HAK):-4]) if key.endswith(".2da") else {}, Counter(), {}
+    points = lambda table, number, cell: str(things.get(table, {}).get(number, cell))
+    for n, row in sorted(rows_in(key, data).items()):
+        if isinstance(row, dict):  # not the number of what it points to, for that one may change
+            row = plain({name: points(f"{HAK}{to[name][0]}.2da", int(cell) - to[name][1], cell) if name in to and cell.lstrip("-").isdigit() else points(WORDS, int(cell), cell) if re.fullmatch(r"\d{8}", cell) else cell for name, cell in row.items()})
+        met[row] += 1  # somebody may want the very same twice
+        out[n] = merging.mark(f"{row} {met[row]}")[:12]
+    return out
+
+
+def tag_of(one, name="Tag"):
+    return str(one.get(name) or "").lower()
+
+
+WAYS = {}  # {the sum of the bytes of an area: its ways}, as with MARKS
+
+
+def ways(data):
+    """(tag, the tag that it leads to, what it is and where) of the doors and waypoints of an area: a door leads to one of them by its tag"""
+    if data is None or b"Door List" not in data and b"WaypointList" not in data:
+        return ()
+    if (one := hashlib.sha1(data).digest()) not in WAYS:
+        WAYS[one] = tuple((tag_of(way), tag_of(way, "LinkedTo"), merging.title(way)) for part in ("Door List", "WaypointList") for way in load_gff(data)[0].get(part, ()))
+    return WAYS[one]
+
+
+def born(marks):
+    """The first version that anybody knows. It says which thing it is, whatever became of it since"""
+    return next((mark for mark in reversed(marks) if mark != GONE), "")
+
+
+def places_in(items, marks, known, led=()):
+    """{tag: [which place it is, the tag that it had at first]} of all that a door leads to. The place may not be there yet, or no door that leads to it: then it is known from whoever has both"""
+    there = {key: ways(data) for key, data in sorted(items.items()) if key.endswith(".git")}
+    led, held, out = {to for some in there.values() for _, to, _ in some} | {*led}, {tag for some in there.values() for tag, _, _ in some}, {}
+    for key, some in there.items():
+        for tag, _, what in some:
+            if tag and tag in led:
+                out.setdefault(tag, [merging.mark(f"{born(marks.get(f'{stem_of(key)}.are', ())) or key} {what}")[:12], tag])
+    return out | {tag: row for tag, row in known.items() if tag in led or tag in held}
+
+
 # ---- what was there before -----------------------------------------------------------------------------------------------------------------
 class History:
     """Which versions of each file of a module there were, in a folder: only what went from one to the other, and how it began. {key: [marks, the newest first]}"""
@@ -180,11 +248,14 @@ class History:
         self.marks, self.first = known.get("marks", {}), {*known.get("first", ())}  # first: the keys that were there at the very beginning
         self.was = known.get("was", {})
         self.given = known.get("given", {})  # {key: mark} as it was handed over last
+        self.things = known.get("things", {})  # {mark of a table: {number: which thing it is}}: a row stays the same one when it changes, and when it gets another number
+        self.places = known.get("places", {})  # {tag: which place a door with it leads to}, see places_in
         self.fresh = not known
 
     def taken(self, came, items):
         """A pack was taken in. came: the Taken, items: all of the module afterwards"""
         self.marks, self.was = {**{key: row for key, row in self.marks.items() if key not in came.names}, **came.marks}, came.was
+        self.things, self.places = {**self.things, **came.things}, came.places
         for key, data in came.items.items():
             self.keep(mark_of(key, data), data)  # both have it now: from here the next evening counts
         self.note(items)
@@ -192,8 +263,10 @@ class History:
 
     def save(self):
         self.folder.mkdir(parents=True, exist_ok=True)
+        newest = {mark for row in self.marks.values() for mark in row[:20]}
+        self.things = {mark: some for mark, some in self.things.items() if mark in newest}  # nobody goes back further than that
         partial = self.file.with_name(self.file.name + ".partial")
-        partial.write_text(json.dumps({"marks": self.marks, "first": sorted(self.first), "was": self.was, "given": self.given}), "utf-8")
+        partial.write_text(json.dumps({"marks": self.marks, "first": sorted(self.first), "was": self.was, "given": self.given, "things": self.things, "places": self.places}), "utf-8")
         partial.replace(self.file)
 
     def keep(self, mark, data):
@@ -216,6 +289,21 @@ class History:
         for key, row in self.marks.items():
             if key not in items and row[0] != GONE:
                 row.insert(0, GONE)
+        self.note_things(items)
+        self.places = places_in(items, self.marks, self.places)
+
+    def note_things(self, items):
+        """Which thing each row is. A row that looks different now is the same one still, if its old look isn't at another number"""
+        known = {}
+        for key in numbered(items):
+            mark, *older = [mark for mark in self.marks[key] if mark != GONE]
+            if mark not in self.things:
+                new, last = things_in(key, items[key], known), next((mark for mark in older if mark in self.things), None)
+                was, before, now = self.things.get(last, {}), rows_in(key, self.data(last)) if last else {}, rows_in(key, items[key])
+                went = {plain(before[n]): was[str(n)] for n in before if n not in now and str(n) in was}
+                there = {plain(row) for n, row in now.items() if n not in before}
+                self.things[mark] = {str(n): went.get(plain(row), new[n]) if n not in before or plain(before[n]) in there and before[n] != row else was.get(str(n), new[n]) for n, row in now.items()}
+            known[key] = {int(n): thing for n, thing in self.things[mark].items()}
 
     def begun(self, module, backups):
         """The first time: how it was in the user's own module and in the backups of it"""
@@ -340,7 +428,8 @@ def write(path, state, history, items, full, by="", to="", what="", page=""):
     used |= {WORDS: sorted(map(int, json.loads(state.items[WORDS])))} if WORDS in state.items else {}
     about = {"format": FORMAT, "by": by, "for": to, "what": what, "when": time.strftime("%Y-%m-%d"), "module": state.title, "project": state.project, "whole": full, "haks": state.haks, "others": state.others,
              "where": {name: hak for name, hak in state.where.items() if HAK + name in items}, "marks": rows, "was": {key: old for key, old in history.was.items() if key in items}, "first": sorted({*items} & history.first), "names": sorted(state.items), "used": used,
-             "some": [key for key, data in items.items() if data != state.items.get(key)]}  # of these only a part is in it, such as three rows of a table
+             "some": [key for key, data in items.items() if data != state.items.get(key)],  # of these only a part is in it, such as three rows of a table
+             "things": things_known(history, state, items, before), "places": places_in(items, history.marks, history.places)}
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".partial")
     try:
@@ -361,6 +450,15 @@ def write(path, state, history, items, full, by="", to="", what="", page=""):
     history.given |= {key: rows[key][0] for key in items}
     history.save()
     return about
+
+
+def things_known(history, state, items, before):
+    """Which thing each row is in the tables of a pack. A part of a table is a version of its own"""
+    out = {mark: history.things[mark] for mark in before if mark in history.things}
+    for key in numbered(items):
+        there, all_ = rows_in(key, items[key]), history.things.get(mark_of(key, state.items.get(key, items[key])), {})
+        out[mark_of(key, items[key])] = {n: thing for n, thing in all_.items() if int(n) in there}
+    return out
 
 
 KEY = re.compile(r"(?:hak/)?[\w-]{1,32}\.\w{2,4}|words\.json")
@@ -398,8 +496,10 @@ def sound(about):
     """Whether each part of it has the form that write gives it"""
     strings = lambda some: isinstance(some, list) and all(isinstance(one, str) for one in some)
     names = lambda some, inside: isinstance(some, dict) and all(isinstance(key, str) and inside(value) for key, value in some.items())
+    thing = lambda one: isinstance(one, str) and re.fullmatch(r"[0-9a-f]{12}", one)
     return (all(strings(about.get(name, [])) for name in ("haks", "others", "first", "names", "some")) and names(about.get("marks", {}), strings) and all(names(about.get(name, {}), lambda one: isinstance(one, str)) for name in ("where", "was"))
-            and names(about.get("used", {}), lambda some: isinstance(some, list) and all(isinstance(one, int) for one in some)) and all(isinstance(about.get(name, ""), str) for name in ("by", "for", "what", "when", "module", "project")))
+            and names(about.get("used", {}), lambda some: isinstance(some, list) and all(isinstance(one, int) for one in some)) and names(about.get("things", {}), lambda some: names(some, thing) and all(n.isdigit() for n in some)) and names(about.get("places", {}), lambda one: strings(one) and len(one) == 2 and thing(one[0]))
+            and all(isinstance(about.get(name, ""), str) for name in ("by", "for", "what", "when", "module", "project")))
 
 
 # ---- taking one in ----------------------------------------------------------------------------------------------------------------------------
@@ -420,12 +520,15 @@ class Join:
             if (now := mark_of(key, self.theirs[key])) not in self.others[key][:1]:
                 self.others[key].insert(0, now)
         self.held, self.first = history, {*history.first, *pack.about.get("first", ())} if self.project else set()
-        self.used = pack.about.get("used", {})
-        self.was = dict(history.was)
+        self.used, self.bases = pack.about.get("used", {}), {}
+        self.things, self.known = {}, {**pack.about.get("things", {}), **history.things}  # {key: {number: which thing it is}} from now on, and {mark: the same} of all versions
+        self.was, self.places = dict(history.was), {}
         self.names, self.said, self.clashes, self.news, self.anew = {}, [], [], [], set()
 
     def before(self, key):
-        """The last version that both had -> its bytes, or None"""
+        """The last version that both had, with the numbers of now -> its bytes, or None"""
+        if key in self.bases:
+            return self.bases[key]
         mine, theirs = self.ours.get(key, []), self.others.get(key, [])
         met = sorted((mine.index(mark) + theirs.index(mark), mark) for mark in {*mine} & {*theirs} - {GONE})
         return next((data for _, mark in met if (data := self.data(key, mark)) is not None), None)
@@ -459,12 +562,11 @@ class Join:
         self.anew |= {f"{new.get(stem_of(key), stem_of(key))}.nss" for key in files if key.endswith(".ncs") and f"{new.get(stem_of(key), stem_of(key))}.ncs" not in out}
         marks = self.ours if side is self.mine else self.others
         moved = {key: f"{new[stem_of(key)]}.{kind_of(key)}" for key in marks if "/" not in key and stem_of(key) in new}
-        for key, now in moved.items():
-            marks[now] = marks.pop(key)
-            if key in files:
-                self.was[now] = key
+        marks |= {moved[key]: row for key, row in [(key, marks.pop(key)) for key in moved]}  # all at once: two of them may change places
+        was, back = self.was if side is self.mine else self.pack.about.get("was", {}), {now: key for key, now in self.names.items()}
+        self.was |= {now: was.get(key, key) for key, now in moved.items() if key in files}
         if side is self.mine:
-            self.names |= {key: now for key, now in moved.items() if key in files}
+            self.names |= {back.get(key, key): now for key, now in moved.items() if key in files}
         for table, data in side.items():
             if table.startswith(HAK) and table.endswith(".2da") and (hit := next((cell for row in json.loads(data)["rows"].values() for cell in row.values() if str(cell).lower() in new), None)):
                 self.said.append(f"LOOK, {table[len(HAK):]} speaks of {hit}, which has the name {new[str(hit).lower()]} now")
@@ -472,15 +574,42 @@ class Join:
             del side[key]
         side |= out
 
+    def born(self, stem, side):
+        """{kind of file: its first version that anybody knows} of what has this name on one side. It is the same for all, whatever became of it since"""
+        items, marks = (self.mine, self.ours) if side == 0 else (self.theirs, self.others)
+        return {kind_of(key): born(marks.get(key, ())) for key in self.files(items) if stem_of(key) == stem and kind_of(key) not in ("ncs", "git")}
+
     def same_things(self):
-        """What got another name when it was taken in keeps that one on both sides"""
+        """What got another name when it was taken in is the same thing still, also if a third person's computer has found yet another name for it. Both sides go on with one of its names, the same one whoever
+        asks. An empty area is like every other one, so what stands in it proves nothing"""
+        was, sides = (self.was, self.pack.about.get("was", {})), (self.files(self.mine), self.files(self.theirs))
+        stems = [{}, {}]  # {name: {kind: all its versions}}
+        for side, marks, out in zip(sides, (self.ours, self.others), stems):
+            for key in side:
+                if kind_of(key) not in ("ncs", "git"):
+                    out.setdefault(stem_of(key), {})[kind_of(key)] = {*marks.get(key, ())} - {GONE}
+        one = lambda a, b: (kinds := stems[0][a].keys() & stems[1][b].keys()) and all(stems[0][a][kind] & stems[1][b][kind] for kind in kinds)
+        home = {stem for stem in stems[0].keys() & stems[1].keys() if one(stem, stem)}
+        by = {}
+        for stem, kinds in stems[1].items():
+            for kind, marks in kinds.items() if stem not in home else ():
+                for mark in marks:
+                    by.setdefault((kind, mark), set()).add(stem)
+        given = [{stem_of(key) for key in some} for some in was]
+        pairs = {(a, b) for a, kinds in stems[0].items() if a not in home for kind, marks in kinds.items() for mark in marks for b in by.get((kind, mark), ()) if (a in given[0] or b in given[1]) and one(a, b)}
+        pairs = sorted(pairs, key=lambda pair: (sorted(self.born(pair[0], 0).values()), sorted(pair)))
+        pairs = [(a, b) for n, (a, b) in enumerate(pairs) if a != b and not any(a == c or b == d for c, d in pairs[:n])]
+        blocked = ({*map(stem_of, sides[0])} - {a for a, _ in pairs}) | (({*map(stem_of, sides[1])} | {*self.pack.about.get("names", ())}) - {b for _, b in pairs})
         new = [{}, {}]
-        sides = (self.mine, self.ours, self.was), (self.theirs, self.others, self.pack.about.get("was", {}))
-        for n, (side, marks, was) in enumerate(sides):
-            other, others, _ = sides[1 - n]
-            for key, old in sorted(was.items()):
-                if key in side and key not in other and old in other and {*marks[key]} & {*others[old]} - {GONE} and not (old in side and {*marks[old]} & {*others[old]} - {GONE}):
-                    new[1 - n].setdefault(stem_of(old), stem_of(key))
+        for a, b in pairs:
+            names = sorted((a, b), key=lambda name: (name not in given[0] | given[1], name))
+            name = next((name for name in names if name not in blocked), "") or self.free(names[0], blocked | {one for pair in pairs for one in pair})
+            blocked.add(name)
+            for n, old in enumerate((a, b)):
+                if old != name:
+                    new[n][old] = name
+            if a != name:
+                self.said.append(f"What you call {a} is {name} from now on, as with the others, and all that speaks of it follows")
         for side, names in zip((self.mine, self.theirs), new):
             if names:
                 self.renamed(side, names)
@@ -508,112 +637,99 @@ class Join:
         taken = {stem_of(key) for key in (*self.mine, *self.theirs, *self.pack.about.get("names", ()))}
         new = [{}, {}]
         for stem, keys in sorted(stems.items()):
-            all_ = lambda side: "".join(mark_of(key, side[key]) for key in sorted(keys))
-            loses = 0 if all_(self.mine) > all_(self.theirs) else 1
-            new[loses][stem] = self.free(stem, taken)
+            born = ["".join(sorted(self.born(stem, side).values())) or "".join(mark_of(key, items[key]) for key in keys) for side, items in enumerate((self.mine, self.theirs))]
+            loses = 0 if born[0] > born[1] else 1
+            new[loses][stem] = self.free(stem, taken, born[loses])
             taken.add(new[loses][stem])
             self.said.append(f"Both of you made something called {stem}. {'Yours' if loses == 0 else 'Theirs'} is {new[loses][stem]} from now on, and all that speaks of it follows")
         for side, names in zip((self.mine, self.theirs), new):
             if names:
                 self.renamed(side, names)
 
-    def free(self, stem, taken):
-        while self.game(new := takeover.free(stem, taken)):
+    def free(self, stem, taken, thing=""):
+        """Another name for this thing. Which one depends on the thing, and not on who came first: else a third person has the same two under each other's names"""
+        while self.game(new := takeover.free(stem, taken, first=int(merging.mark(thing)[:8], 16) if thing else 0)):
             taken.add(new)
         return new
 
     # ---- numbers ----------------------------------------------------------------------------------------------------------------------------
     def numbers(self):
         """Rows of tables, texts and factions that both added under the same number get out of each other's way, and what points to them goes along"""
-        tables = {key for side in (self.mine, self.theirs) for key in side if key.startswith(HAK) and key.endswith(".2da")}
-        self.numbered(WORDS)
-        to = {key: {f"{HAK}{other}.2da" for other, _ in links_of(key[len(HAK):-4]).values()} for key in tables}
-        while tables:  # first those that others point to: a row is only the same if what it points to is
-            now = min(tables, key=lambda key: (len(to[key] & tables - {key}), key))
-            tables.discard(now)
-            self.numbered(now)
-        self.factions()
-
-    def numbered(self, key):
-        if key not in self.mine or key not in self.theirs:
-            return
-        rows = lambda data: {} if data is None else {int(n): packed_json(row).decode() if isinstance(row, dict) else row for n, row in (json.loads(data) if key == WORDS else json.loads(data)["rows"]).items()}
-        base, mine, theirs = rows(self.before(key)), rows(self.mine[key]), rows(self.theirs[key])
-        for n in self.used.get(key, ()):  # a part of a module doesn't show which other numbers are taken there
-            if n not in theirs and n not in mine:
-                base.setdefault(n, "")
-        self.moved(key, merging.apart(base, mine, theirs), mine, theirs)
-
-    def moved(self, key, moves, mine, theirs):
-        for side, new, rows in ((self.mine, moves[0], mine), (self.theirs, moves[1], theirs)):
-            if not new:
+        keys = numbered({**self.mine, **self.theirs})
+        which = [{key: self.things_in(key, side[key]) for key in keys if key in side} for side in (self.mine, self.theirs)]  # before the first number changes, for with it the rows that point there look different
+        given, one = self.pack.about.get("things", {}), {}  # one: {thing: the name that both use for it}, where one of them has known it for longer than the other
+        for mark in {mark for key in keys for mark in {*self.ours.get(key, ())} & {*self.others.get(key, ())}} & given.keys() & self.held.things.keys():
+            for n, thing in self.held.things[mark].items():
+                if n in given[mark] and given[mark][n] != thing:
+                    one |= dict.fromkeys((thing, given[mark][n]), min(thing, given[mark][n]))
+        by = lambda things: {n: one.get(thing, thing) for n, thing in things.items()}
+        which = [{key: by(things) for key, things in side.items()} for side in which]
+        for key in keys:
+            if key not in self.mine or key not in self.theirs:
+                self.things[key] = which[key not in self.mine][key]
                 continue
-            if key == WORDS:
-                side[key] = packed_json({str(new.get(int(n), int(n))): text for n, text in json.loads(side[key]).items()})
-            else:
-                held = json.loads(side[key])
-                side[key] = packed_json({**held, "rows": {str(new.get(int(n), int(n))): row for n, row in held["rows"].items()}})
-            table = key.removeprefix(HAK).removesuffix(".2da")
-            follow(side, table, new)
-            if key != WORDS:
-                self.said.append(f"Both of you added to {table}. {'Your' if side is self.mine else 'Their'} row{'s' * (len(new) > 1)} {', '.join(f'{old} is {now} now' for old, now in sorted(new.items())[:6])}{' ...' if len(new) > 6 else ''}, and all that points there goes along")
-                numbers = re.compile(rf"\b(?:{'|'.join(map(str, new))})\b") if max(new) > 99 else None
-                if numbers and (hits := [name for name, data in side.items() if name.endswith(".nss") and numbers.search(filenames.bare(filenames.code_of(data)))]):
-                    self.said.append(f"LOOK, a script may mean such a number: {takeover.few(sorted(hits))}")
+            before = self.before(key)
+            base, mine, theirs = by(self.things_in(key, before)), which[0][key], which[1][key]
+            if key == "repute.fac" and not base:
+                base = {n: thing for n, thing in mine.items() if n < USUAL}
+            taken = {*base, *mine, *theirs, *self.used.get(key, ()), -1}  # a part of a module doesn't show which other numbers are taken there
+            to = merging.apart({thing: n for n, thing in base.items()}, mine, theirs, lambda _: (taken.add(n := max(taken) + 1), n)[1])
+            if key == "repute.fac":  # a list, so a number that is free now would be a faction without a name
+                to = {thing: n for n, thing in enumerate(sorted(to, key=to.get))}
+            self.things[key] = {number: thing for thing, number in to.items()}
+            for side, there in ((self.mine, mine), (self.theirs, theirs)):
+                new = {n: to[thing] for n, thing in there.items() if to[thing] != n}
+                side[key] = moved(key, side[key], new)
+                if new:
+                    self.follows(key, side, new)
+            if before is not None:  # what neither of them has any more would only stand in the way
+                self.bases[key] = moved(key, before, {n: to.get(thing) for n, thing in base.items()})
 
-    def factions(self):
-        key = "repute.fac"
-        if key not in self.mine or key not in self.theirs:
+    def things_in(self, key, data):
+        known = self.known.get(mark_of(key, data), {}) if data is not None else {}
+        return {n: known.get(str(n), thing) for n, thing in things_in(key, data, {}).items()}
+
+    def follows(self, key, side, new):
+        """What points to these numbers goes along. new: {old: new}"""
+        table = key.removeprefix(HAK).removesuffix(".2da")
+        follow(side, "factions" if key == "repute.fac" else table, new)
+        if key in (WORDS, "repute.fac"):
             return
-        rows = lambda data: {n: str(one.get("FactionName", "")).lower() for n, one in enumerate(load_gff(data)[0].get("FactionList", ()))} if data is not None else {}
-        base = rows(self.before(key)) or {n: name for n, name in rows(self.mine[key]).items() if n < USUAL}
-        moves = merging.apart(base, *(rows(side[key]) for side in (self.mine, self.theirs)))
-        for side, new in ((self.mine, moves[0]), (self.theirs, moves[1])):
-            if not new:
-                continue
-            fields, kind = load_gff(side[key])
-            there = {new.get(n, n): one for n, one in enumerate(fields["FactionList"])}
-            blank = lambda n: gff.Struct(n, FactionName=gff.CExoString(""), FactionParentID=gff.Dword(0xFFFFFFFF), FactionGlobal=gff.Word(0))
-            fields["FactionList"] = gff.List([gff.Struct(n, **there.get(n, blank(n))) for n in range(max(there) + 1)])
-            for one in fields["FactionList"]:
-                one["FactionParentID"] = gff.Dword(new.get(int(one.get("FactionParentID", 0xFFFFFFFF)), int(one.get("FactionParentID", 0xFFFFFFFF))))
-            for one in fields.get("RepList", ()):
-                for name in ("FactionID1", "FactionID2"):
-                    one[name] = gff.Dword(new.get(int(one[name]), int(one[name])))
-            side[key] = packed(fields, kind)
-            follow(side, "factions", new)
+        self.said.append(f"Both of you added to {table}. {'Your' if side is self.mine else 'Their'} row{'s' * (len(new) > 1)} {', '.join(f'{old} is {now} now' for old, now in sorted(new.items())[:6])}{' ...' if len(new) > 6 else ''}, and all that points there goes along")
+        numbers = re.compile(rf"\b(?:{'|'.join(map(str, new))})\b") if max(new) > 99 else None
+        if numbers and (hits := [name for name, data in side.items() if name.endswith(".nss") and numbers.search(filenames.bare(filenames.code_of(data)))]):
+            self.said.append(f"LOOK, a script may mean such a number: {takeover.few(sorted(hits))}")
 
     def tags(self):
         """A door leads to a door or a waypoint by its tag. If both made a new one with the same tag, the way would lead to the first of the two that the game finds"""
-        ways = lambda data: [one for part in ("Door List", "WaypointList") for one in load_gff(data)[0].get(part, ())] if data is not None else []
         gits = [{key: ways(data) for key, data in side.items() if key.endswith(".git")} for side in (self.mine, self.theirs)]
-        old = {str(one.get("Tag", "")).lower() for key in {*gits[0], *gits[1]} for one in ways(self.before(key))}
-        led = {str(one.get("LinkedTo") or "").lower() for side in gits for things in side.values() for one in things} - old - {""}
-        holds = [{}, {}]
-        for side, out in zip(gits, holds):
-            for key, things in side.items():
-                for one in things:
-                    if (tag := str(one.get("Tag", "")).lower()) in led:
-                        out.setdefault(tag, set()).add(f"{key} {merging.title(one)}")
-        taken = {str(one.get("Tag", "")).lower() for side in gits for things in side.values() for one in things}
-        for tag in sorted(holds[0].keys() & holds[1].keys()):
-            if holds[0][tag] & holds[1][tag]:
-                continue  # it came from one to the other before
-            loses = 0 if sorted(holds[0][tag]) > sorted(holds[1][tag]) else 1
-            new = next(name for n in range(2, 1000) if (name := f"{tag[:28]}_{n}") not in taken)
-            taken.add(new)
-            side = (self.mine, self.theirs)[loses]
-            for key, things in gits[loses].items():
-                if any(tag in (str(one.get("Tag", "")).lower(), str(one.get("LinkedTo") or "").lower()) for one in things):
-                    fields, kind = load_gff(side[key])
-                    for one in (one for part in ("Door List", "WaypointList") for one in fields.get(part, ())):
-                        for name in ("Tag", "LinkedTo"):
-                            if str(one.get(name) or "").lower() == tag:
-                                one[name] = gff.CExoString(new)
-                    side[key] = packed(fields, kind)
-            self.said.append(f"Both of you made a way to something with the tag {tag}. {'Yours' if loses == 0 else 'Theirs'} is {new} from now on, and the doors follow")
-            if hits := [name for name, data in side.items() if name.endswith(".nss") and f'"{tag}"' in filenames.code_of(data).lower()]:
-                self.said.append(f"LOOK, a script names the tag {tag}: {takeover.few(sorted(hits))}")
+        all_ = [{one for some in side.values() for tag, to, _ in some for one in (tag, to)} for side in gits]
+        led = {to for side in gits for some in side.values() for _, to, _ in some}
+        places = [places_in(side, marks, {tag: row for tag, row in known.items() if tag in there}, led) for side, marks, known, there in zip((self.mine, self.theirs), (self.ours, self.others), (self.held.places, self.pack.about.get("places", {})), all_)]
+        one = {}  # {place: the name that both use for it}, where both know it from the same area
+        for key in gits[0].keys() & gits[1].keys():
+            old, met = {tag for tag, _, _ in ways(self.before(key))}, [{(tag, what) for tag, _, what in side[key]} for side in gits]
+            for tag in {tag for tag, _ in met[0]} & {tag for tag, _ in met[1]} & places[0].keys() & places[1].keys():
+                if (a := places[0][tag][0]) != (b := places[1][tag][0]) and (tag in old or any(one == tag for one, _ in met[0] & met[1])):
+                    one |= {a: min(a, b), b: min(a, b)}
+        which = [{tag: one.get(place, place) for tag, (place, _) in side.items()} for side in places]
+        first, taken = {one.get(place, place): tag for side in places[::-1] for place, tag in side.values()}, all_[0] | all_[1]
+        def free(place):  # as with the names of files it depends on the thing, and not on who came first
+            taken.add(new := next(name for n in range(900) if (name := f"{first[place][:28]}_{(int(place, 16) + n) % 900 + 100}") not in taken))
+            return new
+        to = merging.apart(first, *which, free)
+        self.places = {tag: [place, first[place]] for place, tag in to.items()}
+        for side, git, there in zip((self.mine, self.theirs), gits, which):
+            new = {tag: to[place] for tag, place in there.items() if to[place] != tag}
+            for key in [key for key, some in git.items() if any(tag in new or to in new for tag, to, _ in some)]:
+                fields, kind = load_gff(side[key])
+                for way in (way for part in ("Door List", "WaypointList") for way in fields.get(part, ())):
+                    way.update({name: gff.CExoString(new[tag]) for name in ("Tag", "LinkedTo") if (tag := tag_of(way, name)) in new})
+                side[key] = packed(fields, kind)
+            for tag, now in sorted(new.items()):
+                self.said.append(f"Both of you made a way to something with the tag {tag}. {'Yours' if side is self.mine else 'Theirs'} is {now} from now on, and the doors follow")
+                if hits := [name for name, data in side.items() if name.endswith(".nss") and f'"{tag}"' in filenames.code_of(data).lower()]:
+                    self.said.append(f"LOOK, a script names the tag {tag}: {takeover.few(sorted(hits))}")
 
     # ---- all of it ---------------------------------------------------------------------------------------------------------------------------
     def filled(self, key, base, theirs):
@@ -650,7 +766,8 @@ class Join:
             clash = merging.Clash("", "all of it", f"{len(mine)} bytes", f"{len(theirs)} bytes")
             return merging.Same(theirs if choose(clash) == THEIRS else mine, [clash], [])
         try:
-            return merging.merged(key, base, mine, theirs, choose)
+            came = merging.merged(key, base, mine, theirs, choose)
+            return came._replace(data=in_place(came.data)) if key == "repute.fac" else came
         except (KeyError, ValueError, TypeError, IndexError):  # out of shape: one of the two, whole
             clash = merging.Clash("", "all of it, for it can't be taken apart", "yours", "theirs")
             return merging.Same(theirs if choose(clash) == THEIRS else mine, [clash], [])
@@ -705,11 +822,12 @@ class Join:
         has = self.state.items
         now = {key: data for key, data in out.items() if key not in has or has[key] != data and mark_of(key, has[key]) != mark_of(key, data)}  # the toolset writes the same in other bytes than we do
         gone = sorted({*self.state.items} - {*out})
-        marks = {}
+        marks, things = {}, {mark_of(key, out[key]): {str(n): some[n] for n in rows_in(key, out[key]) if n in some} for key, some in self.things.items() if key in out}
         for key, data in out.items():
-            both = [*self.ours.get(key, ()), *(self.others.get(key, ()) if key not in self.some | self.open else ())]  # theirs doesn't count as known while a question about it is open: so it comes again
-            marks[key] = [*dict.fromkeys([mark_of(key, data), *both])]
-        return Taken(now, gone, self.clashes, self.news, list(dict.fromkeys(self.said)), loose, self.names, marks, {**{key: old for key, old in self.pack.about.get("was", {}).items() if key in out}, **self.was})
+            sides = [self.ours.get(key, ()), self.others.get(key, ()) if key not in self.some | self.open else ()]  # theirs doesn't count as known while a question about it is open: so it comes again
+            first = min(filter(None, map(born, sides if key not in self.things else ())), default="")  # by it a thing is known again. If one of them has older copies of it, both agree on one of the two
+            marks[key] = [mark := mark_of(key, data), *(one for one in dict.fromkeys([*sides[0], *sides[1]]) if one not in (mark, first)), *({first} - {"", mark})]
+        return Taken(now, gone, self.clashes, self.news, list(dict.fromkeys(self.said)), loose, self.names, marks, things, self.places, {**{key: old for key, old in self.pack.about.get("was", {}).items() if key in out}, **self.was})
 
     def scripts(self, out):
         """The compiled form of each script comes from the side whose text it has, with all that it includes. Else it is compiled anew -> those"""
@@ -797,6 +915,31 @@ def with_areas(data, areas):
     there = [one for one in fields.get("Mod_Area_list", ()) if str(one["Area_Name"]).lower() in areas]
     known = {str(one["Area_Name"]).lower() for one in there}
     fields["Mod_Area_list"] = gff.List([*there, *(gff.Struct(6, Area_Name=gff.ResRef(area)) for area in sorted({*areas} - known))])
+    return packed(fields, kind)
+
+
+def moved(key, data, new):
+    """A table, the texts or the factions with other numbers. new: {old: new, or None: it goes}"""
+    if key != "repute.fac":
+        held = json.loads(data)
+        rows = {str(to): row for n, row in (held if key == WORDS else held["rows"]).items() if (to := new.get(int(n), int(n))) is not None}
+        return packed_json(rows if key == WORDS else {**held, "rows": rows})
+    fields, kind = load_gff(data)
+    fields["FactionList"] = gff.List([gff.Struct(to, **one) for n, one in enumerate(fields["FactionList"]) if (to := new.get(n, n)) is not None])
+    number = lambda one, name: gff.Dword(new.get(int(one.get(name, 0xFFFFFFFF)), int(one.get(name, 0xFFFFFFFF))) or 0)
+    for one in fields["FactionList"]:
+        one["FactionParentID"] = number(one, "FactionParentID")
+    for one in fields.get("RepList", ()):
+        one["FactionID1"], one["FactionID2"] = number(one, "FactionID1"), number(one, "FactionID2")
+    return in_place(packed(fields, kind))
+
+
+def in_place(data):
+    """The factions, each at the place in the list that is its number: there it is looked for. Their struct says it, whatever order they have"""
+    fields, kind = load_gff(data)
+    there = {one.struct_id: one for one in fields["FactionList"] if str(one.get("FactionName", ""))}
+    blank = lambda n: gff.Struct(n, FactionName=gff.CExoString(""), FactionParentID=gff.Dword(0xFFFFFFFF), FactionGlobal=gff.Word(0))
+    fields["FactionList"] = gff.List([there.get(n) or blank(n) for n in range(max(there, default=-1) + 1)])
     return packed(fields, kind)
 
 

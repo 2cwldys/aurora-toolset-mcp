@@ -2,7 +2,6 @@
 import random
 import sys
 import unittest
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -104,15 +103,23 @@ class Merging(unittest.TestCase):
                 self.assertTrue(merging.same("a.git", merging.merged("a.git", area(*base), one, area(*base)).data, one))  # only one side did something: it is what comes of it
 
     def test_numbers_that_both_took(self):
+        """Each thing has one number for both, each number one thing, and nothing goes. What only got its number since then keeps it"""
         for seed in range(2000):
             rnd = random.Random(seed)
             base = {n: f"b{n}" for n in range(3)}
-            one, other = ({**base, **{n: rnd.choice("pqrstuvw") for n in range(3, 3 + rnd.randint(0, 5))}} for _ in "ab")
-            moves = merging.apart(base, one, other)
-            self.assertEqual(moves, merging.apart(base, other, one)[::-1])
-            a, b = ({new.get(n, n): text for n, text in side.items()} for side, new in zip((one, other), moves))
-            self.assertTrue(all(a[n] == b[n] for n in a.keys() & b.keys()), seed)
-            self.assertEqual((Counter(a.values()), Counter(b.values())), (Counter(one.values()), Counter(other.values())), seed)  # two rows that are the same stay two
+            one, other = (dict(zip(range(8), rnd.sample([*base.values(), *"pqrstuvw"], rnd.randint(0, 8)))) for _ in "ab")
+            moves = []
+            for mine, theirs in ((one, other), (other, one)):
+                last = [max({-1, *base, *one, *other})]
+                moves.append(merging.apart({thing: n for n, thing in base.items()}, mine, theirs, lambda _: (last.append(last[-1] + 1), last[-1])[1]))
+            to = moves[0]
+            self.assertEqual(to, moves[1], seed)  # whoever asks
+            self.assertEqual(({*to}, len({*to.values()})), ({*one.values(), *other.values()}, len(to)), seed)
+            for n, thing in one.items():
+                if other.get(n) == thing:
+                    self.assertEqual(to[thing], n, seed)
+                elif thing not in other.values() and n not in other:
+                    self.assertIn(to[thing], (n, *range(8, 99)), seed)
 
 
 if __name__ == "__main__":
