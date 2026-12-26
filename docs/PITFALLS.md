@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
+  `merge_2da` they still do, and the merged one lies on top with all rows. `loses` merges them once more now: if that gives the top one again, nothing is lost. Below one of the others the merged hak
+  is of no use, and then the note stays. Test: test_tables_and_haks_are_understood
 - **A door led into somebody else's yard** (`places_in` in `exchange.py`): Ben packed the mill alone, and its new door leads to a waypoint in his yard. Anna had a waypoint with the same tag, so his
   door led to hers, without a word. A pack tells now which place a door means, also if the place isn't in it, and names those that are missing. Test: `test_a_door_to_a_place_that_comes_later`.
 - **The number of a faction is its place in the list** (`in_place` in `exchange.py`): the list was merged by name, and new ones stood there in the order of the alphabet. The numbers fitted only

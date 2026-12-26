@@ -830,7 +830,12 @@ class Tests(WithToolset):
             self.assertIn("CLASH in row 4: zz_one (Blast) wins over zz_two", " ".join(said))
             with self.assertRaisesRegex(ValueError, "only one of them, zz_one"):
                 rulebook.merged(shelf, "placeables", shelf.haks)
-        for hak in ("zz_one", "zz_two"):
+            hakbox.write("zz_both", {"spells.2da": both.data()})  # it lies on top now, and a release still noted that rows are lost
+            told = lambda *haks: " ".join(rulebook.order(rulebook.Shelf(haks)))
+            self.assertIn("zz_both wins over zz_one, zz_two: spells.2da", told("zz_both", "zz_one", "zz_two"))
+            self.assertNotIn("Tables don't add up", told("zz_both", "zz_one", "zz_two"))
+            self.assertIn("Tables don't add up", told("zz_one", "zz_both", "zz_two"))  # below one of them it is of no use
+        for hak in ("zz_one", "zz_two", "zz_both"):
             hakbox.hak_path(hak).unlink()
 
     def test_what_the_tables_mean_fits_the_game(self):
