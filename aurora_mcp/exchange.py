@@ -220,6 +220,14 @@ def ways(data):
     return WAYS[one]
 
 
+def leads_out(items, state):
+    """The doors of a pack that lead to a place which isn't in it -> [(area, door, area where it leads to, or "" if nobody has it)]"""
+    held = {tag for key, data in items.items() if key.endswith(".git") for tag, _, _ in ways(data)}
+    out = [(key, what, to) for key, data in sorted(items.items()) if key.endswith(".git") for _, to, what in ways(data) if to and to not in held]
+    there = {tag: key for key, data in sorted(state.items.items(), reverse=True) if out and key.endswith(".git") for tag, _, _ in ways(data)}
+    return [(stem_of(key), what, stem_of(there.get(to, ""))) for key, what, to in out]
+
+
 def born(marks):
     """The first version that anybody knows. It says which thing it is, whatever became of it since"""
     return next((mark for mark in reversed(marks) if mark != GONE), "")

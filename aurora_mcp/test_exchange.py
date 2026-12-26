@@ -399,6 +399,7 @@ class Together(unittest.TestCase):
     def test_a_door_to_a_place_that_comes_later(self):
         """Ben hands over the mill alone, and its new door leads to his yard. Anna has a yard too, with the same tag: the door must not lead there, but to his as soon as it has come"""
         make(self.anna, "yard", "Anna's yard"), make(self.ben, "yard", "Ben's yard", 5)
+        self.assertEqual(exchange.leads_out(exchange.part(self.ben.state(), ["Old Mill"]), self.ben.state()), [("mill", "Ben's yard at 5, 9", "yard")])
         self.anna.takes(self.ben.gives("Old Mill"))
         self.assertEqual(there(self.anna), ["Anna's yard", "door of Ben's yard: "])
         self.assertEqual(self.anna.takes(self.ben.gives()).clashes, [])

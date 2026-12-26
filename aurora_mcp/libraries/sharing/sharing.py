@@ -203,6 +203,10 @@ def handed_over(what):
     lost, _ = release.lacking({name: data for name, data in module.items()}, rulebook.Shelf(bench.module_haks(), module), bench.module_tlk())
     if lost:
         lines.append(("Missing already here", lost))
+    if away := exchange.leads_out(items, one):
+        called = lambda stem: parcel.title(one.items[f"{stem}.are"]) or stem if stem else "a place that is not here either"
+        ways = dict.fromkeys((area, to) for area, _, to in away)
+        lines.append(("Doors to places that are not in it: they lead nowhere until those are there too", [f"from {called(area)} to {called(to)}" for area, to in ways][:8]))
     if theirs := release.from_others(module):
         lines.append(("Made by others: ask them before it goes on to somebody", [f"{plural(count, 'file')} from {name}" for name, count in theirs.items()]))
     if secret := release.private(module):

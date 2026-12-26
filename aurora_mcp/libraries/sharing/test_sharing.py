@@ -297,6 +297,13 @@ class TwoPeople(unittest.TestCase):
                 self.said(anna, "share_work", what="pack the dungeon")
             with self.assertRaisesRegex(Exception, "Nothing in the module is different"):
                 self.said(anna, "share_work", what="pack all since the last pack")
+            self.said(anna, "new_area", name="Yard", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+            for stem, part, way in (("oldmill", "Door List", gff.Struct(8, Tag=gff.CExoString("OUT"), LinkedTo=gff.CExoString("WP_YARD"), X=gff.Float(5), Y=gff.Float(9))), ("yard", "WaypointList", gff.Struct(5, Tag=gff.CExoString("WP_YARD")))):
+                fields, kind = load_gff(anna.files()[f"{stem}.git"])
+                anna.take({f"{stem}.git": packed(gff.Struct(fields.struct_id, **{**fields, part: gff.List([way])}), kind)})
+            anna.save()
+            self.assertIn("they lead nowhere until those are there too: from Old Mill to Yard\n", self.said(anna, "share_work", what="pack the mill for Ben"))
+            self.assertNotIn("lead nowhere", self.said(anna, "share_work", what="pack everything for Ben"))
 
     def test_who_works_where(self):
         """Anna says that she works in the mill, and Ben is told so before he builds there: when he opens the module, in what is shown, and when it is made at once"""
