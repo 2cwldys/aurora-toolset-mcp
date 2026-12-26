@@ -163,11 +163,13 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
+| `roundtrip.py` | The judge of the true test: what is different about a module after a toolset has saved it, or after it only went through our own hands, field by field and to the last bit. What a toolset may change stands in it, one line for each, with how that is known |
 | `looks.py` | How the first picture of a preview looks, in a few numbers with limits: whether one sees the people, whether it is bright enough, whether a wall is right before the eye. Kept results can hold them |
 | `trips.py` | Counts how often a wish makes the toolset write a hak, open the module anew, import and save, in the usual way and in fast mode. See [Speed](SPEED.md) |
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
 | `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, no library works in the windows of one editor, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
