@@ -51,7 +51,7 @@ The engine is always first. If a library needs something that others could use a
 You don't have to be a programmer. An agent can write a library with you, and these two commands tell it and you what is still missing:
 
 ```
-runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide and tests
+runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide, tests and a draft of its wiki page
 runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words what it still lacks
 ```
 

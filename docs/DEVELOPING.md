@@ -37,7 +37,7 @@ pull request of its own, without the library in it.
 **To add a library:** the engine finds each folder in `aurora_mcp/libraries` by itself, and nothing else has to be changed. These two do the rest:
 
 ```
-runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide and tests
+runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide, tests and a draft of its wiki page
 runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words what it still lacks
 ```
 

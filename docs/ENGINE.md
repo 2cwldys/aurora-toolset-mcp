@@ -4,7 +4,7 @@ For everybody who adds something, by hand or with an agent. What is engine and w
 what a library says about itself, what the server lends to it, and where it can hang itself up.
 
 ## A new library in five steps
-1. `runtime\python.exe aurora_mcp\shelf.py new lanterns` makes `aurora_mcp/libraries/lanterns` with a tool, its code, a guide and tests. It works at once, and nothing else has to be registered.
+1. `runtime\python.exe aurora_mcp\shelf.py new lanterns` makes `aurora_mcp/libraries/lanterns` with a tool, its code, a guide, tests and a draft of its page in the wiki. It works at once, and nothing else has to be registered.
 2. Write its code. Take what you need from the tables below. If something is missing there, see [Something is missing](#something-is-missing).
 3. Write its tests, in its own folder. They need no toolset: `class Lanterns(base.WithToolset)` has a module in one that is only played, see `libraries/tilesets`.
 4. `runtime\python.exe aurora_mcp\shelf.py check lanterns` says in plain words what is still wrong. The tests on GitHub ask the same.
