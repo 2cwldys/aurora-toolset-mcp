@@ -1,5 +1,6 @@
 """Tests of rooms in words: "two ogres in the last chamber", "a chest in the corner of each cell". Which room is meant, how it gets out of the sentence, and that whoever places something gets there.
 On paper in a small made-up game, see test_smallgame.py"""
+import asyncio
 import math
 import re
 import sys
@@ -276,6 +277,14 @@ class OnPaper(unittest.TestCase):
         rooms, said = self.spots("a chest in the ninth chamber", "a chest in room 3")
         self.assertEqual(rooms, [3])
         self.assertIn("NOT PLACED: 'a chest in the ninth chamber': Old Keep has no ninth chamber.", said)
+
+    def test_a_room_that_is_a_key_of_its_own(self):
+        """Clients write {"what": "a chest", "room": 4}. The check of the arguments left the room out without a word, and then the chest needed a place"""
+        for given, room in (({"room": 4}, 4), ({"room": "3"}, 3), ({"room": "the last chamber"}, 6), ({"room": 6, "x": 20, "y": 40}, 4)):
+            with self.subTest(given):
+                text = "\n".join(one.text for one in asyncio.run(aurora_mcp.mcp._tool_manager.call_tool("place", {"area": "Old Keep", "things": [{"what": "a chest", **given}]}, mock.Mock(), convert_result=True)).content)
+                self.assertEqual(self.room(*map(float, re.search(r"OK: .*? at \(([\d.]+), ([\d.]+)\) m", text).groups())), room)
+                self.assertEqual("LEFT OVER: room=6. place has no room in things" in text, "x" in given)
 
     def test_the_answer_says_which_room_it_was(self):
         told, lost = [], []

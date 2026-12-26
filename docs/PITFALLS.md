@@ -528,6 +528,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What a tool doesn't have was left out without a word** (`aurora_mcp.py`): `grade(..., level=5)` answered as if it had heeded the level, and `place` left out a `room` beside a thing, for the check
+  of the arguments drops every key that it doesn't know, in a list, too. Now the answer begins with `LEFT OVER: level=5. grade has no level, so it was not heeded.` and what the tool has instead, and
+  the room of a thing goes into its words. Test: `test_what_a_tool_does_not_have_is_told`, `test_a_room_that_is_a_key_of_its_own`.
 - **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
   first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
 - **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing

@@ -3987,6 +3987,7 @@ def called_so(name, values):
     model = mcp._tool_manager.get_tool(name).fn_metadata.arg_model
     if unknown := set(values) - set(model.model_fields):
         raise ToolError(f"{name} has no {', '.join(sorted(unknown))}. It takes: {', '.join(n for n in model.model_fields if n != 'permission')}")
+    values = all_heard(name, values, True)[0]
     return {key: value for key, value in model.model_validate(values).model_dump_one_level().items() if key in values}
 
 
@@ -5871,21 +5872,54 @@ make_room()
 call_as_sent = mcp._tool_manager.call_tool
 
 
+NOT_THEIRS = {"call", "permission", "word"}  # what the server itself gives along with a call, see tool: no words of an agent
+
+
+def all_heard(name, given, inner=False):
+    """A call, and what of it its tool doesn't have. The check of the arguments leaves that out without a word, so whoever called grade(..., level=5) believed that it was heeded. The room of a thing, which
+    many say, goes into its words. inner: called_so refuses what isn't in a list -> (the call, [a line for each])"""
+    tool, lines, more = mcp._tool_manager.get_tool(name), {}, []
+
+    def heard(said, known, where):
+        if isinstance(said, str) and known.get("type") in ("array", "object"):  # a small model puts a list into quotation marks now and then
+            with contextlib.suppress(ValueError):
+                said = json.loads(said)
+        if isinstance(said, list) and isinstance(known.get("items"), dict):
+            return [heard(one, known["items"], where) for one in said]
+        if not isinstance(said, dict) or not (its := known.get("properties")):
+            return said
+        if name == "place" and where and said.get("what") and said.get("room") and not said.get("next_to") and said.get("x") is None:
+            said = {**said, "what": f"{said['what']} in {'room ' if str(said['room']).strip().isdigit() else ''}{said['room']}"}
+            del said["room"]
+        for key in said if where or not inner else ():
+            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_"):
+                lines.setdefault((where, key, ", ".join(one for one in its if one not in NOT_THEIRS)), []).append(repr(said[key]))
+        return {key: heard(value, its.get(key) or {}, key) for key, value in said.items()}
+    if tool and isinstance(given, dict):
+        given = heard(given, tool.parameters, "")
+    if name == "do_steps" and isinstance(given.get("steps"), list):
+        more = [line for step in given["steps"] if isinstance(step, dict) and "tool" in step for line in all_heard(*call_in(step), True)[1]]
+    return given, [*(f"LEFT OVER: {key}={', '.join(dict.fromkeys(values))[:200]}. {name} has no {key}{f' in {where}' if where else ''}, so it was not heeded. It has: {its}. Say it with one of these."
+                     for (where, key, its), values in lines.items()), *dict.fromkeys(more)]
+
+
 async def call_or_explain(name, arguments, *given, **more):
     """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked, and for a client that tells the
     user's words, what of them is there by now. A tool may be called by a name it had before"""
     name, arguments, renamed = oldnames.today(name, arguments, mcp._tool_manager._tools)
+    arguments, left = all_heard(name, arguments)
     try:
         answer = await call_as_sent(name, arguments, *given, **more)
-        if renamed and isinstance(answer, CallToolResult):
-            answer.content = [TextContent(type="text", text=renamed), *answer.content]
+        if (first := [*filter(None, [renamed]), *left]) and isinstance(answer, CallToolResult):
+            answer.content = [TextContent(type="text", text="\n".join(first)), *answer.content]
         if (footprint.worked or calling[0]) and isinstance(answer, CallToolResult):
             answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {})}
         return answer
     except ToolError as err:
-        if not (text := untold.pop(name, "")):
+        text = untold.pop(name, "")
+        if not (left or text):
             raise
-        raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
+        raise type(err)("\n".join([*left, str(err)]) + (f"\n\nAll about this tool:\n{text}" if text else "")) from err
 mcp._tool_manager.call_tool = call_or_explain
 
 
