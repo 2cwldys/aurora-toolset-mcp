@@ -103,6 +103,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A click on a guard's sword says "It is not there any more"** (`switcher.py`): the list of all there is holds what the module has, and the sword is one of the game's own. Whoever asks for such a
+  thing by its code gets a row for it on the fly. Test: `test_a_thing_of_the_game_is_shown_though_it_is_in_no_list`.
+- **What somebody wears is laid out beside them, but only the things of the game are there** (`scenes.py`): `together` is often called on another stage than the one that put the figure together, and
+  that one knows nothing of files that are only shown so far. So the figure brings its plan along, bound to its own stage (`Piece.plan`). Test: `test_each_place_says_what_lies_there`.
 - **"No shape is known in 'king's frost with a red glow'"** (`changed_look` in `aurora_mcp.py`): the preview made a sentence of an item's own name and of what changes, and the weapons only understood
   it if that name was a word for a weapon. The toolset itself asks for the file and says only what changes, so after a yes it would have worked. Both do the same now. A name is no description: what is
   the user's own is asked for by its file. Seen in the real toolset, for on paper the item was called Frostbite. Test:
@@ -235,6 +239,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **On paper "show me Tom" ends with an error if Tom is in the module already** (`paper.py`): the list of all there is tells the page that it is a new one, and on paper there is no page to tell.
+  `paper.opened` answers for it now, so such a request can be kept, too. Test: `test_who_is_in_the_module_already_has_one_too`. And with the second module on paper it wrote into the folder of the
+  first, for the list remembers where it lies: each module on paper has a list of its own. Test: `test_each_module_on_paper_has_a_list_of_its_own`.
 - **Every test of a file is OK, and the file is red all the same: "No tool may change ..., which isn't the module's"** (`as_github.py`): the guards of `paper.py` and `allowed.py` listen to Python
   itself and can't be   taken back. One of them was still on when the helper around the test wanted to delete its own folder. What tidies up after a test lets another program do it: `removed()`.
 - **A test of the local agent fails now and then, only beside other heavy work** (`test_agent.py`): the pretended Ollama gave its next answer to each question. On a busy computer a connection broke

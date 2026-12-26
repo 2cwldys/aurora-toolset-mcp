@@ -9,7 +9,7 @@ import math
 import struct
 import time
 from pathlib import Path
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 from nwn import gff
 from PIL import Image, ImageStat
@@ -58,6 +58,7 @@ class Piece(NamedTuple):
     voice: tuple | None = None  # (table, row) that says how it sounds
     portrait: str = ""  # the picture that players see when they talk to them, as a file of the page
     tells: list = []  # [title, words]: what one doesn't see on somebody, see TELLS
+    plan: Callable | None = None  # lays out what somebody has with them, see Stage.planned. Only asked for whoever is shown alone
 
     def in_short(self, number):
         """One line about it, among others"""
@@ -92,6 +93,8 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+
+PLANS = Hook("scenes.PLANS")  # libraries that lay out what belongs to somebody, each thing in its place and with its picture: plan(the Stage, their fields) -> what planned() describes, or None
 
 DOLLS = {}  # {(what they were made with, who): as in Stage.creature}: a wish has a new Stage for each of its steps, and putting somebody together takes half a second
 LOOKLESS = (".are", ".git", ".gic", ".ifo", ".dlg", ".jrl", ".fac", ".itp", ".nss", ".ncs", ".utc")
@@ -229,7 +232,13 @@ class Stage:
         made, file, low, high = self.dolls[key]
         thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
-                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields))
+                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields), functools.partial(self.planned, fields))
+
+    def planned(self, fields):
+        """What lies beside somebody as a plan, for the page and for the phone: {"title", "wide", "high" (in squares), "places": [{"at": [x, y, wide, high] in squares, "name": of the place, "told": [sentences],
+        "beside": [-1 left or 1 right of the figure, the how-manieth from above], if they shall stand around it in a wide window, and if something lies there "what": its name, "picture": see flat, "key": its row
+        in the list of the page, which shows it alone}]}, or None"""
+        return next((plan for make in PLANS if (plan := make(self, fields))), None)
 
     def portrait(self, fields):
         """The portrait of a creature, by its row of portraits.2da or by its own name, or "" """
@@ -317,7 +326,7 @@ class Stage:
             entry = copy.copy(fields)
             clothes = [Worn(doll.CHEST, plain)] if slot != doll.CHEST and (plain := self.item(CLOTHES)) else []
             piece = self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(slot, entry), *clothes]}, name)
-            return piece._replace(facts=dyes_of(fields, self.haks))
+            return piece._replace(facts=dyes_of(fields, self.haks), plan=None)
         names = [n for n in [*doll.models_of(fields, self.haks), doll.glow_of(fields, self)] if n and self.pictures.find(f"{n}.mdl")]
         if not names:
             return self.card(fields, name or kind)
@@ -365,6 +374,7 @@ class Stage:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
         if len(pieces) == 1:
             scene["heard"] = self.heard(*pieces[0].voice) if pieces[0].voice else None
+            more |= {"plan": plan} if pieces[0].plan and (plan := pieces[0].plan()) else {}
         if highest > BIG and not any("pause1" == p.thing.get("start") for p in pieces):
             scene["person"] = self.person()
         return self.written(name, scene | more)

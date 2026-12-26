@@ -5,6 +5,7 @@ import { ticks } from './asked.js';
 import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
+import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
@@ -80,6 +81,7 @@ async function show(id, again = false, live = false, key = '') {
   if (!again) newest = id;
   hand?.shows(key || (scene.area && scene.state !== 'preview' ? `area:${scene.area}` : `scene:${id}`));
   keep('seen', again ? JSON.stringify([id, key]) : '');
+  plan.show(scene, key);
   about();
   if (!same || inside || wanted.eye) world.view(); // from within one sees it from another place than from outside
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
@@ -226,6 +228,8 @@ const news = new News(world);
 
 const hand = new URLSearchParams(location.search).has('camera') ? null : new Switcher($('hand'), $('all'), (what) => fetch('wants', { method: 'POST', body: JSON.stringify(what) }).catch(() => {}),
   (id, key) => show(id, true, false, key).then(marked, trouble));
+
+const plan = new Plan($('plan'), $('around'), (key) => hand?.look(key), (id, key) => show(id, true, false, key).then(marked, trouble));
 
 const mover = () => (scene?.tiles ? null : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
 

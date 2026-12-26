@@ -180,7 +180,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
 | `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_phonetags.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, of the page for the phone in a real one without a window (`phone_taps.mjs`, `phone_list.mjs`, both by `phone_browser.mjs`), and of releases with a pretend game folder |
-| `test_page.py` | The page of the previews in a real browser without a window: it draws a room of a made-up game, and the question after a stop can be made small, moved out of the way and answered (`page_card.mjs`) |
+| `test_page.py` | The page of the previews in a real browser without a window: it draws a room of a made-up game, and the question after a stop can be made small, moved out of the way and answered (`page_card.mjs`), and a click on a place of a plan shows what lies there alone (`page_plan.mjs`) |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `all_tests.py` runs only the tests, side by side, and is what `test.cmd` starts, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.
@@ -316,6 +316,10 @@ After each step the server looks at the time stamp of the module's file. Is it a
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
 saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
+
+**What somebody has with them.** A library may lay it out as a plan (`scenes.PLANS`): places with a size, a picture, a name and what there is to tell of each. The engine doesn't know the word helmet. `plan.js` draws the
+places around the figure, or small beside it if the window has no room for that, and a click asks for that thing alone by its row in the list of all there is, while the plan stays and leads back. A sword of the game stands in no list, so it is lent a row (`switcher.lent`). Nobody can point
+at a place on the page for the phone: `phone.laid_out` makes one picture of the plan, with numbers, and below it stands what they mean.
 
 **The list of all there is.** `switcher.py` reads the same saved files after a step, only while a page is open, and writes `list.json` into the folder of the page. What it says about a file is read once and kept by what
 is in the file, so a module with hundreds of people is listed again in a fraction of a second. The page builds only the rows that are seen. A click goes to the server as a wish, which writes it on its output; a

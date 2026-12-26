@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
@@ -17,6 +18,7 @@ from PIL import Image, ImageStat
 import aurora_mcp
 import browser
 import paper
+import scenes
 import test_smallgame
 
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))
@@ -47,22 +49,54 @@ class Drawn(unittest.TestCase):
         self.assertGreater(sum(spread > 6 for _, spread in seen), 12, f"hardly anything to see: {[(round(a), round(b)) for a, b in seen]}")
         self.assertGreater(max(mean for mean, _ in seen) - min(mean for mean, _ in seen), 20, "one color everywhere")
 
-    def test_who_was_asked_can_look_first(self):
-        """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""
+    def driven(self, script):
+        """What this script saw and did in a real browser with the page"""
         program = browser.on_windows()
         if not NODE or not program or subprocess.run([NODE, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
             self.assertFalse(SURE, "needs Node.js 22 and a browser")
             self.skipTest("needs Node.js 22 and a browser")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            got = subprocess.run([NODE, str(Path(__file__).with_name(script)), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url], capture_output=True, text=True, encoding="utf-8",
+                                 creationflags=browser.NO_WINDOW, timeout=300)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        return json.loads(got.stdout)
+
+    def test_a_plan_shows_one_thing_after_the_other(self):
+        """What somebody has on lies beside them as in the game. A click shows one thing alone, and the plan leads back"""
+        on, asked = scenes.Stage(self.page.folder), []
+        page = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        page.paste((200, 160, 60, 255), (16, 8, 48, 60))
+        boots = {"at": [9, 4, 2, 2], "beside": [1, 0], "name": "Feet", "what": "Boots with Spurs", "told": ["Without magic", "Others see it only as the shins and feet"], "picture": on.flat(page, clear=True), "key": "thing:zz_boots.uti"}
+        plan = {"title": "What they wear", "wide": 11, "high": 6, "places": [{"at": [7, 0, 2, 2.4], "beside": [-1, 0], "name": "Head", "told": ["Nothing is here."]}, boots]}
+        with mock.patch.object(scenes, "PLANS", [lambda on, fields: plan]):
+            whole = on.together("tom", "Tom", [on.somebody()])
+        alone = on.together("boots", "Boots with Spurs", [on.somebody()._replace(plan=None)])
+        self.assertNotIn("plan", self.page.about(alone))
+
+        def wants(what):
+            if what.get("draw"):
+                asked.append(what["draw"])
+                self.page.tell(picked=alone, key=what["draw"], ask=what["ask"])
+        with mock.patch.object(self.page, "wants", wants):
+            self.page.start()
+            self.page.tell(show=whole)
+            saw = self.driven("page_plan.mjs")
+        self.assertEqual((saw["errors"], saw["drawn"]), ([], [True]))
+        self.assertEqual([(one["title"], one["says"], one["side"], one["free"], one["offPanel"], one["wide"]) for one in saw["around"]], [("Head: nothing", "Head", -1, True, True, True), ("Feet: Boots with Spurs", "Boots with Spurs", 1, True, True, True)])
+        self.assertEqual([(one["title"], one["onPanel"], one["wide"]) for one in saw["narrow"]], [("Head: nothing", True, True), ("Feet: Boots with Spurs", True, True)])
+        self.assertEqual((saw["first"], saw["empty"]), ("Click on a place to see what lies there.", "HeadNothing is here."))
+        self.assertEqual((saw["said"], asked), ("Boots with SpursWithout magicOthers see it only as the shins and feet", ["thing:zz_boots.uti"]))
+        self.assertEqual(saw["alone"], {"hidden": False, "said": f"{saw['said']}Back to Tom", "marked": ["Feet: Boots with Spurs"]})
+        self.assertEqual(saw["back"], {"button": False, "said": saw["first"]})
+
+    def test_who_was_asked_can_look_first(self):
+        """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""
         came, pressed = threading.Event(), []
         self.page.clicked = lambda *what: (pressed.append(what), came.set())
         self.page.start()
         self.page.tell(show=self.scene)
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            got = subprocess.run([NODE, str(Path(__file__).with_name("page_card.mjs")), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url], capture_output=True, text=True, encoding="utf-8",
-                                 creationflags=browser.NO_WINDOW, timeout=300)
-        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
-        saw = json.loads(got.stdout)
+        saw = self.driven("page_card.mjs")
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
         self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
                          {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})

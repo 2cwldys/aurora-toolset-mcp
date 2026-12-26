@@ -247,6 +247,14 @@ export class Switcher {
     this.pick(row, false);
   }
 
+  /** One thing of a plan: from the list if it is there. A sword of the game stands in none, and Python finds it all the same */
+  look(key) {
+    if (this.has(key)) return this.choose(key);
+    this.waits = key;
+    this.button.classList.add('waits');
+    return this.ask({ draw: key, ask: this.me });
+  }
+
   /** The next or the one before, also from the picture */
   step(way) {
     if (this.panel.hidden) this.open(true, false);
