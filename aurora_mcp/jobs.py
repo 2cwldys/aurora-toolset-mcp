@@ -1397,11 +1397,14 @@ class Jobs:
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
+        if not best(rows, [name], lambda row: row[:1]):  # nothing is really called "The Bar", so it is about a bar
+            name = re.sub(r"^\s*(?:the|an?|this|that|my|our|his|her|their)\s+(?=\S)", "", name, flags=re.I)
         asked = set(re.findall(r"\w+", name.lower()))
         if (hits := best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]) or (  # a long table is a "Table, Long"
                 f"{area}.are" not in self.drv.check.files()):
             return hits
-        if used := [thing for role, thing in self.all_in(area, True) if role in (name.lower(), name.lower().removesuffix("s"))]:
+        roles = {name.lower(), name.lower().removesuffix("s")} | {role for start, end, role in furniture.spans(name.lower()) if name.lower()[start:end] == name.lower().strip()}  # a hearth is a fireplace
+        if used := [thing for role, thing in self.all_in(area, True) if role in roles]:
             return [row for row in rows if row[1] in used]
         land, kin = self.land(area), {}
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
