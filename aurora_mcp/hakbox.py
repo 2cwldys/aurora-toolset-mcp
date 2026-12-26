@@ -13,6 +13,8 @@ from nwn.res import extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
 import footprint
+import terrain
+from hakfile import Hak
 from shelf import Hook
 from terrain import found_file
 from tilebook import base
@@ -237,8 +239,7 @@ def files_of(path, missing=None):
             return missing
         there = sorted(p.stem for p in path.parent.glob("*.hak"))
         raise ValueError(f"There is no {path.name} in {path.parent}. There are: {', '.join(there[:60]) or 'none'}")
-    with path.open("rb") as file:
-        return erf.Reader(file).filenames
+    return Hak(path).filenames
 
 
 def ours(path):
@@ -250,6 +251,22 @@ def contents(path):
     with path.open("rb") as file:
         archive = erf.Reader(file)
         return {name: archive[name] for name in archive.filenames}
+
+
+def all_names(*haks):
+    """The names of all files in these haks as the open wish leaves them: those on the disk, and those that it has made so far and only shown. Whoever looks for a free number, or for one of its
+    own, asks here: by the disk alone two swords of one wish got the same number, and the second one's look was on both"""
+    return {*terrain.over}.union(*(files_of(hak_path(hak), missing=()) for hak in haks))
+
+
+def all_files(*haks, like=""):
+    """{file: bytes} of the same, the first hak wins. like: only those with a name that begins like this pattern"""
+    out = {}
+    for path in filter(Path.is_file, map(hak_path, reversed(haks))):
+        with path.open("rb") as file:
+            archive = erf.Reader(file)
+            out |= {name: archive[name] for name in archive.filenames if re.match(like, name)}
+    return out | {name: data for name, data in terrain.over.items() if re.match(like, name)}
 
 
 def look(name, haks=(), contains=""):

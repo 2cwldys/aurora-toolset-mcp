@@ -1,4 +1,5 @@
-# The .ncs files were compiled in the toolset from sources with these hashes, see doing.print_of. After a change of a source: compile it there again (make_script), and put both here
+# The .ncs files were compiled from sources with these hashes, see doing.print_of. After a change of a source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_scripts.py checks that wherever the game is installed
 au_barred 36810c2a652f692601c54dab7826aa53d08bbf390968f2910ea9521d546e8f66
-au_life 42c21efbdd854b862cf10fa3176cca05265c59cbb3c2a72855be2022428a79b2
-au_talk a6acf2b6353e1a5d0c9fe25edee5bdb309adf68ce8b350231b732f3910e1c444
+au_life a9d030d13558582cc0a8d4cdc9477028ac2d880c917340da2648944b6477a47d
+au_react 1beabfa3887ee01142df89cd921a5e0cbe5a555dcc24f83e8c8d12e7efa59a1f
+au_talk ea5b637b304f1b1567e099328abefd32497723cbeaba4372e45b54800146da31

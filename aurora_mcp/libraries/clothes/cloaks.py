@@ -11,6 +11,7 @@ import colors
 import glb
 import hakbox
 import modelbox
+import paintbox
 import wardrobe
 from terrain import found_file
 
@@ -21,7 +22,7 @@ LOOKS = {5: (r"hood(?:ed)?|cowl(?:ed)?|travell?er'?s?|travell?ing|ranger'?s?|rog
          14: (r"dragons?|draconic", "Cloth 1|Cloth 2", "Leather 1|Leather 2"), 11: (r"skulls?|cyric|evil|blackguard'?s?", "Cloth 1|Cloth 2", "Leather 1|Leather 2"),
          12: (r"helm|fists?|paladin'?s?|gauntlets?", "Cloth 1|Cloth 2", "Leather 1|Leather 2"), 13: (r"torm|(?:a )?hand|crusader'?s?", "Cloth 1|Cloth 2", "Leather 1|Leather 2"),
          15: (r"stars?|starry|starred|night sky|astral", "Cloth 2", "Cloth 1|Leather 1|Leather 2|Metal 1|Metal 2"), 9: (r"wizard'?s?|mage'?s?|magic(?:al)?|mystic(?:al)?|sorcerer'?s?|archmage'?s?", "Cloth 2", "Cloth 1|Leather 1|Leather 2"),
-         2: (r"runes?|runic|arcane|letters|script|inscribed|writing", "Cloth 1|Cloth 2", "Metal 1|Metal 2"), 4: (r"ornate|embroider(?:ed|y)|decorated|patterned|fine|rich", "Cloth 1", "Leather 1|Leather 2|Metal 2"),
+         2: (rf"runes?|{paintbox.RUNED}|arcane|letters|script|inscribed|writing", "Cloth 1|Cloth 2", "Metal 1|Metal 2"), 4: (r"ornate|embroider(?:ed|y)|decorated|patterned|fine|rich", "Cloth 1", "Leather 1|Leather 2|Metal 2"),
          3: (r"great|heavy|thick|winter|warm|big|large|wool(?:len)?", "Cloth 1", "Leather 1|Leather 2"), 8: (r"el(?:f|ven|vish)", "Cloth 2", "Cloth 1|Metal 1"),
          7: (r"elegant|royal|king'?s?|queen'?s?|vines?|flowers?|silk(?:en)?|velvet", "Cloth 2", "Cloth 1|Leather 2"), 6: (r"fancy|noble|noblem[ae]n'?s?|lord'?s?|lady'?s?|collar(?:ed)?|trimmed", "Cloth 2", "Cloth 1|Leather 2"),
          10: (r"jewel(?:l?ed|s)?|gems?|scal(?:y|ed|es)|fur(?:red|ry)?|feather(?:ed|s|y)?|beaded", "Cloth 1|Cloth 2", "Metal 1|Metal 2|Leather 1|Leather 2"), 16: (r"wide collar|scholar'?s?", "Cloth 2", "Cloth 1|Leather 1|Leather 2"),
@@ -71,14 +72,22 @@ def understood(phrase):
             unused.append(piece)
             named.pop()
         elif joint == "with" and main or part == "trim" or re.search(r"\b(?:lining|inside|emblem|symbol|clasp|collar|hem)\b", piece):
-            trim = trim or color
+            trim = trim or color_of(color)
         else:
-            main = main or color
+            main = main or color_of(color)
     said = bool(look)
     number = look or (6 if trim else 1)  # the plain one has no edge that could have a color
     after = [n for n in named if n.startswith("with ")]
     title = wardrobe.titled(" ".join([*(n for n in named if not re.match(r"with |of ", n)), noun, *(n for n in named if n.startswith("of ")), *after[:1], *(f"and {n[5:]}" for n in after[1:2])]))
     return Cloak(number, said, dyes_of(number, main, trim), title, unused, main, trim)
+
+
+def color_of(words):
+    """"dark green" of "dark green watch" and of "festive dark green": the other words are a name. What is one color for the game stays whole, "jet black" """
+    words = words.split()
+    part = lambda word: wardrobe.is_color(word) or word in colors.SHADES or re.fullmatch(colors.GLEAMS, word)
+    runs = (words[n:m] for n in range(len(words)) for m in range(n + 1, len(words) + 1))
+    return " ".join(max((run for run in runs if " ".join(run) in colors.CLOTH or all(map(part, run)) and wardrobe.is_color(run[-1])), key=len, default=words))
 
 
 def dyes_of(look, main, trim):
@@ -90,19 +99,27 @@ def dyes_of(look, main, trim):
     return dyes
 
 
-def changed(name, wish, look=0):
-    """A cloak of this name in the colors of wish, with the trim it has, or None if the name tells nothing. look: the cut it has, which stays unless it is the plain
-    one, on which no trim can be seen"""
+def recolored(look, wish, has):
+    """{layer: color} of a cloak that gets another color: what wish says, and the numbers it has for all else. An edge of the color of the cloth is no trim, and goes along with it"""
+    edge = LOOKS[look][2].split("|")
+    cloth = next(has[layer] for layer in colors.WORN if layer not in edge and not layer.startswith("Metal"))
+    follows = lambda layer: not layer.startswith("Metal") and (layer not in edge or has[layer] == cloth)
+    return {layer: wish.trim if wish.trim and layer in edge else wish.main if wish.main and follows(layer) else str(has[layer]) for layer in colors.WORN}
+
+
+def changed(name, wish, look=0, has=None):
+    """A cloak of this name in the colors of wish, with the trim it has, or None if it is one of the game's things, "cloak of protection". look: the cut it has, which stays unless it is the plain
+    one, on which no trim can be seen. has: {layer: number} of its colors, for a name such as "Watch Cloak" doesn't tell them"""
     text = " ".join(str(name).lower().split())
-    if not (old := understood(text)):
+    if not (old := understood(text) or understood(text := f"{text} cloak")):
         return None
     if wish.main:
         text = re.sub(rf"\b{re.escape(old.main)}\b", wish.main, text, count=1) if old.main else f"{wish.main} {text}"
     if wish.trim:
-        text = re.sub(rf"\bwith {re.escape(old.trim)}\b", f"with {wish.trim}", text) if old.trim else f"{text} with {wish.trim} trim"
+        text = re.sub(rf"\bwith ((?:\S+ )*?){re.escape(old.trim)}\b", rf"with \1{wish.trim}", text) if old.trim else f"{text} with {wish.trim} trim"
     new = understood(text)
     look = look if look in LOOKS and look != 1 else new.look
-    return new._replace(look=look, dyes=dyes_of(look, new.main, new.trim))
+    return new._replace(look=look, dyes=recolored(look, wish, has) if has else dyes_of(look, new.main, new.trim), title=wardrobe.titled(text), unused=wish.unused)
 
 
 def numbers(cloak, haks=()):
@@ -132,7 +149,7 @@ def is_like(fields, cloak, haks=()):
 
 def again(name, wish, fields):
     """wardrobe.Cut.changed. One of the game with its magic isn't changed, only copied and dyed"""
-    return None if fields.get("PropertiesList") else changed(name, wish, int(fields.get("ModelPart1", 0)))
+    return None if fields.get("PropertiesList") else changed(name, wish, int(fields.get("ModelPart1", 0)), {layer: int(fields[f"{layer.replace(' ', '')}Color"]) for layer in colors.WORN})
 
 
 CUT = wardrobe.Cut(understood, again, is_like, item, "a cloak without magic", ". The toolset draws no cloaks on people, the game does")

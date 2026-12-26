@@ -1,4 +1,5 @@
 """Tests the places from which a finished scene is looked at"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -6,6 +7,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
+import jobs
+import plans
 import viewpoint
 
 
@@ -34,9 +37,46 @@ class Views(unittest.TestCase):
         ground.open_for = lambda x, y, way, most: most  # the ground goes on through a door
         self.assertEqual(viewpoint.way_in(begins, "hall", {"Door List": [{"X": 21.0, "Y": 7.0}, {"X": 30.0, "Y": 9.0}]}, ground, (20, 40)), (20, 19, 0, 0))  # the second is no way behind them
 
+    def test_the_camera_stays_in_the_room(self):
+        """A picture of a hall was black: whoever came in stood 3 meters from the door, and the camera 13 meters behind them in the wall"""
+        ground = SimpleNamespace(open_for=lambda x, y, way, most: min(most, 9))
+        behind = lambda git, way: viewpoint.room_behind(git, ground, (20, 10, 0, way))
+        self.assertEqual([behind({}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 180)], [9, 5, 9])  # a door before them is none behind them
+
+    def test_players_never_begin_where_nobody_can_walk(self):
+        """A clearing lay beside the middle of its area, so players began in the wood, and the toolset refused to save all that was made"""
+        def nowhere(x, y, way=None):
+            raise ValueError("Nobody can stand near")
+        ground = SimpleNamespace(look_out=nowhere, nearest=lambda x, y, reach=15: (96.0, 43.0) if reach > 50 else None, up=lambda x, y: 1.5, free=lambda x, y: False)
+        plan = SimpleNamespace(starts={}, shaped=None, ground=lambda area: ground, land=lambda area: SimpleNamespace(size=(16, 12)), area=str.lower, shown=lambda area: area.title())
+        self.assertEqual(plans.Plan.entry(plan, "wood")[:4], ("wood", 96.0, 43.0, 1.5))
+        with self.assertRaisesRegex(ValueError, 'Nobody can stand at 125, 30 in Wood. Nothing was changed. The next free spot: "Wood at 96, 43"'):
+            jobs.Jobs.start(plan, "Wood at 125, 30")
+
     def test_what_stands_there(self):
         self.assertEqual(viewpoint.told(self.HALL), "People there: 2 Servant, 1 King, 1 Guard. Things: 9 Long Table.")
         self.assertEqual(viewpoint.told([]), "People there: nobody. Things: nothing.")
+
+
+class Tour(unittest.TestCase):
+    def git(self):
+        one = lambda name, x, y: {"FirstName": name, "Tag": name, "XPosition": x, "YPosition": y, "ZPosition": 0}
+        return {"Creature List": [one("Guard", 27, 65), one("Guard", 23, 65), one("King Aldric", 25, 45), one("Queen Ysolde", 23.5, 45), one("Cook", 45, 5)],
+                "Placeable List": [{"LocName": "Throne", "X": 25, "Y": 45, "Z": 0}, {"LocName": "Keg", "X": 12, "Y": 62, "Z": 0}], "Door List": [{"X": 25, "Y": 70}, {"X": 40, "Y": 47}, {"X": 45, "Y": 0}]}
+
+    def test_it_begins_at_the_door_of_the_room_that_matters_and_ends_before_its_heart(self):
+        rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "hall", [[x, y] for x in (1, 2, 3) for y in (4, 5, 6)]]]
+        begin, stops = viewpoint.tour(self.git(), rooms)
+        self.assertLess(math.dist(begin, (25, 68)), 0.01)  # two meters inside, and not at the side door beside the throne
+        self.assertEqual([tuple(map(round, stop)) for stop in stops], [(23, 65), (27, 65), (24, 45)] if math.dist(stops[0], (23, 65)) < 1 else [(27, 65), (23, 65), (24, 45)])
+
+    def test_without_rooms_and_without_anybody_it_goes_as_it_can(self):
+        self.assertEqual(viewpoint.tour({}), (None, []))
+        self.assertEqual((viewpoint.tour(self.git())[0], len(viewpoint.tour(self.git())[1])), (None, 4))
+
+    def test_both_know_the_same_hearts(self):
+        text = (Path(__file__).parents[1] / "previewer" / "page" / "inside.js").read_text("utf-8")
+        self.assertIn(f"/{viewpoint.HEART.pattern}/i", text)
 
 
 if __name__ == "__main__":

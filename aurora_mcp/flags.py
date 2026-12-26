@@ -3,7 +3,9 @@ what it stands on, where that is in meters, in which room, on which side and how
 (The Tag among the properties of an object is something else.)"""
 import json
 import math
+import os
 import re
+import threading
 import time
 from pathlib import Path
 from typing import NamedTuple
@@ -82,11 +84,20 @@ def file_of(folder, scene):
     return Path(folder) / "scenes" / f"{scene}.json"
 
 
-def changed(folder, scene, **what):
-    """Writes into a scene that is there -> whether it is there"""
+WRITES = threading.Lock()  # the page sends its tags while a tool writes something else into the same scene
+latest = 0  # when the last one was written, in nanoseconds
+
+
+def changed(folder, scene, newest=True, **what):
+    """Writes into a scene that is there -> whether it is there. The file that was written last is the newest preview: for what must not change that, newest is False"""
+    global latest
     path = file_of(folder, scene)
     try:
-        keep(path, json.dumps(json.loads(path.read_text("utf-8")) | what, ensure_ascii=False), same=False)
+        with WRITES:
+            before = path.stat().st_mtime_ns
+            keep(path, json.dumps(json.loads(path.read_text("utf-8")) | what, ensure_ascii=False), same=False)
+            latest = max(path.stat().st_mtime_ns, latest + 1000) if newest else latest  # the clock of Windows gives two quick ones the same time
+            os.utime(path, ns=(latest, latest) if newest else (before, before))
         return True
     except (OSError, ValueError):
         return False  # it was tidied away
@@ -105,14 +116,16 @@ def on_the_same(row, before, now):
 
 
 def carried_on(folder, name, things=()):
-    """The flags of the last preview of the same thing: whoever set them looks at it again. things: what stands in the new one, for their order may be another"""
+    """The flags of the last preview of the same thing: whoever set them looks at it again. things: what stands in the new one, for their order may be another. In an area a flag stays at its place if
+    its thing is gone. What was shown for itself, such as a robe beside the king who wears it, has no place without the king"""
     try:
         for path in sorted((Path(folder) / "scenes").glob("*.json"), key=lambda file: -file.stat().st_mtime)[:40]:
             if time.time() - path.stat().st_mtime > OLD:
                 break
             scene = json.loads(path.read_text("utf-8"))
             if name in (scene.get("name"), scene.get("area")):
-                return [on_the_same(row, scene.get("things") or (), things) for row in scene.get("flags") or () if numbering or not row.get("auto")]
+                rows = [(row, on_the_same(row, scene.get("things") or (), things)) for row in scene.get("flags") or () if numbering or not row.get("auto")]
+                return [new for old, new in rows if scene.get("area") or "thing" in new or "thing" not in old]
     except (OSError, ValueError):
         pass
     return []

@@ -1,5 +1,13 @@
-"""Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, ways.py knows how people walk"""
+"""Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, the engine's ways.py knows how people walk, spoils.py and depths.py hear these things in a wish"""
+import re
+
+import demands
+import depths
 import grading
+import rising
+import roomsense
+import spoils
+import yardstick
 from module_check import load_gff
 from shelf import Library, bench
 
@@ -13,9 +21,9 @@ def trapped(built, *kinds):
     return [one for one in those(built, *kinds) if int(one.get("TrapFlag", 0))]
 
 
-def told(built, name):
+def told(built, name, kind="Placeable List"):
     """What the things in the areas have in this variable of ours"""
-    return [str(var["Value"]) for one in those(built, "Placeable List") for var in one.get("VarTable", []) if str(var["Name"]) == name]
+    return [str(var["Value"]) for one in those(built, kind) for var in one.get("VarTable", []) if str(var["Name"]) == name]
 
 
 here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are, what lies in the chests, which traps wait",
@@ -31,22 +39,51 @@ here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are
                       ("three traps in the passages and one on a chest, for level 5, but no gas", {
                           "three on the ground": lambda old, new: len(trapped(new, "TriggerList")) == 3,
                           "one on a chest": lambda old, new: len(trapped(new, "Placeable List")) == 1,
-                          "no gas": lambda old, new: bool(trapped(new, "TriggerList")) and not any(24 <= int(one["TrapType"]) <= 27 for one in trapped(new, "TriggerList", "Placeable List"))})])
+                          "no gas": lambda old, new: bool(trapped(new, "TriggerList")) and not any(24 <= int(one["TrapType"]) <= 27 for one in trapped(new, "TriggerList", "Placeable List"))}),
+                      ("two more traps on the way to the last chamber, those for level 8", {
+                          "two for level 8": lambda old, new: told(new, "AU_TRAP", "TriggerList").count("8") == 2,
+                          "the others stay": lambda old, new: told(new, "AU_TRAP", "TriggerList").count("5") == 3 and len(trapped(new, "Placeable List")) == 1})])
 
 
-@here.tool(whole=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.understood(given.get("what") or "").asks)
+def for_the_level(pieces, where):
+    """Loot, traps and levels that somebody spoke of while the area was made: "a trap in each chamber", "harder from chamber to chamber", "for level 5" """
+    lies = lambda piece: re.search(r"\b(?:loot|treasures?|trap(?:s|ped)?)\b", piece, re.I)
+    rises = lambda piece: where.tool in ("new_area", "shape_terrain") and (yardstick.levels_in(piece) or rising.BIT in rising.stepwise(piece))  # in the words for a person it is their level
+    if all((lies(piece) or rises(piece)) and not grading.ASKS.search(piece) for piece in pieces):
+        what = ", ".join(pieces)
+        room = f" in {where.room}" if where.room and not roomsense.place_in(what) else ""
+        return {"area": where["area"], "what": f"{'make this fit, ' if grading.only_looks(what) else ''}{what}{room}"}
+
+
+@here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.only_looks(given.get("what") or ""))
 def grade(area: str, what: str = "how hard is it?") -> str:
-    """Make an area fit a level, or tell how hard it is: "make this fit for a level 10 party of four", "better loot, for level 5, the chest at the back is the best one",
-    "fill the chests again after 20 minutes", "three traps in the corridor and one on the chest, no gas", "how hard is it?". "leave the altar as it is"."""
-    now = bench.now()
-    if grading.understood(what).asks:
-        return "\n".join(grading.measured(area, what, now.check.files(), bench.module_haks()))
+    """Make an area or some of its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "harder from chamber to chamber, level
+    3 to 8", "better loot, the chest at the back is the best one", "fill the chests again after 20 minutes", "three traps in the first chamber and one on the chest, no gas", "how hard is it?".
+    "leave the altar as it is"."""
+    now, lost, those = bench.now(), [], []
+    what, there = bench.rooms_named(rising.stepwise(what), area, lost=lost, told=those, anywhere=True)
+    if not there:
+        return f"NOT DONE, nothing was changed. {' '.join(lost)}"
+    every, order, files = {}, (), now.check.files()
+    if roomsense.NUMBERS.search(what) or rising.BIT in what or rising.KEPT.encode() in files.get(f"{grading.area_called(area, files)[0]}.git", b""):
+        work = bench.jobs()
+        rooms = work.indoors(work.area(area))
+        every, order = {n: tiles for n, (tiles, _) in rooms.items()}, work.in_order(work.area(area), rooms) if rooms else ()
+    if grading.only_looks(what):
+        return "\n".join(grading.measured(area, what, files, bench.module_haks(), every=every, order=order) + those)
     work = bench.jobs()
     plan = work.plan()  # which saves what the user has open
-    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground, entry=plan.entry)
+    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground, entry=plan.entry, every=every, order=order)
+    said += those
     if scripts and (failed := bench.scripts_made(scripts)):
         return f"NOT DONE, nothing in the area was changed: {'; '.join(failed)}"
     if changed:
         plan.drv.check.kept |= changed
         said += work.brought(plan, next(iter(changed))[:-4])
     return "\n".join(said)
+
+
+demands.HEARS.append(spoils.hears)
+demands.HEARS.append(depths.hears)
+demands.CHECKS.append(spoils.checks)
+demands.CHECKS.append(depths.checks)

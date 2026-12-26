@@ -2,6 +2,8 @@
 import functools
 import inspect
 import io
+import math
+import random
 import re
 import sys
 import unittest
@@ -10,7 +12,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 from nwn import gff
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 import armorforms as forms
 import armory
@@ -20,10 +22,14 @@ import glb
 import hakbox
 import modelbook
 import modelbox
+import paper
 import people
 import plans
+import relief
 import shelf
 import shells
+import test_rehearsal
+import test_smallgame
 from module_check import load_gff
 from shelf import Thing
 
@@ -138,14 +144,36 @@ class Words(unittest.TestCase):
         self.assertEqual(armory.in_one("only new shoulders", "layered bronze"), ("", "only new shoulders: layered bronze"))
         self.assertEqual(armory.in_one("Thorn", "spiked plate"), ("Thorn", "spiked plate"))
 
+    def test_what_our_own_names_say_is_understood(self):
+        """A suit with runes is called "Runed Steel Plate", and nobody knew that word: a knight in runed steel plate wore the game's plate, dyed"""
+        for sentence in ("steel plate with runes", "a blue robe with silver runes", "rune-covered red plate", "spiked black plate", "a fur-lined leather", "studded black leather"):
+            order = armory.understood(sentence)
+            again = armory.understood(armory.named(order, "armor"))
+            self.assertEqual((again.look.kind, again.look.extras, again.main, again.unused, order.unused), (order.look.kind, order.look.extras, order.main, (), ()), sentence)
+        for sentence, glow in (("runed black plate", ""), ("runic black plate", ""), ("glowing runed black plate", "white"), ("black plate with blue runes", "blue")):  # the plate is black, not its runes
+            order = armory.understood(sentence)
+            self.assertEqual((order.look.extras, order.main, order.glow), ({"runes"}, "black", glow), sentence)
+        self.assertEqual(armory.worn_in("an old knight in runed steel plate, with a sword")[1], "runed steel plate")
+
     def test_a_crown_is_an_emblem_only_where_the_words_say_so(self):
         self.assertIsNone(armory.worn_in("an old king in a crimson robe and a crown"))
         self.assertEqual(armory.worn_in("a king in spiked black plate and a golden crown")[1], "spiked black plate")
         for words in ("blue plate with a crown on the chest", "chainmail and a tabard with a golden crown"):
             self.assertEqual(armory.worn_in(f"a guard in {words}")[1], words)
 
+    def test_what_somebody_holds_is_no_emblem(self):
+        """A sword is a sign for the chest, too. So a knight "in spiked black plate with a sword" had an emblem that was about a sword, and got no armor of his own at all"""
+        for more in ("a sword", "two swords", "a sword at his belt", "a sword on his back", "a hammer over his shoulder", "a sword and a shield", "blue eyes", "glowing red eyes"):
+            for joint in (" with ", ", ", " and "):
+                self.assertEqual(armory.worn_in(f"a knight in spiked black plate{joint}{more}")[1], "spiked black plate", more)
+        for words in ("spiked black plate with a golden sword on the chest", "steel plate with a hammer on the left shoulder", "steel plate with the sign of Tyr on the chest", "steel plate with a tabard with a sword"):
+            self.assertEqual((armory.claims("", words, {}), armory.understood(words).unused), (True, ()), words)
+            self.assertEqual(armory.worn_in(f"a knight in {words}")[1], words)
+        for words in ("an armor stand with a skull on the front", "a statue of a knight in spiked plate with a sword on the chest", "a table with a suit of plate armor", "a sword with a skull on the guard"):
+            self.assertFalse(armory.claims("", words, {}), words)
+
     def test_a_file_name_is_no_word_of_the_game(self):
-        self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn"])
+        self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn", "Robe")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn", "My Robe"])
 
     def test_what_somebody_wears(self):
         for sentence, clause, rest in (("a knight in spiked black plate with a red skull on the chest and a longsword", "spiked black plate with a red skull on the chest", "a knight and a longsword"),
@@ -174,6 +202,21 @@ class Forms(unittest.TestCase):
             re.compile(words)
             self.assertTrue(shapes)
 
+    def test_a_blur_is_worked_out_only_where_something_is(self):
+        """For each rivet the whole page was blurred, a tenth of the time of a suit. It looks the same to the dot, also at the edges, where the page goes on at its other side"""
+        chance = random.Random(7)
+        for n in range(60):
+            (w, h), dots = chance.choice(((256, 128), (100, 300), (64, 64))), chance.choice((0.4, 1.3, 2.7, 6.0, 11.5))
+            mask, side = Image.new("L", (w, h)), min(w, math.ceil(dots * 3))
+            for _ in range(chance.choice((0, 1, 1, 2))):
+                x, y = chance.randrange(-5, w), chance.randrange(-5, h)
+                ImageDraw.Draw(mask).ellipse((x, y, x + chance.randrange(1, 40), y + chance.randrange(1, 40)), fill=chance.randrange(40, 256))
+            page = Image.new("L", (w + 2 * side, h))
+            for x in (side - w, side + w, side):
+                page.paste(mask, (x, 0))
+            whole = page.filter(ImageFilter.GaussianBlur(dots)).crop((side, 0, side + w, h))
+            self.assertEqual(relief.soft(mask, dots).tobytes(), whole.tobytes(), (n, w, h, dots))
+
 
 try:
     modelbox.game()["pmh0.mdl"]
@@ -188,9 +231,18 @@ def plain(body, kind):
     return forms.suit(shells.Body(body), forms.Look(kind))
 
 
+FEW = ["pmh0", "pfh0", "pmd2"]
+
+
 def few_bodies():
     """For what isn't about the bodies: with these three of 24 it takes an eighth of the time"""
-    return mock.patch.object(modelbox, "BODIES", ["pmh0", "pfh0", "pmd2"])
+    return mock.patch.object(modelbox, "BODIES", FEW)
+
+
+def world():
+    """The small made-up game with these three bodies, for a kept result"""
+    game = test_smallgame.world()
+    return game._replace(instead=(*game.instead, (modelbox, "BODIES", FEW)))
 
 
 @unittest.skipUnless(GAME, "needs the models of the installed game")
@@ -359,6 +411,7 @@ class Tools(unittest.TestCase):
     def test_two_people_in_one_call_each_get_their_own_suit(self):
         self.enterContext(few_bodies())
         plan, hak = plans.Plan({}, ()), {}
+        plan.needs_area = lambda: None  # there is one somewhere
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(aurora_mcp, "brought_in", lambda _, files, blueprints=None: hak.update(files) or plan.drv.check.kept.update(blueprints or {}) or "In."):
             aurora_mcp.make_person("Ann: a human guard in spiked black plate with a red skull on the chest\nBob: a human guard in spiked black plate with a white lion on the chest", hak="no_such_hak")
@@ -370,6 +423,32 @@ class Tools(unittest.TestCase):
         self.assertRegex(str(worn[0]["Comment"]), "skull")
         self.assertRegex(str(worn[1]["Comment"]), "lion")
         self.assertNotEqual(int(worn[0]["ArmorPart_Torso"]), int(worn[1]["ArmorPart_Torso"]))
+
+
+class OnPaper(unittest.TestCase):
+    """As an agent calls it, in a small made-up game, so also where no game is"""
+    def test_two_of_one_wish_stay_two_and_a_change_leaves_nothing_behind(self):
+        """Before the yes nothing is in the hak yet: each change of a suit took a new number, and the 478 files of the one before stayed there for good"""
+        self.enterContext(few_bodies())
+        calls = [("new_area", dict(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")),
+                 *(("make_thing", dict(what=what, name=name)) for name, what in (("Thorn", "spiked black plate"), ("Wave", "a blue robe with silver runes"), ("Thorn", "no spikes, a red skull on the chest"), ("Wave", "shorter, with gold runes")))]
+        (at_once, _), (hak, files) = (test_rehearsal.after(calls, first, test_smallgame.world()) for first in (False, True))
+        self.assertEqual(sorted(hak), sorted(at_once))
+        self.assertEqual([name for name, data in hak.items() if data != at_once[name]], [])
+        thorn, wave = (load_gff(files[name])[0] for name in sorted(files) if name.endswith(".uti"))
+        self.assertEqual({name for name in hak if re.match("pmh0_(?:chest|robe)", name) and name.endswith(".mdl")},
+                         {f"pmh0_chest{int(one['ArmorPart_Torso']):03}.mdl" for one in (thorn, wave)} | {f"pmh0_robe{int(wave['ArmorPart_Robe']):03}.mdl"})
+        self.assertNotEqual(thorn["ArmorPart_Torso"], wave["ArmorPart_Torso"])
+
+    def test_a_king_wears_the_robes_that_were_made_for_him(self):
+        """They are called "Robe", and so was their file. That word means the robe of a conjurer, and he wore that one"""
+        self.enterContext(few_bodies())
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=2, height=2)
+            module.call("make_person", who="Odo: an old king in royal robes")
+            files = module.files()
+        worn, = (str(one["EquippedRes"]) for one in load_gff(files["odo.utc"])[0]["Equip_ItemList"] if one.struct_id == 2)
+        self.assertEqual((worn, str(load_gff(files["my_robe.uti"])[0]["LocalizedName"].entries.popitem()[1])), ("my_robe", "Robe"))
 
 
 if __name__ == "__main__":

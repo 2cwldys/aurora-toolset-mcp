@@ -1,4 +1,5 @@
 // What is read and not looked at: a conversation, a script, a quest. Python sends parts and says what stands where (reading.py); here they only get their looks.
+const FOLD = 14; // lines of a script that need no tap on a small screen
 const SIDES = ['', 'npc', 'you'];
 
 function element(kind, text, more = {}) {
@@ -23,29 +24,38 @@ function mark([words, key], place, has, go) {
   return button;
 }
 
-function piece(part, place, has, go) {
+function piece(part, place, has, go, fold) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
   if (part.by) row.append(element('strong', part.by));
+  if (part.picture) row.append(element('img', undefined, { src: part.picture, alt: part.by ?? '' }));
   if (part.text) row.append(element('p', part.text));
   if (part.marks) {
     const marks = element('div', undefined, { className: 'marks' });
     marks.append(...part.marks.map((one) => mark(one, place, has, go)));
     row.append(marks);
   }
-  if (part.code) row.append(element('pre', part.code, { tabIndex: 0 }));
+  if (part.code) {
+    const code = element('pre', part.code, { tabIndex: 0 });
+    const long = part.code.split('\n').length;
+    if (fold && long > FOLD) {
+      const all = element('details');
+      all.append(element('summary', `All ${long} lines`, { className: 'all' }), code);
+      row.append(all);
+    } else row.append(code);
+  }
   if (!part.below) return row;
-  const more = element('details', undefined, { open: true });
+  const more = element('details', undefined, { open: !fold });
   const head = element('summary');
   head.append(row);
   const below = element('div', undefined, { className: 'below' });
-  below.append(...part.below.map((one) => piece(one, place, has, go)));
+  below.append(...part.below.map((one) => piece(one, place, has, go, fold)));
   more.append(head, below);
   return more;
 }
 
-/** has(key): whether the list has that row, go(key): shows it */
-export function read(place, parts, has, go) {
-  place.replaceChildren(...parts.map((part) => piece(part, place, has, go)));
+/** has(key): whether the list has that row, go(key): shows it. fold: a small screen shows what comes after an answer, and a long script, only on a tap */
+export function read(place, parts, has, go, fold = false) {
+  place.replaceChildren(...parts.map((part) => piece(part, place, has, go, fold)));
   place.scrollTop = 0;
 }

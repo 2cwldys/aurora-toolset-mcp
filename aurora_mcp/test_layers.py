@@ -66,9 +66,12 @@ class Layers(unittest.TestCase):
         self.assertEqual(unknown("import a\nb = a.c\ndef f(x):\n    global g\n    g = x\n    return [y for y in b if y] + d\n"), ["d"])
         self.assertEqual(self.engine_with("def lit():\n    return oil\n"), ["lamps.py uses oil, and nothing gives it that name: is an import missing?"])
 
-    def test_no_name_at_the_top_of_a_file_is_given_twice(self):
-        """The second one would replace the first without a word, for everybody who uses it"""
+    def test_no_name_is_given_twice(self):
+        """The second one would replace the first without a word, for everybody who uses it. In a test that would be a test that never runs"""
         self.assertEqual(twice("def lit(): pass\nOIL = 1\nOIL = more(OIL)\ndef lit(): pass\n"), ["lit"])
+        lamp = "class Lamp:\n    def __init__(self):\n        self.wick = 1\n    def oil(self): pass\n    @property\n    def glow(self): pass\n    @glow.setter\n    def glow(self, to): self.oils = to\n"
+        self.assertEqual((twice(lamp), twice(lamp + "    def oil(self, much): pass\n"), twice(lamp + "    def wick(self): pass\n")), ([], ["oil"], ["wick"]))
+        self.assertEqual({path.name: got for path in HERE.rglob("test_*.py") if (got := twice(path.read_text("utf-8")))}, {})
         self.assertEqual(self.engine_with("def lit(): pass\nlit = 1\n"), ["lamps.py gives the name lit twice, and only the last one counts: call one of them differently"])
         self.assertIn("lamps.py can't be read", self.engine_with("def lit(:\n")[0])
 

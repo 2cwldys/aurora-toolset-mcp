@@ -101,6 +101,7 @@ and it is made. Say what should be different, and only that changes. "Forget it"
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.
+What the model asks for in one answer is done together then, with one import and one save ([Speed](SPEED.md)).
 
 **Mobile mode:** say "I'm on my phone" or "mobile mode", and "I'm back" later. The program hears that, too. After each change the window says where the picture of it is, in `workspace\phone`.
 It sends nothing anywhere. Did you set tags on the page for the phone? Press "Copy for the chat" there and paste the line here: the program reads it, and the model hears what each tag stands on. More in [Using it](USING.md#mobile-mode).

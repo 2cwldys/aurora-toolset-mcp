@@ -115,6 +115,10 @@ def feats_for(item, haks=()):
     return wanted
 
 
+def feat_list(feats):
+    return gff.List([gff.Struct(1, Feat=gff.Word(feat)) for feat in dict.fromkeys(feats)])
+
+
 def born_with(race, rules):
     """The feats that a race has"""
     table = str(rules.rows("racialtypes")[race].get("FeatsTable") or "") if 0 <= race < len(rules.rows("racialtypes")) else ""
@@ -232,7 +236,7 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
         if resref and slot not in wardrobe.NATURAL and (wanted := feats_for(items(resref), haks)) and not set(wanted) & set(known):
             known.append(wanted[0])
     fields["Equip_ItemList"] = gff.List([gff.Struct(slot, EquippedRes=gff.ResRef(resref)) for slot, resref in sorted(worn.items()) if resref])
-    fields["FeatList"] = gff.List([gff.Struct(1, Feat=gff.Word(feat)) for feat in dict.fromkeys(known)])
+    fields["FeatList"] = feat_list(known)
     fields["SkillList"] = gff.List([gff.Struct(0, Rank=gff.Byte(rank)) for rank in ranks])
     fields["TemplateResRef"] = gff.ResRef(code)
     out = io.BytesIO()

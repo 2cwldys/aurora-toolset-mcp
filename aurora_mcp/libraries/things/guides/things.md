@@ -16,8 +16,8 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
   - vessels: cauldron, pot, urn, bowl, goblet, bottle, bucket, trough
-  - tools: ladder, cage, wheel, cart, anvil, lever, bell, target
-  - nature and magic: log pile, hay bale, crystal, gem, boulder, stalagmite, mushroom, heap, portal, orb, book
+  - tools: ladder, cage, wheel, cart, anvil, lever, bell, target, pickaxe, shovel
+  - nature and magic: log pile, hay bale, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book
   - plain bodies: cylinder, cone, ball, dome, pyramid, ring, ramp, roof, prism
 - **What it is made of:** black metal, iron, steel, silver, gold, brass, bronze, copper, lead; oak, walnut, mahogany, pine, driftwood, ebony, bamboo, wicker, bark; stone, granite,
   sandstone, limestone, slate, basalt, marble, black marble, jade, obsidian, brick, cobblestone, plaster, clay, porcelain; velvet, silk, linen, canvas, burlap, leather, parchment;
@@ -40,6 +40,8 @@ Old Chest: a mossy oak chest with iron bands
 an iron brazier with burning coals
 a wooden sign called "The Crooked Goose"
 ```
+
+**Where it stands** may be in the sentence: "next to the well", "in the last chamber", "against the wall", "in the corner of each cell". It looks into the room.
 
 **Weapons and shields** go the same way: `make_thing("a black battleaxe with gold trim and a purplish red glow")`. What can be said about them is in the guide `items`.
 

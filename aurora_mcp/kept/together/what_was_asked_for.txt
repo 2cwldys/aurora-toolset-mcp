@@ -1,0 +1,115 @@
+# What the user asked for is counted at the end of each preview, so that what is missing joins it before the yes. Nothing is said once all is there
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: furnish(area="Hall", what="a long table")
+call: make_person(who="two guards in red", area="Hall")
+call: make_person(who="a cook", area="Hall")
+also: shown first, and made after a yes
+user: a hall with a long table, two guards in red and a cook. No bard, please
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 232, 2026-12-25, 7d2530c5: the first one
+accepted: after update 273, 2026-12-25, ef2902a9: red chainmail has red metal since update 261, and a guard of level 3 the feats of update 242
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 45.0, 35.0, looking south
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - OK, saved: room 2 of Hall, middle at x 20, y 15, has more, plain: 1 long table, 10 chairs. Spots: open floor 30 x 8 m around 20, 9.2
+said 3
+  - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 13; skin normal; hair black; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Red Chainmail, Longsword, Large Shield.
+  - In hall and saved, nothing more to do:
+  - Guard: 2, stand guard at the door, (34.4, 23.2), (36.9, 25.0)
+  - new item red_chainmail (Red Chainmail): Leather 1, Cloth 1: 37 (red), Leather 2, Cloth 2: 103 (dark red), Metal 1: 88 (red), Metal 2: 90 (dark red)
+said 4
+  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Outfit.
+  - In hall and saved, nothing more to do:
+  - Cook: work in the open, (16.1, 14.9)
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  cook.utc
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth022
+    FeatList: 0
+    SkillList
+  guard.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: red_chainmail, nw_wswls001, nw_ashlw001
+    FeatList: 0, 4
+    SkillList
+  hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/1 0/1 0/1 0/3
+      | 0/1 0/2 0/1 0/3 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/0
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  hall.git
+    creature cook: at 16.1 14.9, 272°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    creature guard: at 34.4 23.2, 90°, Tag GUARD_1
+    creature guard: at 36.9 25.0, 90°, Appearance_Head 15, Color_Hair 9, Tag GUARD_2
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_chair: at 17.9 13.8, 173°
+    placeable plc_chair: at 17.9 16.2, 357°
+    placeable plc_chair: at 19.0 13.8, 176°
+    placeable plc_chair: at 19.0 16.2, 353°
+    placeable plc_chair: at 20.0 13.8, 176°
+    placeable plc_chair: at 20.0 16.2, 8°
+    placeable plc_chair: at 21.0 13.8, 182°
+    placeable plc_chair: at 21.0 16.2, 8°
+    placeable plc_chair: at 22.1 13.8, 175°
+    placeable plc_chair: at 22.1 16.2, 354°
+    placeable tm_pl_btlgreen: at 17.8 14.9, 0.9 up, 80°
+    placeable tm_pl_btlgreen: at 22.2 15.1, 0.9 up, 270°
+    placeable tm_pl_candle05: at 20.0 15.1, 0.9 up, 327°
+    placeable tm_pl_chswhelyel: at 18.9 14.9, 0.9 up, 244°
+    placeable tm_pl_chswhelyel: at 21.1 14.9, 0.9 up, 221°
+    placeable tm_pl_mugbrnfl: at 17.6 14.6, 0.9 up, 263°
+    placeable tm_pl_mugbrnfl: at 18.7 15.4, 0.9 up, 173°
+    placeable tm_pl_mugbrnfl: at 19.7 14.6, 0.9 up, 15°
+    placeable tm_pl_mugbrnfl: at 20.8 15.4, 0.9 up, 277°
+    placeable tm_pl_mugbrnfl: at 21.8 14.6, 0.9 up, 251°
+    placeable tm_pl_platesteak: at 17.9 14.5, 0.9 up, 97°
+    placeable tm_pl_platesteak: at 20.0 15.5, 0.9 up, 47°
+    placeable tm_pl_platesteak: at 21.0 14.5, 0.9 up, 256°
+    placeable tm_pl_platestew: at 17.9 15.5, 0.9 up, 199°
+    placeable tm_pl_platestew: at 19.0 14.5, 0.9 up, 130°
+    placeable tm_pl_platestew: at 21.0 15.5, 0.9 up, 127°
+    placeable tm_pl_platestew: at 22.1 14.5, 0.9 up, 120°
+    placeable tm_pl_tnkrdpwtfl: at 17.6 15.4, 0.9 up, 224°
+    placeable tm_pl_tnkrdpwtfl: at 18.7 14.6, 0.9 up, 2°
+    placeable tm_pl_tnkrdpwtfl: at 19.7 15.4, 0.9 up, 290°
+    placeable tm_pl_tnkrdpwtfl: at 20.8 14.6, 0.9 up, 328°
+    placeable tm_pl_tnkrdpwtfl: at 21.8 15.4, 0.9 up, 292°
+    placeable x0_plate: at 19.0 15.5, 0.9 up, 269°
+    placeable x0_plate: at 20.0 14.5, 0.9 up, 25°
+    placeable x0_plate: at 22.1 15.5, 0.9 up, 136°
+    placeable x3_plc_table002: at 20.0 15.0, 180°
+    waypoint nw_waypoint001: at 34.4 23.2, 90°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+    waypoint nw_waypoint001: at 36.9 25.0, 90°, Appearance 1, LocalizedName "POST_GUARD_2", Tag POST_GUARD_2
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
+  red_chainmail.uti: ArmorPart_Torso 4, BaseItem 2, Cloth1Color 37, Cloth2Color 103, Leather1Color 37, Leather2Color 103, LocalizedName "Red Chainmail", Metal1Color 88, Metal2Color 90, ModelPart1 11
+said while it was only shown
+  - What was asked for: 1 of 6 are there. Missing: a long table; two guards; a cook; red (two guards). 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: furnish(area="hall", what="a long table")
+  - What was asked for: 2 of 6 are there. Missing: two guards; a cook; red (two guards). 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="two guards in red")
+  - What was asked for: 4 of 6 are there. Missing: a cook. 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="a cook")

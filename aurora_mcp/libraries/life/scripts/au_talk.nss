@@ -2,9 +2,8 @@
 // AU_TALK_NEXT: the script that was there before. Without one: that of the game
 void main()
 {
-    object oSeat = GetNearestObjectByTag(GetLocalString(OBJECT_SELF, "AU_AT"));
-    object oNight = GetNearestObjectByTag(GetLocalString(OBJECT_SELF, "AU_AT_N"));
-    int bSits = GetSittingCreature(oSeat) == OBJECT_SELF || GetSittingCreature(oNight) == OBJECT_SELF;
+    string sNow = GetLocalString(OBJECT_SELF, "AU_NOW");  // "sit" and the tag of the seat that it has at this hour
+    int bSits = GetStringLeft(sNow, 3) == "sit" && GetSittingCreature(GetNearestObjectByTag(GetSubString(sNow, 3, 64))) == OBJECT_SELF;
     string sNext = GetLocalString(OBJECT_SELF, "AU_TALK_NEXT");
     if (bSits && GetListenPatternNumber() == -1 && GetCommandable() && !GetIsInCombat() && !GetIsDead(OBJECT_SELF) && !IsInConversation(OBJECT_SELF) && sNext == "")
     {

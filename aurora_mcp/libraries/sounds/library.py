@@ -6,7 +6,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 import allowed
 import ambience
+import demands
 import gamesounds
+import listened
 import naming
 import settings
 import soundbook
@@ -53,7 +55,15 @@ def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", w
     return "\n".join([*lines, *filter(None, said)])
 
 
-@here.tool(always=True, tags=True, whole=True, doing="Makes the sound {name} {what}")
+def to_be_heard(pieces, where):
+    """"crows now and then", "a dripping sound": most of it is known, and only a sound goes like that"""
+    for wish in map(ambience.understood, pieces):
+        if not wish.words or len(wish.unused) > len(wish.words.split()) or not (wish.goes or wish.every or re.search(r"\b(?:sounds?|noises?|heard)\b", wish.sentence, re.I)):
+            return None
+    return {"what": "\n".join(pieces), **where}
+
+
+@here.tool(always=True, tags=True, whole=True, takes=to_be_heard, doing="Makes the sound {name} {what}")
 def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
     """QUICKEST way to a sound in an area, from a sentence: "a waterfall, heard 30 m far, next to the mill", "crows now and then by day, everywhere", "whispers around the tomb at
     night, quietly, every 20 to 40 seconds", "a deep bell for scripts". What is not said gets what fits. sounds: from find_sounds, such as ["14.2", "as_an_crow1"], or .wav
@@ -65,6 +75,7 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
     For scripts: PlaySound("code") by a creature or a thing, or SoundObjectPlay(GetObjectByTag("TAG")) and SoundObjectStop for one that is placed.
     What creatures and placeables sound like: edit_blueprint with {"Sounds": "attack: 14, growl; death: 15"} or {"Sounds": "open: 14; close: creak"}."""
     lines = [line for line in re.split(r"[\n;]+", str(what)) if line.strip()]
+    lines = [part for line in lines for part in ambience.several(line)] if not sounds and not name else lines
     if not lines:
         raise ToolError("Say what shall be heard, such as 'crows now and then by day'")
     if sounds and len(lines) > 1:
@@ -86,3 +97,5 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
 
 switcher.SHOWS.append(soundlist.KIND)
 gamesounds.SOURCES.append(gamesounds.Source(soundbook.known, "no number of find_sounds", f"nothing that is made here ({', '.join(soundbook.HERE)})"))
+demands.HEARS.append(listened.hears)
+demands.CHECKS.append(listened.checks)

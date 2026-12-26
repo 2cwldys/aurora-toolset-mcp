@@ -19,6 +19,7 @@ import doll
 import flags
 import gamesounds
 import hakbox
+import loadpane
 import modeltext
 import palette
 import stage
@@ -27,6 +28,7 @@ import tilebook
 import tilesense
 import wardrobe
 import wavebox
+from gamepictures import read_picture
 from module_check import load_gff
 from shelf import Hook
 from terrain import TILE
@@ -54,11 +56,21 @@ class Piece(NamedTuple):
     notes: list = []
     voice: tuple | None = None  # (table, row) that says how it sounds
     portrait: str = ""  # the picture that players see when they talk to them, as a file of the page
+    tells: list = []  # [title, words]: what one doesn't see on somebody, see TELLS
 
     def in_short(self, number):
         """One line about it, among others"""
         name, (_, value, *color) = self.thing.get("name") or str(number), self.facts[0] if self.facts else ("", "")
         return [name, value, *((color or [""])[:1] + [self.portrait] if self.portrait else color[:1])]
+
+
+def told_of(fields):
+    """What libraries know about somebody that one doesn't see: [[title, words]], see TELLS"""
+    return [list(one) for tells in TELLS for one in tells(fields)]
+
+
+def in_one(tells):
+    return "; ".join(f"{title}: {words}" for title, words in tells)
 
 
 def adjusted(entry):
@@ -77,6 +89,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
+TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
 
 DOLLS = {}  # {(what they were made with, who): as in Stage.creature}: a wish has a new Stage for each of its steps, and putting somebody together takes half a second
@@ -215,7 +228,7 @@ class Stage:
         made, file, low, high = self.dolls[key]
         thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
-                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields))
+                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields))
 
     def portrait(self, fields):
         """The portrait of a creature, by its row of portraits.2da or by its own name, or "" """
@@ -226,6 +239,23 @@ class Stage:
             return ""
         look = next((look for size in "hlm" if (look := self.pictures.look(f"po_{name}{size}"))), None) if name else None
         return f"pictures/{look.file}" if look else ""
+
+    def flat(self, picture):
+        """A picture as it is, for the page: as {"picture": ...} among what can be read there, or in a fact -> its file"""
+        picture = picture.convert("RGB")
+        file = f"{hashlib.sha1(repr(picture.size).encode() + picture.tobytes()).hexdigest()[:20]}.jpg"
+        if not (self.pictures.folder / file).exists():
+            stage.saved(picture, self.pictures.folder / file, "JPEG", quality=92)
+        return f"pictures/{file}"
+
+    def waiting(self, are):
+        """The fact that tells what players see while an area loads, or none where the game takes any of its own. are: the fields of its .are"""
+        try:
+            name = str(self.row("loadscreens", int(are.get("LoadScreenID", 0))).get("BMPRESREF") or "").lower()
+        except ValueError:  # a made-up game without that table
+            return []
+        file = next((file for ending in ("dds", "tga") if name and self.pictures.find(file := f"{name}.{ending}")), "")
+        return [["Loading screen", "", "", self.flat(loadpane.unfolded(read_picture(self.pictures.find(file), file))), "wide"]] if file else []
 
     def placeable(self, fields, name=""):
         cells = self.row("placeables", int(fields.get("Appearance", 0)))
@@ -317,15 +347,20 @@ class Stage:
         for piece in pieces:
             wide = piece.high[0] - piece.low[0]
             things.append(piece.thing | {"at": [round(x - piece.low[0], 3), 0, 0]})
-            tags.append([x + wide / 2, piece.low[1], 0, piece.thing.get("name") or ""])
+            tags.append([x - piece.low[0] if piece.low[0] < 0 < piece.high[0] else x + wide / 2, max(piece.low[1], -0.8), 0, piece.thing.get("name") or ""])
             x += wide + LYING[0 if wide < 0.3 else 1 if wide < 2 else 2]
             highest = max(highest, piece.high[2])
         middle = (x - LYING[0 if wide < 0.3 else 1 if wide < 2 else 2]) / 2
         for thing in things:
             thing["at"][0] = round(thing["at"][0] - middle, 3)
         box = [[-middle, min(p.low[1] for p in pieces), 0], [middle, max(p.high[1] for p in pieces), highest]]
-        facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts] if len(pieces) == 1 else [p.in_short(n) for n, p in enumerate(pieces, 1)][:12]
+        facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts, *pieces[0].tells] if len(pieces) == 1 else [
+            p.in_short(n) for n, p in enumerate(pieces, 1)][:12] + [[p.in_short(n)[0], in_one(p.tells)] for n, p in enumerate(pieces, 1) if p.tells][:12]
+        words = [[piece.thing.get("name") or "", in_one(piece.tells)] for piece in pieces if piece.tells]
+        more |= {"tells": words} if words else {}  # once more by itself, for who compares results
         scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
+        if len(pieces) > 2:
+            scene["view"] = [-12, 9]  # nearly from the front, or the last ones are small and hide one another
         if len(pieces) > 1:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
         if len(pieces) == 1:
@@ -417,8 +452,8 @@ class Stage:
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
         return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
 
-    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, **words):
-        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many degrees from above.
+    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, **words):
+        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many meters away and so many degrees from above.
         news: changes.News, what the page marks as new"""
         wide, high = int(are["Width"]), int(are["Height"])
         spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
@@ -437,12 +472,15 @@ class Stage:
         if stands:
             *at, way = stands
             things += [] if "heart" in words else [self.somebody().thing | {"at": at, "turn": way, "name": ""}]  # at the heart of a scene nobody else stands before the camera
-            words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
+            words |= {"eye": [*at, way, down, behind], "shot": [960, 600]}
         if news:
             words["news"] = news.for_page(things, tileset.step)
+        if words.get("rooms"):
+            words["room"] = main_room(words["rooms"], [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == "creature"])
         light, fixed = lights_of(are, tileset)
+        more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
-                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *more[:12]]} | ({"tells": more} if more else {}) | words)
 
     def standing(self, kind, entry, around=()):
         """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""
@@ -483,6 +521,12 @@ class Worn(dict):
     def __init__(self, slot, fields):
         super().__init__(fields)
         self.struct_id = slot
+
+
+def main_room(rooms, people):
+    """The number of the room that a picture shows first: where most people are, else the largest. rooms: [[number, what it is, its tiles]], people: [(x, y)] in meters"""
+    where = [[int(x // TILE), int(y // TILE)] for x, y in people]
+    return max(rooms, key=lambda room: (sum(spot in [*map(list, room[2])] for spot in where), len(room[2]), bool(room[1]), -room[0]))[0]
 
 
 # ---- small helpers ------------------------------------------------------------------------------------------------------

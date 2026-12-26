@@ -54,7 +54,7 @@ def named(title, sentence, given, there, names, coded=code_of):
 
 # ---- how many ------------------------------------------------------------------------------------------------
 MANY = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "some": 3, "several": 4, "pair of": 2, "a pair of": 2, "the": 1}
-MORE = MANY | {"seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "a dozen": 12, "a couple of": 2, "a few": 3, "a group of": 4, "a stack of": 1, "a pile of": 1}
+MORE = MANY | {"seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "a dozen": 12, "a couple of": 2, "a few": 3, "a group of": 4, "a stack of": 1, "a pile of": 1}
 ONE = r"m\b|cm\b|ft\b|x\b|by\b|%|met(?:er|re)|foot|feet|inch|times\b|(?:legged|poster|handed|sided|headed|armed|stor(?:e?y|ied)|wheeled|step|seat|door|drawer|panel|part|piece|pronged|tier|level|crossed|colou?red|tone)"
 
 

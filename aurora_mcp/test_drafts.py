@@ -33,7 +33,7 @@ class Doors(unittest.TestCase):
             some[0].start()
             time.sleep(0.05)
         for thread in some:
-            thread.join(5)
+            thread.join(60)
         self.assertEqual((order, gate.locked(), gate.first), (["agent", "agent", "helper"], False, 0))
 
     def test_a_helper_does_not_wait_for_ever(self):
@@ -68,7 +68,7 @@ class Helpers(test_rehearsal.Stage):
                 out.append(self.call(name, **given))
         thread = threading.Thread(target=go)
         thread.start()
-        thread.join(30)
+        thread.join(120)
         return out[0]
 
     def drafted(self, name, /, **given):

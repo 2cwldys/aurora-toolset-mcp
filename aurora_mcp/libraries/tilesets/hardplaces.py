@@ -18,6 +18,7 @@ import stage
 import tilebook
 import tilemix
 from land import turned
+from shelf import bench
 from terrain import TILE, found_file
 from walk import height, inside, solid
 
@@ -845,6 +846,8 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
         every = [p.moved(move, spin) for p in modelbox.read(path)]
     else:  # a model of the game
         every = [p.moved(move, spin) for p in modelbox.of_game(str(path).lower().removesuffix(".mdl"))]
+        if not every:
+            raise modelbox.not_there(path)
         for p in every:
             p.material.of_game = p.material.name
     helps = {word: [p for p in every if p.name.lower().startswith(word)] for word in HELPERS}
@@ -1009,6 +1012,8 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
     notes.insert(0, f"{label} stands in {ground.place.name} of {base.title}, {many} triangles. Its front looks south with turns {south} in place, "
                     f"east with {east}, north with {north}, west with {west}.")
     notes += judged(finished_floor, ground, openings, helps["walk"])
+    if bench.hurried():
+        return files, notes, code, None
     done = []
     for spot, (col, row, number, up, _) in shape.items():
         done += seen(files[f"{numbers[spot][1]}.mdl"], haks, ground.out(col, row), f"{col}_{row}", files)

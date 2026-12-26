@@ -38,11 +38,12 @@ class Lines(unittest.TestCase):
         self.assertEqual([phonetags.read(text) for text in ("", "make tag 4 darker", "Phone tags | #4 x", "Phone tags ../x | #4 x", "Phone tags a | #0 x")], [[]] * 5)
 
     def test_the_eye_of_a_picture(self):
-        entry = {"sheets": [{"name": "day", "frames": 2, "light": "day", "scan": SCAN}, {"name": "night", "frames": 2, "light": "night", "scan": "day"}, {"name": "move1", "frames": 4, "move": "walk", "scan": SCAN}],
+        entry = {"sheets": [{"name": "day", "frames": 2, "light": "day", "scan": SCAN, "cut": True}, {"name": "night", "frames": 2, "light": "night", "scan": "day"}, {"name": "move1", "frames": 4, "move": "walk", "scan": SCAN}],
                  "names": ["Head", "Hand", "Head"], "pieces": [["a", "head_g"], ["b"], ["c"]]}
         of = lambda sheet, picture=1, name="Head": phonetags.camera(entry, phonetags.Tag("one-1", 4, name, "", (sheet, picture, 0.5, 0.25), ()))
         self.assertEqual((of("day")["eye"], of("day")["pieces"], of("night")["eye"], of("night")["light"]), ([*range(7, 14)], ["a head_g", "c"], [*range(7, 14)], "night"))
         self.assertEqual((of("move1")["move"], of("move1")["part"]), ("walk", 0.25))
+        self.assertEqual((of("day")["cut"], of("move1")["cut"]), (True, False))  # where the roof was left out, the eye looks through it once more
         self.assertEqual((of("day", 2), of("gone"), phonetags.camera(None, phonetags.Tag("a", 1, "x", "", ("day", 0, 0, 0), ()))), (None, None, None))
 
 
@@ -102,14 +103,29 @@ class Put(pages.Pages):
         self.assertEqual((self.rows("hall-2")[5]["at"], self.rows("hall-2")[5]["thing"], self.rows("hall-1")[5]["at"], self.rows("cellar-3")), ([20, 14.4, 1], 1, [12, 14.4, 1], {}))
         self.assertEqual(flags.found(self.folder, 5)[0]["things"][0]["name"], "Chair")  # the newest one stays the newest
 
+    def test_a_tag_on_somebody_stays_where_they_are_shown(self):
+        """A robe, a king and a cook were shown side by side, then the robe alone. The tag on the king went to the robe, and there it stood on the ground"""
+        beside = [{"name": name, "at": [n, 0, 0]} for n, name in enumerate(("Brown Robe", "King Aldric", "Marta"))]
+        for n, things in ((1, beside), (2, beside[:1])):
+            self.scene(n, [pages.flag(m, (m - 1, 0, 0), thing=m - 1, auto=True) for m in range(1, len(things) + 1)], things, name="robe")
+            flags.changed(self.folder, f"robe-{n}", area="")
+        self.assertEqual(self.put("Phone tags robe-1 | #2 King Aldric {a red beard}")[0], [("robe-1", 2)])
+        scene, rows = flags.found(self.folder, 2)
+        self.assertRegex(flags.told(scene, 2)[0], 'the user wrote "a red beard": .*King Aldric')
+        self.assertEqual([*self.rows("robe-2")], [1])
+        self.assertEqual([(row["n"], row["thing"]) for row in flags.carried_on(self.folder, "robe", beside[:1])], [])  # numbers that nobody set
+        with mock.patch.object(flags, "numbering", True):
+            flags.file_of(self.folder, "robe-2").unlink()
+            self.assertEqual([(row["n"], row["thing"]) for row in flags.carried_on(self.folder, "robe", beside[:1])], [(1, 0)])
+
     def test_without_the_old_page_the_point_counts(self):
         self.assertEqual(self.put("Phone tags hall-1 | #5 Throne [day.0.5000.2500 12,14,0.9]", entry=False)[0], [("hall-1", 5)])
         self.assertEqual((self.rows("hall-1")[5]["at"], self.asked), ([12, 14, 0.9], []))
 
         def broken(scene, rows):
             raise RuntimeError("no light")
-        self.look = broken
-        there, said = self.put("Phone tags hall-1 | #6 Throne [day.0.5000.2500 12,14,0.9] | #7 Throne [day.0.5000.2500]")
+        with mock.patch.object(self, "look", broken):
+            there, said = self.put("Phone tags hall-1 | #6 Throne [day.0.5000.2500 12,14,0.9] | #7 Throne [day.0.5000.2500]")
         self.assertEqual(there, [("hall-1", 6)])
         self.assertIn("no light", said[0])
         self.assertIn("tag 7 is can't be known", said[1])
@@ -141,6 +157,41 @@ class Away(test_phone.Away):
         locals()[name] = None
     del name
 
+    def test_what_they_want_to_see_is_told_once_and_makes_nothing(self):
+        self.phone.switch(True)
+        line = "Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456"
+        for text in (line, json.dumps({"documents": [{"wish": "preview 45", "line": line}]})):
+            self.assertEqual(phonetags.wishes(text), {1766650000123: "the creature Ann (ann.utc)", 1766650009456: "preview 45"})
+        self.assertEqual((phonetags.wishes("Phone wishes: a dragon"), phonetags.read(line)), ({}, []))
+        there, [said] = self.phone.tags(f"Phone tags lost-1 | #2 Keg {{x}} {line}")[0], self.phone.tags(line)[1]
+        self.assertEqual(there, [])
+        self.assertIn("Before that they asked to see: the creature Ann (ann.utc); preview 45.", said)
+        with mock.patch.multiple(aurora_mcp, DATA=self.dir, phone=self.phone):
+            said = aurora_mcp.look_at_tags(from_phone=line + " | {preview 46} 1766650009999")
+        self.assertTrue(said.startswith("The user would like to see: preview 46. Show each: preview(what=\"preview 46\"). They only want to look, and that is no yes"), said)
+        self.assertEqual(phonetags.Kept(self.folder).heard, [1766650000123, 1766650009456, 1766650009999])
+        self.phone.write()
+        self.assertEqual(len(self.data()["heard"]), 3)
+
+    def test_what_they_cross_out_is_heard_as_if_they_had_said_it(self):
+        self.phone.switch(True)
+        scene = self.stage().written("Inn", {"title": "Inn", "state": "preview", "number": 4, "things": []})
+        self.phone.preview(scene)
+        self.assertEqual(self.data()["previews"][0]["asked"], [])
+        recipes, asked = browser.Recipes(self.dir / "shown.json"), [{"words": "a dog", "state": "missing", "why": "", "area": "", "about": ""}]
+        recipes.told = lambda one: self.phone.ticked(self.page.asked(one))
+        recipes.add(4, scene, "Inn", [])
+        recipes.note(4, asked=asked)  # known only after the picture, and the page has it before the agent sends its files
+        self.assertEqual((self.data()["previews"][0]["asked"], self.page.about(scene)["asked"]), (asked, asked))
+        heard, line = [], f"Phone leaves out {scene} | {{a dog}} 1766650000123 | {{the king\u2019s hat}} 1766650000124"
+        self.page.heard = lambda *what: heard.append(what)
+        for text in (line, json.dumps({"documents": [{"out": "a dog", "line": line}]})):
+            there, [said] = self.phone.tags(text)
+        self.assertEqual((there, heard), ([], [('Leave out: "a dog" Leave out: "the king\u2019s hat"', False, scene)]))  # once
+        self.assertTrue(said.startswith("Crossed out before: a dog; the king"), said)
+        self.phone.write()
+        self.assertEqual(self.data()["heard"], [1766650000123, 1766650000124])
+
     def test_the_agent_hears_that_it_has_not_read_them(self):
         self.assertEqual((self.phone.unread(), self.phone.doubt({1})), ("", ""))
         self.phone.switch(True)
@@ -171,12 +222,13 @@ class Taps(unittest.TestCase):
         if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
             self.skipTest("needs node 22 and a browser")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            (Path(folder) / "page.html").write_text(phone.PAGE.read_text("utf-8"), "utf-8")
+            (Path(folder) / "page.html").write_text(phone.whole(), "utf-8")
             got = subprocess.run([node, str(Path(phonetags.__file__).with_name("phone_taps.mjs")), program, folder], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         saw = json.loads(got.stdout)
         self.assertEqual((saw["errors"], saw["untouched"], saw["named"], saw["low"], saw["wide"]), ([], True, "#4 Throne", [], 390))
         self.assertEqual([n for n, _ in saw["first"]], [2])  # what the user has set at the PC looks like a tag of theirs, a number of the page doesn't
+        self.assertEqual(saw["numbers"], [[2], [1, 2]])  # the first look belongs to the picture. #3 would lie on #1, which is nearer to the eye
         self.assertEqual([n for n, at in saw["before"] if at], [2, 4, 5, 6])
         picture, turned = saw["turned"][0], dict(saw["turned"][1])
         self.assertEqual((picture, turned[4]), ("2", None))  # the throne itself is before its own front
@@ -199,6 +251,17 @@ class Taps(unittest.TestCase):
         self.assertEqual((writes, [n for n, _ in flagged]), ([], [2, 4, 8]))  # opening the page writes nothing
         self.assertIn("#8 <b>Lamp</b>", text)  # words, never markup
         self.assertTrue(phonetags.read(saw["gone"])[0].gone)
+        self.assertEqual((saw["quick"], saw["mouse"]), ([[list(range(9, n + 1)), False, str(n)] for n in (9, 10, 11)], [[9, 10, 11, 12], False, "12"]))  # each tap one tag, and it is the chosen one
+        count, rows, there = saw["asks"]
+        self.assertEqual((count, there, [state for state, _ in rows]), ("9 of 12, 75 %", "9 are there", ["wrong", "missing", "open", "crossed out", "for your eyes"]))
+        self.assertEqual(rows[0][1], "! blue (two guards) Guard 2: outfit isn't <b>blue</b> Leave out")
+        self.assertEqual([("Leave out" in text) for _, text in rows], [True, True, False, False, True])  # words with a quote would break the message
+        (count, rows, there), wide = saw["left"]
+        self.assertEqual((count, there, wide, saw["outs_stay"], saw["asks_low"]), ("8 of 10, 80 %", "8 are there", True, "8 of 10, 80 %", 0))
+        self.assertEqual([state for state, _ in rows], ["crossed out", "wrong", "crossed out", "open", "crossed out", "for your eyes"])
+        self.assertEqual([*phonetags.left_out(saw["outs"][0]).values()], [("hall-1", "a dog"), ("hall-1", "a cook")])
+        self.assertEqual([*phonetags.left_out(json.dumps(saw["outs_kept"][0])).values()], [("hall-1", "a dog")])
+        self.assertIn("next message", saw["outs_kept"][1])
 
 
 class Numbers(unittest.TestCase):

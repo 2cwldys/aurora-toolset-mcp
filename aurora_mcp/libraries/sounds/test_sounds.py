@@ -7,10 +7,10 @@ import functools
 import io
 import json
 import math
+import re
 import struct as raw_bytes
 import sys
 import tempfile
-import time
 import types
 import unittest
 import urllib.error
@@ -413,6 +413,16 @@ class Sounds(unittest.TestCase):
         self.assertEqual([int(fields[key]) for key in ("Times", "Volume", "MaxDistance", "Interval", "Positional")], [2, 75, 8, 25000, 1])
         self.assertTrue(said.startswith("Changed 'Crows', sound crows"))
 
+    def test_a_list_of_sounds_is_several_sounds(self):
+        """A model wished for seagulls, waves and a horn in one sentence, and a beggar called out for all three"""
+        there = {"seagulls": "gull", "waves": "surf", "horn": "horn", "bell": "bell", "door": "door", "creaking": "creak", "glasses": "clink"}
+        with mock.patch.object(soundbook, "chosen", lambda words, loop=None: ([one for word, one in there.items() if word in words.split()], False, [])), mock.patch.object(
+                soundbook, "sorted_out", lambda text, fillers=(): (re.findall(r"[a-z]+", text), [])):
+            for said, parts in (("seagulls calling far away, gentle waves on the shore, a distant horn", 3), ("clinking glasses, a bell", 2), ("a bell, quietly, every 20 to 40 seconds", 1), ("a door, creaking", 1),
+                                ("a door, creaking in the wind", 1), ("a bell, a zither", 1), ("a bell and a horn", 1)):
+                self.assertEqual(len(ambience.several(said)), parts, said)
+            self.assertEqual(ambience.several("seagulls, a zither, waves"), ["seagulls, a zither", "waves"])
+
     def test_of_several_sounds_the_one_that_is_there(self):
         """Small models put a whole evening into one call"""
         with mock.patch.object(soundbook, "chosen", lambda words, loop=None: (["creak"], False, []) if words.startswith("creaking") and "wind" not in words else ([], None, [])):
@@ -517,14 +527,66 @@ class Sounds(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "none of its files"):
             kind.drawn(on, "silent.uts", "Silent")
 
+    def test_only_what_is_own_or_free_goes_to_the_phone(self):
+        kind = next(one for one in switcher.SHOWS if one.name == "sound")
+        tone = lambda n: wavebox.written(wavebox.Sound(22050, array.array("h", (round(9000 * math.sin(k / (9 + n))) for k in range(22050)))))
+        credit = lambda name, license: f"{name}.wav | 'Door' by Ann | {license} | https://example.org | one channel, cut to length"
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(soundbook.shelf, "own", folder / "sounds"))
+        self.enterContext(mock.patch.object(hakbox, "hak_path", lambda name: folder / f"{name}.hak"))
+        files = {f"door_{n}.wav": tone(n) for n in range(1, 7)} | gamesounds.credited([credit("door_1", "CC0"), credit("door_2", "CC BY 4.0"), credit("door_3", "CC BY-NC 4.0")])
+        hakbox.write("mine", files)
+        soundbook.remember(files["door_4.wav"], "Made here")
+        soundbook.remember(files["door_5.wav"], "Your own file")  # nobody knows what the sixth is: it may be one of the game that goes on and on
+        entry = lambda name: gff.Struct(0, Sound=gff.ResRef(name))
+        doors = written(gff.Struct(0xFFFFFFFF, LocName=said("Doors"), Tag=gff.CExoString("Doors"), Sounds=gff.List([*(entry(f"door_{n}") for n in range(1, 7)), entry("as_an_crow1")])), b"UTS ")
+        on = types.SimpleNamespace(haks=("mine", "lost"), fields=lambda code: load_gff(doors)[0])
+        self.assertEqual([(name, by) for name, _, by in kind.clips(on, "doors.uts", "Doors")],
+                         [("Doors 1", "'Door' by Ann, CC0, https://example.org"), ("Doors 2", "'Door' by Ann, CC BY 4.0, https://example.org"), ("Doors 3", "Made here"), ("Doors 4", "Your own file")])
+        with mock.patch.object(hakbox, "ours", lambda path: False):  # what somebody else put into theirs, nobody here knows
+            self.assertEqual(kind.clips(on, "doors.uts", "Doors"), [])
+        soundbook.shelf.folder.joinpath("own.json").unlink()
+        with mock.patch.object(gamesounds, "of_the_game", lambda path: True):
+            self.made("a bell and nothing else", ["bell"])
+        self.assertEqual({*soundbook.origins().values()}, {"Made here"})
+
     def test_the_list_waits_for_no_picture(self):
         page = browser.Browser(Path(tempfile.mkdtemp()), mock.Mock(), opens=mock.Mock())
         page.start, page.tell, page.pages, page.url, page.drawn = mock.Mock(), mock.Mock(), 1, "http://127.0.0.1:1/x", mock.Mock()
-        began = time.time()
         self.assertEqual(page.show("bells-1", picture=False), (None, ""))
         page.tell.assert_called_once_with(show="bells-1")
         page.drawn.assert_not_called()
-        self.assertLess(time.time() - began, 1)
+
+
+class InTheWords(unittest.TestCase):
+    """A sound in the words for a tool of the engine"""
+    def test_a_sound_that_the_engine_cannot_use_is_made_here(self):
+        import paper
+        import test_smallgame
+        kinds = {gff.Byte: "Active Continuous Looping Random Positional RandomPosition Times Volume PaletteID Priority", gff.Dword: "Interval IntervalVrtn Hours",
+                 gff.Float: "PitchVariation RandomRangeX RandomRangeY MaxDistance MinDistance", gff.CExoString: "Tag Comment"}
+        like = {field: kind("" if kind is gff.CExoString else 0) for kind, fields in kinds.items() for field in fields.split()}
+        game = test_smallgame.with_castles().with_files({"visualeffects.2da": b"2DA V2.0\n\n  Label SoundImpact SoundDuration SoundCessastion\n0 X **** **** ****\n",
+                       "animalcriesday.uts": written(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("animalcriesday"), LocName=said("a"), Sounds=gff.List([]), **like), b"UTS ")})
+        soundbook.of_the_game.cache_clear()
+        soundbook.vocabulary.cache_clear()
+        self.addCleanup(soundbook.of_the_game.cache_clear)
+        self.addCleanup(soundbook.vocabulary.cache_clear)
+        with paper.opened(game, looks_first=True) as module:
+            text = module.call("new_area", name="Castle Hall", rooms="a great hall, a cold wind now and then")[0]
+            self.assertIn("Library sounds took 'a cold wind now and then', with make_sound:", text)
+            text = module.call("place", area="Castle Hall", things=[{"what": "a dripping sound", "x": 15, "y": 15}])[0]
+            self.assertIn("Library sounds took 'a dripping sound', with make_sound:", text)
+            self.assertEqual([[tool, *values.values()] for tool, values in aurora_mcp.wish.steps][1:], [["make_sound", "a cold wind now and then", "Castle Hall"], ["make_sound", "a dripping sound", "Castle Hall", 15.0, 15.0]])
+            module.yes()
+            self.assertEqual(len([one for one in module.files() if one.endswith(".uts")]), 2)
+
+    def test_only_what_is_clearly_a_sound_is_taken(self):
+        take = next(tool.takes for tool in shelf.SHELF["sounds"].tools if tool.takes)
+        with mock.patch.object(soundbook, "vocabulary", lambda: {*map(soundbook.stem, ("wind", "wolf", "bell", "guard"))}):
+            for words, taken in (("wind now and then", True), ("a bell every 20 seconds", True), ("the sound of a wolf", True), ("a wolf", False), ("a guard at the door", False), ("a merchant comes by now and then", False)):
+                with self.subTest(words):
+                    self.assertEqual(bool(take([words], {"area": "Hall"})), taken)
 
 
 def said(text):

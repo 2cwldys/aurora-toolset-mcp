@@ -1,5 +1,6 @@
 """Tests the local agent with a pretend model and a pretend toolset."""
 import asyncio
+import contextlib
 import datetime
 import hashlib
 import io
@@ -22,7 +23,10 @@ os.environ.pop("AURORA_TRIAL", None)  # the folders of these tests are made up
 sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
+import closing
+import demands
 import engine
+import oldnames
 import popup
 import toolbox
 from talks import MOST, Talks
@@ -58,9 +62,12 @@ class Ollama:
                     self.send_response(500)
                     self.end_headers()
                     return self.wfile.write(json.dumps({"error": reply}).encode())
-                self.send_response(200)
-                self.end_headers()
                 try:
+                    while reply and isinstance(reply[0], float):  # as the real one while it loads the model or reads a long talk: not even a header comes before the first word
+                        time.sleep(reply[0])
+                        reply = reply[1:]
+                    self.send_response(200)
+                    self.end_headers()
                     for piece in reply:
                         if isinstance(piece, float):
                             time.sleep(piece)
@@ -198,6 +205,26 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a tree"))
         self.assertEqual([args["on"] for name, args in self.tools.did if name == "fast_mode"], [True, False])
 
+    def test_in_fast_mode_calls_of_one_answer_are_done_in_one_go(self):
+        both = lambda *calls: {"message": {"tool_calls": [call["message"]["tool_calls"][0] for call in calls]}}
+        three = both(use("new_area", what="a hall"), use("make_person", what="a cook"), use("place", what="a well"))
+        done = "Step 1: OK: the hall\nStep 2: Made 'Cook'\nwith a hat\n"
+        for wish, says, did in (("quickly: a hall with a cook and a well", done + "Step 3: OK: a well\nAll 3 steps done.", ["do_steps"]),
+                                ("quickly: a hall with a cook and a well", done + "STOPPED at step 3 of 3: there is no well", ["do_steps"]),
+                                ("quickly: a hall with a cook and a well", "Step 1: OK: the hall\nPAUSED after step 1 of 3: the user has something to say. The rest was not done.", ["do_steps", "do_steps"]),
+                                ("a hall with a cook and a well", "", ["new_area", "make_person", "place"])):
+            it = self.make([[three], [words("Done.")]], more=("new_area", "make_person", "place", "do_steps", "fast_mode"))
+            it.looks, it.box.livelier, self.tools.says["do_steps"] = False, lambda words: (), says
+            asyncio.run(it.work(wish))
+            calls = [(name, args) for name, args in self.tools.did if name in ("new_area", "make_person", "place", "do_steps")]
+            self.assertEqual([name for name, _ in calls][:len(did)], did, says)
+            answers = [one["content"] for one in it.messages if one["role"] == "tool"][:3]
+            if says and "PAUSED" not in says:
+                self.assertEqual(calls[0][1], {"steps": [{"tool": "new_area", "what": "a hall"}, {"tool": "make_person", "what": "a cook"}, {"tool": "place", "what": "a well"}]})
+                self.assertEqual([answer.split("\n")[0] for answer in answers], ["OK: the hall", "Made 'Cook'", "OK: a well" if "All" in says else "there is no well"])
+            elif says:  # what it didn't come to is called again, without what is there already
+                self.assertEqual([step["tool"] for step in calls[1][1]["steps"]], ["make_person", "place"])
+
     def test_mobile_mode_is_heard_in_plain_words(self):
         for wish, on in (("I'm away from the PC now, build an inn", True), ("mobile mode please", True), ("I am on my phone. Go on", True), ("an innkeeper who says \"I'm away\"", False),
                          ("put the well away from the house", False), ("a merchant on the road", False)):
@@ -220,6 +247,17 @@ class Tests(unittest.TestCase):
             self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [{"from_phone": line}], wish)
             said = self.ollama.asked[0]["messages"][-1]["content"]
             self.assertTrue(said.startswith(left) and "Phone tags" not in said, said)
+
+    def test_wishes_from_the_phone_are_read_by_the_program(self):
+        line = "Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456"
+        tags = "Phone tags inn-1 | #4 Throne {gold}"
+        for wish, given, left in ((line, line, "Show me what I asked to see"), (f"{tags} {line}", f"{tags} {line}", "Look at the tags"), (f"{line} and the inn", line, "and the inn"),
+                                  (out := "Phone leaves out inn-1 | {a dog} 1766650000123", out, "Leave out what I crossed out"), (f"{line} {out}", f"{line} {out}", "Show me what I asked to see")):
+            it = self.make([[words("Done.")]], more=["look_at_tags"])
+            asyncio.run(it.work(wish))
+            self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [{"from_phone": given}], wish)
+            said = self.ollama.asked[0]["messages"][-1]["content"]
+            self.assertTrue(said.startswith(left) and "Phone wishes" not in said, said)
 
     def test_pictures_for_the_phone_go_into_the_window(self):
         it, said = self.make([]), []
@@ -276,11 +314,11 @@ class Tests(unittest.TestCase):
     def test_panic_stops_a_tool_and_a_thought(self):
         async def slow(name):
             it.stop.set()
-            await asyncio.sleep(5)
+            await asyncio.sleep(60)
         it = self.make([[use("look")]], slow)
         began = time.time()
         asyncio.run(it.work("a pond"))
-        self.assertLess(time.time() - began, 2)
+        self.assertLess(time.time() - began, 30)
         self.assertIn("Stopped", self.out.getvalue())
         roles = [m["role"] for m in it.messages]
         self.assertEqual(roles[-3:], ["assistant", "tool", "user"])  # the stopped call has its answer
@@ -289,15 +327,13 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("go on"))
         self.assertIn(("resume", {}), self.tools.did)
 
-        it = self.make([[words("a"), 3.0, words("b")]])
-        threading.Timer(0.3, it.stop.set).start()
-        began = time.time()
-
-        async def go():
-            await it.work("think")
-            return time.time() - began
-        self.assertLess(asyncio.run(go()), 5)
-        self.assertIn("Stopped", self.out.getvalue())
+        for reply in ([words("a"), 60.0, words("b")], [60.0, words("b")]):  # between two words, and before the first: then not even a header has come
+            it = self.make([reply])
+            threading.Timer(0.3, it.stop.set).start()
+            began = time.time()
+            asyncio.run(it.work("think"))  # which also waits for the thread that reads: Ollama goes on for as long as somebody listens
+            self.assertLess(time.time() - began, 30)
+            self.assertIn("Stopped", self.out.getvalue())
 
     def answers(self, line):
         """The user types this as soon as they are asked."""
@@ -323,7 +359,7 @@ class Tests(unittest.TestCase):
     def test_how_far_a_long_call_is(self):
         """The server tells it while the call runs, and it stands beside the step until the next one"""
         class Slow(Toolset):
-            async def call_tool(self, name, args, progress_callback=None):
+            async def call_tool(self, name, args, progress_callback=None, meta=None):
                 if progress_callback and name == "look":
                     await progress_callback(3.001, 12.0, "two guards at the gate")
                     seen.append(screen.part)
@@ -659,11 +695,20 @@ class Tests(unittest.TestCase):
             if asked:
                 self.assertEqual(("dog" in check.split("faults")[1], "door" in check), ("dog" in asked, "door" in asked))
 
+    def test_a_look_of_its_own_hides_nothing_of_the_wish(self):
+        """It reviewed the hall with a wish in its own words, and that the king had no servants stood only in the look of the program"""
+        lacks = "IMPORTANT: a door is blocked.\nIMPORTANT: the wish says 'filled', and only 5 people are in hall."
+        it = self.make([[use("new_area", name="Hall")], [use("review_area", area="Hall")], [words("Done.")], [words("Yes.")]], more=("new_area", "review_area"), says={"review_area": lacks})
+        asyncio.run(it.work("a hall filled with servants"))
+        check = next(m["content"] for m in it.messages if m["content"].startswith("(Check"))
+        self.assertIn("only 5 people are in hall", check)
+        self.assertNotIn("a door is blocked", check)  # it has read that already
+
     def test_one_thing_that_doesnt_work_costs_only_itself(self):
-        it = self.make([[use("bad", a=1)]] * 4 + [[use("look", a=1)], [words("Done.")]])
+        it = self.make([[use("bad", a=1)]] * 3 + [[use("look", a=1)], [words("Done.")]])
         asyncio.run(it.work("build a cottage with a logbook and a ghost"))
         self.assertEqual([name for name, _ in self.tools.did], ["bad", "bad", "look"])  # it doesn't run in vain
-        self.assertIn("a logbook and a ghost", next(m["content"] for m in it.messages if m["content"].startswith("(Forget bad")))
+        self.assertRegex(next(m["content"] for m in it.messages if m["content"].startswith("NOT RUN AGAIN")), "This way is closed.*another tool.*a logbook and a ghost")
         heat = [one["options"].get("temperature", 0) for one in self.ollama.asked]
         self.assertGreater(heat[3], heat[0])
         it = self.make([[use("bad", a=1)], [use("open_module", a=1)], [use("bad", a=1)], [words("Done.")]])  # after something was changed it may work
@@ -671,7 +716,24 @@ class Tests(unittest.TestCase):
         self.assertEqual([name for name, _ in self.tools.did], ["bad", "open_module", "bad"])
         it = self.make([[use("bad", a=1)]] * 12)
         asyncio.run(it.work("a pond"))
-        self.assertEqual(len(self.ollama.asked), 8)  # and not for ever
+        self.assertEqual(([name for name, _ in self.tools.did], len(self.ollama.asked)), (["bad", "bad"], 4))  # and not for ever
+
+    def test_the_same_failure_gets_no_third_try(self):
+        """One popup was answered 55 times, for the same call was made 55 times, and each time it said the same. The answer counts the times before, and still says the same"""
+        class Counting(Toolset):
+            async def call_tool(self, name, args, **more):
+                answer = await super().call_tool(name, args, **more)
+                if name == "bad":
+                    answer.content[0].text = f"ValueError: No area {len(self.did)}.\n(This went wrong {len(self.did)} times before on this computer.)"
+                return answer
+        with mock.patch.object(sys.modules[__name__], "Toolset", Counting):
+            it = self.make([[use("bad", a=1)]] * 12)
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([name for name, _ in self.tools.did], ["bad", "bad"])
+        self.assertRegex(" ".join(self.out.getvalue().split()), "Nothing was built. I stopped, for one thing failed again and again: .*The toolset says: No area")
+        it = self.make([[use("bad", a=1)], [use("open_module", a=1)]] * 9 + [[words("Done.")]])  # something else works each time: it gets one more try, and then no more
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([name for name, _ in self.tools.did].count("bad"), 3)
 
     def test_a_place_that_was_only_named_gets_more_than_walls(self):
         for wish, more in (("a haunted cottage", True), ("just a haunted cottage", False), ("a cottage with " + "a bed and " * 9, False)):
@@ -702,7 +764,10 @@ class Tests(unittest.TestCase):
         it = self.make([broke, [use("look", a=1)], [words("Ok.")]])
         asyncio.run(it.work("a pond"))
         self.assertEqual((self.tools.did, len(self.ollama.asked)), ([("look", {"a": 1})], 3))
-        it = self.make([broke, broke])
+        it = self.make([broke, broke, broke, [use("look", a=1)], [words("Ok.")]])  # it was short of memory for a while
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(self.tools.did, [("look", {"a": 1})])
+        it = self.make([broke] * 4)
         with self.assertRaisesRegex(agent.Problem, "forcibly closed"):
             asyncio.run(it.work("a pond"))
 
@@ -731,6 +796,11 @@ class Tests(unittest.TestCase):
         self.assertIn("models: new shapes", told[2])
         self.assertIn("There is no tool 'make_ship'", told[3])
         self.assertIn("read_2da", offered(1))
+        it = self.make([[use("find_in_table", row="4")], [words("Ok.")]], more=more)
+        with mock.patch.dict(oldnames.OLD, {"find_in_table": oldnames.Now("read_2da", {"row": "a"})}):  # an old talk or a guide of somebody's own still has that name
+            asyncio.run(it.work("a big spider"))
+        self.assertEqual(self.tools.did, [("read_2da", {"a": 4})])
+        self.assertIn("(find_in_table is called read_2da now.)", next(m["content"] for m in it.messages if m["role"] == "tool"))
         broken = [{"message": {"content": ""}, "logprobs": [{"token": "<tool_call>\n<=read_2da>\n<parameter=a>\n4\n</parameter>\n"}]}, {"error": "expected element type <function> but have <parameter>"}]
         it = self.make([broken, [words("Ok.")]], more=more)
         asyncio.run(it.work("a big spider"))  # a slip, in a call of a tool that isn't in front
@@ -769,6 +839,195 @@ class Tests(unittest.TestCase):
         self.assertNotIn("NOTHING CAME", job.check("The king with his crown is there."))  # once is enough
         job.ran_now("make_person", {"who": "a grim guard"}, "Made 'Guard', blueprint guard: Human man. Not used: 'grim'.", True)
         self.assertNotIn("NOTHING CAME", job.check("A guard is there."))  # nobody speaks of it
+
+    def test_the_program_tells_how_it_went(self):
+        """A 9B said "Everything is exactly as you wished!" before anything was made, and "seated on the main throne" of a king who stood in the kitchen"""
+        king = ("SHOWN ONLY. NOTHING WAS MADE YET. Preview 7, step 1: a king.\nShown: 'King Alaric', blueprint king_alaric: Human man, Commoner 1, True Neutral. Wears: Gold Full Plate. Made 'Gold Cloak', blueprint gold_cloak: a cloak. Not used: 'crown', 'tall'.\nMade 'Gold Axe', blueprint gold_axe: an axe\n"
+                "NOT as said: no main throne is there for King Alaric: another place was taken\nNOT as said: no free seat for King Alaric: stands instead. furnish(area, 'chairs') brings some")
+        it, _ = self.shows_first([[use("make_person", who="King Alaric: a tall king", area="Hall")], [words("Everything is exactly as you wished! He sits on the main throne.")]], ["yes"],
+                                 [(True, "Made a king.\nIt is in the working copy hall_agent.mod.\nNOT FINISHED: king_alaric has not all of its levels yet. find_blueprints(\"king\") lists them.")])
+        call = it.client.call_tool
+
+        async def answers(name, args, **more):
+            answer = await call(name, args, **more)
+            if name == "make_person":
+                answer.content[0].text = king
+            return answer
+        it.client.call_tool = answers
+        asyncio.run(it.work("make a king with a crown"))
+        said = " ".join(self.out.getvalue().split())
+        for part in ("In the preview, and not made yet: King Alaric.", "Not as you wished: no main throne is there for King Alaric: another place was taken; no free seat for King Alaric: stands instead; nothing came of 'crown' for King Alaric.",
+                     "It is made. It is in the working copy hall_agent.mod. Not as you wished:", "king_alaric has not all of its levels yet"):
+            self.assertIn(part, said)
+        for untrue in ("exactly as you wished", "sits on", "Gold Cloak", "Gold Axe", "tall", "furnish(", "find_blueprints"):
+            self.assertNotIn(untrue, said.replace("a tall king", ""))
+        self.assertNotIn("exactly as you wished", str(it.messages))  # nor does the model read its own claim later
+
+    def test_what_is_true_at_the_end(self):
+        one = closing.Truth()
+        self.assertEqual(one.told(False), "")
+        one.heard("new_area", {"name": "Hall"}, "OK", "", True)
+        one.heard("make_person", {}, "Made 'Bo', blueprint bo: a man, Bard 5, True Neutral.\nNOT as said: no throne is there for Bo", "", True)
+        one.nothing_came_of("lute", "Bo")
+        one.heard("make_person", {}, "Changed 'Bo', blueprint bo: a man, Bard 5, True Neutral.", "", True)  # now he sits
+        one.heard("make_thing", {"what": "a lute"}, "OK: a lute", "Makes a lute", True)  # and has it
+        one.heard("write_conversation", {"speaker": "Bo"}, "OK", "", True)
+        self.assertEqual(one.told(True), "In the preview, and not made yet: the area Hall; Bo; a conversation for 1 of them; besides: makes a lute.")
+        self.assertEqual(one.told(False, ["what they say"]).split(". ")[1], "Not as you wished: nobody has done this yet: what they say.")
+        one = closing.Truth()
+        one.heard("edit_blueprint", {"name": "king_alaric", "wears": ["red cloak"]}, "SHOWN ONLY. Not yet.\nKing Alaric (king_alaric).\nnew item", "", True)
+        self.assertEqual(one.told(False), "Done: King Alaric changed (red cloak).")
+        self.assertEqual([closing.question(text) for text in ("It is there. Which color shall the door have?", "Done. Would you like more?", "Done.")], ["Which color shall the door have?", "", ""])
+
+    def test_a_long_wish_gets_its_order_from_the_program(self):
+        """The place first and the talks last, in the user's words. A short wish needs none"""
+        some = [demands.Demand(f"a guard {n}", "person", start=n) for n in range(11)] + [demands.Demand("a hall", "room", start=20)]
+
+        class Hears(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text="How to work")], meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
+        for wish, ordered in (("many guards and a hall " * 8, True), ("many guards and a hall", False)):
+            it = self.make([[words("Which hall?")]], more=("guide",))
+            it.client = Hears()
+            asyncio.run(it.work(wish))
+            told = next(one["content"] for one in it.messages if one["role"] == "user")
+            self.assertEqual("1. The place, in one new_area call with rooms and mood: a hall\n2. Who is there" in told, ordered, told)
+            self.assertEqual(it.wished, wish)  # the order is no part of what they said
+
+    def test_what_is_missing_is_asked_for_in_small_groups(self):
+        """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
+        def rows(cook):
+            return demands.plain([demands.Demand("a king", "person", start=0, state="there"), demands.Demand("a cook", "person", start=9, state=cook, why="nobody there is called so", how='make_person(who="a cook who sings")')])
+
+        class Counts(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                there = any("a cook" in str(values) for tool, values in self.did if tool == "make_person")
+                return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text=f"Made {args}")], meta={"aurora": {"worked": [], "demands": rows("there" if there and comes else "missing")}})
+        for comes, asked in ((True, 1), (False, 3)):
+            king, cook = use("make_person", who="a king", area="hall"), use("make_person", who="a cook who sings", area="hall")
+            it = self.make([[king], [words("Done.")]] + [[cook], [words("Done.")]] + [[words(f"I can't, {n}.")] for n in range(8)], more=("make_person",))
+            it.client = Counts()
+            asyncio.run(it.work("a king and a cook who sings"))
+            told = [one["content"] for one in it.messages if one["role"] == "user" and "The files show" in one["content"]]
+            self.assertEqual(len(told), asked, told)
+            self.assertIn('- a cook: nobody there is called so. make_person(who="a cook who sings")', told[0])
+            self.assertNotIn("- a king", told[0])
+            self.assertEqual("Missing: a cook" in it.messages[-1]["content"], not comes, it.messages[-1])
+            if not comes:
+                self.assertIn("Do it another way now", told[1])
+                self.assertIn("Two ways failed", told[2])
+
+    def test_after_the_check_one_call_is_enough(self):
+        """After a good draft a small model added eighteen people one by one, for seven minutes"""
+        guards = [[use("make_person", who=f"guard {n}", area="Hall")] for n in range(6)]
+        it = self.make([[use("new_area", name="Hall")], [words("Done.")], *guards, [words("Done.")]], more=("new_area", "make_person", "review_area"), says={"review_area": "IMPORTANT: the wish names guards, and nobody in Hall is called so."})
+        it.looks = False
+        asyncio.run(it.work("a castle hall with guards"))
+        self.assertEqual(sum(name == "make_person" for name, _ in self.tools.did), 1)
+        self.assertIn("ONE make_person call", next(m["content"] for m in it.messages if m["content"].startswith("(Check")))
+        self.assertIn("NOT RUN: what was missing came with your last call", str(it.messages))
+
+    def test_a_call_that_an_answer_wrote_out_is_never_too_much(self):
+        """After the wedding was filled the model did as the answer said, so that everybody would speak. That was refused, and the priest stayed silent"""
+        lines = 'make_person("everybody has something to say", area="hall")'
+        it = self.make([[use("new_area", name="Hall")], [words("Done.")], [use("make_person", who="four guards", area="Hall")], *[[use("make_person", who="everybody has something to say", area="Hall")]] * 2, [words("Done.")]],
+                       more=("new_area", "make_person", "review_area"), says={"review_area": "IMPORTANT: the wish names guards, and nobody in Hall is called so.", "make_person": f"Guard: 4. Shall they speak? {lines}"})
+        it.looks = False
+        asyncio.run(it.work("a castle hall with guards"))
+        self.assertEqual([args["who"] for name, args in self.tools.did if name == "make_person"], ["four guards", "everybody has something to say", "everybody has something to say"])
+
+    def test_making_that_fails_twice_ends_there(self):
+        """It waited for the same window three times, 528 seconds in all"""
+        broken = (False, "Error executing tool make_it: RuntimeError: hall didn't come to the front. Open it with a double-click in the left list.")
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("I see.")], [words("Hm.")]], ["yes"] * 5, [broken] * 5)
+        asyncio.run(it.work("a hall"))
+        self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 2, 7))  # the preview is kept
+        self.assertIn("it failed 2 times: hall didn't come to the front", " ".join(self.out.getvalue().split()))
+
+    def test_the_wish_goes_along_with_every_call(self):
+        """The server writes the story of a module with it, and no model has to repeat it. A yes is no wish"""
+        seen, _ = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [use("look", a=1)], [words("It is dark.")]], ["make it darker", "yes"])
+        for it, talk, wished in ((seen, ["a hall"], ["a hall", "a hall. make it darker", "a hall. make it darker"]),
+                                 (self.make([[words("Which dog?")], [use("look", a=1)], [words("Done.")], [use("look", a=2)], [words("Done.")]]), ["a dog", "the brown one", "a cat"], ["a dog. the brown one", "a cat"])):
+            sent = []
+
+            async def noted(name, args, meta=None, call=it.client.call_tool, sent=sent, **more):
+                sent.append((name, (meta or {}).get("wish")))
+                return await call(name, args, **more)
+            it.client.call_tool = noted
+            for said in talk:
+                asyncio.run(it.work(said))
+            self.assertEqual([wish for name, wish in sent if name in ("new_area", "look", "make_it")], wished)
+            self.assertNotIn(None, [wish for _, wish in sent])
+
+    def test_the_program_fills_the_hall_itself(self):
+        """Told that sixteen are missing, a small model made four. The server's own call for the rest is written out in full, so nobody has to think of it"""
+        full = "IMPORTANT: the wish says 'filled', and only 7 people are in hall, with 60 seats. make_person(area=\"hall\", who=\"7 servants who serve at the tables\\n6 guests who talk\") brings about as many as it needs"
+        for says, last in ((full, {"area": "hall", "who": "7 servants who serve at the tables\n6 guests who talk"}), ("IMPORTANT: the wish names guards, make_person(who=\"one line for each\", area=\"hall\")", {"who": "Tom", "area": "hall"})):
+            it = self.make([[use("new_area", name="hall")], [words("Done.")], [use("make_person", who="Tom", area="hall")], [words("Done.")]], more=("new_area", "make_person", "review_area"), says={"review_area": says})
+            it.looks = False
+            asyncio.run(it.work("a hall filled with servants"))
+            self.assertEqual([args for name, args in self.tools.did if name == "make_person"][-1], last)
+            self.assertEqual(sum(name == "make_person" for name, _ in self.tools.did), 2 if says is full else 1)
+
+    def test_a_step_that_stops_the_same_way_twice_ends_there(self):
+        """The first area couldn't be saved, and nothing goes on without it: make_it was called sixty times"""
+        stopped = (False, "STOPPED at step 1 of 3, new area Hall: built, but NOT SAVED. make_it(7) goes on with step 1, and leaves it out if it fails again.")
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("I see.")]], ["yes"] * 5, [stopped] * 9)
+        asyncio.run(it.work("a hall"))
+        self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 1, 7))
+        self.assertIn("it failed 2 times", " ".join(self.out.getvalue().split()))
+        stopped = [(False, f"STOPPED at step 1 of 3, new area Hall: the save took {n} seconds. make_it(7) goes on with step 1, and leaves it out if it fails again.") for n in range(9)]
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("I see.")]], ["yes"] * 5, stopped)
+        asyncio.run(it.work("a hall"))
+        self.assertEqual([name for name, _ in self.tools.did].count("make_it"), 2)  # another number makes no other answer
+
+    def test_a_long_speech_at_the_end_is_cut_short(self):
+        """It described its finished hall for 48 seconds, and the program tells that itself"""
+        speech = [words("The hall is grand and beautiful. ") for _ in range(60)]
+        for built, much in ((True, False), (False, True)):
+            it = self.make([[use("make_person" if built else "look", who="a guard")], speech, speech], more=("make_person",))
+            asyncio.run(it.work("a guard"))
+            self.assertEqual(self.out.getvalue().count("grand and beautiful") > 20, much)
+        got = agent.Model("m:1", Ollama([[*speech, use("look", a=1)]]).host)
+        self.assertLess(len(got.reply([], [], threading.Event(), lambda text: None, most=400)["content"]), 500)
+        got = agent.Model("m:1", Ollama([[words("I look now. "), use("look", a=1), *speech]]).host)
+        self.assertEqual(got.reply([], [], threading.Event(), lambda text: None, most=400)["tool_calls"][0]["function"]["name"], "look")  # a call is never cut off
+
+    def test_a_list_in_quotation_marks_is_a_list(self):
+        box = self.make([]).box
+        box.shown = [tool("write_conversation", lines={"type": "array"}, name="string", note={"anyOf": [{"type": "string"}, {"type": "array"}]})]
+        box.offered = {"write_conversation"}
+        self.assertEqual(box.called("write_conversation", {"lines": '[{"text": "Hail."}]', "name": "[x]", "note": "[1]"}), {"lines": [{"text": "Hail."}], "name": "[x]", "note": "[1]"})
+        # One bracket too many, four times in a row, for "Input should be a valid list" told nobody what was wrong
+        shapes, talk = {"lines": {"type": "array"}, "name": {"type": "string"}}, '[{"text": "Hail.", "replies": [{"text": "Yes."}]}, {"text": "Bye."}]'
+        for text in (talk, talk + "}]", talk + "\n}"):
+            self.assertEqual(calls.typed(text, shapes["lines"]), json.loads(talk))
+            self.assertEqual(calls.slip({"lines": calls.typed(text, shapes["lines"]), "name": "[x"}, shapes), "")
+        for text in ('[{"text": "Hail."}, {"text": "Bye."', talk + ' and [{"text": "More."}]'):  # what is missing is not guessed, and nothing is lost in silence
+            self.assertEqual(calls.typed(text, shapes["lines"]), text)
+            self.assertRegex(calls.slip({"lines": text}, shapes), "lines can't be read, so nothing was changed: .* after '.*Give lines again")
+        it = self.make([])
+        it.box.every["write_conversation"] = tool("write_conversation", lines={"type": "array"})["function"] | {"input_schema": {}}
+        it.box.called, it.box.one, it.names = (lambda name, args: args), (lambda name, more: tool(name, lines={"type": "array"})), {"write_conversation"}
+        text, _, fine = asyncio.run(it.call("write_conversation", {"lines": '[{"text": "Hail."'}))
+        self.assertEqual((fine, text[:20]), (False, "lines can't be read,"))
+
+    def test_words_that_only_color_somebody_send_nobody_back_to_work(self):
+        """ "drunken" and "softly" came to nothing, so a model made its four sailors once more without them"""
+        job = agent.Job("four drunken sailors who sing softly, one with a brass spyglass")
+        job.there = "People there: 4 Sailor, 1 Old Bess. Things: 3 Table."
+        job.ran_now("make_person", {"who": "four sailors"}, "Made 'Sailor', blueprint sailor: Human man, Commoner 1, True Neutral. Not used: 'drunken', 'softly', 'brass spyglass'.", True)
+        check = job.check("They are there.")
+        self.assertIn("NOTHING CAME OF THESE WORDS: 'brass spyglass' for Sailor.", check)
+        self.assertIn("THERE NOW: People there: 4 Sailor, 1 Old Bess.", check)
+        self.assertIn("never made again", check)
+        self.assertIn("'drunken' for Sailor, 'softly' for Sailor", job.truth.wrong())  # the user hears of them
+        job = agent.Job("two drunken sailors")
+        job.ran_now("make_person", {}, "Made 'Sailor', blueprint sailor: Human man, Commoner 1, True Neutral. Not used: 'drunken'.", True)
+        self.assertEqual(job.check("There."), "")
 
     ASKS = "RuntimeError: Not finished. A WINDOW IS WAITING FOR AN ANSWER: 'Warning': {}\nButtons: Yes, No\nMeaning: Not a known question."
 
@@ -823,7 +1082,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.asked(["Is the moon too low?", "AT ONCE And the sun?"], [yes, yes])[1], ["make_person", "Yes", "Yes", "make_person"])
         self.assertEqual(self.asked(["Is the moon too low?", "Is the sun?"], [yes, yes])[1], ["make_person", "Yes", "make_person", "Yes", "make_person"])
         it, did = self.asked(["Is the moon too low?"] * 9, [yes] * 6)  # it never ends
-        self.assertEqual(did.count("make_person"), 1 + agent.TRIED)
+        self.assertEqual(did.count("make_person"), 2)
+        self.assertEqual(self.asked([f"Is moon {n} too low?" for n in "abcdefghi"], [yes] * 6)[1].count("make_person"), 1 + agent.TRIED)
         self.assertIn("make_person is NOT finished", it.messages[-2]["content"])
 
     def test_what_could_be_lost_is_for_the_user_to_say(self):
@@ -1103,8 +1363,9 @@ class Tests(unittest.TestCase):
 class Trials(unittest.TestCase):
     """Runs of trials.py go on in the user's own folder"""
     def setUp(self):
+        import saved
         import trials
-        self.trials, base = trials, Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.trials, self.saved, base = trials, saved, Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.folder, self.data = base / "modules", base / "data"
         self.folder.mkdir()
         for name in ("mine.mod", "old_agent.mod", "hall.BackupMod"):
@@ -1112,6 +1373,16 @@ class Trials(unittest.TestCase):
 
     def names(self):
         return sorted(path.name for path in self.folder.iterdir())
+
+    def test_a_trial_wants_the_snow_on_the_ground(self):
+        for title, there in (("Rural", False), ("Rural Winter", True), ("Frozen Wastes", True), ("Police Office", False)):
+            built = mock.Mock(areas={"village": {"ChanceSnow": 100}}, plan=mock.Mock(tileset=lambda name, title=title: mock.Mock(title=title)))
+            self.assertEqual(self.trials.snowy(built), there, title)
+
+    def test_a_run_takes_nothing_from_the_agent_by_the_same_name(self):
+        """Its own told() hid that of the agent: "It is made" reached neither the talk nor the model"""
+        same = {name for name in vars(self.trials.Watched) if not name.startswith("__") and name in vars(agent.Agent)}
+        self.assertEqual(same, {"call", "confirm", "reviewed", "shown_it"})
 
     def test_only_what_a_run_made_is_deleted(self):
         self.trials.newmodule.ours(self.folder / "earlier.mod", self.data, add=True)  # made by an earlier run, and since then the user has another one of this name
@@ -1249,6 +1520,24 @@ class Trials(unittest.TestCase):
         for more in ({}, {"EquippedRes": gff.ResRef("gone_away")}):
             self.assertEqual(self.trials.Built().item(gff.Struct(2, LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Red Cloak"}), **more)), "red cloak")
 
+    def test_what_is_watched_takes_all_that_the_agent_hands_over(self):
+        """The agent asked for a second review, and the one of the trials didn't know that word: every trial would have ended there"""
+        import inspect
+        for name, own in vars(self.trials.Watched).items():
+            if name != "__init__" and inspect.isfunction(own) and (first := getattr(agent.Agent, name, None)):
+                self.assertEqual([*inspect.signature(own).parameters], [*inspect.signature(first).parameters], name)
+
+    def test_a_dog_with_a_name_is_a_dog(self):
+        """The dog of a harbor was called Barnaby, and an old man mended the nets: both counted as missing"""
+        built, checks = self.trials.Built(), dict(self.trials.TRIALS["harbor"][0][1])
+        person = lambda name, does, race=6, look=6: {"area": "a", "at": (0, 0), "fields": (fields := {"Race": race, "Appearance_Type": look, "VarTable": [{"Name": "AU_DO", "Value": does}]}), "words": f"{name} {built.beast(fields)}".lower()}
+        with mock.patch.object(self.saved.walk, "column", lambda table, name, haks: ("Bat", "Dog", None)):
+            built.people = [person("barnaby", "", 8, 1), person("old tom", "work"), person("fisherman", "")]
+            self.assertTrue(checks["a dog"](built, built))
+            self.assertFalse(checks["two fishermen do something"](built, built))  # one of them only stands there
+            built.people += [person("elias", "work"), person("a thing", "", 8, 2), person("another", "", 8, 9)]
+            self.assertTrue(checks["two fishermen do something"](built, built))
+
     def test_two_posts_of_guards_are_two_groups(self):
         built = self.trials.Built()
         built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]
@@ -1277,13 +1566,142 @@ class Trials(unittest.TestCase):
             for words, checks in library.tries:
                 self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")
 
+    def test_the_hard_wishes_can_be_counted(self):
+        """In an empty module nothing is met, and no check breaks down there. Each demand is named once, or two of them would count as one"""
+        hard, nothing, broken = self.trials.hardones, self.saved.Built(), []
+        for name, (words, checks) in hard.HARD.items():
+            right = hard.found(name, nothing, note=broken.append)
+            self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
+            self.assertTrue(15 <= len(checks) <= 60, name)
+            self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 10, True))
+
+    def test_a_word_counts_only_where_a_word_begins(self):
+        """A stool was a tool, a meat rack a cart track, a breastplate a plate on the table, and the flap of a wing was the sound of waves. The game's own candelabra was no candle, and its gusts were no wind"""
+        hard = self.trials.hardones
+        for words, yes, no in (
+                (hard.PICKS, "a pickaxe | old pick", "footstool | chair - stool, wood"), (hard.SHOVELS, "shovel", "stool"), (hard.ORE, "gold ore | a silver vein", "desert boulder | forest wall | crystal ball | store"),
+                (hard.CART, "a mine cart | cart tracks", "carcass - rack 1 tm_pl_meatrack1 | balcony 3, stone railing"), (hard.RACKS, "weapon rack | a rack with three swords | lance rack, animated", "torch bracket | rack - fresh fish | tracks"),
+                (hard.CANDLES, "candelabra | candle 01 (ambient) | chandelier", "candle boat"), (hard.TABLE, "table long | a round table", "broken table | table, overthrown | stable | broken table leg"),
+                (hard.STALLS, "stall - market 01 | table, large", "door - wooden, standard 1 | boulder 1, green standing | standing spear | bench - booth"), (hard.BOATS, "rowboat | ship - galley 1", "candle boat | ship - anchor | ship - tiny schooner"),
+                (hard.BEDS, "bed - poster | bunk bed", "bear skin rug x0_bearskinrug1 bed | bed roll"), (hard.FIRE, "campfire | fireplace - grey brick", "glyph of warding, fireball | projectile trap, quillfire | woodpile firewood"),
+                (hard.DISHES, "plate, white - stew | goblet, gold - full", "breastplate | pressure plate | lantern - tinted glass (ambient)"), (hard.STARS, "telescope | a map of the stars", "fish - starfish"),
+                (hard.WAGONS, "wagon - caravan, dark", "wagon wheel | corpse wagon"), (hard.CAGE, "humanoid cage", "bird cage"), (hard.HOME, "house - medieval 01 | old cottage", "lizardfolk hut door | warehouse"),
+                (hard.KING, "king alaric | the old king", "king's guard | servant of the king | kingsley | king guard 1"), (hard.INN, "tavern | inn 2x2", "sign, black stone inn | beginner")):
+            built = self.saved.Built()
+            built.things = [{"words": one} for one in f"{yes} | {no}".split(" | ")]
+            self.assertEqual([one["words"] for one in built.what(words)], yes.split(" | "), words)
+        for words, yes, no in ((hard.WATER_SOUND, "as_na_surf2 as_na_waterlap1", "as_an_birdflap1 as_pl_tavclap1 as_an_seagull1"), (hard.WIND, "as_wt_gustsoft1 al_wt_gustdraft1 own_wind_1", "al_cv_windmill1 as_cv_bellwind1")):
+            self.assertEqual([one for one in f"{yes} {no}".split() if re.search(words, one)], yes.split(), words)
+
+    def test_where_doors_and_traps_are(self):
+        """A trigger has its outline beside its own place, and only what leads somewhere is a way out: a trap on the floor is a trigger too"""
+        hard, built, corner = self.trials.hardones, self.saved.Built(), lambda x, y: {"PointX": x, "PointY": y}
+        door, way = {"X": 3, "Y": 4, "TrapFlag": 1, "TrapDetectDC": 30}, {"XPosition": 10, "YPosition": 20, "Type": 1, "Geometry": [corner(0, 0), corner(4, 0), corner(4, 2), corner(0, 2)]}
+        trap = {"XPosition": 30, "YPosition": 30, "Type": 2, "TrapFlag": 1, "TrapDetectDC": 15, "Geometry": [corner(-1, -1), corner(1, 1)]}
+        built.areas = {"a": {}}
+        built.doors = [{"area": "a", "words": words, "fields": fields} for words, fields in (("secret door", door), ("to the beach", way), ("spikes", trap))]
+        self.assertEqual([(one["words"], one["at"]) for one in hard.exits(built)], [("secret door", (3, 4)), ("to the beach", (12, 21))])
+        with mock.patch.object(hard, "git", lambda *_: {"Door List": [door], "TriggerList": [way, trap]}):
+            self.assertEqual([(one["at"], one["kind"], one["hard"]) for one in hard.traps(built)], [((3, 4), "Door", 30), ((30, 30), "TriggerList", 15)])
+            self.assertTrue(hard.secret_trap(built))
+            for harder in (30, 35):  # the other one is as hard to find, or harder
+                trap["TrapDetectDC"] = harder
+                self.assertFalse(hard.secret_trap(built), harder)
+        guard = {"area": "a", "at": (3, 8), "words": "", "fields": {}}
+        self.assertEqual([bool(hard.at_door(far)(built, guard)) for far in (3, 5)], [False, True])
+
+    def test_how_deep_and_how_dark(self):
+        """The deeper the harder: no trap may be easier than one that lies clearly before it. And a level is darker by its sky or by its lamps"""
+        hard, built = self.trials.hardones, self.saved.Built()
+        trap = lambda level, meters, hard: {"area": str(level), "at": (meters, 0), "kind": "Door", "hard": hard}
+        paths = {str(n): (n, SimpleNamespace(meters=lambda x, y: x)) for n in (0, 1)}
+        with mock.patch.object(hard, "paths", lambda _: paths):
+            for traps, fine in (([trap(0, 20, 15), trap(0, 50, 20), trap(1, 5, 25)], True), ([trap(0, 20, 20), trap(0, 28, 15), trap(1, 5, 25)], True), ([trap(0, 20, 20), trap(0, 50, 15), trap(1, 5, 25)], False),
+                                ([trap(0, 50, 25), trap(1, 5, 20), trap(1, 40, 30)], False), ([trap(0, 20, 20), trap(1, 5, 20)], False)):
+                with mock.patch.object(hard, "traps", lambda _: traps):
+                    self.assertEqual(bool(hard.rising(built)), fine, traps)
+            area = lambda sky, *lamps, night=0: {"IsNight": night, "SunAmbientColor": sky, "SunDiffuseColor": sky, "MoonAmbientColor": 0, "MoonDiffuseColor": 0, "Tile_List": [{"Tile_MainLight1": lamp, "Tile_MainLight2": 0} for lamp in lamps]}
+            for first, second, fine in ((area(0x808080, 2), area(0x404040, 2), True), (area(0x808080, 2, 2), area(0x808080, 2, 0), True), (area(0x808080, 2), area(0x808080, 2, night=1), True), (area(0x404040, 2), area(0x404040, 2), False), (area(0x404040, 1), area(0x404040, 3), False)):
+                built.areas = {"0": first, "1": second}
+                self.assertEqual(hard.darker(built), fine)
+            built.areas = {"0": area(0x404040, 2)}
+            self.assertFalse(hard.darker(built))  # one level alone gets no darker
+
+    def test_groups_things_on_a_table_and_what_a_locked_chest_holds(self):
+        hard, built = self.trials.hardones, self.saved.Built()
+        at = lambda x, words="", up=0.0, area="a": {"area": area, "at": (x, 0), "words": words, "up": up, "says": "", "worn": {}, "fields": {}, "talks": False}
+        self.assertEqual([hard.groups([at(x) for x in spots]) for spots in ((), (0, 8, 16), (0, 8, 30), (0, 20, 40, 60))], [0, 1, 2, 4])
+        self.assertEqual(hard.groups([at(0), at(1, area="b")]), 2)
+        built.areas, many = {"a": {}}, lambda check: bool(check(built, built))
+        built.things = [at(0, "table long"), at(1, "bread", 0.8), at(1.5, "goblet, gold - full", 0.8), at(2, "cheese wheel - red"), at(9, "plate, white - stew", 0.8)]
+        self.assertEqual([many(hard.laid(hard.FOOD, n)) for n in (2, 3)], [True, False])  # one lies on the floor, and one on something that is no table
+        self.assertEqual([hard.at_table(built, at(x)) for x in (4.2, 5)], [True, False])  # the end of a long table is far from its middle
+        built.things = [at(0, "table")]
+        self.assertEqual([hard.at_table(built, at(x)) for x in (2.8, 4.2)], [True, False])
+        guard = at(5) | {"fields": {"Tag": "Guard_1"}}
+        for waypoint, fine in (("POST_Guard_1", True), ("WP_guard_1_01", True), ("POST_Guard_12", False)):  # the game's own scripts keep somebody at a post, with no word of ours on them
+            with mock.patch.object(hard, "git", lambda *_: {"WaypointList": [{"Tag": waypoint}]}):
+                self.assertEqual(hard.on_watch(built, guard), fine, waypoint)
+        built.things = [at(0, "well"), *(at(x, "house - medieval 01") for x in (10, 20, 30, 60))]
+        self.assertEqual([many(hard.around(hard.HOME, hard.WELL, n, 40)) for n in (3, 4)], [True, False])
+        built.things = [at(0, "banner in blue and gold"), at(1, "red flag")]
+        self.assertEqual([many(hard.in_colors(hard.BANNERS, *names)) for names in (("blue", "gold"), ("red", "gold"))], [True, False])
+        with mock.patch.object(hard, "held", lambda _: [({"locked": 1}, "gold piece"), ({"locked": 0}, "a letter to the mayor")]):
+            self.assertEqual([many(check) for check in (hard.locked_in("gold"), hard.locked_in("letter"), hard.carried("letter"))], [True, False, True])
+
+    def test_a_count_is_never_rounded_up(self):
+        counted = self.trials.hardones.counted
+        self.assertEqual(counted([("a", n < 94) for n in range(99)]), "94 of 99, 94 %")  # 94.9
+        self.assertEqual((counted([("a", True)] * 3), counted([("a", False)]), counted([])), ("3 of 3, 100 %", "0 of 1, 0 %", "0 of 0, 0 %"))
+
+    def test_what_is_said_of_people_is_read_from_their_file(self):
+        """Dyes, what the hands hold, what they do: by somebody who has it, and somebody who has not"""
+        from nwn import gff
+        hard, robe = self.trials.hardones, gff.Struct(2, BaseItem=gff.Int(16), Cloth1Color=gff.Byte(1), Leather1Color=gff.Byte(0), Metal1Color=gff.Byte(2))
+        one = lambda x, **more: {"area": "a", "words": "guard", "at": (x, 0), "says": "", "talks": False, "worn": {}, "fields": {}, **more}
+        good = one(0, worn={2: "a robe", 16: "Halberd"}, says="My ship is lost.", fields={"Equip_ItemList": [robe], "VarTable": [{"Name": "AU_DO", "Value": "patrol"}], "Race": 1, "Gender": 1, "ClassList": [{"ClassLevel": 3}, {"ClassLevel": 2}], "FactionID": 1})
+        bad, built = one(9, fields={"Race": 6}), self.saved.Built()
+        built.areas = {"a": {}}
+        with mock.patch.object(hard.colors, "seen", lambda layer, haks: [(20, 20, 20), (200, 20, 20), (40, 60, 220)]):
+            for check in (hard.color("red"), hard.wears("robe"), hard.holds("Halberd"), hard.moves, hard.says("ship"), hard.woman, hard.race(1), hard.level(5, 5), hard.foe):
+                self.assertEqual((bool(check(built, good)), bool(check(built, bad))), (True, False))
+            self.assertFalse(hard.color("blue")(built, good))  # the metal of a robe is not seen
+        built.people = [good, bad]
+        many = lambda check: bool(check(built, built))
+        self.assertEqual((many(hard.people(2, "guard")), many(hard.people(3, "guard")), many(hard.some("guard", hard.moves)), many(hard.every("guard", hard.moves))), (True, False, True, False))
+        self.assertFalse(many(hard.every("king", hard.moves)))  # nobody is not everybody
+        self.assertEqual([bool(hard.near("guard", far)(built, good)) for far in (8, 9)], [False, True])
+
+    def test_of_two_wishes_only_the_count_is_told(self):
+        """Whoever saw what was missing would mend just that, and nobody knew any more how it does with a new wish"""
+        typist = self.trials.Typist([("a manor", [("a", lambda old, new: False), ("b", lambda old, new: True), ("c", lambda old, new: {}["x"])])], self.trials.Own(self.folder, self.data))
+        typist.apart, typist.note = True, lambda text: self.fail(text)
+        typist.look()
+        self.assertEqual(typist.rows[0]["right"], {"1": True, "2": False, "3": False})
+        self.assertIn("| a manor | 1 of 3 |", self.trials.table(typist.rows))
+
+    def test_a_module_that_somebody_else_built_is_counted_the_same(self):
+        module, said = self.folder / "mine.mod", io.StringIO()
+        with mock.patch.object(self.trials, "Built", lambda path: self.saved.Built()), contextlib.redirect_stdout(said):
+            self.trials.count("court", module)
+            self.trials.count("manor", module)
+        first, *_, second, theirs = said.getvalue().splitlines()
+        self.assertRegex(theirs, r"^What the libraries hear and find: 0 of \d+\.$")  # no words of the wish that is kept apart
+        self.assertIn("What the libraries hear and find: 0 of", said.getvalue().split(second)[0])
+        self.assertRegex(first, r"^0 of 41, 0 %\. Missing: a castle inside, a long table, ")
+        self.assertEqual(second, "0 of 38, 0 %.")
+        for wrong in (("palace", module), ("court", self.folder / "no.mod")):
+            with self.assertRaisesRegex(SystemExit, "The wishes: town, siege"):
+                self.trials.count(*wrong)
+
     def test_who_sits_is_where_the_seat_is(self):
         """Two guests on two benches back to back get up into the same aisle, so their spots in the file are nearer than they ever are to each other"""
         built, seat = self.trials.Built(), lambda tag, x: {"Tag": tag, "X": x, "Y": 0}
         sits = lambda does, seat: {"VarTable": [{"Name": "AU_DO", "Value": does}, {"Name": "AU_AT", "Value": seat}]}
         guest = lambda name, x, fields: {"area": "a", "words": name, "at": (x, 0), "fields": fields}
         built.areas, built.files = {"a": {}}, {"a.git": b""}
-        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
+        with mock.patch.object(self.saved, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
             for people, heaps in (((guest("ann", 0.3, sits("sit", "s1")), guest("bob", 0.6, sits("sit", "s2"))), []), ((guest("ann", 0.3, {}), guest("bob", 0.6, {})), [("ann", "bob")]),
                                   ((guest("ann", 0, sits("sit", "s2")), guest("bob", 5, sits("sit", "s3"))), [("ann", "bob")]), ((guest("ann", 0, sits("guard", "s1")), guest("bob", 0.5, {})), [("ann", "bob")])):
                 built.people = [*people]
@@ -1299,13 +1717,16 @@ class Trials(unittest.TestCase):
             one = SimpleNamespace(width=2, height=1, things=[(5, 5, 0, "somebody"), *tables], people=[(5, 5)])
             one.free = lambda x, y, room: 1 <= x <= 19 and 1 <= y <= 9 and all(abs(x - at[0]) >= 1 + room or not at[2] <= y <= at[3] for at in one.things if len(at) == 4 and at[3] != "somebody") and (5, 5, 0, "somebody") not in one.things
             return one
-        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.trials.walk, "Walk", ground):
+        with mock.patch.object(self.saved, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.saved.walk, "Walk", ground):
             self.assertTrue(built.way_to([goal]))
             tables.append((10, 5, 0, 7))
             self.assertTrue(built.way_to([goal]))  # around it
             tables.append((10, 5, 7, 9))
             self.assertFalse(built.way_to([goal]))
         self.assertFalse(built.way_to([]))
+        tables.pop()
+        with mock.patch.object(self.saved, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.saved.walk, "Walk", ground):
+            self.assertEqual(built.reached([goal, {"area": "a", "at": (18, 30)}, {"area": "a", "at": (3, 5)}]), {0, 2})
 
     def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
         """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""

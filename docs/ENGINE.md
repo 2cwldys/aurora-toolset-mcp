@@ -10,7 +10,10 @@ what a library says about itself, what the server lends to it, and where it can 
 4. `runtime\python.exe aurora_mcp\shelf.py check lanterns` says in plain words what is still wrong. The tests on GitHub ask the same.
 5. Send it as a pull request.
 
-What the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
+The check also calls each of its tools too early: with no module open, before its area is there, and with words that belong to somebody else. A tool then does it, says what comes first, or says what it doesn't
+understand. It never just falls over. Nothing has to be written for that: a tool with an `area` that isn't there gets it made by the engine first, and `bench.first("new_area", ...)` asks for it by hand.
+
+What else the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
 doesn't name, tool texts that are too long, words that fit everything a user says, going online without asking, private paths and addresses, and files that look like parts of a game.
 
 ## What a library says about itself
@@ -53,6 +56,9 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
 | `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made. `looks=True`: it only looks at something else, such as a tileset. A helper may use both, see [Helpers](#helpers) |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
+| `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
+| `instead` | An `area` has only one of it, such as a loading screen: called once more for that area while the wish is only shown, it takes the place of the step before |
+| `takes` | `takes(pieces, where) -> values or None`: words that a tool of the engine could make nothing of, such as "loot for level 5" in the words for a new hall. You give what your tool is called with for them, and it is done within the same call. `where` has `area`, and `x`, `y`, `next_to` if they were said, so it can go on to your tool as it is. Beside that stand `where.tool`, the tool that got the words, and `where.room`, "the last chamber" or "", if that was called for one room. Take only what is clearly yours, for if two libraries want the same words, none gets them and the user is asked |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
 
@@ -93,6 +99,16 @@ helper.steps(wish)          # [4, 5, 6]: which steps of the open preview are its
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
 Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it. For models step by step take `blender.at_work`, which stands in the same line.
 
+## Fast mode: one trip for all of it
+A hak that is written, the module closed and opened for it, an import and a save cost seconds each, whatever is in them. So in fast mode the engine plays a call on the same stage as for the preview, with
+all that other libraries make of its words, and brings the whole of it in once. `do_steps` with several tools does that for all of them together, as `make_it` does after a yes. A library gets that for nothing if
+
+- its tool has `sees`, `tags` or `whole` with `looks=lambda given: False`, so it can be shown first. Any other tool is done by itself, and what came before it comes in first
+- it writes with `bench.brought_in` or `bench.into_hak`, never with `hakbox.write`, and puts into `bench.trying()` what it is asked to try
+- it doesn't draw for nobody: `bench.hurried()`
+
+`runtime\python.exe aurora_mcp\trips.py NAME/first` counts it, [Speed](SPEED.md) has all of them, and `trips.too_many("NAME")` in the test of your library tells when it gets more.
+
 ## What the server lends: bench
 `from shelf import bench`. Call them inside your functions, not at the top of a file: the server fills them after the libraries are open.
 
@@ -111,10 +127,13 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
 | `bench.said_first(haks)` | The first line of an answer: `["Written into my_things.hak."]` |
 | `bench.seen_first()` | Whether the user sees what is done now before it is made, or has seen it. False if they want no previews: then leave alone what they made by hand, unless their words name it |
+| `bench.hurried()` | Fast mode: the user wants it done, and nobody looks at anything in between. Then draw no picture for the answer, play nothing and look at nothing twice: `None if bench.hurried() else sheet(...)`. The engine takes pictures out of the answer of a maker then anyway, but not the time it took to draw them. A tool with `looks=True` was asked to show something, so it draws as ever. The checks stay |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
 | `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]`. While something is only shown, nothing is compiled |
+| `bench.first(tool, **values)` | A tool of the engine does its part within the same call, before yours goes on, and is shown with it. An area that isn't there yet needs nothing of you: the engine makes it before your tool is called, if its name says what kind of place it is |
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
+| `bench.rooms_named(line, area, lost=[], told=[], anywhere=False)` | Gives the rooms of a sentence their numbers: "two traps in the last chamber" becomes "two traps in room 6". `(the sentence, whether all of them are there)`; into `lost` goes what isn't there, into `told` which room is meant. `anywhere`: also without "in". `roomsense.parted(line)` takes them out again |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
 | `bench.stage_for(files=None, own=None)` | Draws for `preview`: `creature`, `placeable`, `area`, `effect`, `together`, see `scenes.py` |
@@ -123,6 +142,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
 | `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `also` (what the same step has made for the hak already: `{file: bytes}`, whose numbers are taken), `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, `pictures` (draw one of what you made only if this is true: a wish is shown as a whole, and nobody sees yours then), and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
 | `bench.picture(image)` | A picture for the answer of a tool, beside its text: `[text, bench.picture(image)]` |
+| `bench.photographed(area, size, of="", light="day", people=True)` | An area as somebody sees it who stands in it, `(wide, high)` large, without any writing: a `PIL.Image`. `of`: what shall be in the middle, a room or something that stands there. `people`: False leaves them out, or `people(fields)` says who is in it. The preview page draws it unseen, in up to half a minute |
 | `bench.tileset_by(name)` | A tileset by its code or by the name people see |
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
 | `bench.after_hak(path)` | What to say after a hak was written: whether the module uses it, and what to do next |
@@ -139,20 +159,25 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
+| `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
+| `demands.WHOLE` | The same, before all others | as `demands.HEARS`. Nobody else hears anything inside of the words of these demands | life: in "greets dwarves with 'Well met!'" are no dwarves to be made, and no well |
+| `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell | wishes: "Guard 2: outfit isn't red" |
+| `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
+| `scenes.TELLS` | The preview shows somebody, or an area where they stand | `tells(entry) -> [(title, words)]` for the card beside the picture | life: "Greets dwarves: Well met, cousin!" |
 | `shelf.GIVERS` | A sentence about somebody is read, by `make_person` and `preview` | `Giver(heard, give, told)`: `heard(line, haks) -> (the line without it, the gift or None)`; `give(fields, gift, files, haks, title) -> [what to say]`, called for everybody; `told(gift) -> text`. Two more may follow: `named(line, names) -> (whose name, what they get) or None` for "give the guard a scar"; `before(person, gift, their fields until now or None, tools) -> (person, {file: bytes}, {blueprint: bytes}, [what to say])` makes what has to be there before they are, `tools` as from `bench.made_for`; `after([(file name, gift, name, their fields before or None)], hak) -> [what to say]` is asked once for all of a step, when they stand there; `seen(fields, gift, stage)` lets the preview show what only comes `after` | rules: "who knows Ice Burst"; bodies: "a forked tail"; portraits: "a portrait of his own" |
 | `shelf.SHAPES` | `make_rule` makes a race | `Shape(heard, made)`: `heard(the name of the race, what is said about it) -> (that text without what tells of a body, what is meant or None)`, with `.title` "the body of a lizard" and `.shown` "with the body of a lizard"; `made(what is meant or None, name, row of racialtypes.2da, bench) -> [what to say]` puts its files and rows on the bench, `None` if a race that is there is said again without one. Without such a library a race has the body of the game's race that it is like | bodies: "a race of lizardfolk with a snout" |
-| `shelf.MAKERS` | `make_thing`, `preview`, `edit_blueprint`, and what somebody wears | `Maker(claims, made)`: `claims(name, sentence, the module's files) -> bool`; `made([(name, sentence)], tools) -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing(line, code, title, fresh, told, picture, many, kind, room, film, hint)])`, `tools` as from `bench.made_for`. `line` is the number of the sentence, -1 for what comes along with it. More may follow: `apart=True`, "a sword and a shield" are two of its things; `last=True`, it gets what nobody else claims, and `parts`; `worn(phrase, items, files, haks) -> (slot, code, sentence) or None`, for what the toolset can't color by itself; `asked({setting: value}, what) -> (those that it takes, the sentence for made) or None` | armor: "the Frostguard set"; weapons: {"Glow": "green"} |
-| `shelf.PLANNERS` | `new_area`, `shape_terrain` and `furnish` need rooms or furniture | `Planner(rooms, side, begun, behind, door, way_out, furnished, fitted_out, kind, like)`, see `shelf.py` for what each is called with. The library that is opened last counts; `shelf.PLANNERS[-1]._replace(furnished=...)` changes only a part of another one, if yours `needs` it | rooms: "a crypt with six chambers, one large" |
+| `shelf.MAKERS` | `make_thing`, `preview`, `edit_blueprint`, and what somebody wears | `Maker(claims, made)`: `claims(name, sentence, the module's files) -> bool`; `made([(name, sentence)], tools) -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing(line, code, title, fresh, told, picture, many, kind, room, film, hint)])`, `tools` as from `bench.made_for`. `line` is the number of the sentence, -1 for what comes along with it. More may follow: `apart=True`, "a sword and a shield" are two of its things; `last=True`, it gets what nobody else claims, and `parts`; `worn(phrase, items, files, haks) -> (slot, code, sentence) or None`, for what the toolset can't color by itself; `asked({setting: value}, what) -> (those that it takes, the sentence for made) or None`; `behind(name, sentence) -> what it goes by besides these words, or None`, such as the steps of a sculpture: when they are others, the same words change what is shown | armor: "the Frostguard set"; weapons: {"Glow": "green"} |
+| `shelf.PLANNERS` | `new_area`, `shape_terrain` and `furnish` need rooms or furniture | `Planner(rooms, side, begun, behind, door, way_out, furnished, fitted_out, kind, like, stands)`, see `shelf.py` for what each is called with. The library that is opened last counts; `shelf.PLANNERS[-1]._replace(furnished=...)` changes only a part of another one, if yours `needs` it | rooms: "a crypt with six chambers, one large" |
 | `shelf.FOLK` | A sentence is about somebody: `make_person`, `preview`, `place`, and whenever it has to be clear whether words mean a person or a thing | `Folk(understood, is_somebody, lines_of, told_of, beings, another)`, see `shelf.py` for what each is called with. `understood` gives a `Person`; its last argument, `meant`, says who of those that look alike it is, by what they say. `another(fields, nth, haks) -> {field: value}` is what the next copies in an area have of their own, such as a head; without it all look the same. The library that is opened last counts; without any, `make_person` says so and words mean things | people: "an old dwarf guard with a red beard" |
-| `shelf.LIVES` | `make_person` is told what somebody does or that they shall speak, and `link_areas` joined two areas | `Life(heard, without, lived, unbarred, asked, voiced)`, see `shelf.py` for what each is called with. The library that is opened last counts; without any, people are made and stand where they are put | life: "the king sits on the throne" |
+| `shelf.LIVES` | `make_person` is told what somebody does or that they shall speak, and `link_areas` joined two areas | `Life(heard, without, lived, unbarred, asked, voiced, first, plain, seen)`, see `shelf.py` for what each is called with. `first` gets all the words before anybody else, and may hide some of them in signs that come back in the lines for `heard`. "In the last chamber" has become "in room 7" before, and stands in `Wish.rooms`. The library that is opened last counts; without any, people are made and stand where they are put | life: "the king sits on the throne" |
 | `paintbox.MORE` | A material, a color or an age is named: things, weapons | `Paints(materials, colors, over)`. A `Material(words, picture, kind, color, strong, grain, meters, busy)` has a pattern for its words, and a picture of the game by its name or a file of the library by its `Path`; `over` is what lies on it: `{"ashen": (a pattern, (red, green, blue))}` | "dragon bone", "ashen oak" |
 | `wardrobe.FINE` | What somebody wears is read from words | `(a compiled pattern, what stands there instead)` | clothes: "royal robes" are purple with gold trim |
 | `wardrobe.CUTS` | Somebody shall wear what the palette has none of | `Cut(understood, changed, same, item, about, after)`, see `wardrobe.py` for what each is called with. `understood(phrase)` gives a wish with `slot`, `title`, `said` and `unused`, or None; `item(wish, code, haks)` gives the file | clothes: a red cloak without magic |
 | `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |
-| `switcher.SHOWS` | The preview page lists all that the open module has | `Kind(name, tab, none, rows, drawn, drawable)`: a tab with its own name and what it says while it is empty. `rows(files, haks, find) -> [Row(code, title, said, look)]`, where `look` is other bytes when it looks different; `drawn(on, code, title, **more) -> the id of a scene`, by `on.together(...)`, `on.listen(...)` or `on.written(...)`. `drawable=False`: it has no small picture. A code that is a file, like `crows.uts`, gets the areas where it stands by itself | rules: "Spells"; sounds: "Sounds" |
+| `switcher.SHOWS` | The preview page lists all that the open module has | `Kind(name, tab, none, rows, drawn, drawable, text, clips)`: a tab with its own name and what it says while it is empty. `rows(files, haks, find) -> [Row(code, title, said, look)]`, where `look` is other bytes when it looks different; `drawn(on, code, title, **more) -> the id of a scene`, by `on.together(...)`, `on.listen(...)` or `on.written(...)`. `drawable=False`: it has no small picture. For what is read give `text(on, code, title) -> [reading.part(...)]` and no `drawn`: that is a page of text at the PC, and one tap away on the phone. `clips(on, code, title) -> [(name, a .wav, who made it)]`: what can be heard on the phone, and only what may leave this computer, never a sound of the game. A code that is a file, like `crows.uts`, gets the areas where it stands by itself | rules: "Spells", "Races, classes, feats", "Tables"; sounds: "Sounds" |
 | `switcher.DRAWS` | Somebody clicks something in that list which the engine lists | `Draw(name, drawn)`: your own way to show one of its kinds: `area`, `person`, `thing`, `talk`, `quest`, `script`, `shop`, `encounter`. `drawn` is as above; None shows this one as usual. The last library that shows it counts | `DRAWS.append(Draw("shop", counter))`: the wares on a counter instead of a page of text |
 | `shelf.NEWS` | After each call of the agent, for what goes on beside its talk | `news() -> ""`, or one line for the end of its answer. It is asked often, so it has to be quick | "helper 1: step 6, two guards at the gate" |
 | `shelf.MADE` | A step is in the open module, not only shown | `made(shelf.Made)`: the tool, what it was called with, what came of it, the user's own words for it if their client tells them, the number of its preview, whether it was in fast mode, and which client made it. It tells nothing | memory: the story of the module |
@@ -167,13 +192,39 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
 
+### What a wish asks for
+`demands.heard(wish)` gives all that a wish asks for, in the user's own words, one `Demand` after another. The engine knows none of the words: each library says in `demands.HEARS` what it knows.
+
+```python
+def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
+    return [Demand(hit[0], "thing", naming.MORE.get(hit[1], 1), start=hit.start()) for hit in re.finditer(r"(\w+) lamps?\b", wish)]
+```
+
+- `words` are cut out of the wish as they stand there, and `start` is their place. Words that the user never said are left out.
+- `kind` is one of `demands.KINDS`, which stand in the order in which things are made. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
+- Each library is asked three times, and `so_far` is empty the first time. After that it holds what all of them heard, so that a halberd in somebody's hand is no furniture. Only the last answer counts.
+- `demands.whole(wish, start)` is where the words around a noun begin ("three old servants"), `demands.number(words, noun)` how many it means.
+- What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
+- `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or
+  `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
+- `how` is the call that brings it, written out, such as `make_person(area="AREA", who="two guards in blue")`: a local model gets it as it stands when something is missing. A second line in it is another way, which it gets when the first one didn't help.
+- A check reads a file with `demands.opened(files["hall.git"])`, which reads it once for all of them, and never changes what it gets.
+- `demands.gap(some, area)` is the count at the end of a preview's answer, only while something is missing, with the call that brings the first of it. Answers have it if the client tells the user's words.
+- `demands.outline(some)` puts a long wish into the order in which it is best made: the place, its things, its people, their talks.
+- `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
+  shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
+- The row of a preview in `agent_data/stage/shown.json` holds the list for the page as `asked`: `[{"words": "blue", "state": "wrong", "why": "...", "area": "hall", "about": "two guards"}]`. The page crosses
+  one out by saying `Leave out: "a dog"` in the user's name; they may type that as well.
+- `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
+- `demands.in_order(some)` sorts them for the work, `plain` and `read` write them down as JSON and read them again.
+
 ## Useful in the engine
 Import these files by their name, as any other.
 
 | File | For |
 |---|---|
 | `naming.py` | `how_many("two oak barrels")`, `singular(word)`. `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again |
-| `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
+| `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. `all_names(*haks)` and `all_files(*haks, like=...)`: a hak as the open wish leaves it, for whoever needs a free number or one of its own; on the disk there is nothing of a wish before the yes. Write with `bench.brought_in`, not past it |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
 | `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
 | `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `changed(fields, change)` goes through all fields of a file, `renamed(fields, {old: new})` gives the files in them other names |
@@ -193,6 +244,7 @@ Import these files by their name, as any other.
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements, `bound(spots, bones)` says which bones each corner of a new mesh follows |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
+| `loadpane.py` | How the game keeps the picture of a loading screen: `framed(picture)` is the strip that players see, `folded(strip)` its file, `unfolded(square)` the way back |
 | `easel.py` | Paints a model as a picture, without a browser and in about a third of a second: `surfaces(model, pictures)` from `doll.creature` or a stage, `box(spots, view)` for the frame, `painted(...)` |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |

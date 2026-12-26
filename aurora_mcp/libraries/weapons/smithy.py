@@ -37,6 +37,7 @@ ROLES = {"runes": r"runes?|glyphs?|sigils?|symbols?|inscriptions?|letters", "gem
          "trim": r"trims?|trimming|fittings?|feathers?|fletchings?|guards?|crossguards?|pommels?|bands?|details?|accents?|ornaments?|inlays?|hilts?|engravings?|rims?|bosses|boss",
          "grip": r"grips?|handles?|hafts?|shafts?|wraps?|wrapping"}
 BASIS = {"main": "steel", "blade": "steel", "trim": "steel", "grip": "leather", "gem": "crystal", "runes": "steel"}  # if only a color is said
+BEARS = {"runes": paintbox.RUNED, "gem": rf"(?:be)?jewell?ed|gemmed|(?:gem|jewel|{'|'.join(STONES)})[- ](?:studded|set|encrusted)", "trim": r"trimmed|edged", "grip": r"bound|wrapped"}  # the same before the noun, as our own names say it
 # kinds of glow: the words, the letter in its name, the effect of the game it is made from
 FORMS = {"flames": (r"flam(?:es?|ing)|burn(?:s|ing)|fiery|on fire|fire|ablaze|blazing", "f", "fire"), "lightning": (r"lightning|electric\w*|crackl\w*|thunder\w*|shock\w*", "l", "elect"),
          "mist": (r"frost\w*|mists?|misty|smok\w*|steam\w*|fog|cold|icy|frozen|vapou?rs?", "m", "frost"), "sparks": (r"sparks?|sparking|embers?", "s", "neg"),
@@ -117,6 +118,23 @@ def plain_look(words, role="main", wooden=False):
     return ""
 
 
+def borne(piece, looks):
+    """Writes into looks what an adjective says that the whole thing has -> the other words: "runed black" -> "black", "gold trimmed" -> "", "black gold-trimmed" -> "black" """
+    for role, pattern in BEARS.items():
+        if not (hit := re.search(rf"\b(?:{pattern})\b", piece)):
+            continue
+        before, own = piece[:hit.start()].split(), []
+        if role in ("trim", "grip"):
+            joined = piece[:hit.start()].endswith("-")  # then only the color right before it is meant
+            while before and (not joined or not own or before[-1] in colors.SHADES):
+                own.insert(0, before.pop().rstrip("-"))
+            if not plain_look(" ".join(own), role):
+                continue
+        looks.setdefault(role, " ".join(own) or next((stone for stone in STONES if hit[0].startswith(stone)), {"runes": "silver", "gem": "ruby"}.get(role)))
+        piece = " ".join([*before, *piece[hit.end():].split()])
+    return piece
+
+
 def named_for(looks, glow, tone=""):
     """What stands before the noun in a name nobody gave: "Black", "Blue Glowing", never the name of the game's own"""
     shining = f"{tone} {GLOWING[glow if isinstance(glow, int) else glow[0]]}".strip() if glow is not None else ""
@@ -166,6 +184,7 @@ def understood(text, rows, own=None, haks=()):
     for n, piece in enumerate([*pieces[:number], before, after, *pieces[number + 1:]]):
         piece = re.sub(IDLE, "", piece.strip() + " ").strip()
         leading = n <= number  # words before the noun
+        piece = borne(piece, looks) if leading else piece
         for kind, pattern in SHAPES.items():
             if (hit := re.search(rf"\b(?:{pattern})\b", piece)) and not (hit[0] == "light" and (piece != "light" and paintbox.is_look(piece) or not leading)):  # "light blue" is a color
                 shape, piece = shape or kind, " ".join((piece[:hit.start()] + piece[hit.end():]).split())
@@ -955,10 +974,10 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
     resref, own = wish.row["resref"].lower(), own or {}
     base, kind = load_gff(own.get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0])
     cls = str(wardrobe.base_items(haks)[int(base["BaseItem"])]["ItemClass"]).lower()
-    old, mine, before = load_gff(own[f"{code}.uti"])[0] if f"{code}.uti" in own else None, hakbox.hak_path(hak), {}
+    old, mine, before = load_gff(own[f"{code}.uti"])[0] if f"{code}.uti" in own else None, hakbox.hak_path(hak).stem, {}
     if old and int(old["BaseItem"]) == int(base["BaseItem"]):
-        ours = hakbox.files_of(mine, missing=())
-        before = {part: number for part, (stem, number) in parts_of(cls, old, (mine.stem, *haks)).items() if f"i{stem}_{number:03}.tga" in ours}
+        ours = hakbox.all_names(hak)
+        before = {part: number for part, (stem, number) in parts_of(cls, old, (mine, *haks)).items() if f"i{stem}_{number:03}.tga" in ours}
         fields = old
         fields |= {k: v for k, v in base.items() if "ModelPart" in k}
     else:
@@ -1136,7 +1155,7 @@ def built(wishes, hak="my_things", tables=None, own=None, haks=()):
     for name, _, wish in wishes:
         if (code := wish.changes or titled_so(name, item_rows(own, haks), own, haks)) and code not in known:
             known[code] = title_of(own[f"{code}.uti"]), ""
-    mine = set(hakbox.files_of(hakbox.hak_path(hak), missing=())) | {f"{code}.uti" for code in known}
+    mine = hakbox.all_names(hak) | {f"{code}.uti" for code in known}
     for name, sentence, wish in wishes:
         if name.strip().lower() in known:  # its file name
             name = known[name.strip().lower()][0]

@@ -16,7 +16,7 @@ with a taproom, a kitchen and guest rooms.
 
 ## While it works
 - You keep your mouse, keyboard and focus. The agent has its own blue cursor inside the toolset.
-- You can watch, cover the toolset with other windows, or play. Don't minimize it: the agent can't see it then.
+- You can watch, cover the toolset with other windows, minimize it, or play. The work goes on.
 - Don't click in the toolset at the same time. Your click counts there, and gets in its way.
 - The toolset closes when Claude closes, and not before. The agent saves after each finished step, and
   the server saves by itself every two minutes between steps. Both save the agent's copy, never your own module.
@@ -60,9 +60,9 @@ Say "I'm away from the PC", "I'm on my phone" or "mobile mode". It lasts until y
 - **After each change that was saved you get a picture** of what is new, with one line of text. In fast mode there is one at the end.
 - **No page opens on your PC** meanwhile. The pictures are taken by a browser without a window.
 - **Questions are short,** so that yes or no is enough, and the work goes on without waiting where it can.
-- **"Show me" gives you a page for the phone.** Turn the thing with a finger, by day and by night, play its movements, or walk through an area. The last three previews stay there to compare.
-- **Each thing on it has a number.** Tap it to see what it is, and say in the chat: "make #3 bigger".
-- **Set your own tags there.** Press Tag, then tap what you mean: a throne, a left hand, a spot on the floor. The page says what it is, and you can write a few words on it. The flag stays on its thing
+- **"Show me" gives you a page for the phone.** Turn the thing with a finger, by day and by night, play its movements, or walk through an area. A house begins with a look into the room where the people are; its other rooms and the view from above are one tap away. The last three previews stay there to compare.
+- **Each thing on it has a number.** Press Numbers to see them. Tap one to see what it is, and say in the chat: "make #3 bigger".
+- **Set your own tags there.** Press "Tag something", then tap what you mean: a throne, a left hand, a spot on the floor. The page says what it is, and you can write a few words on it. The flag stays on its thing
   while you turn it. Remove takes it away. The numbers are the same for your agent, in the next previews, and at your PC when you are back.
 - **How your agent gets them:** with Claude the page keeps them in its own store in your account, and Claude reads them before it goes on. Else press "Copy for the chat" and paste the line.
 - **With Claude** the page is a private artifact in your own account. Claude puts it up and keeps it up to date. It holds pictures, names, and where things stand in them: no model and no texture of the game leaves your PC.
@@ -116,17 +116,27 @@ Then say what you want, in the chat or on the page:
 
 For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
 
+### What you asked for, ticked off
+
+If the agent tells the program your words, the preview has a list of all that you asked for: a tick for what was found in the files, and for the rest what is missing or not as you said. "31 of 33, 93 %" stands
+beside it. What nobody can check counts as not there, and "scary" is for your own eyes. **Leave out** crosses something out that you don't want any more. On the phone the list is the same; there your agent hears
+it with your next message, and until then you can take it back.
+
 ### Everything in your module, one click away
 **Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, conversations, quests, scripts, shops,
-encounters, your own spells and sounds, and the previews that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
+encounters, your own spells, races, classes, feats, tables and sounds, and the previews that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
 
 - **The newest stands first.** Below it comes what is placed somewhere, then what lies only in the palette. Each says where it stands or who wears it, and "Not made yet" marks what was only shown so far.
-- **Search** finds names, places and file names, in all tabs at once. The arrows go to the next one, also when you look at the picture.
+  A preview that was shown anew, or made since, stands under "Earlier previews".
+- **Search** finds names, places and file names, in all tabs at once; press a tab to see only its own. The arrows go to the next one, also when you look at the picture.
 - **What is read has a page of text.** A conversation is a tree with who speaks, what a line asks for and what it does. A script shows where it hangs, a quest who writes each entry, a shop its
   wares and prices, an encounter who comes. The small words with a gold border lead there. Nothing can be changed on the page: say to your agent what should be different.
 - **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
-- **On the phone** the page has the same list with its small pictures. It has no way back to your PC, so a tap tells you what to say in the chat.
+- **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. For all else a tap
+  shows a larger picture and tells you what to say in the chat, for the page has no way back to your PC. Or press "Ask to see it" on as many as you like: your agent reads that with your next message, or you copy it for the chat. That is only a
+  wish to look, never a yes to make something. Up to twelve sounds can be heard there, six
+  seconds of each: those that were made here, that are yours, or that are free. Those of the game stay at your PC. At its top stands how old it is, and the bar at the bottom jumps to the preview, to what was built and to the list.
 
 It shows the module as it was saved last, not what is still open in the toolset.
 
@@ -213,6 +223,8 @@ mill's door?", "the level below the mine". The agent plans rooms, passages, door
 - **Another one:** ask for "plan 2" or "another plan". The same words give the same plan again.
 - **See it first:** ask to see it before it is made, also as a player: "show me the cave from its entrance". The same works for areas you have.
 - **Light in one room:** "a red glow in room 3". The agent tells you the number of each room.
+- **Which room, in your words:** "two ogres in the last chamber", "a prisoner in each cell", "an oak chest against the wall of the second room", "a guard who patrols from the first hall to the last".
+  "Four guards in the kitchen and the last chamber" are two in each, and "patrols the whole keep" leads through all rooms. The first is the one that you reach first on foot. "The largest", "the northern one", "the kitchen" and "room 3" work, too. The answer says which one it was.
 
 What it doesn't understand it says, and also if there is no space for a room. If it can't lead a way to every room, it doesn't build that plan.
 
@@ -300,7 +312,7 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 - **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
 - **Armor of an own shape:** "spiked black plate with a red skull on the chest", "only new shoulders: layered bronze, a lion's head on the left". You can dye it in the toolset like the game's own.
 - **A whole set:** "the Frostguard set: heavy ice blue plate with runes, for a paladin" makes suit, helmet, weapon, shield, cloak, boots, gauntlets, belt and ring. Then: "a knight in the full Frostguard set".
-- **Only a change:** "dye the captain's armor dark red", "no helmet", "a torch in the left hand".
+- **Only a change:** "dye the captain's armor dark red", "the Watch Cloak in dark green", "no helmet", "a torch in the left hand". Cut and magic stay.
 - **Classes:** "Wizard 5" or "Fighter 6, Blackguard 4". The levels bring hit points, feats, skills and spells. For a prestige class the agent adds what it asks for.
 - **Weapons** in a color that the game has are chosen there: steel, gold, copper. For any other look see [Weapons and shields](#weapons-and-shields).
 - **Cloaks:** "a red hooded cloak", "a black cloak with a dragon on it". The palette of the game has only magic ones, so yours becomes an item without magic.
@@ -364,6 +376,16 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 - **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
+
+## Loading screens
+While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
+
+- **What it shows:** "of the throne", "by night", "at dusk", "without people", "closer". Enemies are left out unless you want them: they shall be a surprise.
+- **How it looks:** "like an old painting", "sepia", "black and white", "darker", "with its name".
+- **Or your own picture,** or one of the game's: "use Castle03". "The game's own again" takes it back.
+- **At once with the area:** "a hall with a throne, with a loading screen of its own by night".
+
+Players need your hak for it, about three quarters of a megabyte for each area.
 
 ## Sounds
 Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".

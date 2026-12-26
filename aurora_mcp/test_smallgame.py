@@ -9,13 +9,15 @@ import json
 import math
 import random
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from nwn import gff
+from nwn import erf, gff
 from nwn.types import FileMagic
 from PIL import Image
 
@@ -23,10 +25,13 @@ import furniture
 import gamemodels
 import gamesounds
 import gear
+import glb
 import hakbox
+import loadpane
 import modelbox
 import modeltext
 import moves
+import outside
 import paintbox
 import paper
 import skeletons
@@ -65,16 +70,16 @@ def tiles():
     return out + [(*end, ((0, -4),), "Exit 1"), (*end, ((0, -4),), "Stairs Down 1"), (*end, (), "Storage Room 1")]
 
 
-def mesh(name, faces, picture, on="keep", at=(0, 0, 0)):
-    """A part of a model as text. faces: [three corners]. on, at: what it hangs on, and where"""
+def mesh(name, faces, picture, on="keep", at=(0, 0, 0), bones=None):
+    """A part of a model as text. faces: [three corners]. on, at: what it hangs on, and where. bones: {corner: the one that it follows}"""
     spots = [spot for corners in faces for spot in corners]
-    return "\n".join([f"node trimesh {name}", f"  parent {on}", "  position %g %g %g" % at, "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
-                      *("    %g %g %g" % spot for spot in spots), f"  tverts {len(spots)}", *("    %g %g 0" % (x / 2 + y / 7, z / 2 + y / 3) for x, y, z in spots), f"  faces {len(faces)}",
+    return "\n".join([f"node {'skin' if bones else 'trimesh'} {name}", f"  parent {on}", "  position %g %g %g" % at, "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
+                      *("    %g %g %g" % spot for spot in spots), f"  tverts {len(spots)}", *("    %g %g 0" % (x / 2 + y / 7, z / 2 + y / 3) for x, y, z in spots), *([f"  weights {len(spots)}", *(f"    {bones[spot]} 1" for spot in spots)] if bones else []), f"  faces {len(faces)}",
                       *(f"    {3 * n} {3 * n + 1} {3 * n + 2} 1 {3 * n} {3 * n + 1} {3 * n + 2} 1" for n in range(len(faces))), "endnode"])
 
 
-def model(name, *parts):
-    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification TILE", "setanimationscale 1", f"beginmodelgeom {name}", "node dummy keep", "  parent NULL", "endnode", *parts, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
+def model(name, *parts, root="keep"):
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification TILE", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {root}", "  parent NULL", "endnode", *parts, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
 
 
 def square(a, b, c, d):
@@ -87,33 +92,49 @@ def box(wide, deep, high, low=0.0):
     return [*square(*((*one, z) for one in ring)), *(face for a, b in zip(ring, ring[1:] + ring[:1]) for face in square((*a, low), (*b, low), (*b, z), (*a, z)))]
 
 
+def listed(code, name, terrains, crossers, every, inside=1):
+    """{name: bytes} of a tileset's list and of its palette. every: as tiles() gives them, the model of each is CODE_NUMBER"""
+    text = [f"[GENERAL]\nName={code.upper()}\nInterior={inside}\nDefault={terrains[0]}\nBorder={terrains[0]}\nFloor=Floor\nUnlocalizedName={name}\nHasHeightTransition=0\nTransition=5",
+            f"[TERRAIN TYPES]\nCount={len(terrains)}", *(f"[TERRAIN{n}]\nName={one}" for n, one in enumerate(terrains)), f"[CROSSER TYPES]\nCount={len(crossers)}", *(f"[CROSSER{n}]\nName={one}" for n, one in enumerate(crossers)),
+            "[PRIMARY RULES]\nCount=0", f"[TILES]\nCount={len(every)}"]
+    for n, (corners, edges, doors, _) in enumerate(every):
+        text += [f"[TILE{n}]\nModel={code}_{n}\nDoors={len(doors)}", *(f"{corner}={what}\n{corner}Height=0" for corner, what in zip(CORNERS, corners)), *(f"{side}={what}" for side, what in zip(SIDES, edges)),
+                 *(f"[TILE{n}DOOR{k}]\nType=0\nX={x}\nY={y}\nZ=0\nOrientation=0" for k, (x, y) in enumerate(doors))]
+    groups = [(one, n) for n, (*_, one) in enumerate(every) if one]
+    text += [f"[GROUPS]\nCount={len(groups)}", *(f"[GROUP{k}]\nName={one}\nRows=1\nColumns=1\nTile0={n}" for k, (one, n) in enumerate(groups))]
+    folder = lambda number, title, its: gff.Struct(0, NAME=gff.CExoString(title), ID=gff.Byte(number), LIST=gff.List([gff.Struct(0, NAME=gff.CExoString(said), RESREF=gff.ResRef(one)) for one, said in its]))
+    shelves = [folder(1, "Features", [(f"{code}_{n}", one) for one, n in groups]), folder(2, "Groups", []), folder(3, "Terrain", [(one.lower(), one) for one in (*terrains, *crossers)])]
+    return {f"{code}.set": "\n".join(text).encode(), f"{code}palstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(shelves)), FileMagic(b"ITP "))}
+
+
+def squares(some, z):
+    """Triangles of these of its 10 x 10 squares"""
+    return [face for x, y in sorted(some) for face in square((x - 5, y - 5, z), (x - 4, y - 5, z), (x - 4, y - 4, z), (x - 5, y - 4, z))]
+
+
+def walked(name, free, rest):
+    """Its walk map: on the squares that are free one can walk, on the rest not"""
+    spots, faces = [], []
+    for some, kind in ((free, 0), (rest, 1)):
+        for x, y in sorted(some):
+            faces += [f"  {len(spots)} {len(spots) + 1} {len(spots) + 2} 1 0 0 0 {kind}", f"  {len(spots)} {len(spots) + 2} {len(spots) + 3} 1 0 0 0 {kind}"]
+            spots += [(x - 5, y - 5), (x - 4, y - 5), (x - 4, y - 4), (x - 5, y - 4)]
+    return "\n".join([f"beginwalkmeshgeom {name}", "node aabb walk", f"  parent {name}", "  position 0 0 0", "  orientation 0 0 0 0", f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots),
+                      f"  faces {len(faces)}", *faces, "endnode", f"endwalkmeshgeom {name}", ""]).encode()
+
+
 def tileset():
     """{name: bytes} of the tileset tkeep: its list, and each tile as it is seen and as one walks on it"""
     every, files = tiles(), {}
-    text = ["[GENERAL]\nName=TKEEP\nInterior=1\nDefault=Wall\nBorder=Wall\nFloor=Floor\nUnlocalizedName=Keep\nHasHeightTransition=0\nTransition=5", "[TERRAIN TYPES]\nCount=3", *(f"[TERRAIN{n}]\nName={name}" for n, name in enumerate(("Wall", "Floor", "Water"))),
-            "[CROSSER TYPES]\nCount=1\n[CROSSER0]\nName=Corridor", "[PRIMARY RULES]\nCount=0", f"[TILES]\nCount={len(every)}"]
-    groups = [(name, n) for n, (*_, name) in enumerate(every) if name]
-    for n, (corners, edges, doors, _) in enumerate(every):
-        text += [f"[TILE{n}]\nModel=tkeep_{n}\nDoors={len(doors)}", *(f"{corner}={what}\n{corner}Height=0" for corner, what in zip(CORNERS, corners)), *(f"{side}={what}" for side, what in zip(SIDES, edges)),
-                 *(f"[TILE{n}DOOR{k}]\nType=0\nX={x}\nY={y}\nZ=0\nOrientation=0" for k, (x, y) in enumerate(doors))]
+    for n, (corners, edges, _, _) in enumerate(every):
         free = ground(corners, edges)
         wet = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Water" for a in range(5) for b in range(5)} - free
-        floor = lambda some, z: [face for x, y in sorted(some) for face in square((x - 5, y - 5, z), (x - 4, y - 5, z), (x - 4, y - 4, z), (x - 5, y - 4, z))]
-        walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 0), (1, 1)), (-1, 0, (0, 1), (0, 0)), (0, 1, (1, 1), (0, 1)), (0, -1, (0, 0), (1, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
+        walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 1), (1, 0)), (-1, 0, (0, 0), (0, 1)), (0, 1, (0, 1), (1, 1)), (0, -1, (1, 0), (0, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
                  for face in square((x + a[0] - 5, y + a[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, HIGH), (x + a[0] - 5, y + a[1] - 5, HIGH))]
         rock = {(x, y) for x in range(10) for y in range(10)} - free - wet
-        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", floor(free, 0), "keep_floor"), ("water", floor(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", floor(rock, HIGH), "keep_black")) if faces))
-        spots, faces = [], []
-        for some, kind in ((free, 0), (wet | rock, 1)):
-            for x, y in sorted(some):
-                faces += [f"  {len(spots)} {len(spots) + 1} {len(spots) + 2} 1 0 0 0 {kind}", f"  {len(spots)} {len(spots) + 2} {len(spots) + 3} 1 0 0 0 {kind}"]
-                spots += [(x - 5, y - 5), (x - 4, y - 5), (x - 4, y - 4), (x - 5, y - 4)]
-        files[f"tkeep_{n}.wok"] = "\n".join([f"beginwalkmeshgeom tkeep_{n}", "node aabb walk", f"  parent tkeep_{n}", "  position 0 0 0", "  orientation 0 0 0 0", f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots),
-                                              f"  faces {len(faces)}", *faces, "endnode", f"endwalkmeshgeom tkeep_{n}", ""]).encode()
-    text += [f"[GROUPS]\nCount={len(groups)}", *(f"[GROUP{k}]\nName={name}\nRows=1\nColumns=1\nTile0={n}" for k, (name, n) in enumerate(groups))]
-    folder = lambda code, name, its: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(code), LIST=gff.List([gff.Struct(0, NAME=gff.CExoString(said), RESREF=gff.ResRef(one)) for one, said in its]))
-    shelves = [folder(1, "Features", [(f"tkeep_{n}", name) for name, n in groups]), folder(2, "Groups", []), folder(3, "Terrain", [(name.lower(), name) for name in ("Wall", "Floor", "Water", "Corridor")])]
-    return files | {"tkeep.set": "\n".join(text).encode(), "tkeeppalstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(shelves)), FileMagic(b"ITP "))}
+        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", squares(free, 0), "keep_floor"), ("water", squares(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", squares(rock, HIGH), "keep_black")) if faces))
+        files[f"tkeep_{n}.wok"] = walked(f"tkeep_{n}", free, wet | rock)
+    return files | listed("tkeep", "Keep", ("Wall", "Floor", "Water"), ("Corridor",), every)
 
 
 # ---- its furniture --------------------------------------------------------------------------------
@@ -257,20 +278,30 @@ FUNCTIONS = {
         "DelayCommand(float,action) DeleteLocalInt(object,string) DestroyObject(object,float=0.0f) ExecuteScript(string,object=OBJECT_SELF) FloatingTextStringOnCreature(string,object,int=TRUE,int=TRUE) "
         "JumpToLocation(location) JumpToObject(object,int=1) PlaySound(string) PlayVoiceChat(int,object=OBJECT_SELF) RemoveEffect(object,effect) SetFacing(float,object=OBJECT_SELF) "
         "SetFacingPoint(vector,object=OBJECT_SELF) SetLocalInt(object,string,int) SetLocalLocation(object,string,location) SetLocalObject(object,string,object) SetLocalString(object,string,string) "
-        "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK)",
+        "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK) "
+        "ActionAttack(object,int=FALSE) ActionForceFollowObject(object,float=0.0f) ActionMoveAwayFromObject(object,int=FALSE,float=40.0f) DeleteLocalObject(object,string) "
+        "OpenStore(object,object,int=0,int=0) SetCampaignInt(string,string,int,object=OBJECT_INVALID) SetIsTemporaryEnemy(object,object=OBJECT_SELF,int=FALSE,float=180.0f) "
+        "SetItemStackSize(object,int)",
     "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
         "GetLevelByClass(int,object=OBJECT_SELF) GetListenPatternNumber() GetLocalInt(object,string) GetMetaMagicFeat() GetObjectType(object) GetRacialType(object) "
         "GetReflexAdjustedDamage(int,object,int,int=SAVING_THROW_TYPE_NONE,object=OBJECT_SELF) GetSpellSaveDC() GetStringLength(string) GetTimeHour() GetTimeMinute() GetTimeSecond() "
-        "IsInConversation(object) Random(int)",
+        "IsInConversation(object) Random(int) "
+        "GetAlignmentGoodEvil(object) GetAlignmentLawChaos(object) GetBaseItemType(object) GetCampaignInt(string,string,object=OBJECT_INVALID) GetClassByPosition(int,object=OBJECT_SELF) "
+        "GetCurrentlyRunningEvent(int=TRUE) GetInventoryDisturbType(object=OBJECT_SELF) GetIsDM(object) GetIsEnemy(object,object=OBJECT_SELF) GetIsFriend(object,object=OBJECT_SELF) "
+        "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
+        "GetWeather(object) HashString(string) StringToInt(string)",
     "object": "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
         "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
         "GetNearestCreature(int,int,object=OBJECT_SELF,int=1,int=-1,int=-1,int=-1,int=-1) GetNearestObjectByTag(string,object=OBJECT_SELF,int=1) "
         "GetNextInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) "
         "GetNextObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetObjectByTag(string,int=0) GetPCLevellingUp() GetSittingCreature(object) "
-        "GetSpellTargetObject()",
+        "GetSpellTargetObject() "
+        "GetAreaFromLocation(location) GetInventoryDisturbItem(object=OBJECT_SELF) GetItemInSlot(int,object=OBJECT_SELF) GetLastAttacker(object=OBJECT_SELF) "
+        "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() "
+        "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF)",
     "effect": "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
         "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
         "EffectBeam(int,object,int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) EffectBlindness() EffectCharmed() EffectConcealment(int,int=MISS_CHANCE_TYPE_NORMAL) EffectConfused() "
@@ -284,18 +315,21 @@ FUNCTIONS = {
         "EffectVisualEffect(int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) GetFirstEffect(object) GetNextEffect(object) SupernaturalEffect(effect) TagEffect(effect,string)",
     "event": "EventSpellCastAt(object,int,int=TRUE)",
     "string": "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
-        "GetSubString(string,int,int) IntToString(int)",
+        "GetSubString(string,int,int) IntToString(int) "
+        "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object)",
     "float": "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
         "IntToFloat(int) RoundsToSeconds(int) "
         "SetObjectVisualTransform(object,int,float,int=OBJECT_VISUAL_TRANSFORM_LERP_NONE,float=0.0,int=TRUE,int=OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE,int=OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT,int=0) "
-        "TurnsToSeconds(int)",
+        "TurnsToSeconds(int) "
+        "GetDistanceBetween(object,object)",
     "location": "GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
 NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
            "ANIMATION_FIREFORGET_DODGE_SIDE=114 ANIMATION_FIREFORGET_DRINK=113 ANIMATION_FIREFORGET_GREETING=107 ANIMATION_FIREFORGET_HEAD_TURN_LEFT=100 ANIMATION_FIREFORGET_PAUSE_BORED=103 "
            "ANIMATION_FIREFORGET_PAUSE_SCRATCH_HEAD=102 ANIMATION_FIREFORGET_READ=112 ANIMATION_FIREFORGET_SALUTE=104 ANIMATION_FIREFORGET_SPASM=116 ANIMATION_FIREFORGET_TAUNT=108 "
            "ANIMATION_FIREFORGET_VICTORY1=109 ANIMATION_FIREFORGET_VICTORY2=110 ANIMATION_FIREFORGET_VICTORY3=111 ANIMATION_LOOPING_DEAD_BACK=17 ANIMATION_LOOPING_GET_LOW=12 ANIMATION_LOOPING_GET_MID=13 "
-           "ANIMATION_LOOPING_LISTEN=2 ANIMATION_LOOPING_MEDITATE=3 ANIMATION_LOOPING_SIT_CROSS=7 ANIMATION_LOOPING_TALK_FORCEFUL=10 ANIMATION_LOOPING_TALK_LAUGHING=11 ANIMATION_LOOPING_TALK_NORMAL=8 "
+           "ANIMATION_LOOPING_LISTEN=2 ANIMATION_LOOPING_MEDITATE=3 ANIMATION_LOOPING_PAUSE_DRUNK=15 "
+           "ANIMATION_LOOPING_SIT_CROSS=7 ANIMATION_LOOPING_TALK_FORCEFUL=10 ANIMATION_LOOPING_TALK_LAUGHING=11 ANIMATION_LOOPING_TALK_NORMAL=8 "
            "ANIMATION_LOOPING_TALK_PLEADING=9 ANIMATION_LOOPING_WORSHIP=4 ATTACK_BONUS_MISC=0 BODY_NODE_HAND=0 CREATURE_TYPE_PLAYER_CHAR=1 DAMAGE_BONUS_1d6=7 DAMAGE_BONUS_2=2 DAMAGE_BONUS_4=4 "
            "DAMAGE_POWER_NORMAL=0 DAMAGE_POWER_PLUS_THREE=3 DAMAGE_TYPE_ACID=16 DAMAGE_TYPE_COLD=32 DAMAGE_TYPE_DIVINE=64 DAMAGE_TYPE_ELECTRICAL=128 DAMAGE_TYPE_FIRE=256 DAMAGE_TYPE_MAGICAL=8 "
            "DAMAGE_TYPE_NEGATIVE=512 DAMAGE_TYPE_POSITIVE=1024 DISEASE_SLIMY_DOOM=9 DURATION_TYPE_INSTANT=0 DURATION_TYPE_PERMANENT=2 DURATION_TYPE_TEMPORARY=1 FALSE=0 GENDER_FEMALE=1 "
@@ -304,7 +338,12 @@ NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DOD
            "OBJECT_VISUAL_TRANSFORM_SCALE=10 OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z=33 PERSISTENT_ZONE_ACTIVE=0 PLAYER_CHAR_IS_PC=1 RACIAL_TYPE_UNDEAD=24 REST_EVENTTYPE_REST_FINISHED=2 SAVING_THROW_ALL=0 "
            "SAVING_THROW_TYPE_ALL=0 SAVING_THROW_TYPE_COLD=12 SAVING_THROW_TYPE_ELECTRICITY=8 SAVING_THROW_TYPE_FIRE=7 SAVING_THROW_TYPE_NONE=0 SAVING_THROW_TYPE_POSITIVE=9 SAVING_THROW_WILL=3 "
            "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
-           "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42")
+           "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42 "
+           "ACTION_FOLLOW=35 ALIGNMENT_CHAOTIC=3 ALIGNMENT_EVIL=5 ALIGNMENT_GOOD=4 ALIGNMENT_LAWFUL=2 BASE_ITEM_TORCH=15 CLASS_TYPE_INVALID=255 CREATURE_TYPE_IS_ALIVE=4 "
+           "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
+           "EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
+           "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
+           "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()
@@ -329,8 +368,14 @@ CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "
            "Bard": (6, "a2", "0x02", "0x1", 1)}
 KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3", "armor **** 3 0x00002 **** ****", "largeshield AShLw 0 0x00020 7 ****", "helmet helm 1 0x00001 **** ****", "dagger WSwDg 2 0x1C030 **** 1",
          "quarterstaff WDbQs 2 0x1C010 **** 4", "cloak cloak 1 0x00040 **** ****", "gem it_gem 0 0x00000 **** ****")
-GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 1), "nw_aarcl001": ("Leather Armor", 2, 1), "nw_cloth012": ("Conjurer's Robe", 2), "nw_cloth003": ("Noble Outfit", 2),
-         "nw_cloth022": ("Commoner's Outfit", 2), "nw_cloth001": ("Commoner's Tunic", 2), "nw_cloth013": ("Jester's Outfit", 2), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6)}
+GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 4), "nw_aarcl001": ("Leather Armor", 2, 5), "nw_cloth012": ("Conjurer's Robe", 2, 3), "nw_cloth003": ("Noble Outfit", 2, 3),
+         "nw_cloth022": ("Commoner's Outfit", 2, 3), "nw_cloth001": ("Commoner's Tunic", 2, 3), "nw_cloth013": ("Jester's Outfit", 2, 3), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6),
+         "nw_maarcl055": ("Cloak of Shelter", 7)}
+# the looks of a part of the body: which colors each has, a stripe for every word, and how well it protects as a chest: bare skin, plate, cloth, chain and leather
+LOOKS = {1: ("skin", 0), 2: ("metal1 metal1 metal2 leather1", 8), 3: ("cloth1 cloth1 cloth2 leather2", 0), 4: ("metal1 cloth1 metal2 cloth2", 5), 5: ("leather1 leather1 leather2 cloth1", 2)}
+RACES = {"h": 1.0, "e": 0.95, "d": 0.75, "g": 0.6, "a": 0.65, "o": 1.1}  # how tall they are, for a human
+CUTS = 16  # rows of the table of cloaks
+HIDDEN = {f"HIDE{part}": part not in ("FOOTR", "FOOTL", "NECK", "HANDR", "HANDL", "HEAD") for part in "FOOTR FOOTL SHINR SHINL LEGR LEGL PELVIS CHEST BELT NECK FORER FOREL BICEPR BICEPL SHOR SHOL HANDR HANDL HEAD".split()}  # whether a robe does
 VOICES = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran", 1004: "Human, Male, Noble, Older", 1005: "Animal, Wolf"}
 
 
@@ -352,26 +397,61 @@ def rules():
         "portraits": table("BaseResRef Sex", "**** 4", "hu_m_01_ 0", "hu_m_09_ 0", "hu_f_20_ 1", "dw_m_02_ 0", "wolf_ 4"), "soundset": table("LABEL RESREF STRREF GENDER TYPE", "none **** **** 0 0", "a a 1001 0 3", "b b 1002 1 3", "c c 1003 0 3", "d d 1004 0 3", "Wolf c_wolf 1005 0 4"),
         "baseitems": table("label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4 InvSlotWidth InvSlotHeight", *(f"{row.split()[0]} 1 {' '.join(row.split()[1:])} **** **** **** **** **** 1 2" for row in KINDS)),
         "iprp_visualfx": table("Label Name ModelSuffix", *(f"{name} 1 {ending}" for name, ending in GLOWS)),
-        "parts_chest": table("COSTMODIFIER ACBONUS", "0 0.00", "0 2.00", "0 8.00"), "parts_robe": table("COSTMODIFIER HIDECHEST", "0 0", "0 0", "0 0", "0 1", "0 1"), "cloakmodel": table("LABEL MODEL", "None ****"), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
+        **{f"parts_{name}": table("COSTMODIFIER ACBONUS", *(f"0 {ac if name == 'chest' else 0:.2f}" for ac in (0, *(ac for _, ac in LOOKS.values()))), *["0 ****"] * 195) for name in sorted({name for _, name, _ in modelbox.BODY.values()})},
+        "parts_robe": table(f"COSTMODIFIER ACBONUS {' '.join(HIDDEN)}", *(f"0 0.00 {' '.join(str(int(n > 2 and those)) for those in HIDDEN.values())}" for n in range(5)), *[f"0 ****{' ****' * len(HIDDEN)}"] * 196),  # as in the game there is a row for each number, also for those that nothing has
+        "cloakmodel": table("LABEL MODEL TEXTURE ICON HIDEWING HIDETAIL HIDESHOL HIDESHOR ENVMAP", "**** 0 0 0 0 0 0 0 ****", *(f"Cut{n} 1 {n} {n} 1 0 1 1 default" for n in range(1, CUTS + 1))), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
+
+
+# their joints: what each hangs on, and where. The one that hangs on nothing hangs on the body itself
+JOINTS = {"rootdummy": ("", 0, 0, 0.9), "torso_g": ("rootdummy", 0, 0, 0.2), "neck_g": ("torso_g", 0, 0, 0.4), "head_g": ("neck_g", 0, 0, 0.1), "belt_g": ("rootdummy", 0, 0, 0.1), "pelvis_g": ("rootdummy", 0, 0, 0), "wings": ("torso_g", 0, -0.1, 0.3),
+          "tail": ("pelvis_g", 0, -0.1, 0),
+          **{f"{side}{joint}": (on.format(side), x * way, 0, z) for side, way in (("r", 1), ("l", -1)) for joint, on, x, z in (
+              ("shoulder_g", "torso_g", 0.2, 0.35), ("bicep_g", "{}shoulder_g", 0, -0.05), ("forearm_g", "{}bicep_g", 0, -0.25), ("forearm", "{}forearm_g", 0, 0), ("hand_g", "{}forearm_g", 0, -0.25), ("hand", "{}hand_g", 0, 0),
+              ("thigh_g", "pelvis_g", 0.1, -0.05), ("shin_g", "{}thigh_g", 0, -0.4), ("foot_g", "{}shin_g", 0, -0.4))}}
+# those of a cloak: three rows of four down the back, and what holds them at the shoulders
+HANGS = {"rootdummy": JOINTS["rootdummy"], "torso_g": JOINTS["torso_g"], "cloak_g": ("torso_g", 0, -0.1, 0.4), "cloak_shl": ("cloak_g", -0.1, 0, 0.05), "cloak_shr": ("cloak_g", 0.1, 0, 0.05), "cl1_fg": ("cloak_g", -0.22, 0, 0.03), "cr1_fg": ("cloak_g", 0.22, 0, 0.03),
+         **{f"c{side}{n}_g": ("cloak_g", *first) if n == 1 else (f"c{side}{n - 1}_g", *then) for side, first, then in (("l", (-0.22, 0, 0), (-0.02, -0.02, -0.35)), ("m", (0, -0.05, -0.05), (0, -0.02, -0.35)), ("r", (0.22, 0, 0), (0.02, -0.02, -0.35))) for n in (1, 2, 3, 4)}}
+
+
+@functools.cache
+def striped(words):
+    """A picture that takes the colors of whoever wears it: a stripe of two dots for each word, from below, again and again"""
+    numbers, light = Image.new("L", (64, 64)), Image.new("L", (64, 64))
+    numbers.putdata([modelbox.DYES.index(words.split()[(63 - y) // 2 % len(words.split())]) for y in range(64) for _ in range(64)])
+    light.putdata([110 + 40 * ((x // 4 + y // 4) % 2) for y in range(64) for x in range(64)])
+    return modelbox.plt(light, numbers)
+
+
+def bones(joints, name, tall):
+    return [f"node dummy {joint}\n  parent {above or name}\n  position {x * tall:g} {y * tall:g} {z * tall:g}\n  orientation 0 0 0 0\nendnode" for joint, (above, x, y, z) in joints.items()]
+
+
+def cloak(name, tall):
+    """The cloth of all cloaks, on its bones: a sheet from the shoulders down"""
+    at = {}
+    for joint, (above, *place) in HANGS.items():
+        at[joint] = tuple(round(a + b * tall, 4) for a, b in zip(at.get(above, (0, 0, 0)), place))
+    rows = [("cloak_shl", "cloak_g", "cloak_shr"), *(tuple(f"c{side}{n}_g" for side in "lmr") for n in (1, 2, 3, 4))]
+    faces = [face for high, low in zip(rows, rows[1:]) for a, b, c, d in ((high[0], low[0], low[1], high[1]), (high[1], low[1], low[2], high[2])) for face in square(at[a], at[b], at[c], at[d])]
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} {name[:4]}", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *bones(HANGS, name, tall),
+                      mesh("cloth", faces, "cloak_001", name, bones={at[joint]: joint for row in rows for joint in row}), f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
 
 
 def body():
-    """{name: bytes}: a man and a woman of parts, each a box at its joint, who stand and breathe"""
-    files, joints = {}, {"rootdummy": ("NULL", 0, 0, 0.9), "torso_g": ("rootdummy", 0, 0, 0.2), "neck_g": ("torso_g", 0, 0, 0.4), "head_g": ("neck_g", 0, 0, 0.1), "belt_g": ("rootdummy", 0, 0, 0.1), "pelvis_g": ("rootdummy", 0, 0, 0), "wings": ("torso_g", 0, -0.1, 0.3),
-                         "tail": ("pelvis_g", 0, -0.1, 0)}
-    for side, way in (("r", 1), ("l", -1)):
-        joints |= {f"{side}shoulder_g": ("torso_g", 0.2 * way, 0, 0.35), f"{side}bicep_g": (f"{side}shoulder_g", 0, 0, -0.05), f"{side}forearm_g": (f"{side}bicep_g", 0, 0, -0.25), f"{side}forearm": (f"{side}forearm_g", 0, 0, 0), f"{side}hand_g": (f"{side}forearm_g", 0, 0, -0.25),
-                   f"{side}hand": (f"{side}hand_g", 0, 0, 0), f"{side}thigh_g": ("pelvis_g", 0.1 * way, 0, -0.05), f"{side}shin_g": (f"{side}thigh_g", 0, 0, -0.4), f"{side}foot_g": (f"{side}shin_g", 0, 0, -0.4)}
-    for sex in "mf":
-        name = f"p{sex}h0"
-        nodes = [f"node dummy {joint}\n  parent {name if above == 'NULL' else above}\n  position {x:g} {y:g} {z:g}\n  orientation 0 0 0 0\nendnode" for joint, (above, x, y, z) in joints.items()]
-        moves = [f"newanim {move} {name}\n  length 2\n  transtime 0.25\n  animroot {name}\n  node dummy {name}\n    parent NULL\n  endnode\n  node dummy torso_g\n    parent {name}\n    positionkey 2\n      0 0 0 0.2\n      1 0 0 0.21\n  endnode\ndoneanim {move} {name}"
+    """{name: bytes}: men and women of all races, slim and heavy, of parts, each a box at its joint, who stand and breathe, with a helmet and cloaks. As in the game all races take the pictures of the humans, and whoever is heavy has the clothes of the slim ones"""
+    files = {"helm_011.mdl": model("helm_011", mesh("helm", box(0.2, 0.22, 0.26), "helm_011")), "helm_011.plt": striped("metal1 metal1 metal2 leather1"), "ihelm_011.plt": striped("metal1 metal2")}
+    files |= {f"cloak_{number:03}.plt": striped("cloth1 cloth1 cloth2 leather1 leather2 metal1 metal2") for number in range(1, CUTS + 1)}
+    for sex, (race, tall), heavy in itertools.product("mf", RACES.items(), (0, 2)):
+        name, human, wide = f"p{sex}{race}{heavy}", f"p{sex}h0", tall * (1.3 if heavy else 1)
+        moves = [f"newanim {move} {name}\n  length 2\n  transtime 0.25\n  animroot {name}\n  node dummy {name}\n    parent NULL\n  endnode\n  node dummy torso_g\n    parent {name}\n    positionkey 2\n      0 0 0 {0.2 * tall:g}\n      1 0 0 {0.21 * tall:g}\n  endnode\ndoneanim {move} {name}"
                  for move in ("pause1", "walk", "sit", "tlknorm", "tlklaugh", "tlkplead", "listen", "victoryfr", "drink", "read", "getmid", "getlow", "meditate", "worship", "deadbck", "sitcrossps")]
-        files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *nodes, f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode()
-        for part in modelbox.BODY:
-            files |= {f"{name}_{part}{number:03}.mdl": model(f"{name}_{part}{number:03}", mesh(f"{part}{number}", box(0.2, 0.15, 0.25, -0.1), "keep_wood")) for number in (1, 2, 3)}
-        files |= {f"{name}_head{number:03}.mdl": model(f"{name}_head{number:03}", mesh(f"head{number}", box(0.18, 0.2, 0.25), "keep_wall")) for number in range(1, 26)}
-        files |= {f"{name}_robe{number:03}.mdl": model(f"{name}_robe{number:03}", mesh(f"robe{number}", box(0.4, 0.3, 1.2, 0.1), "keep_water")) for number in (3, 4)}
+        files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *bones(JOINTS, name, tall), f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode()
+        files[f"{name}_cloak_001.mdl"] = cloak(f"{name}_cloak_001", tall)
+        looks = {**{f"{part}{number:03}": (box(0.2 * wide, 0.15 * wide, 0.25 * tall, -0.1 * tall), LOOKS[number][0]) for part in modelbox.BODY for number in (LOOKS if part == "chest" else (1, 2, 3)) if number == 1 or not heavy},
+                 **{f"head{number:03}": (box(0.18 * tall, 0.2 * tall, 0.25 * tall), "skin skin skin hair") for number in range(1, 2 if heavy else 26)},
+                 **{f"robe{number:03}": (box(0.4 * tall, 0.3 * tall, 1.2 * tall, 0.1 * tall), LOOKS[3][0]) for number in (() if heavy else (3, 4))}}
+        files |= {f"{name}_{look}.mdl": model(f"{name}_{look}", mesh(look, faces, f"{human}_{look}")) for look, (faces, _) in looks.items()}
+        files |= {f"{name}_{look}.plt": striped(words) for look, (_, words) in looks.items()} if name == human else {}
     return files
 
 
@@ -379,9 +459,9 @@ def people():
     files = rules() | body()
     for code, (name, kind, *torso) in GOODS.items():
         robe = {"ArmorPart_Robe": gff.Byte(3)} if "Robe" in name else {}
-        worn = {"ArmorPart_Torso": gff.Byte(*torso or [0]), **robe, **{f"{layer}Color": gff.Byte(4) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2", "Metal1", "Metal2")}} if kind == 2 else {}
+        worn = {**({"ArmorPart_Torso": gff.Byte(*torso)} if torso else {}), **robe, **{f"{layer}Color": gff.Byte(4) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2", "Metal1", "Metal2")}} if kind in (2, 4, 7) else {}
         worn |= {"ModelPart2": gff.Byte(11), "ModelPart3": gff.Byte(11)} if KINDS[kind].split()[2] == "2" else {}
-        files |= paper.prints("item", {code: name}, BaseItem=gff.Int(kind), ModelPart1=gff.Byte(11), PropertiesList=gff.List([]), Comment=gff.CExoString(""), **worn)
+        files |= paper.prints("item", {code: name}, BaseItem=gff.Int(kind), ModelPart1=gff.Byte(11), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1), Subtype=gff.Word(0), CostTable=gff.Byte(2), CostValue=gff.Word(1), Param1=gff.Byte(255), ChanceAppear=gff.Byte(100))] if kind == 7 else []), Comment=gff.CExoString(""), **worn)
     files |= {name: data for name, data in paper.prints("item", {code: one[0] for code, one in GOODS.items()}).items() if name.endswith(".itp")}
     look = dict(Appearance_Type=gff.Word(6), Race=gff.Byte(6), Appearance_Head=gff.Byte(1), LastName=whole.words(""), Subrace=gff.CExoString(""), Comment=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), **{ability: gff.Byte(10) for ability in ("Str", "Dex", "Con", "Int", "Wis", "Cha")},
                 FactionID=gff.Word(2), ClassList=gff.List([gff.Struct(2, Class=gff.Int(3), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
@@ -422,11 +502,80 @@ def upscaled(command):
     return "\n".join(json.dumps({"done": new, "share": 1}) for _, new in job["pictures"])
 
 
+def laid(command):
+    """Stands in for nwntilemaker/tools/tileforge.js: a tile of open ground, and one for each building of the design, a box as large as its model with a door in its front"""
+    program, doing, what = outside.seen(command[1]), command[2], command[3]
+    if doing == "save":
+        asked = json.loads(outside.seen(what).read_text("utf-8"))
+        if not asked["design"].get("name"):
+            raise ValueError("A new tileset needs a name.")  # so says the real one
+        hak = re.sub(r"\W+", "_", asked["design"]["name"].lower())
+        folder = program.parents[1] / "tilesets" / f"ztf01_{hak}"
+        (folder / "art").mkdir(parents=True)
+        for name, source in asked["files"].items():
+            shutil.copyfile(outside.seen(source), folder / name)
+        (folder / "tileset.json").write_text(json.dumps(asked["design"]), "utf-8")
+        return json.dumps({"id": folder.name, "prefix": "ztf01", "hak": hak})
+    folder, = (program.parents[1] / "tilesets").glob(f"{what}_*")
+    if doing == "build":
+        every, files = [(("Floor",) * 4, ("",) * 4, (), "")], {"ztf01_floor.tga": picture((204, 160, 104), 32, 5), "ztf01_wall.tga": picture((150, 130, 110), 32, 6)}
+        for number, one in enumerate([None, *json.loads((folder / "tileset.json").read_text("utf-8"))["features"]]):
+            name, walls, stands = f"ztf01_{number}", [], set()
+            if one:
+                low, high = glb.box(glb.read(folder / one["parts"][0]["file"]))
+                walls, stands = box(high[0] - low[0], high[1] - low[1], high[2]), {(x, y) for x in range(10) for y in range(10) if low[0] <= x - 4.5 <= high[0] and low[1] <= y - 4.5 <= high[1]}
+                every.append((*every[0][:2], ((0, low[1]),), one["name"]))
+            files[f"{name}.mdl"] = b"# Made by nwntilemaker\n" + model(name, *(mesh(f"{name}_{part}", faces, f"ztf01_{part}", name) for part, faces in (("floor", squares({(x, y) for x in range(10) for y in range(10)}, 0)), ("wall", walls)) if faces), root=name)
+            files[f"{name}.wok"] = walked(name, {(x, y) for x in range(10) for y in range(10)} - stands, stands)
+        (program.parents[1] / "export").mkdir(exist_ok=True)
+        with (program.parents[1] / "export" / f"{folder.name.removeprefix('ztf01_')}.hak").open("wb") as handle, erf.Writer(handle, FileMagic(b"HAK ")) as out:
+            for name, data in sorted((files | listed("ztf01", "Red Desert", ("Floor",), (), every, 0)).items()):
+                out.add_file_data(name, data)
+        (folder / "out").mkdir()
+        for view, color in (("feature01a", (150, 130, 110)), ("demo_layout", (204, 160, 104))):
+            Image.new("RGB", (320, 200), color).save(folder / "out" / f"preview_{view}.jpg", "JPEG")
+    return f"ok   {folder.name} (1 checks)"
+
+
+def tower():
+    """What somebody modeled in Blender, for the tile maker: a .glb of a plain tower with a color and no picture"""
+    corners = [spot for face in box(4, 4, 8) for spot in face]
+    faces = [(n, n + 1, n + 2) for n in range(0, len(corners), 3)]
+    with tempfile.TemporaryDirectory() as folder:
+        glb.write(path := Path(folder) / "tower.glb", [glb.Part(glb.Material("tower_stone", (0.6, 0.5, 0.4, 1), None, False), corners, modelbox.normals_of(corners, faces), [(x / 2 + y / 2, z / 2) for x, y, z in corners], faces, "tower")])
+        return path.read_bytes()
+
+
+def waiting():
+    """What players see while an area loads: the table of such pictures, one for any keep, and one that only comes where somebody chose it"""
+    return {"loadscreens.2da": table("Label ScriptingName BMPResRef TileSet StrRef", "Random **** **** **** ****", "UserDefined **** **** **** ****", "Keep01 AREA_TRANSITION_KEEP_01 LS_TKEEP_01 TKEEP ****",
+                                     "Ship01 AREA_TRANSITION_SHIP_01 LS_SHIP_01 **** ****"),
+            **{f"ls_{name}.tga": modelbox.tga(loadpane.folded(loadpane.framed(Image.open(io.BytesIO(picture(color, 128, n)))))) for n, (name, color) in enumerate({"tkeep_01": (120, 104, 82), "ship_01": (60, 92, 120)}.items())}}
+
+
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled)},
-                       beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode()})
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast() | waiting(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled), "tile maker": (("node", "nwntilemaker/node_modules/zod"), laid)},
+                       beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode(), "workspace/tower.glb": tower()})
+
+
+def with_castles():
+    """The same, and "Castle Hall" says what kind of place it is"""
+    return world().with_files({"tic01.set": world().files["tkeep.set"]})
+
+
+def training():
+    """The same, and fighters choose feats when they learn: which ones are recommended, which are allowed, and one that only comes much later"""
+    small = world()
+    heads, *rows = small.files["classes.2da"].decode().split("\r\n")[2:-1]
+    wider = [f"{row} {'cls_gift packs' if n == 0 else '**** ****'}".replace(" cls_feat ", " cls_fight " if n == 0 else " cls_feat ") for n, row in enumerate(rows)]
+    return small.with_files({
+        "classes.2da": "\r\n".join(["2DA V2.0", "", f"{heads} BonusFeatsTable Package", *(line.replace(" packs", " 0") for line in wider), ""]).encode(),
+        "packages.2da": table("Label ClassID FeatPref2DA", "Fighter 0 packfeats"), "packfeats.2da": table("FeatIndex Label", "5 Epic_Skin", "7 Cleave", "6 Power", "8 Strong", "2 Dodge", "9 Focus"), "cls_gift.2da": table("Bonus", *(str(n % 2) for n in range(60))),
+        "cls_fight.2da": table("FeatLabel FeatIndex List GrantedOnLevel", "Armor 0 3 1", "Focus 9 2 -1", "Power 6 1 -1", "Trained 10 3 4"),
+        "feat.2da": table("LABEL FEAT ALLCLASSESCANUSE MINSTR PREREQFEAT1 PreReqEpic", "Armor 1 0 **** **** 0", "Sneak 1 0 **** **** 0", "Dodge 1 1 **** **** 0", "Scribe 1 0 **** **** 0", "Later 1 0 **** **** 0", "Epic_Skin 1 1 **** **** 1",
+                          "Power 1 1 13 **** 0", "Cleave 1 1 **** 6 0", "Strong 1 1 25 **** 0", "Focus 1 0 **** **** 0", "Trained 1 0 **** **** 0")})
 
 
 class Small(unittest.TestCase):
@@ -439,6 +588,13 @@ class Small(unittest.TestCase):
             free = ground(corners, edges)
             self.assertEqual((sum(what == "keep_floor" for what, _ in seen), sum(kind == "0" for _, kind in on), len(on)), (2 * len(free), 2 * len(free), 200), (corners, edges))
             self.assertTrue(all(abs(v) <= 5 for _, spots in seen for (x, y, _), _ in spots for v in (x, y)))
+            square_at = lambda x, y: (math.floor(x + 5), math.floor(y + 5))
+            middle = lambda spots: [sum(spot[k] for spot, _ in spots) / 3 for k in (0, 1)]
+            rock = {square_at(*middle(spots)) for what, spots in seen if what == "keep_black"}
+            for spots in (spots for what, spots in seen if what == "keep_wall"):  # a wall is seen from the room, as in the game: the page finds out by that whether one stands between the eye and somebody
+                (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (spot for spot, _ in spots)
+                x, y = (by - ay) * (cz - az) - (bz - az) * (cy - ay), (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
+                self.assertNotIn(square_at(*(at + way / math.hypot(x, y) / 2 for at, way in zip(middle(spots), (x, y)))), rock, (corners, edges))
 
     def test_each_piece_has_its_box_its_row_and_its_place_in_the_list(self):
         files = world().files
@@ -451,12 +607,26 @@ class Small(unittest.TestCase):
             if role in SIZES:
                 self.assertEqual([round(max(v) - min(v), 2) for v in zip(*spots)], [*SIZES[role]], code)
 
+    def test_a_game_like_it_leaves_it_as_it_is(self):
+        """It is made only once for all tests. One that put its own tables in there changed what came out in the next"""
+        before = dict(world().files)
+        self.assertNotEqual(training().files["feat.2da"], before["feat.2da"])
+        self.assertIn("tic01.set", with_castles().files)
+        self.assertEqual(world().files, before)
+
     def test_somebody_is_whole(self):
-        """Each part of a body that the engine asks for hangs at a joint that is there"""
-        for sex in "mf":
-            joints = {node.name.lower() for node in modeltext.read(world().files[f"p{sex}h0.mdl"]).nodes}
-            self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, joints)
-            self.assertFalse([part for part in modelbox.BODY if f"p{sex}h0_{part}001.mdl" not in world().files])
+        """Each part of a body that the engine asks for hangs at a joint that is there. Whoever is no human wears the pictures of the humans, and a cloak hangs on bones that the body has a place for"""
+        files = world().files
+        nodes = lambda name: {node.name.lower(): node for node in modeltext.read(files[f"{name}.mdl"]).nodes}
+        for body in modelbox.BODIES:
+            joints = nodes(body)
+            self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, {*joints})
+            self.assertFalse([part for part in (*modelbox.BODY, "head") if f"{body}_{part}001.mdl" not in files])
+            pictures = {str(node.values["bitmap"][0]) for part in modelbox.BODY for node in nodes(f"{body}_{part}001").values() if node.kind == "trimesh"}
+            self.assertEqual({(name[:4], f"{name}.plt" in files) for name in pictures}, {(f"p{body[1]}h0", True)})
+            cloak = nodes(f"{body}_cloak_001")
+            cloth, = (node for node in cloak.values() if node.kind == "skin")
+            self.assertLessEqual({bone for weights in cloth.tables["weights"] for bone in weights[::2]}, {*cloak})
 
     def test_every_script_of_ours_compiles_with_its_functions(self):
         """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""
@@ -465,8 +635,15 @@ class Small(unittest.TestCase):
         with paper.opened(world()) as module:
             for path in ours:
                 said, lines, _ = module.compiled(path.stem, path.read_text("cp1252"))
-                self.assertIn("0 Errors", said, (path.name, lines))
+                self.assertIn("0 Errors", said, f"{path.name}: {lines}. Does it use something of the game for the first time? Then add that to NUMBERS or FUNCTIONS above")
                 self.assertEqual(module.files()[f"{path.stem}.ncs"][:8], b"NCS V1.0")
+
+    def test_the_cause_that_is_named_first_is_the_real_one(self):
+        """The compiler has one name for a function that doesn't exist and a missing ; in the line above. The answer began with the ;, and a small model does the first thing that it reads"""
+        with paper.opened(world()) as module:
+            for line, first in (("int n = GetHitDic(OBJECT_SELF);", "a function in this line that doesn't exist"), ("int n = OBJECT_TYPE_CREATUR;", "a name that is declared nowhere")):
+                said = "\n".join(map(str, module.call("make_script", name="wrong", code=f"void main()\n{{\n    {line}\n}}\n")))
+                self.assertIn(f"Likely cause: {first}", said)
 
     def test_the_beast_can_lend_its_bones_and_movements(self):
         with paper.opened(world()):

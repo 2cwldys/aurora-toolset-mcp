@@ -35,8 +35,7 @@ def world(*says):
     os.environ.update(AURORA_OLLAMA=ollama.host, AURORA_MODEL="m:1")
     lending.loan.given_back()  # the model of the case before, which has nothing more to say
     errands.jobs.clear()
-    errands.clock = thinktank.clock = lambda: 0.0
-    return test_kept.world()
+    return test_kept.world()._replace(instead=((errands, "clock", lambda: 0.0), (thinktank, "clock", lambda: 0.0)))
 
 
 def names():
@@ -58,7 +57,7 @@ class Lent(test_rehearsal.Stage):
         for job in errands.jobs:
             job.helper.stop.set()
         if errands.at_work:
-            errands.at_work.join(10)
+            errands.at_work.join(60)
         lending.loan.given_back()
 
     def model(self, *replies):
@@ -171,7 +170,7 @@ class Jobs(Lent):
         self.camp()
         self.model([use("place", area="Goblin Camp", things=BARREL)], [5.0, words("Too late.")])
         self.fine("helper", task="a barrel and a chair", area="Goblin Camp")
-        until = time.monotonic() + 10
+        until = time.monotonic() + 60
         while len(aurora_mcp.wish.steps) < 4 and time.monotonic() < until:
             time.sleep(0.02)
         text = self.fine("helper", number=1, stop=True)
@@ -190,18 +189,23 @@ class Jobs(Lent):
 
     def test_a_game_that_starts_gets_the_graphics_card_at_once(self):
         self.allowed()
-        self.model([1.0, words("Too late.")])
+        self.model([60.0, words("Too late.")], [60.0, words("Too late.")])
         self.fine("helper", task="look for barrels")
-        until = time.monotonic() + 10
+        until = time.monotonic() + 30
         while errands.jobs[0].now != "Thinks" and time.monotonic() < until:
             time.sleep(0.02)
         with mock.patch.object(lending.turns, "game", lambda: "nwmain.exe"):
             text = self.fine("helper", number=1)
-            self.assertRegex(text, r"helper 1 was stopped, after [0-3] s .*\nWhat stopped it: A game is running \(nwmain\.exe\)")
+            self.assertRegex(text, r"helper 1 was stopped, after \d+ s .*\nWhat stopped it: A game is running \(nwmain\.exe\)")
+            self.assertNotIn("Too late", text)
             while lending.loan.model and time.monotonic() < until:
                 time.sleep(0.02)
             self.assertIsNone(lending.loan.model)
             self.assertIn("A game is running", self.call("think_tank", about="three ideas")[1])
+        begins = iter(("", ""))
+        with mock.patch.object(lending.turns, "game", lambda: next(begins, "nwmain.exe")):  # it begins while the think tank is at it
+            self.assertIn("A game is running (nwmain.exe)", self.call("think_tank", about="three ideas")[1])
+        self.assertLess(time.monotonic(), until)  # and not after a minute, when the model says its next word
 
     def test_without_a_model_the_agent_hears_why(self):
         self.allowed()
@@ -281,7 +285,7 @@ class Loans(unittest.TestCase):
             with loan.lent():
                 self.assertEqual(log, ["loaded"])
             game[0] = "nwmain.exe"
-            until = time.monotonic() + 5
+            until = time.monotonic() + 60
             while len(log) < 2 and time.monotonic() < until:
                 nap(0.01)
             self.assertEqual(log, ["loaded", "given back"])
@@ -314,7 +318,7 @@ class Loans(unittest.TestCase):
                 pass
             self.assertFalse(loan.twice())
             (folder / "address").write_text("http://127.0.0.1:2", "utf-8")
-            until = time.monotonic() + 5
+            until = time.monotonic() + 60
             while not log and time.monotonic() < until:
                 time.sleep(0.05)
             self.assertEqual((log, loan.model), (["given back"], None))

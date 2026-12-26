@@ -1,0 +1,282 @@
+"""What a wish asks for, one demand after another. A wish of three sentences has thirty of them, and a small model that shall keep them in its head forgets half. So the program takes them from the
+wish before anybody begins, always in the user's own words. The engine knows nothing of kings and wells: the libraries hear what they know (HEARS). What none of them hears is no less asked for: it
+stays in the list and counts as not met, so nothing is lost in silence. Whether something is "scary" no file can tell: that is for the user's eyes, and stands outside of the count."""
+import functools
+import re
+from typing import NamedTuple
+
+import furniture
+import naming
+from module_check import load_gff
+from shelf import Hook
+
+HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked three times, and the last answer counts
+WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before all others: nobody else hears anything inside of these words. In "greets dwarves with 'Well met!'" are neither dwarves to be made nor a well
+CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
+MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
+# What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
+KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "way", "quest")
+OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
+UNHEARD = "no library knows how to check this"
+ASKED = "What was asked for:"  # so begins the count in the answer of a preview
+TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|beautiful(?:ly)?|scary|creepy|spooky|eerie|cool|awesome|amazing|epic|lovely|cozy|cosy|interesting|exciting|impressive|gorgeous|stunning"
+                   r"|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
+# Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
+SMALL = set("""a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
+    its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
+    around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
+LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
+END = re.compile(r"[.;:!?\n]+|,|\b(?:and|but|then)\b", re.I)
+
+
+# What stands before a noun: "three old servants", "the king". And the colors that people name
+FIRST = r"(?:an?|the|his|her|their|its|my|our|some|several|many|both|another|one|two|three|" + "|".join(sorted((re.escape(word) for word in naming.MORE), key=len, reverse=True)) + r"|\d{1,2})"
+SHADES = r"(?:red|blue|green|white|black|brown|gold(?:en)?|silver|purple|yellow|gr[ae]y|orange|pink|violet|crimson|scarlet)"
+GROUPS = re.compile(r"(?:(?P<many>[\w-]+)\s+)?(?:groups|bands|gangs|pairs|packs|squads)\s+of\s+(?:[\w-]+\s+){0,2}$", re.I)
+NUMBER = re.compile(rf"(?<![\w'’-])(?:{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})(?![\w'’-])", re.I)
+MANY = 5  # "many candles" are at least so many
+
+
+class Demand(NamedTuple):
+    words: str         # as they stand in the wish: never a model's own
+    kind: str = ""     # one of KINDS, "" if no library knows it
+    many: int = 1      # how many of it, 0: none of it shall be there
+    about: str = ""    # whose it is: the words of another demand, "two guards" for "in blue"
+    start: int = -1    # where the words begin in the wish. -1: the first place where they stand
+    area: str = ""     # where it was looked for
+    state: str = OPEN
+    why: str = ""      # what is wrong or missing, or why nobody can say it
+    how: str = ""      # the call that brings it, written out: a small model takes it as it stands. AREA in it stands for the name of the area. A second line is another way, for when the first didn't help
+
+    @property
+    def end(self):
+        return self.start + len(self.words)
+
+
+def number(words, noun):
+    """How many: 2 of "two old guards", 2 also of "his guards", who are more than one, and 8 of "four groups of goblins" """
+    if re.match(r"(?:many|lots of|plenty of|dozens of|rows of|a lot of)\b", words, re.I):
+        return MANY
+    said = NUMBER.search(words)
+    said = 0 if not said else int(said[0]) if said[0].isdigit() else naming.MORE[" ".join(said[0].lower().split())]
+    several = 2 if furniture.one_of(noun) != noun and not noun.endswith("folk") else 1
+    return max(said, 2) * 2 if GROUPS.search(words[:len(words) - len(noun)]) else said if said > 1 else several  # "a row of lamps" is more than one
+
+
+def whole(wish, start):
+    """Where the words for somebody begin: "three old servants", not "servants" alone"""
+    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|to)\b", wish[:start])[-1]
+    groups = GROUPS.search(clause)
+    hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
+    if hits and len(clause[hits[-1].end():].split()) < 5:
+        return start - len(clause) + hits[-1].start()
+    return start - len(clause) + groups.start() if groups else start
+
+
+def heard(wish):
+    """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
+    wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
+    out = ()
+    for _ in range(3):
+        out = each_heard(wish, tuple(out))
+    return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
+
+
+def each_heard(wish, before):
+    """What the libraries hear, each once, in the user's own words"""
+    out, left = [], wish
+    for hears in [*WHOLE, *HEARS]:
+        alone = any(hears is one for one in WHOLE)
+        try:
+            found = [*hears(wish if alone else left, before)]
+        except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
+            continue
+        for one in found:
+            start = one.start if one.start >= 0 and wish.startswith(one.words, one.start) else wish.find(one.words)
+            if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in out):
+                continue  # words that the user never said are no demand of theirs
+            out.append(one._replace(start=start))
+            if alone:  # every other word keeps its place
+                left = left[:start] + " " * len(one.words) + left[start + len(one.words):]
+    return out
+
+
+def unheard(wish, some):
+    """What is left of the wish: a demand for each piece of a sentence that says something and that no library heard"""
+    left = list(wish)
+    for one in some:
+        left[one.start:one.end] = "\0" * len(one.words)
+    out = []
+    for hit in TASTE.finditer("".join(left)):
+        out.append(Demand(hit[0], start=hit.start(), state=EYES))
+        left[hit.start():hit.end()] = "\0" * len(hit[0])
+    text, start = "".join(left), 0
+    for end in [hit.span() for hit in re.finditer(rf"\0+|{END.pattern}", text, re.I)] + [(len(text), len(text))]:
+        says = [hit for hit in re.finditer(r"[^\W_][\w'’-]*", text[start:end[0]]) if hit[0].lower().replace("’", "'") not in SMALL]
+        if says:
+            first, last = start + says[0].start(), start + says[-1].end()
+            out.append(Demand(wish[first:last], start=first, why=UNHEARD))
+        start = end[1]
+    return out
+
+
+@functools.lru_cache(24)
+def opened(data):
+    """The fields of a file, only to look at: thirty checks read the same area, and once takes long enough"""
+    return load_gff(data)[0]
+
+
+def checked(some, files, areas):
+    """The same demands, each with its state as the files show it. What nobody can check stays open, and so does what a faulty check says"""
+    out = []
+    for one in some:
+        if one.state in (CROSSED, EYES):
+            out.append(one)
+            continue
+        state, why, best = OPEN, UNHEARD, THERE if one.many else WRONG  # a smithy inside or outside: who has seen it is right, also of what shall not be there
+        for check in CHECKS if one.kind else ():
+            try:
+                its = check(one, files, areas)
+            except Exception:  # a table or picture of the game that isn't there: then nobody has seen it, and it doesn't count
+                continue
+            if its and its[0] in (THERE, WRONG, MISSING):
+                state, why = its if state == OPEN or its[0] == best else (state, why)
+                if its[0] == best:
+                    break
+        out.append(one._replace(state=state, why=why, area=areas[0] if len(areas) == 1 else ""))
+    return out
+
+
+def meant(words, files, areas):
+    """[(area, its entry in the .git)] of all that these words mean, whichever library knows it"""
+    out = []
+    for finds in MEANT:
+        try:
+            out += [one for one in finds(words, files, areas) or () if not any(one[1] is other[1] for other in out)]
+        except Exception:  # as in checked
+            continue
+    return out
+
+
+def spot(entry):
+    """(x, y, z) of something in a .git, in meters: people and things have other names for it"""
+    return tuple(float(entry.get(name, entry.get(f"{name}Position", 0))) for name in "XYZ")
+
+
+def counted(some):
+    """(how many are met, of how many). What the user crossed out and what only their eyes can judge don't count; what nobody can check counts as not met"""
+    of = [one for one in some if one.state not in (CROSSED, EYES)]
+    return sum(one.state == THERE for one in of), len(of)
+
+
+def share(met, of):
+    """In percent, never rounded up: 94.9 are 94"""
+    return met * 100 // of if of else 100
+
+
+def told(some, most=8):
+    """The count in a few lines, for an answer"""
+    met, of = counted(some)
+    with_whom = lambda one: f"{one.words!r}" + (f" ({one.about})" if one.about else "") + (f": {one.why}" if one.why and one.why != UNHEARD else "")
+    group = lambda title, those: [f"{title}: {'; '.join(map(with_whom, those[:most]))}{f'; and {len(those) - most} more' if len(those) > most else ''}."] if those else []
+    lines = [f"{met} of {of} demands of the user were found in the files ({share(met, of)} %)."] if of else []
+    lines += group("Missing", [one for one in some if one.state == MISSING]) + group("Not as they said", [one for one in some if one.state == WRONG]) + group("No library can check, so look yourself", [one for one in some if one.state == OPEN])
+    return "\n".join(lines + ([f"For the user's own eyes: {', '.join(one.words for one in some if one.state == EYES)}."] if any(one.state == EYES for one in some) else []))
+
+
+def short(some, most=5):
+    """The count for the user, in one or two sentences: "31 of 33. Missing: a cook; blue (the queen)." """
+    met, of = counted(some)
+    names = lambda those: "; ".join(one.words + (f" ({one.about})" if one.about else "") for one in those[:most]) + (f" and {len(those) - most} more" if len(those) > most else "")
+    groups = (("Missing", [one for one in some if one.state == MISSING]), ("Not as you said", [one for one in some if one.state == WRONG]), ("I can't check", [one for one in some if one.state == OPEN]),
+              ("For your own eyes", [one for one in some if one.state == EYES]))
+    return " ".join([f"{met} of {of} that you asked for." if of else "", *(f"{title}: {names(those)}." for title, those in groups if those)]).strip()
+
+
+def gap(some, area="", most=5):
+    """What is still missing of what is only shown so far, for the end of a preview's answer, with the call that brings the first of it. "" if nothing is, for then there is nothing to do"""
+    met, of = counted(some)
+    left = [one for one in in_order(some) if one.state in (MISSING, WRONG)]
+    if not left:
+        return ""
+    names = "; ".join(one.words + (f" ({one.about})" if one.about else "") + (f": {one.why}" if one.state == WRONG and one.why else "") for one in left[:most]) + (f"; and {len(left) - most} more" if len(left) > most else "")
+    blind = sum(one.state == OPEN for one in some)
+    call = next((said for one in left if 0 < len(said := way(one).replace("AREA", area or "the area")) < 200), "")  # of a cart track nobody knows a call, but of the shrine after it
+    return (f"{ASKED} {met} of {of} are there. Missing: {names}." + (f" {blind} more can't be checked." if blind else "") + " Add what is missing to this preview before you ask for the yes."
+            + (f" First: {call}" if call else ""))
+
+
+# In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
+PARTS = (("The place, in one new_area call with rooms and mood", ("world", "area", "room", "way", "mood")), ("What stands there", ("thing",)), ("Who is there, all in one make_person call with a line for each, dressed and busy as I said", ("person",)),
+         ("What they say", ("talk", "quest")), ("What lies and waits there", ("loot", "trap")), ("And also", ("",)))
+LONG = 12  # demands: a shorter wish needs no order
+
+
+def outline(some):
+    """A long wish in the order in which it is best made, in the user's words: a small model that begins with what was said last puts people into a hall that isn't there. "" for a short one"""
+    of = [one for one in some if one.state not in (CROSSED, EYES)]
+    if len(of) < LONG:
+        return ""
+    parts = [(title, [one.words for one in of if one.kind in kinds]) for title, kinds in PARTS]
+    return "\n".join(f"{n}. {title}: {'; '.join(dict.fromkeys(words))}" for n, (title, words) in enumerate((part for part in parts if part[1]), 1))
+
+
+def way(one, tries=0):
+    """The call that brings it, another one after each try if its library knows several"""
+    ways = one.how.split("\n")
+    return ways[min(tries, len(ways) - 1)]
+
+
+def next_ones(some, tries=None, most=6, ways=3):
+    """What a model shall do next: the missing and wrong ones of the kind that comes first in the order of making, at most so many, for more it forgets. What was tried `ways` times is left alone,
+    and what belongs to somebody or something that isn't there at all comes along with it. tries: {(where it begins, its words): how often}"""
+    tries, gone = tries or {}, {one.words for one in some if one.kind in ("person", "thing") and not one.about and one.state == MISSING}
+    left = [one for one in in_order(some) if one.state in (MISSING, WRONG) and tries.get((one.start, one.words), 0) < ways and one.about not in gone]
+    return [one for one in left if one.kind == left[0].kind and tries.get((one.start, one.words), 0) == tries.get((left[0].start, left[0].words), 0)][:most]
+
+
+class Ledger:
+    """The wish that is worked on now, kept by the server and not by a model: it outlives a talk that grows too long, and it counts what the files hold, whatever anybody says of it"""
+    def __init__(self):
+        self.words, self.module, self.before, self.some, self.seen, self.crossed = "", None, {}, [], None, set()
+
+    def cross(self, words):
+        """The user crossed something out: 'Leave out: "a dog"' -> whether it was said"""
+        gone = {" ".join(one.lower().split()) for one in LEAVE_OUT.findall(str(words))}
+        self.crossed |= gone
+        self.some = [one._replace(state=CROSSED, why="") if one.words.lower() in self.crossed else one for one in self.some]
+        return bool(gone)
+
+    def now(self, words, module, files, before=None):
+        """[Demand] of the user's words with their states. Only the areas count that changed since the wish began: who stood there before was not made for it. before: the files as they were then,
+        if the wish is first heard of when a part of it is shown already"""
+        parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".utd", ".utm", ".dlg", ".jrl")}
+        if not (self.words and words.startswith(self.words.rstrip(" ."))) or module != self.module:  # what they add to a wish belongs to it
+            self.before, self.module, self.seen, self.crossed = before or parts, module, None, set()
+        if words != self.words:
+            self.some, self.seen, self.words = heard(words), None, words
+            self.cross(words)  # with what they crossed out before
+        if self.seen != parts:
+            areas = tuple(sorted({name[:-4] for name, data in parts.items() if name[-4:] in (".are", ".git") and self.before.get(name) != data}))
+            self.some, self.seen = checked(self.some, files, areas), parts
+        return self.some
+
+
+def in_order(some):
+    """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last"""
+    return sorted(some, key=lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start))
+
+
+def ticks(some):
+    """The list for the preview page: [{"words", "state", "why", "area", "about"}], in the order in which it was said"""
+    return [{"words": one.words, "state": one.state, "why": one.why, "area": one.area, "about": one.about} for one in some]
+
+
+def plain(some):
+    """As a list that can be written down as JSON"""
+    return [one._asdict() for one in some]
+
+
+def read(rows):
+    """And back again. What an older or newer version wrote besides is left out"""
+    return [Demand(**{name: value for name, value in row.items() if name in Demand._fields}) for row in rows]

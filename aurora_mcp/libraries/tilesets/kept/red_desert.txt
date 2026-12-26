@@ -1,0 +1,100 @@
+# A red desert that the tile maker builds from a design as the guide has it, its watchtower with a door in an area, and the same tower on the ground of another tileset
+world: test_smallgame.world
+call: make_tileset(design={"name": "Red Desert", "description": "Sand and ruins", "interior": False, "floorSurface": "Sand", "features": [{"name": "Watchtower", "size": [1, 1], "parts": [{"shape": "model", "file": "art/tower.glb"}], "doors": [{"part": 0, "side": "S"}]}]}, files={"art/tower.glb": "tower.glb"})
+call: use_tileset(name="red_desert")
+call: new_area(name="Dunes", tileset="ztf01", width=4, height=4)
+call: place(area="Dunes", things=[{"kind": "building", "what": "Watchtower", "x": 1, "y": 2}, {"kind": "door", "what": "Door", "x": 15, "y": 23}])
+call: change_tileset(base="tkeep", hak="my_things", add=[{"from": "red_desert", "what": ["Watchtower"]}])
+call: preview(area="Dunes")
+drawn: Dunes | people 0 of 0, the tallest 0 %, blocked 0 %, bright 123, black 0 %, darkest corner 50, fills 85 x 74 %
+shows: rooms shelf.PLANNERS, tilesets change_tileset, tilesets make_tileset, tilesets use_tileset
+accepted: after update 231, 2026-12-25, 67af47a0: the first one
+accepted: after update 279, 2026-12-25, 2a7a7623: its preview is shown, too, and how that looks is kept
+---
+said 1
+  - Made red_desert (tileset ztf01), HOME/nwntilemaker/export/red_desert.hak
+  - ok ztf01_red_desert (1 checks)
+  - Look at the pictures, then use_tileset('red_desert').
+  picture: 320 x 200
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+  picture: 320 x 200
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+said 2
+  - red_desert is in the module and saved. Make an area with it: new_area(.., tileset='ztf01', ..)
+said 3
+  - Made and saved: dunes (Dunes), Red Desert, 4 x 4 tiles
+  - Players begin in Dunes at 20.0, 20.0, looking northwest
+said 4
+  - OK: Watchtower at tile (1, 2)
+  - OK: door Door at (15, 23) m
+said 5
+  - Made HOME/hak/my_things.hak with tileset tkeep, Keep: 43 tiles, 4 buildings.
+  - Watchtower from red_desert, on Floor
+  - The module doesn't use it yet: add_haks(['my_things']). With on_top=True it wins over the haks the module has.
+  picture: 230 x 248
+    | #20242f #8a7a6e #85756a #20242f
+    | #7c6d5e #98836f #98836f #796b5d
+    | #8a7866 #9c8570 #9d8671 #877664
+    | #675e57 #72655a #706358 #5e554f
+said 6
+module
+  dunes.are: "Dunes", tileset ztf01, 4 x 4 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      Watchtower: at 1 2, turned 0
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/1 0/0
+      | 0/0 1/0 0/2 0/1
+      | 0/3 0/3 0/3 0/2
+      | 0/2 0/0 0/1 0/2
+    lights: a is 0 0 0 0
+  dunes.git
+    door nw_door_normal: at 15.0 23.0, 0°
+  module.ifo: Mod_Entry_Area dunes, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 20.00, Mod_Entry_Y 20.00
+    Mod_HakList: red_desert
+hak my_things
+  tkeep.set: 43 tiles, inside, step 5.00
+    terrains: Floor, Wall, Water
+    crossers: Corridor
+    buildings: Exit 1 1 x 1, Stairs Down 1 1 x 1, Storage Room 1 1 x 1, Watchtower 1 x 1
+  tkeeppalstd.itp
+    Features: Exit 1, Stairs Down 1, Storage Room 1, Watchtower
+    Terrain: Corridor, Floor, Wall, Water
+  xtkeep_n001.mdl: 210 triangles, 10.00 x 10.00 x 8.00 m
+    pictures: keep_floor 200 triangles, ztf01_wall 10 triangles
+  xtkeep_n001.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 168 triangles, ground 1 32 triangles
+  ztf01_wall.tga: 32 x 32
+    | #998572 #93846e #958673 #967d72
+    | #9a8a6c #95856e #947b73 #9c7e71
+    | #9f806d #967e6f #997f6f #987f69
+    | #9f856f #91886e #95816e #9c806c
+hak red_desert
+  ztf01.set: 2 tiles, outside, step 5.00
+    terrains: Floor
+    buildings: Watchtower 1 x 1
+  ztf01_0.mdl: 200 triangles, 10.00 x 10.00 x 0.00 m
+    pictures: ztf01_floor 200 triangles
+  ztf01_0.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 200 triangles
+  ztf01_1.mdl: 210 triangles, 10.00 x 10.00 x 8.00 m
+    pictures: ztf01_floor 200 triangles, ztf01_wall 10 triangles
+  ztf01_1.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 168 triangles, ground 1 32 triangles
+  ztf01_floor.tga: 32 x 32
+    | #cda167 #d09c6e #d2a166 #c99f64
+    | #c4a45e #c9a264 #cfa168 #cda165
+    | #c7a162 #cd9f6c #ca9d6d #cea568
+    | #c7a063 #c99c67 #d39c65 #caa262
+  ztf01_wall.tga: 32 x 32
+    | #998572 #93846e #958673 #967d72
+    | #9a8a6c #95856e #947b73 #9c7e71
+    | #9f806d #967e6f #997f6f #987f69
+    | #9f856f #91886e #95816e #9c806c
+  ztf01palstd.itp
+    Features: Watchtower
+    Terrain: Floor
+page
+  Dunes: 1 door

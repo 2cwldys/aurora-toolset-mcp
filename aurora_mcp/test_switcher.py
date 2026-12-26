@@ -1,4 +1,5 @@
 """Tests of the list of all there is on the preview page: what it holds, that a click draws, and that small pictures never cost anybody's time. Without the game, a toolset or a window"""
+import array
 import json
 import os
 import shutil
@@ -17,8 +18,10 @@ from PIL import Image
 import aurora_mcp
 import browser
 import dialogs
+import flags
 import module_check
 import phone
+import phonetags
 import reading
 import rehearsal
 import scenes
@@ -108,6 +111,11 @@ class Lists(pages.Follows):
         self.assertEqual({title: self.all["groups"][row[4]] for title, row in rows.items()}, {"Old Mill": "All the others", "Barrel": "Placed", "Goblin": "Placed", "Guard": "Only in the palette"})
         self.assertEqual(self.told, [{"list": 1}])
 
+    def test_an_area_whose_name_is_a_number_of_the_games_list(self):
+        fields = {"Name": pages.gff.CExoLocString(64324, {}), "Width": 2, "Height": 2}
+        with mock.patch.object(switcher, "load_gff", lambda data: (fields, "ARE ")), mock.patch.object(switcher.palette, "game_text", lambda number: f"Text {number}"):
+            self.assertEqual(switcher.About(self.dir / "about.json").of("m1.are", b"1")["title"], "Text 64324")
+
     def test_the_same_name_is_told_apart_and_what_is_used_comes_first(self):
         self.game["wolf2.utc"] = self.person("Wolf")
         self.rows["creature"].append(("wolf2", "Wolf"))
@@ -159,6 +167,20 @@ class Lists(pages.Follows):
         self.recipes.note(3, made=True)
         self.list()
         self.assertEqual([(row[0], row[2], row[3]) for row in self.all["rows"] if self.all["tabs"][row[1]][0] == "Previews"], [(f"scene:{second}", "Tower", "Preview 2"), (f"scene:{first}", "Hut", "Preview 1")])
+
+    def test_a_preview_that_was_shown_anew_waits_no_more(self):
+        on = self.stage()
+        scene = lambda title, **more: on.written(title, {"title": title, "state": "preview", **more})
+        old, hut, new, gate, other = scene("Old Mill", area="mill"), scene("Hut"), scene("The Old Mill", area="mill"), scene("Gate"), scene("Gate")
+        for n, (one, title) in enumerate(((old, "Old Mill"), (hut, "Hut"), (new, "The Old Mill"), (gate, "Gate"), (other, "Gate")), 1):
+            self.recipes.add(n, one, title, [["place", {}]])
+        self.recipes.note(5, made=True)
+        self.list()
+        rows = [row for row in self.all["rows"] if self.all["tabs"][row[1]][0] == "Previews"]
+        self.assertEqual([(row[2], row[3], row[4], row[6]) for row in rows], [("The Old Mill", "Preview 3", switcher.OTHERS, 1), ("Hut", "Preview 2", switcher.OTHERS, 1),
+            ("Gate", "Preview 4, made since, as 5", switcher.EARLIER, 0), ("Old Mill", "Preview 1, 3 came after it", switcher.EARLIER, 0)])
+        self.assertEqual(self.all["groups"][switcher.EARLIER], "Earlier previews")
+        self.assertIn(f"const EARLIER = {switcher.EARLIER};", (pages.HERE / "page" / "switcher.js").read_text("utf-8"))
 
     def test_a_click_draws_for_the_one_who_asked(self):
         self.mine = {"anna.utp": self.keg("Anna")}
@@ -419,14 +441,142 @@ class Lists(pages.Follows):
         for row in self.hand.rows.values():
             Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{row[2]}.jpg")
         self.list()
-        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone")
+        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone", texts=self.hand.texts, playable=dict)
         everything, sheets = phone.Phone.everything(away)
-        self.assertEqual((len(everything["rows"]), len(sheets), everything["sheets"]), (131, 2, sheets))
-        self.assertEqual(sorted(row[6] for row in everything["rows"]), [*range(131)])
+        self.assertEqual((len(everything["rows"]), len(everything["sheets"]), len(everything["large"]), everything["sheets"] + everything["large"]), (131, 2, 6, sheets))
+        self.assertEqual(sorted(row[7] for row in everything["rows"]), [*range(131)])
         with Image.open(away.folder / sheets[0]) as sheet:
             self.assertEqual(sheet.size, (1200, 800))
+        with Image.open(away.folder / sheets[-1]) as sheet:
+            self.assertEqual(sheet.size, (1200, 800))
         self.assertLess(len(json.dumps(everything)), 30000)
-        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder)), (None, []))
+        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder, texts=self.hand.texts, playable=dict)), (None, []))
+
+    def for_the_phone(self):
+        """The page for the phone as it is written now -> what it holds"""
+        self.away = phone.Phone(self.page, types.SimpleNamespace())
+        self.away.texts, self.away.clips = self.hand.texts, self.hand.clips
+        self.enterContext(mock.patch.object(phone.allowed, "WORKSPACE", self.dir / "workspace"))
+        self.away.folder.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (720, 576), (60, 70, 90)).save(self.away.folder / "one.jpg")
+        self.files_there = self.away.write(built={"file": "one.jpg", "words": "Old Mill: New: Barrel", "time": 1, "key": f"area:{self.area}"})
+        return json.loads((self.away.folder / "index.html").read_text("utf-8").split('id="data">')[1].split("</script>")[0])
+
+    def test_the_phone_gets_all_that_is_read_in_a_file_of_its_own(self):
+        self.tale()
+        self.mine["long.nss"] = b"void main() { }\r\n" * 3000
+        self.list()
+        all_ = self.for_the_phone()["all"]
+        self.assertIn(all_["read"], self.files_there)
+        code = (self.away.folder / all_["read"]).read_text("utf-8")
+        texts = json.loads(code.split("window.texts = ")[1].rstrip(";\n"))
+        self.assertTrue({"talk:mill.dlg", "quest:rats", "script:mill_yes.nss", "script:long.nss", "shop:smith.utm", "encounter:wolves.ute"} <= {*texts})
+        self.assertLess(len(texts["script:long.nss"][-1]["code"]), phone.SCRIPT + 50)
+        self.assertNotIn("Find them.", (self.away.folder / "index.html").read_text("utf-8"))  # the page itself stays light
+        self.assertEqual(self.for_the_phone()["all"]["read"], all_["read"])  # nothing new, no file to send again
+        few = [*self.hand.texts(1800, 100)]
+        self.assertTrue(few and len(few) < len(texts))  # what has no room stays away
+        self.assertEqual([key.startswith("script:") for key in few], sorted(key.startswith("script:") for key in few))  # and that is a script first
+        self.mine["mill_yes.nss"] = b"void main() { int NEW; }"
+        self.saves += 1
+        self.hand.after(self.driver)
+        self.assertIn("NEW", json.dumps(self.hand.texts(99999, 999)["script:mill_yes.nss"]))  # nobody waits for the thread
+
+    def sings(self, on, code, title):
+        """One is ours, and of the other the game has the sound"""
+        tone = switcher.wavebox.Sound(44100, array.array("h", ([9000] * 50 + [-9000] * 50) * 441 * 10))
+        return [(title, switcher.wavebox.written(tone), "'Hen' by Ann, CC0")] if title == "Hen" else []
+
+    def test_the_list_on_the_phone(self):
+        node, program = shutil.which("node"), browser.on_windows()
+        if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
+            self.skipTest("needs node 22 and a browser")
+        self.tale()
+        self.mine["mill_yes.nss"] += b"\r\n// <b>more</b>" * 20
+        on = self.stage()
+        for n, title in enumerate(("Hut", "Tower", "Hut"), 1):
+            self.recipes.add(n, on.written(title, {"title": title, "state": "preview"}), title, [["place", {}]])
+        self.enterContext(mock.patch.object(switcher, "SHOWS", [switcher.Kind("bird", "Birds", "None.", lambda *_: [switcher.Row("9", "Crow", "Sings", b""), switcher.Row("8", "Hen", "", b"")], None, drawable=False, clips=self.sings)]))
+        self.list()
+        phonetags.Kept(self.folder).fresh({1700000000000: "preview 9"})
+        self.hand.draw(f"area:{self.area}", "me")
+        flags.changed(self.folder, self.told[-1]["picked"], facts=[["Size", "50 x 50 m", ""]])
+        Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{self.hand.rows[f'area:{self.area}'][2]}.jpg")
+        self.list()
+        self.for_the_phone()
+        got = subprocess.run([node, str(Path(phone.__file__).with_name("phone_list.mjs")), program, str(self.away.folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        saw = json.loads(got.stdout)
+        self.assertEqual((saw["errors"], saw["low"], saw["wide"], saw["one_row"], saw["light"]), ([], [], [390, 390], 1, 0))
+        self.assertRegex(saw["when"], r"^mill_agent\.mod, as of \d+:\d\d")
+        self.assertEqual((saw["jump"], saw["there"]), (["Built", "Everything"], [True, "true"]))
+        self.assertEqual(saw["kinds"], ["Areas 1", "People and creatures 1", "Items and things 1", "Conversations 1", "Quests 1", "Scripts 4", "Shops 1", "Encounters 1", "Birds 2", "Previews 2"])
+        says = {row.title: switcher.called(kind.name, row.code, row.title) for kind, row, _, _ in self.hand.rows.values() if kind.name not in ("person", "bird")}
+        self.assertEqual({title: words.split(": show me " if ": show me " in words else "In the chat it is ")[1].rstrip(".") for title, words in saw["calls"].items() if title in says}, says)
+        self.assertEqual((saw["calls"]["Tower"], saw["calls"]["Crow"]), ("In the chat, say: show me preview 2.", "Only your PC can show this. Say there: show me the bird Crow (9)."))
+        self.assertIn("copy it, and paste it", saw["wished"])
+        self.assertEqual([*phonetags.wishes(saw["line"]).values()], ["the creature Ann (ann.utc)", "preview 2"])
+        self.assertTrue(all(words in text for words in ("the creature Ann (ann.utc)", "preview 2") for text in (saw["stay"], saw["told"])))
+        self.assertEqual((phonetags.wishes(json.dumps(saw["docs"])), saw["wanted_low"], "next message" in saw["told"]), (phonetags.wishes(saw["line"]), 0, True))
+        self.assertEqual(saw["place"][:2], ["Old Mill", True])
+        self.assertIn("Size: 50 x 50 m", saw["place"][2])
+        self.assertEqual((saw["sound"][0], saw["sound"][2], round(saw["sound"][1])), ("Hen. 'Hen' by Ann, CC0", False, 6))
+        self.assertLess(sum(path.stat().st_size for path in self.away.folder.glob("*.wav")), 200000)
+        self.assertIn("Rats are in my mill!", saw["talk"])
+        self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
+        self.assertGreater(saw["talk_shut"], 0)
+        self.assertIn("All 23 lines", saw["script"])
+        self.assertIn("<b>more</b>", saw["code"])
+        self.assertEqual((saw["back"], saw["closed"]), (["Ann", True], True))
+        self.assertEqual(saw["found"], ["Areas", "Old Mill", "Conversations", "Ann", "Quests", "Rats in the mill", "Scripts", "mill_end", "mill_inc", "mill_yes"])
+        self.assertEqual(saw["narrow"], ["mill_end", "mill_inc", "mill_yes"])
+        self.assertEqual((saw["previews"][0].count("Preview"), saw["previews"][1], saw["old"].count("Preview 1, 3 came after it")), (2, "Show 1 earlier", 1))
+
+    def test_what_the_page_calls_something_is_understood_in_the_chat(self):
+        self.tale()
+        self.list()
+        for key, says in (("talk:mill.dlg", "show me the conversation Ann (mill.dlg)"), ("quest:rats", "the quest Rats in the mill (rats)"), ("person:ann.utc", "the creature Ann (ann.utc)"), ("thing:bell.uti", "the item Bell (bell.uti)"),
+                          ("encounter:wolves.ute", "the encounter Wolves (wolves.ute)"), (f"area:{self.area}", f"the area Old Mill ({self.area})")):
+            kind, row, _, _ = self.hand.rows[key]
+            self.assertEqual(f"{'show me ' * says.startswith('show')}{switcher.called(kind.name, row.code, row.title)}", says)
+            self.assertEqual(self.hand.named(says), [key], says)
+        for words, keys in (("mill.dlg", ["talk:mill.dlg"]), ("Script mill_yes", ["script:mill_yes.nss"]), ("conversation \u201cAnn\u201d.", ["talk:mill.dlg"]), ("quest:rats", ["quest:rats"]), ("shop smithy", ["shop:smith.utm"])):
+            self.assertEqual(self.hand.named(words), keys, words)
+        with mock.patch.object(self.hand, "list", side_effect=AssertionError):  # a wish doesn't wait for a list, and stays a wish
+            self.assertEqual([self.hand.meant(words) for words in ("wolves", "Ann", "a shop with swords", "an old dwarf, angry", "talk")], [""] * 5)
+        self.assertEqual(self.hand.named("person with a red beard"), [])
+
+    def in_the_chat(self, **asked):
+        """What preview answers -> (its text, the scenes that the page shows)"""
+        shown = []
+        self.page.show = lambda scene, how="", **_: shown.append(scene) or (None, "")
+        with mock.patch.multiple(aurora_mcp, hand=self.hand, recipes=self.recipes, page=self.page, session=self.driver, module_haks=lambda: (), wish=None, phone=types.SimpleNamespace(on=False), own_files=self.driver.check.files):
+            try:
+                return aurora_mcp.preview(**asked)[0], shown
+            except aurora_mcp.ToolError as err:
+                return f"ERROR {err}", shown
+
+    def test_preview_shows_what_the_list_has(self):
+        self.tale()
+        text, shown = self.in_the_chat(what="the conversation Ann (mill.dlg)\nmill_yes.nss")  # with no list before it
+        self.assertEqual(text, "Ann, mill_yes: is there already, nothing was made.")
+        self.assertEqual(["read" in self.scene(scene) for scene in shown], [True, True])
+        self.assertIn("ERROR The module has no nobody.dlg. Nothing was made.", self.in_the_chat(what="nobody.dlg")[0])
+        self.mine["mill2.dlg"] = self.mine["mill.dlg"]
+        self.mine["ann2.utc"] = self.mine["ann.utc"]
+        self.list()
+        self.assertIn("ERROR 'creature Ann' can be: person:ann2.utc, person:ann.utc. Say which one.", self.in_the_chat(what="creature Ann")[0])
+
+    def test_an_earlier_preview_is_shown_again_by_its_number(self):
+        on = self.stage()
+        shown = [on.written(title, {"title": title, "state": "preview"}) for title in ("Hut", "Tower", "Gate")]
+        self.recipes.add(1, shown[0], "Hut", [["place", {}]])
+        self.recipes.add(2, shown[2], "Gate", [["place", {}]], scenes=shown[1:])
+        self.recipes.note(2, made=True)
+        self.assertEqual(self.in_the_chat(number=1), ("Preview 1: Hut, once more as it was shown then. Nothing of it is made; after the user's yes make_it(1) makes it.", shown[:1]))
+        self.assertEqual(self.in_the_chat(what="show me preview 2"), ("Preview 2: Gate, once more as it was shown then. It is made since then.", shown[1:]))
+        self.assertEqual(self.in_the_chat(number=7), ("ERROR There is no preview 7. The last one is 2.", []))
+        self.assertEqual(len(self.recipes.all()), 2)  # none of that is a new preview
 
 
 class Asks(pages.Pages):
@@ -454,7 +604,7 @@ class Asks(pages.Pages):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
                 port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
-                first, second = (pages.http.client.HTTPConnection("127.0.0.1", port, timeout=10) for _ in range(2))
+                first, second = (pages.http.client.HTTPConnection("127.0.0.1", port, timeout=60) for _ in range(2))
                 first.request("GET", f"/{secret}/news?camera")
                 self.assertEqual(json.loads(next(lines)), {"pages": 0, "cameras": 1})
                 second.request("GET", f"/{secret}/news")
@@ -517,6 +667,16 @@ class Tools(pages.Tried):
             self.assertEqual((urls, caps), (["here/?camera&small"], [turns.limits(turns.SMALL).percent]))
             self.assertEqual(away.start(), "")  # for the phone somebody waits
         self.assertEqual((urls[1:], len(caps), page.pages), (["here/?camera"], 1, 1))
+
+    def test_the_search_finds_in_all_tabs(self):
+        if not (node := shutil.which("node")):
+            self.skipTest("There is no node here")
+        rows = [{"tab": tab, "group": group, "words": words} for tab, group, words in ((1, 1, "wolf den"), (0, 3, "wolf wood"), (0, 3, "mill"), (2, 4, "wolf earlier"))]
+        code = (pages.HERE / "page" / "switcher.js").read_text("utf-8") + f"\nconst rows = {json.dumps(rows)};\n" + \
+            "console.log(JSON.stringify([['Wólf', 1, false], ['wolf', 1, true], ['', 0, false]].map((some) => { const got = hits(rows, [0, 0, 0], ...some); return [got.wide, got.many, got.found.map((row) => row.words)]; })));"
+        got = subprocess.run([node, "--input-type=module", "-"], input=code, capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        self.assertEqual(json.loads(got.stdout), [[True, [1, 1, 1], ["wolf wood", "wolf den", "wolf earlier"]], [False, [1, 1, 1], ["wolf den"]], [False, [2, 1, 0], ["wolf wood", "mill"]]])
 
     def test_the_scripts_of_the_page_are_whole(self):
         if node := shutil.which("node"):

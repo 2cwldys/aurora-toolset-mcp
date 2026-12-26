@@ -15,6 +15,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 import allowed
 import aurora_mcp
 import lookup
+import oldnames
 import online
 import shelf
 import slips
@@ -215,6 +216,18 @@ class Asking(unittest.TestCase):
         questions, text = self.ask([], question="merge two haks with the same 2da")
         self.assertEqual((questions, self.web.asked), ([], []))
         self.assertIn("merge_2da", text)
+
+    def test_a_tool_can_be_called_by_the_name_it_had_before(self):
+        with mock.patch.object(aurora_mcp, "searched", lambda text, where: f"looked for {text} in {where}"):
+            self.assertEqual(self.ask([], "search_scripts", text="Surrender")[1], "(search_scripts is called look_up now.)\nlooked for Surrender in game")
+            self.assertEqual(self.ask([], "search_scripts", text="Surrender", where="tables")[1], "(search_scripts is called look_up now.)\nlooked for Surrender in tables")
+            self.assertIn("Unknown tool: make_ship", self.ask([], "make_ship")[1])
+        self.assertEqual(aurora_mcp.guide("search_scripts"), aurora_mcp.guide("look_up"))
+        known = {one.name: one for one in aurora_mcp.mcp._tool_manager.list_tools()}
+        for old, now in oldnames.OLD.items():  # it stands in no list, leads to a tool that is there, and names only what that takes
+            self.assertNotIn(old, known)
+            self.assertLessEqual({*now.called.values(), *now.brings}, {*known[now.tool].fn_metadata.arg_model.model_fields})
+        self.assertEqual(oldnames.today("search_scripts", {"text": "a"}, {"search_scripts"}), ("search_scripts", {"text": "a"}, ""))  # a new tool took that name
 
     def test_nothing_here_asks_the_user_and_what_was_found_stays(self):
         questions, text = self.ask(["Only now"], question=ODD)

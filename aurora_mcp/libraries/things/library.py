@@ -1,5 +1,7 @@
 """Things from a sentence: what this library brings along. It has no tool of its own: make_thing and preview ask it. recipes.py holds the shapes, one more is one more entry there; shapebox.py builds
-them, maker.py understands the words, workshop.py makes the files"""
+them, maker.py understands the words, workshop.py makes the files. wished.py hears tools and nature in a wish"""
+import demands
+import wished
 import workshop
 from shelf import MAKERS, Library
 
@@ -8,3 +10,5 @@ here = Library(__file__, "1.0", "new placeables from a plain sentence, without B
                        "a box of its own": lambda old, new: any(one["own"] for one in new.things),
                        "inside": lambda old, new: any(map(new.inside, new.areas))})])
 MAKERS.append(workshop.MAKER)
+demands.HEARS.append(wished.hears)
+demands.CHECKS.append(wished.checks)

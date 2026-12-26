@@ -3,7 +3,9 @@
     check [COMMIT]  every check of the workflows on this computer, at the same time, as GitHub sees the project: only what is committed, and without the game.
                     The tests that need the game, or look for it, run once more here with it: GitHub can't
     check --here    the same with the files as they lie here, also those that aren't committed yet
-    check --all     also what looks at nothing that changed since a commit below this one was green here. Otherwise it is skipped, by the same list as on GitHub (what_changed.py)
+    check --all     also what looks at nothing that changed since it was green here, at this commit or one below it. Otherwise it is skipped, by the same list as on GitHub (what_changed.py). So after a
+                    mend only what was red runs again, and what the mend touches
+    owed            the tests that could not be done while a game ran, for nothing heavy works beside one. check does them by itself, too, once no game runs
     look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
     try             check, then push to try/next, and wait until every job there has ended
     ship            try, then the same commit goes to main, and its jobs are waited for as well
@@ -12,6 +14,7 @@
 
 It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
 import argparse
+import ast
 import hashlib
 import itertools
 import json
@@ -42,6 +45,8 @@ API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # it is run in parts
 PARTS = 5
 MOST = 300  # seconds for one check
+SOON = 30  # seconds that a test gives at least to what shall be done at once, or to what it waits for
+LITTLE = 10  # percent of the processor. With so little, beside a game, a check may take four times as long
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 FAILED = re.compile(r"^(?:FAIL|ERROR): .+", re.M)
 
@@ -82,7 +87,6 @@ def test_files(folder):
 
 def tests_in(folder, file):
     """The names of all tests in a file, read without running it"""
-    import ast
     return [f"{one.name}.{part.name}" for one in ast.parse((folder / file).read_text("utf-8")).body if isinstance(one, ast.ClassDef)
             for part in one.body if isinstance(part, ast.FunctionDef) and part.name.startswith("test")]
 
@@ -100,6 +104,7 @@ def checks(folder, base="origin/main"):
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("old",)),
+            Check("how previews look", [*python, "aurora_mcp/kept.py", "check", "--drawn"], folder, ("old",)),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
             *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("old",), game=True) for n in (1, 2))]  # GitHub has none
     if (electron := ROOT / "window/electron/program/electron.exe").is_file():
@@ -119,29 +124,109 @@ def workflow(folder):
     return (folder / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8")
 
 
-def choice_here(folder, commit, here):
-    """Which jobs of checks.yml have something to do here -> (what_changed.Choice, since when, in words). By the same list as on GitHub, and compared with a commit that was green here"""
-    plan, base = what_changed.plan(workflow(folder)), green_below(commit)
-    if not base:
-        return what_changed.choose(plan, None), "nothing: no commit below it was green here yet"
-    changed = git("diff", "--name-only", "--no-renames", base, *([] if here else [commit])).splitlines() + (git("ls-files", "--others", "--exclude-standard").splitlines() if here else [])
-    return what_changed.choose(plan, changed), f"{base[:7]}, the newest one that was green here"
+def to_do(folder, commit, here, every, base):
+    """Those of the checks that have something to do, by the same list as on GitHub. Each is compared with the newest commit, this one or one below it, at which it was green here itself, whatever else
+    was red there -> (these checks, [the commits that the others were compared with])"""
+    plan, known, parts, choices, some, since = what_changed.plan(workflow(folder)), greens_known(), notes_of("parts"), {}, [], []
+    line = {one: n for n, one in enumerate(git("rev-list", "-n", "3000", commit).split() if known or parts else ())}
+
+    def choice(before):
+        if before not in choices:
+            changed = git("diff", "--name-only", "--no-renames", before, *([] if here else [commit])).splitlines() + (git("ls-files", "--others", "--exclude-standard").splitlines() if here else []) if before else None
+            choices[before] = what_changed.choose(plan, changed)
+        return choices[before]
+    for one in every:
+        marks = parts.get(one.name, ())
+        before = min((mark for mark in (*known, *(mark.split()[0] for mark in marks)) if mark in line), key=line.get, default="")
+        if not one.jobs or (here or mark_of(one, commit, base) not in marks) and {*one.jobs} & {*choice(before).run}:
+            some.append(one)
+        else:
+            since.append(before)
+    return some, sorted({*since}, key=line.get)
+
+
+def owed_now(folder, some):
+    """The tests that waited until no game runs, as checks, if none runs now. some: the checks that are done anyway: they may hold them"""
+    if turns.game() or not os.environ.get("NWN_ROOT"):
+        return []
+    out = []
+    for file, one in notes_of("owed").items():
+        if (folder / file).is_file() and not any(file in other.command for other in some) and (names := [name for name in one["tests"] if name in tests_in(folder, file)]):
+            out.append(Check(f"{file}, owed since {one['since'][:7]}", [sys.executable, "-X", "utf8", "-W", "ignore", str(HERE / "as_github.py"), str(folder), "here", file, *names], folder, game=True))
+    return out
+
+
+def lost(folder):
+    """Programs that won't find a file beside them: the bundled Python knows the folder aurora_mcp, and not the one in which the program lies that it runs"""
+    out = []
+    for path in (folder / file for file in git("ls-files", "*.py", folder=folder).splitlines()):
+        text = path.read_text("utf-8") if path.is_file() and path.parent != folder / "aurora_mcp" else ""
+        if '__name__ == "__main__"' in text and (beside := [name for name in re.findall(r"(?m)^(?:import|from) (\w+)", text.partition("sys.path")[0]) if path.with_name(f"{name}.py").is_file()]):
+            out.append(f"{path.relative_to(folder).as_posix()} imports {beside[0]}, which lies beside it, and doesn't say so to sys.path before")
+    return out
+
+
+def unasked(folder):
+    """Tests that start a program which isn't on every computer, and don't ask first whether it is there: under Wine there is no git"""
+    out = []
+    for file in test_files(folder):
+        tree = ast.parse((folder / file).read_text("utf-8"))
+        for group in (one for one in tree.body if isinstance(one, ast.ClassDef)):
+            for test in (one for one in group.body if isinstance(one, ast.FunctionDef)):
+                lists = [call.args[0].elts for call in ast.walk(test) if isinstance(call, ast.Call) and call.args and isinstance(call.args[0], ast.List)]
+                started = [those[0].value for those in lists if those and isinstance(those[0], ast.Constant) and those[0].value in ("git", "bash", "sh", "npm")]
+                if started and not re.search(r"\bwhich\b|\bskip", " ".join(map(ast.unparse, (*group.decorator_list, test)))):
+                    out.append(f"{file} starts {started[0]} in {group.name}.{test.name}, and doesn't ask before whether it is there")
+    return out
+
+
+def hasty(folder):
+    """Tests that give something less than SOON seconds: what shall be done at once, or a wait that ends by itself. On GitHub as many files run at once as the computer has room for, and there 3 s of work
+    once took 4. On a computer that somebody works at, a small script once got no turn for half a minute. A wait that is long enough costs nothing, for it ends when the thing is there"""
+    clock = re.compile(r"\btime\.(?:time|monotonic|perf_counter)\(\)")
+    small = lambda node: node.value if isinstance(node, ast.Constant) and type(node.value) in (int, float) and 1 <= node.value < SOON else None  # less than a second is meant: nothing shall come
+    out = []
+    for file in test_files(folder):
+        text = (folder / file).read_text("utf-8")
+        for call in ast.walk(ast.parse(text)):
+            few = None
+            if isinstance(call, ast.Call):
+                name, first = call.func.attr if isinstance(call.func, ast.Attribute) else "", next(iter(call.args), None)
+                if name in ("assertLess", "assertLessEqual") and len(call.args) > 1 and clock.search(ast.unparse(first)):
+                    few = small(call.args[1])
+                elif name in ("wait", "join") and len(call.args) == 1:
+                    few = small(first)
+                for key in call.keywords:
+                    few = small(key.value) if key.arg == "timeout" and small(key.value) is not None else few
+            elif isinstance(call, ast.Assign) and isinstance(call.value, ast.BinOp) and isinstance(call.value.op, ast.Add) and clock.fullmatch(ast.unparse(call.value.left)):  # until = time.time() + 5
+                few = small(call.value.right)
+            elif isinstance(call, ast.Constant) and isinstance(call.value, str) and (hit := re.search(r"\[\d-(\d)\](?!\+|\{) ?s(?:econds)?\b", call.value)):
+                few = int(hit[1])
+            if few is not None:
+                out.append(f"{file}, line {call.lineno}, gives something only {few:g} s, and the computer may be busy with something else: give it {SOON} s at least, two minutes if it starts programs, and let "
+                           "what shall not be waited for take ten")
+    return sorted(out, key=lambda line: (line.split(",")[0], int(re.search(r"line (\d+)", line)[1])))
 
 
 def left_out(folder):
-    """What no program finds: tests that nobody runs, and packages whose checksum isn't the locked one"""
-    text = (folder / "test.cmd").read_text("utf-8").replace("\\", "/")
-    loops = [found.replace("%%L", "*") for found in re.findall(r"for %%T in \((\S+)\)", text)]
-    folders = re.findall(r"for /d %%L in \((\S+)\)", text)
-    run = {file for file in test_files(folder) if file in text or any(Path(file).match(f"{where}/{Path(name).name}") for where, name in zip(folders, loops))}
-    out = [f"{file} is run by nobody: test.cmd and linux/aurora.sh don't name it" for file in test_files(folder) if file not in run]
+    """What no program finds: tests that nobody runs, files beside a program that it doesn't look for there, programs that a test takes for granted, and packages whose checksum isn't the locked one"""
+    run = {*test_files(folder)}
+    out = [f"{file} is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder" for file in git("ls-files", ":(glob)**/test_*.py", folder=folder).splitlines() if file not in run]
+    out += [*lost(folder), *unasked(folder), *hasty(folder)]
     lock = folder / "vendor/requirements.lock"
     known = lock.read_text("utf-8") if lock.is_file() else ""
     return out + [f"{path.name} isn't in requirements.lock" for path in sorted((folder / "vendor/wheels").glob("*.whl")) if not path.name.startswith("pip-") and hashlib.sha256(path.read_bytes()).hexdigest() not in known]
 
 
-def run_all(every, most, say=print):
-    """[(check, what it said)] of those that failed. The long ones first, a few at the same time"""
+def patience():
+    """Seconds that one check may take here"""
+    return MOST * (4 if 0 < turns.limited() <= LITTLE else 1)
+
+
+def run_all(every, most, say=print, longest=0, ended=None):
+    """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
+    that wait until no game runs])"""
+    longest = longest or patience()
     waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, [], itertools.count()
     env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
@@ -153,14 +238,14 @@ def run_all(every, most, say=print):
                     running[path] = one, subprocess.Popen(one.command, cwd=one.folder, stdout=file, stderr=file, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env=env), time.time()
             time.sleep(0.1)
             for path, (one, process, began) in [*running.items()]:
-                late = process.poll() is None and time.time() - began > MOST
+                late = process.poll() is None and time.time() - began > longest
                 if late:
                     process.kill()
                     process.wait()
                 if process.poll() is None:
                     continue
                 del running[path]
-                text = path.read_text("utf-8", "replace") + (f"\ntimed out after {MOST} seconds" if late else "")
+                text = path.read_text("utf-8", "replace") + (f"\ntimed out after {longest} seconds" if late else "")
                 if process.returncode:
                     bad.append((one, text))
                 say(f"  {'RED  ' if process.returncode else 'green'} {time.time() - began:3.0f} s  {one.name}")
@@ -170,8 +255,12 @@ def run_all(every, most, say=print):
                         waiting.insert(0, Check(f"{one.name}, what needs the game", [*one.again, *need[1].split()], one.folder, one.jobs, game=True))
                     else:
                         left.append(f"left out: {len(need[1].split())} tests need the installed game, and it isn't here")
+                later = found[1].split() if (found := re.search(r"^later: (.+)", text, re.M)) else []
+                left += [f"later: {len(later)} of its tests wait until no game runs"] if later else []
                 for line in left:
                     say(f"               {line}")
+                if ended is not None:
+                    ended.append((one, not process.returncode, later))
     return bad
 
 
@@ -197,39 +286,74 @@ def greens():
     return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "workflow_harness_green"
 
 
+def greens_known():
+    return greens().read_text("utf-8").split() if greens().is_file() else []
+
+
 def was_green(commit):
-    return greens().is_file() and commit in greens().read_text("utf-8").split()
+    return commit in greens_known()
 
 
-def green_below(commit):
-    """The newest commit that was green here, of this one and all below it, or "" """
-    known = {*greens().read_text("utf-8").split()} if greens().is_file() else ()
-    return next((one for one in git("rev-list", "-n", "3000", commit).split() if one in known), "") if known else ""
+def notes_of(name):
+    """What is noted beside it. "parts": {check: [see mark_of]}, each at which it was green, "owed": {file with tests: {"tests": [names], "since": commit}}"""
+    try:
+        return json.loads(greens().with_name(f"workflow_harness_{name}.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
-def check(here=False, most=0, base="origin/main", say=print, commit="HEAD", all_of_it=False):
-    """Whether everything is green here"""
+def keep_notes(name, what):
+    greens().with_name(f"workflow_harness_{name}.json").write_text(json.dumps(what, indent=1), "utf-8")
+
+
+def mark_of(one, commit, base):
+    """What a check was green for: a commit, and what that was compared with, if the check compares"""
+    return f"{commit} {git('rev-parse', base)}" if "--base" in one.command else commit
+
+
+def keep(ended, commit, base):
+    """Notes what was green at this commit, although something else may have been red, and what is still owed"""
+    parts, owed, whole = notes_of("parts"), notes_of("owed"), lambda one: one.name.partition(", what needs the game")[0]
+    red = {whole(one) for one, good, _ in ended if not good}
+    for one, _, _ in ended:
+        if one.name == whole(one) and ", owed since " not in one.name:
+            old = [mark for mark in parts.get(one.name, ()) if mark.split()[0] != commit]
+            parts[one.name] = [*old[-40:], *([mark_of(one, commit, base)] if one.name not in red else [])]
+    for file in {one.command[one.command.index("here") + 1] if "here" in one.command else one.name.partition(",")[0] for one, _, _ in ended}:
+        its = [(one, good, later) for one, good, later in ended if file in one.command]
+        if later := sorted({name for *_, some in its for name in some}):
+            owed[file] = {"tests": later, "since": commit}
+        elif file in owed and its and all(good for _, good, _ in its):
+            del owed[file]
+    keep_notes("parts", parts)
+    keep_notes("owed", owed)
+
+
+def check(here=False, most=0, base="origin/main", say=print, commit="HEAD", all_of_it=False, only_owed=False):
+    """Whether everything is green here. only_owed: only what waited until no game runs"""
     with turns.turn(turns.BIG, "workflow harness", say):
         share = turns.limits(turns.BIG).percent
         turns.cap(None, share)
-        return check_now(here, most or max(2, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit, all_of_it)
+        return check_now(here, most or max(2, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit, all_of_it, only_owed)
 
 
-def check_now(here, most, base, say, commit, all_of_it):
+def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
     import find_game  # noqa: F401  it tells by the environment where the game is. The copy of a commit has no settings.txt that could
-    began, commit = time.time(), git("rev-parse", f"{commit}^{{commit}}")
+    began, commit, ended = time.time(), git("rev-parse", f"{commit}^{{commit}}"), []
+    if only_owed and (turns.game() or not notes_of("owed")):
+        say(f"{turns.game()} runs, and nothing heavy works beside a game." if notes_of("owed") else "Nothing is owed: all tests were done.")
+        return not notes_of("owed")
     if not here and (open_ones := git("status", "--porcelain", "--untracked-files=normal")):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
 
     def go(folder):
-        choice, since = choice_here(folder, commit, here)
         every, missing = checks(folder, base), left_out(folder)
-        some = [one for one in every if all_of_it or not one.jobs or {*one.jobs} & {*choice.run}]
+        some, since = (every, []) if all_of_it else ([], []) if only_owed else to_do(folder, commit, here, every, base)
         if all_of_it and os.environ.get("NWN_ROOT"):  # then each test runs with the game, too, whether it asked for it or not
             some = [one._replace(again=()) for one in some] + [Check(f"{one.name}, with the game", [*one.again, *one.command[len(one.again):]], one.folder, one.jobs, game=True) for one in some if one.again]
-        if len(some) < len(every):
-            say(f"Skipped, nothing of it changed: {', '.join(name for name in choice.skip)} ({len(every) - len(some)} of {len(every)} checks). Compared with {since}. check --all looks at them, too")
-        bad = run_all(some, most, say)
+        if since:
+            say(f"Skipped, for nothing of it changed since it was green here, at {' and '.join(one[:7] for one in since)}: {len(every) - len(some)} of {len(every)} checks. check --all looks at them, too")
+        bad = run_all([*owed_now(folder, some), *some], most, say, 0, ended)
         for one, text in bad:
             say(told(one.name, text))
         for line in missing:
@@ -240,8 +364,12 @@ def check_now(here, most, base, say, commit, all_of_it):
     else:
         with as_committed(commit) as folder:
             good = go(folder)
-    if not here:  # and one that is red now isn't green any more, whatever an earlier look said
-        old = [one for one in (greens().read_text("utf-8").split() if greens().is_file() else ()) if one != commit]
+    if not here:
+        keep(ended, commit, base)
+        if left := notes_of("owed"):
+            say(f"\nOwed: {sum(len(one['tests']) for one in left.values())} tests of {', '.join(left)} wait until no game runs. The next check then does them first, and so does harness.py owed")
+    if not here and not only_owed:  # and one that is red now isn't green any more, whatever an earlier look said
+        old = [one for one in greens_known() if one != commit]
         greens().write_text("\n".join([*old[-200:], *([commit] if good else [])]) + "\n", "utf-8")
     say(f"\n=> {'GREEN: nothing here speaks against a push' if good else 'RED: mend this first, GitHub would say the same'} ({time.time() - began:.0f} s)")
     return good
@@ -290,6 +418,8 @@ def read(job, workflow, home):
     """A job as GitHub tells it. Only one that failed costs a second question"""
     state = "waiting" if job["status"] != "completed" else {"success": "green", "skipped": "skipped"}.get(job["conclusion"], "RED")
     said = "\n".join(one["message"] for one in ask(f"{home}/check-runs/{job['id']}/annotations") if one["annotation_level"] == "failure") if state == "RED" else ""
+    if stopped := next((step["name"] for step in job.get("steps") or () if step.get("conclusion") == "cancelled"), "") if "maximum execution time" in said else "":
+        said = f"Stopped in its step \"{stopped}\".\n{said}"
     name = "all of its jobs" if "${{" in job["name"] else job["name"]  # one that was skipped before it knew for how many languages
     return Job(workflow, name, state, said or job["conclusion"] or "", job["html_url"])
 
@@ -399,7 +529,7 @@ def main():
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # git tells them to a hook, but the copy to look at is another one
         os.environ.pop(name, None)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "speed"))
+    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "speed", "owed"))
     parser.add_argument("what", nargs="*", help="a commit for check and speed; a branch, or a link to GitHub, for look")
     parser.add_argument("--here", action="store_true")
     parser.add_argument("--all", action="store_true", dest="all_of_it", help="skip nothing")
@@ -410,6 +540,8 @@ def main():
             return look(*args.what[:1] or ["main"]) == "RED"
         if args.do == "check":
             return not check(args.here, args.at_once, commit=(args.what or ["HEAD"])[0], all_of_it=args.all_of_it)
+        if args.do == "owed":
+            return not check(most=args.at_once, only_owed=True)
         if args.do == "speed":
             with turns.turn(turns.BIG, "speed"):
                 turns.cap(None, turns.limits(turns.BIG).percent)

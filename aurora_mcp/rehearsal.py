@@ -3,6 +3,7 @@ servants, what they wear and say, before anything is made, and says yes once. Wh
 
 OnStage stands where the driver of the toolset would, and Staged where its jobs would (jobs.Jobs). The tools and the libraries don't notice, they only find a module as it would be then. What only the
 toolset's windows can do raises Later. A Rehearsal keeps the calls of one wish, for make_it to do them in earnest. Which tools are shown first, and when a yes is needed, stands in aurora_mcp.py."""
+import contextlib
 import copy
 import io
 import itertools
@@ -69,7 +70,7 @@ def news(before, after, first="", like=""):
         if ending in SEEN:
             old = old or before.get(like if like[-4:] == ending else "")
             looks += [name] if not old or look_of(ending, old) != look_of(ending, after[name]) else []
-        elif ending == ".are":
+        elif ending == ".are" and (not old or drawn(old, UNSEEN) != drawn(after[name], UNSEEN)):
             areas[area] = bool(old)
             ground = ground or not old or drawn(old) != drawn(after[name])
         elif ending == ".git":
@@ -82,9 +83,12 @@ def look_of(ending, data):
     return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key.startswith(SEEN[ending]))
 
 
-def drawn(data):
+UNSEEN = "Comments", "LoadScreenID"  # of the file of an area: a picture of it is the same with others. What players see while it loads is shown by whoever makes it
+
+
+def drawn(data, but=("Name", "Tag", *UNSEEN, "Expansion_List", "Version", "ID", "Creator_ID")):
     """The ground, the light and the weather of an area"""
-    return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key not in ("Name", "Tag", "Comments", "Expansion_List", "Version", "ID", "Creator_ID"))
+    return sorted((key, repr(value)) for key, value in load_gff(data)[0].items() if key not in but)
 
 
 def put_down(before, after):
@@ -108,12 +112,15 @@ class Rehearsal:
         self.undone = {}  # {file name: plans.Undone} of its people
         self.gifts = []  # [(file name, what each library gives to them, their name)], see aurora_mcp.gifted
         self.starts = {}  # {new area: where players would begin}, see plans.Plan.entry: only while it is planned one knows its way in
+        self.rooms = {}  # {new area: {number of a room: its tiles}} as they were told to the user, see Jobs.as_told
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
         self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
         self.words = []  # what each step said
+        self.behind = {}  # {number of a step: what the makers went by besides its words}, see shelf.Maker.behind
         self.base = ""  # the digest of the module's files that all of it stands on
         self.heed = []  # what the user has to know before they say yes, see HEED
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
+        self.earlier = None  # the same without its last step: whoever draws that one makes it once more, and there it isn't made yet
 
     def twin(self):
         """The same once more, to go on with it while this one stays as it is"""
@@ -123,6 +130,8 @@ class Rehearsal:
 
     def keeps(self, step, before, stage, last, unseen=False, words=()):
         """step: [tool, what it was called with], before: the files of the module when it began, unseen: whether nobody could show it, words: what it said"""
+        self.earlier = None  # not a chain of all that was
+        self.earlier = self.twin()
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
         new = {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
@@ -141,6 +150,7 @@ class Rehearsal:
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.gifts += stage.gifts
         self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
+        self.rooms |= {area: its for area, its in stage.rooms.items() if f"{area}.are" in new}
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
 
     @staticmethod
@@ -211,8 +221,24 @@ def in_short(tool, given):
     return f"{tool.replace('make_', '').replace('_', ' ')} {what if len(what) < 90 else what[:87] + '...'}" + (f" ({area})" if area and area != what else "")
 
 
+earnest = False
+
+
+@contextlib.contextmanager
+def in_earnest():
+    """Meanwhile what is played is made at once, so the tools say what they always say"""
+    global earnest
+    before, earnest = earnest, True
+    try:
+        yield
+    finally:
+        earnest = before
+
+
 def as_shown(text):
     """What a tool answers, honest about that nothing is made yet"""
+    if earnest:
+        return text
     for said, instead in INSTEAD:
         text = re.sub(said, instead, text)
     return text
@@ -264,10 +290,11 @@ class Reads:
 
 
 class OnStage(plans.Still):
-    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known"""
+    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known,
+    rooms: the numbers that the rooms of its areas were given"""
     halted, opening, started, half = False, "", None, None
 
-    def __init__(self, one, own, haks, tileset, folder, memory):
+    def __init__(self, one, own, haks, tileset, folder, memory, rooms=()):
         super().__init__(own)
         hak = {**one.files}
         self.check = Shown({**own, **one.changes}, own, hak)
@@ -277,6 +304,7 @@ class OnStage(plans.Still):
         self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
         self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
+        self.rooms = {**rooms, **one.rooms}
 
     def added(self, files, blueprints=None):
         """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew"""

@@ -29,6 +29,7 @@ import moods
 import ontop
 import palette
 import placed
+import popups
 import progress
 import roomsense
 import shelf
@@ -37,13 +38,13 @@ import tilebook
 import tilesense
 import walk
 import wardrobe
+import ways
 import whereto
 import whole
 from copies import back_up
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in, packed
 from palette import FILES
-from popups import describe
 from scenes import adjusted
 from shelf import Hook
 from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
@@ -55,6 +56,8 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 
 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
+SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
+WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water)(?:['’]?s? edge)?", re.I)
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
@@ -116,6 +119,7 @@ class Jobs:
         self.notes = []  # what had to be done besides
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
         self.last_at = None  # (x, y) of what was placed last
+        self.heard = ""  # the user's own words, if the client tells them: what they don't name was the model's idea
         self.new_ones, self.claimed = [], []  # what was placed by this call, and which of it was found again, see put_right
         self.somebody = []  # whom place shall put there though the palette doesn't have them: make_person makes them
 
@@ -137,7 +141,7 @@ class Jobs:
             return said
         shown = {area: self.shown(area) for area in self.drv.areas()}
         if (area := whereto.area_called(name, shown)) is None:
-            raise ValueError(f"No area {name!r} in the saved module. Areas: " + ", ".join(f"{a} ({t})" for a, t in shown.items()))
+            raise ValueError(whereto.no_area(name, shown))
         return area
 
     def shown(self, area):
@@ -161,10 +165,12 @@ class Jobs:
     def waiting(self):
         self.stumbled()
         if asked := self.drv.question():
-            raise RuntimeError(f"Not finished. {describe(asked)}")
+            raise RuntimeError(f"Not finished. {popups.describe(asked)}")
 
     def saved(self):
         passed, why = self.drv.save()
+        if not passed and popups.without_area(why):  # nor will it ever: what lies in its folder goes into the file while the toolset is closed
+            return self.renewed()
         if not passed and TRAPPED in why:
             return self.free_creatures(why)
         if not passed:
@@ -390,7 +396,7 @@ class Jobs:
     def trained(self, later, ready, files, look=True, go_on=False):
         """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
         opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
-        out, haks, first, twins = [], self.haks(), {}, {}  # first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
+        out, haks, first, twins, begun = [], self.haks(), {}, {}, {}  # begun: {who climbs: (their fields before, the Climb)}, first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
         for n, (code, left, climb, puts, dyes) in enumerate(later, 1):
             if left is None:
                 out.append((None, None))
@@ -405,6 +411,8 @@ class Jobs:
             try:
                 again = levels.plan(", ".join(f"{name} {level}" for name, _, level in climb.levels), now, haks) if goes_on else None
                 same = levels.print_of(now, again) if goes_on and not left and not look else None
+                if goes_on and "Template" not in left:  # what a template brings can't be told from what the wizard chose
+                    begun[code] = now, again
                 if same in first:  # four guards of one kind: the window is slow, and would write the same once more
                     twins[code] = first[same]
                     out.append((first[same][2], None))
@@ -440,6 +448,16 @@ class Jobs:
         for code, (one, was, _) in twins.items():
             fields, kind = load_gff(there[f"{code}.utc"])
             again[f"{code}.utc"] = packed(levels.like(was, load_gff(there[f"{one}.utc"])[0], fields), kind)
+        settle = levels.Feats(haks)
+        for code, (was, climb) in begun.items():
+            if code in {one[0] for one in later}:
+                fields, kind = load_gff(again.get(f"{code}.utc") or there[f"{code}.utc"])
+                if (feats := settle.settled(was, fields, climb)) != (given := [int(one["Feat"]) for one in fields.get("FeatList", [])]):
+                    if more := ((levels.TOUGH in feats) - (levels.TOUGH in given)) * sum(level for _, _, level in climb.levels):  # the toolset counted it already, or didn't
+                        most = int(fields.get("MaxHitPoints", 0))
+                        fields |= {name: gff.Short(most + more) for name in ("MaxHitPoints", "CurrentHitPoints") if name in fields and int(fields[name]) == most}
+                    fields["FeatList"] = creatures.feat_list(feats)
+                    again[f"{code}.utc"] = packed(fields, kind)
         if again:
             self.bring_in(again)
         for code, _, climb, puts, dyes in later:
@@ -447,15 +465,15 @@ class Jobs:
         return out
 
     def spots_for(self, wishes):
-        """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people)]: from a spot, beside
+        """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
         not placed yet. What needs no room, such as a sound, is right where the other thing is"""
-        grounds, out, before = {}, [], set()
-        for where, many, room, people in wishes:
+        grounds, out, before, gits = {}, [], set(), {}
+        for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
                 continue
-            area, x, y, next_to, around, facing, _ = where
+            area, x, y, next_to, around, facing, _, rooms, lies, among = where
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -467,23 +485,61 @@ class Jobs:
             if told and people and any(math.dist((x, y), spot) < 0.5 for spot in ground.people):
                 told = False
             try:
+                halls = self.halls(area, rooms) if rooms or lies else {}
+                if halls and next_to and x is None:  # the altar in that room, if there are several
+                    x, y = roomsense.middle(next(iter(halls.values())))
                 if not room:
                     told = x is not None and y is not None and not next_to
-                    out.append([(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
+                    out.append([(*roomsense.middle(halls[n]), None) for n, its in roomsense.shares(many, halls, among).items() for _ in range(its)] if halls and not next_to and x is None else
+                               [(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
                     continue
                 if next_to:
                     thing = self.meant(area, next_to, x, y, ground)
                     spots = ground.beside(thing, room, many, people and not around)
                     if around and not facing or isinstance(facing, tuple) and isinstance(facing[0], int):
                         facing = middle_of(thing)
+                elif halls and x is None:
+                    stands = functools.partial(self.stands, area, gits, code[0], lies) if code and shelf.PLANNERS and shelf.planner().stands else None
+                    out.append(self.in_rooms(area, ground, halls, roomsense.shares(many, halls, among), room, facing, people, stands))
+                    continue
                 else:
                     spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
             except ValueError as err:
                 self.notes.append(f"Not placed: {err}")
                 spots = []
             out.append([(*spot, facing or None) for spot in spots])
-            ground.people += spots if people else []
-            ground.things += [(a, b, 0, (0.1 - room, 0.1 - room, room - 0.1, room - 0.1)) for a, b in spots]
+            ground.fill(spots, room, people)
+        return out
+
+    def halls(self, area, rooms):
+        """{number: its tiles} of these rooms, or of the largest one if none is told"""
+        if not rooms:
+            n, tiles, _ = self.room_called(area, "", anew=True)
+            return {n: tiles} if n else {}
+        every = self.rooms_in(area)
+        return {n: every[n][0] for n in rooms if n in every}
+
+    def stands(self, area, gits, code, lies, n, many):
+        """Where things stand well in a room, as the library for rooms knows it, see shelf.Planner. gits: {area: its .git with what this call has put there}"""
+        spots, gits[area] = shelf.planner().stands(self.plan(), area, gits.get(area) or self.drv.check.files()[f"{area}.git"], n, code, many, lies)
+        return spots
+
+    def in_rooms(self, area, ground, halls, many, room, facing, people, stands=None):
+        """So many as many {number: how many} says in each of these rooms {number: tiles}: things where stands(number, how many) says, others on open floor. Of whom nobody said where they
+        look, they look to where one comes in -> [(x, y, what it faces)]"""
+        out, paths, wanted = [], self.ways(area) if not facing else None, many
+        for n, tiles in halls.items():
+            many = wanted[n]
+            good = stands(n, many) if stands else []
+            out += [(x, y, facing or turn) for x, y, turn in good]
+            ground.fill([spot[:2] for spot in good], room, people)
+            spots = ground.somewhere(many - len(good), room, tiles) if len(good) < many else []
+            ground.fill(spots, room, people)
+            if len(good) + len(spots) < many:
+                self.notes.append(f"Only {len(good) + len(spots)} of {many} found room at ({', '.join(f'{v:.0f}' for v in roomsense.middle(tiles))}) m")
+            for spot in spots:
+                come = next((step for step in paths.way(*spot) if (int(step[0] // TILE), int(step[1] // TILE)) in tiles), None) if paths else None
+                out.append((*spot, facing or (come if come and math.dist(come, spot) > 1 else None)))
         return out
 
     def anew(self, before, signed=False):
@@ -732,10 +788,11 @@ class Jobs:
             plan.append((slot, row, item, wish.dyes, title))
         right, left = (puts[hand]["resref"] if puts.get(hand) else None if hand in puts else worn.get(hand) for hand in ("right hand", "left hand"))
         if right and left and wardrobe.both_hands(held := wardrobe.blueprint(right, self.files(), haks), wardrobe.body(creature, values or {}, haks)[2], haks):
-            if puts.get("left hand"):
+            if puts.get("left hand") and puts.get("right hand"):
                 raise ValueError(f"It needs both hands for the {wardrobe.kind_of(held, haks)[0]} in its right one ({right}), so nothing fits into the left one. Nothing was changed.")
-            puts["left hand"] = None
-            self.notes.append(f"left hand: emptied ({left}), for the {wardrobe.kind_of(held, haks)[0]} needs both")
+            gone, code = ("right hand", right) if puts.get("left hand") else ("left hand", left)  # what was asked for stays: "a kobold with a torch" has a crossbow of its own
+            puts[gone] = None
+            self.notes.append(f"{gone}: emptied ({code}), for the {wardrobe.kind_of(held, haks)[0]} needs both")
         for slot, row, item, dyes, title in plan:
             if dyes:
                 puts[slot] = self.dyed(row, item, dyes, title)
@@ -828,7 +885,7 @@ class Jobs:
         self.do("button", text="OK")
         for _ in range(60):
             if asked := self.drv.question():  # every other time it stumbles over a cloak here. It has taken over everything by then, and what is saved gets compared
-                raise RuntimeError(f"Not finished. {describe(asked)}")
+                raise RuntimeError(f"Not finished. {popups.describe(asked)}")
             if self.desk.form()["class"] == "TdlgCreatureEdit":
                 break
             self.desk.panic.sleep(0.1)
@@ -842,7 +899,7 @@ class Jobs:
                 self.do("button", text="Yes")
                 self.notes.append(f"{slot}: it got the feat it needs for that")
             else:
-                raise RuntimeError(f"Nothing was saved. {describe(asked)}")
+                raise RuntimeError(f"Nothing was saved. {popups.describe(asked)}")
 
     def as_wanted(self, entry, puts, dyes, climb=None):
         """Compares what was saved with what was wanted. entry: the creature's or item's fields"""
@@ -854,13 +911,17 @@ class Jobs:
         if wrong:
             raise RuntimeError(f"Saved, but not as wanted: {', '.join(wrong)}. Look at it.")
 
+    def needs_area(self):
+        """For what the toolset only does in a window that needs an open area, such as levels: said before anything is written, and before somebody says yes to it"""
+        if not self.drv.areas():
+            raise ValueError("The toolset shows blueprints only while an area is open, and this module has none yet. Make one with new_area.")
+
     def any_area(self):
         """The palette with the blueprints is only there while an area is open: open the smallest."""
         if not self.drv.front_area():
             size = lambda area: math.prod(int(self.drv.check.fields(f"{area}.are", side)) for side in ("Width", "Height"))
-            if not (areas := self.drv.areas()):
-                raise ValueError("The toolset shows blueprints only while an area is open, and this module has none yet. Make one with new_area.")
-            self.drv.show_area(min(areas, key=size))
+            self.needs_area()
+            self.drv.show_area(min(self.drv.areas(), key=size))
 
     def in_tree(self, tree, path, last=False):
         """How to choose a row of one certain tree, if others on screen have the same."""
@@ -924,7 +985,7 @@ class Jobs:
         houses = [thing["kind"] == "building" for _, thing in todo]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
         houses = []
-        for asked, thing in todo:
+        for asked, thing in meant.in_order(todo):
             if asked in before:
                 before.remove(asked)
                 self.notes.append(f"{asked['what']} stands there already, from the call before")
@@ -939,7 +1000,7 @@ class Jobs:
                 houses.append(thing["kind"] == "building")
                 if spot := re.search(r" at \((-?[\d.]+), (-?[\d.]+)\) m", done[-1][2]):
                     self.last_at = float(spot[1]), float(spot[2])
-                    called[meant.words(asked["what"])] = f"{spot[1]}, {spot[2]}"
+                    called[meant.words(asked["what"])] = f"{whereto.THERE} at {spot[1]}, {spot[2]}"  # beside it, and not where it stands
             except ValueError as err:
                 lost.append((asked, str(err)))
             except Exception as err:
@@ -1045,6 +1106,11 @@ class Jobs:
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
+        if kind == "placeable" and thing.get("z") is None and thing["what"].lower() in furniture.ROLE_OF and furniture.ROLE_OF[thing["what"].lower()] not in SUNKEN and (
+                spot := self.above_water(area, x, y)):
+            self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
+            x, y = spot
+            spots = [(x, y, self.on_ground(area, x, y))] * 2
         if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
             wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
@@ -1057,6 +1123,14 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def above_water(self, area, x, y):
+        """The nearest spot where one can stand, if nobody can stand here and the ground here is more than a meter lower, else None"""
+        ground = self.ground(area)
+        here = ground.up(x, y)
+        if here is None or ground.up(x, y, free=True) is not None or not (spot := ground.nearest(x, y)):
+            return None
+        return spot if (ground.up(*spot) or 0) - here > 1 else None
 
     def from_outside(self, area, x, y, size):
         """The free spot inside that is closest to one a little outside of an area: somebody took it for larger. None for one that is far away"""
@@ -1232,6 +1306,11 @@ class Jobs:
         files = self.drv.check.files()
         return walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks(), files[f"{area}.git"])
 
+    def ways(self, area):
+        """How one walks through the saved area from where one comes in, see ways.py"""
+        files = self.drv.check.files()
+        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files))
+
     def ground_without(self, area, spot):
         """The same without what stands at this spot, for it goes away from there"""
         ground = self.ground(area)
@@ -1258,6 +1337,7 @@ class Jobs:
         what furnish calls it: to that the game's "Chair" is an "armchair" as well"""
         found = [] if used else [(b["name"], (0, 0, 0, (min(c for c, _ in b["covers"]) * TILE, min(r for _, r in b["covers"]) * TILE,
                                         (max(c for c, _ in b["covers"]) + 1) * TILE, (max(r for _, r in b["covers"]) + 1) * TILE))) for b in self.standing(area)]
+        found += [] if used else [("Bridge", (0, 0, 0, (min(c for c, _ in those) * TILE, min(r for _, r in those) * TILE, (max(c for c, _ in those) + 1) * TILE, (max(r for _, r in those) + 1) * TILE))) for those in self.bridges(area)]
         git, haks = self.drv.check.files()[f"{area}.git"], self.haks()
         root = load_gff(git)[0]
         entries = [entry for key in LISTS for entry in root.get(key, [])]
@@ -1265,6 +1345,19 @@ class Jobs:
             thing = one["x"], one["y"], float(entry.get("Bearing", 0)), walk.ground_of(one["kind"], entry, haks) or (-0.5, -0.5, 0.5, 0.5)
             found += [(name, thing) for name in (furniture.ROLES_OF.get(str(one["resref"]).lower(), ()) if used else dict.fromkeys((one["tag"], *names_of(entry)))) if name]
         return found
+
+    def bridges(self, area):
+        """[the tiles of each bridge] that crosses the edges of tiles, as a road does, and so is neither a building nor an object"""
+        land, out = self.land(area), []
+        left = {tile for tile in land.tiles() if sum("bridge" in str(what).lower() for what in land.edges_of(*tile)) > 1} if land.edge and not land.set.interior else set()
+        while left:
+            those = [left.pop()]
+            for x, y in those:  # it grows meanwhile
+                near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & left
+                left -= near
+                those += near
+            out.append(sorted(those))
+        return sorted(out)
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
@@ -1281,11 +1374,21 @@ class Jobs:
 
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
-        return self.ground(area).beside(self.meant(area, name, x, y), room)[0]
+        return self.ground(area).beside(self.meant(area, name, x, y, spread=True), room)[0]
 
-    def meant(self, area, name, x=None, y=None, ground=None):
+    def shore(self, area):
+        """Where land and water meet, in meters, what is nearest to the middle of the area first: for "next to the pier" where no pier has that name, and for whoever mends a net"""
+        if f"{area}.are" not in self.drv.check.files():
+            return []
+        land = self.land(area)
+        wet = {at for at, (name, _) in land.corner.items() if "water" in name.lower()}
+        middle = [max(at[axis] for at in land.corner) / 2 for axis in (0, 1)]
+        shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
+        return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(shore)), key=lambda at: math.dist(at, middle))]
+
+    def meant(self, area, name, x=None, y=None, ground=None, spread=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
-        with this name the newest counts"""
+        with this name the newest counts. spread: the one with the least around it, so that three fishermen at three boats stand at one each"""
         middle = middle_of
         name, *spot, _ = whereto.handle(name)
         x, y = (x, y) if spot[0] is None else spot
@@ -1298,6 +1401,9 @@ class Jobs:
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
+        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.shore(area)):
+            self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0][0]:.0f}, {shore[0][1]:.0f}) m")
+            return *shore[0], 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
             every = sorted({n for n, _ in boxes if n})
             if len(every) > SOME:
@@ -1307,6 +1413,15 @@ class Jobs:
         if len(hits) > 1 and ground and (x is None or y is None):
             self.notes.append(f"{len(hits)} are called {name!r}. The one at ({middle(hits[-1][1])[0]:.0f}, {middle(hits[-1][1])[1]:.0f}) m was taken")
             hits = hits[-1:]
+        if len(hits) > 1 and spread and (x is None or y is None):
+            self.chosen = getattr(self, "chosen", None) or collections.Counter()  # what this call has placed is in no file yet
+            those, near = [box for _, box in hits], collections.Counter(min((box for _, box in hits), key=lambda box: math.dist(middle(box), middle(one))) for one in {one for _, one in boxes}
+                                                                       if min(math.dist(middle(box), middle(one)) for _, box in hits) < TILE)
+            box = min(those, key=lambda box: near[box] + self.chosen[area, box])
+            self.chosen[area, box] += 1
+            self.notes.append(f"{len(hits)} are called {name!r}: " + ", ".join(f"({middle(b)[0]:.0f}, {middle(b)[1]:.0f})" for b in those)
+                              + f" m. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken, with the least beside it. For another give x and y as well")
+            return box
         if len(hits) > 1 and (x is None or y is None):
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
                              + ". Nothing was placed. Give x and y in meters as well: the nearest one counts.")
@@ -1346,19 +1461,38 @@ class Jobs:
             return None
         land, every = self.land(area), self.rooms_in(area)
         said, like = " ".join(name.lower().split()).removeprefix("the "), shelf.planner().like
-        wanted = like(said)
-        tiles = next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
-        try:
-            its_name = self.shown(area).lower()
-        except ValueError:  # it has none
-            its_name = ""
-        if not tiles and f" {said} " in f" {its_name} ":
+        wanted, asked = like(said), self.room_meant(area)(f"the {said}")
+        tiles = every[asked[0][0]][0] if asked and asked[0] else next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
+        if not tiles and f" {said} " in f" {self.shown_name(area).lower()} ":
             tiles = max((tiles for tiles, _ in every.values()), key=len, default=None) if land.set.interior else set(land.tiles())
-        if not tiles:
-            return None
-        middle = [sum(v) / len(tiles) for v in zip(*tiles)]
-        x, y = min(tiles, key=lambda tile: math.dist(tile, middle))  # one of its own, for a room may go around a corner
-        return (x + 0.5) * TILE, (y + 0.5) * TILE
+        return roomsense.middle(tiles) if tiles else None
+
+    def indoors(self, area):
+        """The rooms of an area as rooms_in tells them. Outside there are none"""
+        return self.rooms_in(area) if self.land(area).set.interior else {}
+
+    def shown_name(self, area):
+        """The name people see of an area, or "" if it has none"""
+        try:
+            return self.shown(area)
+        except ValueError:
+            return ""
+
+    def room_meant(self, area):
+        """-> what tells which rooms of this area some words begin with, "the last chamber" or "each cell", see roomsense.meant. Outside there are none"""
+        every = functools.cache(lambda: self.indoors(area))
+        like = shelf.planner().like if shelf.PLANNERS else lambda words: None
+        return lambda words, named=False: roomsense.meant(words, every, functools.cache(lambda by_way: self.in_order(area, every(), by_way)), like, self.shown_name(area), named)
+
+    def in_order(self, area, every, by_way=True):
+        """The numbers of the rooms as one comes to them, without stairs and other pieces that only lead elsewhere. Those of a planned area were numbered like that. by_way False: in no such order"""
+        land = self.land(area)
+        leads = lambda tiles: tiles <= land.fixed.keys() and any(roomsense.WAY.search(land.fixed[tile]) for tile in tiles)
+        own = [n for n, (tiles, _) in every.items() if not leads(tiles)] or list(every)
+        if not by_way or self.as_told(area) or len(own) < 2:
+            return sorted(own)
+        paths = self.ways(area)
+        return sorted(own, key=lambda n: (min(paths.meters((x + 0.5) * TILE, (y + 0.5) * TILE) for x, y in every[n][0]), n))
 
     def objects(self, area, kind):
         """(tag, x, y) of everything of a kind in the saved area."""
@@ -1476,15 +1610,19 @@ class Jobs:
         return said
 
     # ---- the rooms of an area that is there --------------------------------------
+    def as_told(self, area):
+        """{number of a room: its tiles} as they were told when the area was planned, as long as it is like that, else None"""
+        known = self.drv.rooms.get(area) or {}
+        return known if known and set().union(*known.values()) <= set().union(set(), *roomsense.found(self.land(area)).values()) else None
+
     def rooms_in(self, area, things=None):
         """The rooms of an area: {number: (its tiles, what it is or "")}, numbered as when it was planned, as long as it is like that"""
-        found, known = roomsense.found(self.land(area)), self.drv.rooms.get(area) or {}
-        if not known or not set().union(*known.values()) <= set().union(set(), *found.values()):
-            known = found
+        land = self.land(area)
+        known = self.as_told(area) or roomsense.found(land)
         if things is None:
             files = self.drv.check.files()
             things = placed.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
-        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
+        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) or roomsense.ready(land, tiles)) for n, tiles in known.items()}
 
     def room_called(self, area, where, recipe=None, anew=False):
         """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
@@ -1498,6 +1636,11 @@ class Jobs:
                 raise ValueError(f"No room {hit[1]} in {self.shown(area)}. {self.rooms_told(every)}. Nothing was changed.")
             return int(hit[1]), every[int(hit[1])][0], None
         elif said:
+            said = re.sub(r"^(?:in|into|inside|within|at|of) ", "", said)
+            if got := self.room_meant(area)(said if re.match(r"(?:the|an?|its|rooms?) ", said) else f"the {said}"):
+                if not got[0]:
+                    raise ValueError(f"{self.shown(area)} has no {re.sub('^(?:the|its) ', '', said)}. {self.rooms_told(every)}. Nothing was changed.")
+                return got[0][0], every[got[0][0]][0], None
             like = shelf.planner().like
             wanted = like(said)
             if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and like(kind) is wanted)]:
@@ -1634,7 +1777,8 @@ class Jobs:
         else:
             x, y = self.ground(area).beside(self.meant(area, re.sub(r"^the\s+", "", found[2], flags=re.I), *middle))[0]
         if not self.ground(area).free(x, y):
-            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed.")
+            near = self.ground(area).nearest(x, y, 200)
+            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed." + (f" The next free spot: \"{self.shown(area)} at {near[0]:g}, {near[1]:g}\"." if near else ""))
         facing = self.bearing(area, "creature", found[3] or spot and spot[3] or "north", (x, y))
         self.start_at(area, x, y, facing)
         self.saved()
@@ -1966,6 +2110,8 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
+            if not self.drv.areas():
+                raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
             self.do("menu", command="module properties")
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
@@ -2273,6 +2419,16 @@ class Jobs:
             raise ValueError(f"Not in the game's hak folder: {', '.join(missing)}. Copy them there with install_custom_content first.")
         if not new:
             return []
+        wanted = new + there if on_top else there + new
+        if self.drv.areas():
+            self.haks_by_window(new, there, on_top)
+        else:  # that window keeps nothing then
+            self.renewed(lambda: content.use_haks(self.drv.module, wanted))
+        if (now := [h.lower() for h in self.haks()]) != wanted:
+            raise RuntimeError(f"The saved module uses {now}, not {wanted}")
+        return new
+
+    def haks_by_window(self, new, there, on_top):
         self.do("menu", command="module properties")
         try:
             self.do("tab", tab="Custom Content")
@@ -2295,15 +2451,12 @@ class Jobs:
                 self.do("button", text="Done")
         self.waiting()
         self.saved()
-        now = [h.lower() for h in self.haks()]
-        wanted = new + there if on_top else there + new
-        if now != wanted:
-            raise RuntimeError(f"The saved module uses {now}, not {wanted}")
-        return new
 
     def show_blueprints(self, folder):
         """The palettes show the blueprints in haks, but only since the module was last built. Importing one makes the toolset read all of them
-        anew, in seconds. The module gets no copy of it. -> the names that were missing"""
+        anew, in seconds. The module gets no copy of it. Without an area there is no palette yet, and brought() comes back to this. -> the names that were missing"""
+        if not self.drv.areas():
+            return []
         listed_now = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind) if r["tab"] == "Custom"}
         missing, kinds = {}, {f".{ending}" for ending in ENDINGS.values()}
         for hak in self.haks():
@@ -2321,8 +2474,16 @@ class Jobs:
 
     def imported(self, files, folder, replace=True, first=None, ours=True):
         """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
-        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours"""
+        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours.
+        A module without an area can't be saved by the toolset: there the files go into the closed module"""
         files = footprint.marked(files) if replace and ours else files
+        if self.drv.areas() or any(name.endswith(".are") for name in files):
+            return self.by_import(files, folder, replace, first, ours)
+        new = {name: data for name, data in files.items() if replace or not ours and name not in self.drv.check.files()}  # of our own somebody only wants the palettes read anew then
+        if new:
+            self.renewed(lambda: handover.into_module(self.drv.module, new))
+
+    def by_import(self, files, folder, replace, first, ours):
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
         progress.say(f"{len(files)} files go into the module at once" if len(files) > 1 else f"{next(iter(files), 'A file')} goes into the module")
@@ -2481,7 +2642,7 @@ class Jobs:
 
     def brought(self, plan, show="", signed=False):
         """Brings what was made and changed in a plan into the open module, and looks whether it is there: new areas and blueprints by the toolset's import, areas that are
-        there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then, signed: each file has the line of the library that
+        there already through its working folder, and the first area, or what comes before it, with the file of the module. show: the area that is to be seen then, signed: each file has the line of the library that
         made it already, see footprint.py -> [what is to be told]"""
         before, said, locked = self.drv.check.files(), [], []
         for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
@@ -2497,14 +2658,20 @@ class Jobs:
         with footprint.by_the_last():
             those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
-        if not self.drv.areas():
+        if not (areas or self.drv.areas()):  # own things before the first area: nobody can begin anywhere yet, and what the palette lacks comes into it with that area
+            if files or scripts:
+                self.imported({**files, **scripts}, self.drv.log_file.parent / "import")
+        elif not self.drv.areas():
             start = plan.entry(areas[0])
             self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
             said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
-            if prints := {name: data for name, data in files.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
+            if prints := {name: data for name, data in {**before, **files}.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
                 self.any_area()  # nobody finds these people in its palette, and they keep their first level
-                self.imported(prints, self.drv.log_file.parent / "import")
+                self.imported(prints, self.drv.log_file.parent / "import", ours=False)
+            elif self.haks():
+                self.any_area()
+                self.show_blueprints(self.drv.log_file.parent / "import")
         else:
             if scripts:
                 if not (folder := handover.folder_of(self.drv.module, before)):
@@ -2620,14 +2787,15 @@ class Jobs:
             said.append(f"There is no compiled script {', '.join(sorted({repr(script) for _, script in gone}))}, so the line{'s' if sum(map(len, gone.values())) > 1 else ''} {', '.join(repr(text) for texts in gone.values() for text in texts)} "
                         f"stay{'' if sum(map(len, gone.values())) > 1 else 's'} without \"if\" and \"do\". A line needs none. Only if something shall happen there: first make_script, then this conversation with its name")
         asked, name = name, meant.file_name(name)
+        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
+        grows = code and dialogs.writable(lines) and self.greets_only(name, code, files)  # what make_person let them say becomes the talk, and is no second one that nobody has
         if f"{name}.dlg" in files and not dialogs.differs(lines, dialogs.lines_in(files[f"{name}.dlg"])):
             said.append(f"{name} says exactly that already")
-        elif f"{name}.dlg" in files:
+        elif f"{name}.dlg" in files and not grows:
             name = meant.file_name(name, {n[:-4] for n in files if n.endswith(".dlg")})
             said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
-        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
         more, before = {}, None
-        if f"{name}.dlg" not in files and dialogs.writable(lines):
+        if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
         if code:
             fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
@@ -2655,6 +2823,16 @@ class Jobs:
         else:
             said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
+
+    def greets_only(self, name, code, files):
+        """Whether a conversation is one line without an answer, and belongs to this blueprint alone"""
+        if f"{name}.dlg" not in files or len([*dialogs.every(dialogs.lines_in(files[f"{name}.dlg"]))]) != 1:
+            return False
+        whose = {n[:-4] for n, data in files.items() if n[-4:] in (".utc", ".utp", ".utd") and str(load_gff(data)[0].get("Conversation") or "").lower() == name}
+        for data in (data for n, data in files.items() if n.endswith(".git")):
+            root = load_gff(data)[0]
+            whose |= {str(one.get("TemplateResRef") or "").lower() for part in ("Creature List", "Placeable List", "Door List") for one in root.get(part, ()) if str(one.get("Conversation") or "").lower() == name}
+        return whose == {code}
 
     def speaks(self, who, sure=True):
         """-> (kind, file name of the blueprint, "AREA > TAG at x, y" if it has none in the module) of who is meant. sure: they were named, else it is the name of the conversation, and

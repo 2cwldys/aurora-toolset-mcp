@@ -7,12 +7,13 @@ from typing import NamedTuple
 
 import doing
 import furniture
+import roomsense
 import space
 import whereto
 from arrange import Layout, Thing, cells
 from jobs import names_of, spot_of
 from module_check import load_gff
-from space import STEP, degrees
+from space import STEP, TILE, degrees
 
 GAP, TALK, CLOSE = 2.6, 1.5, 1.0  # meters between two people: usually, in a talk, in a crowd
 BODY = 0.3  # as far as somebody reaches to each side
@@ -68,7 +69,7 @@ class Target(NamedTuple):
     wide: float = 0.6
     deep: float = 0.6
     name: str = ""
-    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "between"
+    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "room", "between"
     thing: object = None
 
 
@@ -108,10 +109,12 @@ def as_used(things):
 
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
-    apart: numbers in its Creature List that don't count, for they get a new place"""
-    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True):
-        self.ground, self.notes, self.inside = ground, [], inside
+    apart: numbers in its Creature List that don't count, for they get a new place, halls: {number of a room of the area: its middle}, where somebody may walk to"""
+    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
+        self.ground, self.notes, self.inside, self.shore, self.gate, self.halls = ground, [], inside, shore, gate, halls or {}  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
+        self.named += [one[:3] for one in buildings]
+        self.wide = {(round(x, 1), round(y, 1)): wide for _, x, y, wide in buildings}
         room = space.Room(space.Space(ground), tiles, doors, first)
         if not room.high:
             raise ValueError("Nobody can stand there: it has no free floor. Nothing was changed.")
@@ -207,8 +210,13 @@ class Company:
         said = doing.shorter(words)
         one = re.sub(r"(?<=[^s])s$", "", said)
         f = self.frame
+        if there := [self.halls[n] for n in roomsense.numbers(said) if n in self.halls]:
+            return [Target(x, y, None, name=said, kind="room") for x, y in there]
+        if re.fullmatch(doing.WATER, said) and not any(whereto.fits(said, name) for name, *_ in self.named):
+            return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
-            return self.door_targets()
+            out = [] if self.gate is None or re.search("door", said) else [Target(*self.gate[:2], (degrees(self.gate[2]) + 180) % 360, 2.4, 0.3, "the way in", "door")]  # the gate of a village is no house door
+            return out + self.door_targets()
         if one == "wall":
             return [Target(*f.at(f.long / 2), None, name="the wall", kind="wall")]
         if one == "corner":
@@ -229,7 +237,7 @@ class Company:
                     return [Target(x, y, (turn + 180) % 360, 0.7, 0.7, f"the {said}", "somebody")]
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
-        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (0.9, 0.9)), f"the {said}") for name, x, y in inside] or self.without_its_first_word(said, titles)
+        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside] or self.without_its_first_word(said, titles)
 
     def without_its_first_word(self, said, titles):
         """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
@@ -440,6 +448,8 @@ class Company:
             if not goals and act.what:
                 self.note(f"no {act.what} is there for {title}: another place was taken")
             goal = goals[0] if goals else None
+        if not goal and act.do == "work" and re.search(doing.AT_WATER, title, re.I) and (goals := self.named_target("water", titles)):
+            goal = goals[0]
         if one.spot:
             x, y = one.spot
             turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else toward(x, y, *self.focus())
@@ -463,7 +473,7 @@ class Company:
                 if one.trade in ("ruler", "consort"):
                     self.rulers.append((seat.x, seat.y, seat.turn))
                 return Place(*spot, seat.turn, seat, f"{'on' if name in ('throne', 'bench', 'couch', 'stool', 'pew') else 'at' if name == 'table' else 'on'} the {name}")
-            else:
+            elif self.inside or act != doing.usual(one.trade):  # villagers in the snow stand, and nobody said that they sit
                 self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
         if act.do == "patrol":
             route = self.route(act, titles)
@@ -479,6 +489,9 @@ class Company:
         found, at = None, ""
         if goal and goal.kind == "between":
             found, at = self.at_target(one, goal, "", n), goal.name
+        elif goal and goal.kind == "water":
+            spot = next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
+            found, at = spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot)))), goal.name
         elif goal and goal.kind == "door" and one.trade != "guard" and act.do != "guard" and one.many == 1 and act.how in ("by", "near", "at", "beside", "next to", ""):
             found, at = self.flanking(goal, n, GAP), goal.name
         elif goal and act.do == "guard" and goal.turn is not None:
@@ -553,7 +566,7 @@ class Company:
             if act.how == "around" and len(act.stations) < 2:
                 far = max(goal.wide, goal.deep) / 2 + 1.5
                 spots += [spot for a, b in ((far, 0), (0, far), (-far, 0), (0, -far)) if (spot := self.near(goal.x + a, goal.y + b, 1.5, 0.4, way=True))]
-            elif spot := self.near(*ahead, max(goal.wide, goal.deep) / 2 + 3, 0.4, way=True):
+            elif spot := self.near(*ahead, max(goal.wide, goal.deep) / 2 + 3, 0.4, way=True) or goal.kind == "room" and ahead:  # another room is beyond the cells of this one
                 spots.append(spot)
         if len(spots) < 2:
             f, side, end = self.frame, max(0.5, self.frame.broad / 2 - 1.6), max(1.0, self.frame.long - 1.6)
@@ -566,7 +579,15 @@ class Company:
             self.notes.append(text)
 
 
-def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True):
+def way_in(start, doors, size):
+    """-> (x, y, the way in) where one walks into a place outdoors, or None. start: (x, y, east, north) where players begin there and how they look. size: of the area in meters"""
+    x, y, *way = start
+    if near := [door for door in doors if math.dist(door[:2], (x, y)) < 8]:
+        return *min(near, key=lambda door: math.dist(door[:2], (x, y)))[:2], way
+    return (x - 3 * way[0], y - 3 * way[1], way) if min(x, y, size[0] - x, size[1] - y) < 2.5 * TILE else None  # who begins in the middle came through no gate
+
+
+def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
     """-> ([[a Place for each] for each Someone], [what couldn't be as wished]). See Company"""
-    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside)
+    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate, buildings, halls)
     return room.places(crowd), room.notes

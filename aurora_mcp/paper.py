@@ -26,17 +26,22 @@ from typing import NamedTuple
 import find_game  # must come before nwn.environ is used
 from nwn import environ, erf, gff, resman
 from nwn.types import FileMagic
+from PIL import Image, ImageDraw
 
 import allowed
 import aurora_mcp
 import browser
 import compiler
 import content
+import creatures
 import hakbox
 import handover
+import levels
 import newmodule
 import online
+import outside
 import palette
+import pitfalls
 import plans
 import rehearsal
 import shelf
@@ -59,8 +64,14 @@ class World(NamedTuple):
     texts: dict = {}   # {number of a text of the game: words}
     module: dict = {}  # {name: bytes}, besides what an empty module has
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
-    programs: dict = {}  # {the name it has in turns.run: ((the folders of this project that say it is installed), stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints
+    programs: dict = {}  # {the name it has in turns.run: (what has to be there, stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints. What has to be there
+    # are folders of this project, such as "upscaler/model", and programs that are looked for by their name, such as "node". No other program is found, whatever this computer has
     beside: dict = {}  # {path in this project: bytes}: what somebody may fetch to lie beside the server, such as submodules/NWNEEGameData/nwscript/game/NAME.nss. Nothing else is there
+    instead: tuple = ()  # ((a module, a name in it, what stands there as long as this world is open), ...). Never set such a thing in the function that makes a World: it would stay for all that comes later
+
+    def with_files(self, more):
+        """Another game, like this one but for these files. Never write into files: the next test gets the same World"""
+        return self._replace(files={**self.files, **more})
 
 
 def prints(kind, named, **fields):
@@ -110,24 +121,29 @@ class Desk:
 
 class Module(plans.Still):
     """Stands where the driver of the toolset would, with a module in a file"""
-    opening = opening_mended = started = half = damaged = asked = None
+    opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
     halted = False
 
     def __init__(self, module, home):
         super().__init__(read_module(module))
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
+        self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json", pitfalls.Library(home / "data" / "known_faults.json", lambda *given, **more: ""))  # its own, and nothing from the web
         self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
         return self.check.files()
 
+    def stamp(self):
+        """Another one after each change, for whoever follows the work"""
+        return digest(self.check.kept)
+
     def haks(self):
         """{its name: {file: bytes}} of all haks that lie there"""
         return {path.stem: hakbox.contents(path) for path in sorted((self.home / "hak").glob("*.hak"))}
 
-    def call(self, tool, **values):
+    def call(self, tool, /, **values):
         """What a client gets for it: [texts and pictures]. A refusal comes as the error the client would get"""
         if not (one := aurora_mcp.mcp._tool_manager.get_tool(tool)):
             raise ValueError(f"There is no tool {tool} any more, or it never was there. Whoever took it away knows what does its work now")
@@ -252,7 +268,7 @@ class Module(plans.Still):
     def palettes(self):
         """The toolset lists the blueprints of the module and of its haks under Custom, each in the folder with its number"""
         every = {}
-        for hak in reversed(content.in_module(self.check)[0]):
+        for hak in reversed(content.in_module(self.check)[0]) if self.areas() else ():  # without an area the toolset has no palette
             every |= hakbox.contents(path) if (path := hakbox.hak_path(hak)).is_file() else {}
         every |= self.check.kept
         for kind, file in palette.FILES.items():
@@ -296,8 +312,21 @@ class Work(plans.Plan):
             self.bring_in(more)
         return done
 
-    def imported(self, files, folder=None, replace=True, first=None, ours=True):
+    def trained(self, later, ready, files, look=False, go_on=False):
+        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
+        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
+        out = super().trained(later, ready, files, look, go_on)
+        for code, _, climb, *_ in later:
+            if code in before:
+                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
+                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
+                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
+        return out
+
+    def by_import(self, files, folder, replace, first, ours):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
+        if not self.drv.areas() and not any(name.endswith(".are") for name in files):
+            raise RuntimeError(f"Built, but NOT SAVED: the toolset said: 'A module must have at least one area to be valid.' {', '.join(files)} came in before there was an area")
         self.drv.take(files if replace else {} if ours else {name: data for name, data in files.items() if name not in self.drv.check.kept})
 
     def handed(self, files):
@@ -416,7 +445,7 @@ def refused(what):
     return refuse
 
 
-MAY, WENT = [], []  # the folders and files that may change while a module on paper is open, and what somebody wanted to change besides
+MAY, WENT, SHARED = [], [], []  # the folders and files that may change while a module on paper is open, what somebody wanted to change besides, and the folder for temporary files, looked up once for all
 
 
 def fence(event, given):
@@ -424,10 +453,10 @@ def fence(event, given):
     made for themselves meanwhile in the folder for temporary files"""
     if not MAY or event != "os.mkdir" and event not in allowed.CHANGES:
         return
-    temporary = allowed.real(tempfile.gettempdir())
+    temporary, = SHARED
     for path in allowed.CHANGES[event](*given) if event != "os.mkdir" else given[:1]:
         file = None if isinstance(path, int) else allowed.real(os.fsdecode(path))
-        if file in (None, temporary) or any(allowed.inside(file, place) for place in MAY) or "__pycache__" in file.parts or file.name in ("nul", "null"):
+        if file in (None, temporary) or any(allowed.inside(file, place) for place in MAY) or "__pycache__" in file.parts or str(file).lower().endswith(("\\nul", "/dev/null")):
             continue
         if file.parent == temporary and (event == "os.mkdir" or event == "open" and given[2] & os.O_EXCL) and not file.exists():
             MAY.append(file)
@@ -441,7 +470,7 @@ def fenced(home):
     if fence not in FENCES:
         FENCES.append(fence)
         sys.addaudithook(fence)
-    tempfile.gettempdir()  # the first time it tries out whether it can write there
+    SHARED[:] = [allowed.real(tempfile.gettempdir())]  # the first time it tries out whether it can write there, so before anybody listens
     MAY[:], WENT[:] = [allowed.real(home)], []
     try:
         yield
@@ -460,6 +489,20 @@ def scripts_made(scripts, at_once=8):
     return []
 
 
+def sketched(about):
+    """Stands where a browser would draw a strip, see phone.Phone.strip: on the color of the light there who is in the area as bars, and what stands there as boxes, as far to the right as on the map and
+    the lower the nearer to its south. The same on every computer. about: the scene as the page reads it"""
+    wide, high = about["shot"]
+    (west, south, _), (east, north, _) = about["size"]
+    page = Image.new("RGB", (wide, high), about["light"][about["strip"].get("light", "day")]["around"])
+    for thing in about["things"]:
+        if kind := thing.get("is"):
+            x, y = (thing["at"][0] - west) / (east - west) * wide, (0.95 - 0.6 * (thing["at"][1] - south) / (north - south)) * high
+            half, tall, color = (high / 40, high / 4, "#e8c08a") if kind[0] == "creature" else (high / 14, high / 9, "#7a5a3c")
+            ImageDraw.Draw(page).rectangle([round(v) for v in (x - half, y - tall, x + half, y)], color)
+    return page
+
+
 def standing_in(world):
     """No program of this computer has to be there for a made-up game, and none is started for it: whoever starts one gets its stand-in, or hears that there is none"""
     def run(command, who, *given, **more):
@@ -470,15 +513,20 @@ def standing_in(world):
         return done
     everywhere(turns.run, run)
     everywhere(turns.run_there, run)
+    everywhere(outside.which, lambda *names: None)
 
 
 def moved(home, world=None):
     """All that the program writes for itself goes into that folder: its data, previews, settings and permissions. world: what is installed beside the server is only there if this one has it"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
-              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last two lie elsewhere where tests run
-    places |= {HOME / name: home / name for name in ("upscaler", "submodules")} if world else {}
-    for folder in (one for folders, _ in (world.programs.values() if world else ()) for one in folders):
-        (home / folder).mkdir(parents=True)
+              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", shelf.bench.data: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last three lie elsewhere where tests run
+    places |= {HOME / name: home / name for name in ("upscaler", "submodules", "nwntilemaker")} if world else {}
+    for name in (one for those, _ in (world.programs.values() if world else ()) for one in those):
+        if "/" in name:
+            (home / name).mkdir(parents=True)
+        else:  # no .exe: a virus scanner opens each new one
+            for file in (home / "programs" / name, home / "programs" / f"{name}.cmd"):
+                file.touch(0o755)
     for name, data in (world.beside if world else {}).items():
         (home / name).parent.mkdir(parents=True, exist_ok=True)
         (home / name).write_bytes(data)
@@ -486,6 +534,7 @@ def moved(home, world=None):
         for name, path in list(space.items()):
             if isinstance(path, Path) and (here := next((place for place in places if path == place or place in path.parents), None)):
                 space[name] = places[here] / path.relative_to(here)
+    aurora_mcp.recipes.path = home / "data" / "stage" / aurora_mcp.recipes.path.name  # where tests have moved the data meanwhile, it lies where the data were before
     aurora_mcp.OPT_OUT, aurora_mcp.PAGE_SAID, find_game.SETTINGS = home, None, home / "settings.txt"
 
 
@@ -495,11 +544,11 @@ def opened(world=None, module=None, looks_first=False):
     is new is only shown, until yes()"""
     with tempfile.TemporaryDirectory(prefix="paper_", ignore_cleanup_errors=True) as folder, as_before():
         home = Path(folder).resolve()
-        for name in ("hak", "tlk", "modules", "data", "game"):
+        for name in ("hak", "tlk", "modules", "data", "game", "programs"):
             (home / name).mkdir()
         for name in ("NWN_USER_DIRECTORY", "NWN_CODEPAGE", "AURORA_TRIAL_HAK"):  # the last gives the user's hak another name: nothing of the user's is here
             os.environ.pop(name, None)
-        os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game")} if world else {}))
+        os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game"), "PATH": str(home / "programs")} if world else {}))
         forget()
         moved(home, world)
         files = world.files if world else None
@@ -507,8 +556,11 @@ def opened(world=None, module=None, looks_first=False):
         everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
         everywhere(browser.in_the_way, lambda: "")
         if world:
+            for where, name_, what in world.instead:
+                setattr(where, name_, what)
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
             standing_in(world)
+            aurora_mcp.phone.strip = lambda scene, *given: sketched(aurora_mcp.page.about(scene))
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
         for name, its in (world.others if world else {}).items():

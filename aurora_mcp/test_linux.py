@@ -153,10 +153,9 @@ class Scripts(unittest.TestCase):
         self.assertEqual((done.returncode, done.stderr), (0, ""))
 
     def test_the_same_tests_on_both_systems(self):
-        files = [re.findall(r"runtime\\python\.exe (\w+\\test_\w+\.py)|\"\$python\" '(\w+\\test_\w+\.py)'", (HOME / name).read_text("utf-8")) for name in ("test.cmd", "linux/aurora.sh")]
-        windows, linux = ([one or other for one, other in found] for found in files)
-        self.assertEqual(windows, linux)
-        self.assertEqual({plain(name) for name in windows}, {f"{path.parent.name}/{path.name}" for path in HOME.glob("*/test_*.py")})
+        """One program finds them all, so nobody has to keep two lists alike"""
+        self.assertIn("runtime\\python.exe workflow_harness\\all_tests.py %*", (HOME / "test.cmd").read_text("utf-8"))
+        self.assertIn("run_tests() { \"$WINE\" \"$python\" 'workflow_harness\\all_tests.py' \"$@\"; }", (HOME / "linux/aurora.sh").read_text("utf-8"))
 
     def test_the_same_ollama_on_both_systems(self):
         text = (HOME / "linux/aurora.sh").read_text("utf-8")
@@ -181,14 +180,14 @@ class Running(WithFolder):
 
     def begin(self, command):
         self.began.append(subprocess.Popen([str(GIT_BASH), *command[1:]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=outside.NO_WINDOW))
-        self.addCleanup(self.began[-1].wait, 20)
+        self.addCleanup(self.began[-1].wait, 120)  # its script starts a program ten times a second, and on a busy computer each of them waits for its turn
         return self.began[-1]
 
     def left(self):
         return list((self.home / "temp").glob("*"))
 
     def test_words_output_and_code_come_through(self):
-        done = outside.run(["bash", "-c", 'printf "%s|" "$@"; echo wrong >&2; pwd; exit 3', "x", "two words", "", "it's $HOME \"\\", "Zwölf"], 20, self.home)
+        done = outside.run(["bash", "-c", 'printf "%s|" "$@"; echo wrong >&2; pwd; exit 3', "x", "two words", "", "it's $HOME \"\\", "Zwölf"], 120, self.home)
         self.assertEqual(done.returncode, 3)
         self.assertTrue(done.stdout.startswith("two words||it's $HOME \"\\|Zwölf|"), done.stdout)
         self.assertIn(self.home.name, done.stdout)
@@ -196,20 +195,20 @@ class Running(WithFolder):
         self.assertEqual(self.left(), [])
 
     def test_one_that_is_not_there(self):
-        done = outside.run(["/no/such/program"], 20, self.home)
+        done = outside.run(["/no/such/program"], 120, self.home)
         self.assertEqual(done.returncode, 127)
         self.assertIn("No such file", done.stderr)
 
     def test_it_takes_too_long(self):
         begun = time.time()
         with self.assertRaises(subprocess.TimeoutExpired):
-            outside.run(["sleep", "60"], 1, self.home)
-        self.assertLess(time.time() - begun, 15)
+            outside.run(["sleep", "600"], 1, self.home)
+        self.assertLess(time.time() - begun, 300)
         self.assertEqual(self.left(), [])
 
     def test_it_is_ended_with_all_it_started(self):
-        program = outside.Program(["bash", "-c", "(sleep 2; touch late) & touch began; sleep 60"], self.home)
-        until = time.time() + 15
+        program = outside.Program(["bash", "-c", "(sleep 2; touch late) & touch began; sleep 600"], self.home)
+        until = time.time() + 120
         while not (self.home / "began").exists() and time.time() < until:
             time.sleep(0.1)
         self.assertIsNone(program.poll())

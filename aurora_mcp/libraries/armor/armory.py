@@ -14,8 +14,10 @@ import dyelayers
 import glb
 import hakbox
 import modelbox
+import paintbox
 import robes
 import shells
+import wardrobe
 from module_check import load_gff
 from shelf import Thing
 
@@ -28,7 +30,7 @@ NEAR = 0.2, 0.03  # colors that can share a field, in light and in hue: steel an
 BLACK = 2  # the row of the chart that is black and still shows light and shadow: 3, which the game calls black, is 0 in every shade
 ORNAMENTS = {
     "spikes": r"spik(?:es?|ed|y)|thorn(?:s|ed|y)?|barbed|cruel|menacing|evil|wicked", "studs": r"studs?|studded|riveted|rivets", "scrolls": r"engrav\w+|scroll\w*|filigree|ornate|etch\w+|decorated|embossed|royal|ceremonial|vines?|knotwork",
-    "runes": r"runes?|runic|glyphs?|sigils?", "fur": r"furs?|furry|fur[- ]lined|fur[- ]trimmed|pelts?", "chains": r"chains", "straps": r"straps?|bandoleers?|baldrics?|harness", "pouches": r"pouch(?:es)?|bags?", "ridges": r"ridge[sd]?|fluted",
+    "runes": rf"{paintbox.RUNED}|runes?|glyphs?|sigils?", "fur": r"furs?|furry|fur[- ]lined|fur[- ]trimmed|pelts?", "chains": r"chains", "straps": r"straps?|bandoleers?|baldrics?|harness", "pouches": r"pouch(?:es)?|bags?", "ridges": r"ridge[sd]?|fluted",
 }
 CHEST = {name: words for name, (words, _) in forms.SIGNS.items()}
 OWN = r"\b(?:own|custom|unique|new shape|hand[- ]?made|one of a kind|special)\b"
@@ -98,7 +100,9 @@ def color_in(text):
 def is_about(text):
     """Whether a sentence asks for armor of an own shape: the game's armor in other colors is tailor.py's"""
     low = text.lower()
-    if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", low)) and not is_set(low):
+    pieces = re.split(ENDS, low)
+    others = ", ".join(piece for n, piece in enumerate(pieces) if n % 2 == 0 and not (sign_in(piece) and is_on_it("".join(pieces[:n]), piece)))  # "plate with a golden sword on the chest" is about no sword
+    if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", others)) and not is_set(low):
         return False
     kind = kind_in(low) or re.search(rf"\b(?:{SLOTS['sho']})\b", low) or re.search(r"\barmou?r\b", low)
     more = re.search(OWN, low) or any(re.search(rf"\b(?:{words})\b", low) for words in (SAID["sash"][0], *(one.words for one in forms.HANGS.values()))) or sign_in(low) or (robe := robes.heard(low)) and (robe.cut != "robe" or robe.edge != "straight") or re.search(SAID["wide sleeves"][0], low) or any(re.search(rf"\b(?:{words})\b", low) for name, words in ORNAMENTS.items() if name not in ("studs", "fur")) or re.search(
@@ -211,10 +215,10 @@ def understood(sentence, name="", like="", piece="", taken=None):
             if re.search(rf"(?<![\w-])(?:{words})(?![\w-])", part) and not (extra == "fur" and slot == "sho") and not (extra == "studs" and kind == "studded"):
                 extras.add(extra)
                 left = eat(words)
-        if "runes" in extras and re.search(rf"\b(?:{ORNAMENTS['runes']})\b", part):
-            lit = re.search(r"\b(?:glow\w*|shin\w*|burning|lit)\b", part)
-            glow = glow or (re.sub(r"^dark ", "", color) if color and not color.endswith(METALS) and not (part.index(re.search(ORNAMENTS["runes"], part)[0]) > 40) else "white" if lit else "")
-            if color and re.search(rf"{re.escape(color)}[\w ]* (?:{ORNAMENTS['runes']})\b", part):
+        if "runes" in extras and (runes := re.search(rf"\b(?:{ORNAMENTS['runes']})\b", part)):
+            lit, theirs = re.search(r"\b(?:glow\w*|shin\w*|burning|lit)\b", part), not re.fullmatch(paintbox.RUNED, runes[0])  # "runed black plate": the plate is black
+            glow = glow or (re.sub(r"^dark ", "", color) if theirs and color and not color.endswith(METALS) and runes.start() <= 40 else "white" if lit else "")
+            if theirs and color and re.search(rf"{re.escape(color)}[\w ]* (?:{ORNAMENTS['runes']})\b", part):
                 left = re.sub(rf"\b(?:{SHADES}|glow\w*|shin\w*|burning|lit)\b", " ", left)
                 if color.endswith(METALS):
                     dye("Metal 2", color, "runes")
@@ -298,7 +302,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
                 dye("Metal 2" if color.endswith(METALS) or hard.startswith("metal") else "Leather 2", color, thing)
         if found and found[1][0] in part:
             left = left.replace(found[1][0], " ")
-        left = re.sub(rf"\b(?:{forms.KINDS[kind].words})\b(?:'s)?", " ", left)
+        left = re.sub(rf"\b(?:{forms.KINDS[kind].words}{'|leather' if kind == 'studded' else ''})\b(?:'s)?", " ", left)  # "studded black leather"
         unused += [w for w in re.sub(FILL, " ", re.sub(r"[^\w' -]|(?<!\w)'s\b", " ", left)).split() if len(w) > 1 and w not in ("own", "custom", "unique", "special")]
     if whole and not name and (hit := re.search(r"\bthe ((?:[A-Z][\w'-]+ ?)+)set\b", text)):
         name = hit[1].strip()
@@ -496,7 +500,7 @@ def short(title):
     words = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]
     words = [w for w in words if w]
     if len(words) < 2 or len("_".join(words)) <= 13:
-        return title
+        return wardrobe.unmistakable(title)
     last = words[-1][:6]
     return f"{''.join(words[:-1])[:12 - len(last)]} {last}"
 
@@ -663,13 +667,19 @@ def codes_of(group, own, opened):
 ENDS = r"(\s*[,;.]\s*|\s+(?:with|and)\s+)"
 
 
-CROWN = r"\b(?:crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?)\b"
+BESIDE = r"\b(?:crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?|swords?|blades?|hammers?|eyes)\b"  # signs of ours that somebody can also wear on the head, hold or have
+SPOT = r"\b(?:emblem|crest|sign|symbol|chest|breast|front|back|tabard|surcoat|shoulders?|pauldrons?|belt|buckle)\b"
+CARRIED = r"\b(?:over|across|at|beside|in) (?:his|her|their|its|the|one|an?)\b|\b(?:his|her|their|its) (?:back|belt|shoulders?|sides?|hips?)\b"  # "a sword at his belt"
 
 
-def on_the_head(before, piece):
-    """Whether a piece of a sentence about somebody speaks of a crown to wear: it is an emblem only if the words say where. before: what stands before the piece"""
-    return bool(re.search(CROWN, piece) and not re.search(r"\b(?:emblem|crest|sign|symbol|chest|breast|front|back|tabard|surcoat|shoulders?|pauldrons?|belt|buckle)\b", piece)
-                and not re.search(r"\b(?:tabard|surcoat|belt|cloak|cape)\W+(?:with|bearing|showing)\W*$", before))
+def is_on_it(before, piece):
+    """Whether the words say that a sign is on what somebody wears: "a sword on the chest", and "a sword" after "a tabard with". before: what stands before the piece"""
+    return bool(re.search(SPOT, piece) and not re.search(CARRIED, piece) or re.search(r"\b(?:tabard|surcoat|belt|cloaks?|capes?|mantles?)\W+(?:with|bearing|showing)\W*$", before))
+
+
+def is_theirs(before, piece):
+    """Whether a piece of a sentence about somebody speaks of a crown to wear, a sword to hold, or of eyes, and of no emblem"""
+    return bool(re.search(BESIDE, piece)) and not is_on_it(before, piece)
 
 
 def worn_in(text):
@@ -680,7 +690,7 @@ def worn_in(text):
         pieces = re.split(ENDS, text[start:], flags=re.I)
         for n in range(0, len(pieces), 2):
             more = out + (pieces[n - 1] if n else "") + pieces[n]
-            if on_the_head(more[:len(more) - len(pieces[n])].lower(), pieces[n].lower()):
+            if is_theirs(more[:len(more) - len(pieces[n])].lower(), pieces[n].lower()):
                 break
             if understood(more).unused or is_set(more.lower()):
                 break

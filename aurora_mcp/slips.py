@@ -5,6 +5,7 @@ Nothing of the user's is written down: a word of a message stays only if it stan
 An entry belongs to the function that refused. When that function changes, its cause may be gone, so the entry goes."""
 import ast
 import functools
+import itertools
 import json
 import re
 import time
@@ -24,14 +25,15 @@ WORD = re.compile(r"[^\W\d_][\w'’-]*|#")
 def source(file, _):
     """-> ({name of a function: its checksum}, {name of a function: the words of its texts}, the words of all texts in the file)"""
     text = Path(file).read_text("utf-8")
-    sums, said = {}, {}
+    data, sums, said = text.encode(), {}, {}
+    begins = [0, *itertools.accumulate(len(line) + 1 for line in data.split(b"\n"))]  # of its lines. ast.get_source_segment looks for them anew for each function, a second for our largest file
     words = lambda tree: {word.lower() for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str) for word in WORD.findall(node.value)}
 
     def walk(node, inside):
         for one in ast.iter_child_nodes(node):
             name = f"{inside}{one.name}" if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) else ""
             if name and not isinstance(one, ast.ClassDef):
-                sums[name], said[name] = zlib.crc32((ast.get_source_segment(text, one) or "").encode()), words(one)
+                sums[name], said[name] = zlib.crc32(data[begins[one.lineno - 1] + one.col_offset:begins[one.end_lineno - 1] + one.end_col_offset]), words(one)
             walk(one, f"{name}." if name else inside)
     tree = ast.parse(text)
     walk(tree, "")

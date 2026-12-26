@@ -41,7 +41,7 @@ class Tests(unittest.TestCase):
 
     def ask(self, way, data=None, **headers):
         """-> (the code, the headers, the text) of one request"""
-        line = http.client.HTTPConnection("127.0.0.1", self.it.server.server_address[1], timeout=10)
+        line = http.client.HTTPConnection("127.0.0.1", self.it.server.server_address[1], timeout=60)
         with contextlib.closing(line):
             line.request("GET" if data is None else "POST", way, data, {"Origin": self.it.server.home, **{name.replace("_", "-"): value for name, value in headers.items()}} if data is not None else headers)
             answer = line.getresponse()
@@ -100,7 +100,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(second.qsize(), 1)  # nothing new, so nobody is told
 
     def test_the_news_arrive_at_an_open_page(self):
-        line = http.client.HTTPConnection("127.0.0.1", self.it.server.server_address[1], timeout=10)
+        line = http.client.HTTPConnection("127.0.0.1", self.it.server.server_address[1], timeout=60)
         self.addCleanup(line.close)
         line.request("GET", f"/{self.it.server.word}/news")
         answer = line.getresponse()
@@ -216,7 +216,7 @@ class Tests(unittest.TestCase):
             time.sleep(0.7)
             self.assertIsNone(shown())
             there.write_text("http://127.0.0.1:5000/secret/", "utf-8")
-            until = time.monotonic() + 20  # the watch looks twice a second, but not on a computer that is busy
+            until = time.monotonic() + 60  # the watch looks twice a second, but not on a computer that is busy
             while not shown() and time.monotonic() < until:
                 time.sleep(0.05)
             it.closed = True

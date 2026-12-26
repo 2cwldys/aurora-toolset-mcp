@@ -1,13 +1,15 @@
 # Somebody of a race of one's own who knows a spell of one's own
 world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
 call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin\nIce Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half")
 call: make_person(who="a frost dwarf wizard, level 8, who knows Ice Burst")
-shows: people shelf.FOLK, rules make_rule, rules shelf.GIVERS
-accepted: after update 115, 2026-12-25, ba73b96c: the first one
-accepted: after update 160, 2026-12-25, 4fb4d8d9: the first line names the hak that was written into
-accepted: after update 160, 2026-12-25, 0ad18d37: in the palette people stand among their own, not all under Humans
+shows: people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
+accepted: after update 253, 2026-12-25, 97b35b3d: the first one
 ---
 said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
   - Written into my_things.hak.
   - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
   - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
@@ -41,7 +43,7 @@ said 1
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
   - All 1 scripts are compiled and saved.
-said 2
+said 3
   - Made 'Dwarf Wizard', blueprint dwarf_wizard: Frost Dwarf man, Wizard 8, True Neutral. Chosen or said: head 10; skin bluish; hair black; faction Commoner; portrait dw_m_04_; sound set Dwarf, Male, Typical. Wears: Wizard's Robe, Quarterstaff.
   - To place: make_person('Dwarf Wizard', area=..., next_to=...).
   - Dwarf Wizard knows Ice Burst as Wizard, level 3, 2 times a day.
@@ -55,9 +57,15 @@ module
       MemorizedList3 1: Spell 840, SpellFlags 1
       MemorizedList3 2: Spell 840, SpellFlags 1
     Equip_ItemList: nw_cloth005, nw_wdbqs001
-    FeatList: 40, 228, 227, 229, 230, 231, 232, 233, 234, 51, 303, 945, 427
+    FeatList: 40, 228, 227, 229, 230, 231, 232, 233, 234, 51, 303, 945, 944, 946, 7, 427
     SkillList: 7 is 2, 18 is 2
-  module.ifo: Mod_CustomTlk my_things
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
     Mod_HakList: my_things
   sp_ice_burst.nss: 45 lines
     | #include "x2_inc_spellhook"

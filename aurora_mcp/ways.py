@@ -1,4 +1,4 @@
-"""How people walk through an area: how far something is from where they come in, and which way leads there. Library "levels"."""
+"""How people walk through an area: how far something is from where they come in, and which way leads there. Engine."""
 import heapq
 import math
 
@@ -23,6 +23,22 @@ def entrances(root, code, files, entry=None):
             middle = [sum(float(corner[f"Point{axis}"]) for corner in corners) / len(corners) for axis in "XY"]
             spots.append((float(one["XPosition"]) + middle[0], float(one["YPosition"]) + middle[1]))
     return spots
+
+
+def before(files):
+    """{area: how many areas lie between it and the beginning}, along its doors and transitions. Where no way leads is not in it. It begins where players do, or in the first area while the module names none"""
+    codes = [name[:-4] for name in files if name.endswith(".git")]
+    roots = {code: load_gff(files[f"{code}.git"])[0] for code in codes}
+    tags = {str(one.get("Tag", "")).lower(): code for code in reversed(codes) for part in ("WaypointList", "TriggerList", "Door List") for one in roots[code].get(part) or ()}
+    leads = {code: {tags.get(str(one.get("LinkedTo", "")).lower()) for part in ("Door List", "TriggerList") for one in roots[code].get(part) or () if str(one.get("LinkedTo", ""))} - {None, code} for code in codes}
+    first = str(load_gff(files["module.ifo"])[0].get("Mod_Entry_Area", "")).lower() if "module.ifo" in files else ""
+    todo = [next((code for code in codes if code.lower() == first), codes[0])] if codes else []
+    out = {code: 0 for code in todo}
+    for code in todo:  # which grows on the way
+        for other in sorted(leads[code] - out.keys()):
+            out[other] = out[code] + 1
+            todo.append(other)
+    return out
 
 
 class Ways:

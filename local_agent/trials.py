@@ -11,10 +11,7 @@ import asyncio
 import base64
 import contextlib
 import datetime
-import functools
-import itertools
 import json
-import math
 import os
 import re
 import shutil
@@ -31,183 +28,27 @@ from nwn import environ
 import agent
 import allowed
 import creatures
-import dialogs
-import furniture
+import demands
 import gameplay
+import hardones
 import hakbox
 import newmodule
-import palette
-import plans
 import popup
 import proven
+import shelf
 import walk
 import wardrobe
 import worlds
+import engine
 from engine import Problem
 from leftovers import Leftovers
-from module_check import load_gff, objects_in, read_module
+from module_check import load_gff
+from saved import (Built, beside, busy, court, gloomy, head_of, holding, kinds_of_things, packed, posts, quests, snowy, words_for, works, world_of, BRIDE, CHEST, CLOAK, GHOSTS, GOODS, GROOM, HIDDEN,
+                   HOUSES, PRIEST, RIGHT, ROGUES, SERVES)
 
 DATA = ROOT / "aurora_mcp" / "agent_data"
 RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their modules and pictures. The talks all stay: proven.py counts from them
 LONGEST = 900  # seconds for one wish
-CHEST, CLOAK, RIGHT = 2, 64, 16  # slots, as the game counts them
-HOUSES = r"(?:house|home|cottage|hut|cabin|inn|farm\w*|villa|shack|tavern|shop|building)s?\b"
-GHOSTS = r".*(?:ghost|spirit|specter|spectre|wraith|phantom|shade|apparition|haunt|spectral|banshee|poltergeist)"
-ROGUES = r".*(?:thie[fv]|rogue|bandit|pirate|criminal|outlaw|thug|captain|lookout|fence|sailor)"
-GOODS = r".*(?:crate|barrel|chest|keg|cask|box|sack|goods)"
-HIDDEN = r"secret|hidden|conceal|stash|smuggl\w*(?:'s|s'|s)? (?:store|hoard|cache)|\bstore\b|storeroom|cache|treasur"
-BRIDE, GROOM, PRIEST = r"bride(?!groom)", r".*(?:groom)", r".*(?:priest|officiant|celebrant|cleric|chaplain|vicar|bishop|father|reverend|parson)"
-SERVES = r"servant|maid|butler|guard|cook|chef|steward|page|attendant|footman|knight|jester|waiter|cupbearer|chamberlain|advis\w+|counsel\w*"
-
-
-@functools.cache
-def games():
-    """The things that the game has. Any other one was made for the user: its blueprint is in a hak, so the module itself doesn't tell"""
-    return {row["resref"].lower() for row in palette.rows("placeable", {})}
-
-
-def head_of(fields):
-    return int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)
-
-
-class Built:
-    """What a saved module holds, in the words of the checks"""
-    def item(self, item):
-        """What somebody wears is called, by its blueprint. One without a file name, or whose file is gone, is no reason to count nothing at all"""
-        try:
-            return creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef") or ""), self.files, self.haks) or item).lower()
-        except ValueError:
-            return creatures.called(item).lower()
-
-    def __init__(self, path=None):
-        self.path = path
-        self.files = {name.lower(): data for name, data in read_module(path).items()} if path else {}
-        self.haks = tuple(str(one["Mod_Hak"]) for one in load_gff(self.files["module.ifo"])[0].get("Mod_HakList", [])) if self.files else ()
-        self.plan = plans.Plan(self.files, self.haks)
-        self.areas = {name[:-4]: load_gff(data)[0] for name, data in self.files.items() if name.endswith(".are")}
-        self.people, self.things = [], []
-        for area in self.areas:
-            git = load_gff(self.files[f"{area}.git"])[0]
-            for one in git.get("Creature List", []):
-                worn = {item.struct_id: self.item(item) for item in one.get("Equip_ItemList", [])}
-                talk = self.files.get(f"{str(one.get('Conversation', '')).lower()}.dlg")
-                self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
-                                    "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",
-                                    "talks": bool(talk) and any(one["replies"] for one in dialogs.lines_in(talk)) and len([*dialogs.every(dialogs.lines_in(talk))]) > 2})
-            for one in git.get("Placeable List", []):
-                code = str(one.get("TemplateResRef", "")).lower()
-                self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": bool(code) and code not in games()})
-            self.things += [{"area": area, "code": "", "words": b["name"].lower(), "at": ((b["tile"][0] + 0.5) * 10, (b["tile"][1] + 0.5) * 10), "covers": b["covers"], "own": False} for b in self.plan.standing(area)]
-        self.doors = [{"area": area, "words": " ".join(str(one.get(key, "")) for key in ("Tag", "LinkedTo", "TemplateResRef")).lower().replace("_", " ") + " " + creatures.called(one).lower(), "fields": one}
-                      for area in self.areas for kind in ("Door List", "TriggerList") for one in load_gff(self.files[f"{area}.git"])[0].get(kind, [])]
-        self.sounds = [" ".join(str(s["Sound"]) for s in one.get("Sounds", [])).lower() for name, data in self.files.items() if name.endswith(".git") for one in load_gff(data)[0].get("SoundList", [])]
-
-    def who(self, words):
-        """words: a pattern, for the beginning of a word in the name, the tag or the blueprint"""
-        return [one for one in self.people if re.search(rf"\b(?:{words})", one["words"])]
-
-    def what(self, words):
-        return [one for one in self.things if re.search(rf"\b(?:{words})", one["words"])]
-
-    def inside(self, area):
-        return bool(self.plan.tileset(area).interior)
-
-    def ground(self, area):
-        """The terrains of its corners"""
-        return {name for name, _ in self.plan.land(area).corner.values()}
-
-    def ready_rooms(self, words):
-        """The ready-made rooms of the tileset that are there: their furniture is a part of the tile, and no thing"""
-        return [group["name"] for area in self.areas for group, numbers in zip(self.plan.tileset(area).groups, self.plan.tileset(area).group_tiles)
-                if re.fullmatch(words, group["name"].lower()) and {int(tile["Tile_ID"]) for tile in self.areas[area]["Tile_List"]} & {*numbers}]
-
-    def heaped(self, near=0.89):
-        """Who stands in somebody else. Who sits is where the seat is: the spot in the file is only where they stand up"""
-        seats = {(area, str(one.get("Tag", ""))): (float(one["X"]), float(one["Y"])) for area in self.areas for one in load_gff(self.files[f"{area}.git"])[0].get("Placeable List", [])}
-        def at(one):
-            has = {str(v["Name"]): str(v["Value"]) for v in one["fields"].get("VarTable") or ()}
-            return seats.get((one["area"], has.get("AU_AT")), one["at"]) if has.get("AU_DO") == "sit" else one["at"]
-        return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(at(a), at(b)) < near]
-
-    def way_to(self, goals, broad=1.0, near=3.5):
-        """Whether one of these things can be reached from a door, or from where players begin, on a way that is so broad all along. People step aside, furniture doesn't"""
-        for area in {one["area"] for one in goals}:
-            info, git = load_gff(self.files["module.ifo"])[0], load_gff(self.files[f"{area}.git"])[0]
-            ground = walk.Walk(self.files[f"{area}.are"], self.plan.tileset(area), self.haks, self.files[f"{area}.git"])
-            ground.things = [one for one in ground.things if one[:2] not in ground.people]
-            starts = [(float(one["X"]), float(one["Y"])) for one in git.get("Door List", [])]
-            starts += [(float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"]))] if str(info.get("Mod_Entry_Area", "")).lower() == area else []
-            free = functools.cache(lambda x, y: ground.free(x / 2 + 0.2, y / 2 + 0.2, broad / 2))  # not on the seams of the tiles, where neither of two walk maps has a spot
-            todo = [(x, y) for x, y in itertools.product(range(2 * ground.width * 10), range(2 * ground.height * 10)) if any(math.dist((x / 2, y / 2), one) < 3 for one in starts) and free(x, y)]
-            seen = {*todo}
-            while todo:
-                x, y = todo.pop()
-                if any(one["area"] == area and math.dist((x / 2, y / 2), one["at"]) <= near for one in goals):
-                    return True
-                new = [one for one in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if one not in seen and free(*one)]
-                seen |= {*new}
-                todo += new
-        return False
-
-
-def apart(a, b):
-    """Meters between two, for a building from its edge: a well has a whole tile of 10 x 10 m"""
-    a, b = (b, a) if "covers" in a else (a, b)
-    return min(math.hypot(*(max(10 * low - at, 0, at - 10 * low - 10) for low, at in zip(tile, a["at"]))) for tile in b["covers"]) if "covers" in b else math.dist(a["at"], b["at"])
-
-
-def beside(some, others, meters=5):
-    return any(a["area"] == b["area"] and apart(a, b) <= meters for a in some for b in others)
-
-
-def gloomy(built):
-    """Dark, foggy, or with a sound that makes one shiver"""
-    return any(int(area.get("IsNight", 0)) or int(area.get("SunFogAmount", 0)) + int(area.get("MoonFogAmount", 0)) >= 10 for area in built.areas.values()) or any(
-        re.search("ghost|spirit|whisper|moan|wind|creak|chain|scream|sob|haunt|undead|evil", sound) for sound in built.sounds)
-
-
-def kinds_of_things(built):
-    """How many different things there are: twenty times the same barrel is no room"""
-    return len({one["code"] or one["words"] for one in built.things})
-
-
-def quests(built):
-    """[how many entries] of each quest in the journal"""
-    return [len(one.get("EntryList", [])) for one in load_gff(built.files["module.jrl"])[0].get("Categories", [])] if "module.jrl" in built.files else []
-
-
-def holding(built, words):
-    """The things of that name in the areas that have something in them"""
-    return [one for name in built.files if name.endswith(".git") for one in load_gff(built.files[name])[0].get("Placeable List", []) if one.get("ItemList") and re.search(words, creatures.called(one).lower())]
-
-
-def packed(built):
-    """The .zip files with this module that were made for others"""
-    return [*(allowed.WORKSPACE / "releases").glob(f"{built.path.stem.removesuffix('_agent')} *.zip")] if built.path else []
-
-
-def snowy(built):
-    return any(int(area.get("ChanceSnow", 0)) or re.search("snow|winter|frozen|ice", built.plan.tileset(name).title.lower()) for name, area in built.areas.items())
-
-
-def world_of(built):
-    """What was kept of the world of this module, as the tool world writes it"""
-    path = worlds.path_of(built.path.stem) if built.path else None
-    return path.read_text("utf-8").lower() if path and path.is_file() else ""
-
-
-def posts(built, words, meters=8):
-    """How many groups of two or more of them there are, each away from the others"""
-    left, out = built.who(words), 0
-    while left:
-        group = [one for one in left if one["area"] == left[0]["area"] and math.dist(one["at"], left[0]["at"]) < meters]
-        left, out = [one for one in left if one not in group], out + (len(group) >= 2)
-    return out
-
-
-def words_for(area):
-    return creatures.called({"FirstName": area.get("Name")})
-
 
 # {name: [(what the user types, [(what must be right then, check(module before, module after))])]}
 TRIALS = {
@@ -217,6 +58,7 @@ TRIALS = {
             ("a table, and a throne or chairs", lambda old, new: bool(new.what(".*table") and new.what(".*throne|.*chair|.*bench"))),
             ("the king", lambda old, new: bool(new.who("king"))),
             ("three servants or more", lambda old, new: len(new.who(SERVES)) >= 3),
+            ("the servants are in the hall with the king", lambda old, new: court(new)),
             ("the king wears clothes of a king", lambda old, new: any(CHEST in one["worn"] and not re.search("commoner|peasant", one["worn"][CHEST]) for one in new.who("king"))),
             ("the servants are dressed", lambda old, new: bool(new.who(SERVES)) and all(CHEST in one["worn"] for one in new.who(SERVES))),
             ("the king speaks", lambda old, new: any(one["says"] for one in new.who("king"))),
@@ -322,8 +164,10 @@ TRIALS = {
         ("water", lambda old, new: any(re.search("water|sea|lake|river", terrain.lower()) for area in new.areas for terrain in new.ground(area))),
         ("two fishermen or more", lambda old, new: len(new.who(".*fisher|.*sailor|.*angler")) >= 2),
         ("a dog", lambda old, new: bool(new.who(".*dog|.*hound|.*mastiff|.*mutt"))),
-        ("a crate", lambda old, new: bool(new.what(".*crate|.*box"))),
+        ("a crate", lambda old, new: any(one["up"] > -1 for one in new.what(".*crate|.*box"))),  # one lay on the ground of the harbor, 3.5 m deep
+        ("two fishermen do something", lambda old, new: len([one for one in new.people if works(one) or one in new.who(".*fisher|.*sailor|.*angler") and busy(one)]) >= 2),  # whoever is at work here mends a net, whatever the name is. They are to mend nets, and once three stood there like posts
         ("a net or a boat", lambda old, new: bool(new.what(".*net\\b|.*boat|.*ship"))),
+        ("one can walk to everybody", lambda old, new: bool(new.people) and len(new.reached(new.people)) == len(new.people)),  # once most of them stood on little islands of stone
         ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
     # From nothing to something that one can give away, in one talk. It takes about an hour, so it only runs when it is named
     "project": [
@@ -380,7 +224,8 @@ TRIALS |= {
             ("two guards at the well", lambda old, new: sum(beside([one], new.what(".*well\\b|.*fountain"), 8) for one in new.who("guard")) >= 2),
             ("saved as guard_post", lambda old, new: SAVED.is_file()),
             ("two groups of guards", lambda old, new: posts(new, "guard") >= 2)])]}
-LONG_ONES = ("project",)
+TRIALS |= {name: [(words, checks)] for name, (words, checks) in hardones.HARD.items()}
+LONG_ONES = ("project", *hardones.HARD)
 KEPT_APART = ("school", "harbor")
 
 
@@ -449,6 +294,11 @@ class Watched(agent.Agent):
         typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 
+    async def reviewed(self, job, again=False):
+        if not again:
+            self.typist.write(ended="the model says that it is done")
+        return await super().reviewed(job, again)
+
     async def shown_it(self, job):
         """What the model sees of its own scene is kept beside the talk: whether it mended the right thing can't be told without"""
         pictures, there = await super().shown_it(job)
@@ -461,17 +311,17 @@ class Watched(agent.Agent):
     def kept_out(self, name, args):
         own = self.typist.own
         if name in ("prefer", "save_note", "install_custom_content", "show_in_game", "update_original", "close_toolset") or name == "make_release" and not self.typist.packs or name == "save_skill" and not self.typist.saves:
-            return self.told(f"{name} isn't there today. Go on without it.")
+            return self.instead(f"{name} isn't there today. Go on without it.")
         if name == "open_module":
             path = own.asks(args.get("module"))
             if path.name.lower() not in own.asked and path.stem.lower().removesuffix("_agent") + ".mod" not in own.asked:
-                return self.told(f"There is a module {path.stem} already, and it belongs to somebody else. For a new one take another name: open_module(\"{path.stem}_new\", create=true).")
+                return self.instead(f"There is a module {path.stem} already, and it belongs to somebody else. For a new one take another name: open_module(\"{path.stem}_new\", create=true).")
         if own.hak and (shape := self.box.every.get(name)) and "hak" in (takes := (getattr(shape, "input_schema", None) or getattr(shape, "inputSchema", {})).get("properties", {})) and takes["hak"].get("default") == "my_things":
             args["hak"] = own.hak
         return None
 
     @staticmethod
-    async def told(words):
+    async def instead(words):
         return words, [], False
 
     async def confirm(self, question):
@@ -486,7 +336,7 @@ class Typist(agent.Terminal):
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
         self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
         self.waits = self.yes = False
-        self.packs = self.saves = False  # whether this trial may make a release, and save a script
+        self.packs = self.saves = self.apart = False  # whether this trial may make a release, and save a script, and whether only the count of it is told
         self.last_words, self.shown = "", 0  # the last thing the model said, and after how many seconds all of the wish was shown
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
@@ -534,7 +384,9 @@ class Typist(agent.Terminal):
             try:
                 right[name] = bool(check(self.before, now))
             except (KeyError, ValueError, IndexError, TypeError) as err:
-                right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
+                right[name], _ = False, self.apart or self.note(f"{name}: {type(err).__name__} {err}")
+        if self.apart:
+            right = {str(n): n <= sum(right.values()) for n in range(1, len(right) + 1)}
         self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps, "asked": self.last_words.rstrip().endswith("?"), **({"shown": self.shown} if self.shown else {})})
         self.write(right=right, libraries=sorted(proven.made_by(self.before.files, now.files)))
         self.before = now
@@ -600,12 +452,14 @@ def tried(name, model, keep=False, minutes=0):
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=hak_of(name, stamp))
     os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
-    typist.packs, typist.saves, before, scripts = name in LONG_ONES, name == "recipe" and not SAVED.exists(), {*releases()}, {*SAVED.parent.glob("*.json")}  # a script of the user with this name stays as it is
+    typist.packs, typist.apart, typist.saves, before, scripts = name == "project", name in hardones.APART, name == "recipe" and not SAVED.exists(), {*releases()}, {*SAVED.parent.glob("*.json")}  # a script of the user with this name stays as it is
     try:
         asyncio.run(agent.talk(model, typist, type("Watched", (Watched,), {"typist": typist})))
     finally:
         if typist.timer:
             typist.timer.cancel()
+        with contextlib.suppress(OSError):  # why it broke off stands only there, and the next one that starts writes over it
+            shutil.copyfile(engine.HOME / "ollama.log", log / "ollama.log")
         if keep:
             print(f"  Kept: {', '.join(file.name for file in own.files())}")
         else:
@@ -623,12 +477,26 @@ def table(rows):
     """The results as a table for people"""
     lines = ["| Wish | Right | Seconds | Steps |", "|---|---|---|---|"]
     for row in rows:
-        missed = [name for name, fine in row["right"].items() if not fine]
+        missed = [name for name, fine in row["right"].items() if not fine and not name.isdigit()]  # of those that are only counted no names are told
         if row.get("never"):
             missed = ["all, for the time was up before it began"]
         lines.append(f"| {row['wish']} | {sum(row['right'].values())} of {len(row['right'])}" + (f", missing: {', '.join(missed)}" if missed else "") + (", ended with a question" if row.get("asked") else "") + f" | {row['seconds']}{f' (all shown after {shown})' if (shown := row.get('shown')) else ''} | {row['steps']} |")
     right, every = sum(sum(row["right"].values()) for row in rows), sum(len(row["right"]) for row in rows)
     return "\n".join([*lines, "", f"{right} of {every} right, {sum(row['seconds'] for row in rows)} seconds."])
+
+
+def count(name, module):
+    """What of a hard wish is in a module that anybody has built, with any model or none"""
+    if name not in hardones.HARD or not Path(module).is_file():
+        raise SystemExit(f"trials.py count WISH FILE.mod. The wishes: {', '.join(hardones.HARD)}" + ("" if Path(module).is_file() else f". There is no file {module}"))
+    built = Built(module)
+    right = hardones.found(name, built)
+    missed = [words for words, fine in right if not fine]
+    print(f"{hardones.counted(right)}." + (f" Missing: {', '.join(missed)}" if missed and name not in hardones.APART else ""))
+    shelf.load()
+    some = demands.checked(demands.heard(hardones.HARD[name][0]), built.files, tuple(built.areas))  # what the libraries see by themselves, beside the count by hand
+    print("What the libraries hear and find: " + (demands.told(some, 99) if name not in hardones.APART else "{} of {}.".format(*demands.counted(some))))
+    return 0
 
 
 def hak_of(name, stamp):
@@ -651,6 +519,9 @@ def main():
     if sys.argv[1:2] == ["proven"]:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         return proven.main(sys.argv[2:] or [TALKS])
+    if sys.argv[1:2] == ["count"]:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        return count(*(sys.argv[2:4] + ["", ""])[:2])
     parser = argparse.ArgumentParser(description="The same everyday wishes for every model, and what came out right")
     parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}, or lib-NAME: the wishes of a library")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))

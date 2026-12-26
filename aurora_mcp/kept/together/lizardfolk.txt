@@ -1,15 +1,15 @@
 # A race with a body of its own, from one sentence, and a king of it in armor with a crown: rules, bodies, armor and people
 world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
 call: make_rule(what="a race of lizardfolk: green scales, a long tail, a snout, clawed feet, +2 strength")
 call: make_person(who="Skarr: a lizardfolk king in chainmail with a greataxe, a gold crown and brown scales")
-shows: bodies shelf.GIVERS, bodies shelf.SHAPES, people shelf.FOLK, rules make_rule, rules shelf.GIVERS
-accepted: after update 160, 2026-12-25, a0a9c6a6: the first one
-accepted: after update 168, 2026-12-25, e68a699e: the pictures of their heads have sides that the toolset takes, or a crown makes them silver
-accepted: after update 168, 2026-12-25, 4cc1a00f: their heads have a longer snout, brows and a higher crest
-accepted: after update 169, 2026-12-25, 6f26606d: their skulls are rounder, and the toolset takes the picture of a crowned head from the file of the usual body
-accepted: after update 176, 2026-12-25, e0bc5f24: since update 176 people get their own place in the palette, and the answer says which hak was written
+shows: bodies shelf.GIVERS, bodies shelf.SHAPES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
+accepted: after update 253, 2026-12-25, be686cf2: the first one
 ---
 said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
   - Written into my_things.hak.
   - Made the race Lizardfolk: row 30 of racialtypes.2da, with the body of a lizard. Players find it when they make a character.
   - Lizardfolk are a people of their own, with the body of a lizard. They have green skin.
@@ -26,12 +26,18 @@ said 1
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
   - All 6 scripts are compiled and saved.
-said 2
+said 3
   - Made 'Skarr', blueprint skarr: Lizardfolk man, Commoner 1, True Neutral. Chosen or said: head 200; skin brown; hair dark brown; tail Tail, scaled long skin 4 hair 15; faction Commoner; portrait lizfolk_; sound set Human, Male, Noble, Snobbish. Wears: Chainmail, Greataxe. It has the body of a lizard. Its tail is thick and scaled, in the color of its skin. It has a crown of gold, which made the new head 200.
   - To place: make_person('Skarr', area=..., next_to=...).
   - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
 module
-  module.ifo: Mod_CustomTlk my_things, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
     Mod_HakList: my_things
   rule_on_enter.nss: 5 lines
     | void main()

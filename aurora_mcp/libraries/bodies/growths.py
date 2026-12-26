@@ -132,9 +132,8 @@ def paint_of(words, plain):
 class Shelf:
     """What the user's hak has already, and what comes to it. tables: gives a table as the module will have it; find: the bytes of a file of the module's haks or the game"""
     def __init__(self, hak, tables, find, folder, also=None):
-        path = hakbox.hak_path(hak) if hak else None  # without one all that is found counts as there
-        self.there, self.anywhere = {name.lower() for name in hakbox.files_of(path, missing=())} if hak else set(), not hak
-        self.contents = hakbox.contents(path) if self.there else {}
+        self.contents, self.anywhere = hakbox.all_files(hak) if hak else {}, not hak  # without one all that is found counts as there
+        self.there = {name.lower() for name in self.contents}
         self.also = {} if also is None else also  # of others in the same step
         self.tables, self.find, self.folder, self.files, self.rows = tables, find, Path(folder), {}, {}
 
@@ -286,7 +285,7 @@ def made_head(shelf, wishes, body, base, dyes):
     notes = [note_of(what, wish.form or PLAIN.get(what) or heads.PLAIN[what], wish) for what, wish in sorted(wishes.items(), key=lambda one: one[0] not in ON_TOP)]
     key = " & ".join(notes) + (f"|{','.join(map(str, dyes.values()))}" if own else "")
     note = re.compile(rb"# (.+) on (\d+)\r?\n")
-    mine = {name: found for name, data in {**shelf.contents, **shelf.files}.items() if name.startswith(f"{bodies[0]}_head") and name.endswith(".mdl") and (found := note.match(data[:400]))}
+    mine = {name: found for name, data in {**shelf.contents, **shelf.also, **shelf.files}.items() if name.startswith(f"{bodies[0]}_head") and name.endswith(".mdl") and (found := note.match(data[:400]))}
     if same := next((name for name, found in mine.items() if found[1].decode() == key and int(found[2]) == base and (shelf.has(f"{name[:-4]}.plt") or shelf.has(f"{name[:-4]}.dds"))), None):
         return int(same[-7:-4])
     if not shelf.get(head_file(bodies[0], base)):

@@ -99,6 +99,22 @@ def understood(sentence, title=""):
     return Wish(title.strip() or title_of(words), str(sentence).strip(), " ".join(words), goes, every, when, far, everywhere, loud, large, tuple(unused))
 
 
+def several(sentence):
+    """"Seagulls calling, waves on the shore, a distant horn" are three sounds, but "a bell, quietly, every 20 seconds" is one -> [sentence]. As one, a beggar called out for all three"""
+    parts = [part.strip() for part in re.split(r",(?:\s*and\b)?", str(sentence)) if part.strip()]
+    if len(parts) < 2 or any(re.match(r"(?:\w+(?:ing|ly|ed)(?:$|\s+(?:in|at|on|by|from|through|over|and|the|an?|\w+ly)\b)|or|but|which|that|then|every)", part, re.I) for part in parts):
+        return [sentence]
+    out, heard = [], set()
+    for part in parts:
+        some = soundbook.chosen(wish.words)[0] if (wish := understood(part)).words else []
+        if some and some[0] not in heard:
+            out.append(part)
+            heard.add(some[0])
+        else:  # how the one before goes, or something that nobody has: built() tells of it
+            out = [*out[:-1], f"{out[-1]}, {part}"] if out else [part]
+    return out
+
+
 def title_of(words):
     return " ".join(word.capitalize() for word in words[:4]) or "Sound"
 
@@ -143,6 +159,10 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
                 name = code if len(some) == 1 else f"{code}_{n}"
                 one = gamesounds.taken(what, name, wish.large, goes == ON, haks, 30.0 if goes == ON else 15.0)
                 data = one.data
+                if data and not one.credit:  # not one of the game that becomes a loop below: that stays the game's
+                    here = str(what).lower().removesuffix(".wav") in soundbook.HERE
+                    if here or not gamesounds.of_the_game(what):
+                        soundbook.remember(data, "Made here" if here else "Your own file")
                 if not data and goes == ON and not soundbook.endless(one.name):  # one of the game that ends: its end is joined to its beginning
                     data = wavebox.written(wavebox.fitted(wavebox.read(gamesounds.data_of(one.name, haks)), 30.0, True, None))
                 if data:

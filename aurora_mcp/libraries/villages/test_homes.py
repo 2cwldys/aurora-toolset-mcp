@@ -1,0 +1,64 @@
+"""Tests of houses, roads and water in a wish. With the made-up meadow of test_hamlet.py: neither the game nor the toolset is needed"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
+import test_hamlet as world  # noqa: E402  it loads the shelf
+
+import demands
+import homes
+import plans
+from demands import MISSING, THERE, WRONG
+
+
+class Homes(unittest.TestCase):
+    def setUp(self):
+        self.plan = plans.Plan({}, (), lambda name: world.GREEN)
+        self.area = self.plan.new_area("Green", "tgreen", 12, 12)
+        for what, does in (("plan_of", lambda files: self.plan),):
+            here = mock.patch.object(homes, what, does)
+            here.start()
+            self.addCleanup(here.stop)
+
+    def heard(self, wish):
+        return [(one.words, one.kind, one.many) for one in demands.heard(wish) if one.kind in ("area", "room")]
+
+    def states(self, wish):
+        files = self.plan.drv.check.files()
+        return [homes.checks(one, files, (self.area,)) for one in homes.hears(wish)]
+
+    def test_the_words_for_it(self):
+        self.assertEqual(self.heard("a small harbor town: a quay with two boats, and four houses around a square"),
+                         [("a small harbor town", "area", 1), ("a quay", "area", 1), ("two boats", "room", 2), ("four houses", "room", 4), ("a square", "area", 1)])
+        self.assertEqual([one.words for one in homes.hears("two cottages around a well")], ["two cottages", "a well"])
+        self.assertEqual(homes.hears("a well", (demands.Demand("a well", "thing", start=0),)), [])  # others know it as a thing
+        self.assertEqual(self.heard("a captain walks from the quay to the inn"), [])  # that is his way
+        self.assertEqual(self.heard("a captain. The captain tells of a ship that never came back"), [])
+        self.assertEqual(self.heard("a village without a road"), [("a village", "area", 1), ("without a road", "area", 0)])
+
+    def test_how_it_is_brought(self):
+        self.assertEqual(homes.hears("two houses")[0].how, 'place(area="AREA", things=[{"kind": "building", "what": "house"}, {"kind": "building", "what": "house"}])')
+
+    def test_houses_are_counted(self):
+        self.assertEqual(self.states("two cottages"), [(MISSING, "0 of 2 stand there")])
+        self.assertEqual(self.states("a village")[0][0], WRONG)
+        self.plan.place(self.area, [{"kind": "building", "what": what} for what in ("House 1", "Turf House", "Temple")])
+        self.assertEqual(self.states("two cottages"), [(THERE, "")])
+        self.assertEqual(self.states("a village"), [(THERE, "")])
+        self.assertEqual(self.states("no houses")[0][0], WRONG)
+        self.assertEqual(self.states("a well"), [(MISSING, "0 of 1 stand there")])
+        self.assertEqual(self.states("an inn"), [(MISSING, "0 of 1 stand there")])
+
+    def test_others_can_ask_for_a_building(self):
+        self.plan.place(self.area, [{"kind": "building", "what": "Temple", "x": 3, "y": 4}])
+        self.assertEqual([demands.spot(one)[:2] for _, one in homes.meant_by("the church", self.plan.drv.check.files(), (self.area,))], [(35, 45)])
+
+    def test_the_ground(self):
+        self.assertEqual(self.states("a river"), [(MISSING, "the ground has none")])
+        self.assertEqual(self.states("no river"), [(THERE, "")])
+
+
+if __name__ == "__main__":
+    unittest.main()

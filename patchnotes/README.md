@@ -11,6 +11,60 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 287 | 2026-12-25 | [Two quick saves are told apart](0287-two-quick-saves-are-told-apart.md) |
+| 286 | 2026-12-25 | [Minimize the toolset, and the work goes on](0286-minimize-the-toolset-and-the-work-goes-on.md) |
+| 285 | 2026-12-25 | [In fast mode a whole wish goes into the module in one go](0285-in-fast-mode-a-whole-wish-goes-into-the-module-in.md) |
+| 284 | 2026-12-25 | [The guard greets your dwarf, and the baker remembers you](0284-the-guard-greets-your-dwarf-and-the-baker-remember.md) |
+| 283 | 2026-12-25 | [A preview can't become ugly any more without somebody noticing it](0283-a-preview-can-t-become-ugly-any-more-without-someb.md) |
+| 282 | 2026-12-25 | [Big modules and big haks are answered much faster](0282-big-modules-and-big-haks-are-answered-much-faster.md) |
+| 281 | 2026-12-25 | [An area gets a loading screen of its own](0281-an-area-gets-a-loading-screen-of-its-own.md) |
+| 280 | 2026-12-25 | [After a mend only what was red is checked again](0280-after-a-mend-only-what-was-red-is-checked-again.md) |
+| 279 | 2026-12-25 | [A model that you change in Blender before your yes is shown again](0279-a-model-that-you-change-in-blender-before-your-yes.md) |
+| 278 | 2026-12-25 | [Somebody in own armor who holds a sword gets both](0278-somebody-in-own-armor-who-holds-a-sword-gets-both.md) |
+| 277 | 2026-12-25 | [How well a hard wish came true is counted more strictly](0277-how-well-a-hard-wish-came-true-is-counted-more-str.md) |
+| 276 | 2026-12-25 | [On the phone you stand inside the hall](0276-on-the-phone-you-stand-inside-the-hall.md) |
+| 275 | 2026-12-25 | [Cracks you can see, round is round, and a spear in the hand of a statue](0275-cracks-you-can-see-round-is-round-and-a-spear-in-t.md) |
+| 274 | 2026-12-25 | [A chest of black iron keeps its golden lock](0274-a-chest-of-black-iron-keeps-its-golden-lock.md) |
+| 273 | 2026-12-25 | [Cook Marta is a woman](0273-cook-marta-is-a-woman.md) |
+| 272 | 2026-12-25 | [The local model stops at once](0272-the-local-model-stops-at-once.md) |
+| 271 | 2026-12-25 | [Openings, cracks and tips of a sculpture go where you say](0271-openings-cracks-and-tips-of-a-sculpture-go-where-y.md) |
+| 270 | 2026-12-25 | [A sculpture has to look like the thing it is](0270-a-sculpture-has-to-look-like-the-thing-it-is.md) |
+| 269 | 2026-12-25 | [A cook goes to the stove](0269-a-cook-goes-to-the-stove.md) |
+| 268 | 2026-12-25 | [Harmless traps first, and none at the entrance](0268-harmless-traps-first-and-none-at-the-entrance.md) |
+| 267 | 2026-12-25 | [Pickaxes, shovels and ore](0267-pickaxes-shovels-and-ore.md) |
+| 266 | 2026-12-25 | [The local agent takes a long wish in the right order](0266-the-local-agent-takes-a-long-wish-in-the-right-ord.md) |
+| 265 | 2026-12-25 | [What is missing is told before you say yes](0265-what-is-missing-is-told-before-you-say-yes.md) |
+| 264 | 2026-12-25 | [A tick for each thing that you asked for](0264-a-tick-for-each-thing-that-you-asked-for.md) |
+| 263 | 2026-12-25 | [Everything in your wish is counted, not only the people](0263-everything-in-your-wish-is-counted-not-only-the-pe.md) |
+| 262 | 2026-12-25 | [A sculpture that you change before your yes is shown again](0262-a-sculpture-that-you-change-before-your-yes-is-sho.md) |
+| 261 | 2026-12-25 | [A cloak in another color keeps its magic, its hood and its trim](0261-a-cloak-in-another-color-keeps-its-magic-its-hood.md) |
+| 260 | 2026-12-25 | [A new tileset and the buildings in it are one wish](0260-a-new-tileset-and-the-buildings-in-it-are-one-wish.md) |
+| 259 | 2026-12-25 | [A script that calls something unknown is told what is wrong](0259-a-script-that-calls-something-unknown-is-told-what.md) |
+| 258 | 2026-12-25 | [A tag on somebody stays on them](0258-a-tag-on-somebody-stays-on-them.md) |
+| 257 | 2026-12-25 | [People in a module with tables of its own](0257-people-in-a-module-with-tables-of-its-own.md) |
+| 256 | 2026-12-25 | [Own things and people of other modules can come before the first area](0256-own-things-and-people-of-other-modules-can-come-be.md) |
+| 255 | 2026-12-25 | [Say who and what is in which room](0255-say-who-and-what-is-in-which-room.md) |
+| 254 | 2026-12-25 | [Harder from room to room](0254-harder-from-room-to-room.md) |
+| 253 | 2026-12-25 | [Two swords of one wish keep their own looks after your yes](0253-two-swords-of-one-wish-keep-their-own-looks-after.md) |
+| 252 | 2026-12-25 | [Traps, loot and a level for single rooms](0252-traps-loot-and-a-level-for-single-rooms.md) |
+| 251 | 2026-12-25 | [New things begin with the nearest one of the game](0251-new-things-begin-with-the-nearest-one-of-the-game.md) |
+| 250 | 2026-12-25 | [Your own models from Blender, step by step](0250-your-own-models-from-blender-step-by-step.md) |
+| 249 | 2026-12-25 | [On the phone you can read, ask to see, and hear](0249-on-the-phone-you-can-read-ask-to-see-and-hear.md) |
+| 248 | 2026-12-25 | [What your wish asks for is counted, one demand after the other](0248-what-your-wish-asks-for-is-counted-one-demand-afte.md) |
+| 247 | 2026-12-25 | [The local agent stays at it, and tells the truth at the end](0247-the-local-agent-stays-at-it-and-tells-the-truth-at.md) |
+| 246 | 2026-12-25 | [Whoever is drunk sways and hiccups](0246-whoever-is-drunk-sways-and-hiccups.md) |
+| 245 | 2026-12-25 | [A full hall is full, and everybody in it has a place and something to say](0245-a-full-hall-is-full-and-everybody-in-it-has-a-plac.md) |
+| 244 | 2026-12-25 | [A village lives around its well](0244-a-village-lives-around-its-well.md) |
+| 243 | 2026-12-25 | [A harbor stands at the water](0243-a-harbor-stands-at-the-water.md) |
+| 242 | 2026-12-25 | [A guard of level 3 no longer gets epic feats](0242-a-guard-of-level-3-no-longer-gets-epic-feats.md) |
+| 241 | 2026-12-25 | [Old names of tools go on working](0241-old-names-of-tools-go-on-working.md) |
+| 240 | 2026-12-25 | [Say a whole place in one sentence](0240-say-a-whole-place-in-one-sentence.md) |
+| 239 | 2026-12-25 | [A name can't be taken twice](0239-a-name-can-t-be-taken-twice.md) |
+| 238 | 2026-12-25 | [Names, numbers and things in a sentence are read as you mean them](0238-names-numbers-and-things-in-a-sentence-are-read-as.md) |
+| 237 | 2026-12-25 | [What you ask for counts](0237-what-you-ask-for-counts.md) |
+| 236 | 2026-12-25 | [Rooms in your own words](0236-rooms-in-your-own-words.md) |
+| 235 | 2026-12-25 | [The tests run side by side, and a server that never answers holds up nothing](0235-the-tests-run-side-by-side-and-a-server-that-never.md) |
+| 234 | 2026-12-25 | [A module without an area no longer brings the same window again and again](0234-a-module-without-an-area-no-longer-brings-the-same.md) |
 | 233 | 2026-12-25 | [A building for your tileset is shown again before it is made](0233-a-building-for-your-tileset-is-shown-again-before.md) |
 | 232 | 2026-12-25 | [Set tags on your phone](0232-set-tags-on-your-phone.md) |
 | 231 | 2026-12-25 | [Sounds, monsters, courts and scripts are tried with each change, too](0231-sounds-monsters-courts-and-scripts-are-tried-with.md) |

@@ -16,6 +16,7 @@ import limbs
 import modelbox
 import modeltext
 import stage
+import terrain
 import gamepictures
 from moves import product
 from PIL import Image
@@ -342,6 +343,18 @@ class Making(unittest.TestCase):
         out, _ = self.dressed("black straight horns", Head=200)  # not on top of the ones it has
         self.assertEqual(out, {"Head": 201})
         self.assertEqual(sum(stage.is_seen(node) for node in modeltext.read(self.one.files["pmh0_head201.mdl"]).nodes), 2)
+
+    def test_what_the_wish_has_made_so_far_counts_as_there(self):
+        """Nothing of it is in the hak before the yes, and the second one with the same horns got the same head once more"""
+        self.assertEqual(self.dressed("ram horns")[0], {"Head": 200})
+        with mock.patch.object(terrain, "over", self.one.files):
+            self.assertEqual(self.dressed("ram horns")[0], {"Head": 200})
+            self.assertEqual(self.one.files, {})
+            self.assertEqual(self.dressed("black straight horns")[0], {"Head": 201})
+        self.dressed("a forked tail")
+        with mock.patch.object(terrain, "over", self.one.files), mock.patch.dict(self.tables, tailmodel=self.one.files["tailmodel.2da"].decode()):
+            self.dressed("a forked tail")
+            self.assertEqual(self.one.files, {})
 
     def test_a_head_is_dyed_by_the_toolset_and_one_fits_every_skin(self):
         self.dressed("ram horns in the color of his hair", Skin="104")

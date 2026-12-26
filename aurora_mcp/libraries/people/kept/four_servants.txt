@@ -6,6 +6,7 @@ call: make_person(who="red hair", name="Servant")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 231, 2026-12-25, d8a275e7: the first one
 accepted: after update 217, 2026-12-25, d3d89252: the fourth has a number as well now: with the tag of the palette he shared his post with the next servant from there
+accepted: after update 233, 2026-12-25, f8f49ca3: in the small game all races have a body now, and its clothes cover the chest and take their colors
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -30,7 +31,7 @@ said 3
 module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
-  brown_commoners.uti: BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Commoner's Tunic", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  brown_commoners.uti: ArmorPart_Torso 3, BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Commoner's Tunic", Metal1Color 4, Metal2Color 4, ModelPart1 11
   hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 4 3, turned 2

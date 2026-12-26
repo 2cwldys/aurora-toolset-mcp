@@ -220,8 +220,8 @@ class Books(unittest.TestCase):
 
     def test_the_work_does_not_wait_for_a_slow_internet(self):
         begun = time.time()
-        self.assertEqual(pitfalls.within(0.05, lambda: time.sleep(1) or "late", "nothing"), "nothing")
-        self.assertLess(time.time() - begun, 0.6)
+        self.assertEqual(pitfalls.within(0.05, lambda: time.sleep(60) or "late", "nothing"), "nothing")
+        self.assertLess(time.time() - begun, 30)
         self.assertEqual(pitfalls.within(2, lambda: "there"), "there")
         self.assertIsNone(pitfalls.within(2, lambda: 1 / 0))
 

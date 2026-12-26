@@ -61,7 +61,11 @@ def said(model, words, **options):
     """What it answers to that, alone -> the text"""
     lending.free()
     form = {"format": options.pop("format")} if "format" in options else {}
-    answer = model.ask("/api/chat", {**model.question([{"role": "user", "content": words}], [], **options), "stream": False, **({"think": False} if model.can_think else {}), **form}, 180)
+    try:
+        answer = model.ask("/api/chat", {**model.question([{"role": "user", "content": words}], [], **options), "stream": False, **({"think": False} if model.can_think else {}), **form}, 180, lending.AGame)
+    except lending.program().Stopped:
+        lending.free()  # which says what the game is called
+        raise lending.program().Problem("It was stopped, for a game had begun. It is closed again: ask once more.") from None
     model.wrote += answer.get("eval_count") or 0
     return str((answer.get("message") or {}).get("content") or "")
 

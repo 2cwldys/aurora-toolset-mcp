@@ -20,6 +20,7 @@ import aurora_mcp
 import hakbox
 import ingame
 import nwnx
+import paper
 import reference
 import shelf
 
@@ -73,6 +74,11 @@ TOOLS = b'int HasPlugin(string sPlugin) { return NWNXGetIsAvailable() && NWNX_Co
 LOAD = b'#include "nwnx_events"\nvoid main() { if (NWNXGetIsAvailable()) NWNX_Events_SubscribeEvent("NWNX_ON_LANTERN_LIT_BEFORE", "on_lantern"); }'
 HANDLER = b'#include "nwnx_events"\nvoid main() { NWNX_Events_SkipEvent(); /* NWNX_SQL_ExecuteQuery("x"); */ }'
 SCRIPTS = {"greet.nss": GREET, "careful.nss": CAREFUL, "my_tools.nss": TOOLS, "my_load.nss": LOAD, "on_lantern.nss": HANDLER}
+
+
+def world():
+    """For results that are kept: a module with these scripts, and that NWNX beside the server"""
+    return paper.World(module=SCRIPTS, beside={f"submodules/nwnx/{name}": text.encode() for name, text in FILES.items()})
 
 
 class WithNWNX(unittest.TestCase):

@@ -106,6 +106,11 @@ def info_written(module, change):
         partial.unlink(missing_ok=True)
 
 
+def use_haks(module, haks):
+    """Writes this list of haks, the highest first, into a module that no program has open"""
+    info_written(module, lambda info: info.update(Mod_HakList=gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in haks])))
+
+
 def put_on_top(module, hak):
     """Writes a hak above all others into the list of a module that no program has open. The toolset would build every area and script anew for that,
     which takes minutes in a large module; a hak that only adds new things doesn't need it."""

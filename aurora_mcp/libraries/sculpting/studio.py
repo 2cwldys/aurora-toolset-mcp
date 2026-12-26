@@ -14,7 +14,6 @@ import blender
 import dress
 import furniture
 import glb
-import hakbox
 import maker
 import modelbook
 import modelbox
@@ -895,10 +894,16 @@ def claims(name, sentence, own):
     return bool(folder().is_dir() and meant(name, naming.how_many(sentence)[1]))
 
 
+def behind(name, sentence):
+    """shelf.Maker.behind: "sculpted Black Chest" stays the same words when its lid gets another shape"""
+    draft = kept(title) if (title := meant(name, naming.how_many(sentence)[1])) else None
+    return [draft["begin"], draft["steps"]] if draft else None
+
+
 def all_made(rows, tools):
     """shelf.Maker.made"""
     files, out, there = {}, [], workshop.those_in(tools.hak)
-    names = modelbox.taken(tools.hak, tools.haks) - {f for f in hakbox.files_of(hakbox.hak_path(tools.hak), missing=())}
+    names = modelbox.taken(tools.hak, tools.haks)
     place = bench.data / "for_blender" / "things"
     place.mkdir(parents=True, exist_ok=True)
     for n, (name, sentence) in enumerate(rows):
@@ -931,4 +936,4 @@ def all_made(rows, tools):
     return files, {}, out
 
 
-MAKER = Maker(claims, all_made)
+MAKER = Maker(claims, all_made, behind=behind)

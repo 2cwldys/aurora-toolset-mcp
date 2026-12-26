@@ -1,0 +1,123 @@
+"""Tests of whether those who are asked for stand there as it was said. People, clothes and colors are made up, neither the game nor the toolset is needed"""
+import io
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+
+import creatures
+import demands
+import shelf
+
+shelf.load()
+import asked  # noqa: E402  the shelf knows where it stands
+import proof  # noqa: E402
+
+SHADES = [(150, 20, 20), (20, 30, 160), (240, 240, 240), (60, 60, 60)]  # red, blue, white and dark gray
+CHEST, HAND = 2, 16
+
+
+def item(name, slot, color=None):
+    return gff.Struct(slot, LocalizedName=creatures.text(name), BaseItem=gff.Int(16 if slot == CHEST else 1), **({"Cloth1Color": gff.Byte(color)} if color is not None else {}))
+
+
+def somebody(name, worn=(), race=6, sex=0, hair=0, head=1, **more):
+    return gff.Struct(4, FirstName=creatures.text(name), Tag=gff.CExoString("X"), TemplateResRef=gff.ResRef(name.replace(" ", "_").lower()[:16]), Race=gff.Byte(race), Gender=gff.Byte(sex), Color_Hair=gff.Byte(hair),
+                      Appearance_Head=gff.Byte(head), Equip_ItemList=gff.List([*worn]), **more)
+
+
+def area(*people):
+    root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+    root["Creature List"] = gff.List([*people])
+    gff.write(out, root, b"GIT ")
+    return out.getvalue()
+
+
+def blueprint(comment):
+    out = io.BytesIO()
+    gff.write(out, gff.Struct(0xFFFFFFFF, Comment=gff.CExoString(comment)), b"UTC ")
+    return out.getvalue()
+
+
+class Proof(unittest.TestCase):
+    def setUp(self):
+        table = {1: {"label": "longsword"}, 10: {"label": "halberd"}, 16: {"label": "armor"}}
+        for what, name, does in ((asked, "rows", lambda: ()), (proof.colors, "seen", lambda layer, haks=(): SHADES), (proof.wardrobe, "base_items", lambda haks=(): table),
+                                 (proof.faces, "words_of", lambda body, number: frozenset(["beard"] if number == 5 else ["short"]))):
+            here = mock.patch.object(what, name, does)
+            here.start()
+            self.addCleanup(here.stop)
+
+    def states(self, wish, *people, **files):
+        files = {"hall.git": area(*people), **{name.replace("__", "."): data for name, data in files.items()}}
+        return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind]
+
+    def test_others_can_ask_who_is_meant(self):
+        files = {"hall.git": area(somebody("King Harald"), somebody("The King's Guard"), somebody("Anna", sex=1))}
+        self.assertEqual([creatures.called(one) for _, one in demands.meant("the king", files, ("hall",))], ["King Harald"])
+        self.assertEqual(proof.meant_by("the long table", files, ("hall",)), [])
+
+    def why(self, wish, *people):
+        return " ".join(one.why for one in demands.checked(demands.heard(wish), {"hall.git": area(*people)}, ("hall",)) if one.kind)
+
+    def test_how_many_are_there(self):
+        guards = [somebody(f"Guard {n}") for n in range(3)]
+        self.assertEqual(self.states("three guards", *guards), [("three guards", "there")])
+        self.assertEqual(self.states("three guards", *guards[:2]), [("three guards", "missing")])
+        self.assertIn("only 2 of 3", self.why("three guards", *guards[:2]))
+        self.assertEqual(self.states("no guards", *guards[:1]), [("no guards", "wrong")])
+        self.assertEqual(self.states("remove the old dwarf", somebody("Old Tom", race=0)), [("remove the old dwarf", "wrong")])
+        self.assertEqual(self.states("no guards"), [("no guards", "there")])
+        self.assertEqual(self.states("a king", somebody("King Tom"), somebody("King Bob")), [("a king", "wrong")])
+
+    def test_a_kings_guard_is_no_king(self):
+        """Neither by a name nor by the sentence that somebody was made from"""
+        self.assertEqual(self.states("the king", somebody("The King's Guard")), [("the king", "missing")])
+        self.assertEqual(self.states("the king", somebody("Mary"), mary__utc=blueprint("make_person: Mary: a maid who serves the king")), [("the king", "missing")])
+        self.assertEqual(self.states("a maid", somebody("Mary", sex=1), mary__utc=blueprint("make_person: Mary: a maid who serves the king")), [("a maid", "there")])
+
+    def test_race_sex_and_build(self):
+        self.assertEqual(self.states("a dwarf guard", somebody("Guard", race=0)), [("a dwarf guard", "there")])
+        self.assertIn("Guard is no dwarf", self.why("a dwarf guard", somebody("Guard")))
+        self.assertIn("is a man", self.why("a queen", somebody("Queen Ann")))
+        self.assertIn("is not fat", self.why("a fat guard", somebody("Guard")))
+        self.assertEqual(self.states("a fat guard", somebody("Guard", Phenotype=gff.Int(2))), [("a fat guard", "there")])
+
+    def test_what_no_file_tells_is_said(self):
+        self.assertIn("no file tells whether they are loyal", self.why("a loyal guard", somebody("Guard")))
+
+    def test_clothes_by_color_and_kind(self):
+        wish = "two guards in red"
+        red, blue = item("Outfit", CHEST, 0), item("Outfit", CHEST, 1)
+        self.assertEqual(self.states(wish, somebody("Guard 1", [red]), somebody("Guard 2", [red])), [("two guards", "there"), ("red", "there")])
+        self.assertEqual(self.states(wish, somebody("Guard 1", [red]), somebody("Guard 2", [blue])), [("two guards", "there"), ("red", "wrong")])
+        self.assertIn("Guard 2: outfit isn't red", self.why(wish, somebody("Guard 1", [red]), somebody("Guard 2", [blue])))
+        self.assertEqual(self.states("a guard in plate armor", somebody("Guard", [item("Silk Robe", CHEST, 0)]))[1], ("plate armor", "wrong"))
+        self.assertEqual(self.states("a guard in red robes", somebody("Guard", [item("Full Plate", CHEST, 0)]))[1], ("red robes", "wrong"))
+        self.assertEqual(self.states("a guard in a red cloak", somebody("Guard", [red]))[1], ("a red cloak", "wrong"))  # a red outfit is no cloak
+
+    def test_weapons_beards_and_hair(self):
+        self.assertEqual(self.states("a guard with a longsword", somebody("Guard", [item("Old Friend", HAND)]))[1], ("a longsword", "there"))  # by what it is, not only by its name
+        self.assertIn("holds old friend", self.why("a guard with a halberd", somebody("Guard", [item("Old Friend", HAND)])))
+        self.assertEqual(self.states("a guard with a white beard", somebody("Guard", head=5, hair=2))[1], ("a white beard", "there"))
+        self.assertIn("a head without beard", self.why("a guard with a white beard", somebody("Guard", head=1, hair=2)))
+        self.assertIn("hair is red", self.why("a guard with a white beard", somebody("Guard", head=5, hair=0)))
+
+    def test_what_belongs_to_nobody_is_missing_too(self):
+        self.assertEqual(self.states("a guard in red"), [("a guard", "missing"), ("red", "missing")])
+
+    def test_everybody_has_clothes(self):
+        dressed, bare = somebody("Guard", [item("Outfit", CHEST, 0)]), somebody("Cook")
+        self.assertEqual(self.states("a guard and a cook, and do their clothes", dressed, bare)[-1], ("clothes", "wrong"))
+
+    def test_scars_can_not_be_told_from_files(self):
+        """So the demand stays open, and doesn't count as met"""
+        self.assertEqual(self.states("a guard with a scar", somebody("Guard"))[1], ("a scar", "open"))
+
+
+if __name__ == "__main__":
+    unittest.main()

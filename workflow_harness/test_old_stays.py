@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import causes  # noqa: E402
 import kept  # noqa: E402
+import looks  # noqa: E402
 import old_stays  # noqa: E402
 import what_changed  # noqa: E402
 
@@ -40,6 +41,7 @@ class Tests(unittest.TestCase):
 
     def test_the_page_tells_what_to_do(self):
         for given, words in (({}, "2 old wishes were made anew. 3 tests now, 2 before."), ({"made": old_stays.Wishes(1, [], 1)}, "1 old wish was made anew. 3 tests now, 2 before. 1 more wish needs the installed game"),
+                             ({"made": old_stays.Wishes(1, [], 0, "How 1 of their previews look was measured, too.")}, "1 old wish was made anew. How 1 of their previews look was measured, too. 3 tests now"),
                              ({"made": old_stays.Wishes(2, [OTHER], 0)}, "| A lamp of glass<br>(lamps/lamp) | hak my_things > lamp.mdl: 412 triangles, was 398<br>"),
                              ({"made": old_stays.Wishes(2, [OTHER], 0)}, "module.are: Name: Attic, was Cellar<br>and 1 more |\n\nNobody wanted that? Then your change does more than it should: mend it."),
                              ({"made": old_stays.Wishes(2, [OTHER], 0)}, '```\n' + old_stays.KEPT + ' look lamps/lamp\n' + old_stays.KEPT + ' accept lamps/lamp "why it is right like this"\n```'), ({"gone": [GONE]}, f"- {GONE}\n\nPut it back, or say"),
@@ -66,12 +68,14 @@ class Tests(unittest.TestCase):
         self.assertEqual((green, answer, [line for line in said if line.startswith("::")]), (True, '**Yes, except for what somebody wanted.** "A lamp" is another one now: brighter', []))
 
     def test_each_wish_that_needs_no_game_is_made(self):
-        cases = [SimpleNamespace(name=name, path=old_stays.ROOT / LAMP, world=world, words=words, shows=()) for name, world, words in
+        cases = [SimpleNamespace(name=name, path=old_stays.ROOT / LAMP, world=world, words=words, shows=(), drawn=("Attic | bright",) if name == "lamps/oil" else ()) for name, world, words in
                  (("lamps/lamp", "none", "A lamp of glass"), ("lamps/oil", "none", "Oil"), ("lamps/moon", kept.INSTALLED, "The moon"))]
-        said = []
-        with mock.patch.multiple(kept, cases=lambda names=(): cases, compared=lambda case: OTHER.apart if case.name == "lamps/lamp" else []):
-            made = old_stays.wishes(said.append)
-        self.assertEqual(made, old_stays.Wishes(2, [OTHER], 1))
+        for browser, told in ((True, "How 1 of their previews look was measured, too."), (False, "How 1 of their previews look was left out: no browser here draws unseen.")):
+            said, asked = [], []
+            with mock.patch.multiple(kept, cases=lambda names=(): cases, compared=lambda case, draws: asked.append(draws) or (OTHER.apart if case.name == "lamps/lamp" else [])), \
+                    mock.patch.object(looks, "can_be_drawn", lambda browser=browser: browser):
+                made = old_stays.wishes(said.append)
+            self.assertEqual((made, asked), (old_stays.Wishes(2, [OTHER], 1, told), [browser] * 2))
         self.assertIn(kept.red(cases[0], OTHER.apart), said)
         self.assertIn("another result than the one that was kept", causes.cause_of("\n".join(said)).means)
 
@@ -94,11 +98,14 @@ class Tests(unittest.TestCase):
                     subprocess.run(["git", "-C", folder, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args], check=True, capture_output=True)
                 return old_stays.tests_stay.git("rev-parse", "HEAD").decode().strip()
             subprocess.run(["git", "init", "-q", "-b", "main", folder], check=True, capture_output=True)
-            text = "# {}\nworld: none\ncall: make_it(what=\"a lamp\")\naccepted: after update 7, 2026-12-01, 1a2b3c4d: the first one\n{}---\nsize: {}\n"
+            text = "# {}\nworld: none\ncall: make_it(what=\"a lamp\")\ndrawn: Attic | bright 80\naccepted: after update 7, 2026-12-01, 1a2b3c4d: the first one\n{}---\nsize: {}\n"
             base = commit(lamp=text.format("A lamp", "", 1), oil=text.format("Oil", "", 1))
             self.assertEqual(old_stays.wanted(base), [])
             commit(lamp=text.format("A lamp", "accepted: after update 9, 2026-12-02, 2a2b3c4d: lamps are larger: as wished\n", 2), oil=text.format("More oil", "", 1), moon=text.format("Moon", "", 1))
             self.assertEqual(old_stays.wanted(base), [("together/lamp", "A lamp", "lamps are larger: as wished")])
+            base = old_stays.tests_stay.git("rev-parse", "HEAD").decode().strip()
+            commit(oil=text.format("More oil", "accepted: after update 10, 2026-12-03, 3a2b3c4d: more light\n", 1).replace("bright 80", "bright 99"))  # only how its preview looks
+            self.assertEqual(old_stays.wanted(base), [("together/oil", "More oil", "more light")])
 
 
 if __name__ == "__main__":

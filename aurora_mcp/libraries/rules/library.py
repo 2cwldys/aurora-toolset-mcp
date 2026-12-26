@@ -11,6 +11,7 @@ import hakbox
 import owntext
 import rulebench
 import rulebook
+import rulelist
 import rules
 import shelf
 import spellbook
@@ -63,7 +64,7 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
         trying.update(one.files | ({f"{one.talk.name}.tlk": one.talk.data()} if one.talk.changed else {}))  # with their names, for "a wizard who knows Ice Burst" may come next
         return "\n".join(made.told for made in one.made)
     path = hakbox.hak_path(hak)
-    if lost := owntext.speechless((hakbox.contents(path) if path.is_file() else {}) | one.files, one.talk.texts):
+    if lost := owntext.speechless(hakbox.all_files(hak) | one.files, one.talk.texts):
         raise ValueError(f"{path.stem}.hak was made for a module with another .tlk: nobody finds the names in {owntext.where(lost)} here, and the toolset stops at such a row. "
                          f"Give another name in hak, such as {path.stem[:12]}_2. Nothing was made.")
 
@@ -103,5 +104,5 @@ def give(fields, gift, files, haks, title):
     return [f"{title} {words}." for words in spellbook.taught(fields, spells, haks)] + [note] * bool(note)
 
 
-switcher.SHOWS.append(spelllist.KIND)
+switcher.SHOWS.extend([spelllist.KIND, *rulelist.KINDS])
 shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))

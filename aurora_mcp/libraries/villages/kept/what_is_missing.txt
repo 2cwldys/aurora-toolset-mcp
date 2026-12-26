@@ -6,6 +6,8 @@ call: review_area(area="Green", wish="a temple and two cottages around a well")
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.LACKS
 accepted: after update 115, 2026-12-25, 9dabe3ac: the first one
+accepted: after update 232, 2026-12-25, 84cb5710: the count of all that was asked for is told first now
+accepted: after update 232, 2026-12-25, 6303af1a: The library villages now hears temples, cottages and wells itself and counts them in the files
 ---
 said 1
   - Made and saved: green (Green), tgreen, 8 x 8 tiles
@@ -14,6 +16,8 @@ said 2
   - OK: House 1 at tile (3, 3), turned 1x
   - This tileset has no 'House 7', so it is 'House 1'
 said 3
+  - 0 of 3 demands of the user were found in the files (0 %).
+  - Missing: 'a temple': 0 of 1 stand there; 'two cottages': 1 of 2 stand there; 'a well': 0 of 1 stand there.
   - IMPORTANT: the wish names temple (0 of 1), cottages (1 of 2), well (0 of 1), and they aren't in green. place(area="green", things=[{"kind": "building", "what": "temple"}, {"kind": "building", "what": "cottage"}, {"kind": "building", "what": "well"}]), each finds its spot by itself
   - Maybe: Nothing but bare ground on 4 x 4 tiles from (4, 4). A clearing or field for something? If not, put trees, rocks or a building there.
   - Tiles with buildings and features 2%, roads, streams and walls 0%, bare ground 98%, trees 0%, water 0%, rocks 0%.

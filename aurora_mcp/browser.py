@@ -13,6 +13,8 @@ import time
 import webbrowser
 from pathlib import Path
 
+from PIL import Image
+
 import flags
 import outside
 import stage
@@ -220,6 +222,7 @@ class Browser:
         self.scene, said, unseen = scene, "", None
         self.tell(show=scene)
         self.showing()
+        flat = self.as_it_is(scene) if picture else None
         if not self.pages:
             why = in_the_way() if how == "browser" else ""
             if how == "browser" and not why:
@@ -229,12 +232,12 @@ class Browser:
                         why = "no browser is set as the usual one"
             if why or how == "address":
                 said = f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}"
-            if picture and (said or how == "off"):
+            if picture and not flat and (said or how == "off"):
                 unseen = hidden(self.url, self.folder, gently=bool(why))
             if not unseen and (said or how in ("off", "")):
-                return None, said
-        if not picture:
-            return None, said
+                return flat, said
+        if flat or not picture:
+            return flat, said
         try:
             shot, trouble = self.drawn(scene, seconds)
         finally:
@@ -242,6 +245,22 @@ class Browser:
                 unseen.kill()
                 self.pages = 0  # nobody looks at anything, so nothing has to follow the building
         return shot, " ".join(filter(None, (said, trouble)))
+
+    def as_it_is(self, scene):
+        """The file of a scene that is a picture itself, such as a loading screen: nobody has to draw it. Several are put below each other. None for any other"""
+        files = [self.folder / part["picture"] for part in self.about(scene).get("read") or () if part.get("picture")]
+        if len(files) < 2:
+            return files[0] if files else None
+        pages = []
+        for file in files[:8]:
+            with Image.open(file) as page:
+                pages.append(page.convert("RGB"))
+        whole = Image.new("RGB", (max(page.width for page in pages), sum(page.height + 6 for page in pages) - 6), "#17191f")
+        for n, page in enumerate(pages):
+            whole.paste(page, (0, sum(one.height + 6 for one in pages[:n])))
+        (shots := self.folder / "shots").mkdir(exist_ok=True)
+        stage.saved(whole, shots / f"{scene}-all.jpg", "JPEG", quality=88)
+        return shots / f"{scene}-all.jpg"
 
     def drawn(self, scene, seconds):
         """Waits for the page's picture -> (its file or None, what went wrong)"""
@@ -281,6 +300,13 @@ class Browser:
         if self.pages and self.scene == scene and self.server and self.server.poll() is None:
             self.tell(show=scene)
 
+    def asked(self, one):
+        """What the user asked for goes from the row of a preview into its scenes, for the pages read those. The row comes after the picture, so a page that is open hears of it -> [the scenes where it is new]"""
+        new = [scene for scene in dict.fromkeys((one["scene"], *one.get("scenes", ()))) if scene and self.about(scene).get("asked", []) != one["asked"] and flags.changed(self.folder, scene, newest=False, asked=one["asked"])]
+        for scene in new if self.runs else ():
+            self.tell(asked=scene)
+        return new
+
     def answer(self, seconds):
         """Waits for what the user says on the page -> (words, said yes), or None"""
         until = time.time() + seconds
@@ -309,6 +335,7 @@ class Recipes:
     """What it takes to make each preview, so that nobody sends it twice. In a file: the user may come back to one tomorrow"""
     def __init__(self, path, most=60):
         self.path, self.most, self.now = Path(path), most, 0  # now: the number of a wish that goes on
+        self.told = lambda one: None  # is called with a preview whose list of what was asked for is new
 
     def all(self):
         try:
@@ -319,14 +346,16 @@ class Recipes:
     def next(self):
         return self.now or max((one["number"] for one in self.all()), default=0) + 1
 
-    def add(self, number, scene, title, steps, scenes=(), wish=""):
+    def add(self, number, scene, title, steps, scenes=(), wish="", asked=()):
         """steps: [[a tool, what it is called with]]. scenes: all that show it. A wish that has more steps now keeps its number, but a yes was only for what it had then. wish: what the user said,
-        if it is known. All that they said to this one stays with it"""
+        if it is known. All that they said to this one stays with it. asked: what they asked for, and what of it is there, see demands.ticks"""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         said = [*dict.fromkeys([*(self.get(number) or {}).get("wishes", []), *([wish] if wish else [])])] if number else []
         rows = [one for one in self.all() if one["number"] != number] + [{"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()),
-                                                                          **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {})}]
+                                                                          **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {}), **({"asked": [*asked]} if asked else {})}]
         self.path.write_text(json.dumps(rows[-self.most:], ensure_ascii=False), "utf-8")
+        if rows[-1].get("asked"):
+            self.told(rows[-1])
 
     def agree(self, number, words=""):
         """The user said yes to this one"""
@@ -336,6 +365,8 @@ class Recipes:
     def note(self, number, **what):
         """Writes down what became of it: done, so many of its steps are made, or made, all of them"""
         self.path.write_text(json.dumps([{**one, **what} if one["number"] == number else one for one in self.all()], ensure_ascii=False), "utf-8")
+        if "asked" in what and (one := self.get(number)):
+            self.told(one)
 
     def get(self, number=0, scene=""):
         """The one with this number or scene, or the last one. None if there is none"""

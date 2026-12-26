@@ -28,7 +28,8 @@ tileset has, one building on each line.
      A picture of your own must fit together at its edges.
    - Sharper pictures for all of it: `sharpen_textures(["tileset:ttr01"], hak)`, called again until nothing is left. They also count for every tileset with the same ones.
    - `hide` takes buildings out of the palette only. Areas that have them keep them.
-4. `add_haks([hak], on_top=True)`; if the module has the hak already, `close_toolset` and `open_module`. Then `new_area` with the code, or `place`.
+4. `add_haks([hak], on_top=True)`, once, when all is in the hak: more changes and `build_into` find the new tileset by its code or name before the module has it.
+   Has the module the hak already? `close_toolset` and `open_module`. Then `new_area` with the code, or `place`.
 Nothing is ever moved or taken out of a tileset, because areas count its tiles: old areas stay as they are. The files of the game and of
 other haks are not touched. Without a code the change holds in every module that has your hak, and only there.
 

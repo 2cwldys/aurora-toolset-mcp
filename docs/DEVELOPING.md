@@ -24,6 +24,13 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. No engine file breaks this
 rule any more, and `aurora_mcp/test_layers.py` fails when one does. Still open: about 35 engine files, among them `jobs`, `meant` and `tilebook`, import each other in a circle.
 
+**The engine comes first, then the libraries,** and both hand over, so neither Claude nor a local model has to know who does what:
+
+- The engine's tools stand first in the list. `guide("who")` tells who does what, made from what the libraries say about themselves.
+- A library's tool that is called for an area that isn't there gets it from the engine within the same call. For anything else that has to be there first, call `bench.first(tool, ...)` and go on.
+- What an engine's tool can't use goes to the library whose tool `takes` it. Two that want the same words get neither: the user is asked.
+- A tool that goes by what stands in an area `adds`: what the engine puts there later in the same wish comes before it.
+
 **Pull requests:** anything for one theme, world or project is a library. A change to the engine is welcome when every library gains from it. If you need something from the engine for your library, make that a
 pull request of its own, without the library in it.
 
@@ -42,7 +49,7 @@ belong to the engine and which to a library. Both in one pull request, or a new 
 | `library.py` | What it brings: name, version, what it is for, the words that call for it, its tools, what it asks the user before it goes online, and where scripts can be searched |
 | `*.py` | Its code. Each file is imported by its name, so the names must be new ones |
 | `guides/*.md` | One guide or several. The first line is for the wiki: `<!-- wiki: icon | title | one line about it | part of the wiki -->` |
-| `test_*.py` | Its tests. `test.cmd` and GitHub run them |
+| `test_*.py` | Its tests. `test.cmd` and GitHub find and run them by themselves |
 
 [What a library may use of the engine](ENGINE.md) lists everything that the server lends to it and all hooks where it can hang itself up. `libraries/nwnx` is a whole library to look at. Claude and
 local agents get its tools at once: they open when somebody says one of the library's words. A library with a fault is left out, and `guide("start")` says why.
@@ -69,8 +76,8 @@ It also finds what comes in with a merged branch that is older than the newest n
 - For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
 
 ## Tests
-`test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
-for each fault you fix.
+`test.cmd` runs everything, several files at the same time; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
+for each fault you fix. A new file `test_x.py` beside the others is found by itself. It may lean on nothing that another one does at the same time: no fixed port, no file in this folder.
 
 **What is tested stays tested.** The more there is, the more a new thing can break. So a push is refused, here and on GitHub, if
 - a test that was there is gone, checks less than before, or can be skipped now
@@ -117,10 +124,14 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 | `runtime\python.exe workflow_harness\harness.py ...` | What it does |
 |---|---|
 | `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. Then what needs the game, or only looked for it, with the one of this computer. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
+| `owed` | The tests that could not be done while a game ran. `check` does them by itself, too, once no game runs |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
 | `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
+
+**After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
+game: tests that say so (`self.skipTest("A game runs, ...")`) turn nothing red. They are noted as owed, and are done first as soon as no game runs.
 
 You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
@@ -137,6 +148,8 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 `node tools/regress.js ztf01 older.hak`: it compares a tileset with a `.hak` you built before. Nothing generated belongs in git.
 
 ## A new tool
+**A tool gets another name:** the old one goes on working. Give it a line in `aurora_mcp\oldnames.py`: the new name, what its arguments are called now, and the values it had by itself. Every client, local agents, `guide` and saved scripts ask there.
+
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
 words or `brief.table`, not with JSON.
 
@@ -149,6 +162,10 @@ goes over one, shorten its first lines, for that is what a local model reads.
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
 modules of its own. `local_agent\trials.py proven` lists every tool and library with the wish that proved that a local model can use it, or `not proven yet`. It counts from the talks that stay
 on this computer, so what you add stands in the list by itself.
+
+`local_agent\hardones.py` has ten hard wishes with 29 to 57 demands each, and by hand what must be true of the saved module then. They run only when you name them: `local_agent\trials.py court`.
+`local_agent\trials.py count court "C:\...\X.mod"` counts a module that anybody else has built, with any model or none, in the same way: `31 of 32, 96 %. Missing: ...`. Of two of them only the count is
+told: whoever mends for what was missing there has no wish left that shows how it does with a new one. Below it stands what the libraries themselves hear in that wish and find of it (`demands.py`).
 
 ## Which version made this
 What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.

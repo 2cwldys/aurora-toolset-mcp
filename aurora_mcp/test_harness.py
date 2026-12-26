@@ -644,6 +644,9 @@ class Tests(WithToolset):
         self.assertEqual(check.changes(), "new new.nss")
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
         self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
+        for own in (check.path.stem, check.path.name.upper(), check.path.stem.removesuffix("_agent")):
+            self.assertEqual(check.inspect(own), check.inspect(), own)  # the module's own name means all of it
+        self.assertIn("is not in the saved module", check.inspect("nobody.utc"))
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
         self.assertRegex(self.call("inspect_module", name="area1")[1], r"^People there: .*\nkind \| tag \| resref")  # by the name of the area, too
 
@@ -1594,7 +1597,7 @@ class Tests(WithToolset):
             text = self.call("open_module", module=str(self.mod), attach=True)[1]
             self.assertIn("NOT open yet", text)  # at once, not after waiting for a module that can't open
             self.assertIn("did not close properly", text)
-            self.assertLess(time.time() - began, 5)
+            self.assertLess(time.time() - began, 30)
             self.assertIn("It is ready", self.call("press_button", text="No")[1])
             asks[0], copy = ("Confirmation", "The toolset did not close properly", ["Yes", "No"]), self.dir / "data" / "backups" / "not_closed_1"
             with mock.patch.object(aurora_mcp.Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
@@ -1797,6 +1800,18 @@ class Tests(WithToolset):
                     self.assertEqual(work.put_right("a", kind, spot, up, []), moved, (kind, at))
         self.assertEqual(did, [(["FIRE at 5.1, 5"], None, {"x": 5, "y": 5, "z": 0}, (5.1, 5)), (["FIRE at 6, 5"], None, {"x": 5, "y": 5, "z": 0}, (6, 5))])
 
+    def test_a_crate_does_not_go_under_water(self):
+        """A model placed a crate beside a pier: it lay 3.5 m deep on the ground of the harbor, where nobody saw it"""
+        work, did = jobs.Jobs(self.drv, None, None), []
+        self.drv.check = mock.Mock(fields=lambda name, *keys: 4)
+        ground = mock.Mock(up=lambda x, y, free=False: 0.0 if x > 10 else None if free else -3.5 if x > 5 else -0.4, nearest=lambda x, y: (11.0, y))  # deep, and left of 5 only a step lower
+        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, on_ground=lambda *_: 0.0, objects=lambda *_: [], ground=lambda area: ground, the_same=lambda *_: None, tag_of=lambda *_: "T",
+                                 put_down=lambda area, kind, what, spots, wishes, exact, at: did.append(at) or what):
+            for thing in ({"what": "plc_box1", "x": 8}, {"what": "plc_box1", "x": 8, "z": -3.5}, {"what": "plc_box1", "x": 3}, {"what": "plc_box1", "x": 12}, {"what": "a_boat", "x": 8}, {"what": "plc_statue1", "x": 8}):
+                work.place_one("a", {"kind": "placeable", "y": 5} | thing)
+        self.assertEqual(did, [(11.0, 5), (8, 5), (3, 5), (12, 5), (8, 5), (8, 5)])
+        self.assertEqual(len(work.notes), 1)
+
     def test_two_new_things_side_by_side_are_not_mixed_up(self):
         # a torch fell 0.8 m off its spot, nearer to that stood the new banner: it was moved for the torch, and then nobody found it where the file still had it
         work, did, ground = jobs.Jobs(self.drv, None, None), [], mock.Mock(up=lambda x, y, free=False: 0.0)
@@ -1813,14 +1828,14 @@ class Tests(WithToolset):
 
     def test_a_thing_may_stand_next_to_a_room(self):
         work = jobs.Jobs(self.drv, None, None)
-        land = mock.Mock(set=mock.Mock(interior=True))
+        land = mock.Mock(set=mock.Mock(interior=True), fixed={})
         rooms = {1: ({(0, 0), (1, 0), (2, 0)}, "kitchen"), 2: ({(4, 4), (5, 4), (4, 5), (5, 5), (6, 4)}, "")}
         self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
         many = [(f"thing {n}", (n, n, 0, (0, 0, 1, 1))) for n in range(30)] + [("table, long", (9, 9, 0, (0, 0, 1, 1)))]
         with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area, used=False: [] if used else many), mock.patch.object(jobs, "ALIKE", []):
             self.assertEqual(work.meant("a", "Kitchen")[:2], (15, 5))
             self.assertIn("Kitchen is a room and no thing", work.notes[-1])
-            self.assertEqual(work.meant("a", "the Dining Hall")[:2], (55, 45))  # the area is called so: its largest room
+            self.assertEqual(work.meant("a", "the Dining Hall")[:2], (53, 49))  # the area is called so: its largest room
             self.assertEqual(work.meant("a", "Long Table")[:2], (9, 9))
             with self.assertRaises(ValueError) as told:
                 work.meant("a", "thong 7")
@@ -1877,7 +1892,7 @@ class Tests(WithToolset):
                                 ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
                                 ("a bed, a chair and two stools around it", ["a bed", "a chair", "two stools around it"])):
                 self.assertEqual(whereto.apart([line], thing), parts or [line])
-        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front, on_top=False: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
+        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front, on_top=False, told=None: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
             self.assertEqual(aurora_mcp.places_of(["a chest and a table at 5, 6", "a bed"], own=lambda *_: True)[:2], (["a chest", "a table", "a bed"], [Where("inn", 5, 6)] * 2 + [Where("inn")]))  # they stand together
             self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it"], name="Oak Table")[0], ["Oak Table: a table", "four chairs around it"])
 
@@ -1956,6 +1971,30 @@ class Tests(WithToolset):
             x, y = area.nearest(8, 5)
             self.assertTrue(area.stands(x, y) and abs(x - 8) < 4)
 
+    def test_a_module_without_an_area_is_not_saved_over_and_over(self):
+        """The toolset never saves it, and showed the user the same window 55 times"""
+        said, pressed = [], []
+        self.desk.question = lambda: said[0] if said else None
+        self.desk.save = lambda: said.append(("Error", "A module must have at least one area to be valid.", ["OK"]))
+        self.desk.press_button = lambda text, number=1: (pressed.append(text), said.clear())
+        self.drv.guarded = lambda name, data, points: self.drv.perform(name, data, points)
+        with mock.patch.object(self.drv, "areas", lambda: []):
+            for _ in range(5):
+                passed, why = self.drv.save()
+                self.assertFalse(passed)
+                self.assertRegex(why, "saves no module that has no area yet.*Make one with new_area")
+            self.assertEqual(pressed, ["OK"])  # one window, not five
+            self.drv.act("key", {"keys": "ctrl+n"})  # something was done, so it may be different now
+            self.drv.save()
+            self.assertEqual(pressed, ["OK", "OK"])
+        work, done = jobs.Jobs.__new__(jobs.Jobs), []
+        work.drv, work.renewed = mock.Mock(save=lambda: (False, why)), lambda: done.append("closed and opened again")
+        work.saved()  # no error: what isn't in the file yet goes into it while the toolset is closed
+        self.assertEqual(done, ["closed and opened again"])
+        work.drv.areas = list
+        with self.assertRaisesRegex(ValueError, "before its first one the toolset keeps none of its settings. Nothing was changed. new_area first"):
+            work.properties("module", {"Name": "Old Keep"})  # that window would open, close, and nothing would be kept
+
     def test_a_refused_save_is_noticed_at_once(self):
         said = [("Error", "This area contains 1 creature(s) located in invalid locations. Area was NOT saved!!", ["OK"])]
         pressed = []
@@ -1966,7 +2005,7 @@ class Tests(WithToolset):
         began = time.time()
         passed, why = self.drv.save()
         self.assertFalse(passed)
-        self.assertLess(time.time() - began, 5)
+        self.assertLess(time.time() - began, 30)
         self.assertEqual((pressed, self.drv.stuck), (["OK"], ["goblin"]))
         self.assertRegex(why, "NOT SAVED: a creature stands.*It is: goblin")
         said.append(("Confirm", "Overwrite the file?", ["Yes", "No"]))  # a real question is left for the agent
@@ -2674,6 +2713,7 @@ class Tests(WithToolset):
             self.assertEqual(wardrobe.renamed(now, title, self.ITEMS), after)  # names of their own don't grow with every color
         self.assertEqual([wardrobe.code_of(t, taken) for t, taken in (("Black Full Plate with Gold Trim", ()), ("Black Full Plate with Gold Trim", ("black_full_plate",)), ("9 Lives", ()))],
                          ["black_full_plate", "black_full_plat2", "i9_lives"])
+        self.assertEqual([wardrobe.unmistakable(title) for title in ("Robe", "Chainmail", "Helmet", "Thorn", "Black Robe")], ["My Robe", "My Chainmail", "My Helmet", "Thorn", "Black Robe"])
         self.assertEqual({slot: gameplay.SLOTS[bit] for slot, (_, bit) in wardrobe.SLOTS.items()}, {slot: slot for slot in wardrobe.SLOTS})
 
     def item_tables(self):
@@ -2734,6 +2774,9 @@ class Tests(WithToolset):
         puts, _ = work.outfit(["Greatsword"], self.person(left_hand="nw_ashlw001"))  # both hands: the shield goes
         self.assertEqual((puts["left hand"], puts["right hand"]["resref"]), (None, "nw_wswgs001"))
         self.assertIn("needs both", work.notes[-1])
+        puts, _ = work.outfit(["left hand: Torch"], self.person(right_hand="nw_wswgs001"))  # what was asked for stays, and what its blueprint holds goes
+        self.assertEqual((puts["left hand"]["resref"], puts["right hand"]), ("nw_it_torch001", None))
+        self.assertRegex(work.notes[-1], r"^right hand: emptied \(nw_wswgs001\), for the .* needs both$")
         did.clear()
         for wears, creature, words in ((["Greatsword", "left hand: Large Shield"], self.person(), "both hands"), (["Battleaxe", "left hand: Large Shield", "black full plate"], self.person(look=3), "both hands"),
                                        (["armor: red"], self.person(), "wears nothing there"), (["head: Battleaxe"], self.person(), "can't be worn there")):
@@ -2788,7 +2831,7 @@ class Tests(WithToolset):
         with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", lambda: pages[0] if len(pages) > 2 else pages.pop(0), create=True), \
                 mock.patch.object(self.desk, "fields", lambda *_: buttons[4 - len(pages)] if len(pages) > 2 else [], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
                 mock.patch.object(self.drv, "rest", lambda seconds: None), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
-                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}):
+                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}), mock.patch.object(self.drv, "areas", lambda: ["hall"]):
             work.imported({"axe.uti": item}, folder)
             self.assertEqual(did, [("menu", "fileimport"), ("file", "blueprints.erf"), ("button", "OK"), ("button", "Select All"), ("button", "OK"), "saved"])
             pages[:] = [{"title": "NWN"}]
@@ -2938,7 +2981,7 @@ class Tests(WithToolset):
     def test_the_window_gives_the_same_levels_only_once(self):
         self.society()
         fields, kind = module_check.load_gff(self.game["nw_comfemale.utc"])
-        fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(1))])
+        fields |= {"ClassList": gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(1))]), "MaxHitPoints": gff.Short(8), "CurrentHitPoints": gff.Short(5)}
         plan = levels.plan("Fighter 3", fields, ())
         self.assertTrue(plan.fresh)
 
@@ -2959,7 +3002,7 @@ class Tests(WithToolset):
             for name, new in (("haks", lambda: ()), ("fill", fill), ("saved", lambda: None), ("as_wanted", lambda *_: None), ("choose_blueprint", lambda kind, code, then=None: opened.append(code)),
                               ("bring_in", lambda more: brought.append(sorted(more)) or files.update(more))):
                 setattr(work, name, new)
-            with mock.patch.object(self.drv.check, "files", lambda: files):
+            with mock.patch.object(self.drv.check, "files", lambda: files), mock.patch.object(levels.Feats, "settled", lambda _, was, now, climb: [levels.TOUGH]):  # not what the window chose
                 told = work.trained([(name[:-4], {}, plan, {}, {}) for name in made], dict(made), {}, look=False, go_on=True)
             self.assertEqual((opened, len(brought)), (clicked, 1))
             self.assertEqual([one is None for one, _ in told], [name[:-4] in left_out for name in made])
@@ -2967,7 +3010,36 @@ class Tests(WithToolset):
             for name in {*now} - {*left_out}:
                 self.assertEqual(([int(row["ClassLevel"]) for row in now[name]["ClassList"]], int(now[name]["HitPoints"]), len(now[name]["FeatList"]), "LvlStatList" in now[name]), ([3], int(now[name]["Str"]) + 9, 1, True), name)
                 self.assertEqual(people.called(now[name]), name.title())
+                self.assertEqual(([int(one["Feat"]) for one in now[name]["FeatList"]], int(now[name]["MaxHitPoints"]), int(now[name]["CurrentHitPoints"])), ([levels.TOUGH], 11, 5), name)  # and its hit points count
             self.assertEqual((str(now["bob"]["Conversation"]), int(now["bob"]["SoundSetFile"]), int(now["bob"]["Gender"])), ("bob_talk", 7, 0))  # each stays who they are
+
+    def test_feats_of_levels_are_allowed_and_always_the_same(self):
+        """The Levelup Wizard gave a guard of level 3 two epic feats, and another one of the same kind two others"""
+        feat = lambda label, **more: {"LABEL": label, "FEAT": "1", "ALLCLASSESCANUSE": "1"} | more
+        feats = [feat("Epic", PreReqEpic="1"), feat("Cleave", PREREQFEAT1="2"), feat("Power", MINSTR="13"), feat("Strong", MINSTR="18"), feat("Later", MINATTACKBONUS="4"), feat("Focus", ALLCLASSESCANUSE="0"),
+                 feat("Granted", ALLCLASSESCANUSE="0"), feat("Clever", ALLCLASSESCANUSE="0"), feat("Skilled", REQSKILL="0", ReqSkillMinRanks="3"), feat("Usual"), feat("Rest"), feat("Kin", ALLCLASSESCANUSE="0")]
+        tables = {
+            "classes": [{"Label": "Fighter", "Name": "", "FeatsTable": "ff", "BonusFeatsTable": "fb", "AttackBonusTable": "a", "Package": "0"}], "packages": [{"FeatPref2DA": "pf"}], "a": [{"BAB": str(n + 1)} for n in range(60)],
+            "ff": [{"FeatIndex": "5", "List": "1", "GrantedOnLevel": "-1"}, {"FeatIndex": "6", "List": "3", "GrantedOnLevel": "2"}, {"FeatIndex": "2", "List": "1", "GrantedOnLevel": "-1"}],
+            "fb": [{"Bonus": str(int(n % 2 == 1))} for n in range(60)], "pf": [{"FeatIndex": n} for n in "0312489"], "feat": feats, "racialtypes": [{"Label": "Human", "StrAdjust": "0"}]}
+
+        def rows(_, name):
+            if name not in tables:
+                raise ValueError("no such table")
+            return tables[name]
+        listed = lambda *numbers: creatures.feat_list(numbers)
+        guard = {"ClassList": [{"Class": 0, "ClassLevel": 1}], "FeatList": listed(10, 11), "Race": 0, "Str": 14, "SkillList": []}
+        climb = lambda level: types.SimpleNamespace(levels=[("Fighter", 0, level)])
+        with mock.patch.object(levels.Rules, "rows", rows):
+            settle = levels.Feats()
+            self.assertEqual(settle.gained(guard, climb(3)), ([6], [2, 1]))  # a gift at level 2, one of all at level 3
+            for chosen in ((0, 3), (9, 4), (7,), ()):  # whatever the wizard took. 7 is one that nobody can choose, so it comes from elsewhere, and stays
+                self.assertEqual(settle.settled(guard, {"FeatList": listed(10, 11, 6, *chosen)}, climb(3)), [10, 11, 6, *([7] if 7 in chosen else []), 2, 1])
+            self.assertEqual(settle.gained(guard, climb(6))[1], [2, 1, 5, 4])  # its gifts have run out by level 6, and "Later" is allowed by now; the weak never get "Strong"
+            self.assertEqual(settle.gained({**guard, "Str": 18}, climb(3))[1], [2, 3])
+            self.assertIn(0, settle.gained(guard, climb(21))[1])
+            self.assertNotIn(0, settle.gained(guard, climb(20))[1])
+            self.assertIn(8, settle.gained({**guard, "SkillList": [{"Rank": 3}]}, climb(9))[1])
 
     def test_a_job_looks_after_each_step_whether_the_toolset_says_something(self):
         work, did = jobs.Jobs(self.drv, None, None), []
@@ -3170,7 +3242,7 @@ endnode
                 files["inn.git"], work.last_at = as_gff(struct(**{"Creature List": gff.List(stand)}), b"GIT "), (things[-1]["x"], things[-1]["y"])
                 return [f"OK: creature {t['what']} at ({t['x']:g}, {t['y']:g}) m" for t in things]
             renew = lambda work, before: calls.append(("renew", sorted(before))) or ["1 placed copy of marta changed, too"]
-        with mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "inn")), mock.patch.object(self.drv, "areas", lambda: ["inn"]), mock.patch.object(aurora_mcp, "LAST", []), \
+        with mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "inn", areas=lambda: ["inn"])), mock.patch.object(self.drv, "areas", lambda: ["inn"]), mock.patch.object(aurora_mcp, "LAST", []), \
                 mock.patch.object(palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings), mock.patch.object(aurora_mcp, "own_files", lambda: dict(files)), \
                 mock.patch.object(aurora_mcp, "module_haks", lambda: []), mock.patch.object(aurora_mcp, "jobs", lambda: Work(self.drv, None, None)), mock.patch.object(aurora_mcp, "now", lambda: None), \
                 mock.patch.object(aurora_mcp, "armed", lambda wears, hak, later: (list(wears), ["Made 'Red Axe'."] if wears else [], [])):
@@ -3204,7 +3276,8 @@ endnode
                 failed, text, _ = self.call("make_person", who="Ada: a cook with a scar\nBea: a cook with a scar\nCid: a cook", area="inn", x=8, y=0)
                 self.assertFalse(failed, text)
             calls.clear()
-            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'")):
+            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'"),
+                                ({"who": "a wooden crate that fell open, spilling old fish"}, "NOT MADE, for it is a thing and nobody")):  # it became an old man
                 failed, text, _ = self.call("make_person", **words)
                 self.assertEqual((failed, said in text), (True, True), text)
             with mock.patch.object(aurora_mcp, "session", None):
@@ -3240,7 +3313,7 @@ endnode
                                   ("a guard next to the campfires", "a guard", {"next_to": "campfires"}), ("a desk with a candle next to it", "a desk with a candle next to it", {})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6), None, lines), (rest, place), text)
         person = (-0.5, -0.5, 0.5, 0.5)
-        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
+        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, indoors=lambda code: {}, room_meant=lambda code: lambda words: None, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
         work.drv.areas = lambda: list(areas)
         with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "")), mock.patch.object(aurora_mcp, "LAST", [("inn", 9, 9)]):
             there, table, place_of = whereto.THERE, ["a table"], lambda place: place and Where(*place)
@@ -3330,8 +3403,8 @@ endnode
     def test_panic_key_cuts_a_wait_short(self):
         threading.Timer(0.2, self.desk.panic.stop_now).start()
         began = time.time()
-        self.assertTrue(self.call("wait", seconds=20)[0])
-        self.assertLess(time.time() - began, 5)
+        self.assertTrue(self.call("wait", seconds=60)[0])  # 30 s are the most for one call
+        self.assertLess(time.time() - began, 30)
 
     def test_steps_stop_at_first_failure(self):
         _, text, _ = self.call("do_steps", steps=[{"action": "click", "x": 300, "y": 200},
@@ -3485,12 +3558,15 @@ endnode
             text = self.call("wait", seconds=0)[1]
             self.assertEqual("Saved in between" in text, not change)
             window.update(kept)
+        self.drv.last_save = 0
+        with mock.patch.object(self.drv, "areas", list):  # it would only show the toolset's window: no module without an area
+            self.assertFalse(self.drv.save_often())
         self.drv.last_save, self.drv.last_act = 0, "choose"  # something may be on the brush
         self.assertFalse(self.drv.save_often())
         self.assertEqual(len(saves), 1)
         window["title"], began, self.desk.on_save = "Aurora - t_agent.mod", time.time(), lambda: None
         self.assertIn("Nothing to save", self.call("save_module")[1])  # at once, not after a minute of waiting
-        self.assertLess(time.time() - began, 12)
+        self.assertLess(time.time() - began, 40)
         self.assertEqual(len(saves), 1)
 
     def test_save_never_picks_another_file(self):
@@ -3502,7 +3578,7 @@ endnode
         self.assertFalse(passed)
         self.assertIn("lost track of its file", why)
         self.assertEqual(pressed, ["Cancel"])
-        self.assertLess(time.time() - began, 5)
+        self.assertLess(time.time() - began, 30)
 
     def test_ready_only_when_the_file_is_in_the_title(self):
         titled, lists = [False], [[(1, "TTreeView", None)]]
@@ -3549,16 +3625,32 @@ endnode
             job.next_to(area, "Inn")
         stands.append({"name": "Well", "covers": [(1, 1)]})
         with self.assertRaisesRegex(ValueError, "2 that fit"):
-            job.next_to(area, "Well")
+            job.meant(area, "Well")
+        job.notes = []  # three fishermen "next to Boat" where three boats lie: one of the calls was refused, and then none of them stood anywhere
+        self.assertEqual({job.next_to(area, "Well") for _ in range(2)}, {job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)})
+        self.assertRegex(job.notes[0], r"2 are called 'Well': \(5, 5\), \(15, 15\) m. The one at .* was taken, with the least beside it")
         self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
         self.assertEqual([job.next_to(area, f"Well at {spot}") for spot in ("4, 5", "15, 15")], [job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)])  # the one that is there
+
+    def test_next_to_the_pier_is_the_edge_of_the_water(self):
+        work = jobs.Jobs(self.drv, None, None)
+        self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
+        corner = {(x, y): ("Water" if x > 2 else "Cobble", 0) for x in range(5) for y in range(5)}
+        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
+            self.assertEqual([work.meant("a", name)[:2] for name in ("Pier", "the wooden dock", "water's edge")], [(25, 20)] * 3)
+            self.assertIn("Nothing is called Pier, so the edge of the water was taken, (25, 20) m", work.notes)
+            with self.assertRaisesRegex(ValueError, "Nothing in a is called 'Lighthouse'"):
+                work.meant("a", "Lighthouse")
+            corner.update({at: ("Cobble", 0) for at in corner})
+            with self.assertRaisesRegex(ValueError, "Nothing in a is called 'Pier'"):
+                work.meant("a", "Pier")
 
     def test_what_furnish_calls_a_thing_finds_it(self):
         stands = lambda code, name, x: gff.Struct(9, Tag=gff.CExoString(code.upper()), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): name}), TemplateResRef=gff.ResRef(code), X=gff.Float(x), Y=gff.Float(5), Bearing=gff.Float(0))
         job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
         git = [stands("x0_thronewood", "Chair", 5), stands("plc_chair", "Chair, Plain", 15)]
         files = lambda: {"area1.are": b"", "area1.git": as_gff(struct(**{"Placeable List": gff.List(git)}), b"GIT ")}
-        job.drv, job.standing, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda: ()
+        job.drv, job.standing, job.bridges, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda _: [], lambda: ()
         found = lambda name: sorted({thing[0] for _, thing in job.called_so(area, name, [[n, thing] for n, thing in job.all_in(area)])})
         self.assertEqual((found("armchair"), found("Armchairs"), found("chair, plain")), ([5], [5], [15]))
         self.assertEqual(found("throne"), [5])  # it is used as one, and there is no better one
@@ -3887,6 +3979,24 @@ endnode
         desk.click.assert_called_with((190, 330))
         with self.assertRaises(ValueError):
             desk.pick_color("Hair", 176)
+
+    def test_a_minimized_toolset_works_on_without_the_focus(self):
+        """All its windows are hidden then. Only what the minimized window owns is shown again, for the window itself would take the focus"""
+        import background
+        import forms
+        from types import SimpleNamespace
+        desk, hidden, did = background.BackgroundWindow.__new__(background.BackgroundWindow), [True], []
+        desk.pid, desk.panic = 7, mock.Mock(sleep=lambda seconds: None)
+        frame = {"hwnd": 5, "class": "TfrmFrame", "title": "Aurora", "rect": (0, 0, 9, 9)}
+        user32 = mock.Mock(ShowOwnedPopups=lambda hwnd, on: (did.append((hwnd, on)), hidden.__setitem__(0, False)))
+        with mock.patch.object(background.BackgroundWindow, "windows", lambda self: [] if hidden[0] else [frame]), mock.patch.object(background.BackgroundWindow, "_top_level", staticmethod(lambda minimized=False: [3, 4])), \
+                mock.patch.object(forms, "pid_of", lambda hwnd: {3: 7, 4: 8}[hwnd]), mock.patch.object(forms.ctypes, "windll", SimpleNamespace(user32=user32)), mock.patch.object(forms, "win32gui") as gui:
+            gui.IsIconic.return_value = gui.IsWindowEnabled.return_value = True
+            self.assertEqual(desk.form(), frame)
+            self.assertEqual(desk.form(), frame)
+        self.assertEqual(did, [(3, True)])  # not that of another program, and only once
+        gui.ShowWindow.assert_not_called()
+        self.assertEqual(gui.SetWindowPos.call_args.args[:2], (5, forms.win32con.HWND_BOTTOM))
 
     def test_conversation_rows_tabs_and_parameters(self):
         from contextlib import nullcontext

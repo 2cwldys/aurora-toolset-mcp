@@ -8,6 +8,7 @@ from pathlib import Path
 from nwn import gff
 
 import palette
+import roomsense
 import yardstick
 from module_check import load_gff, with_variables
 
@@ -19,6 +20,9 @@ SMALL = re.compile(r"potion|scroll|gem|ammunition|kit|throwing|other", re.I)
 RICH = re.compile(r"\b(?:chests?|coffers?|strongbox|treasure|safe|sarcophag\w*|tomb|hoard|lockbox)\b", re.I)
 POOR = re.compile(r"\b(?:barrels?|crates?|box(?:es)?|baskets?|sacks?|bags?|urns?|pots?|corpse|garbage|remains)\b", re.I)
 EVENTS = ("OnOpen", "OnDeath", "OnUsed", "OnInvDisturbed", "OnClosed", "OnDamaged")
+# "the chest at the back is the best one", "room 5 has the best loot", "put the best loot into room 5"
+BEST = re.compile(r"\b(?:(?:the|one|a) |(?=(?:room|chamber|cave|cavern|cell|hall) \d))(?P<who>(?:(?!\b(?:and|but)\b)[\w'&+ ])+?) (?:is|shall be|should be|has|holds|gets|with) the best\b(?: (?:one|loot|treasure|things?|items?|chest)\b)?|"
+                  r"\bbest (?:loot|treasure|one|things?|items?|chest) (?:is |goes |lies |shall be |should be )?(?:in|into|inside|to) (?:the )?(?P<where>[\w'&+ ]+)", re.I)
 
 
 @functools.lru_cache(maxsize=4)
@@ -84,41 +88,59 @@ def ranked(entries, ways):
     return sorted(entries, key=lambda one: (-(2 * far[id(one)] / most + int(bool(one.get("Locked", 0))) + kind(one)), yardstick.spot(one)))
 
 
-def named_best(words, entries, ways):
-    """The container of "the chest at the back is the best one" """
-    if not (found := re.search(r"\b(?:the|one|a) ([\w' ]+?) (?:is|shall be|should be|has|holds|gets|with) the best\b|\bbest (?:loot|treasure|one|things?|items?) (?:is |goes )?(?:in|into) the ([\w' ]+)", words, re.I)):
+def named_best(words, entries, ways, every=None):
+    """The container of "the chest at the back is the best one". every: {number of a room: its tiles}"""
+    if not (found := BEST.search(words)):
         return None
-    said = (found[1] or found[2]).lower()
+    said, rooms, _ = roomsense.parted((found["who"] or found["where"]).lower())
+    if rooms and not (entries := [one for one in entries if yardstick.within(every, rooms)(*yardstick.spot(one))]):
+        raise ValueError(f"Room {' and '.join(map(str, rooms))} has no container that players can open, so the best one can't be there. Put a chest there first, or name another place. Nothing was changed.")
     those = [one for one in entries if any(re.search(rf"\b{re.escape(part)}s?\b", said) for part in yardstick.name_of(one).lower().split())] or entries
     back = sorted(those, key=lambda one: -ways.meters(*yardstick.spot(one)))
     return (back[-1] if re.search(r"\b(?:front|first|entrance|nearest)\b", said) else back[0]) if re.search(r"\b(?:back|end|last|farthest|front|first|entrance|nearest)\b", said) else ranked(those, ways)[0]
 
 
-def filled(root, files, yard, wish, words, ways, items, seed, hands):
-    """Gives each container of an area its list. hands: yardstick.Hands -> ([(name, spot, what becomes of it)], whether something was changed)"""
-    every = [one for one in root.get("Placeable List") or () if yardstick.opened(one)]
-    mine, rows, by = [], [], {id(one): by_hand(one) for one in every}
-    for one in every:
+def shared(those, ways, wish, words, every, first=None):
+    """{id of a container: which kind of list it draws from}. Not every chest holds a treasure: a good one for two of the party, and the best. In a house with forty chests they would else be rich after
+    one evening"""
+    order = ranked(those, ways)
+    before = next((one for one in those if variable(one, "AU_LOOT") == "best"), None)
+    top = first or before or (order[0] if order and not POOR.search(yardstick.name_of(order[0])) else None)
+    rest = [one for one in order if one is not top]
+    return {id(top): "best"} | {id(one): "good" if n < min((len(rest) + 1) // 3, max(1, wish.party // 2)) else "common" for n, one in enumerate(rest)}
+
+
+def filled(root, files, yard, wish, words, ways, items, seed, hands, every=None, inside=lambda *_: True, whole=None):
+    """Gives each container of an area, or of those of its rooms that are meant, its list. hands: yardstick.Hands, every: {number of a room: its tiles}, inside(x, y): whether that spot is meant, whole: all
+    that share the good ones, if this is only one part of them -> ([(name, spot, what becomes of it)], whether something was changed, the end of the names of its lists)"""
+    all_ = [one for one in root.get("Placeable List") or () if yardstick.opened(one)]
+    there = [one for one in all_ if inside(*yardstick.spot(one))]
+    mine, rows, by = [], [], {id(one): by_hand(one) for one in there}
+    for one in there:
         script = by[id(one)].startswith("has")
         if script or (why := hands.off(one, bool(by[id(one)]))):
             rows.append((yardstick.name_of(one), yardstick.spot(one), f"stays, {f'it {by[id(one)]}' if script or by[id(one)] and not hands.named(one) else why}"))
         else:
             mine.append(one)
     if not mine:
-        return rows, False
+        return rows, False, ""
     order, level = ranked(mine, ways), wish.level
-    first = named_best(words, mine, ways)
-    before = next((one for one in mine if variable(one, "AU_LOOT") == "best"), None)
-    top = first or before or (order[0] if not POOR.search(yardstick.name_of(order[0])) else None)
-    rest = [one for one in order if one is not top]
-    # Not every chest holds a treasure: a good one for two of the party, and the best. In a house with forty chests they would else be rich after one evening
-    kinds = {id(top): "best"} | {id(one): "good" if n < min((len(rest) + 1) // 3, max(1, wish.party // 2)) else "common" for n, one in enumerate(rest)}
+    first = named_best(words, mine if whole is None else whole, ways, every)
+    kinds = shared(mine if whole is None else whole, ways, wish, words, every, first)
     old = {str(one["Name"]): str(one["Value"]) for one in root.get("VarTable") or ()}
-    stands = all(old.get(f"AU_LOOT_{kind.upper()}") for kind in LISTS) and old.get(yardstick.OURS) == str(level)
+    # The lists of the area are for one level. A room of another level than the rest has its own ones, with that level at the end of their names
+    here = {id(one) for one in mine}
+    others = {yardstick.made_level(one) for one in all_ if id(one) not in here and variable(one, "AU_LOOT")}
+    end = f"_{level}" if old.get(yardstick.OURS, str(level)) != str(level) and int(old[yardstick.OURS]) in others else ""
+    names = {kind: f"AU_LOOT_{kind.upper()}{end}" for kind in LISTS}
     changed = False
-    if not stands:
+    if not all(old.get(name) for name in names.values()) or not end and old.get(yardstick.OURS) != str(level):
         made = lists(items, yard, level, seed)
-        with_variables(root, {yardstick.OURS: level} | {f"AU_LOOT_{kind.upper()}": " ".join(one[0] for one in some) for kind, some in made.items()})
+        with_variables(root, ({} if end else {yardstick.OURS: level}) | {names[kind]: " ".join(one[0] for one in some) for kind, some in made.items()})
+        changed = True
+    unused = [name for name in old if (hit := re.fullmatch(r"AU_LOOT_[A-Z]+_(\d+)", name)) and int(hit[1]) not in others and name not in names.values()]
+    if unused:
+        with_variables(root, dict.fromkeys(unused))
         changed = True
     for one in order:
         was = (yardstick.made_level(one), variable(one, "AU_LOOT"))
@@ -143,7 +165,7 @@ def filled(root, files, yard, wish, words, ways, items, seed, hands):
         rows.append((yardstick.name_of(one), yardstick.spot(one), f"{kind}: {wanted['AU_LOOT_MANY']} of the {kind} list, up to {wanted['AU_LOOT_GOLD']} gold"
                      + (f", again after {again // 60} minutes" if again else "") + (f"; too dear, so taken out: {', '.join(called(thing, files) for thing in gone)}" if gone else "") + (". What else is in it stays" if one.get("ItemList") else "")))
         changed = True
-    return rows, changed
+    return rows, changed, end
 
 
 def called(thing, files):
@@ -157,10 +179,15 @@ def variable(entry, name):
     return next((str(one["Value"]) for one in entry.get("VarTable") or () if str(one.get("Name")) == name), "")
 
 
+def listed(entry, root, kind):
+    """[the blueprints] of the list of that kind that a container draws from, as the script finds it: that of its own level, or that of the area"""
+    return (variable(root, f"AU_LOOT_{kind.upper()}_{yardstick.made_level(entry)}") or variable(root, f"AU_LOOT_{kind.upper()}")).split()
+
+
 def drawable(entry, root):
     """[the blueprints that the script can draw for a container]: the whole list, for a check by luck is none"""
     kind = variable(entry, "AU_LOOT")
-    return [code for one in dict.fromkeys((kind, *(("good",) if kind == "best" and int(variable(entry, "AU_LOOT_MANY") or 0) > 1 else ()))) for code in variable(root, f"AU_LOOT_{one.upper()}").split()]
+    return [code for one in dict.fromkeys((kind, *(("good",) if kind == "best" and int(variable(entry, "AU_LOOT_MANY") or 0) > 1 else ()))) for code in listed(entry, root, one)]
 
 
 def worth(root, files, yard):
@@ -168,9 +195,9 @@ def worth(root, files, yard):
     total = 0
     for one in root.get("Placeable List") or ():
         many, good = int(variable(one, "AU_LOOT_MANY") or 0), variable(one, "AU_LOOT") == "best"
-        if many and (first := variable(root, f"AU_LOOT_{variable(one, 'AU_LOOT').upper()}").split()):
+        if many and (first := listed(one, root, variable(one, "AU_LOOT"))):
             middle = lambda some: sum(yardstick.price_of(code, files, yard) or 0 for code in some) / len(some)
-            total += middle(first) + (many - 1) * middle(variable(root, "AU_LOOT_GOOD").split() if good else first) + int(variable(one, "AU_LOOT_GOLD") or 0) * 0.75
+            total += middle(first) + (many - 1) * middle(listed(one, root, "good") if good else first) + int(variable(one, "AU_LOOT_GOLD") or 0) * 0.75
     return round(total, -2 if total > 1000 else 0)
 
 
@@ -184,7 +211,9 @@ def told(entry, root, files, yard, level):
     most, bad = yard.dearest(level), []
     bad += [f"{code} isn't there any more" for code, price in priced if price is None]
     if dear := [(price, code) for code, price in priced if price and price > most]:
-        bad.append(f"{len(dear)} of {len(priced)} things that may lie in it are too dear for level {level}: {max(dear)[1]} is worth {max(dear)[0]}, the limit is {most}")
+        own = yardstick.made_level(entry)
+        bad.append(f"{len(dear)} of {len(priced)} things that may lie in it are too dear for level {level}: {max(dear)[1]} is worth {max(dear)[0]}, the limit is {most}"
+                   + (f". Its room was made for level {own}, other than the rest" if variable(root, f"AU_LOOT_{variable(entry, 'AU_LOOT').upper()}_{own}") else ""))
     kind, known = variable(entry, "AU_LOOT"), [price for _, price in priced if price]
     if kind != "common" and known and max(known) <= yard.dearest(level - 3):
         bad.append(f"poor for level {level}: the best thing is worth {max(known)}")

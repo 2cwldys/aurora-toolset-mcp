@@ -91,7 +91,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
   old:
-    # covers: aurora_mcp local_agent window patchnotes nwntilemaker/tools vendor *.cmd
+    # covers: aurora_mcp local_agent window previewer patchnotes nwntilemaker/tools vendor *.cmd
     name: Nothing old breaks
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'old')
@@ -114,7 +114,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Windows setup and tests
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
@@ -245,7 +245,7 @@ jobs:
       - name: Every example is a valid design
         run: node tools/tileforge.js list
   wine:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Linux through Wine (experimental)
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'wine')
@@ -257,7 +257,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Wine
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends wine wine64 xvfb unzip
+        run: |  # the server of the packages now and then never answers, and then the whole job waited for it until its time was up
+          for try in 1 2 3; do
+            sudo timeout 120 apt-get update -q -o Acquire::Retries=2 -o Acquire::http::Timeout=30 \
+              && sudo timeout 300 apt-get install -qy --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=30 wine wine64 xvfb unzip && exit 0
+            echo "No answer from the package server, try $try of 3"
+            sudo dpkg --configure -a || true
+            sleep 15
+          done
+          echo "::error title=Install Wine::Failed to fetch the packages of Wine three times"
+          exit 1
       - name: Set up
         run: xvfb-run -a linux/aurora.sh setup
       - name: Tests

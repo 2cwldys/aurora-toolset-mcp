@@ -8,8 +8,11 @@ import functools
 import inspect
 import re
 import symtable
+import types
+import typing
 from pathlib import Path
 
+import allowed
 import shelf
 
 HOME = Path(__file__).resolve().parent
@@ -61,14 +64,21 @@ def unknown(source):
 
 
 def twice(source):
-    """The names at the top of a file that are given twice: the second one replaces the first without a word, for everybody who uses it"""
-    names = []
-    for node in ast.parse(source).body:
-        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
-            names.append(node.name)
-        elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
-            names.append(node.targets[0].id)
-    return sorted({name for name in names if names.count(name) > 1})
+    """The names that are given twice, at the top of a file or in one class: the second one replaces the first without a word, for everybody who uses it.
+    self.NAME = ... replaces a method, too, as soon as that line has run"""
+    tree, found = ast.parse(source), set()
+    for scope in (tree, *(node for node in ast.walk(tree) if isinstance(node, ast.ClassDef))):
+        names, methods = [], set()
+        for node in scope.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if not any(isinstance(one, ast.Attribute) and one.attr in ("setter", "getter", "deleter") for one in node.decorator_list):  # they belong to a property
+                    names.append(node.name)
+                    methods |= {node.name} if scope is not tree and not node.decorator_list else set()
+            elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
+                names.append(node.targets[0].id)
+        its = {one.attr for one in ast.walk(scope) if isinstance(one, ast.Attribute) and isinstance(one.ctx, ast.Store) and isinstance(one.value, ast.Name) and one.value.id == "self"}
+        found |= {name for name in names if names.count(name) > 1} | methods & its
+    return sorted(found)
 
 
 def slips(name, source):
@@ -187,7 +197,47 @@ def around(library, home=HOME):
 def unseen(name):
     """What of it no kept result shows yet"""
     import kept  # it opens the whole server's shelf: only who asks for this waits for that
-    return [] if name in kept.STILL else kept.lacks(name)
+    return kept.lacks(name)
+
+
+def sample(name, kind, words):
+    """Something of that kind to call a tool with, as somebody would who says these words"""
+    origin, inner = typing.get_origin(kind), typing.get_args(kind)
+    if name in ("area", "to_area"):
+        return "Castle Hall"
+    if origin in (typing.Union, types.UnionType):
+        return sample(name, inner[0], words)
+    if origin is typing.Literal:
+        return inner[0]
+    if list in (origin, kind):
+        return [sample(name, inner[0], words)] if inner else [words]
+    if dict in (origin, kind):
+        return {"what": words}
+    return {bool: False, int: 1, float: 1.0}.get(kind, [1] * len(inner) if origin is tuple else words)
+
+
+def too_early(tools):
+    """Each of these functions is called as a tool before anything is there, on paper and in a made-up game: without a module, in an area that isn't made yet, and with what is the work of others. It does
+    it, says what comes first, or says what it doesn't understand, but it never just falls over -> [what is wrong]"""
+    import aurora_mcp  # the whole server: only who asks for this waits for that
+    import paper
+    import test_smallgame
+    game, out = test_smallgame.with_castles(), []  # so that "Castle Hall" says what kind of place it is
+    for fn in tools:
+        name, takes = fn.__name__, inspect.signature(fn, eval_str=True).parameters
+        for how, words in (("while no module is open", "an old king in a castle hall"), ("before its area is there", "an old king in a castle hall"), ("with the name of an area", "Castle Hall")):
+            with paper.opened(game, looks_first=True) as module:
+                if how == "while no module is open":
+                    aurora_mcp.session = None
+                try:
+                    module.call(name, **{one: sample(one, more.annotation, words) for one, more in takes.items() if more.default is more.empty or one == "area"})
+                except Exception as err:
+                    why, said = err.__cause__ or err, " ".join(str(err).split())
+                    if isinstance(why, KeyError) or not isinstance(why, (ValueError, RuntimeError, aurora_mcp.ToolError, allowed.NotAllowed)):
+                        out.append(f"{name} just falls over when it is called {how}: {said[:200]}. Say what comes first, or let the engine do it: bench.first(\"new_area\", ...)")
+                    elif how == "before its area is there" and "Castle Hall" in said and "new_area" not in said:
+                        out.append(f"{name} says that the area isn't there, and not what comes first: {said[:200]}. whereto.no_area has the words for it")
+    return list(dict.fromkeys(out))
 
 
 def why_closed(name):
@@ -209,7 +259,7 @@ def check(name, folder=shelf.FOLDER, home=HOME):
     if (here / "library.py").is_file():
         shelf.load(Path(folder))
         if name in shelf.SHELF:
-            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home) + (unseen(name) if Path(folder) == shelf.FOLDER else [])
+            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home) + (unseen(name) + too_early([one.do for one in shelf.SHELF[name].tools]) if Path(folder) == shelf.FOLDER else [])
         else:
             out.append(why_closed(name))
     return out
@@ -287,6 +337,7 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 
 import {name}  # noqa: E402
 import shelving  # noqa: E402
+import trips  # noqa: E402
 
 
 class {Class}(unittest.TestCase):
@@ -298,6 +349,10 @@ class {Class}(unittest.TestCase):
 
     def test_nothing_is_missing(self):
         self.assertEqual(shelving.check("{name}"), [])
+
+    def test_fast_mode_makes_no_trip_too_many(self):
+        """Counted with the kept results of this library, once docs/SPEED.md has them: trips.py write"""
+        self.assertEqual(trips.too_many("{name}"), [])
 
 
 if __name__ == "__main__":
@@ -342,6 +397,7 @@ def main(words):
   test_{name}.py  its tests:  runtime\\python.exe {there.relative_to(HOME.parent).joinpath(f'test_{name}.py')}
 Keep what it makes, one result for each of its tools, so that it is noticed when that changes later:
   runtime\\python.exe aurora_mcp\\kept.py new {name}/first "a {name.replace('_', ' ').removesuffix('s')} from a sentence" 'make_{name}(what="a large red one")'
+and count what it costs in the toolset, in the usual way and in fast mode:  runtime\\python.exe aurora_mcp\\trips.py write
 It works already: the server finds it by itself. What it may use of the engine, and all hooks: docs/ENGINE.md
 When you are done:    runtime\\python.exe aurora_mcp\\shelf.py check {name}""")
         return 0

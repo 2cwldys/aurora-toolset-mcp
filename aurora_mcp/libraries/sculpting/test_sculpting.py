@@ -199,10 +199,9 @@ def why_not():
 def world():
     """For kept results: the small game, and a played Blender. Without pictures: sizes and counts tell enough there"""
     import test_smallgame
-    blender.at_work = Played().at_work
-    studio.picture_of = studio.workshop.picture_of = lambda *a, **k: None
-    small = test_smallgame.world()
-    return small._replace(files=small.files | {"placeableobjsnds.2da": b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest_large a b c **** d wood\n"})
+    small, no_picture = test_smallgame.world(), lambda *a, **k: None
+    return small._replace(files=small.files | {"placeableobjsnds.2da": b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest_large a b c **** d wood\n"},
+                          instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
 
 
 def step(line, *names):
@@ -590,9 +589,50 @@ class Sculptures(base.WithToolset):
             self.assertEqual(studio.claims("", words, {}), is_it, words)
 
 
+class OnPaper(unittest.TestCase):
+    """From the wish to the files, in the small game with a played Blender"""
+    def setUp(self):
+        for owner, name in ((blender, "at_work"), (studio, "picture_of"), (studio.workshop, "picture_of")):  # world() puts others there
+            self.enterContext(mock.patch.object(owner, name, getattr(owner, name)))
+
+    def test_changed_before_the_yes_it_is_shown_again(self):
+        """The words "sculpted Old Oak" were the same, so its new shape was refused as step 1 of the preview, which is there already"""
+        import paper
+        with paper.opened(world(), looks_first=True) as module:
+            say = lambda tool, **values: "\n".join(one for one in module.call(tool, **values) if isinstance(one, str))
+            say("sculpt", name="Old Oak", begin="nothing", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron"])
+            self.assertIn("1.00 x 0.60 x 0.50 m, sculpted in 1 steps", say("make_thing", what="sculpted Old Oak"))
+            say("make_thing", what="a red wooden crate")
+            say("sculpt", name="Old Oak", steps=["add a box called top, 0.4 x 0.4 x 0.3 m, black iron, on top of the body"])
+            told = say("make_thing", what="sculpted Old Oak")
+            self.assertIn("1.00 x 0.60 x 0.80 m, sculpted in 2 steps", told)
+            self.assertIn("1. thing sculpted Old Oak; 2. thing a red wooden crate", told)
+            with self.assertRaisesRegex(Exception, "That is step 1 of preview 1 already"):
+                say("make_thing", what="sculpted Old Oak")
+            module.yes()
+            self.assertEqual([one for one in module.haks()["my_things"] if one.startswith("old_oak") and one.endswith(".utp")], ["old_oak.utp"])
+
+    def test_one_called_like_a_sword_gets_files_of_its_own(self):
+        """It took no notice of what its own hak holds, so the pictures of the sword could become those of the statue. Shown first it had another name than made at once"""
+        import paper
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(world(), looks_first=first) as module:
+                module.call("make_thing", what="Thorn: a black longsword with gold trim")
+                module.call("sculpt", name="Thorn", begin="nothing", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron"])
+                module.call("make_thing", what="sculpted Thorn")
+                module.yes()
+                self.assertEqual([one for one in sorted(module.haks()["my_things"]) if one.endswith((".utp", ".pwk")) or one == "thorn_1.dds"], ["thorn2.pwk", "thorn2.utp", "thorn_1.dds"])
+
+
 @unittest.skipIf(why_not(), why_not() or "-")
 class Dressed(base.WithToolset):
     """What a thing of the game is made of. Its pictures are made up here, with the names and the places of the game's own"""
+    def setUp(self):
+        super().setUp()
+        self.enterContext(mock.patch.object(paintbox, "opened", lambda name, noise=Image.effect_noise((64, 64), 40).convert("RGBA"): noise))
+        paintbox.made_of.cache_clear()  # it keeps what it made of the game's own
+        self.addCleanup(paintbox.made_of.cache_clear)
+
     def chest(self):
         wood, side = Image.new("RGBA", (64, 64), (110, 80, 50, 255)), Image.new("RGBA", (100, 100), (150, 140, 140, 255))
         side.paste((70, 85, 85, 255), (49, 0, 56, 100))
