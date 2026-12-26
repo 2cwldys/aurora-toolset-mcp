@@ -248,6 +248,7 @@ class OnPaper(unittest.TestCase):
         said = self.told("make_thing", name="White Gloves", what="black instead")
         self.assertEqual({tone for _, tone in now().values()}, {black})
         self.assertIn("(anns_clothes) shows it on the body, too", said)
+        self.assertEqual({int(worn(self.module.files(), code)["chest"]["ArmorPart_RHand"]) for code in ("ann", "tom")}, {3})  # the hands of the game as before, also beside boots of our own
 
     def test_boots_that_were_made_alone_are_seen_on_whoever_gets_them(self):
         """By their name or by their file name they were worn, and the feet of the clothes stayed as they were"""
@@ -260,8 +261,11 @@ class OnPaper(unittest.TestCase):
         self.assertEqual(boots("gus")[2], boots("hal")[2])
         self.told("make_thing", name="Boots of the Night", what="red instead")
         self.assertEqual((boots("gus")[2], boots("hal")[2]), tuple(armory.chart({"Leather 2": color})["leather2"] for color in ("red", "black")))
-        (clothes, code), *_ = aurora_mcp.armed(["boots_night"], who=("hal", lambda: load_gff(self.module.files()["hal.utc"])[0]))  # as edit_blueprint(wears=["boots_night"]) does it
-        self.assertEqual((code, title(load_gff(self.module.files()[f"{clothes}.uti"])[0])), ("boots_night", "Hal's Clothes"))
+        hal = load_gff(self.module.files()["hal.utc"])[0]
+        stands = {**hal, "Equip_ItemList": gff.List([gff.Struct(one.struct_id, TemplateResRef=one["EquippedRes"]) for one in hal["Equip_ItemList"]])}  # whoever stands in an area has the things themselves
+        for fields in (hal, stands):  # as edit_blueprint(wears=["boots_night"]) and set_properties do it
+            (clothes, code), *_ = aurora_mcp.armed(["boots_night"], who=("hal", lambda: fields))
+            self.assertEqual((code, title(load_gff(self.module.files()[f"{clothes}.uti"])[0])), ("boots_night", "Hal's Clothes"))
         self.told("make_thing", what="boots with fur")
         self.told("make_person", who="Ida: a woman in a commoner's tunic with boots with fur")
         self.assertEqual([title(load_gff(data)[0]) for name, data in self.module.files().items() if name.endswith(".uti") and b"Fur" in data], ["Boots with Fur"])  # nobody had them yet, so these were meant

@@ -569,12 +569,13 @@ def row(work, n, name, clean, older):
                 more, suits = f"{was.piece}: {clean}", {other.code: other for other in work.known if other.piece in ("armor", OVER)}
                 once_more(was, more, n if was is first else -1, True)
                 for code in sorted({other.code for other in suits.values() if was.group and other.group == was.group} | worn_with(was.code, work.tools.own)) if THINGS[what].parts else ():
-                    if code in suits:  # it may have come to these clothes from elsewhere, and they don't know its words
+                    now, knows = want_of(armory.order_of((*was.said, more), was.piece), was.piece), code in suits and want_of(armory.order_of(suits[code].said, suits[code].piece), was.piece)
+                    if knows or code in suits and now.own:  # it may have come to these clothes from elsewhere, and they don't know its words
                         its, *later = words_of(was)
-                        once_more(suits[code], more, -1, first=() if want_of(armory.order_of(suits[code].said, suits[code].piece), was.piece) else (f"{was.piece}: {its}", *later))
-                    elif b"APart_" in work.tools.own.get(f"{code}.uti", b""):  # clothes of the game that show it in its color alone
+                        once_more(suits[code], more, -1, first=() if knows else (f"{was.piece}: {its}", *later))
+                    elif b"APart_" in work.tools.own.get(f"{code}.uti", b""):  # they show it in its color alone, with the hands of the game
                         import dressing  # which needs this file
-                        fields = dressing.in_its_color(load_gff(work.tools.own[f"{code}.uti"])[0], want_of(armory.order_of((*was.said, more), was.piece), was.piece))
+                        fields = dressing.in_its_color(load_gff(work.tools.own[f"{code}.uti"])[0], now)
                         work.blueprints[f"{code}.uti"] = work.tools.packed(fields, b"UTI ")
                         work.things.append(Thing(-1, code, palette.spoken(fields["LocalizedName"]), False, f"{palette.spoken(fields['LocalizedName'])!r} ({code}) shows it on the body, too"))
             work.on_one_page(begin)

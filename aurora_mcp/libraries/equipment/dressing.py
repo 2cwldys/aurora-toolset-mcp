@@ -163,7 +163,7 @@ def once_more(person, old, tools):
     if not seen(ours):
         return nothing
     rows = palette.rows("item", own, haks)
-    has = [str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower() for entry in (old or {}).get("Equip_ItemList", ())]
+    has = [code_of(entry) for entry in (old or {}).get("Equip_ItemList", ())]
     gets = {phrase: code for phrase in person.wears if (code := meant(phrase, rows, own)) is not None}
     new = {place for phrase in gets for place in places(phrase, rows, own, haks)}
     named = seen(gets.values())
@@ -300,6 +300,11 @@ def base_of(person, tools):
         return {}
 
 
+def code_of(entry):
+    """The blueprint of something that somebody wears: theirs names it, and whoever stands in an area has all of the thing with them"""
+    return str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower()
+
+
 def clothes(person, old, tools, rows):
     """What they will have on the body -> (the person without the words for it, its fields or None, the armory.Known if it is of our own shape, what it is called)"""
     own, haks = tools.own, tools.haks
@@ -311,7 +316,7 @@ def clothes(person, old, tools, rows):
             return person, None, None, ""
         code, fields = row["resref"].lower(), opened(plan.made[row["resref"]]) if row["resref"] in plan.made else wardrobe.blueprint(row["resref"], own, haks)
     else:
-        code = next((str(one.get("EquippedRes") or "").lower() for one in (old or {}).get("Equip_ItemList", []) if one.struct_id == wardrobe.SLOTS["chest"][1]), "")
+        code = next((code_of(one) for one in (old or {}).get("Equip_ItemList", []) if one.struct_id == wardrobe.SLOTS["chest"][1]), "")
         if not code:
             return person, None, None, ""
         fields = wardrobe.blueprint(code, own, haks)
