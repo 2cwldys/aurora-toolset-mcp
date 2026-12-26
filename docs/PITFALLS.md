@@ -26,6 +26,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Everything takes long in a big module, and nothing on paper shows why** (`module_check.py`): whoever wants to know anything asks for the files of the module (`check.files()`, `own_files()`,
   `module_haks()`), a `make_person` about a hundred times, and each time all of it came from the disk. During one call of a tool it is read once now, and again if its file has changed (`read_once`).
   On paper the module lies in memory, so measure such things with a real file: `test_so_does_every_tool_that_a_client_calls`.
+- **A question about a big module takes seconds, and the same one again takes as long** (`module_check.load_gff`): each area and each blueprint was read anew for everybody who asked, in our kept
+  results 28,778 times for 1,208 different files. What was read is put away by the contents of the file (`gfftree.py`, at most 32 MB of files), and each gets a tree of their own:
+  `test_whoever_changes_what_he_got_changes_it_for_nobody_else`. Whoever reads them past `load_gff`, with `gff.read`, waits each time.
+- **Going through all areas takes twice as long as soon as somebody keeps what was read** (`gfftree.py`): Python's collector comes by after every 2,000 new objects, so in the middle of a file, and
+  each of its full rounds goes through all that is kept. It rests now while a file is read (`at_rest`), and what is kept lies in few and flat tuples:
+  `test_the_collector_of_python_waits_until_a_file_is_read`. A sampler that looks from another thread points to the wrong lines, those that let go of the lock; `gc.callbacks` tells it.
 
 ## Shown first, then made
 - **A candlestick stands right before the king in the picture** (`inside.js`, `left`): what hides somebody was counted alike at any distance, and a thin thing as next to nothing. How wide a thing is

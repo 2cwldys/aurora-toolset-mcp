@@ -14,6 +14,7 @@ from nwn import erf, gff
 
 import brief
 import footprint
+import gfftree
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -68,8 +69,8 @@ def digest(files):
 
 
 def load_gff(data):
-    """-> (its fields, its kind). The line that says which version made it isn't among them, see footprint.py"""
-    fields, kind = gff.read(io.BytesIO(data))
+    """-> (its fields, its kind). They belong to who asked, and may be changed. The line that says which version made it isn't among them, see footprint.py"""
+    fields, kind = gfftree.read(data)
     return footprint.clean(fields), kind
 
 
