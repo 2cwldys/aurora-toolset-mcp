@@ -239,7 +239,7 @@ class Teller:
     def talking(self, name, data):
         def told(lines, depth):
             for one in lines:
-                more = [f"{key} {one[key]}" + "".join(f" {k}={v}" for k, v in sorted(one[f"{key}_values"].items())) for key in ("if", "do") if one[key]] + ([f"quest {one['quest']}"] if one["quest"] else [])
+                more = [f"{key} {one[key]}" + "".join(f" {k}={v}" for k, v in sorted(one[f"{key}_values"].items())) for key in ("if", "do") if one[key]] + ([f"quest {one['quest']}"] if one["quest"] else []) + ([f"sound {one['sound']}"] if one["sound"] else [])
                 yield f"| {'  ' * depth}{'you: ' if depth % 2 else ''}{self.own(one['text']) or '...'}" + (f" ({', '.join(more)})" if more else "")
                 yield from told(one["replies"], depth + 1)
         return [name, *deeper(told(dialogs.lines_in(data), 0))]

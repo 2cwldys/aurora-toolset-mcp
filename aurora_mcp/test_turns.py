@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
         self.assertEqual({kind: turns.limits(kind) for kind in turns.USUAL}, turns.USUAL)  # limits.ini as it comes
         (self.home / "limits.ini").write_text("[big tasks]\nat once = 4 ; for a large computer\nprocessor percent = 40 %\n", "utf-8")
         self.assertEqual(turns.limits(turns.BIG), (4, 40))
-        self.assertEqual(turns.limits(turns.SMALL), turns.USUAL[turns.SMALL])
+        self.assertEqual((turns.limits(turns.SMALL), turns.limits(turns.CARD).at_once), (turns.USUAL[turns.SMALL], 1))
         (self.home / "limits.local.ini").write_text("\ufeff[big tasks]\nat once = 1\n[small tasks]\nat once = many\nprocessor percent = 900\n", "utf-8")
         self.assertEqual((turns.limits(turns.BIG), turns.limits(turns.SMALL)), ((1, 40), (3, 100)))
         (self.home / "limits.local.ini").write_text("at once = 1", "utf-8")

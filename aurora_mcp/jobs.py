@@ -2840,6 +2840,8 @@ class Jobs:
         elif f"{name}.dlg" in files and not grows:
             name = meant.file_name(name, {n[:-4] for n in files if n.endswith(".dlg")})
             said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
+        if f"{name}.dlg" in files and grows:
+            dialogs.carried(lines, files[f"{name}.dlg"])
         more, before = {}, None
         if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
@@ -2851,6 +2853,8 @@ class Jobs:
             more[f"{code}.{ENDINGS[kind]}"] = out.getvalue()
         if f"{name}.dlg" not in files and f"{name}.dlg" not in more:
             self.in_the_editor(name, lines)
+            if (saved := self.drv.check.files().get(f"{name}.dlg")) and (sounds := dialogs.sounds_of(lines, saved)):  # its list has only those sounds that it has read already
+                more[f"{name}.dlg"] = dialogs.sounding(saved, sounds)
         if more:
             self.any_area()
             self.bring_in(more)

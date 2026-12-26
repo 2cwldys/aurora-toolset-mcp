@@ -306,14 +306,14 @@ class Switcher:
             self.parts = {(key, look): parts for (key, look), parts in self.parts.items() if key in self.rows and self.rows[key][2] == look}
         return out
 
-    def clips(self, most, seconds):
-        """What the page for the phone can play -> {key: (title, [(name, a .wav, who made it)])}, so many at most, the newest first, each short and light"""
+    def clips(self, most, seconds, read=False):
+        """What the page for the phone can play -> {key: (title, [(name, a .wav, who made it)])}, so many at most, the newest first, each short and light. read: beside what is read, the lines of the conversations, else what is only heard"""
         out = {}
         with self.lock:
             self.whole()
             on, stamps = self.on(self.state), tilebook.stamps(self.state["haks"])
             for key, (kind, row, look, _) in self.rows.items():
-                if not kind.clips or most <= 0:
+                if not kind.clips or bool(kind.text) != read or most <= 0:
                     continue
                 if (mark := (key, look, stamps)) not in self.played:
                     self.played[mark] = some = []
@@ -403,7 +403,7 @@ class Switcher:
         own = [Kind("area", "Areas", "No area yet. Say to your agent: \"a small fishing village\".", None, self.area_drawn),
                Kind("person", "People and creatures", "Nobody yet. Say to your agent: \"an old dwarf guard with a red beard\".", None, self.blueprint_drawn),
                Kind("thing", "Items and things", "Nothing of your own yet. Say to your agent: \"a rusty sword with a green glow\".", None, self.blueprint_drawn),
-               *(Kind(name, tab, none, None, None, False, self.page_of(name)) for name, tab, none in (
+               *(Kind(name, tab, none, None, None, False, self.page_of(name), reading.spoken if name == "talk" else None) for name, tab, none in (
                    ("talk", "Conversations", "Nobody says anything yet. Say to your agent: \"the innkeeper offers a bed for the night\"."),
                    ("quest", "Quests", "No quest yet. Say to your agent: \"the miller asks for help against the rats\"."),
                    ("script", "Scripts", "No script of your own yet. Your agent writes one when something shall happen."),

@@ -130,10 +130,12 @@ encounters, your own spells, races, classes, feats, tables and sounds, and the p
   A preview that was shown anew, or made since, stands under "Earlier previews".
 - **Search** finds names, places and file names, in all tabs at once; press a tab to see only its own. The arrows go to the next one, also when you look at the picture.
 - **What is read has a page of text.** A conversation is a tree with who speaks, what a line asks for and what it does. A script shows where it hangs, a quest who writes each entry, a shop its
-  wares and prices, an encounter who comes. The small words with a gold border lead there. Nothing can be changed on the page: say to your agent what should be different.
+  wares and prices, an encounter who comes. The small words with a gold border lead there.
+  A line of a conversation that has a sound plays it with the round button beside it. Nothing can be changed on the page: say to your agent what should be different.
 - **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
-- **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. For all else a tap
+- **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. Lines that
+  your computer has spoken can be heard there, too; sounds of the game stay at your PC. For all else a tap
   shows a larger picture and tells you what to say in the chat, for the page has no way back to your PC. Or press "Ask to see it" on as many as you like: your agent reads that with your next message, or you copy it for the chat. That is only a
   wish to look, never a yes to make something. Up to twelve sounds can be heard there, six
   seconds of each: those that were made here, that are yours, or that are free. Those of the game stay at your PC. At its top stands how old it is, and the bar at the bottom jumps to the preview, to what was built and to the list.
@@ -423,6 +425,19 @@ Say what one should hear, and where: "crows now and then by day, everywhere in M
 Sounds that the game doesn't have go into your hak, `my_things`. Players need it. With it goes the list `credits.txt`: who made each sound from the internet, and its license. If you publish your
 module, name those authors, for example in its description: some of them ask only for that.
 
+## Voices
+Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
+guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
+
+- **Another one:** "voice 2 for Marta", "Marta sounds older", "the king deeper, and hoarse". Only what has changed is spoken again.
+- **How a line is said:** "the guard whispers 'Halt!'", or write it into the line, as the game does: "[whispers] They are here."
+- **What isn't spoken:** what you answer, brackets, \*gestures\*, and the player's name, for only the game knows it. The text on the screen stays as it is.
+- **A name sounds wrong?** "Say Xvim as Zvim", once for all.
+- **You changed a conversation?** Say "speak the new lines". Those you had stay. "Marta: silent" takes her voice away, and a line that already has a sound of your own keeps it.
+
+The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
+Players need your hak to hear it: about 0.2 MB for five seconds.
+
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.
@@ -543,6 +558,7 @@ The numbers are in `limits.ini`, beside `setup.cmd`. Change one and save, and wh
 |---|---|---|
 | `[big tasks]` textures, tilesets, all tests of the project | 2 | 25 % |
 | `[small tasks]` one file of tests, a quick check | 3 | 5 % |
+| `[graphics card]` what needs most of its memory for a while, such as a model that speaks | 1 | 25 % |
 | `[local model]` the local agent's model. It mostly works on the graphics card | one for each local agent | 50 % |
 
 - **Is it still too much?** Lower `processor percent`, or set `at once = 1`. The work takes longer then.

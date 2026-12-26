@@ -41,7 +41,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `worlds.py` | The palette of the user's world: what they said about all of it, sorted, kept as a text file, and asked by the libraries for what a wish leaves open |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
 | `demands.py` | What a wish asks for, one demand after another in the user's own words: libraries say what they hear in it, and what none hears is kept as well |
-| `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
+| `dialogs.py` | Conversations written as a file in one go, compared with what was asked for, and the sound of each line |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
@@ -86,6 +86,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence. `listened.py` hears sounds and music in a wish and says whether they are there |
+| `libraries/speech` | Conversations spoken aloud. `speech.py` knows who says what and what is new, `casting.py` which voice fits somebody, `saying.py` what of a line is read and how, `speaker.py` what speaks: a better voice is one more entry in `SPEAKERS` |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), the game's heads, portraits and voices in words, so that they fit (`faces.py`), and a crowd from one sentence: men and women, young and old, each in clothes of their own (`crowds.py`). Several people in one sentence are taken apart first: "a bandit chief and five of his men", "an old couple" (`groups.py`) |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
 | `libraries/loading` | Loading screens that show the area itself. `strips.py` reads how one is wished and finishes the picture, `waiting.py` brings it into the hak and the area and says when the area looks different now, `awaited.py` hears of one in a wish |
@@ -105,7 +106,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `libraries/levels` | Areas fit for a level. `grading.py` reads what is wanted, `yardstick.py` measures it with the game's own tables, `hoard.py` fills chests, `snares.py` sets traps, `fights.py` looks after encounters. `spoils.py` hears traps, loot and levels in a wish and says whether they are there, `depths.py` who waits at the end, whether it gets harder on the way there and where one may rest |
 | `libraries/helper` | The local model as a helper for Claude. `errands.py` holds the jobs and says what came of them, `hand.py` is the local agent at work on one, `thinktank.py` asks it for ideas, `lending.py` loads the model and gives it back |
-| `libraries/sculpting` | Models made in Blender by plain steps. `steps.py` understands a sentence, `chisel.py` does it inside Blender (a shape or a verb more is one more entry in both), `begun.py` takes the nearest thing of the game as the body, `studio.py` keeps the steps, paints what comes out, says what is wrong with it, and hands it to `make_thing` |
+| `libraries/sculpting` | Models made in Blender by plain steps. `steps.py` understands a sentence, `chisel.py` does it inside Blender (a shape or a verb more is one more entry in both), `wish.py` turns the user's own words into such sentences and names what has no place, `begun.py` takes the nearest thing of the game as the body, `studio.py` keeps the steps, paints what comes out, says what is wrong with it, and hands it to `make_thing` |
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |
@@ -325,7 +326,8 @@ people to the heart of the room (`viewpoint.tour`). An area inside begins with a
 tools know them; those of the user go first. The page never holds more than three previews or 5 MB.
 
 Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 600 KB at most (a seventh of that on its way), scripts last, and `reading.js` with them, which draws them at the PC as
-well. The page loads that file with the first tap, so it opens as quickly as before. What a row is called in the chat, `switcher.called` says, and `preview` understands exactly these words.
+well. The page loads that file with the first tap, so it opens as quickly as before. Lines of a conversation that were spoken here are small files of their own beside it (`reading.spoken`), 40 at most.
+What a row is called in the chat, `switcher.called` says, and `preview` understands exactly these words.
 
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
 a sheet, and night needs none of its own. With it and the place of the camera the page reckons which point a finger touched, what it is called, and where it is in the other pictures, or that something hides it.

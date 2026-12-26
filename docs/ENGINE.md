@@ -98,6 +98,7 @@ helper.steps(wish)          # [4, 5, 6]: which steps of the open preview are its
 ## Heavy programs wait for their turn
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
 Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it. For models step by step take `blender.at_work`, which stands in the same line.
+What needs most of the memory of the graphics card gives `kind=turns.CARD`: of those only one runs at a time, whatever the big tasks do meanwhile. The model of the local agent may still lie in that memory, so look how much is free.
 
 ## Fast mode: one trip for all of it
 A hak that is written, the module closed and opened for it, an import and a save cost seconds each, whatever is in them. So in fast mode the engine plays a call on the same stage as for the preview, with
@@ -182,7 +183,8 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `shelf.NEWS` | After each call of the agent, for what goes on beside its talk | `news() -> ""`, or one line for the end of its answer. It is asked often, so it has to be quick | "helper 1: step 6, two guards at the gate" |
 | `shelf.MADE` | A step is in the open module, not only shown | `made(shelf.Made)`: the tool, what it was called with, what came of it, the user's own words for it if their client tells them, the number of its preview, whether it was in fast mode, and which client made it. It tells nothing | memory: the story of the module |
 | `shelf.OPENED` | A module was opened, or is still open when somebody asks for it | `opened() -> ""`, or a few lines that a talk should know. Each talk pays for them, so keep them short | memory: "Decided: the cellar comes later" |
-| `shelf.LOOSE` | A library tells what is still open in a module | `loose({name: bytes}) -> [lines]` | life: "people who say nothing: 6 in Royal Hall" |
+| `shelf.LOOSE` | A library tells what is still open in a module | `loose({name: bytes}) -> [lines]` | life: "people who say nothing: 6 in Royal Hall"; speech: "new lines that nobody has spoken yet: 2 of Marta" |
+| `shelf.ALOUD` | Somebody says something in passing, without a conversation | `aloud(code, fields, lines) -> {line: (name of its sound, its .wav)}`, `{}` for somebody without a voice. Ask with `shelf.aloud(...)` | speech: "Halt!" in the voice that the guard has in his conversation |
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
 | `reference.ALSO` | `look_up` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
@@ -226,6 +228,7 @@ Import these files by their name, as any other.
 | `naming.py` | `how_many("two oak barrels")`, `singular(word)`. `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again |
 | `whereto.py` | `apart(lines, own)`: "a chest and a table" are two lines, and with `People(somebody, folk)` as `own` also "the king and his squire", with "before him" as "before the king". `meant_by("king", [names of each])`: whose name fits. `those_said("the old guards in red cloaks", ...)`: the same for a line, and what it says of them |
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. `all_names(*haks)` and `all_files(*haks, like=...)`: a hak as the open wish leaves it, for whoever needs a free number or one of its own; on the disk there is nothing of a wish before the yes. Write with `bench.brought_in`, not past it |
+| `dialogs.py` | What people say. `said_in(data)`: the lines of a saved conversation, each with its number, speaker, text and sound. `sounding(data, {number: "a_wav"})`: the same file with other sounds and nothing else touched. `sound_name(talk, text, voice, ...)`: the name for the .wav of a line, the same each time as long as nothing about it changes, so only what is not in the hak yet has to be made. `is_spoken(name, talk)`: whether a sound has such a name; any other is the user's own. The preview page plays each line that has one |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
 | `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
 | `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `changed(fields, change)` goes through all fields of a file, `renamed(fields, {old: new})` gives the files in them other names |

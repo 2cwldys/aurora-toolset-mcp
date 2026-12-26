@@ -6,7 +6,7 @@ import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
 import { read as leaf } from './reading.js';
-import { buttons, cover, list, stop } from './sounds.js';
+import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
 import { World } from './world.js';
 
@@ -112,7 +112,7 @@ function about() {
   const listen = Boolean(scene.sounds);
   document.body.classList.toggle('listening', listen || Boolean(scene.read));
   $('read').hidden = !scene.read;
-  leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key));
+  leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key), false, play);
   $('sounds').hidden = !listen;
   list($('sounds'), scene.sounds ?? [], (take, name) => {
     send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));

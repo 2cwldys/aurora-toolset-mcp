@@ -1,15 +1,18 @@
 """Conversations: read as small models and people write them, saved in one go as the toolset saves them, compared, and made from what somebody says in a sentence:
 "a guard who says 'Halt!'"."""
+import base64
+import hashlib
 import io
 import re
+from typing import NamedTuple
 
 from nwn import gff
 
 from creatures import text
 from meant import file_name
-from module_check import load_gff
+from module_check import load_gff, packed
 
-TALK = {"text", "replies", "if", "if_values", "do", "do_values", "animation", "quest", "quest_entry"}
+TALK = {"text", "replies", "if", "if_values", "do", "do_values", "animation", "quest", "quest_entry", "sound"}
 # what models write instead
 ALSO = {**dict.fromkeys(("say", "says", "said", "line", "speech", "npc", "npc_text", "player", "player_text", "message", "content", "dialogue", "dialog"), "text"),
         **dict.fromkeys(("answers", "answer", "options", "choices", "responses", "response", "reply", "children", "next", "then", "follow_up", "player_replies", "npc_reply"), "replies"),
@@ -21,6 +24,7 @@ ANIMATIONS = {"": 0, "default": 0, "noanimation": 88, "taunt": 28, "greeting": 2
               "talklaughing": 41, "victory1": 44, "victory2": 45, "victory3": 46, "lookfar": 48, "drink": 70, "read": 71}
 ANIMATIONS |= {word: ANIMATIONS[same] for word, same in (("none", "noanimation"), ("greet", "greeting"), ("wave", "greeting"), ("pray", "worship"), ("bows", "bow"), ("talk", "talknormal"), ("plead", "talkpleading"),
                                                          ("beg", "talkpleading"), ("forceful", "talkforceful"), ("angry", "talkforceful"), ("laugh", "talklaughing"), ("laughing", "talklaughing"), ("cheer", "victory1"))}
+SOUND = re.compile(r"\w{1,16}", re.A)  # the name of a file in the game
 ENDS = "nw_walk_wp"  # what the toolset sets for the end: they go on with their way
 
 
@@ -34,6 +38,10 @@ def line_of(line, depth=0):
     line["text"] = " ".join(str(line.get("text") or "").split())
     if not line["text"] and who == "NPC" and not line.get("replies"):
         raise ValueError("An NPC line needs a text. Nothing was written.")
+    if "sound" in line:
+        line["sound"] = str(line["sound"] or "").strip().lower().removesuffix(".wav")
+        if line["sound"] and not SOUND.fullmatch(line["sound"]):
+            raise ValueError(f"{line['sound']!r} can't be the sound of a line: it is the name of a .wav, up to 16 letters, digits and _. Nothing was written.")
     replies = line.get("replies") or []
     line["replies"] = [line_of(reply, depth + 1) for reply in ([replies] if isinstance(replies, (str, dict)) else replies)]
     return line
@@ -115,7 +123,7 @@ def lines_in(data):
         for link in links:
             line = (entries if npc else answers)[int(link["Index"])]
             out.append({"text": next(iter(line["Text"].entries.values()), ""), "if": str(link.get("Active", "")), "do": str(line.get("Script", "")),
-                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")),
+                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")), "sound": str(line.get("Sound", "")).lower(), "at": (npc, int(link["Index"])),
                         "replies": [] if int(link.get("IsChild", 0)) or depth > 60 else read(
                             line.get("RepliesList" if npc else "EntriesList", []), not npc, depth + 1)})
         return out
@@ -130,9 +138,67 @@ def differs(want, have, where="start"):
         out += [f"{key} of {a['text'][:40]!r} is {b[key]!r}" for key in ("text", "if", "do", "if_values", "do_values")
                 if (str(a.get(key) or "").lower() if key in ("if", "do") else {str(k): str(v) for k, v in (a.get(key) or {}).items()}
                     if "_" in key else a[key]) != b[key]]
+        out += [f"the sound of {a['text'][:40]!r} is {b['sound']!r}"] if a.get("sound", b["sound"]) != b["sound"] else []
         out += [f"{a['text'][:40]!r} has no journal entry"] if a.get("quest") and not b["quest"] else []
         out += differs(a["replies"], b["replies"], repr(a["text"][:40]))
     return out
+
+
+# ---- how it sounds ----------------------------------------------------------------------------------
+class Said(NamedTuple):
+    number: int  # among the lines of the NPC
+    speaker: str  # the tag of who says it, "" for whoever has this conversation
+    text: str
+    sound: str  # the .wav that is played with it, without its ending
+    note: str  # its comment, which only the makers of the module see
+
+
+def said_in(data):
+    """All that others than the player say in a saved conversation"""
+    return [Said(n, str(line.get("Speaker") or ""), next(iter(line["Text"].entries.values()), "") if "Text" in line else "", str(line.get("Sound") or "").lower(), str(line.get("Comment") or ""))
+            for n, line in enumerate(load_gff(data)[0].get("EntryList", ()))]
+
+
+def sounding(data, sounds, notes=None):
+    """The same conversation with other sounds, and nothing else in it is touched. sounds: {the number of a line of the NPC: the name of a .wav, or "" for none}, notes: {its number: its comment}"""
+    fields, kind = load_gff(data)
+    for number, name in sounds.items():
+        fields["EntryList"][number]["Sound"] = gff.ResRef(name)
+    for number, note in (notes or {}).items():
+        fields["EntryList"][number]["Comment"] = gff.CExoString(note)
+    return packed(fields, kind)
+
+
+def sounds_of(lines, data):
+    """What sounding() needs for these lines, saved by the toolset in the same order"""
+    return {number: want["sound"] for want, have in zip(every(lines), every(lines_in(data))) if want.get("sound") for npc, number in [have["at"]] if npc}
+
+
+def carried(lines, data):
+    """Whoever is written anew keeps the voice: a line that was said in data word for word, and says nothing about its sound, gets the one it had there"""
+    had = {}
+    for line in every(lines_in(data)):
+        if line["sound"]:
+            had.setdefault((line["at"][0], line["text"]), line["sound"])
+
+    def keep(some, npc):
+        for line in some:
+            if "sound" not in line and (sound := had.get((npc, line["text"]))):
+                line["sound"] = sound
+            keep(line["replies"], not npc)
+    keep(lines, True)
+    return lines
+
+
+def sound_name(talk, *what):
+    """The name of the .wav for a line of this conversation. what: all that makes it sound as it does, its words, who speaks and how. So the same line has the same name each time, one that was changed
+    gets another, and nobody has to remember which of them are done"""
+    return f"{talk.lower()[:7]}_{base64.b32encode(hashlib.sha1(repr(what).encode()).digest())[:8].decode().lower()}"
+
+
+def is_spoken(name, talk):
+    """Whether sound_name has given this name: any other belongs to the user, and stays as it is"""
+    return bool(re.fullmatch(rf"{re.escape(talk.lower()[:7])}_[a-z2-7]{{8}}", name.lower()))
 
 
 # ---- writing ---------------------------------------------------------------------------------------
@@ -165,7 +231,7 @@ def written(lines, ends=ENDS):
             entry["Speaker"] = gff.CExoString("")
         entry |= {"Animation": gff.Dword(ANIMATIONS[plain(line.get("animation"))]), "AnimLoop": gff.Byte(1), "Text": text(line["text"]),
                   "Script": gff.ResRef(str(line.get("do") or "").lower()), "ActionParams": params(line.get("do_values")), "Delay": gff.Dword(0xFFFFFFFF), "Comment": gff.CExoString(""),
-                  "Sound": gff.ResRef(""), "Quest": gff.CExoString("")}
+                  "Sound": gff.ResRef(line.get("sound") or ""), "Quest": gff.CExoString("")}
         links = gff.List()
         entry["RepliesList" if npc else "EntriesList"] = links
         for n, reply in enumerate(line["replies"]):
@@ -257,4 +323,4 @@ def file_for(title, texts, files, now="", shared=False):
         if f"{name}.dlg" in files and (begins(texts, has(name)) if name == now else not differs(lines, has(name))):
             return name, {}
     name = now if f"{now}.dlg" in files and not shared and plain_talk(has(now)) else file_name(title, {name[:-4] for name in files if name.endswith(".dlg")})
-    return name, {f"{name}.dlg": written(lines)}
+    return name, {f"{name}.dlg": written(carried(lines, files[f"{name}.dlg"]) if f"{name}.dlg" in files else lines)}

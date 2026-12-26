@@ -4,8 +4,10 @@ For the list on the preview page (switcher.py): what each of them is called ther
 without knowing what they are of. Engine."""
 import re
 
+import dialogs
 import filenames
 import gameplay
+import hakbox
 import palette
 from module_check import LISTS, load_gff
 
@@ -19,10 +21,10 @@ KEY = {"are": "area", "utc": "person", "utp": "thing", "uti": "thing", "utd": "t
 NONE, NPC, PLAYER = range(3)
 
 
-def part(text="", by="", side=NONE, marks=(), below=(), code="", number=0):
+def part(text="", by="", side=NONE, marks=(), below=(), code="", number=0, sound="", hear=""):
     """One piece of a page. by: who or what in front of it, side: of whom it is, marks: small words beside it, [words, the key of a row in the list, or ""], below: parts that hang on it,
-    code: shown as it is, number: another part can lead here with a mark whose key is "#number" """
-    made = {"text": text, "by": by, "side": side, "marks": [list(mark) for mark in marks], "below": list(below), "code": code, "no": number}
+    code: shown as it is, number: another part can lead here with a mark whose key is "#number", sound: the name of the .wav that is played with it, hear: where the page finds it"""
+    made = {"text": text, "by": by, "side": side, "marks": [list(mark) for mark in marks], "below": list(below), "code": code, "no": number, "sound": sound, "hear": hear}
     return {key: value for key, value in made.items() if value}
 
 
@@ -182,7 +184,10 @@ def talk(on, code, ties):
         if tag := str(line.get("Quest") or ""):
             marks.append((f"quest {tag}, entry {int(line.get('QuestEntry', 0))}", f"quest:{tag}"))
         behind = line.get("RepliesList" if side == NPC else "EntriesList", ())
-        made[side, at] = whole = part(text or ("(says nothing and goes on)" if behind else "(the talk ends)"), by, side, marks)
+        sound, data = str(line.get("Sound") or "").lower(), None
+        if sound and not (data := on.sound_file(sound)):
+            marks.append((f"its sound {sound} is nowhere", ""))
+        made[side, at] = whole = part(text or ("(says nothing and goes on)" if behind else "(the talk ends)"), by, side, marks, sound=sound, hear=data and on.sound(data) or "")
         return whole, behind
 
     def run(links, side, deep):
@@ -214,6 +219,16 @@ def talk(on, code, ties):
     ends = [(f"{words}: {name}", f"script:{name}.nss") for field, words in (("EndConversation", "at the end"), ("EndConverAbort", "if somebody walks away")) if (name := str(root.get(field) or "").lower()) not in ("", "nw_walk_wp")]  # every new one has that
     head = [part("Who says it", marks=marks_of(ties.talks.get(code[:-4], ())) or [("nobody yet", "")])] + ([part("Scripts", marks=ends)] if ends else [])
     return head + page + ([part("The rest is too long for this page")] if left[0] <= 0 else [])
+
+
+def spoken(on, code, title):
+    """What of a conversation the phone may play: only what was spoken by this computer and lies in the user's own hak. All other sounds may be of the game -> as Kind.clips"""
+    out = {}
+    for line in on.fields(code).get("EntryList", ()):
+        name = str(line.get("Sound") or "").lower()
+        if name not in out and dialogs.is_spoken(name, code[:-4]) and (data := on.files.get(f"{name}.wav") or hakbox.own_file(on.haks, f"{name}.wav")):
+            out[name] = (name, data, "spoken by this computer")
+    return [*out.values()]
 
 
 def told(params):

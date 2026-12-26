@@ -142,10 +142,12 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #sounds { position: fixed; left: 50%; top: 128px; bottom: 96px; transform: translateX(-50%); width: min(900px, calc(100vw - 44px)); margin: 0; padding: 2px; list-style: none; overflow: auto; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
 #sounds li { display: grid; grid-template-columns: 44px 190px 1fr auto; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 8px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; }
 #sounds li[aria-selected=true] { border-color: var(--gold); }
-#sounds .hear { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border-color: rgb(220 183 103 / 45%); color: var(--gold); }
+#sounds .hear, #read .hear { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border-color: rgb(220 183 103 / 45%); color: var(--gold); }
+#read .hear { float: right; width: 34px; height: 34px; margin-left: 8px; padding: 5px; }
 .hear .halt, .hear[aria-pressed=true] .go { display: none; }
 .hear[aria-pressed=true] .halt { display: inline; }
 .hear .go { fill: currentcolor; }
+#read .hear .halt { fill: none; stroke: currentcolor; stroke-width: 3; }
 .wave { width: 190px; height: 44px; cursor: pointer; stroke-width: .55; stroke-linecap: butt; }
 .wave .all { stroke: #6d7589; }
 .wave .heard { stroke: var(--gold); }

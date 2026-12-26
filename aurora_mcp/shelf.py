@@ -83,6 +83,7 @@ NEWS = Hook("shelf.NEWS", tools=False)  # news() -> "", or one line for the agen
 MADE = Hook("shelf.MADE", tools=False)  # made(Made): this step is in the open module now. It tells nothing, and a fault in it stops nobody
 OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk should know about the module that is open now, in few characters: each talk pays for them
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
+ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -262,6 +263,12 @@ class Life(NamedTuple):
 def life():
     """None if no library that is here knows what people do"""
     return LIVES[-1] if LIVES else None
+
+
+def aloud(code, fields, lines):
+    """What somebody says in passing, spoken with their own voice -> {line: (name of its sound, its .wav)}. The first library that knows their voice gives it. Without one, or for somebody who has no voice,
+    it is empty, and the words stand over their head without a sound. Whoever writes such lines asks this, and brings the sounds into the hak"""
+    return next(filter(None, (one(code, fields, lines) for one in ALOUD)), {})
 
 
 class Maker(NamedTuple):
