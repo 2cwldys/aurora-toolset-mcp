@@ -25,3 +25,4 @@ When we say "95 %", it is 95 % of what you asked for, and not of what the tools 
 ## Commits in it
 
 - The hard wishes count all that was asked for, and no word that is only a part of another
+- The hard wishes know a long table and a guard at a post
