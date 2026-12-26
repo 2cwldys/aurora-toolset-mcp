@@ -18,7 +18,7 @@ import run_page  # noqa: E402
 import shelving  # noqa: E402
 
 LEANS = "jobs.py imports oils from it. That file belongs to the engine, which works without any library: hang it up in one of the hooks of docs/ENGINE.md, or hand it over as an argument"
-SHELF = {"": ["jobs.py uses oil, and nothing gives it that name: is an import missing?"], "people": [], "armor": ["it has no tests: test_armor.py is missing", LEANS, "guides/armor.md has to begin with its line"]}
+SHELF = {"": ["jobs.py uses oil, and nothing gives it that name: is an import missing?"], "people": [], "equipment": ["it has no tests: test_equipment.py is missing", LEANS, "guides/armor.md has to begin with its line"]}
 
 
 class Rule(unittest.TestCase):
@@ -34,8 +34,8 @@ class Rule(unittest.TestCase):
     def test_each_fault_names_its_file_and_its_owner(self):
         with mock.patch.object(shelving, "every", lambda: SHELF):
             count, found = engine_rule.faults()
-        self.assertEqual((count, [one[:2] for one in found]), (2, [("aurora_mcp/jobs.py", "the engine"), ("aurora_mcp/jobs.py", "the library armor"), ("aurora_mcp/libraries/armor/library.py", "the library armor"),
-                                                                   ("aurora_mcp/libraries/armor/guides/armor.md", "the library armor")]))
+        self.assertEqual((count, [one[:2] for one in found]), (2, [("aurora_mcp/jobs.py", "the engine"), ("aurora_mcp/jobs.py", "the library equipment"), ("aurora_mcp/libraries/equipment/library.py", "the library equipment"),
+                                                                   ("aurora_mcp/libraries/equipment/guides/armor.md", "the library equipment")]))
         self.assertEqual(["leans on a library" in causes.cause_of(f"{one.owner}: {one.says}").means for one in found], [False, True, False, False])
 
     def test_a_fault_is_red_and_stands_at_its_file(self):
@@ -44,27 +44,27 @@ class Rule(unittest.TestCase):
         self.assertIn("::error file=aurora_mcp/jobs.py,title=The rule of engine and libraries::the engine: jobs.py uses oil, and nothing gives it that name: is an import missing?", said)
         self.assertEqual(sum(line.startswith("FAIL: ") for line in said), 4)
         self.assertTrue(out["answer"].startswith("**No.** the engine: jobs.py uses oil") and out["answer"].endswith("(and 3 more, see below)"), out["answer"])
-        self.assertIn(f"| aurora_mcp/jobs.py | the library armor: {LEANS} |", out["page"])
+        self.assertIn(f"| aurora_mcp/jobs.py | the library equipment: {LEANS} |", out["page"])
 
     def test_a_good_one_is_told_in_one_line(self):
-        green, said, out = self.checked({"": [], "armor": [], "people": []})
+        green, said, out = self.checked({"": [], "equipment": [], "people": []})
         self.assertEqual((green, said, out["answer"]), (True, ["Yes. The engine works without any library, and each of the 2 libraries is whole"], "**Yes.** The engine works without any library, and each of the 2 libraries is whole"))
 
     def test_advice_is_never_red(self):
         """The engine and a library in one pull request, or a new file among those of the engine"""
-        fine = {"": [], "armor": []}
-        both = [("M", "aurora_mcp/jobs.py"), ("M", "aurora_mcp/libraries/armor/armory.py"), ("A", "docs/x.md")]
+        fine = {"": [], "equipment": []}
+        both = [("M", "aurora_mcp/jobs.py"), ("M", "aurora_mcp/libraries/equipment/armory.py"), ("A", "docs/x.md")]
         green, said, out = self.checked(fine, both)
         warned = [line for line in said if line.startswith("::")]
         self.assertTrue(green)
         self.assertEqual(len(warned), 1)
-        self.assertRegex(warned[0], r"^::warning file=aurora_mcp/jobs\.py,title=Library or engine\?::This changes the engine \(jobs\.py\) and the library armor at once\. .+ comes as a pull request of its own\.$")
-        self.assertIn("What changed belongs to the engine (1), the library armor (1), neither (1).", out["page"])
-        self.assertIn("| aurora_mcp/jobs.py | the engine |\n| aurora_mcp/libraries/armor/armory.py | the library armor |", out["page"])
+        self.assertRegex(warned[0], r"^::warning file=aurora_mcp/jobs\.py,title=Library or engine\?::This changes the engine \(jobs\.py\) and the library equipment at once\. .+ comes as a pull request of its own\.$")
+        self.assertIn("What changed belongs to the engine (1), the library equipment (1), neither (1).", out["page"])
+        self.assertIn("| aurora_mcp/jobs.py | the engine |\n| aurora_mcp/libraries/equipment/armory.py | the library equipment |", out["page"])
         self.assertFalse([line for line in self.checked(fine, both, "push")[1] if line.startswith("::")])  # whoever merges several pull requests has both
-        self.assertIn(" and the libraries armor, life and people at once. ", engine_rule.advice([("M", "aurora_mcp/jobs.py"), *(("M", f"aurora_mcp/libraries/{name}/x.py") for name in ("people", "armor", "life"))])[0][1])
+        self.assertIn(" and the libraries equipment, life and people at once. ", engine_rule.advice([("M", "aurora_mcp/jobs.py"), *(("M", f"aurora_mcp/libraries/{name}/x.py") for name in ("people", "equipment", "life"))])[0][1])
         for changed, words in (([("A", "aurora_mcp/oils.py")], "Then move it into aurora_mcp/libraries/NAME/"), ([("M", "aurora_mcp/oils.py")], ""), ([("A", "aurora_mcp/test_oils.py")], ""),
-                               ([("A", "aurora_mcp/libraries/armor/oils.py"), ("A", "aurora_mcp/kept/together/oils.txt"), ("M", "aurora_mcp/test_kept.py")], "")):
+                               ([("A", "aurora_mcp/libraries/equipment/oils.py"), ("A", "aurora_mcp/kept/together/oils.txt"), ("M", "aurora_mcp/test_kept.py")], "")):
             better = engine_rule.advice(changed)
             self.assertEqual((len(better), words in "".join(one for _, one in better)), (bool(words), True), changed)
 

@@ -6,7 +6,7 @@ call: make_person(who="two guards at the door, a cook in the kitchen and a merch
 call: make_person(who="Three guests talk beside the throne. The guests wear dark green robes. A jester juggles before them. He is old and fat.", area="Throne Hall")
 call: make_person(who="the king should wear a dark red cloak. Both guards in red cloaks", area="Throne Hall")
 also: shown first, and made after a yes
-shows: clothes wardrobe.CUTS, clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+shows: equipment wardrobe.CUTS, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-26, 2fa5a87c: the first one
 accepted: after update 291, 2026-12-26, ef393239: the others bow when they see the king, as a reaction, instead of bowing every half minute
 ---

@@ -169,7 +169,7 @@ on this computer, so what you add stands in the list by itself.
 told: whoever mends for what was missing there has no wish left that shows how it does with a new one. Below it stands what the libraries themselves hear in that wish and find of it (`demands.py`).
 
 ## Which version made this
-What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
+What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | equipment 2.0 | 2026-12-25`, so that a fault can be traced to the version it came from.
 
 - **Only `footprint.py` writes and reads the line.** The update is the number of the newest patch note. It goes on when files leave for the module or a hak: `Jobs.imported`, `Jobs.brought`, `hakbox.write` and `write_script`.
 - **Where it stands:** in the comment of a blueprint or an area, at the end of a script, at the top of a model that is written as text, in the description of a hak, and in the variable `aurora_mcp` of a module made here, since
@@ -219,7 +219,7 @@ Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each pack
 
 ## Docs and wiki
 Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`, to look at. `harness.py ship` publishes it by itself once `main` is green, so it is
-never behind, and `harness.py wiki` does only that. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+never behind, and `harness.py wiki` does only that. After a merge with the button on GitHub the job `The wiki follows main` does it. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
 
 **What was achieved is explained in the wiki, in the same update,** with pictures, for people who operate an agent and as study material for the agents themselves, Claude and local ones. What it is decides what it gets,
 so not all pages look alike:

@@ -44,6 +44,8 @@ CLAUDE = {"say": ("💬", "You say it", "what, and for whom"), "plan": ("📋", 
           "send": ("📬", "Pull request", "with a picture")}
 LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "Its talk", "step by step"), "why": ("🔎", "Why?", "the first wrong call"), "mend": ("✏️", "A better sentence", "in the tool's answer"),
          "all": ("🏰", "Better for all", "small models and large")}
+AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first": ("🏹", "The first attack", "out of the dark"), "dead": ("💀", "All of them dead?", "or 20 seconds later"), "next": ("🧌", "The next ones", "a wave, or their chief"),
+          "over": ("🌙", "It is over", "for good, or not")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -143,6 +145,12 @@ CHARTS = {
                       ("try.r", "talk.l", "", "over"), ("talk.r", "why.l", "", "over"), ("why.r", "mend.l", "", "over"), ("mend.r", "all.l", "", "over"), ("mend.t", "try.t", "once more", (333, 50, "middle"))]),
                   "tall": ((360, 600), {"try": (180, 54, 176, 80), "talk": (180, 172, 140, 80), "why": (180, 290, 160, 80), "mend": (180, 408, 172, 80), "all": (180, 538, 178, 84)}, [
                       ("try.b", "talk.t", "", "right"), ("talk.b", "why.t", "", "right"), ("why.b", "mend.t", "", "right"), ("mend.b", "all.t", "", "right"), ("mend.r", "try.r", "once|more", (318, 226, "start"))])}),
+    "ambush": (AMBUSH, "Somebody comes to where all have to pass, and the first attack out of the dark. When all of them are dead, or some seconds later, the next ones come: a wave, or their chief. Then it is over, for good or "
+               "until it begins anew, such as ten minutes later or in the next night", {
+                   "": ((830, 236), {"walk": (90, 128, 164, 88), "first": (262, 128, 132, 88), "dead": (426, 128, 148, 88), "next": (596, 128, 144, 88), "over": (754, 128, 124, 88)}, [
+                       ("walk.r", "first.l", "", "over"), ("first.r", "dead.l", "", "over"), ("dead.r", "next.l", "", "over"), ("next.r", "over.l", "", "over"), ("over.t", "walk.t", "ten minutes later, or every night", (422, 50, "middle"))]),
+                   "tall": ((360, 600), {"walk": (180, 54, 184, 80), "first": (180, 172, 160, 80), "dead": (180, 290, 172, 80), "next": (180, 408, 176, 80), "over": (180, 538, 150, 84)}, [
+                       ("walk.b", "first.t", "", "right"), ("first.b", "dead.t", "", "right"), ("dead.b", "next.t", "", "right"), ("next.b", "over.t", "", "right"), ("over.r", "walk.r", "some|time|later", (314, 214, "start"))])}),
     "own": (OWN, "What you say about your world, your recipes and your own library go into the engine with all its libraries, beside the updates that come from here. What comes out is your module, and it is yours", {
         "": ((830, 320), {"say": (110, 58, 158, 80), "again": (110, 160, 158, 80), "lib": (110, 262, 158, 80), "new": (430, 58, 128, 80), "eng": (430, 196, 176, 96), "mod": (716, 196, 144, 92)}, [
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),
@@ -272,10 +280,10 @@ CHARTS = {
 
 
 # The shelf: (sign, title, color of its back). The last book is still to be written
-BOOKS = (("🏠", "Rooms", "#7a3b2e"), ("🧑", "People", "#2f5d8a"), ("👘", "Clothes", "#7b4a8f"), ("🪓", "Weapons", "#6b2437"), ("🪑", "Things", "#8a5a24"), ("🐺", "Monsters", "#2f6b46"),
+BOOKS = (("🏠", "Rooms", "#7a3b2e"), ("🧑", "People", "#2f5d8a"), ("👘", "Equipment", "#7b4a8f"), ("🪓", "Weapons", "#6b2437"), ("🪑", "Things", "#8a5a24"), ("🐺", "Monsters", "#2f6b46"),
          ("🧱", "Tilesets", "#4a5568"), ("🔊", "Sounds", "#1f6f78"), ("➕", "Yours", ""))
 PARTS = (("🏰", "Toolset"), ("📦", "Files"), ("💾", "Backups"), ("🔒", "Safety"), ("👀", "Preview"), ("✅", "Checks"))
-SHELF = ("A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows "
+SHELF = ("A shelf with a book for each library: rooms, people, equipment, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows "
          "how to build: it has the toolset, files, backups, safety, preview and checks")
 
 
@@ -347,7 +355,7 @@ def book(x, low, wide, high, sign, title, color, size):
     back = (f'{rect} fill="{color}"/>{rect} fill="url(#k)"/>' + "".join(f'<rect x="{left:g}" y="{y:g}" width="{wide:g}" height="3" fill="#e2b85c"/>' for y in (top + 12, low - 17)) if color else
             f'{rect} fill="#10162f" fill-opacity=".55" stroke="#f8e3ac" stroke-width="1.8" stroke-dasharray="6 5"/>')
     return (f'{back}<text x="{x:g}" y="{top + high * .42:g}" font-size="{size * 1.75:g}" text-anchor="middle" dominant-baseline="central" font-family="{SIGNS}">{sign}</text>'
-            f'<text x="{x:g}" y="{top + high * .74:g}" class="t" style="font-size:{size}px">{title}</text>')
+            f'<text x="{x:g}" y="{top + high * .74:g}" class="t" style="font-size:{size if len(title) < 9 else size * .84:g}px">{title}</text>')  # a long word would stick out of its book
 
 
 def shelf(form):

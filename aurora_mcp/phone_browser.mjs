@@ -8,31 +8,65 @@ export const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 /** Never the clipboard of whoever runs the tests */
 export const NOTHING = '<script>navigator.clipboard && (navigator.clipboard.writeText = async () => { throw new Error("no"); }); document.execCommand = () => false;</script>';
 
+/** Something never answered. "It took too long" helped nobody, so it says what was waited for */
+export class Stuck extends Error {}
+
+export function within(seconds, what, promise) {
+  let clock;
+  const late = new Promise((_, failed) => { clock = setTimeout(() => failed(new Stuck(`${what}: nothing came for ${seconds} s`)), seconds * 1000); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(clock));
+}
+
+/** Once more with another browser if the first one got stuck. What is really wrong comes again, and both are told */
+export async function twice(one) {
+  try {
+    return await one(1);
+  } catch (err) {
+    if (!(err instanceof Stuck)) throw err;
+    console.error(`${err.message}\nOnce more with another browser.`);
+    return one(2);
+  }
+}
+
 /** Starts it, does the work, and tells as JSON what that returns. work({call, run, until, touch, shot, open, type, errors}) */
 export async function drive(work) {
-  const [program, folder, pictures = ''] = process.argv.slice(2);
-  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, 'browser')}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
-  let code = 1;
-  const late = setTimeout(() => { console.error('it took too long'); browser.kill(); process.exit(1); }, 100000);
+  let code = 0;
   try {
-    const port = await new Promise((done, failed) => {
-      let text = '';
-      browser.on('exit', () => failed(new Error(`the browser ended: ${text.slice(-400)}`)));
+    console.log(JSON.stringify(await twice((turn) => once(work, turn))));
+  } catch (err) {
+    console.error(err);
+    code = 1;
+  }
+  process.exitCode = code;
+  setTimeout(() => process.exit(code), 500);
+}
+
+async function once(work, turn) {
+  const [program, folder, pictures = ''] = process.argv.slice(2);
+  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', 'about:blank'],
+    { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  let [text, kind, close] = ['', 'no browser yet', async () => {}];
+  let broke;
+  const broken = new Promise((_, failed) => { broke = (what) => failed(new Stuck(what)); }); // nobody else answers what the page was asked then
+  browser.on('exit', (code, signal) => broke(`The browser ended by itself, ${code ?? signal}`));
+  browser.on('error', (err) => broke(`The browser didn't start, ${err.message}`));
+  const all = async () => {
+    const port = await within(45, 'Where the browser listens', new Promise((done) => {
       browser.stderr.on('data', (part) => { text += part; const hit = text.match(/ws:\/\/[^:]+:(\d+)/); if (hit) done(hit[1]); });
-    });
-    let tab;
-    while (!(tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type }) => type === 'page'))) await sleep(50);
-    const line = new WebSocket(tab.webSocketDebuggerUrl);
-    await new Promise((done) => { line.onopen = done; });
+    }));
+    kind = (await within(45, 'The name of the browser', fetch(`http://127.0.0.1:${port}/json/version`).then((got) => got.json()))).Browser;
+    const first = async () => { for (;;) { const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type }) => type === 'page'); if (tab) return tab; await sleep(50); } };
+    const line = new WebSocket((await within(45, 'The first page of the browser', first())).webSocketDebuggerUrl);
+    await within(45, 'The line to that page', new Promise((done) => { line.onopen = done; }));
     const [waiting, errors] = [new Map(), []];
     line.onmessage = ({ data }) => {
       const told = JSON.parse(data);
       waiting.get(told.id)?.(told.result ?? told);
+      if (told.method === 'Inspector.targetCrashed') broke('The page crashed');
       if (told.method === 'Runtime.exceptionThrown') errors.push(told.params.exceptionDetails.exception?.description ?? told.params.exceptionDetails.text);
     };
     let number = 0;
-    const call = (method, params = {}) => new Promise((done) => { number += 1; waiting.set(number, done); line.send(JSON.stringify({ id: number, method, params })); });
+    const call = (method, params = {}) => within(45, `${method} ${JSON.stringify(params).slice(0, 300)}`, new Promise((done) => { number += 1; waiting.set(number, done); line.send(JSON.stringify({ id: number, method, params })); }));
     const run = async (what) => {
       const got = await call('Runtime.evaluate', { expression: `(async () => { const $ = (id) => document.getElementById(id); ${what} })()`, awaitPromise: true, returnByValue: true });
       if (got.exceptionDetails) throw new Error(`${what}: ${got.exceptionDetails.exception?.description}`);
@@ -47,18 +81,19 @@ export async function drive(work) {
       await sleep(200);
       await until(`document.documentElement.dataset.ready && ${there}`);
     };
-    for (const domain of ['Runtime', 'Page']) await call(`${domain}.enable`);
+    close = () => call('Browser.close');
+    for (const domain of ['Inspector', 'Runtime', 'Page']) await call(`${domain}.enable`);
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true });
-    console.log(JSON.stringify({ ...await work({ call, run, until, touch, shot, open, type: (text) => call('Input.insertText', { text }) }), errors }));
-    code = 0;
-    await call('Browser.close');
+    return { ...await work({ call, run, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
+  };
+  try {
+    return await within(130, 'All of it together', Promise.race([all(), broken]));
   } catch (err) {
-    console.error(err);
+    if (err instanceof Stuck) err.message += ` (${kind}: ${text.trim().slice(-400)})`;
+    throw err;
   } finally {
-    clearTimeout(late);
+    await Promise.race([close(), sleep(3000)]).catch(() => {});
     browser.kill();
   }
-  process.exitCode = code;
-  setTimeout(() => process.exit(code), 500);
 }

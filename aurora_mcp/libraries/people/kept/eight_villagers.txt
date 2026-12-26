@@ -3,7 +3,7 @@ world: test_smallgame.world
 call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
 call: make_person(who="eight villagers", area="Hall")
 also: shown first, and made after a yes
-shows: clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-26, b6a05921: the first one
 ---
 said 1

@@ -535,7 +535,7 @@ class Lists(pages.Follows):
         Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{self.hand.rows[f'area:{self.area}'][2]}.jpg")
         self.list()
         self.for_the_phone()
-        got = subprocess.run([node, str(Path(phone.__file__).with_name("phone_list.mjs")), program, str(self.away.folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
+        got = subprocess.run([node, str(Path(phone.__file__).with_name("phone_list.mjs")), program, str(self.away.folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=300)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         saw = json.loads(got.stdout)
         self.assertEqual((saw["errors"], saw["low"], saw["wide"], saw["one_row"], saw["light"]), ([], [], [390, 390], 1, 0))

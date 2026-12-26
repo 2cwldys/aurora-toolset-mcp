@@ -108,6 +108,7 @@ class Tool(NamedTuple):
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
     instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
     # instead(given) -> what there is only one of, if that is no area
+    onward: Callable | None = None  # onward(what the step before was called with, given) -> what both together are, for one that goes on from it: "with three moons" says nothing without the sky before
 
 
 class Made(NamedTuple):
@@ -305,13 +306,14 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=(), traps=None):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=(), traps=None, ahead_of=()):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts, self.alive = self.folder.name, version, what, words, [list(part) for part in parts], [*alive]
         self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
         self.tries = [*tries]  # [("a wish in plain words", {"what must be right then": check(old, new)})]: with them a local model proves that it can use this library, see local_agent/trials.py
         self.traps = traps or {}  # {"make_lantern": "where one goes wrong with this tool, and the way around"}: told with that tool only
         self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
+        self.ahead_of = tuple(ahead_of)  # others that are opened only after it, if they are there: of words that both could hear in a sentence it gets the first look. Without it the alphabet decides
         self.hung = {}  # {"wardrobe.FINE": [what it put there]}, filled in by load: a plain word or pattern can't say itself whose it is, as a function can
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, or a function that gives it or "", and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
@@ -320,9 +322,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward))
             return fn
         return add
 
@@ -351,20 +353,22 @@ def names_of(library):
             *(("place", where) for where in library.places), *(("setting", name) for name in library.settings), *(("file", path.stem) for path in library.folder.glob("*.py") if path.stem != "library")}
 
 
-def needs_of(path):
-    """The libraries that a library.py names in needs=("sounds",), read without running it"""
+def needs_of(path, word="needs"):
+    """The libraries that a library.py names in needs=("sounds",), or with another word, read without running it"""
     calls = [node for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
-    return [*next((ast.literal_eval(more.value) for call in calls for more in call.keywords if more.arg == "needs"), ())]
+    return [*next((ast.literal_eval(more.value) for call in calls for more in call.keywords if more.arg == word), ())]
 
 
 def in_order(paths):
-    """Each library behind those that it needs. In a circle the first one by name comes first, and then says what it lacks"""
-    needs, out = {}, []
+    """Each library behind those that it needs, and behind those that go ahead of it. In a circle the first one by name comes first, and then says what it lacks"""
+    needs, out = {path: [] for path in paths}, []
     for path in paths:
         try:
-            needs[path] = needs_of(path)
+            needs[path] += needs_of(path)
+            for later in needs_of(path, "ahead_of"):
+                needs.get(path.parents[1] / later / path.name, []).append(path.parent.name)
         except (SyntaxError, ValueError, TypeError):  # it says so when it is opened
-            needs[path] = []
+            continue
     while needs:
         names = {path.parent.name for path in needs}
         out.append(next((path for path, some in needs.items() if not names & {*some}), next(iter(needs))))
@@ -412,6 +416,9 @@ class Where(dict):
     """Where words belong that a tool of the engine could not use: {"area": .., and "x", "y", "next_to" if they were said}, as they go on to a library's tool. What else is known stands beside that"""
     tool = ""  # the tool of the engine that got them: "for level 5" is about the place in the words for new_area, and about nobody in those for make_person
     room = ""  # "the last chamber", "room 3", if it was called for one room
+    before = ""  # what stood before these words in the same sentence: which room "there" and "the second one" are
+    alone = False  # they are one thing by themselves: two ambushes in one sentence are two calls
+    beside = ""  # what else they say about the mood of the place, which the engine does: "dim light" beside a sky of its own
 
 
 def shared_out(pieces):
@@ -422,7 +429,7 @@ def shared_out(pieces):
         some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
         if len(some) == 1:
             library, tool, given = some[0]
-            mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given})), (library, tool, where, []))[3].append(piece)
+            mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given}), len(mine) if where.alone else -1), (library, tool, where, []))[3].append(piece)
         elif some:
             open_.append((piece, [ownscripts.in_words(tool.do.__name__, given) for _, tool, given in some]))
         else:

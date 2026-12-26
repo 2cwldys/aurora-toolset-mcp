@@ -16,7 +16,7 @@ LIGHTS = (("pitch ?black|lightless|no lights?", 22, 22), (r"hell\w*|infern\w*", 
           ("sewers?|filthy", None, 18), ("tombs?|crypts?|barrows?|dusty", None, 25), (r"cold|ic[ey]|frozen|frost\w*|glacial|freezing", 9, 17),
           (r"torch\w*|candle\w*|fire ?(?:lit|light)|lanterns?|lamps?", None, 21), (r"sun(?:set|rise)|dawn|dusk|evening|morning|golden", 3, None), (r"muggy|humid|jungle|tropic\w*|sultry", 24, None),
           (r"dry|hot|desert|arid|scorch\w*", 6, None), (r"overcast|cloud\w*|gr[ae]y|dull|dreary|bleak|autumn\w*", 1, 13), (r"dark\w*|gloom\w*|shadow\w*|dim|murky|black", 2, 14),
-          (r"sunny|clear|bright\w*|sunlit|cheerful|friendly|summer|lovely|beautiful", 0, 12), ("co[sz]y|homely|warm|normal|usual", 0, 13))
+          (r"sunny|clear|blue sky|bright\w*|sunlit|cheerful|friendly|summer|lovely|beautiful", 0, 12), ("co[sz]y|homely|warm|normal|usual", 0, 13))
 WEATHER = ((r"storm\w*|thunder\w*|lightning", 10), (r"rain\w*|downpour|drizzl\w*|wet", 8), (r"snow\w*|blizzard", 9), (r"wind\w*|breez\w*|gust\w*", 11))
 FOG = r"(?:fog\w*|mist\w*|haz[ey]\w*|smok\w*|fumes?|vapou?rs?|steam\w*|spores?)"
 GLOW = r"(?:lights?|lit|glow\w*|shin\w*|shimmer\w*|crystals?|mushrooms?|fungus|fungi|lamps?|torch\w*|candle\w*|flames?|fires?|moon\w*|sun\w*)"
@@ -43,9 +43,12 @@ MUSIC = ((r"no music|silent|silence", 0, 0, None), (r"tavern|inn|taproom", 22, 2
          (r"mines?|mining|caves?|caverns?|grotto\w*", 9, 10, 39), (r"crypts?|tombs?|graves?|undead|barrows?", 11, 12, 38), ("sewers?", 8, 8, 37), (r"underdark|drow|beholders?|illithids?|duergar", 64, 64, 71), (r"lava|magma|volcan\w*|fire plane", 66, 66, 71),
          (r"hell\w*|infern\w*", 68, 68, 73), ("castle|keep|throne|palace", 50, 50, 41), (r"rich|noble\w*|wealthy", 25, 25, 41), ("shop|store", 26, 26, 40), ("market", 20, 21, 40), (r"harbou?r|docks?|port", 17, 18, 42),
          ("slums?", 15, 16, 42), ("village|rural|farm|meadows?|countryside", 1, 3, 34), (r"forest|woods?", 4, 6, 35), ("desert|dunes?", 58, 61, 57), (r"winter|snow\w*|ic[ey]|frozen", 59, 59, 60), ("city|street", 19, 21, 40), ("dungeon", 7, 7, 37))
-SKIES = ((r"ic[ey] sky|aurora|northern lights", 5), (r"winter\w*|snow\w*", 4), (r"desert|dunes?", 3), (r"storm\w*|thunder\w*", 2), (r"starry|stars|clear sky|sunny", 1), (r"black sky|void", 6))
+SKIES = ((r"ic[ey] sky|aurora|northern lights", 5), (r"winter\w*|snow\w*", 4), (r"desert|dunes?", 3), (r"storm\w*|thunder\w*", 2), (r"starry|stars|(?:clear|blue|bright|cloudless) sky|sunny", 1), (r"black sky|void", 6))
+OVER = (r"desert\w*|dunes?|sands?", 3), (r"winter\w*|snow\w*|frozen|ic[ey]|frost\w*|arctic|tundra", 4)  # the ground of a tileset: the sky of a new area on it. Over any other there are clear ones
+NO_SKY = r"no sky|without (?:an? |any |the )?sky"
+DULL = 1, 2, 4, 5, 7, 8, 10  # rows of light schemes under which a bright blue sky would look wrong
 NIGHT, DAY = r"nights?|midnight|moonlit|starry|night ?time", r"always day|noon|midday|day ?time|by day"
-EVERY = (*(row[0] for row in (*LIGHTS, *WEATHER, *SKIES, *SOUNDS, *MUSIC)), *COLORS, *SELF, FOG, GLOW)  # all words that say something about what one sees and hears
+EVERY = (NO_SKY, *(row[0] for row in (*LIGHTS, *WEATHER, *SKIES, *SOUNDS, *MUSIC)), *COLORS, *SELF, FOG, GLOW)  # all words that say something about what one sees and hears
 # the field of the file: the control in the window "Customize Environment"
 WINDOW = {"SunAmbientColor": "pSunAmbientColor", "SunDiffuseColor": "pSunDiffuseColor", "SunFogAmount": "eSunFogAmount", "SunFogColor": "pSunFogColor", "SunShadows": "xbSunShadows",
           "MoonAmbientColor": "pMoonAmbientColor", "MoonDiffuseColor": "pMoonDiffuseColor", "MoonFogAmount": "eMoonFogAmount", "MoonFogColor": "pMoonFogColor", "MoonShadows": "xbMoonShadows",
@@ -67,6 +70,15 @@ def table(name, haks=()):
 
 def number(value):
     return float(value) if value not in (None, "", "****") else 0.0
+
+
+def sky_over(ground, haks=()):
+    """The sky of a new area outside, as a row of skyboxes.2da: that of its ground, for without one players see black behind the last tile. ground: the name of its tileset"""
+    row = next((row for pattern, row in OVER if re.search(rf"\b(?:{pattern})\b", ground.lower())), 1)
+    try:
+        return row if row < len(table("skyboxes", tuple(haks))) else 0
+    except ValueError:  # a game without that table
+        return 0
 
 
 def packed(color):
@@ -168,15 +180,16 @@ def mood(words, outside, now=None, haks=(), place=""):
     plan, used = dict(now or {}), []
     def hit(pattern, part=text):
         if found := re.search(rf"\b(?:{pattern})\b", part):
-            used.append(found.span() if part is text else (text.find(part) + found.start(), text.find(part) + found.end()))
+            used.append(found.span() if len(part) == len(text) else (text.find(part) + found.start(), text.find(part) + found.end()))
         return bool(found)
     without_colors = re.sub(rf"\b(?:{'|'.join(COLORS)})\b(?=(?: \w+)? {FOG}| (?:light|glow))", lambda m: "_" * len(m[0]), text)
+    ground = re.sub(rf"\b(?:{'|'.join(COLORS)}|ic[ey])\b(?=(?: \w+)? sky\b)", lambda m: "_" * len(m[0]), text)  # an icy sky or a blue one doesn't color what is below it
     row = next(((o, i) for pattern, o, i in LIGHTS if (o if outside else i) is not None and re.search(rf"\b(?:{pattern})\b", without_colors)), None)
     for pattern, o, i in LIGHTS:
         hit(pattern)
     weather = [(pattern, n) for pattern, n in WEATHER if hit(pattern)]
     night, day = hit(NIGHT), hit(DAY)
-    fog, own = hit(FOG), next((color for name, color in SELF.items() if hit(name)), None)
+    fog, own = hit(FOG), next((color for name, color in SELF.items() if hit(name, ground)), None)
     base = (row[0] if outside else row[1]) if row else (weather[0][1] if weather and outside else 7 if fog and outside and not night else None)
     if base is not None:
         out.scheme, plan = base, plan | scheme(base, haks)
@@ -212,7 +225,7 @@ def mood(words, outside, now=None, haks=(), place=""):
         if thick:
             plan["FogClipDist"] = 30.0
         out.told.append(f"{'thick ' if thick else 'thin ' if thin else ''}{hue[2] + ' ' if hue else ''}fog, amount {amount}")
-    glow = color_in(text, GLOW) or (None if fog or row and re.search(LIGHTS[14][0], text) and not own else color_in(re.sub(FOG, "", text)))
+    glow = color_in(ground, GLOW) or (None if fog or row and re.search(LIGHTS[14][0], text) and not own else color_in(re.sub(FOG, "", ground)))
     if not glow and own:
         glow = color_in(own)
         glow = glow and (glow[0], glow[1], own)
@@ -227,9 +240,13 @@ def mood(words, outside, now=None, haks=(), place=""):
     if hit(r"(?:wide|far|open) (?:view|sight)|see far"):
         plan["FogClipDist"] = 90.0
         out.told.append("one sees 90 m far")
-    if outside and (sky := next((n for pattern, n in SKIES if hit(pattern)), None)) is not None and sky < len(table("skyboxes", haks)):
+    has = int(plan.get("SkyBox", 0))
+    sky = 0 if hit(NO_SKY) else next((n for pattern, n in SKIES if hit(pattern)), None)
+    if sky is None and has in (1, 2) and base is not None:  # it goes with the weather
+        sky = 2 if base in DULL else 1 if base == 0 else has
+    if outside and sky is not None and sky != has and sky < len(table("skyboxes", haks)):
         plan["SkyBox"] = sky
-        out.told.append(f"sky {table('skyboxes', haks)[sky]['LABEL']}")
+        out.told.append(f"sky {table('skyboxes', haks)[sky]['LABEL']}" if sky else "no sky")
     for name, rows, kinds in (("ambientsound", SOUNDS, ("AmbientSndDay", "AmbientSndNight")), ("ambientmusic", MUSIC, ("MusicDay", "MusicNight", "MusicBattle"))):
         if found := next((entry for entry in rows if hit(entry[0])), None) or next((entry for entry in rows if re.search(rf"\b(?:{entry[0]})\b", place)), None):
             chosen = [INDOORS.get(n, n) if name == "ambientsound" and not outside else n for n in found[1:]]

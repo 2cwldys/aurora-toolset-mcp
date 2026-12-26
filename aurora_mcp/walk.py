@@ -32,6 +32,14 @@ def floor(model, haks=()):
     return [(corners, int(kind) not in solid()) for corners, kind in triangles(text)] or None
 
 
+@functools.cache
+def paths(model, haks=()):
+    """[(left, low, right, high, the three corners)] of the ground of a tile that people walk on. None if it has no walk map"""
+    if (ground := floor(model, haks)) is None:
+        return None
+    return [(min(a[0] for a in corners), min(a[1] for a in corners), max(a[0] for a in corners), max(a[1] for a in corners), corners) for corners, free in ground if free]
+
+
 def triangles(text):
     """[(three corners with their height, the number of its kind of ground)] of a walk map"""
     block = lambda word: re.search(rf"(?m)^\s*{word}\s+(\d+)\s*$", text)
@@ -76,7 +84,7 @@ def model_of(entry, haks=()):
 
 def forget():
     """What was read from haks, for one of them has changed"""
-    for one in (footprint, column, floor):
+    for one in (footprint, column, floor, paths, stands):
         one.cache_clear()
 
 
@@ -135,16 +143,17 @@ def height(floor, x, y):
     return best
 
 
+@functools.lru_cache(maxsize=40000)  # the same tile comes many times in an area, and a way looks at the same spots of it
 def stands(model, haks, x, y, turns=0):
     """Whether a creature fits at x, y meters from the middle of a tile that was turned counterclockwise. None: not known."""
-    if (ground := floor(model, haks)) is None:
+    if (ground := paths(model, haks)) is None:
         return None
     around = [(0, 0), (ROOM, 0), (-ROOM, 0), (0, ROOM), (0, -ROOM)]
     for dx, dy in around:
         a, b = x + dx, y + dy
         for _ in range(turns % 4):
             a, b = b, -a
-        if max(abs(a), abs(b)) <= TILE / 2 and not any(free and inside((a, b), corners) for corners, free in ground):
+        if max(abs(a), abs(b)) <= TILE / 2 and not any(left <= a <= right and low <= b <= high and inside((a, b), corners) for left, low, right, high, corners in ground):
             return False
     return True
 
@@ -172,7 +181,7 @@ class Walk:
         if not (0 <= col < self.width and 0 <= row < self.height):
             return False
         number, turns = self.tiles[row * self.width + col]
-        return stands(self.set.models.get(number, ""), self.haks, x - (col + 0.5) * TILE, y - (row + 0.5) * TILE, turns)
+        return stands(self.set.models.get(number, ""), self.haks, round(x - (col + 0.5) * TILE, 3), round(y - (row + 0.5) * TILE, 3), turns)
 
     def up(self, x, y, free=False):
         """How high the ground is at a spot, in meters. None where the walk map has a hole, and outside. free: also None where nobody walks, for a rock or a wall

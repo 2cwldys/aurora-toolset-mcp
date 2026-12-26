@@ -125,5 +125,7 @@ Last updated 2026-12-26. "Proven" means done on the real toolset and then confir
 ## Not done yet
 - Which haks the look of something needs that is taken over from another module: the answer names the haks of that module, and doesn't find out which of them it is.
 - Areas for a level: measured on areas of the original campaigns. Loot, traps and encounters are only tested with made-up areas so far, and nobody has played one.
+- Ambushes and waves: made without the toolset in caves, crypts and graveyards of the game's tilesets, read back, and compared field by field with encounters, triggers and waypoints of the game's own modules. Their script is compiled with the game's own functions and
+  played in a small made-up game. Never yet in the toolset or in the game itself.
 - Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
 - Starting the game to preview a module.

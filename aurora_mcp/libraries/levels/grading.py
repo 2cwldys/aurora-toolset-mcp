@@ -188,7 +188,7 @@ def measured(area, what, files, haks, yard=None, every=None, order=(), paths=Non
         party, quiet = those[0][1].party, []
         for part in rows:
             its = yardstick.part_of(root, rising.within(part))
-            if not (level := part.level or yardstick.level_there(its, files, party)):
+            if not (level := part.level or yardstick.level_there(its, files, party, yard)):
                 quiet.append(part.name)
                 continue
             out, wrong = yardstick.report(f"{title}, {part.name}", its, files, yard, level, party)
@@ -197,10 +197,10 @@ def measured(area, what, files, haks, yard=None, every=None, order=(), paths=Non
             return lines + ([f"Nobody fights the player in {', '.join(quiet)}."] if quiet else [])
     for _, wish in those:
         part = yardstick.part_of(root, yardstick.within(every, wish.rooms, wish.but)) if wish.rooms or wish.but else root
-        level = wish.level or (0 if part is root or yardstick.level_there(part, files, wish.party) else made_for(root) or yardstick.level_there(root, files, wish.party))
+        level = wish.level or (0 if part is root or yardstick.level_there(part, files, wish.party, yard) else made_for(root) or yardstick.level_there(root, files, wish.party, yard))
         out, wrong = yardstick.report(f"{title}{where(wish)}", part, files, yard, level, wish.party)
         out += [f"Doesn't fit: {'; '.join(wrong[:12])}{f'; and {len(wrong) - 12} more' if len(wrong) > 12 else ''}."] if wrong else [
-            "Nothing there is too hard for that level, but what is called weak was made for a lower one." if ": weak for level" in " ".join(out) else "Nothing there is out of line with that level."] if len(out) > 1 else []
+            "Nothing there is too hard for that level, but what is called weak was made for a lower one." if "weak for level" in " ".join(out) else "Nothing there is out of line with that level."] if len(out) > 1 else []
         lines += out
     return lines
 
@@ -293,7 +293,7 @@ def graded(area, what, files, haks, seen_first=False, yard=None, items=None, gro
     code, title = area_called(area, files)
     root, kind = load_gff(files[f"{code}.git"])
     paths = ways.Ways(ground(code) if ground else None, ways.entrances(root, code, files, entry))
-    own = lambda party: made_for(root) or yardstick.level_there(root, files, party)
+    own = lambda party: made_for(root) or yardstick.level_there(root, files, party, yard)
     rise = None if ASKS.search(what) else rising.read(what, order, own(yardstick.PARTY))
     those = wishes(rise.rest if rise else what, every, title)
     if those[0][1].asks and not rise:
@@ -307,7 +307,7 @@ def graded(area, what, files, haks, seen_first=False, yard=None, items=None, gro
             wish = wish._replace(parts=of - (frozenset(PARTS) - left_alone(wish._replace(parts=frozenset(PARTS)), root, title, every).parts))
             parts = rising.parts(rise.at, every, [n for n in order if not wish.rooms or n in wish.rooms], paths, size_of(code, files), wish.but)
             levels, far = levels | {n: part.level for part in parts for n in part.rooms}, {} if parts[0].rooms else rise.at
-        before, its_own, said = made_for(root), yardstick.level_there(root, files, wish.party), snares.read(what) if "traps" in wish.parts else None
+        before, its_own, said = made_for(root), yardstick.level_there(root, files, wish.party, yard), snares.read(what) if "traps" in wish.parts else None
         only_gone = wish.parts == {"traps"} and said.gone and not said.orders  # which needs no level
         if not rise:
             parts = [] if only_gone else by_part(wish, root, code, files, every, order, paths)

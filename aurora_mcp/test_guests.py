@@ -96,6 +96,14 @@ class Guests(unittest.TestCase):
         with nobody_opened_one():
             guests.let_go()
 
+    def test_fast_and_with_no_module_open_it_answers_too(self):
+        """The hak was written, and then the tool failed over its own answer: can only concatenate str"""
+        with paper.opened(world()) as module:
+            module.call("fast_mode", on=True)
+            with mock.patch.object(aurora_mcp, "session", None):
+                self.assertRegex(make(module), r"^Made .*my_things\.hak")
+                self.assertRegex(make(module, "my_sword", "Tower Sword"), r"^Changed .*my_things\.hak")
+
     def test_it_comes_to_the_same_at_once_and_after_a_yes(self):
         found = []
         for first in (False, True):

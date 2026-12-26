@@ -33,7 +33,7 @@ A check holds the notes against git's history: each commit that changes code is 
 | The toolset itself | `aurora_mcp/pitfalls.py` |
 | A red workflow | `workflow_harness/causes.py` |
 
-**The wiki** is built by `docs/make_wiki.py` from the docs, the guides, these study pages and the patch notes. The harness publishes it once main is green. What somebody changed by hand on the wiki is not lost: it goes into the new pages until it stands in the docs.
+**The wiki** is built by `docs/make_wiki.py` from the docs, the guides, these study pages and the patch notes. The harness publishes it once main is green. After a merge with the button on GitHub, where nobody's harness runs, a job there does it: `The wiki follows main`. What somebody changed by hand on the wiki is not lost: it goes into the new pages until it stands in the docs.
 
 **A study page** is also a lesson for an agent: `guide("study")` hands it out without the pictures. The calls in it are checked against the tools, and lessons are played with the installed game.
 

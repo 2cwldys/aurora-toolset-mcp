@@ -102,7 +102,7 @@ to have no page and no question at all: then everything is made at once. That is
 
 **"Only my own click counts as a yes":** say that once, or write `yes: button` into `settings.txt`. From then on nothing in your module changes without a button that you press yourself, on the page or in the question that your
 program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
-One click makes it once. For work by hand, which can't be shown first, one click is for one wish.
+One click makes it once. For work by hand, which can't be shown first, one click is for one wish. Claude's programs don't tell where a wish ends: there it counts for five minutes at most, and for one minute in which nothing happens.
 
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
@@ -390,6 +390,25 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 
+## Ambushes and waves
+Say who lies in wait. The rest is worked out from your area: the spot where everybody has to pass, places from which nobody sees them coming, who of the game's creatures comes, and how hard the fight will be.
+
+<div align="center">
+<img src="images/ambush_map.svg" alt="A mine from above: the party walks along a dotted line from the way in to the mouth of the second chamber, where the ambush begins. Four goblins and two archers wait in the dark corners behind it" width="70%">
+</div>
+
+- **Who and where:** "four goblins ambush the party at the bridge, two archers behind the rocks". Without a place it is where the way through the area is narrowest.
+- **All in one sentence:** "a mine with three chambers, a chest in the last one, four goblins ambush the party in the second one" makes the mine and the ambush.
+- **Waves:** "three waves of undead, 20 seconds between them, then a boss", or later "and when all are dead a troll comes".
+- **What calls them:** "when somebody opens the chest, two ghosts appear", "when the guard dies", "when they raise the alarm". The chest still does what it did before.
+- **Nests:** "a spider every ten seconds until the nest is destroyed, never more than five at once".
+- **When and how often:** "only at night", "when it rains", "comes back after ten minutes". Without that it happens once.
+- **How hard:** "for level 5", "for two players of level 3". Later "make it harder", "without the archers" or "move it to the gate" change the one that is there.
+- **What you drew yourself** is in the list when you ask "which ambushes are there?", and stays as it is.
+
+It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
+[Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
+
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
 
@@ -442,6 +461,20 @@ Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt
 
 The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
 1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
+
+## Skies of your own
+Say "a red evening sky with two moons over the Old Harbor", or "by night northern lights over the pass". The agent paints that sky, and you stand below it on the page and look up before anything is made. The light, the mist and the
+weather of the area go with it.
+
+- **What you can say:** a color for the sky, the clouds, the stars and each moon, how many moons, planets with rings, comets and suns, how large and where, an eclipse, the milky way, northern lights, falling stars, a rainbow,
+  storm, rain, snow, mist and lightning.
+- **On the horizon:** hills, mountains, woods, the sea, dunes, a moor, a town, a village, a castle or a volcano. If you don't say it, it fits the place: the sea at a harbor, snowy mountains in the winter.
+- **When:** "a red evening sky" stays, so there it is always evening. "By day blue with small clouds, by night full of stars" goes through the day.
+- **Not yet right?** "With three moons", "darker", "without clouds", "the moons bigger", "another one". All else stays where it was.
+- **Only the sky:** say so, and the light and the weather stay as they are.
+- **The game's own again:** "the game's own sky, a storm". For those nobody needs a hak, and every new place outside has one from the start.
+
+Players need your hak to see it. A sky that is always the same has 2.8 MB, one that goes through the day has 11 MB. It stands still, as the skies of the game do.
 
 ## Voices
 Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
@@ -532,12 +565,13 @@ Press a button on the preview page, or write it in the chat:
 
 | | What happens |
 |---|---|
-| **Go on** | It goes on where it was. No key does that, so it never starts again by accident |
+| **Go on** | It goes on where it was. Was a step cut off in the middle, only what is missing of it is made. No key does that, so it never starts again by accident |
 | **Take the last step back** | The copy of your module is again as it was before that step, by the program itself and not by the agent. How it is now is kept, too. Did the step come from a preview, then it is only a preview again |
 | **Something else** | Write what shall be different. That comes first, and what is right stays |
 
 You want to see it first? **Look first** makes the question small, so you can look at the page and its list. Several steps that were saved together go back together: the question names them all, also what you did in the toolset yourself and didn't save.
-"No", "wait" and a question let nothing go on. Did you say *go on* too early, press the keys again. It holds until you have answered, also if the agent's program is closed and started again meanwhile, and for a day at most.
+"No", "wait", "pause" and a question let nothing go on, and neither does "go on when I say so". "Go on, but without the barrels" is something else: it does what you say, and asks again before it makes the rest.
+Did you say *go on* too early, press the keys again. It holds until you have answered, also if the agent's program is closed and started again meanwhile, and for a day at most.
 
 An agent can't answer in your place: words that come a second after the stop don't count. **You only want to tell it something?** Then don't stop it. Just write: it reads that before its next step.
 More: [Stay in control](../aurora_mcp/study/control.md).

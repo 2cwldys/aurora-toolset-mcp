@@ -2,10 +2,13 @@
 
     publish         from a commit that is on main. harness.py does it by itself once main is green, and looks whether everybody sees it on the front page
     compare         python workflow_harness/wiki.py compare [FOLDER]: is each page and each picture there as the docs make it? The job "Wiki" on GitHub asks that after each change of the wiki, also by hand
+    follow          the same as publish, in a job on GitHub: after a merge with the button there nobody's own harness does it
 
 The wiki is a git repository of its own beside the project's, and whoever may push here may push there. What somebody changed by hand on the wiki itself is never lost: it goes into the new pages, and both
 say so until it stands in the docs. Needs only Python and git."""
 import argparse
+import base64
+import contextlib
 import difflib
 import os
 import re
@@ -26,6 +29,7 @@ from run_page import clean, write  # noqa: E402  (beside this file)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 OURS = re.compile(r"(?:Up to update|Updates?) \d+\b")  # so begins what publish() writes over its commits. All others are by hand
 LINES = 60  # of one page that are shown
+BOT = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"  # who commits in a job of GitHub
 
 
 def newest(folder):
@@ -43,6 +47,10 @@ def made(source, out):
     done = subprocess.run([sys.executable, "-X", "utf8", str(Path(source) / "docs" / "make_wiki.py"), "--out", str(out), "--clean"], capture_output=True, text=True, encoding="utf-8", errors="replace",
                           stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
     return (done.stdout + done.stderr).strip()[-300:] if done.returncode else ""
+
+
+def git(*args, folder=None):
+    return subprocess.run(["git", "-C", str(folder or ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW).stdout.strip()
 
 
 # ---- by hand ------------------------------------------------------------------
@@ -116,6 +124,39 @@ def publish(project, source, git):
         return f"The wiki was not published: {(err.stderr or '').strip()[-300:]}. \"harness.py wiki\" tries it again. A wiki that has no page yet needs its first one by hand, on its tab on GitHub"
     finally:
         shutil.rmtree(folder, onexc=freed)
+
+
+def follow():
+    """In a job of GitHub, once every job of main is green: the wiki follows main, whoever brought it there. Where somebody's own harness was first, nothing is left to do. It takes main itself and never what
+    a pull request brings, for it may write -> whether it went wrong"""
+    looked_at = os.environ.get("LOOKED_AT", "")  # the commit whose jobs are green
+    if looked_at and git("rev-parse", "HEAD") != looked_at:
+        print("main has gone on since then. The wiki follows when the jobs of its newest commit are green.")
+        return False
+    with known_as(*BOT, os.environ.get("GITHUB_TOKEN", "")):
+        said = publish(ROOT, ROOT, git)
+    write(f"## {said.strip()}\n")
+    print(said)
+    return "was not published" in said
+
+
+@contextlib.contextmanager
+def known_as(name, mail, token=""):
+    """Meanwhile git knows who commits, and who may push. It hears that from the environment, so nothing of it is written down or stands in a command line"""
+    says = {"user.name": name, "user.email": mail, **({"http.https://github.com/.extraheader": f"AUTHORIZATION: basic {base64.b64encode(f'x-access-token:{token}'.encode()).decode()}"} if token else {})}
+    more = {"GIT_CONFIG_COUNT": str(len(says))}
+    for n, (key, value) in enumerate(says.items()):
+        more |= {f"GIT_CONFIG_KEY_{n}": key, f"GIT_CONFIG_VALUE_{n}": value}
+    before = {key: os.environ.get(key) for key in more}
+    os.environ.update(more)
+    try:
+        yield
+    finally:
+        for key, was in before.items():
+            if was is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = was
 
 
 def carried(pages, theirs, git):
@@ -237,10 +278,10 @@ def freed(remove, path, _):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("compare",))
-    parser.add_argument("folder", nargs="?", type=Path, help="a copy of the wiki that is here already")
+    parser.add_argument("do", choices=("compare", "follow"))
+    parser.add_argument("folder", nargs="?", type=Path, help="for compare: a copy of the wiki that is here already")
     args = parser.parse_args()
-    return compare(args.folder)
+    return follow() if args.do == "follow" else compare(args.folder)
 
 
 if __name__ == "__main__":
