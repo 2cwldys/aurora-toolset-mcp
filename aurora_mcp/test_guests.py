@@ -2,6 +2,8 @@
 import contextlib
 import functools
 import os
+import re
+import shutil
 import tempfile
 import types
 import unittest
@@ -19,6 +21,7 @@ import guests
 import hakbox
 import modelbox
 import paper
+import store
 import test_smallgame
 import trips
 import whole
@@ -85,7 +88,7 @@ def nobody_opened_one():
 
 class Guests(unittest.TestCase):
     def setUp(self):
-        held = lambda path: path.stem not in map(str.lower, aurora_mcp.module_haks())  # the toolset has the haks of its module open, on paper nobody has
+        held = lambda path: path.stem not in map(str.lower, aurora_mcp.module_haks())  # as if the game had them open: on paper nobody has
         self.enterContext(mock.patch.object(guests, "free", held))
 
     def close(self):
@@ -214,17 +217,22 @@ class Guests(unittest.TestCase):
                 self.assertIn("Changed", make(module, code))
 
     def test_one_that_the_module_has_itself_stays_as_it_is(self):
-        """Made while no module was open, so without knowing that one: the shape is new, and the magic it got meanwhile isn't lost"""
-        with paper.opened(world()) as module:
-            hall(module)
-            make(module)
-            add(module)
-            with nobody_opened_one():
-                make(module, name="Tall Tower", height=12)
-            self.assertEqual((named(in_hak()["my_tower.utp"]), named(in_module()["my_tower.utp"])), ("Tall Tower", "Small Tower"))
-            self.assertIn(". The module has its own, which stay (edit_blueprint changes them): my_tower", add(module))
-            self.close()
-            self.assertEqual((in_hak(), named(in_the_game("my_tower.utp"))), ({}, "Small Tower"))
+        """Made while no module was open, so without knowing that one: the shape is new, and what it got meanwhile isn't lost. If it got nothing, it has the new name, too"""
+        for script, named_so, said in (("my_lock", "Small Tower", "The module has its own, which stay (edit_blueprint changes them): my_tower"), ("", "Tall Tower", "In the module itself now, where they can be changed: my_tower")):
+            with self.subTest(script=script), paper.opened(world()) as module:
+                hall(module)
+                make(module)
+                add(module)
+                with nobody_opened_one():
+                    make(module, name="Tall Tower", height=12)
+                self.assertEqual((named(in_hak()["my_tower.utp"]), named(in_module()["my_tower.utp"])), ("Tall Tower", "Small Tower"))
+                if script:
+                    fields, kind = load_gff(in_module()["my_tower.utp"])
+                    fields["OnUsed"] = gff.ResRef(script)
+                    module.take({"my_tower.utp": packed(fields, kind)})
+                self.assertEqual(add(module), f"The module uses them already. {said}")
+                self.close()
+                self.assertEqual((in_hak(), named(in_the_game("my_tower.utp"))), ({}, named_so))
 
     def test_what_a_hak_had_before_stays_there(self):
         """Other modules may use that hak, too"""
@@ -245,7 +253,7 @@ class Guests(unittest.TestCase):
             self.assertEqual(({name: named(data) for name, data in in_hak().items()}, in_module()), ({"my_tower.utp": "By Hand"}, {}))
 
     def test_a_hak_that_is_open_lets_go_of_them_later(self):
-        """The toolset has the haks of its module open, and so has the game. The blueprint comes into the module nevertheless, and leaves the hak as soon as the toolset is closed"""
+        """The game may have the haks of the module open, or another program. The toolset itself doesn't keep them, as was seen in the real one. The blueprint comes into the module nevertheless, and leaves the hak later"""
         with paper.opened(world()) as module:
             hall(module)
             aurora_mcp.brought_in("my_things", {"more.mdl": b"newmodel more"})
@@ -258,7 +266,7 @@ class Guests(unittest.TestCase):
             self.assertIn("my_things.hak still has my_tower.utp as it was before. The game looks there first, until the toolset was closed once.", module.call("check_haks")[0])
             self.assertEqual(add(module), "The module uses them already")
             self.close()
-            self.assertEqual(([*in_hak()], [*in_module()], [*guests.ROOM.rglob("*.*")]), ([], ["my_tower.utp"], []))
+            self.assertEqual(([*in_hak()], [*in_module()], sorted(path.name for path in guests.ROOM.rglob("*.*"))), ([], ["my_tower.utp"], ["my_tower.utp.home", "my_tower.utp.with"]))
 
     def test_what_the_game_never_takes_is_told(self):
         """Somebody put a blueprint into a hak long ago. The toolset shows and changes the one of the module, and in the game nothing became of it"""
@@ -310,6 +318,111 @@ class Guests(unittest.TestCase):
             hall(module)
             self.close()
             self.assertEqual(([*in_hak()], [*in_module()]), ([], ["my_tower.utp"]))
+
+
+class SecondModule(unittest.TestCase):
+    """What was made for one module has its blueprint there, and its shape and pictures in the hak. Another module with that hak had the one without the other, and nothing said so"""
+    def made(self, module, first=False):
+        hall(module)
+        make(module)
+        make(module, "my_sword", "Tower Sword")
+        module.yes() if first else add(module)
+
+    def test_it_is_told_what_lives_elsewhere_and_gets_it_with_one_call(self):
+        told = lambda names, it, some: (f"my_things.hak also has what belongs to {names}, made for on_paper. No blueprint of {it} is in this module. To have {some} here, too: store(\"take\", \"my_things > {names}\").")
+        hint = 'Small Tower was made for on_paper, and only what belongs to it is in my_things.hak. store("take", "my_things > Small Tower") brings it into this module.'
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(world(), looks_first=first) as module:
+                self.made(module, first)
+                theirs = in_module()
+                self.assertEqual(add(module), "The module uses them already")  # no news where they live
+                with module.another("mill") as mill:
+                    hall(mill)
+                    take = lambda what: (str(mill.call("store", do="take", what=what)[0]), mill.yes())[0]
+                    with self.assertRaisesRegex(ToolError, r"in my_things\.hak, which this module doesn't have: add_haks\(\[\"my_things\"\], on_top=True\), then this once more\. Nothing was taken"):
+                        take("my_things > Small Tower")
+                    self.assertEqual(add(mill), "Added and saved: my_things\n" + told("Tower Sword, Small Tower", "them", "some of them"))
+                    for tool, values in (("place", {"area": "Hall", "things": [{"kind": "placeable", "what": "Small Tower", "x": 15, "y": 25}]}), ("edit_blueprint", {"name": "my_tower", "values": {"Tag": "X"}})):
+                        with self.assertRaisesRegex(ToolError, re.escape(hint)):
+                            mill.call(tool, **values)
+                    self.assertEqual(mill.call("find_blueprints", kind="placeable", contains="tower")[0], hint)
+                    with trips.counted() as counts:
+                        take("my_things > Small Tower")
+                    self.assertEqual({way: counts[way] for way in trips.SLOW if counts[way]}, {"import": 1})
+                    self.assertEqual(add(mill), "The module uses them already\n" + told("Tower Sword", "it", "it"))
+                    take("my_things > everything")
+                    self.assertEqual(([*in_hak()], sorted(in_module())), ([], ["my_sword.uti", "my_tower.utp"]))
+                    for name, data in in_module().items():
+                        now, was = load_gff(data)[0], load_gff(theirs[name])[0]
+                        self.assertEqual({field for field in now if now[field] != was.get(field)} | was.keys() - now.keys(), {"Comment"})  # which says where it is from
+                    self.assertIn("Small Tower is there already, as my_tower.", take("my_things > Small Tower"))
+                    self.assertEqual(add(mill), "The module uses them already")
+                self.assertEqual((in_module(), add(module)), (theirs, "The module uses them already"))
+
+    def test_what_was_changed_since_comes_from_its_own_module(self):
+        """The hak only knows the sword as it was made. Meanwhile it got a price in its module, and nobody wants it without"""
+        def costs(module, price):
+            fields, kind = load_gff(in_module()["my_sword.uti"])
+            fields["AddCost"] = gff.Dword(price)
+            module.take({"my_sword.uti": packed(fields, kind)})
+        with paper.opened(world()) as module:
+            self.made(module)
+            costs(module, 500)
+            files = module.home / "modules"
+            for home, price in (("on_paper", 500), ("on_paper_agent", 700), ("", 0)):
+                if home == "on_paper_agent":  # the copy that the user's own module is worked on in
+                    shutil.copy2(files / "on_paper.mod", files / f"{home}.mod")
+                    with module.another(home) as copy:
+                        costs(copy, price)
+                with self.subTest(home=home), module.another(f"mill_{price}") as mill:
+                    os.utime(files / "on_paper.mod", (1, 1))
+                    hall(mill)
+                    add(mill)
+                    take = lambda what: str(mill.call("store", do="take", what=what)[0])
+                    if home:
+                        told = f'Tower Sword was changed in {home} since, so it comes from there: store("add", "{home}"), then store("take", "{home} > my_sword.uti").'
+                        with self.assertRaisesRegex(ToolError, re.escape(f"{told} Nothing was taken.")):
+                            take("my_things > Tower Sword")
+                        self.assertEqual(take("my_things > everything"), f"1 files: thing: my_tower.\n{told}")
+                        mill.call("store", do="add", what=home)
+                        take(f"{home} > my_sword.uti")
+                    else:  # its module is gone
+                        [path.unlink() for path in files.glob("on_paper*.mod")]
+                        self.assertEqual(take("my_things > Tower Sword"), "1 files: item: my_sword.")
+                    self.assertEqual(load_gff(in_module()["my_sword.uti"])[0]["AddCost"], price)
+
+    def test_only_what_is_in_the_hak_is_offered(self):
+        with paper.opened(world()) as module:
+            self.made(module)
+            self.assertEqual({file: home for file, (_, home) in guests.elsewhere("my_things").items()}, {"my_sword.uti": "on_paper", "my_tower.utp": "on_paper"})
+            self.assertEqual(guests.told_of("my_things", {}, "on_paper"), "")  # somebody threw them out of their own module, and knows it
+            self.assertIn("Small Tower was made for on_paper", guests.whose(["others", "my_things"], {}, "small  TOWER", ["utp"]))
+            self.assertEqual([guests.whose(["my_things"], *asked) for asked in (({}, "Small Tower", ["uti"]), (in_module(), "Small Tower", ["utp"]), ({}, "", ["utp"]), ({}, "Tower", ["utp"]))], [""] * 4)
+            hakbox.write("my_things", {"my_sword.uti": in_module()["my_sword.uti"]}, [name for name in Hak(hakbox.hak_path("my_things")) if name.startswith("my_tower")])
+            self.assertEqual(guests.elsewhere("my_things"), {})  # the one lies in the hak itself for everybody, and of the other nothing is left
+            hakbox.hak_path("my_things").unlink()
+            self.assertEqual((guests.elsewhere("my_things"), guests.told_of("my_things", {})), ({}, ""))
+
+    def test_names_that_say_which_one(self):
+        """The store takes several at once, with commas between them. And a module may be called like its hak"""
+        with paper.opened(world()) as module:
+            hall(module)
+            make(module, name="Tower, small")
+            make(module, "my_sword", "Sword 0")
+            guests.at_home("my_things", {f"sword_{number}.uti": in_hak()["my_sword.uti"] for number in range(1, 9)}, {f"sword_{number}.uti": ["my_tower.mdl"] for number in range(1, 9)}, "mill")  # nine of one name
+            add(module)
+            self.assertEqual([*guests.called(guests.elsewhere("my_things"))], ["Sword 0", "my_tower"])
+            self.assertEqual(store.lent("MY_THINGS.hak > my_tower, Sword 0")[2], ["my_tower.utp", "my_sword.uti", *(f"sword_{number}.uti" for number in range(1, 9))])
+            self.assertEqual([store.lent(what) for what in ("my_things", "others > my_tower", "A Module With A Long Name > my_tower", "17")], [None] * 4)
+            with self.assertRaisesRegex(ValueError, r"^my_things\.hak has nothing called 'Old Mill', 'x' that lives in another module\. It has: Sword 0, my_tower\. Nothing was taken\.$"):
+                store.lent("my_things > Old Mill, my_tower, x")
+            self.assertEqual((store.rights_of("my_things > my_tower").asks, store.rights_of("my_things > my_tower").told), ("", "my_things.hak is the user's own work."))
+            store.add(str(hakbox.hak_path("my_things")))
+            self.assertIsNone(store.lent("my_things > Old Mill"))  # one of this name is in the store, and may have it
+            many = {f"thing_{number}.utp": (paper.prints("placeable", {"thing": f"Thing {number}"})["thing.utp"], f"module_{number}") for number in range(12)}
+            with mock.patch.object(guests, "elsewhere", lambda *_: many):
+                self.assertEqual(guests.told_of("my_things", {}), "my_things.hak also has what belongs to Thing 0, Thing 1, Thing 2, Thing 3, Thing 4, Thing 5, Thing 6, Thing 7 and 4 more, made for module_0, module_1, "
+                                 'module_2 and 9 more. No blueprint of them is in this module. To have some of them here, too: store("take", "my_things > Thing 0, Thing 1, Thing 2"), or all of them with "my_things > everything".')
 
 
 class Free(unittest.TestCase):

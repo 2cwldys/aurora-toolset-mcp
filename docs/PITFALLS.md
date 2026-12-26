@@ -49,7 +49,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_an_own_sword_that_is_made_once_more_keeps_its_look_and_its_magic`.
 - **A sword that got magic later is sold and found without it, or edit_blueprint takes it for one of the game** (`guests.py`): it was made before its hak was in the module, so its blueprint lay in the
   hak, and there it stayed. The toolset changes the one of the module, and the game takes the one of the hak. It is only a guest there now: with `add_haks` it goes into the module itself, and the hak
-  lets go of it, if the toolset has it open as soon as that is closed; `test_a_sword_that_got_magic_later_is_sold_and_found_with_it`.
+  lets go of it; `test_a_sword_that_got_magic_later_is_sold_and_found_with_it`.
+- **A second module gets the hak, and "No placeable is called 'Small Tower'"** (`guests.py`): its shape and pictures are in the hak, and its blueprint lives in the module it was made for. Nothing said
+  so, and it looked as if the hak was broken. `add_haks`, `place`, `edit_blueprint` and `find_blueprints` name what lives elsewhere now, and the call that brings it. A copy of each blueprint as it was made
+  is kept for that; if somebody changed the one in its own module since, it comes from there; `test_it_is_told_what_lives_elsewhere_and_gets_it_with_one_call`,
+  `test_what_was_changed_since_comes_from_its_own_module`.
 - **A wolf is made larger, and its level, its talk and its portrait are gone** (`libraries/monsters/monsters.py`): `make_monster` with the same code wrote a new blueprint over the one that somebody
   had changed. It asks for that one first now, as swords and towers do (`modelbox.made_before`), and only its look and its name are new. A program that makes a blueprint asks what is there under that
   name; `test_made_once_more_it_stays_the_same_monster`.
@@ -173,8 +177,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   with the reason. `test_it_begins_when_somebody_wants_it`.
 - **A new kept result is there, and `test_every_kept_wish_is_on_it` is red** (`trips.py`): docs/SPEED.md has a line for each of them. `trips.py write` makes the page anew, which takes a few minutes.
   `kept.py new` says it now.
-- **On paper it works, and in the toolset the hak is in use** (`test_guests.py`): the toolset has the haks of its module open, and on paper nobody has. A test of blueprints that leave a hak stayed
-  green although they never left it. Whoever tests what is written into the hak of an open module holds it open, as `setUp` does there.
+- **On paper it works, and on a computer the hak is in use** (`test_guests.py`): the game or another program may have it open, and on paper nobody has. A test of blueprints that leave a hak stayed
+  green although they never left it. Whoever tests what is written into the hak of an open module holds it open, as `setUp` does there. The toolset itself doesn't keep the haks of its module open:
+  that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes

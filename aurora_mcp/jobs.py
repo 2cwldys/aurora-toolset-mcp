@@ -270,8 +270,8 @@ class Jobs:
         if not found:
             words = [w for w in what.lower().split() if len(w) > 2]
             near = [r for r in rows if any(w in r["path"][-1].lower() for w in words)]
-            raise ValueError(f"No {kind} is called {what!r}. Nothing was placed. " + (
-                f"Similar: {listed(near)}" if near else "find_blueprints lists them."))
+            raise ValueError(f"No {kind} is called {what!r}. Nothing was placed. " + (guests.whose(self.haks(), self.files(), what, [ENDINGS[kind]]) or (
+                f"Similar: {listed(near)}" if near else "find_blueprints lists them.")))
         if len(spots) > 1:
             raise ValueError(f"Several fit {what!r}: {listed(found)}. Nothing was placed. Name one, or give its blueprint name.")
         return found[0]
@@ -301,10 +301,11 @@ class Jobs:
             return found[0]
         if found:
             raise ValueError(f"{len(found)} blueprints are called {name!r}: {', '.join(f'{k} {code}' for k, code in found)}. Nothing was changed. Give kind, and its file name as name.")
+        other = guests.whose(self.haks(), files, said, [ENDINGS[k] for k in ([kind] if kind else KINDS)])
         if copy:
             words = [w for w in re.findall(r"\w{3,}", said)]
             near = sorted((row for _, row in every), key=lambda row: -sum(w in " ".join(row["path"]).lower() for w in words))[:12]
-            raise ValueError(f"No {kind or 'blueprint'} is called {name!r}. Nothing was changed. Similar: {listed(near)}")
+            raise ValueError(f"No {kind or 'blueprint'} is called {name!r}. Nothing was changed. {other or f'Similar: {listed(near)}'}")
         ends = {ENDINGS[k]: k for k in ([kind] if kind else KINDS)}
         if len(tagged := [(ends[n[-3:]], n[:-4]) for n, data in files.items() if n[-3:] in ends and said == str(load_gff(data)[0].get("Tag", "")).lower()]) == 1:
             return tagged[0]
@@ -312,7 +313,7 @@ class Jobs:
             k, row = standard
             raise ValueError(f"{name!r} is a standard {k} of the game, which stays as it is. Nothing was changed. Your own copy of it: edit_blueprint(name=\"my_{meant.file_name(row['path'][-1])[:13]}\", "
                              f"copy_of={row['resref']!r}, values={{...}}). Only one that is placed: set_properties(\"AREA > TAG\", {{...}})")
-        raise ValueError(f"The module has no {kind + ' ' if kind else ''}blueprint {name!r}. Nothing was changed. {'make_person makes people from a sentence. ' if kind in ('', 'creature') else ''}There are: "
+        raise ValueError(f"The module has no {kind + ' ' if kind else ''}blueprint {name!r}. Nothing was changed. {other or ('make_person makes people from a sentence. ' if kind in ('', 'creature') else '')}There are: "
                          + (", ".join(f"{row['resref'].lower()}" + (f" ({row['path'][-1]})" if row["path"][-1].lower() != row["resref"].lower() else "") for _, row in every[:60]) or "none yet"))
 
     def blueprint(self, kind, name, values, copy_of=None, effects=(), remove=(), wears=(), look=False):
@@ -2455,7 +2456,7 @@ class Jobs:
         there = self.drv.check.files()
         for hak in self.haks():
             due = guests.due(hak, there)
-            guests.arrived(hak, [file for file in there if file not in due])
+            guests.arrived(hak, [file for file in there if file not in due], self.drv.module.stem.removesuffix("_agent"))
         guests.let_go(self.drv.log_file.parent / "backups")
 
     def haks_by_window(self, new, there, on_top):

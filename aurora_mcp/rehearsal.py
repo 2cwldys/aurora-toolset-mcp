@@ -115,6 +115,7 @@ class Rehearsal:
         self.rooms = {}  # {new area: {number of a room: its tiles}} as they were told to the user, see Jobs.as_told
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
         self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
+        self.belong = {}  # {blueprint: [the files for the hak that were made with it]}, see guests.at_home
         self.words = []  # what each step said
         self.behind = {}  # {number of a step: what the makers went by besides its words}, see shelf.Maker.behind
         self.base = ""  # the digest of the module's files that all of it stands on
@@ -151,7 +152,7 @@ class Rehearsal:
         self.gifts += stage.gifts
         self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
         self.rooms |= {area: its for area, its in stage.rooms.items() if f"{area}.are" in new}
-        self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
+        self.files, self.over, self.last, self.front, self.belong = {**stage.files}, stage.over, last, stage.front, self.belong | stage.belong
 
     @staticmethod
     def comes_in(name, files):
@@ -301,7 +302,7 @@ class OnStage(plans.Still):
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
         self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
         self.alone = False  # whether the step does more than the stage can hold, so that it has to be done by itself
-        self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
+        self.for_hak, self.belong = set(), {}  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once. And see Rehearsal.belong
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
         self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
         self.rooms = {**rooms, **one.rooms}
@@ -312,6 +313,7 @@ class OnStage(plans.Still):
         if files:
             self.files.update(files)
             self.for_hak |= {*files}
+            self.belong |= {name: [*files] for name in blueprints or ()}
             self.over = f"seen_{next(NAMES)}"
             self.plan.its_haks = (self.over, *self.haks)
 
