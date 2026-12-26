@@ -717,6 +717,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The preview showed no sky** (`previewer/page/heaven.js`): nobody saw before the yes what hangs over their area. The page draws the game's own models now, for each time of the day, and the camera
+  behind a player may look up. `preview(area="NAME > sky")`. Tests: test_an_area_has_the_sky_that_a_player_sees, test_the_page_shows_the_sky_of_the_hour_and_lets_one_look_up
 - **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
   these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
 - **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If

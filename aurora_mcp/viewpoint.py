@@ -9,6 +9,8 @@ import walk
 NEAR = 7  # meters around the heart that one picture shows
 MOST = 14  # so many spots shall not be hidden by a wall
 BEHIND = 12  # meters behind a player that the camera of a picture is, see "eye" in scenes.py
+SKYWARD, BACK, FREE = -7, 5, 30  # degrees down and meters behind of a camera that looks past somebody up to the sky, and so many meters nothing shall stand before them
+BEST = re.compile(rb"(?im)^#.*\bbest seen to (\d+) degrees")  # what the model of a sky may say of itself: where the best of it stands, clockwise from north
 WEIGHT = {"creature": 3.0, "placeable": 0.4}
 STOPS, TOGETHER, DOORSTEP = 5, 3.5, 2.0  # of a walk: people and things it goes to, meters between those that are one of them, and meters inside of the door where it begins
 HEART = re.compile(r"throne|altar|shrine|dais|stage|(^|\W)(bar|counter|statue of)(\W|$)|portal|coffin|sarcophag", re.I)  # what a room is about, even with nobody there. The same as in inside.js
@@ -65,6 +67,19 @@ def way_in(info, area, git, ground, to):
     room = lambda on: room_behind(git, ground, (x + on * ahead[0], y + on * ahead[1], 0, way))
     on = max(range(int(min(BEHIND, far / 2)) + 1), key=lambda on: (room(on), -on))
     return ground.look_out(x + on * ahead[0], y + on * ahead[1], way)
+
+
+def skyward(ground, model=None, way=None):
+    """(x, y, height, the way they look to) of somebody who looks up to the sky: with open ground before them, for a house would hide it. model: the file of that sky, way: where to, if somebody said it"""
+    across, along = ground.width * scenes.TILE, ground.height * scenes.TILE
+    off = lambda spot: math.dist(spot, (across / 2, along / 2))
+    spots = sorted((spot for a in range(12) for b in range(12) if ground.up(*(spot := (across * (a + 0.5) / 12, along * (b + 0.5) / 12)), free=True) is not None), key=off)
+    if not spots:
+        raise ValueError("Nobody can stand there and look up")
+    if way is None:
+        best = BEST.search(model or b"")
+        way = -int(best[1]) % 360 if best else ground.look_out(*spots[0])[3]
+    return ground.look_out(*max(spots, key=lambda spot: 5 * ground.open_for(*spot, way + 180, BACK) + ground.open_for(*spot, way, FREE) - off(spot) / 20), way)
 
 
 def tour(git, rooms=()):

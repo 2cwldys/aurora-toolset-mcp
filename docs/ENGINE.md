@@ -248,7 +248,8 @@ Import these files by their name, as any other.
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
 | `furniture.py`, `arrange.py`, `placed.py` | Which blueprint is a throne of which style, and how large it is; a room in which each piece finds its place; what stands in a room already |
-| `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, music and sounds from words |
+| `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, sky, music and sounds from words |
+| `viewpoint.py` | Where somebody stands who sees what matters in an area: `heart(there, wish)`, `way_in(...)`, and with free sight to the sky `skyward(ground, model, way)` |
 | `modelbox.py` | From a .glb to a placeable, an item, an armor, repaired and with its blueprint. `made_before(hak, code, own)` is the blueprint that has this name already: with it as `was` the new one changes only what your call says, and its magic, price and scripts stay. `mesh(part, ...)` writes one node: `Part.links` lets it follow bones, `Part.soft` and `Part.sway` let it swing by itself. `armor(..., robe=({body: Part}, {"HIDELEGR", ...}))` also takes one cloth around the whole body, whose links name bones of `SKELETON` |
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements, `bound(spots, bones)` says which bones each corner of a new mesh follows |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |

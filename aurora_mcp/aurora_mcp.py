@@ -3940,6 +3940,14 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
             down = 14  # flat enough to see the room, and not only the floor before one's feet
             more["behind"] = max(4, viewpoint.room_behind(git, ground, stands))  # further back the camera is within the wall, and all is black
         text.append(viewpoint.told(there))
+    elif sky := re.fullmatch(r"(?:the )?sky\b\W*(?:(?:to|in|towards?|facing|looking)\s+)*(?:the\s+)?(.*)", seen, re.I):
+        if not (skies := on.skies(are)):
+            raise ToolError(f"{area} has no sky. shape_terrain(area=\"{area}\", steps=[{{\"do\": \"mood\", \"what\": \"clear sky\"}}]) gives it one.")
+        ground = walk.Walk(files[f"{area}.are"], found, module_haks())
+        way = plan.bearing(area, "creature", sky[1], (ground.width * 5, ground.height * 5)) if sky[1] else None
+        stands = viewpoint.skyward(ground, on.data_of(f"{[*skies.values()][0]}.mdl"), way)
+        down, more["behind"] = viewpoint.SKYWARD, viewpoint.BACK
+        text.append(f"The sky as a player sees it who stands at {stands[0]:g}, {stands[1]:g} and looks {list(COMPASS)[round(stands[3] / 45) % 8]}")
     elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])
@@ -4044,7 +4052,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     """Show in the user's browser how it will look in the game, and you one small picture. Nothing is made. The tools show what is new by themselves like this: go on as if it was there, all of
     a wish is one preview, and make_it makes it after the user's yes. This is for the rest:
     drop: takes steps of preview number out again: "3", "2-4" or "all".
-    area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > way in", "NAME > heart": the finished scene.
+    area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > sky": who looks up, "NAME > way in", "NAME > heart": the finished scene.
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
     placeable, item, door, model, area, tileset, building of tileset, or what the list on the page has: "conversation Ann (mill.dlg)".
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well. number: go on with that plan, or alone: shows that preview again.

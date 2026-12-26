@@ -478,9 +478,30 @@ class Stage:
         if words.get("rooms"):
             words["room"] = main_room(words["rooms"], [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == "creature"])
         light, fixed = lights_of(are, tileset)
+        for time, dome in self.domes(are).items():
+            light[time] = light[time] | {"dome": dome}
         more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
                                    "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *more[:12]]} | ({"tells": more} if more else {}) | words)
+
+    def skies(self, are):
+        """{day, dusk, night: the name of the model that a player sees as the sky then}, empty if the area has none"""
+        try:
+            row = self.row("skyboxes", int(are.get("SkyBox", 0)) or -1)
+        except ValueError:  # a game without that table
+            return {}
+        always = None if int(are.get("DayNightCycle", 0)) else "NIGHT" if int(are.get("IsNight", 0)) else "DAY"
+        return {time: name.lower() for time in ("day", "dusk", "night") if (name := row.get(always or time.upper(), "").strip("*"))}
+
+    def domes(self, are):
+        """The same as files for the page. What is missing or broken is no sky, as in the game"""
+        out = {}
+        for time, name in self.skies(are).items():
+            try:
+                out[time] = self.model(name, still=True)[0]
+            except (ValueError, KeyError, IndexError):
+                continue
+        return out
 
     def standing(self, kind, entry, around=()):
         """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""
