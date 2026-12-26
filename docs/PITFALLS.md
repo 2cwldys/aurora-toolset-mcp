@@ -129,6 +129,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **Where players begin couldn't be set in fast mode: "'OnStage' object has no attribute 'start_lost'".** A call in fast mode is played on a stage first, and a job of the toolset that has no stand-in
+  there (`rehearsal.Staged`) asks the stage for what only an open module knows. Such a one has to end with `Later`: then it is done by itself, the usual way
+  (`test_where_players_begin_is_set_at_each_pace`). Found because a whole small module was made once more after two branches had come together.
 - **A wizard of level 8 with an intelligence of 30 had 32, and one who was changed once more before the yes had hit points for two** (`plans.py`, `rehearsal.py`), in the toolset, too: somebody who is
   only shown gets their levels after the yes, and these came on top of what was said. In its window it is the other way round. And what is shown has at least one hit point for each level already, so
   the climb has to begin with those from before. What is written on the stage and finished later is compared with the direct way, field by field: `test_whichever_way_it_comes_in_it_becomes_the_same`.

@@ -295,6 +295,18 @@ class InAModule(Tools):
         info = self.fields("module.ifo")
         self.assertEqual((int(info["Mod_XPScale"]), int(info["Mod_DawnHour"]), told(info["Mod_Description"])), (25, 5, "A lamp shop"))
 
+    def test_where_players_begin_is_set_at_each_pace(self):
+        """In fast mode, and where all of a call comes in together, it ended with an AttributeError: the call is played on a stage first, and nobody can paint the start there"""
+        self.home.call("shape_terrain", area="Hall", steps=[{"do": "paint", "what": "Floor", "box": [0, 0, 4, 4]}])
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(fast)
+                said = self.set("module", values={"Name": f"Fast: {fast}", "Start": f"Hall at CHEST_{1 + fast}, facing south"})
+                info = load_gff(self.home.check.kept["module.ifo"])[0]
+                self.assertIn("Players begin in Hall at", said)
+                self.assertEqual((told(info["Mod_Name"]), str(info["Mod_Entry_Area"]), round(float(info["Mod_Entry_Dir_Y"]))), (f"Fast: {fast}", "hall", -1))
+                self.assertLess(math.dist((float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"])), (14 + 4 * fast,) * 2), 3)
+
     def test_a_new_blueprint_and_its_copies(self):
         said = "\n".join(map(str, self.home.call("edit_blueprint", name="strongbox", copy_of="chest", values={"Name": "Strongbox", "Hardness": 20, "Appearance": "Chest 2"})))
         self.assertIn("Saved strongbox", said)

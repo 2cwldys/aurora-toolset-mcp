@@ -411,6 +411,9 @@ class Staged(Jobs):
             raise Later("a trigger")
         self.its.link(area, tag, to_area, to_tag)
 
+    def start_at(self, area, x, y, facing=0.0):
+        raise Later("where players begin")  # which stands in the file of the module, and is painted in the toolset
+
     def renew(self, before, kind="creature"):
         if kind != "creature" and any(its == kind and str(one.get("TemplateResRef") or one.get("ResRef") or "").lower() in before for name, data in self.drv.check.files().items() if name.endswith(".git") for its, one in copies_in(load_gff(data)[0])):
             self.drv.alone = True  # the toolset's own Update Instances does that
