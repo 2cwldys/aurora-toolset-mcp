@@ -206,7 +206,7 @@ class Played:
             if one["do"] == "add":
                 on = self.whole() if one.get("to") == "all" else self.pieces.get(one.get("to")) if one.get("rel") == "top" else None
                 w, d, h = (v or (0.9 * (on[1][i] - on[0][i]) if on and i < 2 else (one.get("usual") or (0.5, 0.5, 0.5))[i]) for i, v in enumerate(one["size"]))
-                x, y, z = one.get("at") or (0, 0, on[1][2] if on else 0)
+                x, y, z = one.get("at") or (0, 0, (on[0][2] - h if one.get("rel") == "under" else on[1][2]) if on else 0)
                 self.pieces[one["name"]] = (x - w / 2, y - d / 2, z), (x + w / 2, y + d / 2, z + h), one["look"]
             elif one["do"] == "paint" and one["piece"] in (*self.pieces, "all"):
                 self.pieces |= {name: (low, high, one["look"]) for name, (low, high, _) in self.pieces.items() if one["piece"] in (name, "all")}
@@ -446,7 +446,7 @@ class Sculptures(base.WithToolset):
             self.assertIn("LOOK: It has no lid, so what belongs there is put to all of it. \"add a lid on top of the body\"", studio.sculpted("Pine Chest", ["add a box called body, 1 x 1 x 1 m, oak", "add an x lattice on top of the lid, steel"], begin="from scratch")[0])
             self.assertIn("Begun anew: a Oak Chest of before", studio.sculpted("Oak Chest", ["add a box called body, 1.2 x 1 x 1 m, oak"])[0].replace("an Oak", "a Oak"))
             self.assertEqual(len(studio.kept("Oak Chest")["steps"]), 1)  # and no body in the body
-            self.assertIn("This goes on with the Oak Chest of before (1 steps)", studio.sculpted("Oak Chest", "paint the body red")[0])
+            self.assertIn("This goes on with the Oak Chest of before (1 steps)", studio.sculpted("an oak chest", "paint the body red")[0])
         self.assertEqual(steps.understood("cut off the head", ["torso", "head"])[0], {"do": "remove", "piece": "head"})
         with self.assertRaisesRegex(ValueError, "from which side"):
             steps.understood("cut off the head", ["body"])
@@ -541,6 +541,26 @@ class Sculptures(base.WithToolset):
         for up, wanted in ((1.0, (["remove the foot", "move everything 1.000 m down"], ["What it stood on is gone, so it was set down by 1.00 m."])), (0.0, (["remove the foot"], []))):
             work.found = {"pieces": [{"name": "body", "low": [-.5, -.5, up], "high": [.5, .5, up + .1], "faces": 12, "open": 0}], "loose": []}
             self.assertEqual(work.mends(["remove the foot"]), wanted)
+
+    def test_a_statue_of_what_flies_stands_on_the_ground(self):
+        """The raven of the game flies 1.3 m high. As a statue it did so, too, and the stump under it floated above the ground with it. Nobody said a word"""
+        self.game(plain_raven=("Raven", "raven1", {"body": ((-1, -.2, 1.3), (1, .2, 1.8))}), plain_lamp=("Lamp", "lamp1", {"body": ((-.6, -.4, 2), (.6, .4, 5.5))}))
+        under = "add a box called stump under everything, 1 x 1 x 0.5 m, oak"
+        for title, steps, low, told in (("Marble Raven Statue", [under], 0.8, "The stump stands on the ground now. Before it was 0.80 m too high."), ("Marble Raven Statue", [], 1.3, "It stands on the ground now. Before it was 1.30 m too high."),
+                                        ("Iron Raven", [under], 0.8, "The stump stands on the ground now. Before it was 0.80 m too high."), ("Flying Raven Statue", [], 0, ""), ("Iron Lamp", [], 0, "")):
+            with self.subTest(title, steps=steps):
+                work = studio.Work({"title": title, "begin": "plain_lamp" if "Lamp" in title else "plain_raven", "steps": []})
+                work.read(steps)
+                work.found = {"pieces": [{"name": "body", "low": [-1, -.2, low or 1.3], "high": [1, .2, 1.8], "faces": 12, "open": 0}], "loose": []}
+                self.assertEqual(work.mends(steps), ([*steps, *([f"move everything {low:.3f} m down"] if told else [])], [told] if told else []))
+        work.read(["move everything 0.5 m up"])  # the user wants it up there
+        self.assertEqual(work.mends(["move everything 0.5 m up"]), (["move everything 0.5 m up"], []))
+
+    def test_what_stands_under_a_bird_is_as_wide_as_its_feet_need(self):
+        """The stump under a raven was wider than its spread wings: 2.5 m of wood under a bird"""
+        spots = {"raven": [(-1.1, 0, .32), (1.1, 0, .32), (-.1, 0, 0), (.1, .1, 0), (0, 0, .55)], "lion": [(-.4, -1, 0), (.4, 1, 0), (0, 0, 1.2)]}
+        with mock.patch.object(modelbook, "parts", lambda models, haks=(): [types.SimpleNamespace(spots=spots[models[0]])]):
+            self.assertEqual([round(wish.footing([of], ()), 2) for of in spots], [0.88, 2.0])
 
     def test_a_slab_is_no_chest_whatever_its_steps_say(self):
         """The words of the steps were right, and on the ground lay a plate of 2 x 2 m"""
@@ -1002,6 +1022,16 @@ class InBlender(base.WithToolset):
         self.assertAlmostEqual(pieces["leg"]["low"][2], 0, places=3)
         self.assertAlmostEqual(pieces["body"]["high"][2], 1.2, delta=0.01)
 
+    def test_a_stump_touches_the_belly_and_a_larger_one_lifts_the_bird(self):
+        """The tail of a raven hangs behind the stump. That reached up to the tip of the tail only, so there was air under the belly, and "the stump shall be larger" let it grow into the bird"""
+        bird = ("add a box called body, 0.2 x 0.5 x 0.2 m, stone at 0, 0, 0.3", "add a box called tail, 0.2 x 0.1 x 0.4 m, stone at 0, 0.4, 0.1", "add a box called stump under everything, 0.4 x 0.4 x 0.4 m, oak")
+        for more, high in (((), 0.4), (("make the stump 2 times larger",), 0.8), (("make the stump 0.5 times larger",), 0.2)):
+            with self.subTest(more):
+                low, top = zip(*(((p := pieces[name])["low"][2], p["high"][2]) for pieces in [self.made(*bird, *more)[0]] for name in ("body", "tail", "stump")))
+                self.assertAlmostEqual(high, top[2] - low[2], delta=0.01)
+                self.assertAlmostEqual(top[2], low[0], delta=0.02, msg="the body sits on the stump")
+                self.assertAlmostEqual(0.2, low[0] - low[1], delta=0.01, msg="and the tail hangs behind it as before")
+
     def test_a_wheel_is_lost_with_its_iron_and_the_cart_leans(self):
         size = "0.1 x 1 x 1 m"
         pieces, work = self.made("add a box called body, 1.6 x 2 x 0.4 m, oak at 0, 0, 0.5", f"add a wheel called one, {size}, oak at -0.86, 0, 0", f"add a wheel called two, {size}, oak at 0.86, 0, 0")
@@ -1014,6 +1044,16 @@ class InBlender(base.WithToolset):
         self.assertEqual({"body", "two"}, {*left})
         self.assertAlmostEqual(0, min(p["low"][2] for p in left.values()), delta=0.01)
         self.assertGreater(left["body"]["high"][2] - left["body"]["low"][2], 0.6, "it leans")
+        self.assertAlmostEqual(0, left["two"]["low"][2], delta=0.01, msg="and the other wheel stays on the ground")
+        self.assertAlmostEqual(0, left["body"]["low"][2], delta=0.01, msg="where the wheel was the body lies on it")
+        shafts = ["add a box called body, 1.6 x 3 x 0.4 m, oak at 0, 0, 0.5", "add a box called shaft, 0.6 x 2 x 0.06 m, oak at 0, -2.4, 0.5", "tilt the shaft 14 degrees to the front", "add a box called one, 0.1 x 1 x 1 m, oak at -0.86, 0.2, 0",
+                  "add a box called two, 0.1 x 1 x 1 m, oak at 0.86, 0.2, 0", "take off the left wheel"]
+        work = studio.Work({"title": "x", "begin": "", "steps": []})
+        work.read(shafts)
+        work.carve()
+        left = {p["name"]: p["low"][2] for p in work.found["pieces"]}
+        for name in ("body", "shaft", "two"):  # the shafts reach the ground first, and then the cart hung in the air behind them
+            self.assertAlmostEqual(0, left[name], delta=0.012, msg=name)
 
     def test_armrests_corners_and_walls_are_found_on_the_shape(self):
         seat = ("add a box called body, 1 x 1 x 0.5 m, oak", "add a box called back, 1 x 0.1 x 1.6 m, oak at 0, 0.45, 0", "add a box called arm, 0.15 x 0.9 x 0.8 m, oak at -0.42, -0.05, 0", "add a box called arm2, 0.15 x 0.9 x 0.8 m, oak at 0.42, -0.05, 0")
