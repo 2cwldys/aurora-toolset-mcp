@@ -180,7 +180,8 @@ def in_its_sheet(library):
 def hints(name):
     """What would be good to have, and is no fault"""
     library = shelf.SHELF.get(name)
-    return ['no wish shows yet that a local model can use it: tries=[("a wish in plain words", {"what must be right then": check})] in its library.py, see docs/ENGINE.md'] if library and not library.tries else []
+    lost = [one for one in library.ahead_of if one not in shelf.SHELF and one not in shelf.BROKEN] if library else []
+    return [*([f"ahead_of names {' and '.join(lost)}, and there is no such library here"] if lost else []), *(['no wish shows yet that a local model can use it: tries=[("a wish in plain words", {"what must be right then": check})] in its library.py, see docs/ENGINE.md'] if library and not library.tries else [])]
 
 
 def around(library, home=HOME):

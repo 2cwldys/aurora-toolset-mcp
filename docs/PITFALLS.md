@@ -690,7 +690,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_only_words_about_heads_choose_a_head`.
 - **"A woman in a brown coat over a white shirt" wears a robe, with "coat" and "over" left over** (`people.py`): the last word is what the thing is, so it was a shirt, and the shirt of a woman became
   a dress. All of the phrase counts now.
-- **"A long green coat" has bare legs under it, and hundreds of new models lie in the hak** (`armor/armory.py`): the library for armor of an own shape took it, though the game has a coat. What is
+- **"A long green coat" has bare legs under it, and hundreds of new models lie in the hak** (`equipment/armory.py`): the library for armor of an own shape took it, though the game has a coat. What is
   there goes before what has to be made: `test_a_coat_of_the_game_goes_first`.
 - **"A beggar in rags" ends in "A miscsmall can't be worn there"** (`jobs.py`): the "Rags" of the palette are something to carry. What can't be worn there isn't meant if a library makes such clothes:
   `test_the_rags_of_the_palette_are_nothing_to_wear`.
@@ -698,7 +698,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `Cut.fitted`: `test_what_was_made_for_a_woman_is_not_for_a_man`.
 - **"KeyError: 'Half-Elf'" for "a half-elf woman in a green coat"** (`people.py`): one of several tables had no row for that race. Tables with the same keys need a test that compares them:
   `test_every_race_can_be_somebody`.
-- **Twelve villagers are twelve times the same man with bare legs** (`people/crowds.py`, `clothes/plainwear.py`): a copy wore what its blueprint wears, and the palette has hardly any clothes for plain
+- **Twelve villagers are twelve times the same man with bare legs** (`people/crowds.py`, `equipment/plainwear.py`): a copy wore what its blueprint wears, and the palette has hardly any clothes for plain
   people that cover the legs. They are put together from pieces of the game now, and each of a crowd has other ones. Look at the picture before you take an outfit from the palette.
   `test_what_a_man_wears_becomes_hers`.
 - **A whole crowd has one face, and its women stand there without a head** (`shelf.py`): a head stands in a file twice, and the game goes by `xAppearance_Head` where it is there. The copies got only
@@ -758,11 +758,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   how a second throne comes there; `test_a_queen_stays_beside_her_king`.
 - **A second copy of somebody with a name walks to the post of the first** (`jobs.py`): both have the tag of the blueprint, and the game finds posts by it. `place` gives the copy a tag of its own if a
   post hangs on it; `test_a_second_one_from_the_palette_gets_no_post_of_the_first`.
-- **A cloak or a suit that gets another color has lost its magic, its price and its tag** (`clothes/tailor.py`): the same name again made it anew from the one of the game. What somebody may have given
+- **A cloak or a suit that gets another color has lost its magic, its price and its tag** (`equipment/tailor.py`): the same name again made it anew from the one of the game. What somebody may have given
   it stays now (`GIVEN`). Its tag was that of what it was made from, so a script found both. `test_another_color_takes_nothing_away`.
-- **"A king in royal robes" wears the robe of a conjurer, though his own one was made** (`armor/armory.py`, `wardrobe.py`): its file was called `robe`, and that word means a thing of the game. A name
+- **"A king in royal robes" wears the robe of a conjurer, though his own one was made** (`equipment/armory.py`, `wardrobe.py`): its file was called `robe`, and that word means a thing of the game. A name
   of one such word gets a "my" before it: `wardrobe.unmistakable`, `test_a_file_name_is_no_word_of_the_game`.
-- **"Dark red" for a cloak with a name is refused, or the cloak has lost its hood and its trim** (`clothes/tailor.py`, `clothes/cloaks.py`): make_thing says that the same name changes that thing, and
+- **"Dark red" for a cloak with a name is refused, or the cloak has lost its hood and its trim** (`equipment/tailor.py`, `equipment/cloaks.py`): make_thing says that the same name changes that thing, and
   only the sentence was looked at. "A dark green cloak" is a plain one, and the colors of the old one were read from its name, though "Watch Cloak" tells none. The sentence is read now as if it was
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 

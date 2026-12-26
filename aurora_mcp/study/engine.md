@@ -9,10 +9,10 @@ There are two kinds of knowledge in this project, and they are kept apart.
 
 <picture>
   <source media="(max-width: 600px)" srcset="../../docs/images/flow_engine_tall.svg">
-  <img src="../../docs/images/flow_engine.svg" alt="A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. All stand on the engine, which has the toolset, files, backups, safety, preview and checks" width="100%">
+  <img src="../../docs/images/flow_engine.svg" alt="A shelf with a book for each library: rooms, people, equipment, weapons, things, monsters, tilesets, sounds, and an empty one for yours. All stand on the engine, which has the toolset, files, backups, safety, preview and checks" width="100%">
 </picture>
 
-When you say *"a tavern with a dwarf who sings"*, the engine makes the area, `rooms` puts the bar and the tables in, `people` makes the dwarf, `clothes` dresses him, `life` lets him sing, and `speech` lends him a voice. You never have to know any of these names.
+When you say *"a tavern with a dwarf who sings"*, the engine makes the area, `rooms` puts the bar and the tables in, `people` makes the dwarf, `equipment` dresses him, `life` lets him sing, and `speech` lends him a voice. You never have to know any of these names.
 
 ## Why it is like that
 
@@ -28,7 +28,7 @@ The engine is always first. If a library needs something that others could use a
 | Step | What happens |
 |---|---|
 | 1. You say something | The words of your sentence decide which libraries are asked. "Loot" calls `levels`, "horns" calls `bodies` |
-| 2. Each takes what it understands | `clothes` takes "in a brown dress" out of the sentence and hands the rest on. What nobody understood is told: *Not used: 'green hat'* |
+| 2. Each takes what it understands | `equipment` takes "in a brown dress" out of the sentence and hands the rest on. What nobody understood is told: *Not used: 'green hat'* |
 | 3. It is made on a stage | That is a copy of your module in memory. All tools see it as if it was there, and your module knows nothing of it |
 | 4. You see it | The engine draws it on the [preview page](previewer.md) |
 | 5. You say yes | The engine makes it, in the agent's copy of your module. A step that the toolset refuses is tried another way |
@@ -41,8 +41,8 @@ The engine is always first. If a library needs something that others could use a
 | What for | Libraries |
 |---|---|
 | Places | `rooms`, `villages`, `tilesets`, `levels`, `loading` |
-| People and creatures | `people`, `clothes`, `bodies`, `life`, `speech`, `portraits`, `monsters` |
-| Things | `things`, `weapons`, `armor`, `sculpting`, `textures`, `sounds` |
+| People and creatures | `people`, `equipment`, `bodies`, `life`, `speech`, `portraits`, `monsters` |
+| Things | `things`, `weapons`, `sculpting`, `textures`, `sounds` |
 | Rules and scripts | `rules`, `scripts`, `nwnx` |
 | The work itself | `wishes` compares your words with what was made, `memory` keeps what was decided, `helper` gives small jobs to a local model |
 

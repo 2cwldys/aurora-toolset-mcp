@@ -280,10 +280,10 @@ CHARTS = {
 
 
 # The shelf: (sign, title, color of its back). The last book is still to be written
-BOOKS = (("🏠", "Rooms", "#7a3b2e"), ("🧑", "People", "#2f5d8a"), ("👘", "Clothes", "#7b4a8f"), ("🪓", "Weapons", "#6b2437"), ("🪑", "Things", "#8a5a24"), ("🐺", "Monsters", "#2f6b46"),
+BOOKS = (("🏠", "Rooms", "#7a3b2e"), ("🧑", "People", "#2f5d8a"), ("👘", "Equipment", "#7b4a8f"), ("🪓", "Weapons", "#6b2437"), ("🪑", "Things", "#8a5a24"), ("🐺", "Monsters", "#2f6b46"),
          ("🧱", "Tilesets", "#4a5568"), ("🔊", "Sounds", "#1f6f78"), ("➕", "Yours", ""))
 PARTS = (("🏰", "Toolset"), ("📦", "Files"), ("💾", "Backups"), ("🔒", "Safety"), ("👀", "Preview"), ("✅", "Checks"))
-SHELF = ("A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows "
+SHELF = ("A shelf with a book for each library: rooms, people, equipment, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows "
          "how to build: it has the toolset, files, backups, safety, preview and checks")
 
 
@@ -355,7 +355,7 @@ def book(x, low, wide, high, sign, title, color, size):
     back = (f'{rect} fill="{color}"/>{rect} fill="url(#k)"/>' + "".join(f'<rect x="{left:g}" y="{y:g}" width="{wide:g}" height="3" fill="#e2b85c"/>' for y in (top + 12, low - 17)) if color else
             f'{rect} fill="#10162f" fill-opacity=".55" stroke="#f8e3ac" stroke-width="1.8" stroke-dasharray="6 5"/>')
     return (f'{back}<text x="{x:g}" y="{top + high * .42:g}" font-size="{size * 1.75:g}" text-anchor="middle" dominant-baseline="central" font-family="{SIGNS}">{sign}</text>'
-            f'<text x="{x:g}" y="{top + high * .74:g}" class="t" style="font-size:{size}px">{title}</text>')
+            f'<text x="{x:g}" y="{top + high * .74:g}" class="t" style="font-size:{size if len(title) < 9 else size * .84:g}px">{title}</text>')  # a long word would stick out of its book
 
 
 def shelf(form):

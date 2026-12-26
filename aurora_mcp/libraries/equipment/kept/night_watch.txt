@@ -6,7 +6,7 @@ call: make_person(who="Bram: a guard in Night Watch with a Watch Cloak\nHild: a 
 call: make_person(who="a dark blue cloak", name="Hild")
 call: make_thing(what="dark red with silver trim", name="Night Watch")
 also: shown first, and made after a yes
-shows: clothes shelf.MAKERS, clothes wardrobe.CUTS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+shows: equipment shelf.MAKERS 3, equipment wardrobe.CUTS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, 27ac78a8: the first one
 ---
 said 1

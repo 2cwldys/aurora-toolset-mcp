@@ -1,4 +1,4 @@
-"""Tests of the library clothes: cloaks of every color, and the game's armor and robes as items of the module. The game's items are made up"""
+"""Tests of tailor.py, cloaks.py and plainwear.py: cloaks of every color, and the game's armor and robes as items of the module. The game's items are made up"""
 import sys
 import unittest
 from pathlib import Path
@@ -78,11 +78,11 @@ class Clothes(base.WithToolset):
         self.assertIn("Made 'Dark Red Hooded Cloak', blueprint dark_red_hooded", said[0])
         (name, data), = brought.items()
         self.assertEqual(int(module_check.load_gff(data)[0]["ModelPart1"]), 5)
-        self.assertRegex(aurora_mcp.footprint.found(data), "clothes 1.0")
+        self.assertRegex(aurora_mcp.footprint.found(data), "equipment 2.0")
 
     def test_without_the_library_nobody_makes_cloaks(self):
         self.assertEqual(wardrobe.cut_for("a red hooded cloak")[1].title, "Red Hooded Cloak")
-        self.assertIn("clothes", shelf.SHELF)
+        self.assertIn("equipment", shelf.SHELF)
         with mock.patch.object(wardrobe, "CUTS", []):
             self.assertIsNone(wardrobe.cut_for("a red hooded cloak"))
 

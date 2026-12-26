@@ -1,19 +1,29 @@
-"""Armor and clothes of an own shape: what this library brings along. It has no tool of its own: make_thing, make_person and preview ask it. armorforms.py and capes.py hold the forms, one more is one more entry
-there; relief.py paints them; shells.py lays them around a body; armory.py and mantles.py understand the words and make the items"""
+"""Everything that somebody wears: what this library brings along. It has no tool of its own: make_thing, make_person, edit_blueprint and preview ask it. Two ways lead to a look: tailor.py, cloaks.py
+and plainwear.py put it together from what the game has, in colors of its own, and armory.py with armorforms.py, shells.py, relief.py and robes.py, and mantles.py with capes.py, make new models around
+the body. A form, a cut or a garment more is one more entry in their tables"""
 import re
 
 import armory
+import cloaks
 import mantles
 import palette
+import plainwear
+import tailor
 import wardrobe
 from module_check import load_gff
 from shelf import GIVERS, MAKERS, Giver, Library, Maker, bench
+from wardrobe import CUTS, FINE
 
-here = Library(__file__, "1.1", "armor, clothes and cloaks of an own shape and whole sets, from a sentence, in every color of the toolset",
+here = Library(__file__, "2.0", "armor, robes, helmets, clothes and cloaks from a sentence: the game's in colors of their own, or of an own shape, and whole sets",
+               ahead_of=("bodies",),  # of "a helmet with horns" the horns belong to the helmet, and are no horns that grow on a head
                tries=[("a castle room with an old knight in spiked black plate armor and a horned helmet", {
                        "the knight": lambda old, new: bool(new.who(".*knight")),
                        "in armor": lambda old, new: any(2 in one["worn"] for one in new.who(".*knight")),
-                       "with a helmet": lambda old, new: any(1 in one["worn"] for one in new.who(".*knight"))})])
+                       "with a helmet": lambda old, new: any(1 in one["worn"] for one in new.who(".*knight"))}),
+                      ("a shop with a merchant in a dark green robe with a red cloak", {
+                       "the merchant": lambda old, new: bool(new.who(".*merchant")),
+                       "in a robe": lambda old, new: any(2 in one["worn"] for one in new.who(".*merchant")),
+                       "with a cloak": lambda old, new: any(64 in one["worn"] for one in new.who(".*merchant"))})])
 
 
 def opened(data):
@@ -83,7 +93,10 @@ def places(phrase, rows, own, haks):
     return of(wear.row["resref"])
 
 
+FINE += tailor.FINE
+CUTS += [cloaks.CUT, plainwear.CUT]
 MAKERS.append(Maker(mantles.claims, mantles.made))
 MAKERS.append(Maker(armory.claims, armory.made))
+MAKERS.append(tailor.MAKER)  # behind them: what gets a shape of its own is no thing of the game in another color
 GIVERS.append(Giver(cloaked, lambda fields, gift, files, haks, title: [], lambda gift: "", None, before))
 GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], lambda gift: "", None, before))
