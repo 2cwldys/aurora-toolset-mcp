@@ -302,7 +302,7 @@ class Company:
         for far, pocket in ((reach, False), (2 * reach, False), (reach, True)) if reach >= 4 else ((reach, False),):  # behind an altar or between shelves only if nothing else is free, also a little farther off
             many = math.ceil(far / STEP)
             offsets = sorted(((a * STEP, b * STEP) for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) * STEP <= far), key=lambda one: (round(math.hypot(*one), 2), one))
-            if far > reach and self.can_be_met(x, y):
+            if far > reach and self.can_be_met(x, y, 3.0):
                 continue
             for less in dict.fromkeys((gap, max(min(gap, 1.0), gap * 0.6), min(gap, 0.9))):
                 for a, b in offsets:
@@ -321,9 +321,9 @@ class Company:
                 if near in self.room.high and near not in seen and wide(near):
                     seen.add(near)
                     todo.append(near)
-        return seen
+        return seen if len(seen) > len(self.room.high) / 8 else set()  # two barrels in the passage: then nothing can be said of this room, and everybody would come to stand in its door
 
-    def can_be_met(self, x, y, near=3.0):  # also over a bar
+    def can_be_met(self, x, y, near=4.0):  # also over a bar with its stools before it
         """Whether players get close enough to talk with somebody there. Outside, and in a room without a doorway, everybody can be met"""
         if not self.inside or not self.walked:
             return True

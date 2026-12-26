@@ -392,6 +392,9 @@ class Places(World):
         self.assertEqual([room.can_be_met(5, y) for y in (3, 9, 14)], [True, True, False])
         room.inside = False
         self.assertTrue(room.can_be_met(5, 14))
+        room.inside, room.layout = True, SimpleNamespace(taken={(x, y) for x in range(40) for y in (9, 10)})  # the passage itself is shut
+        del room.walked
+        self.assertTrue(room.can_be_met(5, 14))
 
     def test_a_cook_in_the_kitchen_is_no_reason_to_stand_there_too(self):
         """"Two guards at the door, a cook in the kitchen and a merchant": the merchant stood in the kitchen, for the stove there counted for all of them"""
