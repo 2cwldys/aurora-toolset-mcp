@@ -195,10 +195,11 @@ class Sheets(plans.Plan):
         texts = {label: values.pop(label) for label in list(values) if creatures.plain(label) in (*creatures.TEXTS, *creatures.WORDS)}  # the others are for new people, whose names in other languages would be wrong
         self.dyes, others = colors.numbers(values, haks, colors.BODY)
         had, those = {one.struct_id: one for one in new.get("Equip_ItemList", ())}, {wardrobe.SLOTS[slot][1] for slot in puts}
-        _, left = creatures.written(new, UTC, code, values, climb, {slot: row and row["resref"] for slot, row in puts.items()}, of_item, files, haks)
-        fieldbook.set_in("creature", new, {**texts, **left}, on)
-        if climb:
+        if climb:  # as in its window: some classes ask for a race, then come the levels with what is there, and what somebody said is what stands there in the end
+            creatures.written(new, UTC, code, {label: value for label, value in values.items() if creatures.plain(label) == "race"}, climb, {}, of_item, files, haks)
             self.book().climb(new, climb)
+        _, left = creatures.written(new, UTC, code, values, None, {slot: row and row["resref"] for slot, row in puts.items()}, of_item, files, haks)
+        fieldbook.set_in("creature", new, {**texts, **left}, on)
         wears = {number: one for number, one in had.items() if number not in those} | {one.struct_id: one for one in new["Equip_ItemList"] if one.struct_id in those}  # what it wears already stays as it is, to the last scratch
         new["Equip_ItemList"] = gff.List([wears[number] for number in sorted(wears)])
         self.book().finish(new, find)

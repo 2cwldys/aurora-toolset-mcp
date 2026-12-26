@@ -87,7 +87,8 @@ def hall():
 
 def world():
     small = test_smallgame.world()
-    return small.with_files(GAME | {"baseitems.2da": wider(small.files["baseitems.2da"], StorePanel=1, PropColumn=0)})._replace(texts={**small.texts, **TEXTS}, module=hall())
+    return small.with_files(GAME | {"baseitems.2da": wider(small.files["baseitems.2da"], StorePanel=1, PropColumn=0), "classes.2da": wider(small.files["classes.2da"], Package=0),
+                                    "packages.2da": table("Label ClassID Attribute", "Mage 1 INT")})._replace(texts={**small.texts, **TEXTS}, module=hall())
 
 
 class OnTables(unittest.TestCase):
@@ -403,6 +404,13 @@ class People(Tools):
         self.assertIn("classes: Fighter 3", said)
         self.assertGreater(int(after["MaxHitPoints"]), int(before["MaxHitPoints"]))
         self.assertGreaterEqual(int(before["MaxHitPoints"]), 1, "Somebody of level 1 had no hit points at all")
+
+    def test_what_was_said_is_what_somebody_has_after_the_levels_too(self):
+        """The toolset's wizard takes its levels first, and then the numbers are typed in"""
+        _, mage = self.made("mage", copy_of="nw_commale", values={"Classes": "Wizard 8", "Intelligence": 30, "Hide": 2})
+        self.assertEqual((int(mage["Int"]), int(mage["SkillList"][0]["Rank"]), [int(one["ClassLevel"]) for one in mage["ClassList"]]), (30, 2, [8]))
+        _, other = self.made("other", copy_of="nw_commale", values={"Classes": "Wizard 8"})
+        self.assertEqual(int(other["Int"]), 12, "Two of eight levels bring a point each")
 
     def test_what_they_wear_already_stays_to_the_last_scratch(self):
         self.made("tom", copy_of="nw_commale", values={}, wears=["armor: quilted shirt"])

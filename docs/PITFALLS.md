@@ -453,6 +453,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A wizard of level 8 with an Intelligence of 30 has 32** (`sheets.py`): the toolset's Levelup Wizard is done first, with the abilities that are there, and what somebody said is typed in after it.
+  On files the number was set first, and the levels put two points on top. What was said is what stands there in the end. Somebody new from make_person begins with that number, in both, and their
+  levels add to it. Test: `test_what_was_said_is_what_somebody_has_after_the_levels_too`.
 - **A sword of one's own costs two pieces of gold more than in the toolset** (`reckoning.py`): a table says 0.9, the toolset keeps that as the nearest number that it can write, and works out the rest
   in one go. Whoever rounds in between gets another price, for one item in twenty of the game. Which way of rounding is the right one was tried on all 2,520 items with magic. Test:
   `test_a_sword_of_ones_own_costs_what_the_toolset_made_of_it`.
