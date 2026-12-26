@@ -1,5 +1,6 @@
 """Looks into haks and 2da tables, and makes and changes haks of our own. A hak made by anyone else is only ever read."""
 import difflib
+import functools
 import os
 import re
 import shutil
@@ -62,6 +63,12 @@ class Table:
         lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
         return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode("cp1252")
 
+    def copy(self):
+        """One that may be changed"""
+        new = object.__new__(Table)
+        new.default, new.columns, new.rows, new.notes = self.default, [*self.columns], [[*row] for row in self.rows], [*self.notes]
+        return new
+
     def row(self, number, columns=None):
         cells = zip(self.columns, self.rows[number])
         return f"{number}: " + (", ".join(f"{c}={v}" for c, v in cells if (v is not None if columns is None else c in columns)) or "(empty)")
@@ -74,6 +81,12 @@ def table_name(name):
     return f"{name}.2da"
 
 
+@functools.lru_cache(maxsize=64)
+def apart(data):
+    """A table is known by what is in its file, so one that was changed is another one. Some have 15000 rows, and for ten new people the same twenty tables are asked for again and again"""
+    return Table(data)
+
+
 def read_table(name, haks=()):
     """-> (Table, where it is from)"""
     name = table_name(name)
@@ -82,7 +95,7 @@ def read_table(name, haks=()):
     except ValueError:
         near = difflib.get_close_matches(name, [n for n in base() if n.endswith(".2da")], 8, 0.6)
         raise ValueError(f"There is no {name} in the module's haks or the game." + (f" Similar: {', '.join(near)}" if near else "")) from None
-    return Table(data), origin
+    return apart(data).copy(), origin
 
 
 def show_table(name, haks=(), contains="", rows=None, columns=None):

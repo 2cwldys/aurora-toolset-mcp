@@ -66,6 +66,20 @@ class Looking(unittest.TestCase):
         with self.assertRaises(ValueError):
             "lamp.2da" in hak
 
+    def test_a_table_is_only_taken_apart_once(self):
+        """And whoever changes theirs changes nobody else's"""
+        table = lambda *rows: "\r\n".join(["2DA V2.0", "", " Label Glow", *(f"{n} {row}" for n, row in enumerate(rows))]).encode()
+        written(self.path, lamp=table("Oil 3", "Wax ****"), post=b"two")
+        hakbox.apart.cache_clear()
+        self.addCleanup(hakbox.apart.cache_clear)
+        first = hakbox.read_table("lamp", ("lamps",))[0]
+        first.rows[0][1], first.columns[0] = "9", "Name"
+        first.rows.append(["Gas", "7"])
+        again = hakbox.read_table("lamp", ("lamps",))[0]
+        self.assertEqual((again.columns, again.rows, hakbox.apart.cache_info().misses), (["Label", "Glow"], [["Oil", "3"], ["Wax", None]], 1))
+        written(self.path, lamp=table("Oil 4"), post=b"two")
+        self.assertEqual(hakbox.read_table("lamp", ("lamps",))[0].rows, [["Oil", "4"]])
+
     def test_nobody_finds_it_in_use(self):
         """Windows lets nobody replace a file that somebody has open, and a preview reads haks all the time"""
         pictures, hak, shelf = stage.Pictures(self.folder / "page", {}, ("lamps",)), Hak(self.path), Hak(self.path)

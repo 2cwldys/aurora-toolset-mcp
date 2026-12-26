@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Ten people of a wish take three seconds, though nothing is drawn for them** (`hakbox.py`): for each of them the same twenty tables were taken apart anew, and some of these have thousands of rows.
+  `hakbox.read_table` knows a table by what is in its file, takes it apart once and gives everybody a copy that they may change. Ten take less than half a second now. Test:
+  `test_a_table_is_only_taken_apart_once`.
 - **A conversation that writes into the journal got stuck half made** (`dialogs.py`, `books.py`): the number in such a line was taken for something that only the toolset knows, so the whole
   conversation was clicked together, and a quest that wasn't there yet left the editor open. A line holds the tag of the quest and the ID of the entry, not its place in the list. Both are written into
   the file now, and what is missing in the journal is said before anything changes. Test: `test_a_line_of_a_conversation_names_an_entry`.
