@@ -41,6 +41,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **After the yes the new one is in the palette, and in the game it is still the old one** (`at_once` in `aurora_mcp.py`): a hak of ours had its blueprint from an earlier version. The module got the
   new one, the hak kept the old one, and the game looks into the haks first. `brought_in(..., later=...)` changes both.
   `test_what_a_hak_has_from_before_is_made_anew_there_too_when_a_whole_wish_comes_in`.
+- **An own sword gets a longer blade, and its magic is gone, or the one in the shop is still the short one** (`modelbox.py`): who had made it before was asked of the hak only, and since blueprints
+  come into the module it lies there. So it counted as a new one: with another number, and with a plain blueprint in place of the one that somebody had changed. A thing of another kind could take its
+  code, too, and its pictures with it. `made_before(hak, code, own)` asks the module first, and `blueprint(..., was=...)` changes only what the call says;
+  `test_an_own_sword_that_is_made_once_more_keeps_its_look_and_its_magic`.
 
 ## Shown first, then made
 - **What is a picture was lost on the way to the phone** (`phone.py`): of the facts beside a preview its page takes a name and words. A picture among them, such as what players see while an area

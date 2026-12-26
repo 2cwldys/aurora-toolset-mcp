@@ -127,8 +127,9 @@ A body, colors, movements or sounds of their own on the bones of a creature of t
 a hak as your own work.
 
 ## Change one later
-Call the tool again with the same `code`: its row and everything placed stay. If the module uses the hak already: `close_toolset`, make it,
-`open_module`, then `add_haks` with the hak again, which brings new blueprints into the palette in seconds.
+Call the tool again with the same `code`: its row, its look number and everything placed stay, and so does what its blueprint got since, such as magic, price and scripts.
+Its name and colors are those of the new call. If the module uses the hak already: `close_toolset`, make it, `open_module`, then `add_haks` with the hak again, which brings
+new blueprints into the palette in seconds.
 
 ## Say it as it is
 The toolset shows what the game shows, but how it sounds, or whether people get stuck, only a visit in the game tells. Tell the user which hak

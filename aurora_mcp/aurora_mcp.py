@@ -2464,9 +2464,10 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
 
 def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
-    kinds = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}
+    kinds, names, own = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}, hakbox.all_names(hak), own_files()
     for ending, code in kinds.items():  # the pictures of both would have the same names
-        if other := [n for n in hakbox.all_names(hak) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
+        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own}  # the module has the blueprint, and the hak its pictures
+        if other := [n for n in there if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
     if dry is not None:
         dry.update(files | (blueprints or {}))
@@ -3140,7 +3141,7 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
     Faults of the model are repaired, and the answer says which; repair=false leaves them.
     Look at the pictures in the answer."""
     files, said, parts, film = modelbox.placeable(code, name, model, height, solid, use, module_haks(), table_for(hak, "placeables"), cells, movements, sounds,
-                                                  functools.partial(table_for, hak), repair)
+                                                  functools.partial(table_for, hak), repair, was=modelbox.made_before(hak, code, own_files(), "utp"))
     return into_hak(hak, files, said, parts) + ([picture(film)] if film else [])
 
 
@@ -3158,7 +3159,7 @@ def make_item(hak: str, code: str, name: str, model: str, base: str, height: flo
     A helmet covers the whole head and is closed on all sides, since the game takes the head away under it: open ones are refused. Faults of the model are
     repaired, and the answer says which; repair=false leaves them."""
     files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
-                                                   table_for(hak, "baseitems"), repair)
+                                                   table_for(hak, "baseitems"), repair, modelbox.made_before(hak, code, own_files()))
     return into_hak(hak, files, said, parts, shown_icon)
 
 
@@ -3174,7 +3175,7 @@ def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5,
     Materials named metal1, metal2, cloth1, cloth2, leather1, leather2 take the item's colors: colors {"metal1": "black"}. model_woman: one of its own for
     women. Faults of the model are repaired, and the answer says which; repair=false leaves them."""
     files, said, parts, shown_icon = modelbox.armor(code, name, model, hak, module_haks(), armor_class, model_woman, colors, over, description,
-                                                    functools.partial(table_for, hak), repair)
+                                                    functools.partial(table_for, hak), repair, modelbox.made_before(hak, code, own_files()))
     return into_hak(hak, files, said, parts, shown_icon)
 
 
