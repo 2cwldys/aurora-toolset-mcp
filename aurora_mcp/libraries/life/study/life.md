@@ -1,0 +1,54 @@
+<!-- study: feature | 🎭 | People with something to do | A king on his throne, guests at the table, a jester who dances, guards who greet dwarves | life | life_hall.webp -->
+# People with something to do
+
+Say who is there and what they do, a line each. Everybody gets a place that makes sense in the room as it stands.
+
+<div align="center">
+<img src="../../../../docs/images/life_hall.webp" alt="A throne hall from above: guests sit at a long table, a jester dances in the middle, a king sits on the throne and braziers burn" width="100%">
+</div>
+
+## Say it like this
+
+```python
+make_person("""a king with a golden crown who sits on the throne
+four noble guests who sit at the table and talk with each other
+two guards in plate at the door
+a jester who dances
+a maid who sweeps between the table and the fireplace
+The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
+```
+
+| Words | What happens |
+|---|---|
+| *sit, stand guard, patrol, dance, drink, sleep ...* | The movement and the place for it |
+| *"at the bar", "in the corner", "next to the well"* | Where |
+| *"by day ... at night sleeps in the inn"* | A day and a night place, linked areas walk there |
+| *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
+| *"players can sit on the chairs"* | Up to 60 chairs become usable |
+
+## Step by step
+
+### 1. Say all of it in one call
+The answer names each place: here the king on the throne, the guests at the table talking, two guards at the door, the jester in the open middle.
+
+<div align="center">
+<img src="../../../../docs/images/life_throne.webp" alt="The king with a golden crown sits on his throne, a jester in green and purple dances before him" width="80%">
+</div>
+
+### 2. Read what did not fit
+"NOT as said" and "Not used" name what did not work, such as a shop with no trader. The answer also names who has nothing to say: ask for lines.
+
+### 3. Change somebody who is there
+*"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
+
+## When it goes wrong
+
+- **Somebody stands in a strange spot.** Say where, with the name of a thing in the room.
+- **Nobody says anything.** `make_person("everybody has something to say", area=...)`, or write a conversation.
+- **A reaction does not show on the preview.** It is a script: only the game tells whether it does it. Try it there.
+
+## For agents
+
+- `guide('life')` for all movements, places and reactions. Take the user's sentences as they are.
+- Tell the user every "NOT as said".
+- A patrol makes waypoints named after the person: move them in the toolset to change the way.
