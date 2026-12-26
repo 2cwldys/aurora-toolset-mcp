@@ -17,12 +17,9 @@ Pages:
   - Home, _Sidebar and _Footer;
   - the pictures of docs\\images, in the wiki's own images folder, with the headers and cards drawn for the pages.
 
-Nothing is sent anywhere: the script only writes files. To publish the wiki:
-  1. On github.com, the repository's Wiki tab: create the first page (any text). That makes the wiki's own repository.
-  2. Clone it: https://github.com/<owner>/<repo>.wiki.git
-  3. runtime\\python.exe docs\\make_wiki.py --out <that clone> --clean
-  4. Commit and push the clone.
-Run 3 and 4 again whenever the docs change. Edit the docs here, never the wiki: the next run replaces it.
+Nothing is sent anywhere: the script only writes files. Publishing is the work of workflow_harness\\harness.py: "ship" does it once main
+is green, and "wiki" does only that. A repository without a wiki needs its first page by hand once: any text, on its Wiki tab on github.com.
+Edit the docs here, never the wiki: the next run replaces it.
 Python 3 standard library only.
 """
 import argparse
@@ -255,7 +252,7 @@ def main():
         (out / "images").mkdir(exist_ok=True)
         for name, svg in DRAWN.items():
             (out / "images" / name).write_text(svg, "utf-8", newline="\n")
-        print(f"Written to {out}. Nothing was published: the top of docs\\make_wiki.py says how.")
+        print(f"Written to {out}. Nothing was published: \"harness.py wiki\" does that.")
     return 1 if broken else 0
 
 

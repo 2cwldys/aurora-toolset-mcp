@@ -452,11 +452,47 @@ class GitHub(unittest.TestCase):
 
     def test_the_trial_branch_goes_when_main_is_done(self):
         self.rounds({"windows": "success"})
-        self.assertTrue(harness.ship("abc1234"))
+        with mock.patch.object(harness, "renew_wiki", return_value=""):
+            self.assertTrue(harness.ship("abc1234"))
         self.assertEqual(self.pushed, ["origin abc1234:refs/heads/main", "origin --delete try/next"])
 
 
 class Workflows(unittest.TestCase):
+    def test_the_wiki_follows_what_is_on_main(self):
+        """It was two hundred and sixty updates behind, for somebody had to remember it"""
+        with mock.patch.object(harness, "git", lambda *args, **_: ""), mock.patch.object(harness, "wait_for"), mock.patch.object(harness, "show"), mock.patch.object(harness, "renew_wiki", return_value="The wiki is up to date") as made:
+            for ended, times in (("RED", 0), ("green", 1)):
+                with mock.patch.object(harness, "verdict", return_value=ended):
+                    harness.ship("abc1234")
+                self.assertEqual(made.call_count, times, ended)
+
+    def test_the_pages_of_the_wiki_are_made_anew(self):
+        """With a wiki in a folder: old pages go, nobody's own address gets into it, and nothing is pushed twice"""
+        base = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        run = lambda *args, folder: harness.git(*args, folder=folder)
+        run("init", "-q", "--bare", "-b", "master", str(base / "it.wiki.git"), folder=base)
+        for name in ("project", "seed"):
+            (base / name).mkdir()
+            run("init", "-q", "-b", "master", folder=base / name)
+            run("config", "user.name", "Smith", folder=base / name)
+            run("config", "user.email", "1+smith@users.noreply.github.com", folder=base / name)
+        (base / "seed" / "Update-0001.md").write_text("one")
+        (base / "seed" / "Old-page.md").write_text("old")
+        run("add", "-A", folder=base / "seed")
+        run("commit", "-q", "-m", "first", folder=base / "seed")
+        run("push", "-q", str(base / "it.wiki.git"), "HEAD", folder=base / "seed")
+        run("remote", "add", "origin", str(base / "it.git"), folder=base / "project")
+        (base / "source" / "docs").mkdir(parents=True)
+        (base / "source" / "docs" / "make_wiki.py").write_text("import sys, pathlib\nto = pathlib.Path(sys.argv[2])\n[one.unlink() for one in to.glob('*.md')]\n"
+                                                               "[(to / f'Update-000{n}.md').write_text(str(n)) for n in (1, 2, 3)]\n")
+        self.assertEqual(harness.wiki.publish(base / "project", base / "source", harness.git), "The wiki is up to date: update 3, 4 files changed.")
+        log = run("log", "--format=%s %ae", folder=base / "it.wiki.git").splitlines()
+        self.assertEqual(log[0], "Updates 2 to 3 1+smith@users.noreply.github.com")
+        self.assertEqual(run("ls-tree", "--name-only", "HEAD", folder=base / "it.wiki.git").split(), ["Update-0001.md", "Update-0002.md", "Update-0003.md"])
+        self.assertEqual(harness.wiki.publish(base / "project", base / "source", harness.git), "The wiki is as the docs are.")
+        run("config", "user.email", "smith@forge.example", folder=base / "project")
+        self.assertRegex(harness.wiki.publish(base / "project", base / "source", harness.git), r"was not published.*sm\.\.\.@forge\.example")
+
     def test_the_harness_does_what_the_workflow_does(self):
         """A new step on GitHub needs its neighbor here. Known steps by their names"""
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")

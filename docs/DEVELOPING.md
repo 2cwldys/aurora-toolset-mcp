@@ -127,7 +127,8 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 | `owed` | The tests that could not be done while a game ran. `check` does them by itself, too, once no game runs |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
-| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
+| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself. Then the wiki is made anew from it |
+| `wiki` | Only that: the pages of the [wiki](https://github.com/2cwldys/aurora-toolset-mcp/wiki) from what is on `main` |
 | `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
 
 **After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
@@ -217,8 +218,8 @@ Unit tests can't show whether the toolset accepts a click. Keep one server sessi
 Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each package keeps its own license inside its file.
 
 ## Docs and wiki
-Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`; the top of
-`docs\make_wiki.py` says how to publish it. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`, to look at. `harness.py ship` publishes it by itself once `main` is green, so it is
+never behind, and `harness.py wiki` does only that. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
 
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
 `runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".
