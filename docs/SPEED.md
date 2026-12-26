@@ -26,7 +26,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 101 / 109 / 101 | 832 / 820 / 692 |
 | together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 114 / 118 / 114 | 1273 / 1301 / 1146 |
 | together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 40 / 38 / 40 | 427 / 437 / 367 |
-| together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 39 / 38 / 39 | 811 / 617 / 519 |
+| together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 |  |  |  | 39 / 38 / 39 | 817 / 621 / 524 |
 | together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 |  |  |  | 59 / 63 / 59 | 563 / 526 / 443 |
 | together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 |  | 2 / 2 / 2 |  | 39 / 39 / 39 | 405 / 425 / 347 |
 | armor/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 79 / 103 / 78 | 469 / 500 / 378 |
