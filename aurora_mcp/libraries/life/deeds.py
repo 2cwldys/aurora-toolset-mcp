@@ -13,7 +13,7 @@ import speaking
 from demands import MISSING, THERE, WRONG, Demand
 
 DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
-                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies|lying)\b", re.I)
+                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
 PLACE = re.compile(rf"\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are)\b)[\w'’-]+)?)", re.I)
 OBJECT = re.compile(r"\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)

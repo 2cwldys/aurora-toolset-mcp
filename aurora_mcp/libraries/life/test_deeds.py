@@ -65,6 +65,7 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.heard("Six guests sit at the long table, and a cook works at the stove"), [("sit at the long table", "doing", "Six guests"), ("works at the stove", "doing", "a cook")])
         self.assertEqual(self.heard("Four guards: two at the door, two beside the throne"), [("two at the door", "doing", "Four guards"), ("two beside the throne", "doing", "Four guards")])
         self.assertEqual(self.heard("A thief kneels before the king"), [("kneels before the king", "doing", "A thief")])
+        self.assertEqual(self.heard("Four guests lie in the beds"), [("lie in the beds", "doing", "Four guests")])
         self.assertEqual(self.heard("a dining hall with a long table"), [])
 
     def test_what_they_have_to_say(self):
