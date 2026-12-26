@@ -108,8 +108,9 @@ Check the AC shown on the General tab after every appearance change. Clothing is
 6. Verify the .uti, then the creature's Equip_ItemList.
 
 ## Merchants and stores
+**Quickest:** `make_shop` with the user's own words, "a blacksmith who sells weapons and armor": the keeper, goods for the level of the area, the store, and what opens it. Guide `shops`. Below: what it all means, and the steps by hand.
 A store is a toolset-only object (`"StoreList"` in the .git, blueprint .utm) that a conversation opens. It is invisible to players.
-- Easiest: Wizards > Merchant Wizard. It asks for the store and shopkeeper and writes the conversation and open script.
+- In the toolset: Wizards > Merchant Wizard. It asks for the store and shopkeeper and writes the conversation and open script.
 - By hand: place a store beside an NPC; in the NPC's dialogue give the "show me your wares" reply an Actions Taken script:
   `void main() { OpenStore(GetNearestObjectByTag("MY_STORE"), GetPCSpeaker()); }`
 - Basic tab: Name, Tag, Inventory, Sell Mark Up (MarkUp, player pays this %), Buy Mark Down (MarkDown, store pays this %),

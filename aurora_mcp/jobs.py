@@ -101,6 +101,7 @@ OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # wha
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
+TALKS = Hook("jobs.TALKS")  # what libraries still do once somebody has another conversation: talks(the Jobs, its name) -> [what is told]
 LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
 
@@ -2982,6 +2983,8 @@ class Jobs:
             said.insert(0, f"NOBODY HAS IT YET: nobody is called {speaker!r}. {self.who_is_there()}. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to one of them")
         else:
             said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
+        if before or spot:
+            said += [line for talks in TALKS for line in talks(self, name)]
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
 
     def greets_only(self, name, code, files):

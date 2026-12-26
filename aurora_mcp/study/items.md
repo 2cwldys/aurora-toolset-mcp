@@ -1,4 +1,4 @@
-<!-- study: feature | 🗡️ | Gear with a name and magic | A sword that deals cold, plate in black and gold: items of your own with effects and colors, and how shops are set up | items, make_item | items_knight.webp -->
+<!-- study: feature | 🗡️ | Gear with a name and magic | A sword that deals cold, plate in black and gold: items of your own with effects and colors | items, make_item | items_knight.webp -->
 # Gear with a name and magic
 
 The game has hundreds of weapons and armors. Take one, give it a name, colors and powers, and it is yours. This page is about that. For a weapon painted from a sentence, with glow and runes, there is `make_thing`.
@@ -53,11 +53,10 @@ A sword of a shape the game does not have needs a model made in Blender. `make_i
 
 ## Shops
 
-A shop is a store object that a conversation opens. The agent sets it up in the toolset window with the Merchant Wizard: the shopkeeper, what is for sale, what the shop pays and charges. Say what is sold. There is no sentence that fills a shop yet.
+A sword of your own can be for sale: *"Hilda also sells Frostbite."* Who sells what, for which level and how dear is one sentence as well: [Shops](../libraries/shops/study/shops.md).
 
 ## When it goes wrong
 
-- **"A dwarf blacksmith who sells weapons and armor" sells nothing.** The smith is made and the answer says *Not used: 'sells weapons'*. Ask for the shop by name.
 - **The page shows no magic.** It can't: a bonus has no look. Read the answer for it, and after your yes look at the item in the toolset.
 - **A creature cannot use the weapon.** It needs the feat for it, and a small creature cannot wield a large weapon.
 - **The armor got heavier.** The torso piece decides the armor class. Changing its look can turn light armor into heavy.

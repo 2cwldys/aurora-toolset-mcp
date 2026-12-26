@@ -167,6 +167,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 |---|---|---|---|
 | `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
+| `jobs.TALKS` | `write_conversation` gave a conversation to somebody | `talks(jobs, its name) -> [what is told]` | shops: a line in it opens the shop, which a click did before |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
 | `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.WHOLE` | The same, before all others | as `demands.HEARS`. Nobody else hears anything inside of the words of these demands. What your own tool `takes` of them, and belongs to nobody (`about`), never reaches `new_area`, `furnish`, `place`, `make_person` and the rooms of `shape_terrain`: it is taken out of their words first and done after them, each demand with a call of its own (`where.alone`) | life: in "greets dwarves with 'Well met!'" are no dwarves to be made, and no well. encounters: whoever ambushes the party stands nowhere yet |

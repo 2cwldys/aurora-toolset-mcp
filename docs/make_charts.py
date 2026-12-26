@@ -46,6 +46,7 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
          "all": ("🏰", "Better for all", "small models and large")}
 AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first": ("🏹", "The first attack", "out of the dark"), "dead": ("💀", "All of them dead?", "or 20 seconds later"), "next": ("🧌", "The next ones", "a wave, or their chief"),
           "over": ("🌙", "It is over", "for good, or not")}
+SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The goods", "game, haks, your own"), "level": ("⚖️", "The level", "nothing too dear"), "store": ("🏪", "The store", "beside its keeper"), "click": ("🪙", "A player", "clicks, or asks")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -151,6 +152,12 @@ CHARTS = {
                        ("walk.r", "first.l", "", "over"), ("first.r", "dead.l", "", "over"), ("dead.r", "next.l", "", "over"), ("next.r", "over.l", "", "over"), ("over.t", "walk.t", "ten minutes later, or every night", (422, 50, "middle"))]),
                    "tall": ((360, 600), {"walk": (180, 54, 184, 80), "first": (180, 172, 160, 80), "dead": (180, 290, 172, 80), "next": (180, 408, 176, 80), "over": (180, 538, 150, 84)}, [
                        ("walk.b", "first.t", "", "right"), ("first.b", "dead.t", "", "right"), ("dead.b", "next.t", "", "right"), ("next.b", "over.t", "", "right"), ("over.r", "walk.r", "some|time|later", (314, 214, "start"))])}),
+    "shop": (SHOP, "You say who sells what. The goods are looked for in the game, the haks and your own module, and those that are too dear for the level of the area are left out. What remains goes into a store beside its keeper, "
+             "and a player opens it with a click or a question. Say more, and the same store is changed", {
+                 "": ((830, 236), {"say": (90, 128, 152, 88), "look": (262, 128, 152, 88), "level": (430, 128, 140, 88), "store": (596, 128, 144, 88), "click": (754, 128, 128, 88)}, [
+                     ("say.r", "look.l", "", "over"), ("look.r", "level.l", "", "over"), ("level.r", "store.l", "", "over"), ("store.r", "click.l", "", "over"), ("store.t", "say.t", "say more, and the same store is changed", (343, 50, "middle"))]),
+                 "tall": ((360, 600), {"say": (180, 54, 170, 80), "look": (180, 172, 176, 80), "level": (180, 290, 160, 80), "store": (180, 408, 164, 80), "click": (180, 538, 150, 84)}, [
+                     ("say.b", "look.t", "", "right"), ("look.b", "level.t", "", "right"), ("level.b", "store.t", "", "right"), ("store.b", "click.t", "", "right"), ("store.r", "say.r", "say|more", (314, 214, "start"))])}),
     "own": (OWN, "What you say about your world, your recipes and your own library go into the engine with all its libraries, beside the updates that come from here. What comes out is your module, and it is yours", {
         "": ((830, 320), {"say": (110, 58, 158, 80), "again": (110, 160, 158, 80), "lib": (110, 262, 158, 80), "new": (430, 58, 128, 80), "eng": (430, 196, 176, 96), "mod": (716, 196, 144, 92)}, [
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),

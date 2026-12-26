@@ -561,6 +561,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A shop in a wish was heard by its library and dropped without a word** (`demands.py`): a demand whose kind isn't in `demands.KINDS` counts as a slip of its library, and nobody is told. A new kind
+  goes into `KINDS` and, for the page, into `PARTS`. Test: test_shops_in_a_wish
 - **A place lost half of what its people do** (`rooms.py`, `phrases.py`): the words for a new area were cut at every "and" and every comma, so of "an innkeeper who sells ale and wine" the wine was
   gone, "and sings" of a cook was left over, and a king who says 'Come into the kitchen and sit down' got a kitchen. What stands in quotes, and what a library hears as one piece (`demands.apart`), is
   one sign now while a sentence is parted (`phrases.sealed`), and "and sings" goes on about the cook before it (`phrases.goes_on`). Test: test_what_somebody_says_and_does_is_one_piece
@@ -829,6 +831,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Hilda, a blacksmith who sells armor" gave the armor to the other blacksmith** (`libraries/shops/forsale.py`): the words before "who" were cut at the comma, so her name was lost. A name before the
+  comma belongs to them, and a trade alone means whoever came last. Test: test_whoever_is_missing_is_made
+- **The next sentence about a shop threw away what somebody had put into it by hand** (`libraries/shops/shops.py`): which things are its own can't be worked out again later, for a new hak or another
+  version chooses other ones. Whoever keeps the shop carries a list of what `make_shop` put there (`AU_LAID`), and all that differs from it stays. Test: test_what_somebody_did_by_hand_stays
+- **A click opened the shop, and the conversation of whoever keeps it was never heard again** (`libraries/shops`): the game has one script for a click, and either it opens the store or it begins the
+  talk. So a shop looks whether there is a conversation and puts a line into it that opens the store, and `jobs.TALKS` tells it when a conversation comes later. Test:
+  test_a_line_of_a_whole_conversation_opens_it
 - **Nobody ever heard "Come in!" from whoever kept a shop** (`libraries/life/scripts/au_react.nss`): a click on them opened the store, and the conversation that says their one line never began. The
   script says that line with it now, as the game's own creatures do in passing (`SpeakOneLinerConversation` with an empty name: their own conversation). A made-up game for the tests has to declare
   each function that a script calls (`test_smallgame.FUNCTIONS`), else all tests of that script fail at once. Test: test_the_shop_and_its_hours
