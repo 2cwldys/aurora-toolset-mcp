@@ -51,6 +51,23 @@ class Wished(unittest.TestCase):
         self.assertEqual(self.states("picks and a shovel", area(("Pickaxe", 0), ("Rusty Pickaxe", 0), ("Shovel", 0))), [("picks", THERE), ("a shovel", THERE)])
         self.assertEqual(self.states("picks and a shovel", area(("Pickaxe", 0))), [("picks", MISSING), ("a shovel", MISSING)])
 
+    def with_a_place(self, wish):
+        """Somebody else has heard the first two words as the place"""
+        words = " ".join(wish.split()[:2])
+        with mock.patch.object(demands, "HEARS", [lambda wish, so_far=(): [demands.Demand(words, "area", start=0)], wished.hears]):
+            return demands.heard(wish)
+
+    def test_what_a_list_names_and_nobody_knows_is_made(self):
+        wish = "a loft with looms, a dye vat and two spindles: ropes and a pulley"
+        self.assertEqual([(one.words, one.many) for one in self.with_a_place(wish) if one.kind == "thing"], [("looms", 2), ("a dye vat", 1), ("two spindles", 2), ("ropes", 2), ("a pulley", 1)])
+        self.assertEqual(next(one.how for one in self.with_a_place(wish) if one.kind == "thing"), 'make_thing(what="looms", area="AREA")')
+        some = demands.checked(self.with_a_place("a loft with a loom and two spindles"), area(("Oak Loom", 0), ("Spindle", 0)), ("mine",))
+        self.assertEqual([(one.words, one.state) for one in some if one.kind == "thing"], [("a loom", THERE), ("two spindles", MISSING)])
+
+    def test_what_is_no_thing_is_not_made(self):
+        for wish in ("a cellar with a story", "a yard with three entrances", "a fair with the best of all", "a tower with his books"):
+            self.assertEqual([one.words for one in self.with_a_place(wish) if one.kind == "thing"], [], wish)
+
     def test_what_glows_gives_light(self):
         wish = "glowing mushrooms"
         self.assertEqual(self.states(wish, area(("Mushroom", 1), ("Mushroom", 0))), [("glowing", THERE), ("mushrooms", THERE)])

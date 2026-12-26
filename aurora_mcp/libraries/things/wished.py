@@ -12,11 +12,15 @@ from shelf import bench
 KNOWN = {name: shape for name, shape in recipes.SHAPES.items() if shape.group in ("tools", "nature")}  # words such as "ring", "market" or "steps" mean too much else
 SAID = re.compile("|".join(shape.words.pattern for shape in KNOWN.values()), re.I)
 GLOWING = re.compile(r"\b(?:glowing|luminous|shining|gleaming|phosphorescent)\b", re.I)
+LIST = re.compile(r"(?::|\bwith|\blit by)\s+(?P<list>[^.:;!?\n]+)", re.I)
+PIECE = re.compile(rf"\s*(?:and\s+)?(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|from|to|who|that|which|is|are|the|his|her|their|its)\b)[a-z][\w'’-]*\s+){{0,2}}(?!(?:and|or)\b)[a-z][\w'’-]*)(?=\s*$|\s+(?:of|with|in|on|at|by|for|from|beside|near|around|under|and)\b)", re.I)
+ON = re.compile(r"\b(?:tables?|desks?|altars?|shel(?:f|ves)|counters?|bars?)$", re.I)
+NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|names?|colors?|sounds?|songs?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water)$", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
 
 
 def hears(wish, so_far=()):
-    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
+    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and one.how.startswith("make_thing(") or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
     for hit in SAID.finditer(wish):
         start = demands.whole(wish, hit.start())
         if all(hit.end() <= a or start >= b for a, b in taken) and not REFERS.search(wish[:hit.start()]):
@@ -24,9 +28,29 @@ def hears(wish, so_far=()):
             taken.append((start, hit.end()))
             if not any(one.start == start and one.kind == "thing" and one.words == words for one in so_far if "furnish" in one.how):  # that one was heard by somebody who can furnish with it
                 out.append(Demand(words, "thing", 1 if hit[0].lower() in ("ore", "firewood", "lumber") else demands.number(words, hit[0].lower()), start=start, how=f'make_thing(what="{words}", area="AREA")'))
+    if so_far:  # in the second round all other libraries have said what they know
+        out += listed(wish, [*taken, *((one.start, one.end) for one in out)], so_far)
     for hit in GLOWING.finditer(wish):
         if one := next((one for one in (*so_far, *out) if one.kind == "thing" and one.many and not one.about and hit.start() < one.end and re.fullmatch(r"[\s\w-]*", wish[hit.end():max(hit.end(), one.start)]) and one.start - hit.end() < 12), None):
             out.append(Demand(hit[0], "looks", about=one.words, start=hit.start(), how=f'make_thing(what="glowing {re.sub(rf"^{demands.FIRST} ", "", one.words, flags=re.I)}", area="AREA")'))
+    return out
+
+
+def listed(wish, taken, so_far):
+    """What a list of things names and nobody knows: "ten beds, hammocks and a cannon" -> hammocks and a cannon. Somebody makes it, for it was asked for"""
+    out = []
+    for some in LIST.finditer(wish):
+        if some[0][0] != ":" and any(one.kind and one.end <= some.start() and not wish[one.end:some.start()].strip() and not (one.kind in ("area", "room") or ON.search(one.words)) for one in so_far):
+            continue  # "a man with a scar" is no list of things, and what a chest is filled with lies in it
+        at = some.start("list")
+        for part in re.split(r"(,|\band\b)", some["list"]):
+            start, at = at, at + len(part)
+            if not (hit := PIECE.match(part)):
+                continue
+            words, a = hit["what"], start + hit.start("what")
+            many = re.match(rf"{demands.FIRST}\s", words, re.I)
+            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not re.match(r"(?:the|his|her|their|its|my|our|both)\s", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
+                out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=a, how=f'make_thing(what="{words}", area="AREA")'))
     return out
 
 
@@ -43,8 +67,13 @@ def checks(demand, files, areas):
         those = [one for _, one in demands.meant(demand.about, files, areas)] + [one for shape in shapes_of(demand.about) for one in named(shape, files, areas)]
         haks = tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
         return (MISSING, "nothing there is one") if not those else (THERE, "") if any(lit(one, haks) for one in those) else (demands.WRONG, "none of them gives light")
-    if demand.kind != "thing" or demand.about or not demand.many or not (shapes := shapes_of(demand.words)):
+    if demand.kind != "thing" or demand.about or not demand.many:
         return None
+    if not (shapes := shapes_of(demand.words)):
+        if not demand.how.startswith("make_thing(") or not (noun := re.sub(r"s$", "", demand.words.lower().split()[-1])):
+            return None
+        have = sum(bool(re.search(rf"\b{re.escape(noun)}", creatures.called(one), re.I)) for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or ())
+        return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
     have = max(len(named(shape, files, areas)) for shape in shapes)
     return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
 
