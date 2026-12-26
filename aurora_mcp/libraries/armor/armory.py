@@ -100,6 +100,8 @@ def color_in(text):
 def is_about(text):
     """Whether a sentence asks for armor of an own shape: the game's armor in other colors is tailor.py's"""
     low = text.lower()
+    if not re.search(OWN, low) and wardrobe.cut_for(low):
+        return False  # "a long green coat": pieces of the game that need no hak do all of it
     pieces = re.split(ENDS, low)
     others = ", ".join(piece for n, piece in enumerate(pieces) if n % 2 == 0 and not (sign_in(piece) and is_on_it("".join(pieces[:n]), piece)))  # "plate with a golden sword on the chest" is about no sword
     if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", others)) and not is_set(low):

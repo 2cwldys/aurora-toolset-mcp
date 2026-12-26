@@ -326,6 +326,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## People and their things
 - **The eighth villager changed clothes between the picture and the yes** (`shelf.py`): `face_given` took the first number whose looks fit, and "a woman" fits many. Of several that fit it takes the
   one that says most.
+- **"A long green coat" has bare legs under it, and hundreds of new models lie in the hak** (`armor/armory.py`): the library for armor of an own shape took it, though the game has a coat. What is
+  there goes before what has to be made: `test_a_coat_of_the_game_goes_first`.
 - **"A beggar in rags" ends in "A miscsmall can't be worn there"** (`jobs.py`): the "Rags" of the palette are something to carry. What can't be worn there isn't meant if a library makes such clothes:
   `test_the_rags_of_the_palette_are_nothing_to_wear`.
 - **A man stands there in the robe of a woman** (`jobs.py`): "Gray Rags" were there already, made for her. An item of the same name only counts if it was made for somebody like the wearer, see

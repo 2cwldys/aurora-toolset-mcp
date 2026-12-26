@@ -30,6 +30,7 @@ import shelf
 import shells
 import test_rehearsal
 import test_smallgame
+import wardrobe
 from module_check import load_gff
 from shelf import Thing
 
@@ -82,6 +83,12 @@ class Words(unittest.TestCase):
     def test_what_others_make_better(self):
         for sentence in OTHERS:
             self.assertFalse(armory.claims("", sentence, {}), sentence)
+
+    def test_a_coat_of_the_game_goes_first(self):
+        """"A long green coat" became a mantle of our own with bare legs under it, though the game has a coat, a shirt and trousers. What the game lacks is still made"""
+        for sentence, known, own in (("a long green coat", True, False), ("a long green coat", False, True), ("a long green coat with a wolf on the chest", False, True), ("a custom long green coat", True, True)):
+            with mock.patch.object(wardrobe, "cut_for", lambda phrase: (None, None) if known else None):  # known: the library clothes has pieces of the game for it
+                self.assertEqual(armory.claims("", sentence, {}), own, (sentence, known))
 
     def test_a_set(self):
         order = armory.understood(SET)
