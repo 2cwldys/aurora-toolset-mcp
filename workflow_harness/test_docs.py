@@ -58,6 +58,13 @@ class Pages(unittest.TestCase):
                 words = [text for text in one.iter() if text.tag.endswith("}text")][1]
                 self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
 
+    def test_each_kind_of_check_has_its_live_badge_in_the_readme(self):
+        """A new file in .github/workflows needs one, too. Each shows what its last run on main said, and leads to it"""
+        text, place = (ROOT / "README.md").read_text("utf-8"), r"github\.com/2cwldys/aurora-toolset-mcp/actions/workflows/([\w.-]+)"
+        badges = re.findall(rf'<a href="https://{place}\?query=branch%3Amain"><img src="https://img\.shields\.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/([\w.-]+)\?branch=main&label=\w+&[^"]*" alt="[^"]{{12,}}"', text)
+        self.assertEqual(sorted(leads for leads, _ in badges), sorted(file.name for file in (ROOT / ".github" / "workflows").glob("*.yml")))
+        self.assertTrue(all(leads == shows for leads, shows in badges), badges)
+
     def test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back(self):
         text = (ROOT / "README.md").read_text("utf-8")
         its = buttons.sections(text)

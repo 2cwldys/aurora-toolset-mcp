@@ -4,9 +4,16 @@
 
 <br>
 
+<!-- the third row is live: a badge for each file in .github/workflows, with what its last run on main said. The last one is written by hand, until the Node toolset can do everything -->
 <img src="docs/images/badge_game.svg" alt="Neverwinter Nights: Enhanced Edition"> <img src="docs/images/badge_toolset.svg" alt="Toolset 89.8193.37-17"> <img src="docs/images/badge_mcp.svg" alt="MCP server"> <img src="docs/images/badge_license.svg" alt="License: GPLv3">
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
+<br>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/checks.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/checks.yml?branch=main&label=build&labelColor=1b2136&logo=githubactions&logoColor=white" alt="Build: whether all checks of the last update passed" title="All tests, on Windows and Linux"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs"></a>
+<a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-under_construction-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction"></a>
 
 <br>
 
