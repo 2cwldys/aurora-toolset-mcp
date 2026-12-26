@@ -267,7 +267,6 @@ class Kept(unittest.TestCase):
         second, order = self.of(""), []
         write, unlink = second.write, Path.unlink
         with mock.patch.object(second, "write", lambda: (order.append("written"), write())), mock.patch.object(Path, "unlink", lambda path, **how: (order.append("deleted"), unlink(path, **how))):
-            second.began = time.time() + 1
             with mock.patch.object(Path, "open", side_effect=PermissionError(13, "Permission denied")), mock.patch.object(held.time, "time", lambda now=time.time() + 90: now):
                 second.look()
             self.assertEqual((second.on, second.looked), (False, set()))  # nobody knows what is in it: the next call looks again

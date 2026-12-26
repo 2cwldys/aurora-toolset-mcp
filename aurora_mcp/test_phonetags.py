@@ -217,13 +217,31 @@ class Away(test_phone.Away):
 
 class Taps(unittest.TestCase):
     """The page itself, in a browser without a window, with a real finger. Neither the user's browser nor their clipboard is touched"""
+    def test_a_browser_that_never_answers_is_named_and_another_one_tried(self):
+        """Two tests of the page were red on GitHub with "it took too long", and nobody could say what they had waited for"""
+        if not (node := shutil.which("node")):
+            self.skipTest("needs node")
+        tries = '''const { Stuck, twice, within } = await import(process.argv[1]);
+            const never = new Promise(() => {}), told = [], say = console.error;
+            console.error = (words) => told.push(String(words));
+            const all = async (...each) => { let n = 0; try { return [await twice(() => each[n++]()), n]; } catch (err) { return [err.message, n]; } };
+            const stuck = (what) => () => within(0.02, what, never);
+            const out = [await all(stuck('Input.dispatchTouchEvent'), async () => 'fine'), await all(stuck('The first page'), stuck('The line')), await all(async () => { throw new Error('never: a row'); }, async () => 'fine'),
+                         await all(() => within(60, 'quick', Promise.resolve(7)))];
+            console.log(JSON.stringify([out, told]));'''
+        got = subprocess.run([node, "--input-type=module", "-e", tries, Path(phonetags.__file__).with_name("phone_browser.mjs").as_uri()], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=120)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        out, told = json.loads(got.stdout)
+        self.assertEqual(out, [["fine", 2], ["The line: nothing came for 0.02 s", 2], ["never: a row", 1], [7, 1]])  # what is wrong with the page is said at once
+        self.assertEqual(told, [f"{what}: nothing came for 0.02 s\nOnce more with another browser." for what in ("Input.dispatchTouchEvent", "The first page")])
+
     def test_a_finger_sets_a_tag_that_stays_on_its_thing(self):
         node, program = shutil.which("node"), browser.on_windows()
         if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
             self.skipTest("needs node 22 and a browser")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             (Path(folder) / "page.html").write_text(phone.whole(), "utf-8")
-            got = subprocess.run([node, str(Path(phonetags.__file__).with_name("phone_taps.mjs")), program, folder], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
+            got = subprocess.run([node, str(Path(phonetags.__file__).with_name("phone_taps.mjs")), program, folder], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=300)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         saw = json.loads(got.stdout)
         self.assertEqual((saw["errors"], saw["untouched"], saw["named"], saw["low"], saw["wide"]), ([], True, "#4 Throne", [], 390))

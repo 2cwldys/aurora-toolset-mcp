@@ -60,7 +60,7 @@ class Drawn(unittest.TestCase):
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             got = subprocess.run([NODE, str(Path(__file__).with_name("page_card.mjs")), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url], capture_output=True, text=True, encoding="utf-8",
-                                 creationflags=browser.NO_WINDOW, timeout=150)
+                                 creationflags=browser.NO_WINDOW, timeout=300)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         saw = json.loads(got.stdout)
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
