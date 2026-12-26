@@ -20,6 +20,7 @@ BODY = 0.3  # as far as somebody reaches to each side
 SOFT = ("chair", "stool", "armchair", "throne", "bench", "pew", "couch", "footstool")  # what one sits on
 WIDE_SEAT = 0.8  # meters of a bench for each of them
 DOOR = r"(?:door|gate|entrance|doorway|gateway|exit)s?"
+HOUSE = r"inn|tavern|kitchen|smithy"  # in a street these are a building, and in a hall what stands in such a room
 SAME = {"fire": ("fireplace", "campfire", "brazier", "stove"), "hearth": ("fireplace", "campfire", "stove"), "forge": ("forge", "anvil"), "anvil": ("anvil", "forge"), "smithy": ("forge", "anvil"), "table": ("long table", "table", "round table", "side table", "desk"),
         "bed": ("bed", "large bed", "bunk", "bedroll"), "bedroom": ("large bed", "bed", "bunk"), "seat": SOFT, "chair": ("chair", "armchair", "stool"), "throne": ("throne",), "bar": ("bar", "counter"), "counter": ("counter", "bar"), "tavern": ("bar", "round table", "table"),
         "inn": ("bar", "round table", "table"), "stall": ("counter", "side table", "table"), "kitchen": ("stove", "cauldron", "campfire"), "stove": ("stove", "cauldron", "campfire", "fireplace"), "altar": ("altar", "lectern"), "cell": ("cage",), "well": ("fountain",), "stage": ("round rug", "rug")}
@@ -39,6 +40,7 @@ class Someone(NamedTuple):
     huddle: bool = False
     talks: bool = False
     spot: tuple | None = None  # (x, y) in meters, if that was said: it counts as it is
+    low: bool = False  # sits on the ground where no seat is: a beggar, or villagers around a fire
 
 
 class Seat(NamedTuple):
@@ -59,6 +61,7 @@ class Place(NamedTuple):
     at: str = ""  # in words: "at the door"
     stations: tuple = ()  # ((x, y, turn), ...) of a patrol
     bed: tuple = ()  # (x, y, turn, meters up) of whoever lies in one
+    low: bool = False  # sits on the ground
 
 
 class Target(NamedTuple):
@@ -225,7 +228,10 @@ class Company:
             return [Target(*self.open_spot(), None, name="the middle", kind="middle")]
         if one in ("head", "end"):
             return [Target(*f.at(f.long), None, name="the end of the room", kind="end")]
-        roles = SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
+        houses = not self.inside and re.fullmatch(HOUSE, one)  # "near the inn" is at its door, and not at the table of the smith
+        if houses and (found := self.by_name(said)):
+            return found
+        roles = () if houses and one != "smithy" else SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
         if found := self.thing_targets(roles, f"the {said}"):
             return found
         for name, x, y, turn in titles:
@@ -235,9 +241,13 @@ class Company:
             for name, x, y, turn in titles:
                 if doing.trade_of(name) == trade:
                     return [Target(x, y, (turn + 180) % 360, 0.7, 0.7, f"the {said}", "somebody")]
+        return self.by_name(said) or self.without_its_first_word(said, titles)
+
+    def by_name(self, said):
+        """-> [Target] of the things and buildings with such a name"""
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
-        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside] or self.without_its_first_word(said, titles)
+        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside]
 
     def without_its_first_word(self, said, titles):
         """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
@@ -330,6 +340,8 @@ class Company:
         tries = [(k, on) for k in range(10) for on in ((0.75, 1.0, 1.3, 1.7) if goal.kind == "door" else (0.0, 0.3, 0.6, -0.3, 1.0))]
         if goal.kind == "door":  # at the end of a passage: at its mouth
             tries += [(k, on / 2) for on in range(4, 15) for k in range(5)]
+        else:  # chairs on both sides: behind them, and not before the king with the back to his guests
+            tries += [(k, on) for on in (-0.9, -1.2, -1.5, -1.9) for k in range(8)]
         for k, on in tries:
             out = goal.wide / 2 + 0.6 + more + k * 0.25
             x, y = goal.x + sign * right[0] * out + front[0] * on, goal.y + sign * right[1] * out + front[1] * on
@@ -337,6 +349,16 @@ class Company:
                 return round(x, 2), round(y, 2), look
         spot = self.near(goal.x + front[0] * 2, goal.y + front[1] * 2, 6, min(gap, 1.6))
         return (*spot, look) if spot else None
+
+    @staticmethod
+    def as_one(goals):
+        """Two thrones side by side as one: whoever stands beside them stands on both sides of the pair, and not between king and queen"""
+        first, turn = goals[0], math.radians(goals[0].turn or 0)
+        those = [(one.x - first.x) * math.cos(turn) + (one.y - first.y) * math.sin(turn) for one in goals if one.kind == "thing" and one.turn == first.turn and math.dist(one[:2], first[:2]) < 4]
+        if first.turn is None or len(those) < 2:
+            return first
+        middle = (min(those) + max(those)) / 2
+        return first._replace(x=first.x + middle * math.cos(turn), y=first.y + middle * math.sin(turn), wide=max(those) - min(those) + first.wide)
 
     def at_target(self, one, goal, how, n):
         """-> (x, y, turn) at something that was named or that suits the trade, or None"""
@@ -424,7 +446,11 @@ class Company:
         """-> [[a Place for each of them, None if there is none] for each Someone]. What couldn't be as wished is told in self.notes"""
         first = lambda n: (crowd[n].spot is None, crowd[n].trade != "ruler", crowd[n].trade != "consort", not (crowd[n].act and crowd[n].act.do == "sit"), crowd[n].trade != "guard", crowd[n].trade not in AT, n)
         out, titles = [None] * len(crowd), []
-        for n in sorted(range(len(crowd)), key=first):
+        waits = {n: {m for m, other in enumerate(crowd) if m != n and whereto.fits(one.act.what or one.act.to, str(other.title or other.trade))} if one.act else set() for n, one in enumerate(crowd)}
+        order, todo = [], sorted(range(len(crowd)), key=first)
+        while todo:  # who stands before the king comes after him, and who stands behind that one later still
+            order.append(todo.pop(next((k for k, n in enumerate(todo) if not waits[n] - {*order}), 0)))
+        for n in order:
             one = crowd[n]
             out[n] = [self.place_one(one, k, titles) for k in range(one.many)]
             titles += [(one.title or one.trade, place.seat.x if place.seat else place.x, place.seat.y if place.seat else place.y, place.seat.turn if place.seat else place.turn) for place in out[n] if place]
@@ -439,7 +465,7 @@ class Company:
 
     def place_one(self, one, n, titles):
         act, title = one.act or doing.Act(""), one.title or one.trade or "somebody"
-        goals, goal = [], None
+        goals, goal, low = [], None, False
         if act.stations and act.do != "patrol":
             goals = self.between(act.stations, title, titles)
             goal = goals[0] if goals else None
@@ -459,7 +485,7 @@ class Company:
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
             seat = self.seat_for(one, goal)
             if seat and self.rulers and one.trade == "consort" and not goal and math.dist((seat.x, seat.y), self.rulers[0][:2]) > 4:  # a queen sat on a bench at the wall, 12 m away from her king
-                self.note(f"no seat is free beside the throne for {title}: stands there instead. furnish(area, 'a second throne') brings one")
+                self.note(f"no seat is free beside the throne for {title}: stands there{' instead' if act != doing.usual(one.trade) else ''}. furnish(area, 'a second throne') brings one", act != doing.usual(one.trade))
                 x, y, turn = self.rulers[0]
                 act, goal = act._replace(how="next to"), Target(x, y, (turn + 180) % 360, 1.2, 1.2, "the throne", "somebody")
                 goals = [goal]
@@ -469,12 +495,16 @@ class Company:
                 spot = self.beside(seat)
                 name = "throne" if seat.role == "throne" else "table" if self.table_of(seat) else seat.role
                 if one.trade == "ruler" and seat.role != "throne":
-                    self.note(f"no throne is free for {title}: a {seat.role} {'at the table ' if name == 'table' else ''}was taken. furnish(area, 'a throne') brings one")
+                    self.note(f"no throne is free for {title}: a {seat.role} {'at the table ' if name == 'table' else ''}was taken. furnish(area, 'a throne') brings one", act != doing.usual(one.trade))
                 if one.trade in ("ruler", "consort"):
                     self.rulers.append((seat.x, seat.y, seat.turn))
                 return Place(*spot, seat.turn, seat, f"{'on' if name in ('throne', 'bench', 'couch', 'stool', 'pew') else 'at' if name == 'table' else 'on'} the {name}")
             elif self.inside or act != doing.usual(one.trade):  # villagers in the snow stand, and nobody said that they sit
-                self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
+                said = act != doing.usual(one.trade)
+                at_it = act.how in ("at", "on", "around", "") and goal and goal.thing is not None and goal.thing.role in furniture.AT_IT
+                low = said and one.low and not at_it  # nobody sits on the ground at a table, and a beggar does near a stall
+                low or self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'}{' instead' if said else ''}. furnish(area, 'chairs') brings some", said)
+            act = act._replace(how="next to") if act.how in ("on", "in", "upon") else act  # "Queen: stand on the throne", while the king sits there
         if act.do == "patrol":
             route = self.route(act, titles)
             spot = self.near(*route[0][:2], 2.5, 1.0, way=True) or route[0][:2]
@@ -494,6 +524,8 @@ class Company:
             found, at = spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot)))), goal.name
         elif goal and goal.kind == "door" and one.trade != "guard" and act.do != "guard" and one.many == 1 and act.how in ("by", "near", "at", "beside", "next to", ""):
             found, at = self.flanking(goal, n, GAP), goal.name
+        elif goal and goal.kind == "thing" and len(goals) > 1 and act.what.endswith("s") and act.how in ("beside", "next to", "by") and (both := self.as_one(goals)) != goal:
+            found, at = self.flanking(both, n, 1.6) if one.trade == "guard" else self.at_target(one, both, act.how, n), f"{goal.name.removesuffix('s')}s"
         elif goal and act.do == "guard" and goal.turn is not None:
             two = [other for other in goals if other.kind == "door"] if act.what.endswith("s") else goals[:1]  # "the doors": some at each
             found, at = self.flanking(two[n // 2 % len(two)] if len(two) > 1 else goal, n % 2 + n // 2 // max(1, len(two)) * 2 if len(two) > 1 else n, 1.6), goal.name
@@ -520,7 +552,7 @@ class Company:
         if not found:
             self.note(f"no room was left for {title}")
             return None
-        return self.settled(one, Place(*found, at=(f"{act.how or 'at'} {at}" if goal and goal.kind != "between" and at else at) or "in the open"))
+        return self.settled(one, Place(*found, at=(f"{act.how or 'at'} {at}" if goal and goal.kind != "between" and at else at) or "in the open", low=low))
 
     def on_guard(self, one, n):
         """The first two at the way in, two beside the throne, two at each other door, and the others along the walls"""
@@ -574,7 +606,9 @@ class Company:
             spots = list(dict.fromkeys([*spots, *around])) or [self.near(*f.middle, 12, 0.4, way=True) or f.middle]
         return [(x, y, toward(x, y, *(spots[n + 1] if n + 1 < len(spots) else spots[n - 1]))) if len(spots) > 1 else (x, y, 0.0) for n, (x, y) in enumerate(spots)]
 
-    def note(self, text):
+    def note(self, text, said=True):
+        """said: somebody wished for it, so the answer says that it isn't as said. A queen who is only named stands beside her king, and that is nothing that went wrong"""
+        text = f"NOT as said: {text}" if said else text
         if text not in self.notes:
             self.notes.append(text)
 

@@ -9,6 +9,7 @@ shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, speech give_
 accepted: after update 287, 2026-12-26, b2ecf88f: the first one
 accepted: after update 287, 2026-12-26, 341a9b39: the lines name their sounds
 accepted: after update 287, 2026-12-26, f979af0b: small voices are understood better, and old ones sound older
+accepted: after update 291, 2026-12-26, 63820be4: people wear plain and royal clothes now that are put together from the game's own pieces: the king has royal ones
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -21,9 +22,11 @@ said 1
   - Players begin in Royal Hall at 45.0, 35.0, looking south
   - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 22; skin normal; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Noble Outfit.
-  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Tunic. Spoken to, in the conversation servant, it says 'The soup, my lord.'.
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 22; skin normal; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Burgundy Regalia.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Red Vest and White Shirt. Spoken to, in the conversation servant, it says 'The soup, my lord.'.
   - Placed in royalhall and saved, nothing more to do: OK: creature King Aldric at (20, 20) m; OK: creature Servant at (21.6, 20) m.
+  - new item burgundy_regalia (Burgundy Regalia), put together from pieces of the game
+  - new item dark_red_vest (Dark Red Vest and White Shirt), put together from pieces of the game
 said 3
   - OK: the conversation king_aldric is saved, with all 4 lines as wanted.
   - It belongs to King Aldric now
@@ -35,6 +38,12 @@ said 4
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
 module
   au_barred.nss: as in libraries/life/scripts
+  burgundy_regalia.uti
+    fields: BaseItem 2, Cloth1Color 98, Cloth2Color 103, Identified 1, Leather1Color 58, Leather2Color 58, LocalizedName "Burgundy Regalia", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 3, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 3, RThigh 4, Robe 4, Torso 50
+  dark_red_vest.uti
+    fields: BaseItem 2, Cloth1Color 23, Cloth2Color 103, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Red Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
   king_aldric.dlg
     | Kneel! (sound king_al_mul46vgj)
     |   you: Never!
@@ -45,7 +54,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth003
+    Equip_ItemList: burgundy_regalia
     FeatList: 0
     SkillList
     VarTable: AU_VOICE "deeper 1"
@@ -73,7 +82,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth001
+    Equip_ItemList: dark_red_vest
     FeatList: 0
     SkillList
     VarTable: AU_VOICE 1

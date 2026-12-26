@@ -2893,7 +2893,7 @@ def are_people(own, haks):
     """-> what says whether words are about somebody, and not about a thing"""
     items, beings = item_rows(), palette.rows("creature", own, haks)
     known = lambda words: bool(shelf.FOLK) and shelf.folk().is_somebody(words, items, beings, own, haks)
-    return lambda words: known(words) or (rest := gifts_in([words], haks)[0][0]) != words and known(rest)  # "a dwarf in plate with a skull on the chest", as far as a library understands it
+    return lambda words: known(words) or (rest := gifts_in([words], haks)[0][0]) != words and not re.fullmatch(rf"\W*(?:on\s+)?(?:{whereto.THEY})\W*", rest, re.I) and known(rest)  # "a dwarf in plate with a skull on the chest", as far as a library understands it, but not "a crown on him"
 
 
 def called_in(lines, name, own):
@@ -2904,10 +2904,33 @@ def called_in(lines, name, own):
     return next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
 
 
-def lines_about(who):
-    """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
+def those_there(lines, wheres, wishes, home, own):
+    """"The guards in red cloaks", where guards stand already, are these and no others -> (the lines, with their blueprint before what they get: "guard: in red cloaks", their places and wishes,
+    [what to say]). wheres: see places_of, wishes and home: see who_lives"""
+    out, more, known, told = [], [], {}, []
+    for number, (line, where) in enumerate(zip(lines, wheres)):
+        if (area := where.area if where else home) not in known:
+            known[area] = load_gff(own[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in own else ()
+        codes = [str(entry.get("TemplateResRef", "")).lower() for entry in known[area]]
+        if hit := whereto.those_said(line, [plans.names_of(entry) for entry in known[area]]):
+            those, rest = hit
+            first, *others = dict.fromkeys(codes[n] for n in those)
+            if rest is None:
+                told.append(f"{line!r}: {len(those)} of them are in {area}, and which one is meant wasn't said, so this is one more. All of them would be 'the ...s'.")
+            elif not rest and not (where and (where.x is not None or where.next_to or where.rooms)):
+                told.append(f"{line!r}: {len(those)} in {area} already, so nobody was made. One more would be 'a ...'.")
+                continue
+            elif rest and all(f"{code}.utc" in own for code in (first, *others)):
+                line = f"{first}: {rest}"
+                more += [f"{code}: {rest}" for code in others]
+        out.append((number, line, where))
+    return [line for _, line, _ in out] + more, [*(where for *_, where in out), *[None] * len(more)], {n: wishes[number] for n, (number, *_) in enumerate(out) if number in wishes}, told
+
+
+def lines_about(who, name=""):
+    """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for). name: all of it is about this one"""
     heard, who = [], life.first(str(who)) if (life := shelf.life()) else str(who)
-    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n"))), heard
+    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n")), name), heard
 
 
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
@@ -2978,10 +3001,10 @@ def settled(work, crowd, wheres, lives, known, home):
     for n, wish in lives.items():
         one, where = crowd[n], wheres[n]
         exact, new = where and (where.x is not None or where.next_to and isinstance(where.next_to, str)), bool(one.base) or one.named
-        if where == () or wish.title and (not where or not new or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
+        those = {its: [k for k, entry in enumerate(load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
+        if where == () or wish.title and (not where or not new and those[where.area] or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
             continue
         halls = roomsense.shares(one.many, where.rooms, where.among) if where and not exact else {}
-        those = {its: [k for k, entry in enumerate(load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
         its = where.area if where else home if new or those[home] else next((its for its in those if those[its]), home)
         if those[its] and not new:
             wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
@@ -3010,7 +3033,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
     What they do and how they react, too: "the king sits on the throne", "the guard greets dwarves with 'Hail!'", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
-    (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
+    (lines, heard), own, haks, life = lines_about(who, name), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
     stood = own.get(f"{home}.git")
@@ -3029,12 +3052,17 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
         if not lines and not does:
             raise ToolError("\n".join(those))
-    together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
+    together = None if name else whereto.People(somebody, shelf.folk())
     lines, wishes, known, home = who_lives(lines, name, area, own, together)
     lives = wishes, [*known, *does], home
     if not lines:  # all of them are there already, and only what they do was said
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
+    if not name:
+        lines, wheres, wishes, told = those_there(lines, wheres, lives[0], home, own)
+        those, lives = [*those, *told], (wishes, *lives[1:])
+        if not lines:
+            return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
     text += life.voiced(jobs(), home, speak, stood) if life and stood else []
     return shown("\n".join(dict.fromkeys([*text, *those]))) + pictures
@@ -3400,7 +3428,7 @@ def tables_seen(files):
 
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
-    (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    (lines, heard), own, haks = lines_about(who, name), own_files(), tuple(module_haks())
     if life := shelf.life():  # "when it rains they go inside" is about those who are there, and nobody to be shown
         lines = [line for line in lines if name or life.without(line) is not None]
     whole, (lines, given) = lines, gifts_in(lines, haks)

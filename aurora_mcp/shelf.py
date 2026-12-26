@@ -140,24 +140,37 @@ class Folk(NamedTuple):
     """What a library knows about people and creatures in words. items, creatures: the rows of the palettes, files: those of the module"""
     understood: Callable   # understood(sentence, items, creatures, files, haks, their name or "", {file name: fields} of the creatures of the module, the whole sentence, meant) -> Person. meant(file names of those who were made from the same words) -> which of them it is, or "" for somebody new
     is_somebody: Callable  # is_somebody(words, items, creatures, files, haks) -> whether they are about somebody: "an old guard with a spear", but not "a wolf cloak"
-    lines_of: Callable     # lines_of(text) -> [a sentence for each person in it]
+    lines_of: Callable     # lines_of(text, name) -> [a sentence for each person in it]. name: all of it is about this one, or ""
     told_of: Callable      # told_of(Person, the fields of the saved creature, files, haks, first) -> what it is now. first: what that begins with, if not that it was made
     beings: Callable       # beings(haks) -> a pattern of all that people and creatures are called
-    another: Callable | None = None  # another(the fields of a blueprint, nth, haks) -> {field: value} that the nth copy of it in an area has of its own, such as another head. nth: 1 for the second one
+    another: Callable | None = None  # another(the fields of a blueprint, nth, haks, the files of the module) -> {field: value} that the nth copy of it in an area has of its own, such as another
+    # head, sex or color of the clothes. nth: 1 for the second one. What they wear may name an item as a blueprint does, with those of its fields beside it that differ
+    beside: Callable | None = None  # beside("her daughter", "with") -> "her daughter beside her": who belongs to the one before stays there, if nobody says where they are or what they do
+    whom: Callable | None = None    # whom(["the king sits there", "a jester dances before him"]) -> the same lines, with "before the king": each of them is read alone later
 
 
-def own_face(there, fields, haks=()):
-    """What one more copy of somebody has of its own, among those who are there already: a crowd from one sentence has more than one face. fields: of the blueprint -> {field: value}"""
-    many = sum(str(one.get("TemplateResRef", "")).lower() == str(fields.get("TemplateResRef", "")).lower() for one in there)
-    return FOLK[-1].another(fields, many, haks) if many and FOLK and FOLK[-1].another else {}
+FACE = ("Appearance_", "Color_", "Gender")  # the fields that tell one of a crowd from the next. A portrait or a hat may have come later
+
+
+def another(fields, nth, haks=(), files=None):
+    """What the nth copy of somebody has of its own, see Folk.another, or {}. The game keeps the number of a head twice, in Appearance_Head and in xAppearance_Head, which holds more than 255 and
+    counts where it is there: what a library says of the one is said of the other here. With the head of a man in the second a woman stands there without any"""
+    own = FOLK[-1].another(fields, nth, haks, files or {}) if nth and FOLK and FOLK[-1].another else {}
+    return own | {twin: type(fields[twin])(int(value)) for field, value in own.items() if (twin := f"x{field}") in fields and twin not in own}
+
+
+def own_face(there, fields, haks=(), files=None):
+    """What one more copy of somebody has of its own, among those who are there already: a crowd from one sentence has more than one face. fields: of the blueprint, files: those of the module
+    -> {field: value}"""
+    return another(fields, sum(str(one.get("TemplateResRef", "")).lower() == str(fields.get("TemplateResRef", "")).lower() for one in there), haks, files)
 
 
 def face_given(copy, fields, haks=(), many=40):
-    """Which number own_face had when it gave this copy its face, or 0: such a face follows its blueprint, and one that somebody chose by hand doesn't"""
-    if not (FOLK and FOLK[-1].another):
-        return 0
-    faces = ((nth, FOLK[-1].another(fields, nth, haks)) for nth in range(1, many + 1))
-    return next((nth for nth, face in faces if any(fields.get(field) != value for field, value in face.items()) and all(copy.get(field) == value for field, value in face.items())), 0)
+    """Which number own_face had when it gave this copy its face, or 0: such a face follows its blueprint, and one that somebody chose by hand doesn't. Of several that fit it is the one that says most:
+    the second of a crowd may be a woman and nothing else, and so is the eighth, with another head"""
+    faces = ((nth, {field: value for field, value in another(fields, nth, haks).items() if field.startswith(FACE)}) for nth in range(1, many + 1))
+    fit = [(len(face), -nth) for nth, face in faces if any(fields.get(field) != value for field, value in face.items()) and all(copy.get(field) == value for field, value in face.items())]
+    return -max(fit)[1] if fit else 0
 
 
 def folk():

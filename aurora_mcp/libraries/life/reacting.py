@@ -13,6 +13,7 @@ import naming
 
 HIDES, MASK = 0xF0000, 0x100000  # where the signs begin that stand for a reaction, and for something that is said
 SIGN, SAID = "[\U000f0000-\U000fffff]+", "[\U00100000-\U0010ffff]"
+WITH_VERB = rf"(?:\bbows?)?{SIGN}"  # with the verb that stands for it, see in_place
 EVENTS = ("sees", "leaves", "weapon", "attacked", "robbed", "spell", "fed", "rain", "dies")  # what can happen, as the script calls it. And "hour12"
 
 
@@ -55,6 +56,9 @@ MEETS = {r"greet(?:s|ing)?|hail(?:s|ing)?|welcom(?:es?|ing)": ("Greetings, trave
          r"wav(?:es?|ing) (?:at|to)": ("*waves*",), r"bark(?:s|ing)? at": ("*barks*",), r"(?:growl|snarl)(?:s|ing)? at": ("*growls*",), r"hiss(?:es|ing)? at": ("*hisses*",), r"insult(?:s|ing)?|mock(?:s|ing)?|taunt(?:s|ing)?": ("*mocks* What are you supposed to be?",),
          r"warn(?:s|ing)?|threaten(?:s|ing)?": ("Watch your step here.",), r"curs(?:es?|ing)": ("A curse on you!",), r"spit(?:s|ting)? at": ("*spits on the ground*",), r"(?:smil(?:es?|ing)|wink(?:s|ing)?) at": ("*smiles*",), r"laugh(?:s|ing)? at": ("*laughs*",),
          r"nod(?:s|ding)? (?:at|to)": ("*nods*",), r"attack(?:s|ing)?": ("-> attacks",), r"(?:flee|fled|run|runs|flees|fleeing|running|hides|hiding)(?: away)? from": ("-> runs away",), r"call(?:s|ing)?": ()}
+# "whoever comes in" is everybody. For the script it was somebody by the name of Come
+COMERS = re.compile(rf"\b((?:{'|'.join(said for said, usual in MEETS.items() if usual and usual[0][:2] != "->")})\s+)(?:whoever|(?:any|every|some) ?(?:body|one) (?:who|that)|(?:those|people|all) (?:who|that))\s+(?:comes?|walks?|steps?|pass(?:es)?|enters?|arrives?|goes|go|gets?|approach(?:es)?)"
+                    r"(?:\s+(?:in|inside|by|near|nearer|past|along|close|closer|up|through|over|here|(?:to )?(?:them|him|her|it)|(?:(?:in)?to |through |at )?the (?:door|gate|hall|room|house|tavern|inn|shop|temple|castle)))*(?![\w'-])", re.I)
 SHOWN = {r"bow(?:s|ing)?|curts(?:y|ies)": "*bows*", r"salut(?:es?|ing)": "*salutes*", r"wav(?:es?|ing)": "*waves*", r"laugh(?:s|ing)?|giggl(?:es?|ing)": "*laughs*", r"bark(?:s|ing)?": "*barks*", r"(?:growl|snarl)(?:s|ing)?": "*growls*", r"hiss(?:es|ing)?": "*hisses*",
          r"cheer(?:s|ing)?|applaud(?:s|ing)?|clap(?:s|ping)?": "*cheers*", r"(?:cry|cries|weep(?:s|ing)?|sob(?:s|bing)?)": "*weeps*", r"smil(?:es?|ing)": "*smiles*", r"nod(?:s|ding)?": "*nods*", r"wag(?:s|ging)?(?: (?:its|his|her) tail)?": "*wags its tail*", r"spit(?:s|ting)?": "*spits on the ground*",
          r"(?:scream|shriek)(?:s|ing)?": "*screams*"}
@@ -111,7 +115,7 @@ def opened(line):
         for part in re.findall(r"\[.*?\](?=\[|$)", "".join(chr(ord(c) - HIDES) for c in one)):
             tuples = lambda value: tuple(map(tuples, value)) if isinstance(value, list) else value
             found += Reacts(*tuples(json.loads(part)))
-    return (cleaned(re.sub(SIGN, " ", str(line))), found) if found else (str(line), found)
+    return (cleaned(re.sub(WITH_VERB, " ", str(line))), found) if found else (str(line), found)
 
 
 def cleaned(text):
@@ -290,7 +294,7 @@ def chain(masked, at, till=None, first=True):
     text, does, subject, wait, end, start = masked.text[:till], [], "", 0, at, at
     delay = re.compile(rf"\s*(?:after|within|in)\s+(?:about |another )?(?P<n>{NUMBER})\s+(?P<unit>seconds?|rounds?|minutes?)(?:\s+later)?|\s*(?P<m>{NUMBER})\s+(?P<of>seconds?|rounds?|minutes?)\s+later", re.I)
     he = re.compile(rf"\s*(?:{HE}(?:\s+(?:all|both|each))?|everybody|everyone|all of them)\s+", re.I)
-    nouns = [re.compile(rf"\s*({THE_ONE})\s+", re.I), *(re.compile(rf"\s*((?:the|all(?: the)?|both|our|his|her|an?)\s+[a-z'-]+(?:\s+[a-z'-]+){{{more}}})\s+", re.I) for more in range(3))]
+    nouns = [re.compile(rf"\s*({THE_ONE})\s+", re.I), *(re.compile(rf"\s*((?:the|all(?: the)?|both|our|his|her|an?)\s+[a-z'-]+(?:\s+[a-z'-]+){{{more}}})(?<!\san)(?<!\s[ao])(?<!\sthe)(?<!\sh[ie][sr])(?<!\s[iao][nft])(?<!\swith)\s+", re.I) for more in range(3))]  # "a guard with a bow says .." doesn't bow
     say = re.compile(rf"\s*(?:(?:{SAY})(?:\s+{WHOM})?(?:\s+(?:with|that))?[\s,:]*)?({LINES})(?:\s+to\s+{ME})?", re.I)
     calls = re.compile(r"\s*(?:(?:calls?|calling|shouts?|shouting|screams?|screaming|cries|crying|yells?|yelling)(?: for)?|alerts?|alerting|warns?|fetch(?:es)?|gets?)\s+(?:(?:the|her|his|their|for|all|other|nearby|city|town)\s+)*(?P<whom>help|guards?m?e?n?|watch|soldiers?|knights?|[a-z]+s)\b(?: for help| to help| nearby)?|\s*(?:raises?|raising|sounds?|gives?)\s+(?:the )?alarm", re.I)
     flees = re.compile(rf"\s*(?:(?:runs?|running|hurr(?:y|ies)|bolts?|goes)\s+(?:away|off|for (?:his|her|its|their) li(?:fe|ves)|outside|out|(?:in)?to the (?:nearest |farthest )?(?:door|exit|guards?))|flees?|fleeing|escapes?|hides?|hiding)(?: from {ME})?(?: in fear| in panic)?", re.I)
@@ -339,6 +343,20 @@ def begins(text, till, at=0):
     """Where a part of a sentence can begin that ends there, the first ones first"""
     start = max((hit.end() for hit in re.finditer(r"[.;!?\n]\s*", text[at:till])), default=0) + at
     return [start, *(hit.start() for hit in re.finditer(rf"(?:\s*,)?\s*\b(?:who|that|which|and|but|{HE})\b|\s*,", text[:till], re.I) if hit.start() > start)]
+
+
+def one_more(text, at):
+    """"and the queen" behind "bows to the king": -> (the words, where they end) or None. The queen is there already, and "and sweep" is what they do next"""
+    hit = re.compile(rf"\s*(?:,|\band\b|\bor\b)\s*(?:and |or )?(?P<the>(?:the|his|her|its|their)\s+)?(?P<who>[\w'-]+)(?=\s*(?:[,.;!?]|$|{SIGN}|\band\b))", re.I).match(text, at)
+    if not hit or not hit["the"] and (hit["who"].endswith("s") or doing.understood(f"they {hit['who']}")[1].day or any(re.match(rf"(?:{said})\b", f"{hit['who']}{to}", re.I) for said in (*SHOWN, *MEETS) for to in (" to", " at"))):
+        return None
+    return hit["who"], hit.end()
+
+
+def verbs_before(text, till):
+    """Where somebody can begin to do something in the middle of a part, "a merchant at the stall says 'Buy!' when ..": no noun as in "with a bow" """
+    start = max((hit.end() for hit in re.finditer(r"[.;!?\n]\s*", text[:till])), default=0)
+    return [hit.start() for hit in re.finditer(r"\s+(?=[a-z])", text[:till]) if hit.start() > start and not re.search(r"\b(?:an?|the|his|her|its|their|with|of|in|at|\w+ing)$", text[:hit.start()], re.I)]
 
 
 def hour_of(words):
@@ -392,6 +410,7 @@ class Reader:
     def __init__(self, line):
         self.masked, self.taken = Masked(line), []  # taken: [(the words, what they mean)]
         self.masked.text = re.sub(rf"\b(greet[^.;!?\n]*?\s)(?:with|by) an? (?:\w+ )?({'|'.join(GESTURES)})\b", lambda hit: f"{hit[1]}with {self.masked.mask([GESTURES[hit[2].lower()]])}", self.masked.text, flags=re.I)
+        self.masked.text = COMERS.sub(r"\1everybody", self.masked.text)
         self.masked.text = WHO_DOES.sub(lambda hit: f"{re.sub(' from$', ' away' * ('away' not in hit[1]), hit[1])} when somebody ", self.masked.text)
         self.masked.text = re.sub(rf"\b(?:{'|'.join(REACT_TO)})", lambda hit: next(f"when {what}, " for said, what in REACT_TO.items() if re.fullmatch(said, hit[0], re.I)), self.masked.text, flags=re.I)
         for step in (self.stops, self.leads, self.shop, self.remembers, self.conditions, self.follows, self.meets, self.times, self.nights):
@@ -405,7 +424,8 @@ class Reader:
         self.taken.append((self.masked.back(re.sub(SIGN, "", text[start:end])).strip(" ,"), reacts))
         noun = furniture.one_of(subject.split()[-1].lower()) if subject else ""
         said = subject if noun and not re.search(rf"\b{re.escape(noun[:-1] if noun.endswith('f') else noun)}", re.sub(SIGN, "", before + after), re.I) else ""
-        self.masked.text = f"{before} {said} {hidden(reacts)} {after}"
+        ends = "." if re.search(r"[.!?]['\"”’]$", self.taken[-1][0]) and re.match(r"\s+[A-ZÀ-Þ]", after) else ""  # "greets elves with 'Welcome.' A bard .."
+        self.masked.text = f"{before} {said} {hidden(reacts)}{ends} {after}"
 
     def leads(self):
         """"leads the player to the crypt and waits when they fall behind" """
@@ -455,7 +475,7 @@ class Reader:
                 continue
             stop = re.compile(r"[.;!?\n]|$").search(text, hit.end()).start()
             found = condition(text, hit.end())
-            before = next(((at, does) for at in begins(text, hit.start()) if (does := chain(self.masked, at, hit.start())) and not re.sub(LINK, "", text[does.end:hit.start()], flags=re.I)), None)
+            before = next(((at, does) for at in (*begins(text, hit.start()), *verbs_before(text, hit.start())) if (does := chain(self.masked, at, hit.start())) and not re.sub(LINK, "", text[does.end:hit.start()], flags=re.I)), None)
             behind = chain(self.masked, found[1]) if found else None
             if found and found[0] == ["rain"] and not behind and not before:
                 if went := self.when_it(hit, found[1], stop, "rain"):
@@ -468,6 +488,8 @@ class Reader:
                 self.take(max(0, self.linked(hit.start())), behind.end, self.rows(found[0], behind.does), behind.subject)
             else:  # it is said when, but nobody understands what or when
                 at = before[1].start if before else self.linked(hit.start())
+                if found and (more := re.compile(rf"\s*,?\s+(?:and|while|but)\s+(?=(?:an?|the|his|her|its|their|some|several|others|another|{NUMBER})\b)|\s*,\s*(?=(?:an?|the)\b.*?\b(?:is|are|\w+s)\b)", re.I).match(text, found[1])):
+                    stop = more.start()  # "when somebody comes near, and two children play": they are there all the same
                 self.take(at, stop, Reacts(lost=(lost(self.masked.back(text[at:stop])),)))
             start = 0
 
@@ -522,7 +544,8 @@ class Reader:
         elif re.fullmatch(ANYBODY, hit["whom"], re.I):
             self.take(*hit.span(), Reacts(rows=("sees | -> follows",)))
         else:
-            self.take(*hit.span(), Reacts(does=("follow", "near", doing.shorter(hit["whom"]))))
+            more = one_more(self.masked.text, hit.end())  # "follows the king and the queen" made one more queen
+            self.take(hit.start(), more[1] if more else hit.end(), Reacts(does=("follow", "near", doing.shorter(hit["whom"]))))
 
     def meets(self):
         """"greets dwarves with 'Well met!', and women with 'My lady.'", "tells elves 'Go home!'" """
@@ -553,6 +576,8 @@ class Reader:
             while not lines and (next_ := re.compile(r"\s*(?:,|\band\b|\bor\b)\s*(?:and |or )?([\w'-]+)(?=\s*(?:[,.;!?]|$|\band\b))", re.I).match(self.masked.text, end)) and (others := who_is(next_[1])) not in (None, [""]):  # "barks at cats and wizards"
                 rows += [" | ".join([f"sees {one}", *usual]) for one in others]
                 end = next_.end()
+            while not lines and (more := one_more(self.masked.text, end)):  # "bows to the king and the queen"
+                rows, end = [*rows, *(" | ".join([f"sees {one}".strip(), *usual]) for one in who_is(f"the {more[0]}", True) or ())], more[1]
             if (then := chain(self.masked, end, first=False)) and then.does[0][:2] == "->":  # "and attacks them after ten seconds"
                 rows, end = [" | ".join([row, *then.does]) for row in rows], then.end
             more = re.compile(rf"\s*[,;]?\s*(?:(?:and|but|or)\s+)?(?:{HE}\s+)?(?:greets?\s+|to\s+)?(?P<who>[^.;:!?,\U00100000-\U0010ffff]+?){sign}(?P<lines>{LINES})", re.I)
@@ -597,17 +622,41 @@ def earlier(words, lines):
     """The number of the last line that makes those who are meant by "the guards", or None"""
     one = re.sub(r"(?<=[^s])s$", "", words.lower())
     many = rf"(?<![\w'-]){re.escape(one)}(?:s|es)?(?![\w'-])"
-    makes = lambda line: re.split(r"\b(?:with|who|that|in|at|on|by|near)\b|[,.;]", re.sub(SIGN, "", line).lower())[0]
+    makes = lambda line: re.split(r"\b(?:with|who|that|in|at|on|by|near)\b|[,.;]", re.sub(WITH_VERB, "", line).lower())[0]
     return next((n for n in reversed(range(len(lines))) if re.search(many, makes(lines[n])) and not re.match(r"\W*the\b", lines[n], re.I)), None)
 
 
 def before_it(lines, shop):
     """The number of the line that "she", or "the shop", belongs to: never one about everybody. A shop is a trader's, or that of the one who was made just before; None: whoever keeps one there"""
-    those = [n for n, line in enumerate(lines) if (words := re.sub(SIGN, "", line).strip()) and words not in ("everybody", "whoever keeps the shop")]
+    those = [n for n, line in enumerate(lines) if (words := re.sub(WITH_VERB, "", line).strip()) and words not in ("everybody", "whoever keeps the shop")]
     if shop:
-        makes = lambda n: re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[,.;]", re.sub(SIGN, "", lines[n]))[0]
+        makes = lambda n: re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[,.;]", re.sub(WITH_VERB, "", lines[n]))[0]
         return next((n for n in reversed(those) if doing.trade_of(makes(n)) in KEEPS), those[-1] if those and those[-1] == len(lines) - 1 and not re.match(r"\W*the\b", lines[-1], re.I) else None)
     return those[-1] if those else None
+
+
+ONE_MORE = re.compile(rf"(?:[.!?]+\s+|\s*,\s*(?:(?:and|while|but)\s+)?|\s+(?:and|while|but|with)\s+)(?=(?:an?|the|his|her|its|their|some|several|others|another|{NUMBER})\b)|[.!?]+\s+(?=\S)|\n", re.I)  # where somebody else may begin
+SEVERAL = re.compile(rf"\b(?:and|both|all|some|several|many|others|they|{'|'.join(word for word in NUMBERS if word != 'one')})\b|\b\d+\b", re.I)
+
+
+def of_several(line):
+    """Whether more people than one may be in it: "a maid sweeps the floor and a guard ..", or a story of several sentences"""
+    return bool(ONE_MORE.search(Masked(re.sub(WITH_VERB, "", line).strip(" .!?")).text))
+
+
+def in_place(text):
+    """Of several people in one text each keeps what is their own: a sign stays where its words stood, behind a verb if no other is there, "and the others bow<sign>". Who tells these people
+    apart later looks for a verb, and gave the bow of "two sweep the floor and the others bow to the king" to those who sweep. opened takes it away again"""
+    text = re.sub(rf"([.!?]+)\s*({SIGN})\s*(?:[.!?]+|$)", r" \2\1", text)  # "When a player comes near, he waves." is about the one before
+    def shown(hit):
+        so_far = re.split(r"[.!?;\n]\s+", Masked(re.sub(WITH_VERB, "", text[:hit.start()])).text)[-1].strip(" ,")
+        own = ONE_MORE.split(so_far)[-1].strip(" ,")
+        if not own or not re.search(r"\w$", own) or doing.understood(own)[1].day:
+            return hit[0]
+        among = so_far if not doing.understood(so_far)[1].day else own  # "the king and the queen bow"
+        many = SEVERAL.search(among) or furniture.one_of(among.split()[-1].lower()) != among.split()[-1].lower()
+        return f" {'bow' if many else 'bows'}{hit[0].strip()}"
+    return re.sub(rf"\s*{SIGN}", shown, text)
 
 
 def taken(who):
@@ -622,16 +671,18 @@ def taken(who):
         shop = re.fullmatch(rf"\W*(?:(?:the|her|his|their)\s+)?{SHOPS}\W*", rest, re.I)
         alone = re.fullmatch(rf"\W*(?:(?:the|her|his|their)\s+)?(?:{SHOPS}|{HE})?\W*", rest, re.I)
         of_these = re.fullmatch(r"\W*(?:the|all(?: the)?|both(?: the)?)\s+([\w' -]+?)\W*", rest, re.I)
-        if of_these and (n := earlier(of_these[1], out)) is not None:  # "two guards at the door", and then "the guards say .."
+        if of_several(rest):
+            out.append(in_place(text))
+        elif of_these and (n := earlier(of_these[1], out)) is not None and not of_several(out[n]):  # "two guards at the door", and then "the guards say .."
             out[n] = f"{out[n]} {hidden(reacts)}"
-        elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip() and (n := before_it(out, bool(shop))) is not None:
+        elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip() and (n := before_it(out, bool(shop))) is not None and not of_several(out[n]):
             out[n] = f"{out[n]} {hidden(reacts)}"
         elif shop:
             out.append(f"whoever keeps the shop {hidden(reacts)}")
         elif not rest.strip(" .,") and re.search(r"\b(?:they|all|everybody|everyone)\b", Masked(line).text, re.I):
             out.append(f"everybody {hidden(reacts)}")
         else:
-            out.append(f"{rest} {hidden(reacts)}" if not re.search(r"\b(?:and|with)\s+(?:an?|two|three|four|\d+)\b", rest) else text)
+            out.append(f"{rest} {hidden(reacts)}")
     return "\n".join(out)
 
 

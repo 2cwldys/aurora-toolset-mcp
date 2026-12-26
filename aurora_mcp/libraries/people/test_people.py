@@ -1,4 +1,5 @@
 """Tests of the library people: who is meant by a sentence, and what fits to them. The game's items, creatures and tables are made up"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -12,10 +13,18 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 import aurora_mcp  # noqa: E402
 import creatures  # noqa: E402
 import dialogs  # noqa: E402
+import crowds  # noqa: E402
+import groups  # noqa: E402
+import hakbox  # noqa: E402
 import module_check  # noqa: E402
+import palette  # noqa: E402
+import paper  # noqa: E402
 import people  # noqa: E402
 import plans  # noqa: E402
 import shelf  # noqa: E402
+import test_smallgame  # noqa: E402
+import wardrobe  # noqa: E402
+import whereto  # noqa: E402
 import worlds  # noqa: E402
 from test_harness import as_gff, struct  # noqa: E402
 
@@ -144,7 +153,7 @@ class People(base.WithToolset):
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old dockmaster in dark robes", "Old Wise Dockmaster", 1), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old lamplighter in dark robes", "Old Wise Lamplighter", 1), ("the harbor master", "Harbor Master", 1), ("Twelve people live there", "Commoner", 12), ("five persons", "Commoner", 5), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
             one = who(sentence)
             self.assertEqual((one.title, one.many), (title, many), sentence)
         self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
@@ -296,9 +305,21 @@ class People(base.WithToolset):
         self.assertEqual([people.another(king, n) for n in (1, 2)], [{}, {}])  # who has a name is the same one everywhere
         self.assertEqual(people.another({**guard, "Comment": gff.CExoString("by hand")}, 1), {})  # who was not made from a sentence stays as they are
         there = [{"TemplateResRef": "guard"}, {"TemplateResRef": "somebody"}, {"TemplateResRef": "Guard"}]
-        self.assertEqual(shelf.own_face(there, guard), people.another(guard, 2))
+        self.assertEqual(shelf.own_face(there, guard), people.another(guard, 2) | {"xAppearance_Head": people.another(guard, 2)["Appearance_Head"]})  # the game goes by the second one
         self.assertEqual((shelf.own_face([], guard), shelf.face_given({**guard, **people.another(guard, 3)}, guard)), ({}, 3))
         self.assertEqual((shelf.face_given(guard, guard), shelf.face_given({**guard, **people.another(guard, 3), "Appearance_Head": gff.Byte(77)}, guard)), (0, 0))  # a face that somebody chose stays
+
+    def test_every_race_can_be_somebody(self):
+        """"A half-elf woman in a green coat" ended in an error: the colors of hair had a row for each race but that one"""
+        self.assertEqual([{*people.RACES} ^ {*table} for table in (people.NATURAL, people.LETTER, people.BODIES)], [set()] * 3)
+        for race in people.RACES:
+            self.assertEqual(self.society()(f"a {race.lower()} farmer").values["Race"], race)
+
+    def test_who_has_a_name_is_one_person(self):
+        """However often they stand somewhere. "Ushers in red coats" are several, though the word stands first and is written large"""
+        for title, comment, name in (("Tom", "Tom in a red shirt", True), ("James", "James in a red shirt", True), ("Usher", "Ushers in red coats", False), ("Usher", "five ushers", False), ("Commoner", "Twelve people live there", False),
+                                     ("Grim", "Grim: an old dwarf guard", True), ("Lazy Usher", "a lazy usher", False), ("Marta", "a cook called Marta", True), ("Old Marta", "Old Marta sells fish", True)):
+            self.assertEqual(people.is_name(title, comment), name, comment)
 
     def test_a_garment_that_nobody_knows_leaves_the_person(self):
         who = self.society()
@@ -329,6 +350,310 @@ class People(base.WithToolset):
             with self.assertRaisesRegex(ValueError, "No library that is here makes people"):
                 self.tool("an old guard")
             self.assertFalse(aurora_mcp.are_people({}, ())("an old guard"))  # and the engine goes on: then it is a thing
+
+
+class Crowds(unittest.TestCase):
+    """As an agent makes them, in a small made-up game, so also where no game is"""
+    def opened(self):
+        self.module = self.enterContext(paper.opened(test_smallgame.world()))
+        self.module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+
+    def crowd(self, who, **more):
+        """[the fields of each who stands there], after make_person with these words"""
+        said, *_ = self.module.call("make_person", who=who, area="Hall", **more)
+        there = module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"]
+        return said, there
+
+    def worn(self, one):
+        """What somebody has on, whole: its name, its colors and its pieces"""
+        item, = (item for item in one["Equip_ItemList"] if item.struct_id == crowds.CHEST)
+        return creatures.called({"FirstName": item["LocalizedName"]}), tuple(int(item[f"{layer}Color"]) for layer in ("Cloth1", "Cloth2", "Leather1")), {field: int(item.get(f"ArmorPart_{field}", 0)) for field in ("Torso", "LThigh", "LShin", "Robe")}
+
+    def test_a_crowd_is_men_and_women_young_and_old(self):
+        """"Twelve people live there" was twelve times the same man, half naked"""
+        self.opened()
+        said, there = self.crowd("Twelve people live there")
+        self.assertIn("laced, the 12 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these", said)
+        men, women = ([one for one in there if int(one["Gender"]) == sex] for sex in (0, 1))
+        self.assertEqual((len(men), len(women)), (6, 6))
+        self.assertTrue(all(int(one["xAppearance_Head"]) == int(one["Appearance_Head"]) for one in there if "xAppearance_Head" in one))
+        self.assertLessEqual({int(one["Appearance_Head"]) for one in women}, people.heads_there("pfh0"))
+        old = {people.colors.number("Hair", color) for color in people.GRAYS}
+        self.assertEqual([sum(int(one["Color_Hair"]) in old for one in some) for some in (men, women)], [2, 2])
+        for some in (men, women):
+            self.assertGreater(len({(int(one["Appearance_Head"]), int(one["Color_Hair"]), int(one["Color_Skin"])) for one in some}), 4)
+            self.assertGreater(len({self.worn(one)[:2] for one in some}), 4)
+        self.assertTrue(all(self.worn(one)[2]["LThigh"] in (4, 8) for one in men))  # long trousers
+        self.assertTrue(all(self.worn(one)[2]["Robe"] for one in women))
+        voices, faces = (hakbox.read_table(name)[0] for name in ("soundset", "portraits"))
+        for one in there:
+            self.assertEqual(voices.rows[int(one["SoundSetFile"])][voices.column("GENDER")], str(int(one["Gender"])))
+            self.assertIn("_mf"[1 + int(one["Gender"])], faces.rows[int(one["PortraitId"])][faces.column("BaseResRef")])
+
+    def test_what_was_said_of_a_crowd_holds_for_all(self):
+        for who, sexes, clothes in (("six women", {1}, 4), ("six men", {0}, 4), ("six guests in red robes", {0, 1}, 1), ("six guards in chainmail", {0}, 1), ("six cooks", {0, 1}, 1)):
+            with self.subTest(who):
+                self.opened()
+                _, there = self.crowd(who)
+                self.assertEqual(({int(one["Gender"]) for one in there}, len(there)), (sexes, 6))
+                (self.assertGreaterEqual if clothes > 1 else self.assertEqual)(len({self.worn(one)[:2] for one in there}), clothes)
+                self.assertGreater(len({(int(one["Gender"]), int(one["Appearance_Head"])) for one in there}), 3)
+
+    def test_only_words_about_heads_choose_a_head(self):
+        """"In a dark red coat" gave an old woman a young head: "dark" is a kind of face, too. Nor does a long skirt ask for long hair"""
+        for said, asked in (("six villagers in dark red coats", set()), ("six villagers in long green coats", set()), ("six monks in hooded robes", set()), ("six guards in hooded black cloaks", set()), ("six hooded monks", {"hood"}),
+                            ("six women with long black hair", {"long"}), ("six scarred, bald pirates with eyepatches", {"scar", "bald", "eyepatch"}), ("four dwarves with braided beards", {"braids", "beard"}), ("a man with short, dark brown hair", {"short"})):
+            self.assertEqual(people.looks_said(said), asked, said)
+
+    def test_dwarves_keep_their_beards_and_their_women_have_none(self):
+        """One head of a dwarf woman has a beard. As their men have one, all of them got that head, and an old dwarf, for whom there is no head of his own, lost his beard"""
+        self.opened()
+        _, there = self.crowd("twelve dwarves")
+        beards = [(int(one["Gender"]), bool({"beard", "moustache", "goatee"} & people.faces.words_of("pfd0" if int(one["Gender"]) else "pmd0", int(one["Appearance_Head"])))) for one in there]
+        self.assertEqual({sex: {beard for one, beard in beards if one == sex} for sex in (0, 1)}, {0: {True}, 1: {False}})
+        for sex in (0, 1):
+            self.assertGreater(len({int(one["Appearance_Head"]) for one in there if int(one["Gender"]) == sex}), 3)
+
+    def test_old_people_of_one_sentence_differ(self):
+        self.opened()
+        _, there = self.crowd("six old women")
+        self.assertGreater(len({(int(one["Appearance_Head"]), int(one["Color_Hair"])) for one in there}), 4)
+        self.assertTrue(all("old" in people.faces.words_of("pfh0", int(one["Appearance_Head"])) for one in there))
+
+    def test_a_king_and_a_queen_look_like_that(self):
+        """He stood in the doublet of any noble, and she in the dress of a rich merchant"""
+        self.opened()
+        for who, robe, title in (("a king", 4, r"[\w ]+ Regalia"), ("the queen", 6, r"[\w ]+ Regalia"), ("a king in dark blue royal clothes", 4, "Dark Blue Regalia"), ("a duke", 0, r"[\w ]+ Doublet and [\w ]+ Trousers"), ("a king in a black coat", 20, "Black Coat")):
+            _, there = self.crowd(who)
+            name, _, look = self.worn(there[-1])
+            self.assertRegex(name, f"^{title}$", who)
+            self.assertEqual(look["Robe"], robe, who)
+
+    def test_a_woman_wears_what_was_said(self):
+        """A vest over a shirt became a dress, and the words "vest" and "over" were told as not used. A cook had no apron over her dress"""
+        self.opened()
+        for who, robe, title in (("a farmer woman in a gray vest over a white shirt", 0, "Gray Vest and White Shirt"), ("a cook with a white apron over a blue dress", 38, "White Apron and Blue \\w+"), ("a woman in a green shirt and brown trousers", 0, "Green Shirt and Brown Trousers"),
+                                 ("an old woman in a brown coat over a white shirt", 20, "Brown Coat and White Shirt"), ("a woman in a green tunic", None, "Green .*")):
+            said, there = self.crowd(who)
+            name, _, look = self.worn(there[-1])
+            self.assertEqual(int(there[-1]["Gender"]), 1, who)
+            self.assertRegex(name, f"^{title}$", who)
+            self.assertNotIn("Not used", said, who)
+            if robe is not None:
+                self.assertEqual(look["Robe"], robe, who)
+        self.assertNotIn("Not used", self.crowd("a female merchant")[0])  # her tunic is a noble's where the palette has one, and nobody said that
+        said, there = self.crowd("in a dark red cloak", name="Farmer")  # "in Dark Red Cloak" was its name
+        self.assertIn("dark_red_cloak (Dark Red Cloak)", said)
+
+    def test_what_nobody_can_see_is_no_word_that_was_lost(self):
+        """"Not used: 'loyal'", as if something were missing from the king's servants"""
+        self.opened()
+        said, _ = self.crowd("four loyal servants")
+        self.assertNotIn("Not used", said)
+        self.assertIn("'loyal' can show only in what they say", said)
+        said, _ = self.crowd("a grumpy old baker with a blubb")
+        self.assertIn("'grumpy' can show only in what is said", said)
+        self.assertIn("Not used: 'blubb'", said)
+
+    def test_the_same_name_is_the_same_person(self):
+        self.opened()
+        for x in (10, 20, 30):
+            _, there = self.crowd("Tom in a red shirt", x=x, y=20)
+        self.assertEqual(len({(int(one["Gender"]), int(one["Appearance_Head"]), int(one["Color_Hair"]), self.worn(one)[:2]) for one in there}), 1)
+
+    def test_a_crowd_follows_its_blueprint_and_stays_a_crowd(self):
+        """Once all are said to wear a coat, each has one, that of a woman is hers, and the faces stay"""
+        self.opened()
+        _, before = self.crowd("six villagers")
+        faces = [(int(one["Gender"]), int(one["Appearance_Head"]), int(one["Color_Hair"])) for one in before]
+        self.module.call("make_person", who="in a dark red coat", name="Villager")
+        after = module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"]
+        self.assertEqual([(int(one["Gender"]), int(one["Appearance_Head"]), int(one["Color_Hair"])) for one in after], faces)
+        self.assertEqual({(self.worn(one)[0], self.worn(one)[2]["Robe"]) for one in after}, {("Dark Red Coat", 20)})
+        self.assertEqual({(int(one["Gender"]), self.worn(one)[2]["LThigh"]) for one in after}, {(0, 4), (1, 63)})
+
+    def test_a_crowd_from_before_is_mended_when_it_changes(self):
+        """Only the first number of their heads was given once, so the game showed the head of the blueprint on all, and on a woman none. They are still known as a crowd, and follow"""
+        self.opened()
+        _, there = self.crowd("six villagers")
+        fields, form = module_check.load_gff(self.module.files()["hall.git"])
+        first = module_check.load_gff(self.module.files()["villager.utc"])[0]
+        for one in fields["Creature List"]:
+            one["xAppearance_Head"] = first["xAppearance_Head"]
+        self.module.check.kept["hall.git"] = module_check.packed(fields, form)
+        self.module.call("make_person", who="says 'Hello'", name="Villager")
+        after = module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"]
+        self.assertEqual([int(one["Appearance_Head"]) for one in after], [int(one["Appearance_Head"]) for one in there])
+        self.assertEqual([int(one["xAppearance_Head"]) for one in after], [int(one["Appearance_Head"]) for one in there])
+
+    def test_what_a_man_wears_becomes_hers(self):
+        """In the same colors. A shirt and trousers of the game leave a woman half naked, so they become a dress; a coat, an apron and rags are for both, and armor stays as it is"""
+        with paper.opened(test_smallgame.world()):
+            for phrase, robe in (("dark green shirt and brown trousers", None), ("dark gray coat over a white shirt", 20), ("leather apron over a gray shirt", 38), ("brown rags", 3)):
+                cut, wish = wardrobe.cut_for(phrase)
+                his = module_check.load_gff(cut.item(cut.fitted(wish, {"Gender": 0}), "his", ()))[0]
+                hers = crowds.turned(his, "his", True)
+                self.assertTrue(int(hers["ArmorPart_Robe"]) if robe is None else int(hers["ArmorPart_Robe"]) == robe, phrase)
+                self.assertEqual(int(hers["Cloth1Color"]), int(his["Cloth2Color" if robe is None else "Cloth1Color"]), phrase)
+            self.assertIsNone(crowds.turned(wardrobe.blueprint("nw_aarcl004", {}, ()), "nw_aarcl004", True))
+
+
+class Together(unittest.TestCase):
+    """Several people in one sentence, and sentences about those who stand there already"""
+    opened, crowd = Crowds.opened, Crowds.crowd
+    SAID = (("the king and his four loyal servants", "the king | four loyal servants"), ("an innkeeper, his wife and their daughter", "an innkeeper | the wife beside him | the daughter beside the innkeeper"), ("the king and his loyal servants", "the king | the loyal servants"), ("the king and servants", "the king | servants"),
+            ("a knight and his squire", "a knight | the squire beside him"), ("the king, his wife and three servants", "the king | the queen | three servants"), ("two drunks and the innkeeper", "two drunks | the innkeeper"),
+            ("guards at the door and servants at the tables", "guards at the door | servants at the tables"), ("a man, woman and child", "a man | a woman | a child"), ("a merchant and her daughter", "a female merchant | the daughter beside her"),
+            # with names
+            ("Tom and Marta", "Tom | Marta"), ("Old Tom and his wife Marta", "Old Tom | the wife Marta beside him"), ("Sir Roland and his squire Tom", "Sir Roland | the squire Tom beside him"), ("Tom the smith and Marta the baker", "Tom the smith | Marta the baker"),
+            ("King Aldric, an old king with a white beard, and Queen Mira in a green dress", "King Aldric: an old king with a white beard | Queen Mira in a green dress"), ("Thorild and her husband", "Thorild: a woman | the husband beside her"),
+            ("Marta, a fat innkeeper, and her husband Tom", "Marta: a fat female innkeeper | the husband Tom"), ("Tom, the smith, his wife and two children", "Tom: the smith | the wife | two children"),
+            ("Tom: a knight with his squire and a guard", "Tom: a knight | the squire beside him | a guard"), ("Marta, a baker and a widow", "Marta: a baker and a widow"),
+            # what is said of all of them
+            ("a king and queen on their thrones", "a king on a throne | a queen on a throne"), ("a man and a woman in rags", "a man in rags | a woman in rags"), ("a guard and a mage in a red robe", "a guard | a mage in a red robe"),
+            ("Tom, Marta and Rolf sit at the table", "Tom sits at the table | Marta sits at the table | Rolf sits at the table"), ("a smith and Marta talk", "a smith talks | Marta talks"),
+            ("a king and a queen sit on their thrones, two guards stand at the door and a jester dances for them", "a king sits on a throne | a queen sits on a throne | two guards stand at the door | a jester dances for them"),
+            ("the king sits on his throne and the queen stands beside him", "the king sits on his throne | the queen stands beside him"), ("two guards stand at the door while a jester dances", "two guards stand at the door | a jester dances"),
+            # a word for several
+            ("a family of four", "a man | a woman | two children"), ("a noble couple", "a nobleman | a noblewoman"), ("three couples dancing", "three men dancing | three women dancing"), ("the king with his court", "the king | three courtiers"),
+            ("a bandit chief and five of his men", "a bandit chief | five bandits"), ("Captain Rolf with his men", "Captain Rolf | guards"), ("a king surrounded by his loyal knights", "a king | the loyal knights"),
+            ("a group of pilgrims led by an old priest", "four pilgrims | an old priest"), ("a priest with a large congregation", "a priest | nine villagers"), ("half a dozen guards and lots of villagers", "six guards | eight villagers"),
+            ("an adventuring party", "a fighter | a cleric | a wizard | a rogue"), ("a small group of five guards", "five guards"),
+            # some of them
+            ("a captain and six guards, two of them with crossbows", "a captain | four guards | two guards with crossbows"), ("two guards, one with a crossbow and the other with a sword", "a guard with a crossbow | a guard with a sword"),
+            ("three sisters, one old with a stick, one fat and one young", "an old sister with a stick | a fat sister | a young sister"), ("four guests, one of them drunk", "three guests | one drunk guest"))
+    # several sentences: who goes on, who is new, and of whom something was said already
+    SENTENCES = (("The king sits on the throne. Two guards stand at the door. A cook works in the kitchen.", "The king sits on the throne | Two guards stand at the door | A cook works in the kitchen."),
+                 ("the king and his four servants. Two of the servants sweep the floor and the others bow to the king", "the king | two servants sweep the floor | two servants bow.."),
+                 ("four servants. Two sweep the floor and two bow to the king", "two servants sweep the floor | two servants bow.."), ("six guards. Two of them stand at the door, one sleeps and one sings", "two guards stand at the door | a guard sleeps | a guard sings | two guards"),
+                 ("the king should wear a dark red cloak. Both guards in red cloaks", "the king should wear a dark red cloak | the two guards in red cloaks"),
+                 ("Old Tom is a farmer. He wears a gray coat. His wife Marta sells eggs.", "Old Tom is a farmer. He wears a gray coat | the wife Marta beside him sells eggs."),
+                 ("A merchant sells fish. Her daughter plays beside her.", "A female merchant sells fish | the daughter plays beside her."),
+                 ("a priest and three acolytes. The acolytes light the candles, the priest prays at the altar.", "a priest prays at the altar | three acolytes light the candles"),
+                 ("There is a king on the throne. There are two guards beside him. The guards have halberds.", "There is a king on the throne | two guards beside him, with halberds"),
+                 ("Put a king on the throne. Put two guards beside him. Give the guards red cloaks.", "Put a king on the throne | two guards beside him, with red cloaks"),
+                 ("A king sits on the throne. The old king greets everybody.", "An old king sits on the throne and bows.."),
+                 ("The guard at the gate has a spear. The guard at the tower has a bow.", "The guard at the gate has a spear | The guard at the tower has a bow."),
+                 ("A cook works for the king. The king is old.", "A cook works for the king | The king is old."), ("Marta is a baker. Marta sells bread.", "Marta is a baker. Marta sells bread."),
+                 ("Marta and Tom are married. Marta cooks. Tom cuts wood.", "Marta is married. Marta cooks | Tom is married. Tom cuts wood."),
+                 ("St. Mary prays at the altar. Dr. Faust reads a book.", "St. Mary prays at the altar | Dr. Faust reads a book."),
+                 ("A bandit chief and five of his men sit around a fire. One of the bandits plays the flute. The chief counts coins.",
+                  "A bandit chief sits around a fire and counts coins | a bandit sits around a fire and plays the flute | four bandits sit around a fire"),
+                 ("Four guests sit at the tables. Two of them play cards and the others drink.", "two guests sit at the tables and play cards | two guests sit at the tables and drink"),
+                 ("Four guards. Two stand at the door, the others walk around.", "two guards stand at the door | two guards walk around"),
+                 ("Four guards. Two of them stand at the door. The other two walk around.", "two guards stand at the door | two guards walk around"),
+                 ("Three guards stand at the gate. One of them is an old dwarf.", "an old dwarf guard stands at the gate | two guards stand at the gate"),
+                 ("Three bards. One sings, one plays the lute and the third dances.", "a bard sings | a bard plays the lute | a bard dances"), ("Two sisters. One is a witch, the other is a priestess.", "a female witch | a female priestess"),
+                 ("Captain Rolf commands six guards. The guards stand in a row.", "Captain Rolf commands six guards | six guards stand in a row."), ("A mother and her two children. The children play in the middle.", "A mother | two children play in the middle"),
+                 ("A merchant with two bodyguards. The bodyguards never leave his side. The merchant sells swords.", "A merchant sells swords | two bodyguards never leave his side"),
+                 ("An elf archer. An elf mage. A dwarf warrior.", "An elf archer | An elf mage | A dwarf warrior."), ("Nobles in fine clothes. They dance. The musicians play the lute.", "Nobles in fine clothes. They dance | The musicians play the lute."),
+                 ("Grim: a dwarf smith with a red beard. He hates elves. The dwarf hammers at the anvil.", "Grim: a dwarf smith with a red beard. He hates elves. The dwarf hammers at the anvil"),
+                 ("a man in a red shirt. He is very old. Very ugly. He limps.", "a man in a red shirt. He is very old. Very ugly. He limps."), ("a patrol of four guards walks through the market", "four guards walk through the market"),
+                 ("two guards at the door, a cook in the kitchen and a merchant with her daughter", "two guards at the door | a cook in the kitchen | a female merchant | the daughter beside her"),
+                 ("the king, his wife and his four servants. Two of the servants sweep the floor and the others bow to the king", "the king | the queen | two servants sweep the floor | two servants bow.."))
+    SENTENCES += (("Four loyal servants bring wine. Two guards stand beside the thrones. The guards wear red cloaks.", "Four loyal servants bring wine | Two guards stand beside the thrones, in red cloaks"),
+                  ("Four men. Two guard the door, the others sleep.", "two men guard the door | two men sleep"), ("Six servants. One cook works in the kitchen.", "Six servants | One cook works in the kitchen."),
+                  ("Four men. One guards the door, the others sleep.", "a man guards the door | three men sleep"))
+    # who belongs to somebody stays beside them, if nobody says where they are or what they do
+    BESIDE = (("her daughter", "her daughter beside her"), ("his wife Marta sells eggs", "his wife Marta beside him sells eggs"), ("his squire", "his squire beside him"), ("their two children", "their two children beside them"),
+              ("two bodyguards", "two bodyguards beside them"), ("a big black dog", "a big black dog beside them"), ("her daughter in a blue dress", "her daughter beside her in a blue dress"), ("her daughter plays", "her daughter beside her plays"),
+              ("her son with a cat on his shoulder", "her son beside her with a cat on his shoulder"))
+    THERE = ("her daughter plays at the well", "his squire sleeps", "his wife who cooks in the kitchen", "their children in the middle", "his four servants", "two guards", "a spear", "his wife sits at the table", "her son behind the counter")
+    ONE = ("a knight and his sword", "a king with his golden crown", "a soldier and drunk", "a smith and father of three", "Tom: a guard and a drunk", "a noble with a dragon on his robe", "a guard in black and gold",
+           "King Aldric: a king with a jester on his robe", "a servant serves the king and his guests", "a merchant who sells dogs and cats",
+           "two dwarf guards with red beards and red cloaks", "a cook who sings and dances", "a knight of the order of the rose and thorn", "many years ago he was a king and warrior", "the leader of the band", "a guard of the city and castle",
+           "a circle of stones and a druid", "a pair of guards", "a bard with her lute")
+
+    def test_each_of_several_has_a_sentence_of_their_own(self):
+        """"The king and his four loyal servants" was a king alone, and nobody was told"""
+        self.opened()
+        somebody = aurora_mcp.are_people(aurora_mcp.own_files(), ())
+        for words, those in (*self.BESIDE, *((words, words) for words in self.THERE)):
+            with self.subTest(words):
+                self.assertEqual(groups.beside(words, "with"), those)
+        self.assertEqual(groups.beside("a big black dog", "and"), "a big black dog")  # it belongs to nobody
+        for words, are in (("a crown on him", False), ("a long cloak behind her", False), ("a hood over her", False), ("a boy behind him", True), ("an old woman with him", True)):
+            self.assertEqual(bool(somebody(words)), are, words)
+        reactions = (("a guard follows the king and the queen", "a guard .."), ("The guard greets dwarves with 'Hail', and women with 'My lady'", "The guard .."))
+        for line, those in (*self.SAID, *self.SENTENCES, *reactions, *((line, line) for line in self.ONE)):
+            with self.subTest(line):
+                pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
+                self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
+
+    def test_him_her_and_them_are_somebody(self):
+        """"A jester juggles before them": them was nobody, and he juggled in the middle of the room. Two guards "behind him" stood at the door"""
+        self.opened()
+        somebody = aurora_mcp.are_people(aurora_mcp.own_files(), ())
+        for text, last in (("Three guests talk beside the throne. A jester juggles before them.", "A jester juggles before the guests."), ("Two nobles sit at the table. A servant stands behind them.", "A servant stands behind the nobles."),
+                           ("A king sits on his throne. A jester dances before him. Two guards stand behind him.", "Two guards stand behind the king."), ("The king and the queen sit on their thrones. A jester dances before them.", "A jester dances before the king."),
+                           ("Marta sells eggs. A boy sits next to her.", "A boy sits next to Marta."), ("A merchant waits there. A guard stands behind her.", "A guard stands behind the merchant."), ("Old Tom: a fat innkeeper\na drunk who sleeps behind him", "a drunk who sleeps behind Old Tom"),
+                           ("The king stands there. The queen talks to a guard. A maid stands behind her.", "A maid stands behind the queen."), ("a merchant\nan old man talks to a boy next to him", "an old man talks to a boy next to him"),
+                           ("A mother stands there. A boy stands behind her chair.", "A boy stands behind her chair."), ("The king sits on the throne and the queen sits beside him.", "the queen sits beside the king."), ("a knight\na squire beside him", "a squire beside him"),
+                           ("a wolf\na king with a crown on him", "a king with a crown on him")):
+            with self.subTest(text):
+                self.assertEqual(whereto.apart(aurora_mcp.lines_about(text)[0], whereto.People(somebody, shelf.folk()))[-1], last)
+
+    def test_a_number_is_how_many_and_no_name(self):
+        """"Two guards stand beside the thrones": one guard stood there, and his name was Two, for "guards" is also what Marta does"""
+        for line in ("Two guards in red cloaks", "Both guards", "Some guards at the door", "Several cooks work here", "Every guard", "Those guards stand there", "The guards at the door", "Loyal guards in red", "Tired cooks work here", "Tired guards at the door",
+                     "City guards in red cloaks", "Royal guards", "Drunken guards who sleep"):
+            self.assertEqual(people.name_in(line, lambda word: False), ("", line))
+        for line, name in (("Marta guards the door", "Marta"), ("Marta cooks", "Marta"), ("Old Marta cooks in the kitchen", "Old Marta"), ("Marta sits at the table", "Marta")):
+            self.assertEqual(people.name_in(line, lambda word: False)[0], name)
+        self.opened()
+        own, items = aurora_mcp.own_files(), aurora_mcp.item_rows()
+        creatures = aurora_mcp.palette.rows("creature", own, ())
+        for piece in dict.fromkeys(piece for _, those in (*self.SAID, *self.SENTENCES) for piece in those.split(" | ")):
+            if (number := people.NUMBERS.get(piece.split()[0].lower(), 1)) == 1:
+                continue
+            with self.subTest(piece):
+                one = shelf.folk().understood(piece[:1].upper() + piece[1:], items, creatures, own, (), "", {}, piece)
+                self.assertNotIn(one.title.lower().split()[0], {*people.HOW_MANY, *people.NUMBERS})
+                self.assertEqual(one.many, number)
+
+    def test_the_men_of_a_goblin_chief_are_goblins(self):
+        for line, those in (("a goblin chief and five of his men", ["a goblin chief and five goblins"]), ("an orc warlord and four of his men", ["an orc warlord and four orcs"]), ("a pirate captain, his first mate and the crew", ["a pirate captain, his first mate and five sailors"]),
+                            ("a merchant and his men", ["a merchant and guards"]), ("a priest with his men", ["a priest with pilgrims"])):
+            self.assertEqual(groups.told_apart(line, people.beings(), people.WOMAN, people.MAN, people.plain), those, line)
+
+    def test_who_somebody_is_ends_before_what_they_do(self):
+        """"Servants pour wine for the king" was a king, and "a farmer feeds a wolf" a wolf"""
+        self.opened()
+        items, beings, own = aurora_mcp.item_rows(), base.palette.rows("creature", {}, ()), {}
+        for line, title, many, female in (("servants pour wine for the king", "Servant", 3, 0), ("a cook for the king", "Cook", 1, 0), ("an advisor to the king", "Advisor", 1, 0), ("a farmer feeds a wolf", "Farmer", 1, 0), ("a ranger with a wolf", "Ranger", 1, 0),
+                                          ("an old man at the table", "Old Man", 1, 0), ("an usher at the door", "Usher", 1, 0), ("two maids offer cake to the guests", "Maid", 2, 1), ("a merchant counts her coins", "Merchant", 1, 1),
+                                          ("a bard sings for the queen", "Bard", 1, 0), ("a noble lady waits for her knight", "Lady", 1, 1), ("the smith's daughter", "Daughter", 1, 1), ("two guards beside the king", "Guard", 2, 0),
+                                          ("an orc who serves the wizard", "Orc", 1, 0), ("a man who is a wizard", "Wizard", 1, 0), ("a woman from the hills who works as a smith", "Smith", 1, 1), ("a wolf howls at the moon", "Wolf", 1, 0), ("a wolf guards the bridge", "Wolf", 1, 0), ("a dwarf bouncer at the door", "Dwarf Bouncer", 1, 0), ("an elf usher at the door", "Elf Usher", 1, 0),
+                                          ("the guard captain in plate", "Guard Captain", 1, 0), ("two dwarf guards at the door", "Dwarf Guard", 2, 0), ("a dwarf guards the door", "Dwarf", 1, 0), ("a captain of the guard", "Guard Captain", 1, 0), ("the townsfolk", "Townsfolk", 3, 0), ("two children", "Child", 2, 0),
+                                          ("Marta", "Marta", 1, 1), ("Old Marta sits at the table", "Old Marta", 1, 1), ("Tom sits down", "Tom", 1, 0), ("Queen Mira", "Queen Mira", 1, 1), ("Guard Tom", "Guard Tom", 1, 0)):
+            with self.subTest(line):
+                who = people.understood(line, items, beings, own)
+                self.assertEqual((who.title, who.many, int(who.values.get("Gender") == "Female")), (title, many, female))
+
+    def test_the_king_is_the_one_who_stands_there(self):
+        """"The guards in red cloaks" made two more guards, and "the king in a blue robe" a second king"""
+        named = lambda there: sorted((creatures.called(one), len([item for item in one["Equip_ItemList"] if item.struct_id == wardrobe.SLOTS["cloak"][1]])) for one in there)
+        for first, then, after in (("two guards", "the guards in red cloaks", [("Guard", 1)] * 2), ("two guards", "both guards wear blue cloaks", [("Guard", 1)] * 2), ("a king and two guards", "his guards in red cloaks", [("Guard", 1), ("Guard", 1), ("King", 0)]),
+                                   ("a guard", "the old guard in a red cloak", [("Guard", 1)]), ("a guard", "the guard captain in a red cloak", [("Guard", 0), ("Guard Captain", 1)]), ("King Aldric, an old king", "the king should wear a red cloak", [("King Aldric", 1)]),
+                                   ("two guards", "the guard in a red cloak", [("Guard", 0), ("Guard", 0), ("Guard", 1)]), ("two guards", "a guard in a red cloak", [("Guard", 0), ("Guard", 0), ("Guard", 1)]), ("two guards", "the guards", [("Guard", 0)] * 2)):
+            with self.subTest(then):
+                self.opened()
+                self.crowd(first)
+                said, there = self.crowd(then)
+                self.assertEqual(named(there), after)
+                self.assertEqual("which one is meant" in said, then == "the guard in a red cloak")
+                self.assertEqual("already, so nobody was made" in said, then == "the guards")
+
+    def test_in_a_second_area_they_have_a_place_too(self):
+        """Two guards of the same kind stood in the middle of the second hall, with nothing to do"""
+        self.opened()
+        self.crowd("two guards")
+        self.module.call("new_area", name="Tower", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+        said, *_ = self.module.call("make_person", who="two guards", area="Tower")
+        self.assertRegex(said, "There already: 'Guard'")
+        there = module_check.load_gff(self.module.files()["tower.git"])[0]["Creature List"]
+        posts = [str(one["Tag"]) for one in module_check.load_gff(self.module.files()["tower.git"])[0]["WaypointList"]]
+        self.assertEqual([len(there), said.count("stand guard at the door"), sum(tag.startswith("POST_") for tag in posts)], [2, 1, 2])
 
 
 if __name__ == "__main__":

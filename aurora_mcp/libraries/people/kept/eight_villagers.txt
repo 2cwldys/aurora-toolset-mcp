@@ -1,0 +1,79 @@
+# A crowd from one sentence: men and women, young and old, each with a face, hair and clothes of their own, and none of them needs a blueprint of their own
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_person(who="eight villagers", area="Hall")
+also: shown first, and made after a yes
+shows: clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 279, 2026-12-26, b6a05921: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Villager', blueprint villager: Human man, Commoner 1, True Neutral. Chosen or said: head 9; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Brown Vest and Cream Shirt. Placed, the 8 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these.
+  - In hall and saved, nothing more to do:
+  - Villager: 8, stand in the open, (12.9, 24.9), (13.9, 27.9), (15.9, 23.9), (16.9, 26.9), (11.4, 27.1), (13.6, 22.4), (16.1, 29.4), (18.4, 24.6)
+  - no free seat for Villager: they stand. furnish(area, 'chairs') brings some
+  - new item brown_vest_cream (Brown Vest and Cream Shirt), put together from pieces of the game
+  - Silent when a player clicks on them: Villager. Shall they speak? make_person("everybody has something to say", area="hall")
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  brown_vest_cream.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 3, Identified 1, Leather1Color 128, Leather2Color 3, LocalizedName "Brown Vest and Cream Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature villager: at 11.4 27.1, 250°, Appearance_Head 22, Color_Hair 19, Color_Skin 1, ScriptHeartbeat au_life, SoundSetFile 4, Tag VILLAGER_5
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "One more, then I really go home.", AU_SAY_2 "He sold the cow and kept the bell. The bell!", AU_SAY_3 "*laughs*", AU_SAY_4 "*raises a mug*"
+      wears brown_vest_cream as: ArmorPart_LShin 9, ArmorPart_Pelvis 26, ArmorPart_RShin 9, ArmorPart_Robe 20, Leather1Color 45, Leather2Color 166, LocalizedName "Dark Gray Coat and White Shirt"
+    creature villager: at 12.9 24.9, 296°, ScriptHeartbeat au_life, Tag VILLAGER_1
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*scratches the head*", AU_SAY_2 "*raises a mug*", AU_SAY_3 "He sold the cow and kept the bell. The bell!", AU_SAY_4 "Did you hear? Another wagon was robbed."
+    creature villager: at 13.6 22.4, 340°, Appearance_Head 25, Color_Hair 16, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag VILLAGER_6
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 98, Cloth2Color 174, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*scratches the head*", AU_SAY_2 "*raises a mug*", AU_SAY_3 "One more, then I really go home.", AU_SAY_4 "You still owe me for the last round!"
+    creature villager: at 13.9 27.9, 206°, Color_Hair 23, Color_Skin 1, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag VILLAGER_2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 3, Cloth2Color 1, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "One more, then I really go home.", AU_SAY_3 "Prices like these? Robbery.", AU_SAY_4 "You still owe me for the last round!"
+    creature villager: at 15.9 23.9, 27°, Appearance_Head 10, Color_Hair 9, ScriptHeartbeat au_life, Tag VILLAGER_3
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "My back says that rain is coming.", AU_SAY_2 "Did you hear? Another wagon was robbed.", AU_SAY_3 "*laughs*", AU_SAY_4 "He sold the cow and kept the bell. The bell!"
+      wears brown_vest_cream as: Cloth1Color 3, Cloth2Color 107, Leather1Color 107, LocalizedName "Dark Green Shirt and Brown Trousers"
+    creature villager: at 16.1 29.4, 160°, Appearance_Head 15, ScriptHeartbeat au_life, Tag VILLAGER_7
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "One more, then I really go home.", AU_SAY_2 "You still owe me for the last round!", AU_SAY_3 "*scratches the head*", AU_SAY_4 "Prices like these? Robbery."
+      wears brown_vest_cream as: Cloth2Color 98, Leather1Color 1, LocalizedName "Burgundy Vest and Beige Shirt"
+    creature villager: at 16.9 26.9, 117°, Appearance_Head 10, Color_Hair 12, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag VILLAGER_4
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 107, Cloth2Color 2, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "Prices like these? Robbery.", AU_SAY_2 "My back says that rain is coming.", AU_SAY_3 "*raises a mug*", AU_SAY_4 "Did you hear? Another wagon was robbed."
+    creature villager: at 18.4 24.6, 70°, Appearance_Head 17, Color_Hair 23, Color_Skin 1, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag VILLAGER_8
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 25, Cloth2Color 166, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "He sold the cow and kept the bell. The bell!", AU_SAY_2 "*raises a mug*", AU_SAY_3 "*laughs*", AU_SAY_4 "*scratches the head*"
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+  villager.utc
+    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Villager", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: brown_vest_cream
+    FeatList: 0
+    SkillList

@@ -1,4 +1,5 @@
 """Tests of how people react: what the words of a sentence mean, and what is said back as not understood. Neither the game nor the toolset is needed"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -85,6 +86,36 @@ class Words(unittest.TestCase):
         self.assertEqual(read("a fat baker in a brown dress who bakes at the oven, runs away and calls for help when attacked")[0][0], "a fat baker in a brown dress who bakes at the oven")
         lines = read("a guard\na baker in a dress\nShe runs away when somebody attacks her\nWhen it rains they go inside")
         self.assertEqual([(rest, bool(reacts)) for rest, reacts in lines], [("a guard", False), ("a baker in a dress", True), ("everybody", True)])
+
+    def test_each_keeps_their_own_reactions(self):
+        """In "the guards salute the king. A cook works in the kitchen." it was the cook who saluted, and "the others bow" was done by those who sweep"""
+        for said, those in {
+            "A guard bows to the king and a maid sweeps the floor": [("A guard bows..  and a maid sweeps the floor", ["sees @king | *bows*"])],
+            "Two sweep the floor and the others bow to the king": [("Two sweep the floor and the others bow..", ["sees @king | *bows*"])],
+            "The king and the queen salute whoever comes in": [("The king and the queen bow..", ["sees | *salutes*"])],
+            "Two guards stand at the door. The guards salute the king. A cook works there.": [("Two guards stand at the door. The guards bow.. . A cook works there.", ["sees @king | *salutes*"])],
+            "A beggar sits there. When a player comes near, he says 'A coin?'. Two guards patrol.": [("A beggar sits there ... Two guards patrol.", ["sees | A coin?"])],
+            "A barkeeper pours beer and greets elves with 'Welcome.' A bard plays.": [("A barkeeper pours beer  ...  A bard plays.", ["sees elf | Welcome."])],
+            "two guards at the door and a cook in the kitchen\nThe guards salute the king": [("two guards at the door and a cook in the kitchen", []), ("The guards ..", ["sees @king | *salutes*"])],
+            "two guards at the door\nThe guards salute the king": [("two guards at the door ..", ["sees @king | *salutes*"])],
+        }.items():
+            with self.subTest(said):
+                lines = reacting.taken(said).split("\n")
+                self.assertEqual([(re.sub(reacting.SIGN, "..", line).strip(), list(reacting.opened(line)[1].rows)) for line in lines], those)
+                self.assertNotRegex(" ".join(reacting.opened(line)[0] for line in lines), r"\bbows?\b")  # the verb was only for whoever tells them apart
+
+    def test_who_else_is_named_is_neither_lost_nor_made(self):
+        for said, rest, rows in (
+            ("A merchant at the stall says 'Buy!' when somebody comes near, and two children play beside her", "A merchant at the stall, and two children play beside her", ["sees | Buy!"]),
+            ("He knits when somebody comes near, and two children play", "He knits, and two children play", []),
+            ("two servants bow to the king and the queen", "two servants", ["sees @king | *bows*", "sees @queen | *bows*"]),
+            ("a guard salutes the king and queen", "a guard", ["sees @king | *salutes*", "sees @queen | *salutes*"]),
+            ("two servants bow to the king and sweep", "two servants and sweep", ["sees @king | *bows*"]),
+            ("a guard follows the king and the queen", "a guard", []),
+            ("A guard with a bow says 'Halt!' when a player comes near", "A guard with a bow", ["sees | Halt!"])):
+            with self.subTest(said):
+                (left, reacts), = read(said)
+                self.assertEqual((left, list(reacts.rows)), (rest, rows))
 
     def test_whose_shop_it_is(self):
         """The line before can be about everybody, or about somebody else"""

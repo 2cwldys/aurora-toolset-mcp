@@ -1913,6 +1913,22 @@ class Tests(WithToolset):
             self.assertEqual(aurora_mcp.places_of(["a chest and a table at 5, 6", "a bed"], own=lambda *_: True)[:2], (["a chest", "a table", "a bed"], [Where("inn", 5, 6)] * 2 + [Where("inn")]))  # they stand together
             self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it"], name="Oak Table")[0], ["Oak Table: a table", "four chairs around it"])
 
+    def test_another_is_told_from_what_somebody_has(self):
+        """whereto.People: "his squire" and "the queen" are somebody else, "his sword" isn't, and who is spoken about stays where they are"""
+        some = whereto.People(lambda words: bool(re.search(r"\b(?:kings?|queen|knight|squire|servants?|guards?|guests?)$", re.split(r",|\s(?:with|in|on|who|sits?|stands?|greets?|follows?|smiles)\b", words.strip())[0])))
+        for line, parts in (("the king and the queen", ["the king", "the queen"]), ("a knight and his squire", ["a knight", "the squire"]), ("a knight and his sword", None), ("the king and his four servants", ["the king", "four servants"]),
+                            ("the king with loyal servants", ["the king", "loyal servants"]), ("Aldric and his guards", ["Aldric", "the guards"]), ("a guard follows the king and the queen", None), ("the king greets the guests and the queen smiles", ["the king greets the guests", "the queen smiles"]),
+                            ("the king, the queen and a guard", ["the king", "the queen", "a guard"]), ("the king, his sword and the queen", ["the king, his sword", "the queen"]), ("Rolf: a knight with his squire", ["Rolf: a knight", "the squire"]), ("Rolf: a guard and a servant", None)):
+            self.assertEqual(whereto.apart([line], some), parts or [line])
+
+    def test_the_guards_are_those_who_stand_there(self):
+        there = [{"guard"}, {"guard"}, {"king aldric"}, {"dwarf guard"}, {"old cook"}, {"barmaid"}]
+        for line, meant in (("the king in a blue robe", ([2], "in a blue robe")), ("the guards in red cloaks", ([0, 1, 3], "in red cloaks")), ("his guards wear red cloaks", ([0, 1, 3], "in red cloaks")), ("both guards should carry torches", ([0, 1], "with torches")),
+                            ("the two guards", ([0, 1], "")), ("the guard in a red cloak", ([0, 1], None)), ("the old cook in white", ([4], "in white")), ("the fat old king has a beard", ([2], "fat old, with a beard")), ("the king, in red", ([2], "in red")),
+                            ("the dwarf guard is bald", ([3], "bald")), ("the guard captain in plate", None), ("a guard in plate", None), ("two guards", None), ("the queen in green", None), ("the kingdom in ruins", None)):
+            self.assertEqual(whereto.those_said(line, there), meant, line)
+        self.assertEqual([whereto.meant_by(said, there) for said in ("guard", "guards", "king", "cook", "maid")], [[0, 1], [0, 1, 3], [2], [4], []])
+
     def test_areas_are_found_however_they_are_written(self):
         shown = {"goblinmeadow": "Goblin Meadow", "inn": "The Old Inn", "inn2": "Old Inn", "mill": "Mill"}
         for said, code in (("goblinmeadow.are", "goblinmeadow"), ("goblin_meadow", "goblinmeadow"), ("the Goblin-Meadow", "goblinmeadow"), ("the old inn", "inn"), ("old inn", "inn2"), ("the_mill", "mill"), ("old_inn", None),

@@ -1,0 +1,139 @@
+# Plain clothes in words, put together from the game's own pieces: a vest over a shirt, a coat, an apron, a doublet and rags, other pieces for a woman than for a man, and later another color of which only that changes
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_thing(what="Work Vest: a brown vest over a white shirt and gray trousers\nSunday Coat: a long dark green coat over a cream shirt")
+call: make_person(who="Jon: a farmer in a gray vest over a white shirt\nMartha: a farmer woman in a gray vest over a white shirt\nPip: a beggar in olive rags\nBerta: a cook with a white apron over a blue dress\nSir Edwin: an old nobleman in a dark red doublet with gold trim", area="Hall")
+call: make_person(who="a dark blue vest over a white shirt", name="Jon")
+also: shown first, and made after a yes
+shows: clothes shelf.MAKERS, clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 279, 2026-12-26, 7a0cbf44: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Work Vest', blueprint work_vest: new item brown_vest_white (Brown Vest and White Shirt), put together from pieces of the game.
+  - Made 'Sunday Coat', blueprint sunday_coat: new item dark_green_coat (Dark Green Coat and Cream Shirt), put together from pieces of the game.
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['work_vest'].
+said 3
+  - Made 'Jon', blueprint jon: Human man, Commoner 1, True Neutral. Chosen or said: head 16; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Gray Vest and White Shirt.
+  - Made 'Martha', blueprint martha: Human woman, Commoner 1, True Neutral. Chosen or said: head 2; skin normal; hair black; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Gray Vest and White Shirt.
+  - Made 'Pip', blueprint pip: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin tan; hair blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Olive Rags.
+  - Made 'Berta', blueprint berta: Human woman, Commoner 1, True Neutral. Chosen or said: head 13; skin fair; hair auburn; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: White Apron and Blue Dress.
+  - Made 'Sir Edwin', blueprint sir_edwin: Human man, Commoner 1, True Neutral. Chosen or said: head 22; skin tan; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Dark Red Doublet and Gold Trim.
+  - In hall and saved, nothing more to do:
+  - Jon: work in the open, (13.9, 27.9)
+  - Martha: work in the open, (15.9, 23.9)
+  - Pip: beg near the entrance, (5.8, 15.8)
+  - Berta: work in the open, (16.9, 26.9)
+  - Sir Edwin: stand in the open, (12.9, 24.9)
+  - no free seat for Sir Edwin: stands. furnish(area, 'chairs') brings some
+  - new item gray_vest_white (Gray Vest and White Shirt), put together from pieces of the game
+  - new item gray_vest_white2 (Gray Vest and White Shirt), put together from pieces of the game
+  - new item olive_rags (Olive Rags), put together from pieces of the game
+  - new item white_apron_blue (White Apron and Blue Dress), put together from pieces of the game
+  - new item dark_red_doublet (Dark Red Doublet and Gold Trim), put together from pieces of the game
+  - Silent when a player clicks on them: Jon, Martha, Pip, Berta, Sir Edwin. Shall they speak? make_person("everybody has something to say", area="hall")
+said 4
+  - Changed 'Jon', blueprint jon: Human, Commoner 1, True Neutral. Wears: Dark Blue Vest and White Shirt.
+  - To place: make_person('Jon', area=..., next_to=...).
+  - new item dark_blue_vest (Dark Blue Vest and White Shirt), put together from pieces of the game
+  - 1 placed copy of jon changed, too
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  berta.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Berta", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: white_apron_blue
+    FeatList: 0
+    SkillList
+  dark_blue_vest.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 25, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Blue Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  dark_red_doublet.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 103, Identified 1, Leather1Color 103, Leather2Color 174, LocalizedName "Dark Red Doublet and Gold Trim", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
+  gray_vest_white.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 21, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Gray Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  gray_vest_white2.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 21, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Gray Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 1, LShin 63, LThigh 63, Neck 1, Pelvis 63, RBicep 4, RFArm 4, RFoot 6, RHand 1, RShin 63, RThigh 63, Torso 50
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature berta: at 16.9 26.9, 117°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    creature jon: at 13.9 27.9, 206°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    creature martha: at 15.9 23.9, 27°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    creature pip: at 5.8 15.8, 315°, ScriptHeartbeat au_life
+      VarTable: AU_DO beg
+    creature sir_edwin: at 12.9 24.9, 296°, ScriptHeartbeat au_life
+      VarTable: AU_DO talk, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "*raises a cup*", AU_SAY_2 "More wine, if you please!", AU_SAY_3 "And then the horse sat down. In the river!", AU_SAY_4 "*chuckles*"
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  jon.utc
+    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Jon", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_blue_vest
+    FeatList: 0
+    SkillList
+  martha.utc
+    fields: Appearance_Head 2, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Martha", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: gray_vest_white2
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+  olive_rags.uti
+    fields: BaseItem 2, Cloth1Color 17, Cloth2Color 17, Identified 1, Leather1Color 3, Leather2Color 3, LocalizedName "Olive Rags", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 1, RHand 1, RShin 1, RThigh 4, Torso 9
+  pip.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Pip", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: olive_rags
+    FeatList: 0
+    SkillList
+  sir_edwin.utc
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Sir Edwin", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_red_doublet
+    FeatList: 0
+    SkillList
+  sunday_coat.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 3, Identified 1, Leather1Color 107, Leather2Color 128, LocalizedName "Sunday Coat", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 9, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 9, RThigh 4, Robe 20, Torso 50
+  white_apron_blue.uti
+    fields: BaseItem 2, Cloth1Color 27, Cloth2Color 27, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Blue Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 3, LFArm 3, LFoot 6, LHand 1, LShin 63, LThigh 63, Neck 1, Pelvis 63, RBicep 3, RFArm 3, RFoot 6, RHand 1, RShin 63, RThigh 63, Robe 38, Torso 50
+  work_vest.uti
+    fields: BaseItem 2, Cloth1Color 21, Cloth2Color 3, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Work Vest", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50

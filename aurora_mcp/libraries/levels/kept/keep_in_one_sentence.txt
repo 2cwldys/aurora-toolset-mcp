@@ -5,6 +5,7 @@ call: make_person(who="two guards in the first chamber\nKing Aldric: a king on h
 call: new_area(name="Deep Keep", tileset="tkeep", rooms="a keep with four chambers, one of them is a library, the others are bedrooms, an altar in the seventh chamber")
 shows: levels grade, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, b505f190: the first one
+accepted: after update 279, 2026-12-26, 15f3a8e7: people wear plain and royal clothes now that are put together from the game's own pieces: a king has royal ones, where the palette had nothing
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -54,10 +55,11 @@ said 1
   - 'each chamber': rooms 2 at 35, 85; 3 at 20, 110; 4 at 40, 45; 5 at 20, 15; 6 at 85, 15; 7 at 110, 10 m
 said 2
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 4; skin normal; hair black; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. The item palette has nothing that somebody like this mostly wears, so it keeps what its blueprint has on.
-  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 9; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. The item palette has nothing that somebody like this mostly wears, so it keeps what its blueprint has on.
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 9; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Purple Regalia.
   - In oldkeep and saved, nothing more to do:
   - Guard: 2, stand guard at the door, (27.6, 94.4), (27.5, 92.6)
   - King Aldric: sit on the throne, (113.0, 10.0)
+  - new item purple_regalia (Purple Regalia), put together from pieces of the game
   - Silent when a player clicks on them: Guard, King Aldric. Shall they speak? make_person("everybody has something to say", area="oldkeep")
   - 'the first chamber' is room 2 at 35, 85 m
   - 'the last chamber' is room 7 at 110, 10 m
@@ -239,6 +241,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: purple_regalia
     FeatList: 0
     SkillList
   module.ifo: Mod_Entry_Area oldkeep, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 85.00
@@ -498,3 +501,6 @@ module
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
     waypoint nw_waypoint001: at 27.5 94.4, 180°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  purple_regalia.uti
+    fields: BaseItem 2, Cloth1Color 41, Cloth2Color 55, Identified 1, Leather1Color 58, Leather2Color 58, LocalizedName "Purple Regalia", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 3, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 3, RThigh 4, Robe 4, Torso 50

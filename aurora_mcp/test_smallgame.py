@@ -373,6 +373,10 @@ GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_a
          "nw_maarcl055": ("Cloak of Shelter", 7)}
 # the looks of a part of the body: which colors each has, a stripe for every word, and how well it protects as a chest: bare skin, plate, cloth, chain and leather
 LOOKS = {1: ("skin", 0), 2: ("metal1 metal1 metal2 leather1", 8), 3: ("cloth1 cloth1 cloth2 leather2", 0), 4: ("metal1 cloth1 metal2 cloth2", 5), 5: ("leather1 leather1 leather2 cloth1", 2)}
+# what plain clothes are put together from, as the game has it: the numbers of the pieces, and which colors they take
+PLAIN = {"chest": {9: "cloth2 cloth2 leather1", 39: "cloth1 cloth1 cloth2", 50: "cloth2 cloth2 metal1"}, "pelvis": {2: "cloth1 cloth2", 26: "cloth1 cloth2", 63: "cloth1"}, "leg": {4: "cloth1", 8: "cloth1 cloth2", 63: "cloth1"},
+         "shin": {3: "cloth1", 9: "cloth2", 16: "leather2 leather2 leather1", 63: "leather2"}, "foot": {6: "cloth1 cloth2"}, "bicep": {4: "leather1", 8: "metal1 cloth2"}, "fore": {4: "leather1 leather1 metal1", 8: "metal1 cloth2"},
+         "hand": {2: "leather1 skin"}, "robe": {6: "cloth1 cloth2 leather1 metal1", 20: "leather1 leather1 leather1 leather2", 38: "leather1"}}
 RACES = {"h": 1.0, "e": 0.95, "d": 0.75, "g": 0.6, "a": 0.65, "o": 1.1}  # how tall they are, for a human
 CUTS = 16  # rows of the table of cloaks
 HIDDEN = {f"HIDE{part}": part not in ("FOOTR", "FOOTL", "NECK", "HANDR", "HANDL", "HEAD") for part in "FOOTR FOOTL SHINR SHINL LEGR LEGL PELVIS CHEST BELT NECK FORER FOREL BICEPR BICEPL SHOR SHOL HANDR HANDL HEAD".split()}  # whether a robe does
@@ -450,6 +454,8 @@ def body():
         looks = {**{f"{part}{number:03}": (box(0.2 * wide, 0.15 * wide, 0.25 * tall, -0.1 * tall), LOOKS[number][0]) for part in modelbox.BODY for number in (LOOKS if part == "chest" else (1, 2, 3)) if number == 1 or not heavy},
                  **{f"head{number:03}": (box(0.18 * tall, 0.2 * tall, 0.25 * tall), "skin skin skin hair") for number in range(1, 2 if heavy else 26)},
                  **{f"robe{number:03}": (box(0.4 * tall, 0.3 * tall, 1.2 * tall, 0.1 * tall), LOOKS[3][0]) for number in (() if heavy else (3, 4))}}
+        looks |= {} if heavy else {f"{part}{number:03}": (box(*(tall * size for size in ((0.4, 0.3, 1.2, 0.1) if part == "robe" else (0.2, 0.15, 0.25, -0.1)))), words)
+                                   for part in (*modelbox.BODY, "robe") for number, words in PLAIN.get(re.sub(r"(?<=leg|hin|oot|cep|ore|and)[lr]$", "", part), {}).items()}
         files |= {f"{name}_{look}.mdl": model(f"{name}_{look}", mesh(look, faces, f"{human}_{look}")) for look, (faces, _) in looks.items()}
         files |= {f"{name}_{look}.plt": striped(words) for look, (_, words) in looks.items()} if name == human else {}
     return files

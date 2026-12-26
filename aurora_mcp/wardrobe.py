@@ -39,7 +39,7 @@ COMMON = {"plate": "Full Plate", "plate armor": "Full Plate", "plate mail": "Ful
           "outfit": "Commoner's Outfit", "tunic": "Commoner's Tunic", "helmet": "Pot Helmet", "helm": "Pot Helmet", "closed helmet": "Pot Helmet", "sword": "Longsword", "long sword": "Longsword",
           "great sword": "Greatsword", "two-handed sword": "Greatsword", "two handed sword": "Greatsword", "shortsword": "Short Sword", "axe": "Battleaxe", "battle axe": "Battleaxe",
           "great axe": "Greataxe", "two-handed axe": "Greataxe", "two handed axe": "Greataxe", "hand axe": "Handaxe", "double axe": "Double Axe", "hammer": "Warhammer", "war hammer": "Warhammer",
-          "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "cane": "Quarterstaff", "walking stick": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
+          "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "cane": "Quarterstaff", "walking stick": "Quarterstaff", "stick": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
           "bolts": "Bolt", "bullets": "Bullet", "shield": "Large Shield", "buckler": "Small Shield", "kite shield": "Large Shield", "spears": "Spear"}
 COMMON |= {word: name for name, words in {  # clothes that the palette has under no such name: the nearest in shape
     "Conjurer's Robe": "dress dresses gown gowns frock toga kimono", "Priest's Robe": "vestment vestments habit cassock", "Soldier's Tunic": "uniform uniforms livery",
@@ -70,6 +70,7 @@ class Cut(NamedTuple):
     item: Callable        # item(wish, code, haks) -> the file of the item
     about: str            # what is told of a new one, behind its name
     after: str = ""       # and at the end
+    fitted: Callable | None = None  # fitted(its wish, the fields of whoever wears it) -> its wish for them: the trousers of a man are other pieces than those of a woman
 
 
 def cut_for(phrase):
