@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A new module became two files with its first hak, and the one with its name was half of it** (`brought_in` in `aurora_mcp.py`): what the user has started new is worked on itself, without a copy.
+  But for a hak it is closed and opened again, and that went by its name, as if the user had asked for it: so the work went on in `NAME_agent.mod`, without a word. `NAME.mod` stayed behind, with
+  events whose scripts only the copy had. The checks of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) missed these four scripts. Whoever opens the same module again takes `open_again`.
+  Test: `test_a_new_module_stays_the_same_file_when_it_gets_a_hak`.
 - **Ten people of a wish take three seconds, though nothing is drawn for them** (`hakbox.py`): for each of them the same twenty tables were taken apart anew, and some of these have thousands of rows.
   `hakbox.read_table` knows a table by what is in its file, takes it apart once and gives everybody a copy that they may change. Ten take less than half a second now. Test:
   `test_a_table_is_only_taken_apart_once`.

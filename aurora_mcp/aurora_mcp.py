@@ -3125,7 +3125,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None, belong=N
         if meanwhile:
             meanwhile(module)
     finally:
-        open_module(str(module))
+        open_again(module)
         for _ in range(4):
             if not now().opening or now().question():
                 break

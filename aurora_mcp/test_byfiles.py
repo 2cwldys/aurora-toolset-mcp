@@ -280,6 +280,14 @@ class Taken(unittest.TestCase):
         self.assertIsNone(aurora_mcp.session)
         self.assertIn("1 areas: green (Green, tkeep, 4 x 4 tiles)", OPEN("lamp_shop")[0])
 
+    def test_a_new_module_stays_the_same_file_when_it_gets_a_hak(self):
+        """It is the user's own from the beginning. The work went on in a copy beside it without a word, and the first one kept the events whose scripts only the copy had"""
+        OPEN("lamp_shop", create=True)
+        with mock.patch.multiple(aurora_mcp, open_module=OPEN, close_toolset=CLOSE):
+            aurora_mcp.brought_in("my_things", {"lamp.txi": b"decal 1\n"})
+        self.assertEqual((aurora_mcp.session.module.name, aurora_mcp.module_haks()), ("lamp_shop.mod", ["my_things"]))
+        self.assertFalse((self.home / "modules" / "lamp_shop_agent.mod").exists())
+
     def test_steps_that_belong_together_come_in_at_once(self):
         """Nobody could watch how one thing comes after the other, so the file is only written once for all of them. What is new is shown first here, too, as long as the user wants that"""
         OPEN("lamp_shop", create=True)
