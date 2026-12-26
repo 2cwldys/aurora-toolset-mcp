@@ -1127,6 +1127,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   other a new maker that still asked the disk. No conflict told of it. After a merge the tests of BOTH sides run on what came out, above all those that look at every file.
 - **The tests grow into the time limit of their job** (`all_tests.py`): one file after the other took 13 of 15 minutes. They run side by side now, as many as the computer has room for. A test may
   therefore lean on nothing that another file does at the same time: no fixed port, no file in this folder, no fixed wait.
+- **A job is cut off after 15 minutes, and no test waits for anything** (`checks.yml`): it had needed 14 the day before, and GitHub's computers are now and then a fifth slower. `harness.py look` says
+  that a job took longer than it may, which sounds like a test that hangs: compare with how long it took before. Two computers share the tests now, `all_tests.py --part 1/2`. Whoever adds a third
+  adds it in the workflow, too: `test_the_computers_that_share_the_tests_do_all_of_them`.
 - **A job waits for ever for somebody else's server** (`checks.yml`): the packages of Wine never came, and the whole job stood still for its 25 minutes. A step that loads something has a limit of its
   own and a second and third try, and `harness.py look` names the step at which a job was stopped.
 - **A tool began to read a page of docs, and no job knew** (`checks.yml`): `look_up` opens docs/PITFALLS.md, but the jobs that test it named only docs/ENGINE.md. GitHub would have skipped them when

@@ -2,8 +2,10 @@
 new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
-    all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions"""
+    all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
+    all_tests.py --part 1/2 every second file: on GitHub two computers share them, and each needs half the time"""
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,11 +27,20 @@ def parts(folder, github):
             *(harness.Check(file, [*python, file], folder) for file in sorted(files, key=lambda file: (file not in SLOW, -(folder / file).stat().st_size)))]
 
 
+def portion(every, words):
+    """What one of several computers does of them: "1/2" is every second one. The longest stand first, so each of them gets as many of those"""
+    said = re.fullmatch(r"(\d+)/(\d+)", words)
+    if not said or not 1 <= int(said[1]) <= int(said[2]):
+        raise SystemExit(f"--part takes a share such as 1/2, not {words!r}")
+    return every[int(said[1]) - 1::int(said[2])]
+
+
 def main(names, folder=harness.ROOT, say=print):
-    if names:
+    mine = names[1] if names[:1] == ["--part"] and len(names) == 2 else ""
+    if names and not mine:
         return subprocess.run([sys.executable, harness.LONG, *names], cwd=folder).returncode
     github = bool(os.environ.get("GITHUB_ACTIONS"))
-    every = parts(folder, github)
+    every = portion(parts(folder, github), mine or "1/1")
     os.environ["PYTHONIOENCODING"] = "utf-8"  # what they print goes into a file
     os.environ["AURORA_STUDY"] = "none"  # only test_docs.py looks at the study pages, so whoever writes one waits for no other test
     if github:

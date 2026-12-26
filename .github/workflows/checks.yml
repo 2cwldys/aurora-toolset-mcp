@@ -120,6 +120,10 @@ jobs:
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false  # what the other half finds is wanted, too
+      matrix:
+        part: ["1/2", "2/2"]  # two computers share the tests. One alone needed 14 of its 15 minutes, and was cut off on a slow day
     steps:
       - uses: actions/checkout@v7
         with:
@@ -132,7 +136,7 @@ jobs:
       - name: Tests
         shell: pwsh
         run: |
-          cmd /c .\test.cmd 2>&1 | Tee-Object tests.txt
+          cmd /c .\test.cmd --part ${{ matrix.part }} 2>&1 | Tee-Object tests.txt
           if ($LASTEXITCODE) {
             # GitHub cuts long messages off: start with the first test that failed
             $lines = Get-Content tests.txt
@@ -255,6 +259,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/2", "2/2"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -274,7 +282,7 @@ jobs:
         run: xvfb-run -a linux/aurora.sh setup
       - name: Tests
         run: |
-          if ! xvfb-run -a linux/aurora.sh test > tests.txt 2>&1; then
+          if ! xvfb-run -a linux/aurora.sh test --part ${{ matrix.part }} > tests.txt 2>&1; then
             cat tests.txt
             grep -qE '^(FAIL|ERROR): ' tests.txt && sed -nE '/^(FAIL|ERROR): /,$p' tests.txt | head -n 60 > said.txt || tail -n 50 tests.txt > said.txt
             echo "::error title=Failed tests::$(tr -d '\r' < said.txt | sed ':a;N;$!ba;s/\n/%0A/g')"
