@@ -68,13 +68,13 @@ class Tests(unittest.TestCase):
                     begun.append(name)
                     now.add(name)
                     most.append(len(now))
-                    free[name].wait(20)
+                    free[name].wait(120)
                     time.sleep(0.05)
                     now.discard(name)
         threads = [threading.Thread(target=work, args=(name,)) for name in names]
         for n, thread in enumerate(threads):
             thread.start()
-            until = time.time() + 10
+            until = time.time() + 60
             while (len(begun) < min(n + 1, 2) or len(told) < n - 1) and time.time() < until:
                 time.sleep(0.01)
         self.assertEqual((set(begun), told), ({"one", "two"}, ["Waiting for a place. In front: one, two", "Waiting for a place. In front: one, two, three"]))
@@ -84,11 +84,11 @@ class Tests(unittest.TestCase):
             pass
         for n, name in enumerate(names):  # one place after the other: of two that get theirs in the same moment, either may be the first to say so
             free[name].set()
-            until = time.time() + 20
+            until = time.time() + 60
             while len(begun) < min(n + 3, 4) and time.time() < until:
                 time.sleep(0.01)
         for thread in threads:
-            thread.join(20)
+            thread.join(60)
         self.assertEqual((begun[2:], max(most)), (["three", "four"], 2))
         self.assertEqual([*self.home.rglob("*.ticket")], [])
 

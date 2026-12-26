@@ -633,12 +633,12 @@ class Pages(Tried):
         finally:
             with contextlib.suppress(OSError):
                 server.stdin.close()
-            server.wait(10)
+            server.wait(120)
             server.stdout.close()
 
     def ask(self, port, path, method="GET", body=None, **headers):
         """As it is written, for a browser tidies up what is not nice"""
-        line = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
         try:
             line.putrequest(method, path, skip_host="Host" in headers)
             for name, value in headers.items():
@@ -771,7 +771,7 @@ class Pages(Tried):
                 server.stdin.write(b'{"show": "one-1"}\n')
                 server.stdin.flush()
                 port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
-                line = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
                 time.sleep(0.2)
                 line.request("GET", f"/{secret}/news")
                 news = line.getresponse()
@@ -783,7 +783,7 @@ class Pages(Tried):
                 self.assertIn(b"two", news.readline())
                 self.assertIn("not understood", json.loads(next(lines))["trouble"])
                 server.stdin.close()  # whoever started it is gone
-                self.assertEqual(server.wait(10), 0)
+                self.assertEqual(server.wait(120), 0)
                 line.close()
 
     def reader(self, url, draws=True, says=None):
@@ -791,7 +791,7 @@ class Pages(Tried):
         port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
 
         def read():
-            line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
             with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
                 line.request("GET", f"/{secret}/news")
                 news = line.getresponse()

@@ -43,7 +43,7 @@ API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # it is run in parts
 PARTS = 5
 MOST = 300  # seconds for one check
-SOON = 10  # seconds that a test gives at least to what shall be done at once
+SOON = 30  # seconds that a test gives at least to what shall be done at once, or to what it waits for
 LITTLE = 10  # percent of the processor. With so little, beside a game, a check may take four times as long
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 FAILED = re.compile(r"^(?:FAIL|ERROR): .+", re.M)
@@ -155,19 +155,31 @@ def unasked(folder):
 
 
 def hasty(folder):
-    """Tests that want something done in less than SOON seconds. On GitHub as many files run at once as the computer has room for, and there 3 s of work once took 4"""
+    """Tests that give something less than SOON seconds: what shall be done at once, or a wait that ends by itself. On GitHub as many files run at once as the computer has room for, and there 3 s of work
+    once took 4. On a computer that somebody works at, a small script once got no turn for half a minute. A wait that is long enough costs nothing, for it ends when the thing is there"""
+    clock = re.compile(r"\btime\.(?:time|monotonic|perf_counter)\(\)")
+    small = lambda node: node.value if isinstance(node, ast.Constant) and type(node.value) in (int, float) and 1 <= node.value < SOON else None  # less than a second is meant: nothing shall come
     out = []
     for file in test_files(folder):
         text = (folder / file).read_text("utf-8")
         for call in ast.walk(ast.parse(text)):
             few = None
-            if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr in ("assertLess", "assertLessEqual") and len(call.args) > 1 and isinstance(call.args[1], ast.Constant):
-                few = call.args[1].value if re.search(r"\btime\.(?:time|monotonic|perf_counter)\(\)", ast.unparse(call.args[0])) and call.args[1].value < SOON else None
+            if isinstance(call, ast.Call):
+                name, first = call.func.attr if isinstance(call.func, ast.Attribute) else "", next(iter(call.args), None)
+                if name in ("assertLess", "assertLessEqual") and len(call.args) > 1 and clock.search(ast.unparse(first)):
+                    few = small(call.args[1])
+                elif name in ("wait", "join") and len(call.args) == 1:
+                    few = small(first)
+                for key in call.keywords:
+                    few = small(key.value) if key.arg == "timeout" and small(key.value) is not None else few
+            elif isinstance(call, ast.Assign) and isinstance(call.value, ast.BinOp) and isinstance(call.value.op, ast.Add) and clock.fullmatch(ast.unparse(call.value.left)):  # until = time.time() + 5
+                few = small(call.value.right)
             elif isinstance(call, ast.Constant) and isinstance(call.value, str) and (hit := re.search(r"\[\d-(\d)\](?!\+|\{) ?s(?:econds)?\b", call.value)):
                 few = int(hit[1])
             if few is not None:
-                out.append(f"{file}, line {call.lineno}, gives something only {few:g} s, and GitHub's computer is busy with other tests: let it wait for something that would take a minute, and give it {SOON} s at least")
-    return out
+                out.append(f"{file}, line {call.lineno}, gives something only {few:g} s, and the computer may be busy with something else: give it {SOON} s at least, two minutes if it starts programs, and let "
+                           "what shall not be waited for take ten")
+    return sorted(out, key=lambda line: (line.split(",")[0], int(re.search(r"line (\d+)", line)[1])))
 
 
 def left_out(folder):
