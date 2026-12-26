@@ -219,7 +219,7 @@ Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each pack
 
 ## Docs and wiki
 Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`, to look at. `harness.py ship` publishes it by itself once `main` is green, so it is
-never behind, and `harness.py wiki` does only that. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+never behind, and `harness.py wiki` does only that. After a merge with the button on GitHub the job `The wiki follows main` does it. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
 
 **What was achieved is explained in the wiki, in the same update,** with pictures, for people who operate an agent and as study material for the agents themselves, Claude and local ones. What it is decides what it gets,
 so not all pages look alike:

@@ -1,20 +1,44 @@
 # Does the wiki say what the docs say? It is made from them (docs/make_wiki.py), and each update says on which page its news is explained. So a page that says something else was changed by hand.
 # GitHub calls this after each change of the wiki, whoever made it. Red is no accident: the page of the run shows what is different and which file of the project it belongs into.
 # The harness publishes the wiki by itself once main is green, and keeps what people wrote there until it stands in the docs: workflow_harness/wiki.py.
+# After a merge with the button on GitHub nobody's harness is there to do it. Then the second job does, as soon as every job of main is green.
 name: Wiki
 on:
   gollum:
   workflow_dispatch:
   schedule:
     - cron: "41 5 * * 1"
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: wiki
-  cancel-in-progress: true
+  group: wiki-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_run' }}
 jobs:
+  follows:
+    # It may write, so it takes main itself and nothing that a pull request brings. A fork has no wiki of this project
+    name: The wiki follows main
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Made anew, unless the harness of whoever pushed was there first
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOOKED_AT: ${{ github.event.workflow_run.head_sha }}
+        run: sleep 180 && python3 workflow_harness/wiki.py follow
   same:
     name: The wiki says what the docs say
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
