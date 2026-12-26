@@ -1,0 +1,54 @@
+# An area for somebody else: a pack with all that belongs to it, and what the answer says about it
+world: test_sharing.world
+call: new_area(name="Harbor", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: make_person(who="Hilda: a dwarf who says \"No ship leaves!\"", area="Harbor", x=20, y=20)
+call: share_work(what="pack the harbor for Anna")
+shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, sharing share_work
+accepted: after update 288, 2026-12-26, 57b03586: the first one
+---
+said 1
+  - Made and saved: harbor (Harbor), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - 1 door in Harbor leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Hilda', blueprint hilda: Dwarf woman, Commoner 1, True Neutral. Chosen or said: head 1; skin fair; hair brown; faction Commoner; sound set Human, Female, Pleasant. Wears: Brown Conjurer's Robe. Spoken to, in the conversation hilda, it says 'No ship leaves!'.
+  - Placed in harbor and saved, nothing more to do: OK: creature Hilda at (20, 20) m.
+  - new item brown_conjurers (Brown Conjurer's Robe): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+said 3
+  - Written: HOME/workspace/together/on_paper_the_harbor_for_anna.zip
+  - Beside it on_paper_the_harbor_for_anna.html, a short page about it. Anna says to their agent: take in on_paper_the_harbor_for_anna.zip
+  - In it: Areas: Harbor; People and creatures: Hilda; Conversations: hilda; Scripts: au_barred; Items: Brown Conjurer's Robe
+  - Missing already here: 1 script nowhere to be found: nw_walk_wp (hilda.dlg)
+  - Nobody's name is in it. If the user wants theirs in there: prefer("my name", "...")
+module
+  brown_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  harbor.are: "Harbor", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/2 0/2 0/2 0/3 0/1
+      | 0/0 0/1 0/1 0/3 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/1
+      | 6/2 14/2 14/2 6/3 0/2
+    lights: a is 4 14 3 3
+  harbor.git
+    creature hilda: at 20.2 20.1, 0°
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  hilda.dlg
+    | No ship leaves!
+  hilda.utc
+    fields: Appearance_Head 1, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation hilda, Dex 10, FactionID 2, FirstName "Hilda", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: brown_conjurers
+    FeatList: 0
+    SkillList
+  module.ifo

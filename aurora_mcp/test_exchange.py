@@ -237,6 +237,18 @@ class Together(unittest.TestCase):
         came, other = self.at_once()
         self.assertEqual((came.items, other.items), ({}, {}))
 
+    def test_nobody_knows_how_it_began(self):
+        """Without an earlier version an area that both have is still one area, and not two with the same name"""
+        changed(self.anna.files, "mill.git", lambda it: it["Placeable List"].append(standing("LAMP", X=gff.Float(1), Y=gff.Float(1))))
+        for one in (self.anna, self.ben):
+            log = one.log()
+            log.marks, log.first = {}, set()
+            log.note(one.files)
+            log.save()
+        came = self.ben.takes(self.anna.gives())
+        self.assertEqual([key for key in self.ben.files if key.endswith(".are")], ["mill.are"])
+        self.assertEqual((came.clashes, len(load_gff(self.ben.files["mill.git"])[0]["Placeable List"])), ([], 3))
+
     def test_a_remark_of_the_builder_goes_along(self):
         notes = lambda *said: file("GIC", **{"Placeable List": gff.List([gff.Struct(9, Comment=gff.CExoString(one)) for one in said])})
         items = exchange.of_module({**self.anna.files, "Mill.gic": notes("", "from the inn")})
@@ -251,7 +263,7 @@ class Together(unittest.TestCase):
             out.writestr("now/../../evil.nss", "x")
             out.writestr("now/good.nss", "x")
         self.assertEqual([*exchange.read(path).items], ["good.nss"])
-        for broken in ({"x": "y"}, None):
+        for broken in ({"x": "y"}, None, {"format": 1, "marks": {"a.utc": 5}}, {"format": 1, "where": {"a.2da": ["x"]}}):
             with zipfile.ZipFile(path, "w") as out:
                 if broken:
                     out.writestr("about.json", json.dumps(broken))

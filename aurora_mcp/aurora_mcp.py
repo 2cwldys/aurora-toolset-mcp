@@ -489,10 +489,16 @@ def reopened(between=None):
         time.sleep(0.1)
     if loose:
         handover.into_module(drv.module, loose)
-    if between:
-        between()
+    fault = None
+    try:
+        if between:
+            between()
+    except Exception as err:  # noqa: BLE001  the user has their module open again in any case
+        fault = err
     open_again(drv.module)
     session.rooms = drv.rooms
+    if fault:
+        raise fault
     if now().opening:
         raise RuntimeError("The toolset was started anew, but isn't ready yet. Use wait and look, then do this again")
     return now()
@@ -2581,6 +2587,39 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
     return f"{path} {how}. New things are in the palette under Custom."
 
 
+def brought_whole(new):
+    """Brings what an exchange.Written holds into the open module: files of any kind, also areas that are there, the settings, haks, texts, and what goes. The toolset is closed for it -> what to say.
+    It can only be done by itself, not in the middle of a wish"""
+    texts = {f"{new.talk.name}.tlk": new.talk.data()} if new.talk and new.talk.changed else {}
+    into = {file: data for its in new.haks.values() for file, data in its.items()} | texts
+    codes = {f"{name}.nss": code.replace("\r\n", "\n").replace("\n", "\r\n").encode("cp1252", "replace") for name, code in new.loose.items()}
+    if isinstance(session, rehearsal.OnStage):
+        for name in new.gone:
+            session.check.kept.pop(name, None)
+        session.added(into, new.files | codes)
+        session.alone = True
+        return []
+    work, backups, module, had = jobs(), DATA / "backups", session.module, [hak.lower() for hak in module_haks()]
+    work.saved()
+    back_up(module, backups)
+
+    def between():
+        for hak, files in new.haks.items():  # first what can fail, as when the game has one of them open
+            WRITTEN.append(hakbox.write(hak, files, backups=backups)[0].stem)
+        if new.talk and new.talk.changed:
+            new.talk.save(backups)
+        handover.into_module(module, new.files | codes, gone=new.gone)
+        for hak in reversed([hak for hak in new.haks if hak not in [one.lower() for one in content.in_module(session.check)[0]]]):
+            content.put_on_top(module, hak)
+        if new.talk and new.talk.changed and new.talk.new_to_module:
+            content.use_tlk(module, new.talk.name)
+    work.renewed(between)
+    if blueprints := {name: data for name, data in new.files.items() if name[-4:-2] == ".u"}:
+        jobs().imported(blueprints, DATA / "import", ours=False)  # only what is imported is in the palette
+    told = scripts_made(new.loose) if new.loose else []
+    return [*told, *([f"{' and '.join(f'{hak}.hak' for hak in fresh)} is now one of the haks of the module"] if (fresh := [hak for hak in new.haks if hak not in had]) else []), f"As it was before: open_module({module.stem.removesuffix('_agent')!r}, back_to=\"last\"), if they want that"]
+
+
 LAST = []  # (area, x, y) of what make_person and make_thing placed last, for "next to him"
 
 
@@ -3872,7 +3911,7 @@ def joined(one, name, given, sure=False, changes=False):
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
-        if changes and not unseen and not for_hak and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
+        if changes and not unseen and not for_hak and not stage.pages and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.behind[len(one.steps)] = behind(name, given)
@@ -3957,7 +3996,7 @@ def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
     again, own = one.has_area(given["name"]) if name == "new_area" else 0, library_tool(name)
     if own and own.instead:
-        code = lambda had: rehearsal.code_of(area_file(had.get("area") or ""))
+        code = own.instead if callable(own.instead) else lambda had: rehearsal.code_of(area_file(had.get("area") or ""))
         again = next((n for n, (tool, had) in enumerate(one.steps, 1) if tool == name and code(had) == code(given)), 0)
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         again = one.steps.index([name, given]) + 1
@@ -4307,6 +4346,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
         except (ToolError, ValueError, KeyError, IndexError, OSError) as err:
             told.append(f"No picture: {brief_of(err)}")
+    todo += one.pages
     if not todo and not told and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
         try:
             with on_stage(one.earlier):  # it makes it once more for that, and on this stage it would be there already
@@ -4881,7 +4921,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
+LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, brought_whole, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

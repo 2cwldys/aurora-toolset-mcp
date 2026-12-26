@@ -105,7 +105,8 @@ class Tool(NamedTuple):
     takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
     # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own. It is a Where, which knows more than that
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
-    instead: bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before
+    instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
+    # instead(given) -> what there is only one of, if that is no area
 
 
 class Made(NamedTuple):

@@ -115,6 +115,15 @@ class OneCall(unittest.TestCase):
             self.assertIn("Closed", aurora_mcp.close_toolset(True))
         self.assertEqual(ran, [(0, self.dir / "data" / "backups")] * 2)
 
+    def test_it_is_opened_again_also_after_a_fault(self):
+        """The toolset was closed so that something could be written, and that failed: the user has their module open again, and hears why"""
+        drv, opened = mock.Mock(rooms={}), []
+        drv.nothing_to_save.return_value, drv.desktop.ended.return_value = True, 0
+        with mock.patch.object(aurora_mcp, "now", lambda: mock.Mock(opening="") if opened else drv), mock.patch.object(aurora_mcp, "open_again", opened.append), mock.patch.object(aurora_mcp, "session", mock.Mock()):
+            with self.assertRaisesRegex(ValueError, "in use"):
+                aurora_mcp.reopened(mock.Mock(side_effect=ValueError("my_things.hak is in use")))
+        self.assertEqual(opened, [drv.module])
+
     def test_a_taken_name_is_told_with_a_free_one(self):
         for name in ("hall.mod", "hall_2.mod", "inn_agent.mod"):
             newmodule.make(self.dir / name) if name != "inn_agent.mod" else (self.dir / name).write_bytes(b"x")

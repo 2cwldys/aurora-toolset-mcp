@@ -2,6 +2,7 @@
 changed what. A pack is a .zip with plain files in it. Here is what belongs to what, what was there before, which numbers and names were taken twice, and the plan of what taking it in changes. It writes
 packs and its own memory, never the module: that does the caller, after a yes. Engine."""
 import contextlib
+import hashlib
 import io
 import json
 import re
@@ -76,8 +77,18 @@ def stem_of(key):
     return key.rpartition(".")[0]
 
 
+MARKS = {}  # {(how it is read, the sum of its bytes): its mark}: the same file is asked for again and again, and reading a large module takes seconds
+
+
 def mark_of(key, data):
     """The same for two versions that are the same for whoever plays"""
+    one = "" if key.startswith(HAK) or key == WORDS else kind_of(key), hashlib.sha1(data).digest()
+    if one not in MARKS:
+        MARKS[one] = marked(key, data)
+    return MARKS[one]
+
+
+def marked(key, data):
     if key.startswith(HAK) or key == WORDS or kind_of(key) == "ncs":
         return merging.mark(data)
     if key.endswith(".nss"):
@@ -91,6 +102,13 @@ def of_module(files):
     its thing. whole.things takes them apart again"""
     files = {name.lower(): data for name, data in files.items()}
     out = {name: data for name, data in files.items() if kind_of(name) not in LEFT}
+    for name, data in out.items():
+        if name.endswith(".git") and b"PaletteID" in data:  # whoever stands in an area needs no place in the palette. The toolset leaves it out, others don't
+            fields, kind = load_gff(data)
+            for part in whole.LISTS:
+                for one in fields.get(part, ()):
+                    one.pop("PaletteID", None)
+            out[name] = packed(fields, kind)
     for name, data in files.items():
         if name.endswith(".gic") and (git := name[:-4] + ".git") in out:
             (fields, kind), notes, hit = load_gff(out[git]), load_gff(data)[0], False
@@ -359,7 +377,17 @@ def read(path):
             before = {name[7:]: held.read(name) for name in held.namelist() if re.fullmatch(r"before/[0-9a-f]{40}", name)}
     except (KeyError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError):
         raise ValueError(f"{Path(path).name} is no pack that this tool made: hand_over makes one. For an .erf: install_custom_content. Nothing was taken.") from None
+    if not sound(about):
+        raise ValueError(f"{Path(path).name} is broken: what it says about itself has another form than it should. Ask for it once more. Nothing was taken.")
     return Pack(about, items, before)
+
+
+def sound(about):
+    """Whether each part of it has the form that write gives it"""
+    strings = lambda some: isinstance(some, list) and all(isinstance(one, str) for one in some)
+    names = lambda some, inside: isinstance(some, dict) and all(isinstance(key, str) and inside(value) for key, value in some.items())
+    return (all(strings(about.get(name, [])) for name in ("haks", "others", "first", "names", "some")) and names(about.get("marks", {}), strings) and all(names(about.get(name, {}), lambda one: isinstance(one, str)) for name in ("where", "was"))
+            and names(about.get("used", {}), lambda some: isinstance(some, list) and all(isinstance(one, int) for one in some)) and all(isinstance(about.get(name, ""), str) for name in ("by", "for", "what", "when", "module", "project")))
 
 
 # ---- taking one in ----------------------------------------------------------------------------------------------------------------------------
@@ -440,11 +468,25 @@ class Join:
             if names:
                 self.renamed(side, names)
 
+    def one_thing(self, key):
+        """Whether both mean the same with this name. If nobody knows an earlier version that both had, it shows in the thing itself: two copies of one area have most of their tiles in common"""
+        if self.met(key) or key in self.first or merging.same(key, self.mine[key], self.theirs[key]):
+            return True
+        if not self.project or key.endswith((".nss", ".dlg", ".git")):
+            return False
+        one, other = (load_gff(side[key])[0] for side in (self.mine, self.theirs))
+        if key.endswith(".are"):
+            tiles = [[int(tile["Tile_ID"]) for tile in side.get("Tile_List", ())] for side in (one, other)]
+            return len(tiles[0]) == len(tiles[1]) > 0 and sum(a == b for a, b in zip(*tiles)) >= 0.7 * len(tiles[0])
+        fields = [name for name in {*one, *other} if not (merging.empty(one.get(name, merging.NONE)) and merging.empty(other.get(name, merging.NONE)))]
+        return sum(merging.alike(one.get(name, merging.NONE), other.get(name, merging.NONE)) for name in fields) >= 0.9 * len(fields)
+
     def two_things(self):
         """Both made something new and gave it the same name: one of them gets another one, on both sides the same"""
         stems = {}
-        for key in self.files(self.mine).keys() & self.files(self.theirs).keys():
-            if key not in ALONE and not self.met(key) and key not in self.first and kind_of(key) != "ncs" and not merging.same(key, self.mine[key], self.theirs[key]):
+        both = self.files(self.mine).keys() & self.files(self.theirs).keys()
+        for key in both:
+            if key not in ALONE and kind_of(key) != "ncs" and not self.one_thing(key) and not (key.endswith(".git") and f"{stem_of(key)}.are" in both and self.one_thing(f"{stem_of(key)}.are")):
                 stems.setdefault(stem_of(key), []).append(key)
         taken = {stem_of(key) for key in (*self.mine, *self.theirs, *self.pack.about.get("names", ()))}
         new = [{}, {}]
@@ -699,7 +741,7 @@ def written(state, came, talk="", pack=None, hak="my_things"):
         elif key.startswith(HAK):
             name = key[len(HAK):]
             theirs = pack.about.get("where", {}).get(name) if pack else None
-            into = state.where.get(name) or (theirs if theirs in state.haks and theirs not in state.others else hak)
+            into = state.where.get(name) or (theirs if theirs and theirs not in (*pack.about.get("others", ()), *state.others) and may_be_ours(theirs) else hak)
             haks.setdefault(into, {})[name] = table_with(data, rulebook.Shelf(state.others).table(name[:-4])) if name.endswith(".2da") else data
         elif key.endswith((".are", ".git")):
             if key[:-4] + ".are" in after and key[:-4] + ".git" in after:
@@ -709,6 +751,13 @@ def written(state, came, talk="", pack=None, hak="my_things"):
     gone = [key for key in came.gone if "/" not in key and key != WORDS]
     gone += [f"{key[:-4]}.gic" for key in gone if key.endswith(".git")]
     return Written(module, gone, haks, texts, {stem: filenames.code_of(module.pop(f"{stem}.nss", None) or after[f"{stem}.nss"]) for stem in came.loose})
+
+
+def may_be_ours(hak):
+    """Whether a hak of this name can be written: nobody has it, or it was made here"""
+    with contextlib.suppress(ValueError, OSError):
+        return not hakbox.hak_path(hak).is_file() or hakbox.ours(hakbox.hak_path(hak))
+    return False
 
 
 def with_texts(talk, texts):

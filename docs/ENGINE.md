@@ -40,7 +40,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 only given by `guide("make_lantern")`.
 
 **All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
-first sentence, the arguments that the tool must have, and `guide('make_lantern') has the rest`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
+first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
 its examples behind a colon. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
 less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
@@ -130,6 +130,7 @@ all that other libraries make of its words, and brings the whole of it in once. 
 | `bench.seen_first()` | Whether the user sees what is done now before it is made, or has seen it. False if they want no previews: then leave alone what they made by hand, unless their words name it |
 | `bench.hurried()` | Fast mode: the user wants it done, and nobody looks at anything in between. Then draw no picture for the answer, play nothing and look at nothing twice: `None if bench.hurried() else sheet(...)`. The engine takes pictures out of the answer of a maker then anyway, but not the time it took to draw them. A tool with `looks=True` was asked to show something, so it draws as ever. The checks stay |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None, later=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. `later`: blueprints that you bring into the module yourself after that, so that no older one of them stays in the hak. While something is only tried, nothing is written |
+| `bench.brought_whole(new)` | Brings an `exchange.Written` into the open module: any files, also of areas that are there, settings, haks, texts, and what goes. There is a copy from before. It can only be done by itself, not in the middle of a wish |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
 | `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]`. While something is only shown, nothing is compiled |
 | `bench.first(tool, **values)` | A tool of the engine does its part within the same call, before yours goes on, and is shown with it. An area that isn't there yet needs nothing of you: the engine makes it before your tool is called, if its name says what kind of place it is |

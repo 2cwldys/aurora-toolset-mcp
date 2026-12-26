@@ -162,6 +162,8 @@ class Merge:
         if alike(mine, theirs):
             return first(mine, theirs)
         if alike(base, mine):
+            if isinstance(theirs, list) and not where:
+                self.lists(base if isinstance(base, list) else [], mine if isinstance(mine, list) else [], theirs, name, where)  # only for what it tells
             return theirs
         if alike(base, theirs):
             return mine

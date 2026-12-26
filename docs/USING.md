@@ -431,6 +431,18 @@ guards don't sound alike. You hear every line on the page before anything is mad
 The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
 Players need your hak to hear it: about 0.2 MB for five seconds.
 
+## Working together
+Two or more people build the same module, each with an agent of their own. To begin, everybody needs the same module: give the others a copy of it.
+
+- **Hand over:** "pack the harbor for Anna", "pack all that I made since yesterday", "pack everything for Ben". You get one file in `workspace/together`, and a short page beside it: what is in it, what
+  it needs, what is new. All that belongs to it is in there, also what comes from your own haks. You send it, by mail or however you like.
+- **Take in:** put the file into `workspace` and say "take in Anna's pack". You see first what is new and what is different. What only one of you changed comes in by itself. What both of you changed is a
+  question, with both sides beside each other: "theirs for 1 and 3, mine for the rest". Nothing of yours is replaced without your word, and there is a copy from before.
+- **Nothing collides:** if both of you made a "guard", or used the same row of a table, one of them gets another name or number, and everything that belongs to it follows.
+- **The same for both:** when each of you has taken in "everything" of the other, both have the same module.
+
+Haks that somebody else made are never in a pack: everybody gets those from their maker. Your name is only in it if you want: "my name is Anna, put that into my packs".
+
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.

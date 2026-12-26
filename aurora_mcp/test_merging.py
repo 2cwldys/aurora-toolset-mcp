@@ -50,6 +50,7 @@ class Merging(unittest.TestCase):
         out = self.both_ways("a.git", base, one, other)
         self.assertEqual((out.clashes, sorted(there(out.data))), ([], [("bed", 7, 0, 0), ("chest", 2, 1, 8), ("chest", 9, 0, 0), ("lamp", 5, 0, 0)]))
         self.assertIn((merging.THEIRS, "new", "lamp at 5, 5"), out.news)
+        self.assertIn((merging.THEIRS, "new", "lamp at 5, 5"), merging.merged("a.git", base, base, other).news)  # also when only they did something
 
     def test_the_place_is_one_question(self):
         base, one, other = (area(thing("chest", x, y)) for x, y in ((1, 1), (2, 2), (3, 3)))

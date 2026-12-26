@@ -119,6 +119,7 @@ class Rehearsal:
         self.behind = {}  # {number of a step: what the makers went by besides its words}, see shelf.Maker.behind
         self.base = ""  # the digest of the module's files that all of it stands on
         self.heed = []  # what the user has to know before they say yes, see HEED
+        self.pages = []  # [(title, scene)] that its last step has made itself, see OnStage.pages
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
         self.earlier = None  # the same without its last step: whoever draws that one makes it once more, and there it isn't made yet
 
@@ -149,6 +150,7 @@ class Rehearsal:
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.gifts += stage.gifts
+        self.pages = [*stage.pages]
         self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
         self.rooms |= {area: its for area, its in stage.rooms.items() if f"{area}.are" in new}
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
@@ -301,6 +303,7 @@ class OnStage(plans.Still):
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
         self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
         self.alone = False  # whether the step does more than the stage can hold, so that it has to be done by itself
+        self.pages = []  # [(title, its scene)] of what a tool wants to be read before the yes, besides the areas and looks that are drawn by themselves
         self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
         self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
