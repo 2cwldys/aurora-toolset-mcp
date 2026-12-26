@@ -2,6 +2,7 @@
 import contextlib
 import http.client
 import json
+import math
 import re
 import shutil
 import socket
@@ -265,6 +266,17 @@ class Walks(unittest.TestCase):
         self.assertLessEqual(len(way), phone.STEPS + phone.ROUND)
         self.assertEqual({one[2] for one in way}, {1.0})
         self.assertEqual(len({tuple(one[:2]) for one in way[-phone.ROUND:]}), 1)  # a look around at the end
+
+    def test_a_walk_goes_to_what_is_worth_seeing_and_looks_at_it(self):
+        """It began behind two barrels of the kitchen and went along a bare wall, and the thrones were in none of its pictures"""
+        way = phone.way_through(self.walker(lambda x, y: 0 < x < 30 and 0 < y < 30), (15, 28), [(5, 15), (25, 4)])
+        looks = lambda one, at: abs((math.degrees(math.atan2(one[0] - at[0], at[1] - one[1])) - one[3] + 180) % 360 - 180) < 1
+        self.assertLess(math.dist(way[0][:2], (15, 28)), 1)
+        self.assertTrue(looks(way[0], (5, 15)))
+        last = way[-phone.ROUND]
+        self.assertTrue(phone.BEFORE[0] <= math.dist(last[:2], (25, 4)) <= phone.BEFORE[1] and looks(last, (25, 4)), last)
+        self.assertTrue(min(math.dist(one[:2], (5, 15)) for one in way) <= phone.BEFORE[1])
+        self.assertTrue(all(math.dist(one[:2], at) > 2 for one in way for at in ((5, 15), (25, 4))))  # not through them
 
     def test_in_a_closet_one_only_looks_around(self):
         self.assertEqual(len(phone.way_through(self.walker(lambda x, y: 14.6 < x < 15.4 and 14.6 < y < 15.4))), phone.ROUND)

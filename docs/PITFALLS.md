@@ -68,6 +68,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   room that matters (`scenes.main_room`), at eye height, toward its people, a throne or an altar, and no wall in between. "From above" comes after it.
 - **The picture of new people shows their clothes** (`tryout.worth_a_look`): files come in the order of the alphabet, so five gowns stood before the six who wear them. People first, all that fit, and
   clothes alone only when nobody made in the same wish wears them.
+- **A walk goes along a bare wall** (`viewpoint.tour`, `phone.way_through`): the farthest spot of an area is a corner. The walk begins at the door of the room that matters, goes to its people and ends
+  before its heart, and looks at them on the way, but never through a wall.
 - **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
 
 ## The user's words

@@ -39,7 +39,8 @@ KEPT = 30  # pictures that stay in the folder, for one may just be on its way
 LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
 LARGE, SIDE = switcher.SMALL, 5  # the same larger, for a tap on a row: fewer on a sheet, for only that one is loaded then
 TEXTS, SCRIPT = 600_000, 12_000  # characters of all that can be read there, and of one script. They lie in a file of their own that is loaded with the first tap
-STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
+BEFORE, SEEN = (2.6, 5.0), 18  # of a walk: so many meters before what it goes to it stops, and from so far it looks there
+STEP, STEPS, ROUND = 1.6, 20, 7  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
 CLIPS, HEARD = 12, 6  # sounds on that page, and seconds of one. Each is a file that loads when somebody plays it
@@ -75,9 +76,9 @@ def whole(data="{data}"):
     return PAGE.read_text("utf-8").replace("/*asked.js*/", code).replace("{data}", data)
 
 
-def way_through(walker, begin=None):
-    """[[x, y, height, degrees counterclockwise from north]] of a walk from the way in to the far end of an area, and a look around there. walker: walk.Walk, begin: (x, y), else the edge or a door.
-    [] if nobody can walk there"""
+def way_through(walker, begin=None, stops=()):
+    """[[x, y, height, degrees counterclockwise from north]] of a walk past all that is worth seeing, and a look around at its end. walker: walk.Walk, begin: (x, y), else the edge or a door. stops: [(x, y)],
+    see viewpoint.tour; without any it goes to the far end of the area. [] if nobody can walk there"""
     wide, high = walker.width * 10, walker.height * 10
     grid = max(1.0, math.sqrt(wide * high / 2500))  # so many steps at most: each has to be looked up
     known = functools.cache(lambda x, y: walker.free(x, y, 0.4) and walker.up(x, y, free=True) is not None)
@@ -85,25 +86,45 @@ def way_through(walker, begin=None):
     if not begin:
         return []
     spot = lambda cell: (begin[0] + cell[0] * grid, begin[1] + cell[1] * grid)
-    came, line = {(0, 0): None}, deque([(0, 0)])
-    while line:
-        cell = line.popleft()
-        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-            there = cell[0] + a, cell[1] + b
-            (x, y), (p, q) = spot(cell), spot(there)
-            if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
-                came[there] = cell
-                line.append(there)
-    round_it = lambda x, y, far: all(known(round(x + far * a, 2), round(y + far * b, 2)) for a, b in ((1, 0), (0.7, 0.7), (0, 1), (-0.7, 0.7), (-1, 0), (-0.7, -0.7), (0, -1), (0.7, -0.7)))
-    roomy = next((some for far in (2, 1) if (some := [cell for cell in came if round_it(*spot(cell), far)])), [*came])  # not into a corner between barrels: there one only sees the wall
-    cell, path = max(roomy, key=lambda one: (math.dist((0, 0), one), one)), []
-    while cell is not None:
-        path.append(spot(cell))
-        cell = came[cell]
-    path = path[::-1]
-    smooth = [path[0], *((sum(p[0] for p in path[n - 1:n + 2]) / 3, sum(p[1] for p in path[n - 1:n + 2]) / 3) for n in range(1, len(path) - 1)), path[-1]]
+
+    def reached(first):
+        """{each cell one can walk to: the one before it}, the nearest first"""
+        came, line = {first: None}, deque([first])
+        while line:
+            cell = line.popleft()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                there = cell[0] + a, cell[1] + b
+                (x, y), (p, q) = spot(cell), spot(there)
+                if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
+                    came[there] = cell
+                    line.append(there)
+        return came
+
+    def to(came, cell):
+        out = []
+        while cell is not None:
+            out.append(spot(cell))
+            cell = came[cell]
+        return out[::-1]
+    came, path, seen = reached((0, 0)), [begin], []  # seen: [(the length of the path up to a stop, what is seen there)]
+    here = (0, 0)
+    for stop in stops:
+        near = [cell for cell in came if math.dist(spot(cell), stop) < BEFORE[1]]
+        good = [cell for cell in near if math.dist(spot(cell), stop) >= BEFORE[0]] or near
+        if not good:
+            continue  # it stands where nobody can go
+        here = min(good, key=lambda cell: (abs(math.dist(spot(cell), stop) - sum(BEFORE) / 2) > 1, math.dist(spot(cell), spot(here)), cell))
+        path += to(came, here)[1:]
+        seen.append((len(path) - 1, stop))
+        came = reached(here)
+    if not seen:
+        round_it = lambda x, y, far: all(known(round(x + far * a, 2), round(y + far * b, 2)) for a, b in ((1, 0), (0.7, 0.7), (0, 1), (-0.7, 0.7), (-1, 0), (-0.7, -0.7), (0, -1), (0.7, -0.7)))
+        roomy = next((some for far in (2, 1) if (some := [cell for cell in came if round_it(*spot(cell), far)])), [*came])  # not into a corner between barrels: there one only sees the wall
+        path = to(came, max(roomy, key=lambda one: (math.dist((0, 0), one), one)))
+    smooth = [path[0], *((sum(p[0] for p in path[n - 1:n + 2]) / 3, sum(p[1] for p in path[n - 1:n + 2]) / 3) for n in range(1, len(path) - 1)), path[-1]][:max(1, len(path))]
     path = [new if known(round(new[0], 2), round(new[1], 2)) else old for new, old in zip(smooth, path)]
     ends = list(itertools.accumulate((math.dist(a, b) for a, b in zip(path, path[1:])), initial=0.0))
+    seen = [(ends[n], stop) for n, stop in seen]
     many = min(STEPS, int(ends[-1] / STEP) + 1)
     out = []
 
@@ -114,13 +135,15 @@ def way_through(walker, begin=None):
         part = min(1, (far - ends[n - 1]) / ((ends[n] - ends[n - 1]) or 1))
         return tuple(a + (b - a) * part for a, b in zip(path[n - 1], path[n]))
 
-    def clear(a, b):
+    def clear(a, b, free=known):
         parts = int(math.dist(a, b) / 0.5) + 1
-        return all(known(round(a[0] + (b[0] - a[0]) * n / parts, 2), round(a[1] + (b[1] - a[1]) * n / parts, 2)) for n in range(1, parts))
+        return all(free(round(a[0] + (b[0] - a[0]) * n / parts, 2), round(a[1] + (b[1] - a[1]) * n / parts, 2)) for n in range(1, parts))
+    ground = lambda x, y: walker.up(x, y, free=True) is not None  # over a table one sees, through a wall one doesn't
     for n in range(many):
         far = ends[-1] * n / max(1, many - 1)
         here = at(far)
-        ahead = next((there for more in (4, 3, 2, 1) if clear(here, there := at(min(ends[-1], far + more)))), here)  # round a corner one doesn't look at the wall
+        goal = next((stop for end, stop in seen if end >= far - 0.01), None)
+        ahead = goal if goal and math.dist(here, goal) < SEEN and clear(here, goal, ground) else next((there for more in (4, 3, 2, 1) if clear(here, there := at(min(ends[-1], far + more)))), here)  # round a corner one doesn't look at the wall
         turn = math.degrees(math.atan2(here[0] - ahead[0], ahead[1] - here[1])) if math.dist(here, ahead) > 0.5 else out[-1][3] if out else 0
         out.append([round(here[0], 2), round(here[1], 2), round(walker.up(*here) or 0, 2), round(turn, 1) % 360])
     return out + [[*out[-1][:3], round(out[-1][3] + n * 360 / ROUND, 1) % 360] for n in range(1, ROUND)]

@@ -3284,7 +3284,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
-        more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]))
+        more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]), *viewpoint.tour(git, more.get("rooms")))
     news = changes.between(was, state()) if was and does else None
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if drafted else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
@@ -3857,7 +3857,7 @@ def area_seen(on, plan, area, was, ground, said=""):
     more = {"rooms": following.rooms_of(plan, area)} if found.interior else {}
     more |= {"said": said} if said else {}
     if phone.on:
-        more["way"] = phones.way_through(walk.Walk(state[0], found, plan.haks(), state[1]))
+        more["way"] = phones.way_through(walk.Walk(state[0], found, plan.haks(), state[1]), *viewpoint.tour(git, more.get("rooms")))
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(state[1]) if o["kind"] in ("creature", "door")]
     notes = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(state[0], found, reached, grave=True)[0] if weight > 1][:4] if ground else []
     return on.area(area, plan.shown(area), are, git, found, None, 38, changes.between(was, state) if was else None, state="preview", number=recipes.next(), person=on.person(), **more), notes

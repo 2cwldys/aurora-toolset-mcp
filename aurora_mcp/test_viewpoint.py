@@ -1,4 +1,5 @@
 """Tests the places from which a finished scene is looked at"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -37,6 +38,27 @@ class Views(unittest.TestCase):
     def test_what_stands_there(self):
         self.assertEqual(viewpoint.told(self.HALL), "People there: 2 Servant, 1 King, 1 Guard. Things: 9 Long Table.")
         self.assertEqual(viewpoint.told([]), "People there: nobody. Things: nothing.")
+
+
+class Tour(unittest.TestCase):
+    def git(self):
+        one = lambda name, x, y: {"FirstName": name, "Tag": name, "XPosition": x, "YPosition": y, "ZPosition": 0}
+        return {"Creature List": [one("Guard", 27, 65), one("Guard", 23, 65), one("King Aldric", 25, 45), one("Queen Ysolde", 23.5, 45), one("Cook", 45, 5)],
+                "Placeable List": [{"LocName": "Throne", "X": 25, "Y": 45, "Z": 0}, {"LocName": "Keg", "X": 12, "Y": 62, "Z": 0}], "Door List": [{"X": 25, "Y": 70}, {"X": 40, "Y": 47}, {"X": 45, "Y": 0}]}
+
+    def test_it_begins_at_the_door_of_the_room_that_matters_and_ends_before_its_heart(self):
+        rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "hall", [[x, y] for x in (1, 2, 3) for y in (4, 5, 6)]]]
+        begin, stops = viewpoint.tour(self.git(), rooms)
+        self.assertLess(math.dist(begin, (25, 68)), 0.01)  # two meters inside, and not at the side door beside the throne
+        self.assertEqual([tuple(map(round, stop)) for stop in stops], [(23, 65), (27, 65), (24, 45)] if math.dist(stops[0], (23, 65)) < 1 else [(27, 65), (23, 65), (24, 45)])
+
+    def test_without_rooms_and_without_anybody_it_goes_as_it_can(self):
+        self.assertEqual(viewpoint.tour({}), (None, []))
+        self.assertEqual((viewpoint.tour(self.git())[0], len(viewpoint.tour(self.git())[1])), (None, 4))
+
+    def test_both_know_the_same_hearts(self):
+        text = (Path(__file__).parents[1] / "previewer" / "page" / "inside.js").read_text("utf-8")
+        self.assertIn(f"/{viewpoint.HEART.pattern}/i", text)
 
 
 if __name__ == "__main__":
