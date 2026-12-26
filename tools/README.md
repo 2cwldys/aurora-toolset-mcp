@@ -11,7 +11,7 @@ You don't need any of this. The Aurora toolset MCP works as it is. These three p
 ## Three ways to get one
 
 1. **Just say so.** Turn on *Image help* or *Natural voices* on the preview page, or tell your agent. It names the size, asks once, and fetches the program while you go on talking.
-2. **Double-click its script** in this folder. It names the size and where it comes from, asks once, then downloads. What was cut off goes on where it was.
+2. **Double-click its script** in this folder (the painter's is in `local_agent`, too, and it is the same). It names the size and where it comes from, asks once, then downloads. What was cut off goes on where it was.
 3. **On Linux** run the script with the same name and `.sh`, or `linux/aurora.sh extras voices`. They work through Wine, and nobody has tried that on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
 
 Each script knows the same words:

@@ -242,6 +242,15 @@ class Real(unittest.TestCase):
                 self.assertIn(word, cmd, name)
         self.assertRegex((HERE.parent / "linux" / "aurora.sh").read_text("utf-8"), r"extras\)(?s:.{0,160})tools\\extras\.py' \"\$@\"")
 
+    def test_the_local_agents_folder_has_the_painters_script_too(self):
+        """Whoever sets up a local agent looks there. It is the same script: it gets all words, and says how it ended"""
+        cmd, sh = (HERE.parent / "local_agent" / f"install_pictures.{kind}" for kind in ("cmd", "sh"))
+        self.assertIn('/../tools/install_pictures.sh" "$@"', sh.read_text("utf-8"))
+        if sys.platform == "win32":
+            done = subprocess.run(["cmd", "/c", str(cmd), "--purple", "--yes"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self.assertEqual(done.returncode, 2, done.stderr)  # as argparse ends for a word that it doesn't know. With one that it knows, something would be fetched
+            self.assertIn("unrecognized arguments: --purple", done.stderr)
+
     def test_each_is_explained(self):
         told = (HERE / "README.md").read_text("utf-8")
         for name in extras.names():
