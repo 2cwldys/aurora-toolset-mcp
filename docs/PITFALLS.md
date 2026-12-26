@@ -565,6 +565,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The story of a module said "grade, in Old Mine", and "Chest" where a chest had got new loot** (`memory/chronicle.py`): a line began with the first thing that was new in the files, else with the
+  name of the tool, and nobody asks for either. A library has its own word for what its tool makes, in `parts` of its sheet, and the story takes that one now. Test:
+  test_what_a_library_makes_is_called_by_its_word_for_it
 - **"At ten the guards change places" became a part of their name** (`life/reacting.py`, `responding.py`): an hour was only known with a place to go to, and here the place is where the other one
   stands. It is read before the hours now, each gets a spot at the other's place, and one who is alone is told. Test: test_two_change_places
 - **"When someone attacks the merchant he yells" was told as not used** (`life/reacting.py`): the sentence says it of one and somebody else does it, and only "when he is attacked" was understood. Whom
