@@ -32,6 +32,20 @@ def named(wish, creatures=(), placeables=(), haks=()):
     return [one[1:] for one in spots(wish, creatures, placeables, haks)]
 
 
+BEASTS = re.compile(r"animals|dragons|giant|insects|constructs|elementals|undead", re.I)  # folders of the palette
+NO_BEAST = re.compile(r"mother|leader|horror|guardian|queen|king|lord|knight|mage|priest|warrior|commander|chieftain|shaman|form|eye|walking|berserker|common|noble", re.I)
+
+
+def beasts(creatures):
+    """What kinds of beasts the palette has: a black bear and a dire bear are bears, and nobody says more than "two bears" """
+    out = set()
+    for row in creatures:
+        words = re.split(r",| - ", row["path"][-1])[0].split()
+        if len(words) > 1 and any(BEASTS.fullmatch(folder) for folder in row["path"][:-1]) and words[-1].isalpha() and len(words[-1]) > 2 and not NO_BEAST.fullmatch(words[-1]):
+            out.add(words[-1].lower())
+    return out
+
+
 def spots(wish, creatures=(), placeables=(), haks=()):
     """The same, each with the place in the wish where it stands before it"""
     text = NAMED.sub(blank, NOT.sub(blank, wish))
@@ -49,7 +63,7 @@ def spots(wish, creatures=(), placeables=(), haks=()):
             return
         clause = re.split(r"[,.;:]|\b(?:and|with|in|at|by|on|for|where|who)\b", before)[-1]
         found.append((start, low[start:end], what, many_before(clause), role))
-    animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in furniture.names_in(creatures)), key=len, reverse=True)) or "(?!)"
+    animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in {*furniture.names_in(creatures), *beasts(creatures)}), key=len, reverse=True)) or "(?!)"
     trades = "|".join((*(kind.words for kind in people.KINDS.values()), *(job.words for job in people.JOBS), people.TITLES, people.CHILD, OTHERS.removesuffix(r"|\w+keepers?")))
     races = r"humans?|dwar(?:f|fs|ves)|elf|elves|gnomes?|halflings?|orcs?|half-(?:elf|elves|orcs?)"  # only as a noun: "two dwarves", not "a dwarven hall"
     for words in (trades, animals, races):

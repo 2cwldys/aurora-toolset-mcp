@@ -39,6 +39,11 @@ class Wanted(unittest.TestCase):
         self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves".split()],
                          "guard wolf thief fisherman priestess lady witch boss dwarf".split())
 
+    def test_two_bears_are_somebody_though_each_has_another_name(self):
+        rows = [{"path": ["Monsters", *path], "resref": "x", "tab": "Standard"} for path in (("Animals", "Bear", "Black Bear"), ("Dragons", "Adult Red Dragon"), ("Giant", "Ogres", "Ogre Mage"), ("Humanoid", "Fey", "Satyr Archer"))]
+        self.assertEqual(wanted.beasts(rows), {"bear", "dragon"})
+        self.assertEqual([one[:3] for one in wanted.named("two bears sleep, and a dragon", rows)], [("bears", "somebody", 2), ("dragon", "somebody", 1)])
+
     def test_what_an_area_lacks(self):
         def git(folk, things):
             root = gff.Struct(0xFFFFFFFF)
