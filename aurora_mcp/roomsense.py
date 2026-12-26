@@ -151,6 +151,9 @@ def meant(words, every, order, like, whole="", named=False):
     if not how and any_ and not kind and (hit["lead"] or "").lower().strip() == "the":
         how = "largest" if {"large", "big", "huge", "vast"} & {*before} else "smallest" if {"small", "little", "tiny", "narrow"} & {*before} else ""
     none = ([], hit.end(), False) if named and re.fullmatch(NAMED, noun) and not PASSING.fullmatch(noun) and not EVERYWHERE.match(words) and noun.rstrip("s") not in whole.lower() else None
+    if not how and any_ and not before and (hit["lead"] or "").lower().strip() == "the" and re.match(ENDS, words[hit.end():], re.I) and not EVERYWHERE.match(words) and not any(kind and like(what) is kind for _, what in every().values()):
+        if (those := order(False)) and (noun == "hall" or len(those) == 1):  # no room is called so: then the hall is the largest one, and the chamber the only one there is
+            return [max(those, key=lambda n: len(every()[n][0]))], hit.end(), False
     if not how and (not kind or like(whole) is kind):
         return None if kind else none
     those = [n for n in order(False) if kind and like(every()[n][1]) is kind] or (order(False) if how and any_ else [])
@@ -199,11 +202,12 @@ def chosen(how, said, those, many=0):
     return [those[n][0]] if -len(those) <= n < len(those) else []
 
 
-def numbered(text, meant, anywhere=False):
+def numbered(text, meant, anywhere=False, named=False):
     """"Two ogres in the last chamber" -> ("Two ogres in room 7", {"the last chamber": [7]}), so that all who read the sentence after that know the room. "in each cell" becomes "in room 3+4+5": so many
     in each of them, and "in the kitchen and the last chamber" becomes "in room 2&7": they are spread over both, see shares. What there is not has no numbers, and all of that stays as it is.
     A name before a colon and what somebody says or writes stay, too. meant(words): as meant() without the rest. anywhere: also without a word for a place before it, for a sentence that is about
-    an area and not about people: "make the last chamber harder". "The whole keep" says nothing more there, and "in the treasure room" is one that isn't there if none is known"""
+    an area and not about people: "make the last chamber harder". "The whole keep" says nothing more there, and "in the treasure room" is one that isn't there if none is known. named: "in the kitchen" is
+    one that isn't there, too, if there is none"""
     text, said, at = str(text), {}, 0
     while hit := (ANYWHERE if anywhere else INTO).search(unspoken(text), at):
         begin, hidden = hit.end(), unspoken(text)
@@ -211,7 +215,7 @@ def numbered(text, meant, anywhere=False):
         if anywhere and (all_ := EVERYWHERE.match(hidden, begin)) and re.search(r"every|all|whole|entire", all_[0], re.I):
             at = all_.end()
             continue
-        if not (got := meant(hidden[begin:], True) if anywhere else meant(hidden[begin:])):
+        if not (got := meant(hidden[begin:], True) if anywhere or named else meant(hidden[begin:])) or named and not got[0] and not re.match(ENDS, hidden[begin + got[1]:], re.I):
             if anywhere and hit["inside"] and (one := SAID.match(hidden, begin)) and one["before"] and re.fullmatch(r"rooms?|chambers?|halls?|cells?|vaults?", one["noun"], re.I):
                 said[text[begin:one.end()]], at = [], one.end()
             continue

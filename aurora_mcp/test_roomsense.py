@@ -43,12 +43,14 @@ class Words(unittest.TestCase):
         for words, those in (("the last chamber", [6]), ("the first room", [2]), ("the second-to-last hall", [5]), ("the third cave, asleep", [4]), ("the largest chamber", [4]), ("the smallest room", [3]), ("the big hall", [4]),
                              ("the northernmost chamber", [3]), ("the southeastern room", [6]), ("the leftmost room", [3]), ("each chamber", [2, 3, 4, 5, 6]), ("all of the rooms", [2, 3, 4, 5, 6]), ("the middle chamber", [4]),
                              ("the ninth chamber", []), ("room 3", [3]), ("rooms 2, 3 and 5", [2, 3, 5]), ("room 4+6", [4, 6]), ("room 9", []), ("the chapel", [3]), ("the kitchen", [5]), ("each cell", [2, 6]), ("the last cell", [6]),
-                             ("the third cell", [])):
+                             ("the third cell", []), ("the hall", [4]), ("the hall, asleep", [4])):
             got = meant(words)
             self.assertIsNotNone(got, words)
             self.assertEqual(got[0], those, words)
-        for words in ("the well", "a small room", "the library", "the corner", "his room", "the chamber pot", "the last king", "room for two"):
+        for words in ("the well", "a small room", "the library", "the corner", "his room", "the chamber pot", "the last king", "room for two", "the hall mirror", "the chamber", "a hall"):
             self.assertIsNone(meant(words), words)
+        alone = lambda words: roomsense.meant(words, lambda: {1: EVERY[1], 2: EVERY[2]}, lambda by_way: [2], like)
+        self.assertEqual([alone(words) and alone(words)[0] for words in ("the chamber", "the room", "the hall", "the chamber pot", "the chapel")], [[2], [2], [2], None, None])  # there is only this one
         self.assertIsNone(meant("the crypt", whole="The Old Crypt"))  # all of the area is meant
         for words, walked in (("the kitchen", []), ("the largest chamber", []), ("the northern hall", []), ("the ninth chapel", []), ("the last chamber", ["the last chamber"]), ("the cell", ["the cell"])):
             meant(words, walked=(asked := []))  # it takes long to find out, so only if it counts
@@ -271,7 +273,7 @@ class OnPaper(unittest.TestCase):
         chest = next(code for code, role in furniture.ROLE_OF.items() if role == "chest")
         for things, rooms in ((["a chest in the last chamber"], [6]), (["two chests in the corner of room 4"], [4, 4]), (["a chest in room 3", {"what": chest, "next_to": "room 5"}, "two wolves in room 2"], [3, 5, 2, 2]),
                               (["a chest in each of rooms 3 and 6"], [3, 6]), (["a chest in every chamber but the last"], [2, 3, 4, 5]), (["a wolf in room 5"], [5]), (["a wolf called Fang in the last chamber"], [6]), (["an old guard in the last chamber"], [6]),
-                              ([{"what": "a chest in the last chamber", "x": 20, "y": 40}], [4]), ([{"what": "three chests", "x": 20, "y": 40}], [4, 4, 4])):  # the numbers of a call count before its words
+                              (["a wolf in the hall", "a chest in the hall"], [4, 4]), ([{"what": "a chest in the last chamber", "x": 20, "y": 40}], [4]), ([{"what": "three chests", "x": 20, "y": 40}], [4, 4, 4])):  # the numbers of a call count before its words
             with self.subTest(things):
                 self.assertEqual(sorted(self.spots(*things)[0]), sorted(rooms))
         self.assertIn("'the last chamber' is room 6 at 110, 15 m", self.spots("a chest in the last chamber")[1])
@@ -283,6 +285,9 @@ class OnPaper(unittest.TestCase):
         rooms, said = self.spots("a chest in the ninth chamber", "a chest in room 3")
         self.assertEqual(rooms, [3])
         self.assertIn("NOT PLACED: 'a chest in the ninth chamber': Old Keep has no ninth chamber.", said)
+        for what in ("a chest in the kitchen", "a wolf in the kitchen"):  # they stood in the middle of the area, and nobody knew why
+            with self.assertRaisesRegex(ToolError, f"^Nothing was placed: '{what}': Old Keep has no kitchen\\. Rooms, their middle in meters: 1 exit at 45, 115"):
+                self.said("place", things=[{"what": what}])
 
     def test_a_room_that_is_a_key_of_its_own(self):
         """Clients write {"what": "a chest", "room": 4}. The check of the arguments left the room out without a word, and then the chest needed a place"""

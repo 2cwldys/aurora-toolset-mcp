@@ -3165,19 +3165,19 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
     return out, wheres, [*(f"Not placed: {why}" for why in lost), *told]
 
 
-def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False):
+def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False, named=False):
     """"Two ogres in the last chamber" -> "Two ogres in room 7", as the rooms of its area are numbered, so that all who read the sentence after that know which one is meant. told: a list for which room
-    that is, lost: one for why there is none, anywhere: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
+    that is, lost: one for why there is none, anywhere, named: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
     if not session or not re.search(rf"{roomsense.ANY}|{roomsense.NAMED}|{roomsense.EVERYWHERE.pattern}", line, re.I):
         return line, True
     work, line = jobs(), roomsense.spelled_out(line)
     areas = {code: work.shown(code) for code in work.drv.areas()}
-    named = whereto.area_in(line, areas)
-    if not (code := work.area(area) if area else named[0] if named else front):
+    its = whereto.area_in(line, areas)
+    if not (code := work.area(area) if area else its[0] if its else front) or named and not work.indoors(code):  # outside a tavern is a building
         return line, True
-    if named and line[named[1]:].lower().startswith("of ", 1):  # "in the last chamber of the Old Mine"
-        line = f"{line[:named[1]]} in {areas[code]}{line[named[2]:]}"
-    line, said = roomsense.numbered(line, work.room_meant(code), anywhere)
+    if its and line[its[1]:].lower().startswith("of ", 1):  # "in the last chamber of the Old Mine"
+        line = f"{line[:its[1]]} in {areas[code]}{line[its[2]:]}"
+    line, said = roomsense.numbered(line, work.room_meant(code), anywhere, named)
     every = work.rooms_in(code) if said else {}
     for words, those in said.items():
         if those and told is not None:
@@ -3221,6 +3221,10 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
             here = said.get("area", front)
             lost[-1] = f"nothing {f'in {here} ' if here else ''}is called {lost[-1]!r}." + (f" There are: {', '.join(sorted(set({thing: name for name, thing in work.all_in(here)}.values()))[:16])}." if here else " Give area, too.")
             return sentence, ()
+        if not {"x", "next_to", "rooms"} & said.keys():  # "in the kitchen", and there is none: it stood in the middle of the area, and nobody knew why
+            sentence, there = rooms_named(sentence, area, said.get("area", front), lost, told, named=True)
+            if not there:
+                return sentence, ()
         area, x, y, next_to, up = said.get("area", front if said else area), said.get("x"), said.get("y"), said.get("next_to", ""), said.get("up", 0)
     if isinstance(next_to, tuple) and not (area or front):
         return sentence, None
