@@ -122,6 +122,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   without work, and after five in any case.
 - **It was stopped while it was still being planned, and then stood on the page with a button** (`aurora_mcp.py`, `shown_so_far`): the plan of a large area takes a second or more. After it, the server
   looks once more whether it was stopped.
+- **"With three moons" was "Which sky?"** (`shelf.Tool.onward`, `joins`): a step that replaces the one before for the same area takes that one away first, so a change found nothing to go on from.
+  `onward(had, given)` of a tool makes one sentence of both. Tests: test_of_what_an_area_has_only_one_the_last_counts, test_what_is_only_shown_goes_on_in_one_sentence
 - **One more of it somewhere else: "multiple values for keyword argument 'area'"** (`aurora_mcp.py`, `made_so`): what was shown at a place has that place in its step, and `make_it(2, area=...)` added
   the new one to it. The new place replaces the old one now. What only puts things of the game somewhere would do the same again at the same spot: that is refused before anybody is asked for a click
   (`not_again`).
@@ -308,6 +310,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Models and pictures
 - **`TypeError: can only concatenate str` after a monster was written into the hak** (`into_hak` in `aurora_mcp.py`): in fast mode, with no module open, it gave a text instead of a list, and the tool
   added its film to it. For whoever hands it a model it is a list in any case now, and a text for all others. Test: `test_fast_and_with_no_module_open_it_answers_too`.
+- **Torn black clouds came out violet** (`libraries/skies/brush.py`): a color that is nearly black still has a hue, and the sky took over that hue. Whatever is darker than an eighth counts as black
+  now. Test: test_what_is_black_stays_black
+- **A painted night sky had stripes of brown, green and blue** (`softly.py`): the .dds of the game rounds the colors of every 4 x 4 dots to 32 steps of red and blue. A dark sky has only some twenty of
+  them from top to bottom. `gamepictures.dds(soft=True)` mixes two colors in each such piece, so that they are right together. Only for pictures whose colors change slowly. Test:
+  test_a_dark_sky_gets_no_stripes
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes
   them anew. So it goes over the numbers of a palette: there each number is one paint.
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
@@ -480,6 +487,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The enemies of an ambush are missing people** (`aurora_mcp.py`, `demands.py`): after "four goblins ambush the party" `review_area` asked for four goblins who stand there, since the libraries that
   look for missing people read the whole wish by themselves. What one library hears as a whole is taken out before they look (`demands.apart`), and the call that brings it is named if it is missing.
   Test: test_what_belongs_together_is_heard_by_one
+- **"The clouds black" made the sky black** (`libraries/skies/heaven.py`): a color was only heard before what it belongs to, and one that was left over went to the sky. People say a change the other
+  way around, too: "the clouds black", "the stars green". And "the clouds" are those that hang there, not others. Test: test_a_change_leaves_all_else
+- **"A castle on the horizon under a full moon" lowered the moon** (`libraries/skies/heaven.py`): "on the horizon" was heard for all that hangs in the sky, so the moon lay behind the walls. It belongs
+  to the land before it, and a castle stands beside what hangs there. Test: test_a_castle_stands_beside_the_moon
+- **"A green sky with two moons, dim light" got the light of the sky** (`shelf.Where.beside`): what the engine does with one part of a mood was undone by the library that took the other part, and
+  nobody was told. A library sees now what stands beside its words. Test: test_a_light_that_was_said_stays
+- **A third moon moved the other two** (`libraries/skies/heaven.py`): each place came from the same row of random numbers, one after the other. The place of a thing in a sky depends on what it is and
+  on its number, so what is added moves nothing. Test: test_a_change_leaves_all_else
+- **Two moons were things to be built** (`libraries/skies/aloft.py`): a wish for a village under two moons said at its end that both are still missing, and `place` looked for them among the furniture.
+  What hangs in the sky belongs to the mood. Test: test_moons_are_no_things_to_be_built
+- **"An icy sky" colored the snow below it** (`moods.py`): a color word before "sky" was taken for the light of the place. It says something about the sky only. Test:
+  test_the_color_of_a_sky_is_not_that_of_the_ground
 - **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
   player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
   taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.
@@ -789,6 +808,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   a dungeon of the game with 6,341 m² only 137 were found, and of three more areas a third to a half was missing. In a graveyard it stepped over the wall. So "the last chamber" and traps on the way
   were wrong. The grid is 0.71 m now, 14 steps to a tile: shorter than the room that somebody needs, so no step goes over anything, and equal tiles are looked at once. Tests:
   `test_people_get_through_every_doorway`, `test_nobody_steps_over_a_fence`.
+- **The preview showed no sky** (`previewer/page/heaven.js`): nobody saw before the yes what hangs over their area. The page draws the game's own models now, for each time of the day, and the camera
+  behind a player may look up. `preview(area="NAME > sky")`. Tests: test_an_area_has_the_sky_that_a_player_sees, test_the_page_shows_the_sky_of_the_hour_and_lets_one_look_up
+- **Players see black behind the last tile of a new area** (`plans.py`, `moods.sky_over`): the toolset gives each area outside the sky of its ground, and a plan gave it none. So an area that was shown
+  first and made after the yes had none either. A plan has the same sky as the toolset now, and it goes with the weather. "No sky" leaves it out. Test: test_outside_there_is_a_sky_from_the_start
 - **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
   these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
 - **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If

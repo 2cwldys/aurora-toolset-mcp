@@ -541,6 +541,23 @@ class Scenes(Tried):
             on.model = lambda name, still=False, made=on.model: (lambda file, about: (file, about | {"void": name.lower() == "b"}))(*made(name, still))
             self.assertEqual(sum(len(tile["spots"]) for tile in self.scene(on.area("yard", "Yard", are, {}, tileset, stands))["tiles"]), many)
 
+    def test_an_area_has_the_sky_that_a_player_sees(self):
+        """The page drew none, so nobody saw before the yes what hangs over an area, or that it is black behind the last tile"""
+        self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), **{f"sky_{time}.mdl": model(f"sky_{time}", box("dome", (-9, -9, 0), (9, 9, 9))) for time in ("day", "dusk", "night")}}
+        files = {"lightcolor.2da": b"2DA V2.0\n\n RED GREEN BLUE\n0 0 0 0\n", "skyboxes.2da": b"2DA V2.0\n\n LABEL STRING_REF CYCLICAL DAWN DAY DUSK NIGHT\n0 None **** 0 **** **** **** ****\n1 Own **** 1 SKY_day SKY_day SKY_dusk SKY_night\n2 Lost **** 1 gone gone gone sky_night\n"}
+        on, day = self.stage(files), {"SkyBox": 1, "DayNightCycle": 1}
+        self.assertEqual(on.skies(day), {"day": "sky_day", "dusk": "sky_dusk", "night": "sky_night"})
+        self.assertEqual([on.skies(day | {"DayNightCycle": 0, "IsNight": night}) for night in (0, 1)], [dict.fromkeys(("day", "dusk", "night"), name) for name in ("sky_day", "sky_night")])  # there the hour never changes
+        self.assertEqual([on.skies({"SkyBox": n, "DayNightCycle": 1}) for n in (0, 9)] + [on.skies({}), self.stage({}).skies(day)], [{}] * 4)
+        self.assertEqual([*on.domes({"SkyBox": 2, "DayNightCycle": 1})], ["night"])  # what is missing is no sky, as in the game
+        tileset = terrain.Tileset(base.SET)
+        tileset.file, tileset.title = "ttest", "Test"
+        are = {"Width": 1, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0))])}
+        light = self.scene(on.area("yard", "Yard", are | day, {}, tileset))["light"]
+        self.assertEqual(len({light[time]["dome"] for time in ("day", "dusk", "night")}), 3)
+        self.assertTrue(all((self.folder / one["dome"]).is_file() for one in light.values()), light)
+        self.assertFalse(any("dome" in one for one in self.scene(on.area("yard", "Yard", are, {}, tileset))["light"].values()))
+
     def test_a_thing_can_be_larger_tilted_and_moved(self):
         entry = gff.Struct(9, VisTransformList=scenes.sized())
         self.assertEqual((scenes.adjusted(entry), scenes.adjusted({})), ({}, {}))
@@ -1095,6 +1112,21 @@ class Pages(Tried):
         self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [False, True, False]))  # it goes, comes back, and an area without fog has none
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_page_shows_the_sky_of_the_hour_and_lets_one_look_up(self):
+        """The camera never went below the horizon, so of a sky one saw only what stands right above the land"""
+        texts = [(HERE / "page" / name).read_text("utf-8") for name in ("heaven.js", "world.js")]
+        at, upward = (re.search(rf"(?ms)^  {name}\([a-z]*\) \{{.*?^  \}}\r?\n", text)[0] for name, text in zip(("at", "upward"), texts))
+        numbers = "".join(re.search(rf"(?m)^const {name} = .*?;", texts[1])[0] for name in ("EYES", "LEVEL"))
+        asks = f"""{numbers} const domes = new Map([['a', {{}}], ['b', {{}}]]), seen = [], down = [];
+            const sky = Object.assign(new (class {{ {at} }})(), {{ domes, lights: {{ day: {{ dome: 'a' }}, night: {{ dome: 'b' }}, torch: {{}} }} }});
+            for (const light of ['day', 'night', 'torch', 'none']) {{ sky.at(light); seen.push([...domes.values()].map((dome) => dome.visible)); }}
+            const one = Object.assign(new (class {{ {upward} }})(), {{ controls: {{}} }});
+            for (const [far, about] of [[5, {{ eye: [] }}], [30, {{ eye: [] }}], [5, {{}}], [5, null]]) {{ Object.assign(one, {{ about, camera: {{ position: {{ distanceTo: () => far }} }} }}); one.upward(); down.push(Math.round(one.controls.maxPolarAngle * 57.296)); }}
+            console.log(JSON.stringify([seen, down]));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [[[True, False], [False, True], [False, False], [False, False]], [104, 93, 93, 93]]))  # who stands near somebody sees 14 degrees up to where the camera points, and never from below the ground
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_scripts_of_the_page_can_be_read(self):
         for path in [HERE / "server.mjs", *(HERE / "page").glob("*.js")]:
             got = subprocess.run([shutil.which("node"), "--check", str(path)], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
@@ -1316,6 +1348,19 @@ class Follows(Planned):
         self.assertTrue(all("People there: 1 King" in text for text in said), said)
         self.assertEqual([(spot, down) for (spot, down), _ in seen], [((5, 6, 0, 90), 14), ((12, 14, 0, 90), 38)])
         self.assertEqual(["heart" in more for _, more in seen], [False, True])
+
+    def test_one_looks_up_at_the_sky_that_is_there(self):
+        seen, files = [], self.plan.drv.check.files()
+        stage_ = mock.Mock(area=lambda *args, **more: seen.append((args[5:7], more)) or "scene-1", skies=lambda are: {"day": "sky_1_e"}, data_of=lambda name: b"# best seen to 90 degrees\n" if name == "sky_1_e.mdl" else b"")
+        ground = mock.Mock(width=8, height=8, up=lambda x, y, free=False: 0.0, look_out=lambda x, y, way=None: (x, y, 0, way), open_for=lambda x, y, way, most: most)
+        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: self.set, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=lambda: files, recipes=browser.Recipes(self.dir / "shown.json"),
+                                 page=mock.Mock(show=lambda scene, how="browser": (None, ""))), mock.patch.object(aurora_mcp.walk, "Walk", lambda *_: ground):
+            said = [aurora_mcp.preview(area=f"Old Mill > {where}")[0] for where in ("sky", "the sky, to the west", "sky looking south")]
+            stage_.skies = lambda are: {}
+            with self.assertRaisesRegex(Exception, 'has no sky. shape_terrain\\(area="oldmill", steps='):
+                aurora_mcp.preview(area="Old Mill > sky")
+        self.assertEqual([re.search(r"looks (\w+)", text)[1] for text in said], ["east", "west", "south"])  # one that was painted knows where its moons hang, any other shows what lies open
+        self.assertEqual({(down, more["behind"]) for (_, down), more in seen}, {(aurora_mcp.viewpoint.SKYWARD, aurora_mcp.viewpoint.BACK)})
 
     def test_a_plan_shows_what_it_adds(self):
         files, scenes_ = dict(self.plan.drv.check.files()), []

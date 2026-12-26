@@ -132,6 +132,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
 | 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight |
+| 🌌&nbsp;**Skies** | [Painted from your words](docs/USING.md#skies-of-your-own): two moons, northern lights, a storm over the sea |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |

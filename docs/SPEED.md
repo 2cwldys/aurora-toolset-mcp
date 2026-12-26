@@ -38,11 +38,11 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 93 / 117 / 92 | 482 / 527 / 391 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 4 / 4 | 198 / 195 / 195 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
-| levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 21 / 12 / 18 | 821 / 559 / 681 |
+| levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 23 / 13 / 19 | 821 / 559 / 681 |
 | levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 1 / 1 / 1 |  |  | 101 / 59 / 59 | 3122 / 2237 / 2668 |
 | levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1848 / 1113 / 1309 |
 | levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2369 / 1531 / 1863 |
-| levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 6 / 9 / 6 | 393 / 410 / 362 |
+| levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 7 / 10 / 7 | 393 / 410 / 362 |
 | life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 201 / 202 / 202 | 1002 / 972 / 895 |
 | life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 129 / 137 / 129 | 957 / 995 / 758 |
 | loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 70 / 65 / 69 | 457 / 446 / 383 |
@@ -68,13 +68,15 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | sculpting/wish_with_its_place | new_area, sculpt | 1 / 1 / 0 | 2 / 2 / 1 | 1 / 1 / 0 |  |  |  | 4 / 3 / 3 | 525 / 315 / 251 |
 | sharing/both_worked_on_it | share_work x 2 |  | 1 / 2 / 2 | 1 / 1 / 1 | 2 / 4 / 4 |  |  | 1 / 0 / 0 | 543 / 292 / 383 |
 | sharing/pack_for_anna | new_area, make_person, share_work |  |  | 1 / 2 / 1 | 0 / 1 / 0 |  |  | 39 / 39 / 39 | 289 / 590 / 566 |
+| skies/changed | new_area, make_sky x 4 | 0 / 3 / 0 | 1 / 4 / 1 |  |  |  |  | 7 / 8 / 7 | 158 / 290 / 142 |
+| skies/first | new_area x 2, make_sky | 1 / 2 / 1 | 2 / 3 / 2 | 0 / 1 / 0 |  |  |  | 9 / 9 / 9 | 192 / 220 / 168 |
 | sounds/old_crypt | new_area, find_sounds, make_sound x 3 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 3 / 2 | 1 / 1 / 1 |  |  | 7 / 6 / 6 | 840 / 504 / 478 |
 | speech/first | new_area, make_person, write_conversation, give_voice | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 3 / 1 |  |  |  | 67 / 65 / 67 | 486 / 480 / 383 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
 | tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 229 / 232 / 174 |
-| tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  |  | 194 / 199 / 158 |
-| villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  |  | 306 / 300 / 300 |
-| villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 |  | 246 / 190 / 167 |
+| tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 194 / 199 / 158 |
+| villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 306 / 300 / 300 |
+| villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 246 / 190 / 167 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -91,6 +93,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 69 | rules/storm_knight |
 | sculpt | sculpting | 1 | 1 | 1 |  |  |  | 3 | 194 | sculpting/wish_with_its_place |
 | share_work | sharing |  | 1 | 1 | 2 |  |  |  | 208 | sharing/both_worked_on_it |
+| make_sky | skies | 1 | 1 |  |  |  |  | 1 | 67 | skies/changed |
 | find_sounds | sounds |  |  |  |  |  |  | 3 | 6 | sounds/old_crypt |
 | make_sound | sounds | 1 | 1 | 1 |  |  |  | 2 | 110 | sounds/old_crypt |
 | give_voice | speech | 1 | 1 | 1 |  |  |  | 1 | 116 | speech/first |

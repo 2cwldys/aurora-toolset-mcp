@@ -59,6 +59,7 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
 | `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
 | `instead` | An `area` has only one of it, such as a loading screen: called once more for that area while the wish is only shown, it takes the place of the step before |
+| `onward` | Beside `instead`: `onward(what the step before was called with, arguments) -> what both together are`. "With three moons" says nothing without the sky before, so both become one call |
 | `takes` | `takes(pieces, where) -> values or None`: words that a tool of the engine could make nothing of, such as "loot for level 5" in the words for a new hall. You give what your tool is called with for them, and it is done within the same call. `where` has `area`, and `x`, `y`, `next_to` if they were said, so it can go on to your tool as it is. Beside that stand `where.tool`, the tool that got the words, `where.room`, "the last chamber" or "", if that was called for one room, and `where.before`, what stood before your words in the same sentence: which room "there" and "the second one" are. Take only what is clearly yours, for if two libraries want the same words, none gets them and the user is asked |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
@@ -246,11 +247,12 @@ Import these files by their name, as any other.
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
 | `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
-| `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
+| `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks". `gamepictures.dds(picture)` writes a file of the game, with `soft=True` without stripes where colors change slowly, as in a sky or a glow |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
 | `furniture.py`, `arrange.py`, `placed.py` | Which blueprint is a throne of which style, and how large it is; a room in which each piece finds its place; what stands in a room already |
-| `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, music and sounds from words |
+| `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, sky, music and sounds from words |
+| `viewpoint.py` | Where somebody stands who sees what matters in an area: `heart(there, wish)`, `way_in(...)`, and with free sight to the sky `skyward(ground, model, way)` |
 | `modelbox.py` | From a .glb to a placeable, an item, an armor, repaired and with its blueprint. `made_before(hak, code, own)` is the blueprint that has this name already: with it as `was` the new one changes only what your call says, and its magic, price and scripts stay. `mesh(part, ...)` writes one node: `Part.links` lets it follow bones, `Part.soft` and `Part.sway` let it swing by itself. `armor(..., robe=({body: Part}, {"HIDELEGR", ...}))` also takes one cloth around the whole body, whose links name bones of `SKELETON` |
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements, `bound(spots, bones)` says which bones each corner of a new mesh follows |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |

@@ -6,6 +6,7 @@ accepted: after update 115, 2026-12-25, 03b82eef: the first one
 accepted: after update 225, 2026-12-25, d2f5528b: what nobody could use is told as LEFT OVER, with who may know it
 accepted: after update 225, 2026-12-25, 76d49796: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 234, 2026-12-25, 9f6bb0a0: two changes came together: LEFT OVER is told, and players begin at the way in
+accepted: after update 308, 2026-12-26, c73b02de: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 16 x 16 tiles
@@ -42,7 +43,7 @@ said 1
   - LEFT OVER: 'a road to the gate'. No tool knows these words: say them another way, or tell the user. guide('who') names who does what
 module
   au_barred.nss: as in libraries/life/scripts
-  millbrook.are: "Millbrook", tileset ttr01, 16 x 16 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+  millbrook.are: "Millbrook", tileset ttr01, 16 x 16 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
       House 1: at 10 2, turned 2
       House 1: at 11 1, turned 0

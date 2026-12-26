@@ -43,6 +43,18 @@ class Views(unittest.TestCase):
         behind = lambda git, way: viewpoint.room_behind(git, ground, (20, 10, 0, way))
         self.assertEqual([behind({}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 180)], [9, 5, 9])  # a door before them is none behind them
 
+    def test_who_looks_up_has_open_ground_before_them(self):
+        """A house right before somebody hides the sky, and a wall behind them would be where the camera is"""
+        free = lambda x, y, way, most: min(most, 80 - y if round(way) % 360 == 0 else y) if round(way) % 180 == 0 else most
+        ground = SimpleNamespace(width=8, height=8, up=lambda x, y, free=False: None if x > 40 else 0.0, open_for=free, look_out=lambda x, y, way=None: (x, y, 0, 45 if way is None else way))
+        x, y, _, way = viewpoint.skyward(ground, None, 0)
+        self.assertTrue(x <= 40 and viewpoint.BACK <= y <= 80 - viewpoint.FREE and way == 0, (x, y, way))
+        self.assertGreaterEqual(viewpoint.skyward(ground, None, 180)[1], viewpoint.FREE)
+        self.assertEqual([viewpoint.skyward(ground, model)[3] for model in (None, b"newmodel sky\n# best seen to 30 degrees\n")], [45, 330])  # one that was painted here knows where its moons hang
+        ground.up = lambda x, y, free=False: None
+        with self.assertRaisesRegex(ValueError, "Nobody can stand there"):
+            viewpoint.skyward(ground)
+
     def test_players_never_begin_where_nobody_can_walk(self):
         """A clearing lay beside the middle of its area, so players began in the wood, and the toolset refused to save all that was made"""
         def nowhere(x, y, way=None):

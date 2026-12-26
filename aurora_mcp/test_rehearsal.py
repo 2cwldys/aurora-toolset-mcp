@@ -742,7 +742,7 @@ class Wishes(Stage):
         def screen(area, how=""):
             aurora_mcp.dry[f"{area}.tga"] = how.encode()
             return f"{area}: painted {how}"
-        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True)
+        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True, onward=None)
         self.camp()
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "screen" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
             do = lambda **given: aurora_mcp.shown_first("screen", given, lambda: "in earnest")
@@ -750,8 +750,12 @@ class Wishes(Stage):
                 do(area="area1", how=how)
             do(area="Goblin Camp", how="sepia")
             do(area="Old Yard", how="closer")
-        self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
-        self.assertEqual(self.pages[-1], "Old Yard closer")
+            self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
+            self.assertEqual(self.pages[-1], "Old Yard closer")
+            own.onward = lambda had, given: {**given, "how": f"{had['how']}, {given['how']}"} if given["how"].startswith("with") else given
+            do(area="Old Yard", how="with a moon")  # says nothing without the one before, and that one goes
+            do(area="Goblin Camp", how="in red")
+        self.assertEqual([given["how"] for name, given in aurora_mcp.wish.steps if name == "screen"], ["closer, with a moon", "in red"])
 
     def test_a_page_of_its_own_comes_also_if_something_there_changes(self):
         """A voice is heard on a page of its own. Since who stands there gets it, too, the hall was shown once more in its place"""

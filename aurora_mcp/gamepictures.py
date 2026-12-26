@@ -14,6 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageStat
 
 import gamemodels
+import softly
 from terrain import found_file
 
 ICONS = re.compile(r"(po_|iw|ia[a-z]|ip[mf]_|ihelm|ichelm|icloak|iit_|is_|ife_|ir_|isk_|gui_)")  # drawn dot by dot on the screen: larger ones don't fit
@@ -73,17 +74,18 @@ def odd_sides(data):
     return size if 0 < min(size) and max(size) < 65536 and even(size) != size else None
 
 
-def dds(picture):
-    """A picture as the game's own .dds, with its smaller versions for the distance. Its sides become powers of two"""
+def dds(picture, soft=False):
+    """A picture as the game's own .dds, with its smaller versions for the distance. Its sides become powers of two. soft: its colors change slowly, as those of a sky or a glow: without it they get stripes"""
     picture = picture if even(picture.size) == picture.size else picture.resize(even(picture.size), Image.Resampling.LANCZOS)
-    solid, picture = picture.getextrema()[3][0] == 255, picture.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    solid, picture = "A" not in picture.getbands() or picture.getchannel("A").getextrema()[0] == 255, picture.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     out, size = [], picture.size
     while True:
         file = io.BytesIO()
         whole = picture.resize(size, Image.Resampling.LANCZOS) if size != picture.size else picture
         padded = whole.resize((max(4, size[0]), max(4, size[1])))
-        (padded.convert("RGB") if solid else padded).save(file, "DDS", pixel_format="DXT1" if solid else "DXT5")
-        out.append(file.getvalue()[128:])
+        if not (soft and solid):
+            (padded.convert("RGB") if solid else padded).save(file, "DDS", pixel_format="DXT1" if solid else "DXT5")
+        out.append(softly.packed(padded.convert("RGB")) if soft and solid else file.getvalue()[128:])
         if size == (1, 1):
             break
         size = max(1, size[0] // 2), max(1, size[1] // 2)

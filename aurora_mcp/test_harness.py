@@ -1495,6 +1495,22 @@ class Tests(WithToolset):
         self.assertGreater(color & 31, color >> 11)  # is blue: the game begins with the lowest line
         self.assertGreater(gamepictures.read_picture(made, "x.dds").getpixel((5, 5))[0], 200)
 
+    def test_a_dark_sky_gets_no_stripes(self):
+        """The game's own way to pack a picture rounds every 4 x 4 dots to 32 steps of red and blue: a night sky had stripes of brown, green and blue"""
+        night = Image.merge("RGB", [Image.linear_gradient("L").resize((256, 256)).point(lambda v, a=a, b=b: round(a + (b - a) * v / 255)) for a, b in ((6, 22), (9, 30), (24, 52))])
+        small = lambda picture: picture.convert("RGB").resize((32, 32), Image.Resampling.BOX).get_flattened_data()
+
+        def off(file):
+            """How far the color of 8 x 8 dots is from what it should be, on average: of red, green and blue"""
+            pairs = [*zip(small(night), small(gamepictures.read_picture(file, "x.dds")))]
+            return [sum(abs(one[k] - other[k]) for one, other in pairs) / len(pairs) for k in range(3)]
+        soft, usual = gamepictures.dds(night, soft=True), gamepictures.dds(night)
+        self.assertEqual(len(soft), len(usual))
+        self.assertTrue(max(off(soft)) < 1 and max(off(usual)) > 2.5, (off(soft), off(usual)))
+        sharp = Image.effect_noise((64, 64), 90).convert("RGB")
+        whole = slice(20 + 64 * 64 // 2)  # without its smaller versions, which are soft
+        self.assertEqual(gamepictures.dds(sharp, soft=True)[whole], gamepictures.dds(sharp)[whole])  # what isn't soft stays as it is written usually
+
     def test_a_flat_surface_and_a_round_one_are_shaded_right(self):
         around = lambda n: [(math.cos(k * math.tau / n), math.sin(k * math.tau / n)) for k in range(n)]
         spots, normals, faces = [], [], []
