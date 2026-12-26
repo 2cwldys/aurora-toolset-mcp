@@ -159,6 +159,11 @@ class Words(unittest.TestCase):
         self.assertEqual(self.understood("a guard who patrols between the well and the gate")[2].day.stations, ("well", "gate"))
         self.assertEqual(self.understood("a guard who walks from the gate to the well, then to the stables")[2].day.stations, ("gate", "well", "stables"))
         self.assertEqual(self.understood("a guard who patrols between Old Oak and the well", "Old Oak")[2].day.stations, ("old oak", "well"))
+        for sentence, rest, stations, what in (("a priest who walks from the old chapel to the inn", "a priest", ("old chapel", "inn"), ""), ("a miller who strolls between the mill and the pond, then to the inn", "a miller", ("mill", "pond", "inn"), ""),
+                                               ("a guard who walks from the gate to the well by day", "a guard", ("gate", "well"), ""), ("a man who walks from the morning to the evening", "a man, from the morning to the evening", (), ""),
+                                               ("a guard who patrols the whole village", "a guard", (), "whole village"), ("a guard who guards the village", "a guard", (), "")):
+            got = doing.understood(sentence)
+            self.assertEqual((got[0], got[1].day.stations, got[1].day.what), (rest, stations, what), sentence)
         for sentence, stations in (("a guard who patrols from room 2 to room 3&6", (2, 3, 6)), ("a guard who patrols room 2+3+4", (2, 3, 4)), ("a guard who patrols through room 2+3", (2, 3))):
             rest, act, does = self.understood(sentence)
             self.assertEqual((rest, act, does.day.stations), ("a guard", ("patrol", "", ""), tuple(f"room {n}" for n in stations)), sentence)
@@ -417,6 +422,27 @@ class Places(World):
         self.assertTrue(there(True) and all(is_thing for is_thing, *_ in there(True)))
         self.assertEqual(there(False), [])
         self.assertEqual(there(False, ("inn", x, y, 3.0)), [(False, round(x, 1), round(y, 1))])
+
+    def test_a_patrol_goes_to_a_building_at_the_other_end_of_a_village(self):
+        """"From the inn to the smithy" stayed around the smithy, "no inn is there to patrol to": it stood beyond the trees, in another part of the village"""
+        plan, area, _ = self.planned("two large chambers, empty")
+        (one, here), (two, there), *_ = sorted(plan.shaped.rooms.items(), key=lambda room: -len(room[1]))
+        ground, git_data = walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.tileset(area), plan.haks()), plan.drv.check.kept[f"{area}.git"]
+        spots = [ground.somewhere(1, walk.ROOM, tiles)[0] for tiles in (here, there)]
+        room = lambda inside: company.Company(ground, git_data, furniture.Store(), set(here), inside=inside, buildings=[("well", *spots[0], 3.0), ("inn", *spots[1], 3.0)])
+        act = doing.Act("patrol", stations=("well", "inn"))
+        village, house = room(False), room(True)
+        route = village.route(act, [])
+        self.assertEqual([next(n for n, tiles in ((one, here), (two, there)) if (int(x // 10), int(y // 10)) in tiles) for x, y, _ in route], [one, two])
+        self.assertEqual(village.notes, [])
+        self.assertNotEqual(ground.stands(*route[1][:2]), False)
+        for named, many in (("village", 2), ("mill", 0)):  # past each of its houses, the next one always the nearest
+            place = company.Company(ground, git_data, furniture.Store(), set(here), inside=False, buildings=[(named, *spots[1], 3.0), (named, *spots[0], 3.0)] if many else [])
+            route = place.route(doing.Act("patrol", "at", "village"), [])
+            self.assertEqual([(x, y) for x, y, _ in route[:many]], [spots[1], spots[0]][:many])
+            self.assertEqual((len(route) == 2, place.notes), (many == 2, []))
+        house.route(act, [])
+        self.assertEqual(house.notes, ["NOT as said: no inn is there to patrol to"])  # inside, a room beyond this one is named by its number
 
     def test_a_well_in_the_ground_is_a_place_too(self):
         """Two guards "at the well" stood before a door: the well was a tile of the square, and no object"""

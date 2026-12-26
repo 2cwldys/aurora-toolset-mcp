@@ -104,7 +104,7 @@ def buildings(plan, area, acts, doors):
     """-> [(the word for it, x, y, meters wide)] of the buildings outdoors that somebody shall be at: a well or an inn can be a part of the ground there, and no object. What has a door counts as its door"""
     rows, out = [(one["name"], one["covers"]) for one in plan.standing(area)] + [("Bridge", tiles) for tiles in plan.bridges(area)], []
     for word in dict.fromkeys(doing.shorter(word) for act in acts if act for word in (act.what, act.to, *act.stations) if word):
-        for _, covers in plan.called_so(area, word, rows):
+        for _, covers in rows if re.fullmatch(doing.VILLAGE, word) else plan.called_so(area, word, rows):
             its = [door[:2] for door in doors if (int(door[0] // TILE), int(door[1] // TILE)) in {tuple(tile) for tile in covers}]
             out.append((word, *(its[0] if its else ((sum(v) / len(covers) + 0.5) * TILE for v in zip(*covers))), 3.0))
     return out
