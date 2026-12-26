@@ -245,6 +245,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `those_said` for a whole line. If "the guard" may be one of two, one more is made, and the answer says why.
 - **Two guards in a second area had nothing to do** (`aurora_mcp.py`): their blueprint was there already, so this was taken for a change of looks, and they stood in the middle of the hall. What counts
   is whether any of them stand in that area.
+- **What several do was understood of one alone** (`libraries/life/doing.py`): the patterns knew "pours" and "plays", and not "servants pour" and "two bards play". So they stood there, and the answer
+  said "Not used". The other form counts only behind several people: "guests with bread and drink" carry it.
 - **A list that ends in "with" fell together** (`whereto.py`): in "a nobleman, a noblewoman and two children with their servants" the last joint was "with", so the comma counted as in "an old man, a
   farmer", which is one person. Any "and" behind the comma makes it a list.
 - **"The guards in red cloaks" added a guard beside the two who stood there** (`aurora_mcp.py`): "the" was read as "a". Whoever stands in that area under this name is meant, and gets the cloak. In
@@ -336,8 +338,25 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"There and back" is one way** (`libraries/life/doing.py`): behind "walks from the quay to the inn" the words "and back" were told as not used, though every patrol comes back.
+- **No seat isn't always a mistake** (`libraries/life/living.py`): a beggar in the street stood up because no chair was there. Who begs, plays or is a prisoner sits on the ground, and outside
+  everybody does who is no lord. At a table nobody does.
+- **A crowd that isn't called by a trade stands in rows** (`libraries/life/doing.py`): "twelve people live there" stood in three straight lines, because nobody knew what "people" do. Words for anybody
+  at all (people, folk, onlookers, neighbors) count as guests and mingle.
+- **"Two nobles talk beside the throne" sat on a bench at the other wall** (`libraries/life/living.py`): nobles sit as a rule, and a throne is a seat, so the nearest free seat was looked for. Beside,
+  before and behind a throne people stand.
+- **"Two guards stand behind the king" stood at the door** (`libraries/life/company.py`): the king of the same text wasn't placed yet when their turn came. Who stands before, behind or beside somebody
+  waits for that one now, also over several steps.
+- **A merchant stood in the kitchen, because a cook was in the same sentence** (`libraries/life/living.py`): the room for all who have no place of their own is the one that suits most of them, and the
+  cook's stove counted, too, though the kitchen was said for the cook alone. Only those without a room count now.
+- **"Two servants bow to the king" stood there, and "bow" was not used** (`libraries/life/doing.py`): the script has had the movement for long, but only for a line such as "*bows*". `GESTURES` turns
+  the words into that line: bow, curtsy, salute, wave, greet, yawn, cough, whistle.
+- **The king's guards stood before his table with their backs to the guests** (`libraries/life/company.py`): chairs took the places at both sides of the throne, and the next free spot was in front.
+  They stand behind the chairs now. Two thrones count as one thing, or one guard stands between king and queen.
 - **The eighth villager changed clothes between the picture and the yes** (`shelf.py`): `face_given` took the first number whose looks fit, and "a woman" fits many. Of several that fit it takes the
   one that says most.
+- **"NOT as said: no seat is free for the queen", though nobody said that she sits** (`libraries/life/company.py`): what somebody does by habit was told like a wish. A small model then tries to mend
+  what is fine. `note(..., said=False)` for all that nobody asked for.
 - **All of a crowd have one portrait** (`portraits/sitting.py`): each wears the item of the first one in colors of their own, and only its name was compared.
   `test_the_same_clothes_in_other_colors_are_another_look`.
 - **"A long green coat" has bare legs under it, and hundreds of new models lie in the hak** (`armor/armory.py`): the library for armor of an own shape took it, though the game has a coat. What is
@@ -399,6 +418,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A word means one thing inside and another outside** (`libraries/life/company.py`): "near the inn" was the table of the smith, for in a tavern "the inn" is its bar and its tables. In a street it is
+  the building, and if none stands there, the answer says so.
 - **"Servants" was asked for, and none is in the hall** (`company.py`, `wanted.py`): "serves food at the table" was heard as "at the table" only, and somebody with a name had no trade any more. Tests:
   `test_who_serves_the_table_is_at_the_table`, `test_the_program_fills_the_hall_itself`.
 - **A new module can't be saved after a hak came into it** (`jobs.py`): the toolset refuses every module without an area, and a thing from a hak was imported before the first area was in. While there is none, it is

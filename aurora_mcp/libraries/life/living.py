@@ -128,7 +128,8 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
             best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0) + (part.trade not in company.AT and they[n] > 0 and they[n] == max(they.values()))  # servants and guests come to the king, not to the table in the kitchen
             return best + 3 * any((whereto.fits(called, name) or " " in called and whereto.fits(called.partition(" ")[2], name)) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
-        most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in zip(parts, acts)), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
+        free = [(part, act) for part, act in zip(parts, acts) if not rooms_said(part, act, every)] or list(zip(parts, acts))  # a cook in the kitchen is no reason for a merchant to stand there, too
+        most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in free), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
         out = []
         for part, act in zip(parts, acts):
             if said := rooms_said(part, act, every):
@@ -200,13 +201,18 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot))
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls)
         notes += said
         for n in those:
             some = max(1, len(parts[n].wish.spots))
             out[n], found = [place for places in found[:some] for place in places], found[some:]
     return out, notes
+
+
+def sits_low(part, inside):
+    """Whether somebody sits on the ground if no seat is there: whoever begs or plays does it anywhere, and outside everybody who is no lord"""
+    return part.trade in ("beggar", "child", "prisoner", "drunk", "farmer") or not inside and part.trade not in ("ruler", "consort") and not re.search(MANNERED, part.wish.who, re.I)
 
 
 # ---- everybody -------------------------------------------------------------------------------------------
@@ -229,7 +235,7 @@ def understood(wishes, names=(), ruled=False, here=()):
         if usual and (day is None or not day.do or day.do in doing.BESIDES and usual.do == "sit" and not does.huddle):  # nothing was said, or only where, or only that they talk
             also = does.also if day is None or not day.do else tuple(dict.fromkeys((day.do, *does.also)))
             does = does._replace(day=(usual if day is None or wish.spots and usual.do == "sit" and not day.what else usual._replace(how=day.how, what=day.what, to=day.to)), also=also)
-            if day is not None and day.what and usual.do == "sit" and not sittable(day.what):
+            if day is not None and day.what and usual.do == "sit" and (not sittable(day.what) or re.search(r"thrones?$", day.what) and day.how not in ("", "on", "in", "at")):  # beside the throne nobody sits
                 does = does._replace(day=day._replace(do=day.do or "stand"))
             elif wish.spots and usual.do == "sit":
                 does = does._replace(day=doing.Act("stand"))
@@ -246,13 +252,7 @@ def sittable(words):
 
 def those_called(root, name, haks=()):
     """The numbers in the Creature List of those who are called so: "the king", "the guards" """
-    said, one = doing.shorter(name), re.sub(r"(?<=[^s])s$", "", doing.shorter(name))
-    rows = [(n, {str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)}) for n, entry in enumerate(root.get("Creature List", ()))]
-    exact = [n for n, names in rows if said in names]
-    if exact:
-        return exact
-    found = [n for n, names in rows if any(whereto.fits(said, called) or one in whereto.plain(called).split() for called in names)]
-    return found if len(found) < 2 or one != said or len({min(names) for n, names in rows if n in found}) == 1 else []
+    return whereto.meant_by(doing.shorter(name), [{str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)} for entry in root.get("Creature List", ())])
 
 
 def known_in(files, area):
@@ -302,6 +302,11 @@ def elsewhere(plan, area, act):
     return hits[0] if hits else None
 
 
+def called(names):
+    """These names, and the last word of each: "the guests" are the Noble Guests"""
+    return [*names, *(name.split()[-1] for name in names if len(name.split()) > 1 and name[-1].isalpha())]
+
+
 def for_players(line):
     """Whether a sentence says that players can sit there"""
     return bool(re.match(r"\W*(?:the |all )?players?\b.*\bsit\b", line, re.I))
@@ -321,7 +326,7 @@ def settle(plan, area, wishes):
     ruled = any(doing.trade_of(" ".join(name for name, *_ in names_in({"Creature List": [entry]}))) == "ruler" for n, entry in enumerate(creatures) if n not in moved)
     rows = [] if plan.land(area).set.interior else [(one["name"], ()) for one in plan.standing(area)]
     here = [word for word in dict.fromkeys(re.findall(rf"\b(?:{doing.WHERE}) the ([a-z]+)\b", " ".join(wish.who for wish in wishes).lower())) if rows and plan.called_so(area, word, rows)]
-    parts = understood(wishes, [name for name, *_ in names_in(root)], ruled, here)
+    parts = understood(wishes, called([*(name for name, *_ in names_in(root)), *(wish.title for wish in wishes if wish.title)]), ruled, here)
     old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name in ("AU_AT", "AU_AT_N")}
     taken = [spot_of(thing) for thing in root.get("Placeable List", ()) if str(thing.get("Tag", "")) in seated - old]
     days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
@@ -330,7 +335,7 @@ def settle(plan, area, wishes):
         if part.does.night:
             away.setdefault(elsewhere(plan, area, part.does.night) or area, []).append(n)
             if re.fullmatch(doing.FAR, part.does.night.what or "") and not elsewhere(plan, area, part.does.night) and part.does.night.what not in ("room", "hall", "bedroom", "kitchen") and not roomsense.numbers(part.does.night.what):
-                notes.append(f"no area here is called {part.does.night.what!r}: {part.title} stays in this one at night")
+                notes.append(f"NOT as said: no area here is called {part.does.night.what!r}: {part.title} stays in this one at night")
     for other, those in away.items():
         inside = [part.does.night._replace(what="") if other != area or re.fullmatch(doing.FAR, part.does.night.what or "") and not roomsense.numbers(part.does.night.what) else part.does.night for part in (parts[n] for n in those)]
         found, more = located(plan, other, [parts[n]._replace(wish=parts[n].wish._replace(spots=())) for n in those], inside, moved if other == area else (), taken if other == area else ())
@@ -369,19 +374,19 @@ def settle(plan, area, wishes):
             continue
         ways = collections.Counter(place.at for place in its)
         do = part.does.day.do if part.does.day else ""
-        do = do if do != "sit" or any(place.seat for place in its) else "stand"
+        do = do if do != "sit" or any(place.seat for place in its) else "low" if its[0].low else "stand"
         spots = ", ".join(f"({x:.1f}, {y:.1f})" for x, y, *_ in ((place.seat or place) for place in its[:12]))
         line = f"{part.title}: {f'{len(its)}, ' if len(its) > 1 else ''}{SAYS.get(do, do or 'stand')} {', '.join(f'{many} {at}' if len(ways) > 1 else at for at, many in ways.items())}, {spots}"
-        line += "".join(f", {word}" for word in part.does.also) + (f", says {len(part.does.says)} lines" if part.does.says else "")
+        line += "".join(f", {word}" for word in part.does.also) + (f", says {len(part.does.says)} line{'s' * (len(part.does.says) > 1)}" if part.does.says else "")
         if do == "patrol" and its[0].stations:
             line += f", by {len(its[0].stations)} waypoints"
         if nights[n]:
             line += f"; at night {SAYS.get(part.does.night.do, part.does.night.do)}{f' in {plan.shown(nights[n][0])}' if nights[n][0] != area else ''} {next((place.at for place in nights[n][1] if place), '')}".rstrip()
         told.append(line)
-    return told + [f"NOT as said: {note}" for note in dict.fromkeys(notes)] + writer.notes
+    return told + [*dict.fromkeys(notes)] + writer.notes
 
 
-SAYS = {"sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "sway": "sway like a drunk"}
+SAYS = {"low": "sit on the ground", "sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "sway": "sway like a drunk"}
 
 
 def of_a_kind(wish):
@@ -415,7 +420,7 @@ class Writer:
 
     def somebody(self, fields):
         those = self.git(self.area)["Creature List"]
-        entry = gff.Struct(4, **{name: value for name, value in (fields | own_face(those, fields, self.plan.haks())).items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
+        entry = gff.Struct(4, **{name: value for name, value in (fields | own_face(those, fields, self.plan.haks(), self.plan.drv.check.kept)).items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
         those.append(entry)
         self.tags[str(entry.get("Tag", ""))] += 1
         return entry
@@ -498,7 +503,7 @@ class Writer:
             return
         act = part.does.day or doing.Act("stand")
         if act.do == "sit" and not place.seat:
-            act = act._replace(do="talk" if says else "stand")
+            act = act._replace(do="rest" if place.low else "talk" if says else "stand")
         walks = act.do in doing.WALKS or night and part.does.night.do in doing.WALKS
         tag, high = self.own_tag(entry, of_a_kind(part.wish) and (part.wish.many > 1 or walks)), lambda area, x, y: self.ground(area).up(x, y) or 0.0
         spot = lambda area, one: {"x": one[0], "y": one[1], "z": high(area, *one[:2]), "turn": one[2]}
@@ -677,7 +682,7 @@ def finish(plan, area, before):
 
 def heard(lines, name, files, home, others, together=None):
     """shelf.Life.heard: what the people of these sentences shall do"""
-    split, out, lives, known = whereto.apart(lines, together), [], {}, []
+    split, out, lives, known, before = whereto.apart(lines, together), [], {}, [], []
     if name and len(lines) == 1 < len(split) and ":" not in split[0]:
         split[0] = f"{name}: {split[0]}"
     for line in split:
@@ -688,7 +693,8 @@ def heard(lines, name, files, home, others, together=None):
         if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said]))), None):
             known.append(there)
             continue
-        rest, does = doing.understood(line, known_in(files, home))
+        rest, does = doing.understood(line, [*known_in(files, home), *before])
+        before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
         if does.day and (does.day.do or usual) or does.night or does.also or does.says:
             lives[len(out)], line = Wish(line), rest

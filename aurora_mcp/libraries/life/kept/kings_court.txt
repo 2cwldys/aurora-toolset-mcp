@@ -8,6 +8,7 @@ shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.L
 accepted: after update 217, 2026-12-25, fbc54803: the first one
 accepted: after update 232, 2026-12-25, 70d4406c: the answer now says which room is meant by the user's own word for it
 accepted: after update 253, 2026-12-25, a0998b1e: in the small game all races have a body now, and its clothes cover the chest and take their colors
+accepted: after update 279, 2026-12-26, f664da77: people wear plain and royal clothes now that are put together from the game's own pieces, and each of the four guests has a face, a sex and colors of their own. Nobody asked for a seat beside the throne, so that isn't told as something that failed
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
@@ -23,9 +24,9 @@ said 1
   - Players begin in Throne Room at 55.0, 5.0, looking north
   - 1 door in Throne Room leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (55.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Made 'King', blueprint king: Human man, Commoner 1, True Neutral. Chosen or said: head 200; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Noble Outfit. It has a crown of gold, which made the new head 200.
-  - Made 'Queen', blueprint queen: Human woman, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair dark blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Purple Conjurer's Robe with Gold Trim.
-  - Made 'Noble Guest', blueprint noble_guest: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin tan; hair blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Noble Outfit.
+  - Made 'King', blueprint king: Human man, Commoner 1, True Neutral. Chosen or said: head 200; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Purple Regalia. It has a crown of gold, which made the new head 200.
+  - Made 'Queen', blueprint queen: Human woman, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair dark blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Dark Red Regalia.
+  - Made 'Noble Guest', blueprint noble_guest: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin tan; hair blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Black Doublet and Dark Red Trousers. Placed, the 4 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these.
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 16; skin normal; hair dark blond; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Full Plate, Longsword, Large Shield.
   - Made 'Jester', blueprint jester: Human man, Bard 3, True Neutral. Chosen or said: head 10; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Jester's Outfit.
   - Made 'Maid', blueprint maid: Human woman, Commoner 1, True Neutral. Chosen or said: head 9; skin tan; hair blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Dress.
@@ -36,8 +37,10 @@ said 2
   - Guard: 2, stand guard at the door, (34.4, 13.2), (34.4, 16.8)
   - Jester: dance in the open middle, (11.9, 13.6)
   - Maid: sweep between the table and the fireplace, (20.1, 11.1); at night sleep in the bed
-  - NOT as said: no seat is free beside the throne for Queen: stands there instead. furnish(area, 'a second throne') brings one
-  - new item purple_conjurers (Purple Conjurer's Robe with Gold Trim): Leather 1, Cloth 1: 41 (purple), Leather 2, Cloth 2: 55 (dark purple), Metal 2: 9 (gold)
+  - no seat is free beside the throne for Queen: stands there. furnish(area, 'a second throne') brings one
+  - new item purple_regalia (Purple Regalia), put together from pieces of the game
+  - new item dark_red_regalia (Dark Red Regalia), put together from pieces of the game
+  - new item black_doublet (Black Doublet and Dark Red Trousers), put together from pieces of the game
   - new item blue_dress (Blue Dress): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - Silent when a player clicks on them: King, Queen, Noble Guest, Guard, Jester, Maid. Shall they speak? make_person("everybody has something to say", area="throneroom")
@@ -46,7 +49,13 @@ said 3
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, talk
+  black_doublet.uti
+    fields: BaseItem 2, Cloth1Color 103, Cloth2Color 23, Identified 1, Leather1Color 23, Leather2Color 103, LocalizedName "Black Doublet and Dark Red Trousers", Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
   blue_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  dark_red_regalia.uti
+    fields: BaseItem 2, Cloth1Color 103, Cloth2Color 166, Identified 1, Leather1Color 58, Leather2Color 58, LocalizedName "Dark Red Regalia", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 1, LShin 63, LThigh 63, Neck 1, Pelvis 63, RBicep 4, RFArm 4, RFoot 6, RHand 1, RShin 63, RThigh 63, Robe 6, Torso 50
   guard.utc
     fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -68,7 +77,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth003
+    Equip_ItemList: purple_regalia
     FeatList: 0
     SkillList
   maid.utc
@@ -86,16 +95,18 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: nw_cloth003
+    Equip_ItemList: black_doublet
     FeatList: 0
     SkillList
-  purple_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 41, Cloth2Color 55, Leather1Color 41, Leather2Color 55, LocalizedName "Purple Conjurer's Robe with Gold Trim", Metal1Color 4, Metal2Color 9, ModelPart1 11
+  purple_regalia.uti
+    fields: BaseItem 2, Cloth1Color 41, Cloth2Color 55, Identified 1, Leather1Color 58, Leather2Color 58, LocalizedName "Purple Regalia", Metal1Color 9, Metal2Color 9, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 3, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 3, RThigh 4, Robe 4, Torso 50
   queen.utc
     fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Queen", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: purple_conjurers
+    Equip_ItemList: dark_red_regalia
     FeatList: 0
     SkillList
   throneroom.are: "Throne Room", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
@@ -120,11 +131,16 @@ module
       VarTable: AU_AT au_spot_2, AU_AT_N au_spot_1, AU_DO sweep, AU_DO_N sleep, AU_UP 0.80
     creature noble_guest: at 20.7 16.0, 0°, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_1
       VarTable: AU_AT au_seat_2, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "And then the horse sat down. In the river!", AU_SAY_2 "Is it true what they say about the old tower?", AU_SAY_3 "*chuckles*", AU_SAY_4 "*laughs*"
-    creature noble_guest: at 21.7 16.0, 0°, Appearance_Head 4, Color_Hair 12, Color_Skin 1, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_2
+    creature noble_guest: at 21.7 16.0, 0°, Color_Hair 12, Color_Skin 1, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag NOBLE_GUEST_2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 23, Cloth2Color 103, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
       VarTable: AU_AT au_seat_3, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "To the health of our host!", AU_SAY_2 "My cousin swears he saw a dragon. He swears a lot.", AU_SAY_3 "*leans over and whispers*", AU_SAY_4 "Have you tried the roast? Magnificent."
-    creature noble_guest: at 21.7 20.0, 180°, Appearance_Head 5, Color_Hair 6, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_3
+    creature noble_guest: at 21.7 20.0, 180°, Appearance_Head 4, Color_Hair 6, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_3
       VarTable: AU_AT au_seat_4, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "They say the northern pass is closed again.", AU_SAY_2 "No, no, it was the other brother who inherited.", AU_SAY_3 "More wine, if you please!", AU_SAY_4 "*leans over and whispers*"
-    creature noble_guest: at 22.8 16.0, 0°, Appearance_Head 7, Color_Hair 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_4
+      wears black_doublet as: Cloth1Color 23, Cloth2Color 98, Leather1Color 98, Leather2Color 23, LocalizedName "Burgundy Doublet and Black Trousers", Metal1Color 9
+    creature noble_guest: at 22.8 16.0, 0°, Appearance_Head 2, Color_Hair 3, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag NOBLE_GUEST_4
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 41, Cloth2Color 41, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 9, Metal2Color 9, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
       VarTable: AU_AT au_seat_5, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "To the health of our host!", AU_SAY_3 "And then the horse sat down. In the river!", AU_SAY_4 "No, no, it was the other brother who inherited."
     creature queen: at 7.0 12.1, 270°, ScriptHeartbeat au_life
       VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*smiles at the guests*", AU_SAY_2 "The musicians were better last year.", AU_SAY_3 "You have hardly touched your plate, my dear.", AU_SAY_4 "Be kind to them. They rode for three days."
