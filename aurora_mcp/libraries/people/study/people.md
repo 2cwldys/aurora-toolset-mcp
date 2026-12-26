@@ -17,6 +17,7 @@ That is Saltmarsh Quay. One sentence asked for the place, and four for its peopl
 | *"two fishermen who mend nets"* | Two of them, one blueprint, placed at work near the water |
 | *"Dura, a dwarf trader with a braided red beard and a mohawk, in a green vest"* | A dwarf with that mohawk and braided beard. Here a woman: see below |
 | *"eight villagers"* | A crowd: men and women, young and old, each with a face and clothes of their own |
+| *"Marta, a stout barkeep, stands behind the bar. Two dwarves drink at a table. She has gray hair."* | One woman called Marta, and two dwarves. *She*, *he* and *they* are whoever fits, also some sentences later |
 | *"long white hair and a red cloak"*, with the name Old Bram | The same Bram, changed, and his placed copies with him |
 | *"Mother Ansa, an old herbalist ... who says 'Sit down, child, you look half frozen.'"* | A woman who has that line when a player talks to her |
 | *"a portrait of Mother Ansa"* | A portrait painted from her own face and dress |

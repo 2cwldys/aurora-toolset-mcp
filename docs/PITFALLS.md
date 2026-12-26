@@ -479,6 +479,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"She has gray hair" went to the two dwarves, and Marta lost her trade** (`libraries/people/groups.py`, `people.py`): each sentence about people went on with whoever was told of last, whatever the
+  word for them was. So "Marta, a stout barkeep, stands behind the bar. Two dwarves drink. She has gray hair." gave the dwarves gray hair, and as soon as a second sentence followed, "Marta, a stout
+  barkeep" was a Marta without a trade and a barkeep without a name. Now "she", "he" and "they" are turned into the name of the last who fits: one or several, a woman or not, a person before their
+  animal; and a name before a comma is taken with what follows it first. A bard who only "She sings" tells to be a woman is one, for what somebody does is taken out before one looks who they are.
+  "Marta, a baker and a widow" is one person, "Marta, a baker and a wolf" are two (`whereto.py`). Tests: test_each_of_several_has_a_sentence_of_their_own, test_she_who_sings_is_a_woman,
+  test_one_line_about_several_becomes_several
 - **"Marta, a stout cook" was looked for among the shapes of things** (`libraries/people/people.py`): `preview` asks whether words are about somebody, and that was read from what stands before the
   first comma. "Marta" alone is nobody that is known. A name before a colon had its own rule since long. `make_person` understood both, for it takes the name off first; now `is_somebody` does so, too.
   Test: test_a_name_before_a_comma_is_somebody_as_well

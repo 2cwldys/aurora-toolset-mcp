@@ -582,6 +582,14 @@ class Together(unittest.TestCase):
     SENTENCES += (("Four loyal servants bring wine. Two guards stand beside the thrones. The guards wear red cloaks.", "Four loyal servants bring wine | Two guards stand beside the thrones, in red cloaks"),
                   ("Four men. Two guard the door, the others sleep.", "two men guard the door | two men sleep"), ("Six servants. One cook works in the kitchen.", "Six servants | One cook works in the kitchen."),
                   ("Four men. One guards the door, the others sleep.", "a man guards the door | three men sleep"))
+    # "Marta, a barkeep" is one, and "she", "he" and "they" are whoever fits: all went to those who were told of last
+    SENTENCES += (("Marta, a stout barkeep in a red apron, stands behind the bar. Two dwarves drink at a table. The barkeep smiles. She has gray hair.",
+                   "Marta: a stout barkeep in a red apron, stands behind the bar and smiles, with gray hair | Two dwarves drink at a table"),
+                  ("Old Tom, a fat miller, and an elven bard with a lute. The miller has a red beard. She sings.", "Old Tom: a fat miller with a red beard | a female elven bard with a lute. She sings."),
+                  ("Marta, a baker, and Tom, a smith. He is fat. She is thin.", "Marta: a baker, thin | Tom: a smith. He is fat"), ("Marta sits at the table. Two dwarves drink. She sings.", "Marta sits at the table. Marta sings. | Two dwarves drink"),
+                  ("Two guards stand at the door. A cook works in the kitchen. They wear red cloaks.", "Two guards stand at the door, in red cloaks | A cook works in the kitchen"),
+                  ("A king and a queen sit on their thrones. The king is old.", "A king sits on a throne, old | a queen sits on a throne"), ("A king with a white beard. A jester dances. He is thin.", "A king with a white beard | A jester dances. He is thin."),
+                  ("Captain Vesper, an elven ranger, and her wolf. She has a bow.", "Captain Vesper: a female elven ranger with a bow | the wolf beside her"))
     # who belongs to somebody stays beside them, if nobody says where they are or what they do
     BESIDE = (("her daughter", "her daughter beside her"), ("his wife Marta sells eggs", "his wife Marta beside him sells eggs"), ("his squire", "his squire beside him"), ("their two children", "their two children beside them"),
               ("two bodyguards", "two bodyguards beside them"), ("a big black dog", "a big black dog beside them"), ("her daughter in a blue dress", "her daughter beside her in a blue dress"), ("her daughter plays", "her daughter beside her plays"),
@@ -607,6 +615,14 @@ class Together(unittest.TestCase):
             with self.subTest(line):
                 pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
                 self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
+
+    def test_she_who_sings_is_a_woman(self):
+        """What somebody does is taken out before one looks who they are, and "she" went with it"""
+        for said, name, sexes in (("A bard with a lute. She sings.", "", [1]), ("A bard with a lute. He sings.", "", [0]), ("Two guards stand at the door. A bard plays. She sings.", "", [0, 0, 1]), ("A bard says 'Hail. She is mine'.", "", [0]),
+                                  ("Kethryl sings. She has red hair.", "", [1]), ("an elven bard. She sings.", "Vesper", [1])):
+            self.opened()
+            _, there = self.crowd(said, name=name)
+            self.assertEqual(sorted(int(one["Gender"]) for one in there), sexes, said)
 
     def test_him_her_and_them_are_somebody(self):
         """"A jester juggles before them": them was nobody, and he juggled in the middle of the room. Two guards "behind him" stood at the door"""

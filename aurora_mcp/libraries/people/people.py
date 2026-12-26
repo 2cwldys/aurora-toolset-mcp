@@ -1373,11 +1373,27 @@ def lines_of(text, name=""):
     lines, told = [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line], None
     if not name and any(groups.SENTENCE.search(line) for line in lines):
         told = story()
-    return [one for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence)) for each in groups.told_apart(some, beings(), WOMAN, MAN, plain) for one in each_in(each)]
+    return [one for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence)) for each in groups.told_apart(some, beings(), WOMAN, MAN, plain) for one in map(she_is, each_in(each))]
 
 
 def story():
-    return groups.Told(beings(), WOMAN, MAN, plain, lambda line: hers(f"{line} and her daughter").removesuffix(" and her daughter"))
+    return groups.Told(beings(), WOMAN, MAN, plain, a_woman, introduced, LADIES)
+
+
+def a_woman(line):
+    """The same words, and one that says that it is a woman"""
+    return hers(f"{line} and her daughter").removesuffix(" and her daughter")
+
+
+def she_is(line):
+    """"A bard with a lute. She sings." is a woman. What somebody does is taken out before one looks who they are, so nothing would say it any more"""
+    hit = re.match(r"(.*?[^\s.])[.!]\s+(?:.*?[.!]\s+)?(?:and\s+)?she\s", re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", lambda said: "_" * len(said[0]), line), re.I | re.S)
+    if not hit or re.search(rf"(?<![\w-])(?:{WOMAN}|{MAN})(?![\w-])", hit[1], re.I):
+        return line
+    first, more = line[:hit.end(1)], line[hit.end(1):]
+    if (named := re.match(groups.NAME, first)) and not all(map(plain, named[0].split())) and not re.match(r"\s*:", first[named.end():]):
+        return line if any(re.fullmatch(LADIES, word, re.I) for word in named[0].split()) else f"{named[0]}: a woman{' who' if first[named.end():].strip() else ''}{first[named.end():]}{more}"
+    return f"{a_woman(first)}{more}"
 
 
 def whom(lines):
@@ -1403,6 +1419,8 @@ def are_guards(first, rest):
 
 def hers(line):
     """"A merchant and her daughter": she is a woman, and nothing would say so any more once each of them has a line of their own"""
+    if named := re.match(r"[^:,.;\"“”]{2,40}:\s+(?=[a-zß-ÿ])", line):  # it is no part of the name: "female Captain Vesper"
+        return named[0] + hers(line[named.end():])
     hit = re.match(r"([^.;\"“”]*?)(\s*,?\s+(?:and|with)\s+|\s*,\s+)her\s+(?=[\w'’-]+)", line)
     if not hit or not is_family(line[hit.end():]):
         return line

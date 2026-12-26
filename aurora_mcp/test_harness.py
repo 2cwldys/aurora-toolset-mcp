@@ -1938,16 +1938,18 @@ class Tests(WithToolset):
         rows, *_ = self.armory()
         beings = [{"resref": code, "path": [kind, name], "tab": "Standard"} for code, kind, name in (("nw_wolf", "Animals", "Wolf"), ("nw_dog", "Animals", "Dog"), ("nw_bandit", "NPCs", "Bandit"), ("nw_lion", "Animals", "Lion"))]
         somebody = lambda words: people.is_somebody(words, rows, beings, {})
-        own = lambda words, before, joint: somebody(words) and somebody(before)
+        own = whereto.People(somebody)
         self.enterContext(mock.patch.object(people, "class_names", lambda haks=(): {"fighter": "Fighter"}))
         for line, parts in (("a guard and a wolf next to the well", ["a guard", "a wolf next to the well"]), ("an old guard with a spear and two wolves", ["an old guard with a spear", "two wolves"]), ("a king with two guards", ["a king", "two guards"]),
-                            ("a guard, a farmer and a dog", ["a guard", "a farmer", "a dog"]), ("an old man, a farmer", None), ("Marta, a baker and a widow", None), ("a wizard with a lion on his robe", None), ("a man with a wolf cloak and a scar", None),
+                            ("a guard, a farmer and a dog", ["a guard", "a farmer", "a dog"]), ("an old man, a farmer", None), ("Marta, a baker and a widow", None), ("Marta, a baker and a widow with a dog", ["Marta, a baker and a widow", "a dog"]),
+                            ("Marta, a baker and a wolf", ["Marta, a baker", "a wolf"]), ("Marta, a baker in a red cloak and a guard with a spear", ["Marta, a baker in a red cloak", "a guard with a spear"]),
+                            ("a wizard with a lion on his robe", None), ("a man with a wolf cloak and a scar", None),
                             ("Tom: a guard and a drunk", None), ("two dwarf guards with red beards and red cloaks", None), ("an elf with a dwarf's beard", None)):
             self.assertEqual(whereto.apart([line], own), parts or [line])
         with mock.patch.object(aurora_mcp, "module_haks", lambda: []), mock.patch.object(palette, "rows", lambda *_: rows):
             thing = lambda *said: aurora_mcp.another_thing({}, *said)
             for line, parts in (("a chest and a table", ["a chest", "a table"]), ("a table with two candles and a book on it", None), ("a red longsword and a black battleaxe", ["a red longsword", "a black battleaxe"]),
-                                ("a longsword with a green glow and a battleaxe with a red glow", ["a longsword with a green glow", "a battleaxe with a red glow"]), ("a chest, a table and a lantern", ["a chest", "a table", "a lantern"]),
+                                ("a longsword with a green glow and a battleaxe with a red glow", ["a longsword with a green glow", "a battleaxe with a red glow"]), ("a chest, a table and a lantern", ["a chest", "a table", "a lantern"]), ("Frostbite, a longsword and a battleaxe", ["Frostbite, a longsword", "a battleaxe"]),
                                 ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
                                 ("a bed, a chair and two stools around it", ["a bed", "a chair", "two stools around it"])):
                 self.assertEqual(whereto.apart([line], thing), parts or [line])
