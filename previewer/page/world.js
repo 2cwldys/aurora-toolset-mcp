@@ -37,6 +37,18 @@ function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, 
   root.scale.set(wide, high, deep);
 }
 
+const blacks = new WeakMap();
+/** Whether the picture of a material is nothing but black. Tilesets put such a one on the tops of walls */
+function black({ map, opacity }) {
+  const image = map?.image;
+  if (!image?.width || opacity < 0.05) return false;
+  if (!blacks.has(image)) {
+    const pen = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d', { willReadFrequently: true });
+    try { pen.drawImage(image, 0, 0, 8, 8); blacks.set(image, pen.getImageData(0, 0, 8, 8).data.every((v, n) => n % 4 === 3 || v < 14)); } catch { blacks.set(image, false); }
+  }
+  return blacks.get(image);
+}
+
 /** The names of a piece and of all that it hangs on */
 export function namesOf(piece, whole) {
   const names = [];
@@ -274,22 +286,38 @@ export class World {
     return inside && !eye && this.ground && rooms ? [...rooms].sort((one, other) => (other[0] === room) - (one[0] === room)) : [];
   }
 
+  /** The places that one looks at from within: those rooms, or outside the spot where most people are, as if it was a room */
+  get stages() {
+    if (this.rooms.length || !this.ground || this.about.inside || this.about.eye) return this.rooms;
+    const folk = (this.about.things ?? []).filter(({ is }) => is?.[0] === 'creature').map(({ at }) => at.map((v) => Math.floor(v / 10)));
+    if (!folk.length) return [];
+    const close = ([x, y]) => folk.filter(([a, b]) => Math.hypot(a - x, b - y) < 1.5).length;
+    const [x, y] = folk.reduce((best, one) => (close(one) > close(best) ? one : best));
+    const there = new Set(this.about.tiles.flatMap(({ spots }) => spots.map(([a, b]) => `${Math.floor(a / 10)},${Math.floor(b / 10)}`)));
+    const tiles = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [x + a, y + b])).filter((tile) => there.has(String(tile)));
+    return [[0, '', tiles]];
+  }
+
   /** Looks into a room from within, from where one sees most of what it is about: the people, a throne, an altar. wide: the width of the picture / its height */
   into(room, wide) {
     this.seats ??= new Map();
-    if (!this.seats.has(room)) {
+    const [key] = room; // the same for each form of picture, so that all show one and the same
+    if (!this.seats.has(key)) {
       const up = new Map(this.about.tiles.flatMap(({ spots }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z])));
       const boxes = this.models.map(({ root }) => { const { x, y, z } = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); return Number.isFinite(y) ? [Math.max(x, z) / 2, y] : null; });
       const there = standing(this.about.things, boxes, room[2]);
       const heavy = there.reduce((sum, one) => sum + one[3], 0) || 1;
-      const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide).map(({ eye, to, rank }) => {
+      const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide, Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))).map(({ eye, to, rank }) => {
         const [from, at] = [spot(...eye), spot(...to)];
-        const lost = there.reduce((sum, [x, y, z, worth, , , tall]) => sum + (this.hidden(from, spot(x, y, z + Math.min(1.5, tall * 0.8))) === Infinity ? 0 : worth), 0);
-        return { from, at, rank: this.hidden(from, at) === Infinity ? rank / heavy - lost / heavy - this.blocked(from, at) * 0.5 : -9 };
-      });
-      this.seats.set(room, found.sort((one, other) => other.rank - one.rank)[0]);
+        return { from, at, rank: rank / heavy - this.blocked(from, at, 9) * 1.5 };
+      }).sort((one, other) => other.rank - one.rank).slice(0, 30); // to look for each single thing takes longer
+      for (const one of found) {
+        const lost = there.reduce((sum, [x, y, z, worth, , , tall]) => sum + (this.hidden(one.from, spot(x, y, z + Math.min(1.5, tall * 0.8))) === Infinity ? 0 : worth), 0);
+        one.rank -= lost / heavy;
+      }
+      this.seats.set(key, found.sort((one, other) => other.rank - one.rank)[0]);
     }
-    const best = this.seats.get(room);
+    const best = this.seats.get(key);
     if (!best) return false;
     this.controls.target.copy(best.at);
     this.camera.position.copy(best.from);
@@ -298,19 +326,47 @@ export class World {
     return true;
   }
 
-  /** The share of the picture from there that shows nothing: the top of a wall, something right before the eye, or no ground at all */
-  blocked(eye, target) {
+  /** Opens the rooms from above: what is higher than that over the highest floor is not drawn, and what is all black, as the tops of walls are, gets a tone near that of the background -> {close(), calm: how bright that tone is} */
+  opened(high) {
+    const back = [];
+    let calm = 0; // how bright the cut is, 0 to 255
+    if (high && this.ground) {
+      const floor = Math.max(...this.about.tiles.flatMap(({ spots }) => spots.map(([, , z]) => z)));
+      this.renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), floor + high)];
+      const tone = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.softly()[1]).multiplyScalar(1.25), fog: false });
+      calm = (tone.color.r * 0.3 + tone.color.g * 0.55 + tone.color.b * 0.15) * 255;
+      this.ground.traverse((node) => {
+        if (!node.isMesh || !black(node.material)) return;
+        back.push([node, node.material]);
+        tone.side = node.material.side;
+        node.material = tone;
+      });
+    }
+    return { calm, close: () => { this.renderer.clippingPlanes = []; for (const [node, material] of back) node.material = material; } };
+  }
+
+  /** What is behind it all in a picture for the phone, above and below: dark, in the tone of the light there. Pure black looks like a broken picture */
+  softly() {
+    const tone = this.around.color.clone().add(this.sun.color);
+    tone.multiplyScalar(1 / Math.max(0.01, tone.r, tone.g, tone.b)).lerp(new THREE.Color(1, 1, 1), 0.35);
+    return [0.13, 0.25].map((share) => `#${tone.clone().multiplyScalar(share).getHexString()}`);
+  }
+
+  /** The share of the picture from there that shows nothing: the top of a wall, something right before the eye, or no ground at all. near: a wall or a pillar closer than so many meters counts, too, the more the closer it is */
+  blocked(eye, target, near = 0) {
     this.camera.position.copy(eye);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
     let [bad, all] = [0, 0];
-    for (let x = -0.9; x < 1; x += 0.36) {
-      for (let y = -0.9; y < 0.6; y += 0.36) {
+    const step = near ? 0.45 : 0.36;
+    for (let x = -0.9; x < 1; x += step) {
+      for (let y = -0.9; y < 0.6; y += step) {
         this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
         const [hit] = this.ray.intersectObject(this.ground, true);
         const top = hit?.face && hit.point.y > target.y + 1.5 && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7;
         all += 1;
-        if (!hit || hit.distance < 3 || top) bad += 1;
+        const wall = near && hit?.face && Math.abs(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y) < 0.7;
+        bad += !hit || hit.distance < (near ? 1.5 : 3) || top ? 1 : wall ? Math.max(0, 1 - hit.distance / near) : 0;
       }
     }
     return bad / all;
@@ -365,8 +421,9 @@ export class World {
     this.mist = this.about?.eye ? now.fog ?? null : null;
     this.misted = this.within();
     const fog = this.misted ? this.mist : null;
-    this.sky(fog && !fog.sky ? [fog.color, fog.color] : now.sky);
-    this.scene.fog = fog ? new THREE.Fog(new THREE.Color(fog.color), fog.from, fog.to) : null;
+    const soft = this.soft && this.about?.inside ? this.softly() : null;
+    this.sky(soft ?? (fog && !fog.sky ? [fog.color, fog.color] : now.sky));
+    this.scene.fog = fog ? new THREE.Fog(new THREE.Color(soft?.[1] ?? fog.color), fog.from, fog.to) : null;
     this.camera.far = fog ? fog.to : wide * 60 + 200;
     this.camera.updateProjectionMatrix();
     this.grid.material.uniforms.tint.value.set(now.grid ?? base.grid);
@@ -444,8 +501,8 @@ export class World {
   under(x, y) {
     this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
     const { ray } = this.ray;
-    const solid = ({ object, face }) => {
-      if (!face || object.material.blending === THREE.AdditiveBlending || object.material.opacity < 0.05) return false;
+    const solid = ({ object, face, point }) => {
+      if (!face || this.renderer.clippingPlanes.some((plane) => plane.distanceToPoint(point) < 0) || object.material.blending === THREE.AdditiveBlending || object.material.opacity < 0.05) return false;
       for (let node = object; node; node = node.parent) if (!node.visible) return false;
       return true;
     };
@@ -490,7 +547,14 @@ export class World {
     if (here) this.camera.setViewOffset(wide, high, 0, this.covered * high / Math.max(1, this.canvas.clientHeight), wide, high);
     else this.camera.clearViewOffset();
     const [place, target] = [this.camera.position.clone(), this.controls.target.clone()];
+    const { fov } = this.camera;
     if (!here) this.view();
+    const [room] = here ? [] : this.stages; // of an area inside the agent sees what the user sees on their phone: a room with its people, and not a plan of it from far above
+    if (room) {
+      this.camera.fov = 60;
+      this.camera.updateProjectionMatrix();
+      this.into(room, wide / high);
+    }
     this.misty();
     const page = document.createElement('canvas');
     [page.width, page.height] = [wide, high];
@@ -520,6 +584,7 @@ export class World {
     }
     this.ondraw(pen, wide, high);
     if (this.news) this.news.group.visible = true;
+    this.camera.fov = fov;
     this.fit();
     this.camera.position.copy(place);
     this.controls.target.copy(target);

@@ -38,11 +38,12 @@ class Lines(unittest.TestCase):
         self.assertEqual([phonetags.read(text) for text in ("", "make tag 4 darker", "Phone tags | #4 x", "Phone tags ../x | #4 x", "Phone tags a | #0 x")], [[]] * 5)
 
     def test_the_eye_of_a_picture(self):
-        entry = {"sheets": [{"name": "day", "frames": 2, "light": "day", "scan": SCAN}, {"name": "night", "frames": 2, "light": "night", "scan": "day"}, {"name": "move1", "frames": 4, "move": "walk", "scan": SCAN}],
+        entry = {"sheets": [{"name": "day", "frames": 2, "light": "day", "scan": SCAN, "cut": True}, {"name": "night", "frames": 2, "light": "night", "scan": "day"}, {"name": "move1", "frames": 4, "move": "walk", "scan": SCAN}],
                  "names": ["Head", "Hand", "Head"], "pieces": [["a", "head_g"], ["b"], ["c"]]}
         of = lambda sheet, picture=1, name="Head": phonetags.camera(entry, phonetags.Tag("one-1", 4, name, "", (sheet, picture, 0.5, 0.25), ()))
         self.assertEqual((of("day")["eye"], of("day")["pieces"], of("night")["eye"], of("night")["light"]), ([*range(7, 14)], ["a head_g", "c"], [*range(7, 14)], "night"))
         self.assertEqual((of("move1")["move"], of("move1")["part"]), ("walk", 0.25))
+        self.assertEqual((of("day")["cut"], of("move1")["cut"]), (True, False))  # where the roof was left out, the eye looks through it once more
         self.assertEqual((of("day", 2), of("gone"), phonetags.camera(None, phonetags.Tag("a", 1, "x", "", ("day", 0, 0, 0), ()))), (None, None, None))
 
 
@@ -212,6 +213,7 @@ class Taps(unittest.TestCase):
         saw = json.loads(got.stdout)
         self.assertEqual((saw["errors"], saw["untouched"], saw["named"], saw["low"], saw["wide"]), ([], True, "#4 Throne", [], 390))
         self.assertEqual([n for n, _ in saw["first"]], [2])  # what the user has set at the PC looks like a tag of theirs, a number of the page doesn't
+        self.assertEqual(saw["numbers"], [[2], [1, 2]])  # the first look belongs to the picture. #3 would lie on #1, which is nearer to the eye
         self.assertEqual([n for n, at in saw["before"] if at], [2, 4, 5, 6])
         picture, turned = saw["turned"][0], dict(saw["turned"][1])
         self.assertEqual((picture, turned[4]), ("2", None))  # the throne itself is before its own front

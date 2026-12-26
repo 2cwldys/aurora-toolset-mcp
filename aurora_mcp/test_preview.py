@@ -983,15 +983,17 @@ class Pages(Tried):
         asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ eyes, standing }}) => {{
             const there = standing({json.dumps(things)}, [[0.4, 1.8], [0.8, 3], [0.4, 1.8], [0.4, 1.8], [0.5, 1]], {json.dumps(tiles)});
             const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0])); }})"""
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0]])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
-        many, best, bare = json.loads(got.stdout)
+        many, best, bare, lit = json.loads(got.stdout)
         self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
         x, y, up = best["eye"]
         self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
         self.assertGreater(y, 48, best)  # before his face
         self.assertLess(math.dist(best["to"][:2], (25, 45)), 8, best)
+        x, y, _ = lit["eye"]
+        self.assertGreater(y - 45, 2 * abs(x - 25), lit)  # two candlesticks before the throne: still his face, and not his side
 
     def test_the_first_picture_is_of_the_room_with_the_people(self):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]

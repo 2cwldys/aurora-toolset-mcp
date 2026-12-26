@@ -71,7 +71,7 @@ def camera(entry, tag):
         return None
     pieces = [" ".join(piece) for piece, called in zip(entry.get("pieces") or (), entry.get("names") or ()) if called == tag.name]
     return {"n": tag.number, "name": tag.name, "pieces": pieces, "x": x, "y": y, "eye": eye, "open": scan["open"], "aspect": scan["aspect"], "move": sheet.get("move", ""), "part": picture / sheet["frames"],
-            "light": sheet.get("light", "day")}
+            "light": sheet.get("light", "day"), "cut": bool(sheet.get("cut"))}
 
 
 def newest(folder, scene, name):

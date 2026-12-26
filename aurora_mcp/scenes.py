@@ -317,7 +317,7 @@ class Stage:
         for piece in pieces:
             wide = piece.high[0] - piece.low[0]
             things.append(piece.thing | {"at": [round(x - piece.low[0], 3), 0, 0]})
-            tags.append([x + wide / 2, piece.low[1], 0, piece.thing.get("name") or ""])
+            tags.append([x - piece.low[0] if piece.low[0] < 0 < piece.high[0] else x + wide / 2, max(piece.low[1], -0.8), 0, piece.thing.get("name") or ""])
             x += wide + LYING[0 if wide < 0.3 else 1 if wide < 2 else 2]
             highest = max(highest, piece.high[2])
         middle = (x - LYING[0 if wide < 0.3 else 1 if wide < 2 else 2]) / 2
@@ -326,6 +326,8 @@ class Stage:
         box = [[-middle, min(p.low[1] for p in pieces), 0], [middle, max(p.high[1] for p in pieces), highest]]
         facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts] if len(pieces) == 1 else [p.in_short(n) for n, p in enumerate(pieces, 1)][:12]
         scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
+        if len(pieces) > 2:
+            scene["view"] = [-12, 9]  # nearly from the front, or the last ones are small and hide one another
         if len(pieces) > 1:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
         if len(pieces) == 1:
