@@ -29,3 +29,4 @@
 - A cloak or a suit that gets another color keeps its magic, its price, its tag and its own words
 - A king in royal robes wears the ones that were made for him, not the robe of a conjurer
 - A color is enough for a cloak or a suit that has a name, and a hooded cloak keeps its hood and its trim
+- Clothes in colors of their own are played on GitHub, too: named, worn, and later in another color
