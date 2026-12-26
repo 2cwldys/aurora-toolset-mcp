@@ -154,6 +154,17 @@ class Shelf(unittest.TestCase):
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
 
+    def test_a_library_can_go_ahead_of_others(self):
+        """Who hears a sentence first takes the words that both know: a library whose folder got another name must not lose its place by the alphabet"""
+        hook = shelf.Hook("test.HOOK")
+        self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
+        sheet = lambda more="": f"import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x'{more})\nshelf.HOOKS['test.HOOK'].append(__name__)\n"
+        for name, more in {"a_heads": "", "b_other": "", "c_round": ", ahead_of=('d_round',)", "d_round": ", ahead_of=('c_round',)", "h_hats": ", ahead_of=('a_heads', 'nobody')", "z_wool": ", ahead_of=('h_hats',)"}.items():
+            self.library(name, sheet(more))
+        self.assertEqual([*shelf.load(self.dir)], ["b_other", "z_wool", "h_hats", "a_heads", "c_round", "d_round"])
+        self.assertEqual([one.removeprefix("library_") for one in hook], [*shelf.SHELF])
+        self.assertEqual((shelf.BROKEN, shelving.hints("h_hats")[:1]), ({}, ["ahead_of names nobody, and there is no such library here"]))
+
     def test_whose_an_entry_is_stands_with_its_library_however_it_got_there(self):
         hook = shelf.Hook("test.HOOK", True)
         self.addCleanup(shelf.HOOKS.pop, "test.HOOK")

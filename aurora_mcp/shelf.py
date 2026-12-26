@@ -305,13 +305,14 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=(), traps=None):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=(), traps=None, ahead_of=()):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts, self.alive = self.folder.name, version, what, words, [list(part) for part in parts], [*alive]
         self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
         self.tries = [*tries]  # [("a wish in plain words", {"what must be right then": check(old, new)})]: with them a local model proves that it can use this library, see local_agent/trials.py
         self.traps = traps or {}  # {"make_lantern": "where one goes wrong with this tool, and the way around"}: told with that tool only
         self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
+        self.ahead_of = tuple(ahead_of)  # others that are opened only after it, if they are there: of words that both could hear in a sentence it gets the first look. Without it the alphabet decides
         self.hung = {}  # {"wardrobe.FINE": [what it put there]}, filled in by load: a plain word or pattern can't say itself whose it is, as a function can
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, or a function that gives it or "", and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
@@ -351,20 +352,22 @@ def names_of(library):
             *(("place", where) for where in library.places), *(("setting", name) for name in library.settings), *(("file", path.stem) for path in library.folder.glob("*.py") if path.stem != "library")}
 
 
-def needs_of(path):
-    """The libraries that a library.py names in needs=("sounds",), read without running it"""
+def needs_of(path, word="needs"):
+    """The libraries that a library.py names in needs=("sounds",), or with another word, read without running it"""
     calls = [node for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
-    return [*next((ast.literal_eval(more.value) for call in calls for more in call.keywords if more.arg == "needs"), ())]
+    return [*next((ast.literal_eval(more.value) for call in calls for more in call.keywords if more.arg == word), ())]
 
 
 def in_order(paths):
-    """Each library behind those that it needs. In a circle the first one by name comes first, and then says what it lacks"""
-    needs, out = {}, []
+    """Each library behind those that it needs, and behind those that go ahead of it. In a circle the first one by name comes first, and then says what it lacks"""
+    needs, out = {path: [] for path in paths}, []
     for path in paths:
         try:
-            needs[path] = needs_of(path)
+            needs[path] += needs_of(path)
+            for later in needs_of(path, "ahead_of"):
+                needs.get(path.parents[1] / later / path.name, []).append(path.parent.name)
         except (SyntaxError, ValueError, TypeError):  # it says so when it is opened
-            needs[path] = []
+            continue
     while needs:
         names = {path.parent.name for path in needs}
         out.append(next((path for path, some in needs.items() if not names & {*some}), next(iter(needs))))

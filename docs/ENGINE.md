@@ -35,6 +35,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`. `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
 | `traps` | `{"make_lantern": "It needs a wall: next_to a door is best"}`: how one goes wrong with a tool, and the way around. Told only with that tool, in its guide and to a local agent that has it in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
+| `ahead_of` | `("bodies",)`: libraries that are opened after this one, if they are there. Those that are opened first are asked first, so of "a helmet with horns" the library for helmets takes the horns before the one that lets them grow on heads. Without it the alphabet decides |
 
 `@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk. What comes after an empty line is
 only given by `guide("make_lantern")`.
