@@ -1,0 +1,19 @@
+# A man, a woman, a dwarf and a halfling before anything is made: each is seen in the preview with what was said of them, and with their name
+world: test_smallgame.world
+call: preview(what="a man in brown clothes\na woman in a blue robe\na dwarf man with a red beard in chainmail\na halfling woman with red hair in a green dress")
+drawn: 4 people | people 4 of 4, the tallest 82 %, blocked 0 %, bright 77, black 0 %, darkest corner 50, fills 84 x 90 %
+shows: people shelf.FOLK
+accepted: after update 279, 2026-12-25, 0cedb2f4: the first one
+---
+said 1
+  - New files, if it needs any, go into my_things.hak; for another give values={"hak": "NAME"}.
+  - Shown: 'Man': Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Brown Commoner's Outfit.
+  - Shown: 'Woman': Human woman, Commoner 1, True Neutral. Chosen or said: head 13; skin tan; hair blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Conjurer's Robe.
+  - Shown: 'Dwarf Man': Dwarf man, Commoner 1, True Neutral. Chosen or said: head 10; skin tan; hair red; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Chainmail.
+  - Shown: 'Halfling Woman': Halfling woman, Commoner 1, True Neutral. Chosen or said: head 8; skin normal; hair red; faction Commoner; sound set Human, Female, Pleasant. Wears: Green Conjurer's Robe.
+  - new item brown_commoners (Brown Commoner's Outfit): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+  - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+  - new item green_conjurers (Green Conjurer's Robe): Leather 1, Cloth 1: 31 (green), Leather 2, Cloth 2: 107 (dark green)
+  - Only shown, nothing is made. make_it(1) makes it.
+page
+  4 people: 4 other things

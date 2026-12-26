@@ -9,6 +9,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 |---|---|---|
 | **Tests** | A rule that no longer holds | A room in a cave that nobody can reach on foot |
 | **Kept results** | An old wish that turns out differently than it did | *"House 2 at tile", was "House 1 at tile"* |
+| **How previews look** | A picture that shows the back of a wall, none of the people who are there, or little but the dark | *"a wall is right before the eye and takes 40 % of it"* |
 | **Tests stay** | A test that is taken away or checks less, and code that comes without one | *"test_wind is gone"* |
 | **Engine and libraries** | An engine that leans on a library, a library that isn't whole, and something new in one that nobody would miss if it broke | *"jobs.py imports lanterns from it"* |
 | **Speed** | Something that takes longer than it did: a hall, a cave, a person, a thing, and all from your wish to its preview | *"A hall: 1.50 s, was 1.00 s (+50 %)"* |
@@ -49,6 +50,9 @@ FAIL: engine/six_houses is not what was kept
 - **Several libraries in one sentence** are worth the most: a tiefling with a tail, in armor made for her, who knows Fireball.
 - **Each thing that a library adds needs one that shows it.** That is found out, not promised: without the thing, the result has to be another one. What a library draws itself before it is made needs one
   that is played both ways.
+- **What you see counts, too.** The files of a room can all be right, and its preview shows an empty corner. So some also keep how the first picture of their preview looks, in numbers: how many of the people
+  one sees, how large they are, how bright it is, how much of it is black. A browser without a window draws it for that. Another picture is accepted with a reason like any other result, but within
+  limits that hold for all: one that is too dark, or shows the back of a wall, is mended.
 - **The same words must give the same result.** One that depends on chance, on the time or on this computer is not accepted.
 - **Nothing else may be touched.** A tool that wants to change any file but those of its module makes it red.
 - **A fault is mended, not kept.** An error in the program can't be accepted as a result.
@@ -75,6 +79,7 @@ on a line of its own, and it stands in the table: `Slower: the lamps of a room c
 |---|---|
 | see whether all is as it was | `check`, or `check rules` for one library |
 | see both side by side, with pictures | `look rules/ice_burst` |
+| see whether the previews still look as good | `check --drawn`. It takes ten seconds and more for each. A result with the call `preview(...)` keeps that from `accept NAME "why" --drawn` on |
 | keep the new result, because it is wanted | `accept rules/ice_burst "the text of a spell names its school now"` |
 | keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")' --shown-first`. `--shown-first` has it played both ways. `--user "a king and two guards"` tells these words beside each call, as the local agent does |
 | find out since when it is different | `check rules/ice_burst --at COMMIT` |

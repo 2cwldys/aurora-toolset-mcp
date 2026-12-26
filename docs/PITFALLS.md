@@ -140,6 +140,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **On paper each file that is opened costs a little, and together they are the most** (`paper.fence`, `kept.parts`): the hook that hears of each file asked Windows again where the folder for
   temporary files lies, and who hung what up was looked for in the folders of all libraries. Such a look (`allowed.real`, `Path.resolve`) takes 0.2 ms: do it once, before anybody listens (`SHARED`,
   `library.hung`).
+- **"0 of 0 kept results are as they were", and all is green** (`kept.py`): the one that was named needs no game, and `--with-game` was asked for, so nobody looked at anything. Now that is refused,
+  with the reason. `test_it_begins_when_somebody_wants_it`.
 
 ## Models and pictures
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes

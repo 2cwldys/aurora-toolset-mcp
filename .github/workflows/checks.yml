@@ -91,7 +91,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
   old:
-    # covers: aurora_mcp local_agent window patchnotes nwntilemaker/tools vendor *.cmd
+    # covers: aurora_mcp local_agent window previewer patchnotes nwntilemaker/tools vendor *.cmd
     name: Nothing old breaks
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'old')
