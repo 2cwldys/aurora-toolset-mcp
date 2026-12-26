@@ -525,7 +525,7 @@ if (document.documentElement.classList.contains('framed')) fold(true);
 
 light('day');
 const search = new URLSearchParams(location.search);
-const heard = new EventSource(search.has('camera') ? 'news?camera' : 'news');
+const heard = new EventSource(search.has('camera') ? 'news?camera' : search.has('unseen') ? 'news?unseen' : 'news');
 if (search.has('camera')) camera(search.has('small'));
 else heard.addEventListener('open', () => hand.hears());
 if (hand) heard.addEventListener('message', (event) => {

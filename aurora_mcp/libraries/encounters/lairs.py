@@ -18,12 +18,16 @@ SEEN = 14.0         # so many meters before the strip people must not see them y
 EYE, HEAD = 1.7, 1.2  # meters over the ground: who looks, and what is seen of who waits
 HIDES = 0.8         # a thing at least so wide hides somebody
 OPPOSITE = 100      # degrees between two sides
+BROAD = 60          # and so many to each side of "from the left"
+TURNED = {ambushes.AHEAD: 0, ambushes.LEFT: 90, ambushes.BEHIND: 180, ambushes.RIGHT: -90}  # degrees counterclockwise from the way people walk
+THERE = {ambushes.AHEAD: "ahead of them", ambushes.LEFT: "to their left", ambushes.BEHIND: "behind them", ambushes.RIGHT: "to their right"} | {point: point.replace("from", "in") for point in ambushes.POINTS}
 APART = 10.0        # meters on the way between two places that are compared, of which there are up to five
 ENOUGH = 6          # so many spots out of sight are as good as any more of them
 # What a place can be called that is the area itself, or all over it: then nobody has to have built it
 LAND = re.compile(r"\b(?:forests?|woods?|jungle|caves?|caverns?|crypts?|dungeons?|sewers?|mines?|swamps?|marsh(?:land)?|deserts?|mountains?|hills?|fields?|plains?|grass(?:land)?|meadows?|city|town|village|castle|keep|tower|ruins?|mausoleum|tomb|"
                   r"temple|graveyard|cemetery|island|beach|canyon|valley|lair|maze|labyrinth|area|map|place|wilderness|countryside|highway|roads?|paths?|way|streets?|pass|tunnels?|corridors?|passages?|here|nowhere|anywhere|somewhere|snow|ice)\b", re.I)
 PART = re.compile(r"^(?:the\s+)?(?:very\s+|far\s+)*(?P<part>end|back|bottom|top|beginning|start|entrance|entry|mouth|middle|cent(?:er|re)|heart|exit)(?:\s+(?:of|to|into)\s+(?P<of>.+))?$", re.I)
+BY_COMPASS = re.compile(rf"(?:the\s+)?(?:far\s+)?(?P<point>{ambushes.A_POINT})(?:\s+(?:part|side|end|half|corner|edge))?(?:\s+of\s+(?P<of>.+))?", re.I)
 AT = {"end": 0.92, "back": 0.92, "bottom": 0.92, "top": 0.92, "exit": 0.92, "beginning": 0.0, "start": 0.0, "entrance": 0.0, "entry": 0.0, "mouth": 0.0, "middle": 0.5, "center": 0.5, "centre": 0.5, "heart": 0.5}
 LEAD = re.compile(rf"^(?P<on_the_way>on\s+the\s+(?:way|road|path|route)\s+(?:to|from|into|towards?)\s+)?(?:(?:{ambushes.FROM}|{ambushes.AT})\s+)?(?P<name>.*)$", re.I)
 ARTICLE = re.compile(r"^(?:the|a|an|this|that|our|my|its|their|his|her|some|both|all)\s+", re.I)
@@ -103,6 +107,8 @@ class Lairs:
             x, y = middle_of(self.one(name))
             way = self.ways.way(x, y)
             return self.narrow(way, f"on the way to {name}") if len(way) * self.ways.step > 3 * SEEN / 2 else self.beside(self.one(name), f"at {name}")
+        if (hit := BY_COMPASS.fullmatch(name)) and (not hit["of"] or LAND.search(hit["of"])):
+            return self.in_the(hit["point"], place.strip())
         part = PART.match(name)
         where = AT[part["part"].lower()] if part else None
         of = (part["of"] or "") if part else name
@@ -123,6 +129,15 @@ class Lairs:
         """The thing of this name, of several the one that people pass first"""
         some = self.things(name)
         return min(some, key=lambda thing: self.ways.meters(*middle_of(thing)))
+
+    def in_the(self, point, told):
+        """In the third of the area that lies there: "in the north" """
+        turn = math.radians(45 * ambushes.POINTS.index(ambushes.by_compass(point)))
+        lies = lambda spot: spot[0] * math.cos(turn) + spot[1] * math.sin(turn)
+        spots = sorted((self.ways.spot(cell) for cell in self.ways.far), key=lies)
+        way = self.ways.way(*spots[-1])
+        begins = next((n for n, spot in enumerate(way) if lies(spot) >= lies(spots[-1]) - (lies(spots[-1]) - lies(spots[0])) / 3), len(way) - 1)
+        return self.narrow(way, told, begins / len(way), 1.0) if (len(way) - begins) * self.ways.step > SEEN / 2 else self.across(way, (begins + len(way) - 1) // 2, told)
 
     def beside(self, thing, told):
         """At a thing, or on it if people walk over it, as over a bridge"""
@@ -193,12 +208,32 @@ class Lairs:
         x, y, far = (eye[0] + spot[0]) / 2, (eye[1] + spot[1]) / 2, math.dist(eye, spot) / 2 + 3
         return [thing for thing in self.ground.things if math.dist(middle_of(thing), (x, y)) <= far]
 
+    def from_there(self, strip, around, side):
+        """(cell) -> whether those who wait there come from that side. The spot lies there, and so does the last of their way on foot: what is to the left of a corridor may be the next one, and from there they come around the corner"""
+        (x1, y1), (x2, y2) = strip.corners[:2]
+        wanted = 45 * ambushes.POINTS.index(side) if side in ambushes.POINTS else math.degrees(math.atan2(y2 - y1, x2 - x1)) + TURNED[side]
+        lasts = {}
+
+        def off(cell):
+            x, y = self.ways.spot(cell)
+            return abs((math.degrees(math.atan2(y - strip.y, x - strip.x)) - wanted + 180) % 360 - 180)
+
+        def last(cell):
+            trail = []
+            while cell not in lasts and around[cell] > DEEP:
+                trail.append(cell)
+                cell = min(((cell[0] + a, cell[1] + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (cell[0] + a, cell[1] + b) in around), key=around.get)
+            lasts.update(dict.fromkeys([*trail, cell], lasts.get(cell, cell)))
+            return lasts[cell]
+        return lambda cell: off(cell) <= BROAD and off(last(cell)) <= BROAD
+
     def dens(self, strip, many, said="", room=1.0, taken=()):
-        """Spots for so many, out of sight as far as there are some. said: "behind the rocks", "from both sides" or "". taken: where others wait already -> Den"""
-        name, notes = LEAD.match(" ".join(said.split()))["name"], []
-        both = bool(re.search(r"\b(?:both|two|all) sides\b", said, re.I))
+        """Spots for so many, out of sight as far as there are some. said: "behind the rocks", "from both sides", "from behind" or "". taken: where others wait already -> Den"""
+        thing, side = ambushes.apart(" ".join(said.split()))
+        name, notes, across = LEAD.match(thing)["name"], [], re.search(r"\b(?:both|two|all) sides\b", thing, re.I)
+        both = bool(across) or side == ambushes.BOTH_SIDES
         those, around = [], self.on_foot(strip)
-        if name and not both:
+        if name and not across:
             try:
                 those = [thing for thing in self.things(ARTICLE.sub("", name)) if math.dist(middle_of(thing), (strip.x, strip.y)) <= FARTHEST + 12]
                 notes += [] if those else [f"{name} is too far from there"]
@@ -210,11 +245,16 @@ class Lairs:
         if those:
             cells = [cell for cell in cells if min(walk.away(thing, *self.ways.spot(cell)) for thing in those) <= 4]
             notes += [] if cells or notes else [f"nobody gets to {name} on foot"]
-        elif name and not both and ALL_OVER.search(name):
+        elif name and not across and ALL_OVER.search(name):
             cells = [cell for cell in cells if nobody(cell)] or cells
         if not cells:
             cells = [cell for cell, far in around.items() if NEAREST <= far <= FARTHEST] or sorted(around, key=around.get)[-max(many, 8):]
         cells = [cell for cell in cells if self.looked_at(cell)] or cells
+        if side and not both:
+            fits = self.from_there(strip, around, side)
+            some = [cell for cell in cells if fits(cell)] or [cell for cell, far in around.items() if not those and 4 <= far < NEAREST and fits(cell)]
+            notes += [] if some else [f"no {ARTICLE.sub('', name)} {THERE[side]}" if those else f"there is no open ground {THERE[side]}"]
+            cells = some or cells
         seen = functools.cache(lambda cell: sum(self.sees(eye, self.ways.spot(cell)) for eye in strip.eyes) / max(1, len(strip.eyes)))
         cells.sort(key=lambda cell: (abs(around[cell] - BEST), cell))
         some, hidden = [], 0
@@ -229,7 +269,7 @@ class Lairs:
         if both and best:
             other = [cell for cell in best if abs((way(cell) - way(best[0]) + 180) % 360 - 180) >= OPPOSITE]
             groups = [[cell for cell in best if cell not in set(other)], other] if other else [best]
-            notes += [] if other else ["there is open ground on one side only, so all of them come from there"]
+            notes += [] if other else [f"{name if those else 'there is open ground'}{' is' * bool(those)} on one side only, so all of them come from there"]
         out, apart, first = [], 2 * room + 0.4, 0
         for n, some in enumerate(groups):
             wanted, got = many // len(groups) + (n < many % len(groups)), []
@@ -246,7 +286,7 @@ class Lairs:
         hidden = sum(seen for *_, seen in out) / len(out) <= 0.25
         far = round(sum(math.dist((x, y), (strip.x, strip.y)) for x, y, _ in out) / len(out))
         told = f"{said.strip()}, {far} m away" if said and not notes else f"{far} m away"
-        told += ", out of sight" if hidden else "" if those and ambushes.SOURCE.search(name) else ", in plain view, for nothing there hides them"  # out of a grave everybody may see them come
+        told += ", out of sight" if hidden else "" if side == ambushes.BEHIND or those and ambushes.SOURCE.search(name) else ", in plain view, for nothing there hides them"  # out of a grave everybody may see them come
         return Den(spots, hidden, "; ".join([told, *notes]), first)
 
 

@@ -233,8 +233,8 @@ export class Album {
   /** What is new gets its name into the picture, for a light around it would hide it. No name lies over another */
   names(pen, [wide, high], how) {
     const { world, scene } = this;
-    const rows = how === 'news' ? (scene.news?.marks ?? []).filter(([n]) => scene.things[n]?.name).slice(0, 12).map(([n]) => [scene.things[n].name, this.top(n), -14])
-      : (scene.tags ?? []).map(([x, y, z, name]) => [name, spot(x, y, z), 30]);
+    const fresh = how === 'news' ? (scene.news?.marks ?? []).filter(([n]) => scene.things[n]?.name).slice(0, 12).map(([n]) => [scene.things[n].name, this.top(n), -14]) : [];
+    const rows = [...fresh, ...(scene.tags ?? []).map(([x, y, z, name]) => [name, spot(x, y, z), 30])];
     const taken = [];
     Object.assign(pen, { font: '600 26px "Segoe UI", sans-serif', textAlign: 'center', lineJoin: 'round', lineWidth: 7, strokeStyle: 'rgb(12 14 20 / 82%)', fillStyle: '#f6f1e4' });
     for (const [name, at, up] of rows) {
@@ -524,7 +524,7 @@ export class Album {
       const known = new Set(rows.map(({ thing }) => thing));
       const fresh = new Set((scene.news?.marks ?? []).map(([n]) => n));
       const large = (n) => new THREE.Box3().setFromObject(world.models[n].root).getSize(new THREE.Vector3()).length();
-      const worth = (n) => (fresh.has(n) ? 200 : 0) + ({ creature: 100, door: -100 }[things[n].is?.[0]] ?? 0) + Math.min(99, large(n));
+      const worth = (n) => (fresh.has(n) ? 200 : 0) + ({ creature: 100, coming: 50, door: -100 }[things[n].is?.[0]] ?? 0) + Math.min(99, large(n));
       const many = {};
       const ordered = things.map((_, n) => n).filter((n) => things[n].name).map((n) => [n, worth(n)]).sort((a, b) => (scene.tiles ? b[1] - a[1] : a[0] - b[0]));
       for (const [thing] of ordered) {

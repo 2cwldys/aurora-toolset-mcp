@@ -68,19 +68,6 @@ def with_voices(parts, files):
     return [{key: with_voices(value, files) if key == "below" else files[one["sound"]] if key == "hear" else value for key, value in one.items() if key != "hear" or one.get("sound") in files} for one in parts]
 
 
-def tied(process):
-    """It ends with this program, whatever happens to that. Keep what this returns"""
-    with contextlib.suppress(Exception):  # not on Windows
-        import win32api
-        import win32job
-        job = win32job.CreateJobObject(None, "")
-        limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
-        limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
-        win32job.AssignProcessToJobObject(job, win32api.OpenProcess(0x0101, False, process.pid))
-        return job
-
-
 def whole(data="{data}"):
     """The page with all that it needs to draw"""
     code = "const { ticks } = (() => {\n" + ASKED.read_text("utf-8").replace("export ", "") + "\nreturn { ticks };\n})();"
@@ -218,7 +205,7 @@ class Phone:
     """page: a browser.Browser, follower: following.Follower, which tells what was saved"""
     def __init__(self, page, follower):
         self.page, self.follower = page, follower
-        self.on, self.camera, self.job, self.only_small = False, None, None, False  # only_small: the hidden page is there for the list on the page
+        self.on, self.camera, self.only_small = False, None, False  # only_small: the hidden page is there for the list on the page
         self.numbers, self.waiting = itertools.count(1), {}
         self.texts = lambda room, long: {}  # the list of all there is gives what can be read, see switcher.Switcher.texts
         self.clips = lambda most, seconds, read=False: {}  # and what can be heard
@@ -243,7 +230,6 @@ class Phone:
         self.camera = browser.hidden(f"{self.page.url}?camera{'&small' if small else ''}", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
         if not self.camera:
             return "No browser on this computer can draw without a window (Edge or Chrome does), so there are no pictures"
-        self.job = tied(self.camera)
         if small:  # nobody asked for these pictures: they get what limits.ini leaves a small task
             with contextlib.suppress(OSError, AttributeError, TypeError):
                 turns.cap(self.camera, turns.limits(turns.SMALL).percent)
@@ -259,8 +245,8 @@ class Phone:
         if not self.camera:
             return
         with contextlib.suppress(OSError):
-            self.camera.kill()
-        self.camera = self.job = None
+            browser.gone(self.camera)
+        self.camera = None
         until = time.time() + 1
         while self.page.runs and self.page.cameras and time.time() < until:
             time.sleep(0.02)
