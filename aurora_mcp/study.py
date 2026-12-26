@@ -37,7 +37,9 @@ KINDS = {
     "lesson": Kind("Lessons for agents", "A task with its solution, for Claude, a local agent, or both together", ("The task", "One way to do it", "How to check it", "What often goes wrong"), 0),
 }
 # These stand first in their part, in this order, for whoever reads all of it. The others follow by the names of their files
-ORDER = ("sentence", "driving", "module_files", "inside_preview", "engine", "small_models", "line", "testing", "from_change_to_page")
+ORDER = ("previewer", "control", "world", "areas", "ways", "rooms", "people", "talk", "armor", "items", "tails", "monsters", "levels", "sounds", "loading", "rules", "tilesets", "haks",
+         "sentence", "driving", "module_files", "inside_preview", "engine", "tables", "scripts", "small_models", "line", "testing", "from_change_to_page",
+         "inn", "lair", "release", "pull_requests", "with_claude", "with_a_local_agent", "your_own", "lesson_inn", "lesson_village", "lesson_lair")
 
 
 class Page(NamedTuple):
