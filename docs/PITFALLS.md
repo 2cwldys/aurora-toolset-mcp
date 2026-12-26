@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A chest with a script of one library was empty for another, or two scripts called each other for ever** (`module_check.py`, `levels/hoard.py`, `encounters/waves.py`): an ambush, the loot and
+  whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
+  ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
+  test_a_watched_chest_gets_its_loot_and_is_watched_still, test_a_watched_chest_calls_them_and_nobody_calls_in_a_circle
 - **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
   and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
@@ -561,6 +565,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"At ten the guards change places" became a part of their name** (`life/reacting.py`, `responding.py`): an hour was only known with a place to go to, and here the place is where the other one
+  stands. It is read before the hours now, each gets a spot at the other's place, and one who is alone is told. Test: test_two_change_places
+- **"When someone attacks the merchant he yells" was told as not used** (`life/reacting.py`): the sentence says it of one and somebody else does it, and only "when he is attacked" was understood. Whom
+  it happens to knows it: such sentences are turned round first, so "whoever steals from the baker is attacked by the guards" makes the baker call them. Test: test_what_befalls_somebody_else
 - **A shop in a wish was heard by its library and dropped without a word** (`demands.py`): a demand whose kind isn't in `demands.KINDS` counts as a slip of its library, and nobody is told. A new kind
   goes into `KINDS` and, for the page, into `PARTS`. Test: test_shops_in_a_wish
 - **A place lost half of what its people do** (`rooms.py`, `phrases.py`): the words for a new area were cut at every "and" and every comma, so of "an innkeeper who sells ale and wine" the wine was
@@ -831,6 +839,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Nobody noticed an opened chest** (`life/responding.py`, `au_react.nss`): the game tells a person what is taken out of their own pockets, and of a chest beside them it tells only the chest. So the
+  script stands in the OnOpen of the chest and tells those whose tags it has, if they see or hear who it was; what stood there before runs first. Test: test_an_opened_chest_tells_who_watches_it
+- **"Calls the guards when robbed" did nothing at the theft** (`life/reacting.py`): "robbed" without a word before it was taken for somebody who has robbed her before, so she only called when the
+  thief came back. The theft itself is asked for first now. Test: test_what_befalls_somebody_else
 - **"Hilda, a blacksmith who sells armor" gave the armor to the other blacksmith** (`libraries/shops/forsale.py`): the words before "who" were cut at the comma, so her name was lost. A name before the
   comma belongs to them, and a trade alone means whoever came last. Test: test_whoever_is_missing_is_made
 - **The next sentence about a shop threw away what somebody had put into it by hand** (`libraries/shops/shops.py`): which things are its own can't be worked out again later, for a new hak or another

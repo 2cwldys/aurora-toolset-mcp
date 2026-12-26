@@ -15,6 +15,7 @@ from nwn import erf, gff
 import brief
 import footprint
 import gfftree
+from shelf import Hook
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -96,6 +97,33 @@ def with_variables(entry, values, gone=lambda name: False):
 def variables_of(entry):
     """{name: value} of its local variables"""
     return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+
+
+CHAINS = Hook("module_check.CHAINS", tools=False)  # {script: the variable in which it keeps the one that stood there before it, or {event: variable}}: scripts of libraries that take a place and run the old one first
+
+
+def keeps_in(script, event):
+    """The variable in which this script keeps the one before it, or "" if it runs no other"""
+    found = next((one[script] for one in CHAINS if script in one), "")
+    return found if isinstance(found, str) else found.get(event, "")
+
+
+def scripts_of(entry, event):
+    """The scripts that run with an event of a thing or of somebody, the one that stands there first, and behind it those that it runs before its own work"""
+    out, had, name = [], variables_of(entry), str(entry.get(event) or "").lower()
+    while name and name not in out:
+        out.append(name)
+        name = str(had.get(keeps_in(name, event)) or "").lower()
+    return out
+
+
+def set_script(entry, event, script):
+    """Puts a script into an event. One of a library that runs another first stays in front, and this one takes the place of what it ran until now"""
+    front = [name for name in scripts_of(entry, event) if keeps_in(name, event)]
+    if script not in front and front:
+        with_variables(entry, {keeps_in(front[-1], event): script})
+    elif not front:
+        entry[event] = gff.ResRef(script)
 
 
 def objects_in(git_data):

@@ -11,7 +11,7 @@ import roomsense
 import waves
 import ways
 import yardstick
-from module_check import load_gff, packed
+from module_check import CHAINS, load_gff, packed
 from shelf import Library, bench
 
 
@@ -108,3 +108,4 @@ def make_encounter(area: str, what: str) -> str:
 
 demands.WHOLE.append(expected.hears)
 demands.CHECKS.append(expected.checks)
+CHAINS.append({waves.SCRIPT: "AU_RINGS_NEXT"})

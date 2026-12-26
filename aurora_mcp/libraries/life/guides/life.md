@@ -30,15 +30,20 @@ make_person("""The guard greets dwarves with 'Well met, cousin!', and women with
 The baker remembers the player: the second time she says 'You again!'
 If somebody draws a weapon in the hall, the guards say 'Put that away!', and after ten seconds they attack.
 The baker runs away and calls the guards when she is attacked or somebody steals.
+Whoever steals from the baker is attacked by the guards
+If somebody opens her chest, the baker yells 'Thief!'
+At ten the guards change places
 The dog follows whoever feeds it
 When it rains they go inside
 At noon they all come to the long table
 The shop is open from eight to six""", area="market_hall")
 ```
 "The guards" are those who stand there, or those of a line before; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
-- **When:** somebody comes near, leaves, comes back, draws a weapon, attacks, steals, casts a spell on them, feeds them; it rains; they die; at an hour.
+- **When:** somebody comes near, leaves, comes back, draws a weapon, attacks, steals, opens the chest beside them, casts a spell on them, feeds them; it rains; they die; at an hour.
 - **Whom:** race, class, "women", "evil", "of level 10 or more", "with a red cloak on", "with a letter", "members of the thieves guild", "thieves", "the king" (somebody who is there), everybody else.
 - **What then:** say something, *bow*, salute, attack (after some seconds), call the guards, run away, follow, stop following.
+- **What befalls somebody else:** "when someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards", "the guards protect the queen". The merchant yells, and the baker calls: whoever is called guard and hears it comes and fights, from up to 30 meters.
+- **Change places:** "at ten the guards change places", "at 8 and at 20", "every two hours". Once a day is for twelve hours, else they stay so until the next time. Of three everybody moves on by one.
 - **Remember:** until the game is closed, or "for ever" in the campaign database `au_react`. No player name and no key is kept.
 - **Follow and lead:** "the squire follows the knight", "the old man leads the player to the crypt and waits when they fall behind". An area behind a door is found by its name.
 - **Shop:** outside its hours the trader says so and opens no store. At night they go home if an area is called "The Baker's House".
@@ -55,7 +60,7 @@ The shop is open from eight to six""", area="market_hall")
 | AU_FOOD | words of which one is in the name of what it eats |
 
 The script `au_react` stands only in the events that are needed. A script of the user that stood there runs first and is kept in AU_NEXT_SEES, AU_NEXT_ATTACKED and so on.
-- **Stealing** is what a player takes out of the pockets of this person. Who opens a chest beside them is not noticed.
+- **Stealing** is what a player takes out of the pockets of this person. A chest counts if it was said ("if somebody opens her chest, ..."): the nearest one that opens gets the script in its OnOpen, and in AU_WATCH_1, AU_WATCH_2 ... the tags of those who watch it. Whoever they neither see nor hear gets away with it.
 - **Feeding** is a click on the one who eats with food in the pack, or food that is dropped beside them.
 - "Members of the thieves guild" have the variable `thieves_guild` set to 1 by a script of the user, or wear or carry something with that name.
 

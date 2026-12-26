@@ -23,7 +23,7 @@ import trips  # noqa: E402
 import waves  # noqa: E402
 import whole  # noqa: E402
 import yardstick  # noqa: E402
-from module_check import load_gff, variables_of  # noqa: E402
+from module_check import load_gff, variables_of, with_variables  # noqa: E402
 
 nothing = 0xFFFFFFFF
 # (folder of the palette, name, challenge), as the game sorts them
@@ -189,6 +189,22 @@ class Tool(unittest.TestCase):
             self.assertEqual([(str(one["OnOpen"]), variables_of(one)["AU_RINGS"], variables_of(one)["AU_RINGS_NEXT"]) for one in rings], [("au_ambush", "AU_AMBUSH_1 1", "my_own")])
             self.assertIn("plc_chest1 called them, and does only what it did before", self.say(module, "remove the ambush at the chest"))
             self.assertEqual({(str(one["OnOpen"]), "AU_RINGS" in variables_of(one)) for one in chests()}, {("my_own", False)})
+
+    def test_a_watched_chest_calls_them_and_nobody_calls_in_a_circle(self):
+        """Who watches a chest came in front of the first ambush, the second one in front of that, and in the game each of both scripts would have run the other for ever"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers, a chest in the last one")
+            chest = lambda: next(one for one in self.root(module)["Placeable List"] if "AU_WATCH_1" in variables_of(one))
+            self.say(module, "when somebody opens the chest, two zombies come from both sides")
+            root = self.root(module)
+            for one in root["Placeable List"]:
+                if "AU_RINGS" in variables_of(one):
+                    one["OnOpen"] = gff.ResRef("au_react")
+                    with_variables(one, {"AU_NEXT_OPENED": "au_ambush", "AU_WATCH_1": "BAKER"})
+            module.take({"keep.git": base.as_gff(root, b"GIT ")})
+            self.say(module, "another ambush: when somebody opens the chest, a zombie comes from the entrance")
+            had = variables_of(chest())
+            self.assertEqual((str(chest()["OnOpen"]), len(str(had["AU_RINGS"]).split()), had["AU_NEXT_OPENED"], had.get("AU_RINGS_NEXT")), ("au_react", 4, "au_ambush", None))
 
     def test_of_several_chests_one_is_meant(self):
         with paper.opened(world()) as module:

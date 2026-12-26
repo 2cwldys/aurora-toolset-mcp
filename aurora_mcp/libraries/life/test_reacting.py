@@ -68,6 +68,44 @@ class Words(unittest.TestCase):
             with self.subTest(said):
                 self.assertEqual(self.rows(said), rows)
 
+    def test_what_befalls_somebody_else(self):
+        """"When someone attacks the merchant he yells" was told as not used: it is said of one, and somebody else does it"""
+        for said, who, rows in (("When someone attacks the merchant he yells", "the merchant", ["attacked | *yells*"]), ("when someone attacks the merchant he yells 'Help! Murder!'", "the merchant", ["attacked | Help! Murder!"]),
+                                ("whoever steals from the baker is attacked by the guards", "the baker", ["robbed | -> calls guard"]), ("If somebody steals from the baker, the guards attack them", "the baker", ["robbed | -> calls guard"]),
+                                ("when the merchant is attacked, the guards help him", "the merchant", ["attacked | -> calls guard"]), ("the knights protect the queen", "the queen", ["attacked | -> calls knight"]),
+                                ("Whoever attacks Marta is fought by the guards", "Marta", ["attacked | -> calls guard"]), ("the merchant's guards attack whoever robs him", "the merchant", ["robbed | -> calls guard"]),
+                                ("a baker who calls the guards when robbed", "a baker", ["robbed | -> calls guard"]), ("the baker attacks whoever robbed her", "the baker", ["sees thief | -> attacks"])):
+            with self.subTest(said):
+                (rest, reacts), = read(said)
+                self.assertEqual((rest, list(reacts.rows), reacts.lost), (who, rows, ()))
+        for said in ("The knights defend her against assassins", "When she is attacked, the knights help her", "Whoever attacks her is killed by the knights"):  # and never "her against" as somebody
+            with self.subTest(said):
+                self.assertEqual([(rest, list(reacts.rows)) for rest, reacts in read(f"a queen in red\n{said}")], [("a queen in red", ["attacked | -> calls knight"])])
+        for said in ("Whoever attacks the king or the queen is killed by the knights", "The knights protect the king and the queen"):  # each of the two calls them
+            with self.subTest(said):
+                self.assertEqual([(rest, list(reacts.rows)) for rest, reacts in read(said)], [("the king", ["attacked | -> calls knight"]), ("the queen", ["attacked | -> calls knight"])])
+        said = "a herald who says 'Whoever attacks the king or the queen is killed by the guards!'"
+        self.assertEqual(reacting.taken(said), said, "what somebody says stays as it is")
+        for said in ("whoever steals from the baker is thrown out", "when somebody kills the king, the queen screams", "Two guards protect the treasure"):  # nobody does what the script knows, or it was never said what
+            self.assertFalse(any(reacts.rows for _, reacts in read(said)), said)
+
+    def test_a_chest_that_nobody_may_open(self):
+        for said, who, rows, chest in (("a baker who calls the guards when somebody opens her chest", "a baker", ["opened | -> calls guard"], "chest"), ("If somebody opens the big iron chest, the merchant yells 'Thief!' and calls the guards", "the merchant", ["opened | Thief! | -> calls guard"], "big iron chest"),
+                                       ("the guards attack whoever opens one of the crates", "the guards", ["opened | -> attacks"], "one of the crates"), ("whoever takes something out of the wardrobe is attacked by the guards", "the guards", ["opened | -> attacks"], "wardrobe"),
+                                       ("when his chest is opened, the dwarf attacks", "the dwarf", ["opened | -> attacks"], "chest"), ("a merchant who screams when somebody steals from the chest", "a merchant", ["opened | *screams*"], "chest")):
+            with self.subTest(said):
+                (rest, reacts), = read(said)
+                self.assertEqual((rest, list(reacts.rows), reacts.watch, reacts.lost), (who, rows, chest, ()))
+
+    def test_who_changes_places(self):
+        for said, who, hours in (("At 10 the guards change places", "the guards", ["10-22"]), ("two guards at the gate who swap posts at noon", "two guards at the gate", ["12-0"]), ("The two guards change places at eight and at 20", "The two guards", ["8-20"]),
+                                 ("the guards change places at 8, 12 and 18", "the guards", ["8-12", "18-8"]), ("every four hours the guards switch places", "the guards", ["4-8", "12-16", "20-0"]), ("the sentries trade places with each other in the evening", "the sentries", ["18-6"])):
+            with self.subTest(said):
+                (rest, reacts), = read(said)
+                self.assertEqual((rest, reacts.times), (who, tuple((span, "stand", "", reacting.SWAP) for span in hours)))
+        self.assertEqual(read("the guards change places")[0][1].lost, ("change places (when?)",))
+        self.assertFalse(read("a guard who changes money at noon")[0][1])
+
     def test_whom_they_follow_and_where_they_lead(self):
         self.assertEqual(read("the squire follows the knight")[0][1].does, ("follow", "near", "knight"))
         self.assertEqual(read("the old man leads the player to the crypt and waits when they fall behind.")[0][1].does, ("lead", "to", "crypt"))

@@ -6,7 +6,7 @@ import ratings
 import wardrobe
 import whereto
 import whole
-from module_check import load_gff
+from module_check import keeps_in, load_gff, scripts_of
 
 SLOTS = {1: "head", 2: "chest", 4: "boots", 8: "arms", 16: "right hand", 32: "left hand", 64: "cloak",
          128: "left ring", 256: "right ring", 512: "neck", 1024: "belt", 2048: "arrows", 4096: "bullets", 8192: "bolts",
@@ -89,7 +89,7 @@ def containers(files, area):
             problems.append(f"{tag!r} can't be opened: it is static or not usable")
         if locked and need_key and not key:
             problems.append(f"{tag!r} needs a key but names no key tag")
-        if not items and not scripts:
+        if not items and not any(not keeps_in(one, event) for event in scripts for one in scripts_of(obj, event)):  # who only watches it fills nothing
             problems.append(f"{tag!r} is empty and has no script that could fill it")
         opening = scripts.get("OnOpen", "").lower()
         if opening.startswith("x0_o2_") and scripts.get("OnDeath", "").lower() != opening:

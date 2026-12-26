@@ -21,7 +21,7 @@ import terrain
 import test_smallgame
 
 NOBODY = Object.INVALID
-NOTICE, SPELL, ATTACKED, HURT, ROBBED, ROUND, TALK, BEAT, DIES = 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5000, 5010
+NOTICE, SPELL, ATTACKED, HURT, ROBBED, ROUND, TALK, BEAT, DIES, OPENED = 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5000, 5010, 9008
 built = {}
 
 
@@ -119,7 +119,7 @@ class World:
 
     # ---- what it is asked -----------------------------------------------------------------------------------
     GetCurrentlyRunningEvent = lambda self, _: self.event["event"]
-    GetLastPerceived = GetLastSpellCaster = GetLastAttacker = GetLastDamager = GetLastDisturbed = GetLastSpeaker = GetLastKiller = lambda self, *_: self.event.get("who", NOBODY)
+    GetLastOpenedBy = GetLastPerceived = GetLastSpellCaster = GetLastAttacker = GetLastDamager = GetLastDisturbed = GetLastSpeaker = GetLastKiller = lambda self, *_: self.event.get("who", NOBODY)
     GetLastPerceptionSeen = lambda self: int(not self.event.get("gone"))
     GetLastPerceptionVanished = lambda self: int(bool(self.event.get("gone")))
     GetLastSpellHarmful = lambda self: int(bool(self.event.get("harm")))
@@ -132,7 +132,8 @@ class World:
     GetIsDead = lambda self, who: int(bool(self.one(who).get("dead")))
     GetIsEnemy = lambda self, who, _: int(bool(self.one(who).get("enemy")))
     GetIsFriend = lambda self, who, _: int(bool(self.one(who).get("friend")))
-    GetObjectSeen = GetCommandable = lambda self, *_: 1
+    GetCommandable = GetObjectType = lambda self, *_: 1
+    GetObjectSeen = GetObjectHeard = lambda self, *_: int(not self.about.get("hides"))
     GetName = lambda self, who, _: self.one(who).get("name", "")
     GetTag = lambda self, who: self.one(who).get("tag", "")
     GetArea = lambda self, who: self.one(who).get("area", NOBODY)
@@ -317,6 +318,23 @@ class React(unittest.TestCase):
         self.assertIn(("ActionMoveToObject", Object(3), 1, 1.0), alone.happens(ROBBED, who=HERO))
         nowhere = World({"name": "Baker", "vars": rows}, player())
         self.assertIn(("ActionMoveAwayFromObject", HERO, 1, 30.0), nowhere.happens(ATTACKED, who=HERO))
+
+    def test_an_opened_chest_tells_who_watches_it(self):
+        for hides in (0, 1):
+            world = World({"name": "Chest", "tag": "CHEST", "vars": {"AU_WATCH_1": "BAKER", "AU_WATCH_2": "COOK", "AU_NEXT_OPENED": "my_open"}}, player(), {"name": "Baker", "tag": "BAKER", "x": 3.0}, {"name": "City Guard", "x": 12.0},
+                          {"name": "Cook", "tag": "COOK", "x": 2.0}, {"name": "Baker far away", "tag": "BAKER", "x": 60.0}, hides=hides)
+            for number, rows in ((3, ("opened | Thief! | -> calls guard", "robbed | My purse!")), (5, ("robbed | My purse!",)), (6, ("opened | Me, too!",))):
+                world.vars |= {(Object(number), key): value for key, value in reacts(*rows).items()}
+            did = world.happens(OPENED, who=HERO)
+            self.assertEqual(did[0], ("script", "my_open"))
+            self.assertEqual((says(did), [one for one in did if one[0] == "attacks"]), ([], []) if hides else (["Thief!"], [("attacks", Object(4), HERO)]))
+            self.assertEqual(says(world.happens(OPENED, who=HERO)), [])  # open and shut, and it isn't said each time
+
+    def test_two_scripts_in_a_circle_come_to_an_end(self):
+        world = World({"name": "Chest", "tag": "CHEST", "vars": {"AU_WATCH_1": "BAKER", "AU_NEXT_OPENED": "au_ambush"}}, player(), {"name": "Baker", "tag": "BAKER", "x": 3.0})
+        world.vars |= {(Object(3), key): value for key, value in reacts("opened | Thief!").items()}
+        world.ExecuteScript = lambda name, who: (world.did.append(("script", name)), Machine("au_react", world, who).run()) and None  # that one runs this one first
+        self.assertEqual(world.happens(OPENED, who=HERO), [("script", "au_ambush"), ("says", "Thief!")])
 
     def test_the_script_before_runs_first(self):
         world = World({"name": "Guard", "vars": reacts("sees | Hello!", AU_NEXT_SEES="my_sees")}, player())
