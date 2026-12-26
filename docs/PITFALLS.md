@@ -57,6 +57,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **The light that shows what is new stands beside the elf who sits** (`changes.py`, `for_page`): the module has somebody who sits next to the chair, and the page shows them on it, as the game does.
+  The light looked for the very spot, found nobody there, and lit the floor. For people the nearest picture of the same person counts now. Test: `test_another_ground_and_light_are_told`.
 - **What is a picture was lost on the way to the phone** (`phone.py`): of the facts beside a preview its page takes a name and words. A picture among them, such as what players see while an area
   loads, goes along as one more sheet.
 - **Each other way was one more step** (`aurora_mcp.py`, `shelf.py`): "by night", then "rather at dusk", and after the yes both pictures would have been painted and made, one over the other. Of what

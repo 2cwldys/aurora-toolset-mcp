@@ -1152,6 +1152,9 @@ class Follows(Planned):
         self.plan.kept(f"{self.area}.are", are, kind)
         news = changes.between(before, self.state())
         self.assertEqual((news.words, news.for_page([], 5)["tiles"]), ("Ground: 2 tiles. Light, weather or sounds changed", [[1, 1, 5], [2, 1, 5]]))
+        elf, barrel = (changes.Thing(kind, "a", "A", "", (4.0, 5.0, 0.0), 0.0, "") for kind in ("creature", "placeable"))
+        there = [{"is": [kind, "a", "A"], "at": at} for kind in ("creature", "placeable") for at in ([9.0, 5.0, 0.0], [4.9, 5.0, 0.0])]
+        self.assertEqual([n for n, *_ in changes.News([elf, barrel]).for_page(there, 5)["marks"]], [1, -1])  # the light is around the elf on the chair, and not beside it
         for tile in are["Tile_List"]:
             tile["Tile_ID"] = gff.Int(77)
         self.plan.kept(f"{self.area}.are", are, kind)

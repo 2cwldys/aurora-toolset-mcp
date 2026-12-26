@@ -10,6 +10,7 @@ from scenes import adjusted, palette_name
 NAMED = 4  # so many names of a kind are told
 MANY = 0.4  # of all tiles: beyond that the whole ground is another
 SAME = 0.05  # meters
+SITS = 1.5  # meters: whoever sits or drinks is shown at the chair or table, and the module has them beside it
 # beginnings of the fields that say how something looks or what it is called. The toolset adds others when it saves, and nobody sees those
 SEEN = ("animationstate", "appearance", "armorpart", "baseitem", "bodypart", "cloth", "color", "equip", "firstname", "gender", "generictype", "lastname", "leather", "locname", "localizedname",
         "metal", "modelpart", "phenotype", "tail_new", "tailtype", "wings_new", "wingtype", "xpart")
@@ -58,8 +59,8 @@ class News(NamedTuple):
             if thing.get("is"):
                 numbers.setdefault(tuple(thing["is"]), []).append((n, thing["at"]))
         for one in () if self.fresh else (*self.new, *self.moved, *self.changed):
-            near = [n for n, at in numbers.get((one.kind, one.code, one.tag), ()) if math.dist(at, one.at) < SAME]
-            marks.append([near[0] if near else -1, *one.at])
+            far, n = min(((math.dist(at, one.at), n) for n, at in numbers.get((one.kind, one.code, one.tag), ())), default=(SITS, -1))
+            marks.append([n if far < (SITS if one.kind == "creature" else SAME) else -1, *one.at])
         return {"words": self.words, "marks": marks, "tiles": [[x, y, round(up * step, 2)] for x, y, up in self.tiles]}
 
 
