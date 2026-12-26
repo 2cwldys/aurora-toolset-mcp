@@ -22,7 +22,6 @@ click
 click_world
 color_chart
 compile_script
-conversations
 custom_content
 describe_tiles
 describe_tileset
@@ -35,7 +34,6 @@ find_sounds
 find_textures
 fit_view
 furnish
-give_voice
 grade
 haks
 helper
@@ -112,7 +110,6 @@ shape_terrain
 sharpen_textures
 show_in_game
 sounds
-speech
 spells
 start_recording
 stop_recording
@@ -142,5 +139,4 @@ web
 where_fits
 windows
 world
-write_conversation
 write_script
