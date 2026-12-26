@@ -75,5 +75,10 @@ class Wished(unittest.TestCase):
         self.assertEqual(self.states(wish, area()), [("glowing", MISSING), ("mushrooms", MISSING)])
 
 
+    def test_places_measures_and_people_in_a_list_are_no_things(self):
+        for wish in ("a hall: two breweries", "a hall: pillars twenty meters apart", "Ten nuns live there: three write, two brew beer"):
+            self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "thing" and "pillar" not in one.words], wish)
+
+
 if __name__ == "__main__":
     unittest.main()
