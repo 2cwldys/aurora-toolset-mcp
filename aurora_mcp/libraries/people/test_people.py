@@ -390,6 +390,13 @@ class Crowds(unittest.TestCase):
             self.assertEqual(voices.rows[int(one["SoundSetFile"])][voices.column("GENDER")], str(int(one["Gender"])))
             self.assertIn("_mf"[1 + int(one["Gender"])], faces.rows[int(one["PortraitId"])][faces.column("BaseResRef")])
 
+    def test_a_man_has_the_voice_of_a_man(self):
+        """Row 162 of the game's own table has GENDER 0 and is called "Halfling, Female, Typical", so a halfling bard spoke like a woman"""
+        table = hakbox.Table(b"2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 a a 1 0 3\n1 b b 2 0 3\n2 c c 3 1 3\n3 d d 4 0 3\n")
+        called = {1: "Halfling, Female, Typical", 2: "Halfling, Male, Typical", 3: "Halfling, Female, Young", 4: "Halfling, Typical"}
+        with mock.patch.object(people.faces.hakbox, "read_table", lambda *_: (table, "")), mock.patch.object(people.faces, "text_of", called.get):
+            self.assertEqual([sorted(people.faces.voices.__wrapped__("halfling", female, ())[0]) for female in (False, True)], [[1, 3], [0, 2]])
+
     def test_what_was_said_of_a_crowd_holds_for_all(self):
         for who, sexes, clothes in (("six women", {1}, 4), ("six men", {0}, 4), ("six guests in red robes", {0, 1}, 1), ("six guards in chainmail", {0}, 1), ("six cooks", {0, 1}, 1)):
             with self.subTest(who):

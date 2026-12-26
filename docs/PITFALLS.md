@@ -701,6 +701,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A halfling bard, a man, speaks like a woman** (`voices` in `libraries/people/faces.py`): row 162 of the game's own `soundset.2da` is called "Halfling, Female, Typical", and its column GENDER says
+  man. A word in the name of a sound set counts more than that number now. The game's tables have mistakes of their own: where two columns say the same thing, compare them once over all rows. Test:
+  test_a_man_has_the_voice_of_a_man
 - **"Set: ", and Bron, who stands in the mine, is still of level 6** (`set_properties` in `jobs.py`): {"Classes": "Fighter 9"} becomes a plan of levels, and nothing is left in the values. "Nothing to
   set" ended it there, without a word, in the real toolset too. A plan of levels is a change of its own now. Test: test_a_higher_level_brings_its_hit_points_and_is_harder
 - **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
