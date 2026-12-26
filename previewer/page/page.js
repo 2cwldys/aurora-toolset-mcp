@@ -397,9 +397,18 @@ $('yes').addEventListener('click', () => {
 /** A question that lies over the page until the user answers it: how it goes on after they stopped everything, or whether something may be done that can't be shown first.
  *  beside: only an offer, in a small card that stands in nobody's way. An answer can bring its own words for what comes of it */
 const THEN = { on: 'It goes on.', back: 'The last step is taken back. That takes a moment.', other: 'Your agent hears it.', yes: 'It may.', no: 'Then it does not.' };
+/** The question waits at the top, small, and all behind it can be looked at and clicked: who shall decide has to see what is there */
+function lookfirst(on) {
+  $('ask').classList.toggle('small', on);
+  document.body.classList.toggle('looks', on);
+  $('lookfirst').textContent = on ? 'Decide' : 'Look first';
+  $('lookfirst').setAttribute('aria-expanded', String(!on));
+}
+$('lookfirst').addEventListener('click', () => lookfirst(!$('ask').classList.contains('small')));
 function ask(what) {
   const [form, words] = [$('ask'), $('ask').elements.words];
   const same = !form.hidden && what && form.dataset.id === what.id;
+  if (!same) lookfirst(false);
   form.hidden = !what;
   document.body.classList.toggle('asked', Boolean(what) && !what.beside);
   if (!what) { form.dataset.id = ''; return; }

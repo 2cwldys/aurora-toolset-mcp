@@ -21,7 +21,7 @@ SIGNS = {  # {beam: {picture: (page, what the sign says, what is behind it)}}
         "news": ("Patch-notes", "What is new", "What each update changed, and what it does for you"),
     },
     "under it": {
-        "inside": ("How-it-is-built", "How it is built", "The engine, its libraries, and why they are like that"),
+        "inside": ("How-it-is-built", "Backend", "How it works inside: the way of a wish, the toolset, the files, the checks"),
         "lessons": ("Lessons-for-agents", "Lessons for agents", "Tasks with solutions, for Claude and local agents"),
         "pitfalls": ("Pitfalls", "Pitfalls", "What went wrong once, and what keeps it away"),
         "part": ("Take-part", "Take part", "Give something back, or make it your own"),

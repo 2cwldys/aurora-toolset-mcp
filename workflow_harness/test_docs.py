@@ -213,6 +213,12 @@ class Pages(unittest.TestCase):
         self.assertIn("### 2. It creaks", page)
         self.assertIn("Where: (`doors.py`): no oil. Now there is.", page)
 
+    def test_the_pages_of_a_part_have_an_order(self):
+        """Whoever reads the backend from its beginning gets the way of a wish first, and no name in the list is of a page that is gone"""
+        there = study.pages()
+        self.assertEqual([name for name, page in there.items() if page.kind == "system"][:3], [*study.ORDER[:3]])
+        self.assertEqual({*study.ORDER} - {*there}, set())
+
     def test_a_page_knows_its_updates(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(make_wiki, "NOTES", Path(folder)):
             for number, line in ((301, "small: [The Gilded Oak](../aurora_mcp/study/inn.md)"), (302, "feature: [Voices](../aurora_mcp/libraries/speech/study/voices.md) and [The Gilded Oak](../aurora_mcp/study/inn.md)"), (303, "none: only the checks are faster")):

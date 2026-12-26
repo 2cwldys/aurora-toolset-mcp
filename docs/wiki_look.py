@@ -207,7 +207,7 @@ TOPICS = "Pitfalls by topic"
 ROOMS = {  # pages that only lead on, each behind a sign of the inn. {part of the wiki: (its page, what is said there first)}
     "What you can build": (Page("What-you-can-build", "🍺", "What you can build", "Each area by itself: pictures, what to say, step by step"),
         "Take a seat at the bar. Each of these pages is about one thing that you can ask for: what it looks like, the words for it, a whole example step by step, and what to do when it doesn't come out as you meant it."),
-    "How it is built": (Page("How-it-is-built", "⚙️", "How it is built", "The big parts underneath, why they are like that, and how to add to them"),
+    "Backend: how it works inside": (Page("How-it-is-built", "⚙️", "Backend: how it works inside", "The way of a wish, the toolset, the files, the checks: how it works, and why"),
         "Behind the bar, where the work is done. These pages are for whoever wants to know why it works, trust it with a module, or build on it."),
     "Journeys": (Page("Journeys", "🗺️", "Journeys", "From the first sentence to something finished"),
         "A journey goes the whole way, one step after the other, with what to say and a picture of what comes of it. You can follow it word by word."),
@@ -233,7 +233,7 @@ def rooms(learned, guides):
             text += [grid([board(one) for one in pages], 3)]
         if part == "What you can build":
             text += ["## All guides, short", "", "What an agent reads before each job, and good to look something up. One line tells what is in it.", "", *guide_rows(guides)]
-        elif part == "How it is built":
+        elif part == "Backend: how it works inside":
             text += [f"## {MORE_ON_IT}", "", *rows(the_curious())]
         elif part.startswith("Take part"):
             text += ["## Also good to know", "", *rows([PAGES[MORE_ON_IT][key] for key in ("DEVELOPING", "QUALITY", "ENGINE", "PITFALLS")])]

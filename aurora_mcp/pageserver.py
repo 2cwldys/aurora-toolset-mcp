@@ -54,7 +54,9 @@ class Page(http.server.ThreadingHTTPServer):
 
     def tell(self, what):
         with self.at_open:
-            self.shown, self.asked, self.switches = what.get("show") or self.shown, what.get("ask", self.asked), what.get("switches") or self.switches
+            self.shown, self.switches = what.get("show") or self.shown, what.get("switches") or self.switches
+            if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
+                self.asked = what["ask"]
             for page in (*self.open, *self.cameras):
                 page.put(what)
 

@@ -47,6 +47,25 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 
+SENTENCE = {"you": ("\U0001f9d1", "You", "one sentence"), "agent": ("\U0001f916", "The agent", "calls tools"), "stage": ("\U0001f3ad", "On stage", "a copy in memory"),
+            "page": ("\U0001f440", "Preview", "you look"), "make": ("\U0001f528", "make_it", "after your yes"), "saved": ("\U0001f4e6", "NAME_agent.mod", "saved"), "check": ("\U0001f50e", "Checks", "read the file")}
+DRIVE = {"agent": ("\U0001f916", "The agent", "asks for a step"), "guard": ("\U0001f6e1\ufe0f", "driver.py", "guards and notes it"), "hand": ("\u2709\ufe0f", "background.py", "window messages"),
+         "toolset": ("\U0001f3f0", "Aurora toolset", "behind your windows"), "stop": ("\U0001f6d1", "Ctrl+Alt+End", "you, any time"), "eyes": ("\U0001f5bc\ufe0f", "Pictures", "only the toolset")}
+FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over": ("\U0001f91d", "handover.py", "gives it over"), "toolset": ("\U0001f3f0", "Aurora toolset", "imports and saves"),
+         "mod": ("\U0001f4e6", "NAME_agent.mod", "areas, blueprints"), "read": ("\U0001f50e", "module_check.py", "only reads"), "hak": ("\U0001f392", "Our own hak", "tables, models, texts")}
+
+PAGE = {"tool": ("\U0001f527", "A tool", "has a scene"), "browser": ("\U0001f40d", "browser.py", "writes it down"), "server": ("\U0001f6aa", "server.mjs", "this computer only"),
+        "page": ("\U0001f440", "Your page", "shows it"), "files": ("\U0001f5c2\ufe0f", "Scene files", "and models")}
+TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U0001f3ab", "A ticket", "first come"), "place": ("\U0001fa91", "A place", "limits.ini"), "run": ("\u2699\ufe0f", "It runs", "within its share"),
+        "done": ("\u2705", "Done", "place is free"), "game": ("\U0001f3ae", "A game runs", "")}
+SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
+         "server": ("\U0001f3f0", "The server", "does it"), "check": ("\U0001f50e", "agent.py", "asks you, checks")}
+
+TESTS = {"commit": ("\U0001f4be", "A commit", "one thing"), "here": ("\U0001f50e", "harness.py", "all checks here"), "try": ("\U0001f9ea", "try/next", "a branch to try"),
+         "hub": ("\U0001f916", "GitHub", "without the game"), "main": ("\U0001f3f0", "main", "for everybody"), "red": ("\U0001f6d1", "Red", "mend it")}
+NEWS = {"change": ("\U0001f528", "A change", "code and test"), "note": ("\U0001f4dd", "Patch note", "numbered"), "pit": ("\U0001f480", "Pitfall", "if it was a mend"),
+        "study": ("\U0001f4d6", "Its page", "aurora_mcp/study"), "make": ("\u2699\ufe0f", "make_wiki.py", "builds it"), "wiki": ("\U0001f37a", "The wiki", "what you read")}
+
 # name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
 # Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
 CHARTS = {
@@ -117,6 +136,65 @@ CHARTS = {
                   "tall": ((360, 610), {"fault": (180, 48, 116, 72), "kind": (180, 148, 130, 72), "close": (62, 308, 108, 84), "anew": (180, 308, 116, 84), "ask": (298, 308, 108, 84), "again": (180, 430, 142, 80), "book": (180, 552, 136, 80)}, [
                       ("fault.b", "kind.t", "", "right"), ("kind.l", "close.t", "harmless", (54, 178, "start")), ("close.b", "book.l", "", "right"), ("kind.b", "anew.t", "damaged,|or gone", "right"),
                       ("anew.b", "again.t", "", "right"), ("again.b", "book.t", "", "right"), ("kind.r", "ask.t", "not|known|yet", (308, 156, "start")), ("ask.b", "book.r", "", "right")])}),
+    "sentence": (SENTENCE, "You say one sentence. The agent calls tools. They play it through on a stage, a copy of the module in memory, and the preview page shows it. After your yes, make_it does it in the toolset, "
+                 "the module is saved, and checks read the saved file before anybody says it is done", {
+                     "": ((830, 300), {"you": (72, 74, 112, 88), "agent": (254, 74, 130, 88), "stage": (452, 74, 140, 88), "page": (704, 74, 130, 88), "make": (704, 228, 140, 88), "saved": (452, 228, 160, 88), "check": (230, 228, 130, 88)}, [
+                         ("you.r", "agent.l", "a wish", "over"), ("agent.r", "stage.l", "tools", "over"), ("stage.r", "page.l", "draws it", "over"), ("page.b", "make.t", "your yes", "right"),
+                         ("make.l", "saved.r", "saves", "over"), ("saved.l", "check.r", "is read", "over"), ("check.l", "you.b", "what was found", (84, 196, "start"))]),
+                     "tall": ((360, 830), {"you": (180, 50, 136, 80), "agent": (180, 168, 140, 80), "stage": (180, 286, 156, 80), "page": (180, 404, 140, 80), "make": (180, 522, 150, 80), "saved": (180, 640, 170, 80), "check": (180, 764, 140, 80)}, [
+                         ("you.b", "agent.t", "a wish", "right"), ("agent.b", "stage.t", "tools", "right"), ("stage.b", "page.t", "draws it", "right"), ("page.b", "make.t", "your yes", "right"),
+                         ("make.b", "saved.t", "saves", "right"), ("saved.b", "check.t", "is read", "right"), ("check.l", "you.l", "what|was|found", (16, 400, "start"))])}),
+    "drive": (DRIVE, "A step of the agent goes through driver.py, which refuses what would be unsafe and notes what was done. background.py sends it to the toolset as window messages, so your mouse and keyboard stay yours. "
+              "The toolset gives back pictures of its own windows only. Ctrl+Alt+End stops it at any time", {
+                  "": ((830, 336), {"agent": (82, 170, 130, 88), "guard": (278, 170, 150, 88), "hand": (490, 170, 162, 88), "toolset": (726, 170, 156, 88), "stop": (278, 48, 150, 80), "eyes": (490, 286, 150, 84)}, [
+                      ("agent.r", "guard.l", "a step", "over"), ("guard.r", "hand.l", "", "over"), ("hand.r", "toolset.l", "messages", "over"), ("toolset.b", "eyes.r", "shows", (706, 270, "start")),
+                      ("eyes.l", "agent.b", "what it sees", (100, 270, "start")), ("stop.b", "guard.t", "stops", "right")]),
+                  "tall": ((360, 640), {"agent": (140, 50, 144, 80), "guard": (140, 172, 164, 80), "hand": (140, 294, 176, 80), "toolset": (140, 416, 164, 80), "eyes": (140, 560, 150, 84), "stop": (292, 50, 126, 80)}, [
+                      ("agent.b", "guard.t", "a step", "right"), ("guard.b", "hand.t", "", "right"), ("hand.b", "toolset.t", "messages", "right"), ("toolset.b", "eyes.t", "shows", "right"),
+                      ("eyes.l", "agent.l", "what|it|sees", (40, 300, "start")), ("stop.b", "guard.r", "stops", (310, 134, "start"))])}),
+    "files": (FILES, "An area that is planned outside the toolset is written as files and handed over to it. The toolset imports and saves them in NAME_agent.mod, and module_check.py reads that file to check it. "
+              "Tables, models and texts of your own go into a hak of our own", {
+                  "": ((830, 300), {"plan": (92, 74, 150, 88), "over": (296, 74, 140, 88), "toolset": (500, 74, 150, 88), "mod": (728, 74, 164, 88), "read": (728, 232, 164, 88), "hak": (500, 232, 160, 88)}, [
+                      ("plan.r", "over.l", "", "over"), ("over.r", "toolset.l", "", "over"), ("toolset.r", "mod.l", "saves", "over"), ("mod.b", "read.t", "is read", "right"), ("hak.t", "toolset.b", "used by", "right")]),
+                  "tall": ((360, 650), {"plan": (112, 50, 170, 80), "over": (112, 172, 156, 80), "toolset": (112, 294, 164, 80), "mod": (112, 428, 180, 80), "read": (112, 572, 180, 80), "hak": (284, 172, 140, 90)}, [
+                      ("plan.b", "over.t", "", "right"), ("over.b", "toolset.t", "", "right"), ("toolset.b", "mod.t", "saves", "right"), ("mod.b", "read.t", "is read", "right"), ("hak.b", "toolset.r", "used by", (300, 280, "start"))])}),
+    "page": (PAGE, "A tool hands a scene to browser.py, which writes it into files and tells the small server which one to show. The server gives the page to your browser, on this computer only. What you say and tag on "
+             "the page goes back the same way", {
+                 "": ((830, 300), {"tool": (72, 74, 108, 88), "browser": (262, 74, 150, 88), "server": (500, 74, 156, 88), "page": (744, 74, 134, 88), "files": (380, 232, 144, 84)}, [
+                     ("tool.r", "browser.l", "", "over"), ("browser.r-14", "server.l-14", "show this", "over"), ("server.l+14", "browser.r+14", "you said", "under"), ("server.r-14", "page.l-14", "the scene", "over"),
+                     ("page.l+14", "server.r+14", "words, tags", "under"), ("browser.b", "files.l", "writes", (270, 190, "start")), ("files.r", "server.b", "read", (490, 190, "start"))]),
+                 "tall": ((360, 650), {"tool": (130, 50, 130, 80), "browser": (130, 184, 160, 84), "server": (130, 354, 164, 84), "page": (130, 530, 150, 84), "files": (300, 270, 110, 80)}, [
+                     ("tool.b", "browser.t", "", "right"), ("browser.b", "server.t", "show|this", "left"), ("server.b", "page.t", "the scene", "right"), ("page.l", "server.l", "words,|tags", (16, 440, "start")),
+                     ("server.l-20", "browser.l", "you|said", (14, 262, "start")), ("browser.r", "files.t", "writes", (262, 172, "start")), ("files.b", "server.r", "read", (296, 350, "start"))])}),
+    "turn": (TURN, "Heavy work takes a ticket and waits in line until a place of its kind is free. Then it runs within its share of the processor, and gives the place to the next one. Blender and some other work say no while a game runs", {
+                 "": ((830, 300), {"ask": (82, 74, 130, 88), "ticket": (272, 74, 122, 88), "place": (464, 74, 122, 88), "run": (706, 74, 150, 88), "done": (706, 232, 150, 84), "game": (82, 232, 130, 84)}, [
+                     ("ask.r", "ticket.l", "", "over"), ("ticket.r", "place.l", "waits", "over"), ("place.r", "run.l", "its turn", "over"), ("run.b", "done.t", "", "right"), ("done.l", "place.b", "for the next", (560, 254, "middle")),
+                     ("game.t", "ask.b", "not now", "right")]),
+                 "tall": ((360, 640), {"ask": (130, 50, 136, 80), "ticket": (130, 174, 130, 80), "place": (130, 298, 130, 80), "run": (130, 430, 160, 84), "done": (130, 564, 150, 84), "game": (298, 50, 116, 80)}, [
+                     ("ask.b", "ticket.t", "", "right"), ("ticket.b", "place.t", "waits", "right"), ("place.b", "run.t", "its turn", "right"), ("run.b", "done.t", "", "right"), ("done.r", "place.r", "for the|next", (262, 440, "start")),
+                     ("game.l", "ask.r", "not|now", (219, 30, "middle"))])}),
+    "small": (SMALL, "Your words open the tools that they speak of. The model on your computer sees only a few, and calls one. A call with a slip is read anyway, the server does it, and the program asks you before anything is made and "
+              "checks what is still missing", {
+                  "": ((830, 300), {"wish": (70, 74, 108, 88), "box": (262, 74, 150, 88), "model": (492, 74, 140, 88), "calls": (728, 74, 140, 88), "server": (728, 232, 140, 84), "check": (492, 232, 160, 84)}, [
+                      ("wish.r", "box.l", "", "over"), ("box.r", "model.l", "tools", "over"), ("model.r", "calls.l", "a call", "over"), ("calls.b", "server.t", "", "right"), ("server.l", "check.r", "answer", "over"),
+                      ("check.t", "model.b", "goes on", "right")]),
+                  "tall": ((360, 740), {"wish": (130, 50, 130, 72), "box": (130, 170, 164, 84), "model": (130, 300, 150, 84), "calls": (130, 430, 150, 84), "server": (130, 560, 150, 84), "check": (130, 686, 170, 84)}, [
+                      ("wish.b", "box.t", "", "right"), ("box.b", "model.t", "tools", "right"), ("model.b", "calls.t", "a call", "right"), ("calls.b", "server.t", "", "right"), ("server.b", "check.t", "answer", "right"),
+                      ("check.r", "model.r", "goes|on", (312, 500, "start"))])}),
+    "tests": (TESTS, "A commit is checked on your computer with the same jobs as on GitHub. Then it goes to a branch to try, GitHub checks it without the game, and only what is green goes to main. What is red is mended and checked again", {
+                  "": ((830, 300), {"commit": (72, 74, 112, 88), "here": (240, 74, 136, 88), "try": (420, 74, 136, 88), "hub": (600, 74, 140, 88), "main": (758, 74, 110, 88), "red": (420, 232, 120, 84)}, [
+                      ("commit.r", "here.l", "", "over"), ("here.r", "try.l", "green", "over"), ("try.r", "hub.l", "pushed", "over"), ("hub.r", "main.l", "green", "over"),
+                      ("here.b", "red.l", "red", (270, 232, "start")), ("hub.b", "red.r", "red", (578, 232, "end")), ("red.t", "try.b", "mended", "right")]),
+                  "tall": ((360, 640), {"commit": (120, 50, 130, 80), "here": (120, 176, 150, 84), "try": (120, 302, 150, 84), "hub": (120, 428, 150, 84), "main": (120, 564, 140, 84), "red": (302, 302, 100, 84)}, [
+                      ("commit.b", "here.t", "", "right"), ("here.b", "try.t", "green", "right"), ("try.b", "hub.t", "pushed", "right"), ("hub.b", "main.t", "green", "right"),
+                      ("here.r", "red.t", "red", (296, 188, "start")), ("hub.r", "red.b", "red", (296, 420, "start")), ("red.l", "try.r", "", "over")])}),
+    "news": (NEWS, "A change gets a numbered patch note. If something was mended, it is written down as a pitfall, and what is new goes onto a study page. make_wiki.py builds the wiki from all of them", {
+                 "": ((830, 300), {"change": (82, 152, 130, 88), "note": (300, 58, 140, 84), "pit": (300, 152, 140, 84), "study": (300, 246, 140, 84), "make": (540, 152, 156, 88), "wiki": (740, 152, 130, 88)}, [
+                     ("change.t", "note.l", "", "over"), ("change.r", "pit.l", "", "over"), ("change.b", "study.l", "", "over"), ("note.r", "make.t", "", "over"), ("pit.r", "make.l", "", "over"),
+                     ("study.r", "make.b", "", "over"), ("make.r", "wiki.l", "", "over")]),
+                 "tall": ((360, 620), {"change": (180, 50, 150, 80), "note": (64, 214, 110, 84), "pit": (180, 214, 110, 84), "study": (296, 214, 110, 84), "make": (180, 390, 160, 84), "wiki": (180, 540, 140, 84)}, [
+                     ("change.l", "note.t", "", "right"), ("change.b", "pit.t", "", "right"), ("change.r", "study.t", "", "right"), ("note.b", "make.l", "", "right"), ("pit.b", "make.t", "", "right"),
+                     ("study.b", "make.r", "", "right"), ("make.b", "wiki.t", "", "right")])}),
 }
 
 

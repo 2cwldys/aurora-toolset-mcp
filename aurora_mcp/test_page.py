@@ -1,7 +1,12 @@
 """A real browser without a window draws the real page of the previews, with things of a made-up game, so it works on any computer and on GitHub. All else about the page is tested in test_preview.py,
 where nothing is drawn. The workflow previewer.yml sets AURORA_NEEDS_BROWSER: there a missing browser is a fault, and nothing is skipped."""
+import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -15,6 +20,7 @@ import paper
 import test_smallgame
 
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))
+NODE = shutil.which("node")  # before the pretend toolset puts its own programs before all others
 
 
 def parts(picture, across=8, down=6):
@@ -40,6 +46,31 @@ class Drawn(unittest.TestCase):
             seen = parts(drawn.convert("RGB"))
         self.assertGreater(sum(spread > 6 for _, spread in seen), 12, f"hardly anything to see: {[(round(a), round(b)) for a, b in seen]}")
         self.assertGreater(max(mean for mean, _ in seen) - min(mean for mean, _ in seen), 20, "one color everywhere")
+
+    def test_who_was_asked_can_look_first(self):
+        """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""
+        program = browser.on_windows()
+        if not NODE or not program or subprocess.run([NODE, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
+            self.assertFalse(SURE, "needs Node.js 22 and a browser")
+            self.skipTest("needs Node.js 22 and a browser")
+        came, pressed = threading.Event(), []
+        self.page.clicked = lambda *what: (pressed.append(what), came.set())
+        self.page.start()
+        self.page.tell(show=self.scene)
+        self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            got = subprocess.run([NODE, str(Path(__file__).with_name("page_card.mjs")), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url], capture_output=True, text=True, encoding="utf-8",
+                                 creationflags=browser.NO_WINDOW, timeout=150)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        saw = json.loads(got.stdout)
+        self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
+        self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
+                         {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})
+        self.assertLess(max(saw["small"]["height"], saw["narrow"]["height"]), 70)
+        self.assertGreater(saw["large"]["height"], 200)
+        self.assertEqual((saw["again"]["kept"], saw["gone"]), ("smaller", {"card": True, "body": "hand"}))  # the list that they opened meanwhile stays open
+        self.assertTrue(came.wait(60))
+        self.assertEqual(pressed, [("stop", "on", "smaller")])
 
 
 if __name__ == "__main__":

@@ -102,6 +102,7 @@ to have no page and no question at all: then everything is made at once. That is
 
 **"Only my own click counts as a yes":** say that once, or write `yes: button` into `settings.txt`. From then on nothing in your module changes without a button that you press yourself, on the page or in the question that your
 program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
+One click makes it once. For work by hand, which can't be shown first, one click is for one wish.
 
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
@@ -506,6 +507,9 @@ Press a button on the preview page, or write it in the chat:
 | **Go on** | It goes on where it was. No key does that, so it never starts again by accident |
 | **Take the last step back** | The copy of your module is again as it was before that step, by the program itself and not by the agent. How it is now is kept, too. Did the step come from a preview, then it is only a preview again |
 | **Something else** | Write what shall be different. That comes first, and what is right stays |
+
+You want to see it first? **Look first** makes the question small, so you can look at the page and its list. Several steps that were saved together go back together: the question names them all, also what you did in the toolset yourself and didn't save.
+"No", "wait" and a question let nothing go on. Did you say *go on* too early, press the keys again. It holds until you have answered, also if the agent's program is closed and started again meanwhile, and for a day at most.
 
 An agent can't answer in your place: words that come a second after the stop don't count. **You only want to tell it something?** Then don't stop it. Just write: it reads that before its next step.
 More: [Stay in control](../aurora_mcp/study/control.md).
