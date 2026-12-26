@@ -32,6 +32,7 @@ PAGES = {
         "HOW_IT_WORKS": Page("How-it-works", "🔧", "How it works", "Clicks without a mouse, and reading without guessing"),
         "Tools": Page("Tools", "🧰", "Tools", "Every tool the agent has, and what it does"),
         "QUALITY": Page("Quality", "🛡️", "Quality", "How old things are kept from breaking when something new comes"),
+        "SPEED": Page("Speed", "⏱️", "Speed", "How often each wish makes the toolset wait, in the usual way and in fast mode"),
         "STATUS": Page("Status", "✅", "Status", "What is proven, and what is not"),
         "DEVELOPING": Page("Working-on-it", "🛠️", "Working on it", "For people who change the tool"),
         "PITFALLS": Page("Pitfalls-for-builders", "🕳️", "Pitfalls for builders", "What went wrong once, and what keeps it from coming back"),
