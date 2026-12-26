@@ -40,11 +40,11 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 93 / 117 / 92 | 514 / 566 / 420 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 5 | 198 / 195 / 195 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
-| levels/goblins_too | new_area, place, grade x 2 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 56 / 55 / 55 | 547 / 521 / 463 |
-| levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 23 / 13 / 19 | 820 / 558 / 680 |
-| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 1 / 1 / 1 |  |  | 101 / 59 / 59 | 3100 / 2235 / 2660 |
-| levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1828 / 1113 / 1304 |
-| levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2360 / 1530 / 1860 |
+| levels/goblins_too | new_area, place, grade x 2 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 56 / 55 / 55 | 551 / 524 / 467 |
+| levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 23 / 13 / 19 | 824 / 560 / 684 |
+| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 1 / 1 / 1 |  |  | 101 / 59 / 59 | 3105 / 2237 / 2663 |
+| levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1832 / 1115 / 1308 |
+| levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2364 / 1532 / 1864 |
 | levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 7 / 10 / 7 | 393 / 410 / 362 |
 | life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 201 / 202 / 202 | 1016 / 986 / 909 |
 | life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 |  |  |  | 129 / 137 / 129 | 973 / 1008 / 771 |
@@ -64,6 +64,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | rules/frost_dwarves | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 52 / 24 / 24 | 56 / 31 / 31 |
 | rules/ice_burst | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 30 / 16 / 16 | 65 / 42 / 42 |
 | rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 146 / 74 / 74 | 99 / 69 / 69 |
+| scaling/a_small_module | new_area x 2, place x 2, grade x 5 |  | 1 / 1 / 1 | 0 / 1 / 0 |  |  |  | 8 / 7 / 7 | 572 / 524 / 468 |
 | scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 10 / 10 / 10 |
 | sculpting/black_chest | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 6 / 0 / 0 | 1 / 0 / 0 | 5 / 4 / 4 | 458 / 248 / 203 |
 | sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 4 / 3 / 3 | 472 / 262 / 217 |
@@ -87,7 +88,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | make_encounter | encounters |  |  |  |  |  |  | 1 | 167 | encounters/waves |
 | helper | helper |  |  |  |  | 2 | 2 | 4 | 124 | helper/a_well |
 | think_tank | helper |  |  |  |  |  |  |  |  | helper/names_for_a_mill |
-| grade | levels |  |  | 1 |  |  |  | 54 | 196 | levels/goblins_too |
+| grade | levels |  |  | 1 |  |  |  | 54 | 199 | levels/goblins_too |
 | loading_screen | loading | 1 | 1 |  |  |  | 1 | 2 | 77 | loading/hall_by_night |
 | story | memory |  |  |  |  |  |  |  |  | memory/decided |
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 31 | monsters/green_wolf |
