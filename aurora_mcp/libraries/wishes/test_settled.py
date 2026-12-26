@@ -17,7 +17,9 @@ import shelf
 
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
+import favors  # noqa: E402
 import props  # noqa: E402
+import telling  # noqa: E402
 import trimmings  # noqa: E402
 from demands import Demand  # noqa: E402
 
@@ -180,6 +182,20 @@ class Settled(unittest.TestCase):
     def test_what_nobody_can_do_becomes_the_nearest_thing(self):
         for wish, line in (("Two men chop wood", "two men work"), ("A priest hands out soup from a kettle", "a priest stands beside the kettle"), ("Four students hide behind a cart", "four students stand behind the cart"), ("A boy runs from tent to tent", "a boy wanders around")):
             self.assertEqual([one.lower() for one in self.lines(wish)], [line], wish)
+
+    # ---- favors.py: a quest without the word
+    def test_a_favor_is_a_quest(self):
+        for wish, task, gold, gift in (("A miller begs the player to drive the rats out of his mill. He pays 80 gold.", "drive the rats out of his mill", 80, ""), ("A nun needs five candles from the harbor and gives a silver ring for them.", "bring me five candles from the harbor", 0, "a silver ring"),
+                                       ("A baron pays 300 gold to whoever finds his horse.", "find his horse", 300, "")):
+            self.assertEqual([one[2:] for one in favors.favor(wish)], [(task, gold, gift)], wish)
+        self.assertEqual(favors.favor("A sailor needs a rest. He asks for beer."), [])
+
+    def test_who_asks_a_favor_gives_the_quest_and_the_reward(self):
+        with mock.patch.object(telling.palette, "rows", lambda *_: [{"path": ["Jewelry", "Ring"], "resref": "nw_it_mring021", "tab": "Standard"}]):
+            how = next(one.how for one in self.of("A bakery with an old nun. The nun begs the player to bring her the lost bell. She gives a silver ring.", "quest"))
+        self.assertIn('edit_blueprint(name="Silver Ring", kind="item", copy_of="nw_it_mring021"', how)
+        self.assertIn("bring me the lost bell", how)
+        self.assertRegex(how, r'write_conversation\(name="[^"]*", speaker="nun".*"quest": "Lost Bell"')
 
 
 if __name__ == "__main__":

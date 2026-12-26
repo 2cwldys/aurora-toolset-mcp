@@ -4,13 +4,16 @@ import json
 import re
 
 import demands
+import favors
 import furniture
+import palette
+import tasks
 from demands import Demand
 
 AWAY = r"(?:never (?:arrived|came (?:back|home)|returned)|did(?: not|n't) (?:arrive|come (?:back|home)|return)|(?:is|are|was|were) (?:gone|missing|lost|stolen|kidnapped|abducted)|disappeared|vanished)"
 GONE = re.compile(rf"(?P<what>(?:an?|the|his|her|their|our|my)\s+(?:(?!that\b|which\b|who\b)[\w'’-]+\s*){{1,3}}?)(?:,[^,.;]*,)?\s*\b(?:(?:that|which|who)\s+)?(?P<how>{AWAY})\b", re.I)
 FOES = re.compile(r"\b(?:goblins?|orcs?|ogres?|trolls?|wol(?:f|ves)|bandits?|robbers?|pirates?|undead|skeletons?|zombies?|spiders?|dragons?|giants?|kobolds?|gnolls?|bugbears?|demons?|devils?|vampires?|rats?|bears?|raiders?|cultists?)\b", re.I)
-WOMAN = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid)\b", re.I)
+WOMAN = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|\bnun|\bwitch|\bhag)\b", re.I)
 BEAST = re.compile(r"\b(?:dogs?|cats?|horses?|chickens?|animals?|birds?|sheep|goats?|cows?|pigs?|hens?|golems?)$", re.I)
 CHILD = re.compile(r"\b(?:child|children|boys?|girls?|kids?)$", re.I)
 GIVES = re.compile(r"\bgives? (?:the|a|his|her) quest\b", re.I)
@@ -22,6 +25,8 @@ SCRIPTS = {
     "quest_at": 'int StartingConditional()\n{\n    // The parameters: quest, the tag in the journal, and step, how far the player is with it. 0: not begun\n    object oPC = GetPCSpeaker();\n'
                 '    return GetLocalInt(oPC, "NW_JOURNAL_ENTRY" + GetScriptParam("quest")) == StringToInt(GetScriptParam("step"));\n}\n',
     "quest_reward": 'void main()\n{\n    // The parameters: gold and xp\n    object oPC = GetPCSpeaker();\n    GiveGoldToCreature(oPC, StringToInt(GetScriptParam("gold")));\n    GiveXPToCreature(oPC, StringToInt(GetScriptParam("xp")));\n}\n',
+    "quest_gift": 'void main()\n{\n    // The parameters: gold, xp and item, the file name of what they get\n    object oPC = GetPCSpeaker();\n    if (GetScriptParam("item") != "") CreateItemOnObject(GetScriptParam("item"), oPC);\n'
+                  '    GiveGoldToCreature(oPC, StringToInt(GetScriptParam("gold")));\n    GiveXPToCreature(oPC, StringToInt(GetScriptParam("xp")));\n}\n',
     "foe_is_dead": 'int StartingConditional()\n{\n    // The parameter: tag, of whoever has to be dead or gone\n    object oFoe = GetObjectByTag(GetScriptParam("tag"));\n    return !GetIsObjectValid(oFoe) || GetIsDead(oFoe);\n}\n',
     "let_go": 'void main()\n{\n    // The parameter: tag, of who may go. They leave by the nearest door\n    object oWho = GetNearestObjectByTag(GetScriptParam("tag"));\n    if (!GetIsObjectValid(oWho)) return;\n'
               '    object oDoor = GetNearestObject(OBJECT_TYPE_DOOR, oWho);\n    AssignCommand(oWho, ClearAllActions(TRUE));\n    AssignCommand(oWho, ActionMoveToObject(oDoor, TRUE));\n    DestroyObject(oWho, 8.0);\n}\n'}
@@ -79,7 +84,7 @@ def line(text, *replies, **more):
 class Talk:
     """What one of them says, collected from all parts of the wish"""
     def __init__(self, who):
-        self.who, self.name, self.starts, self.first, self.replies, self.scripts, self.asks = who, called(who), [], [], [], [], None
+        self.who, self.name, self.starts, self.first, self.replies, self.scripts, self.asks, self.gift = who, called(who), [], [], [], [], None, ""
 
     def call(self):
         name = re.sub(r"\W+", "_", f"{self.name.lower()}_talk")
@@ -87,7 +92,7 @@ class Talk:
         if self.asks and self.first == [self.asks[1]] and not self.replies:  # one asks, and they answer: two lines make a talk, one is only a shout
             self.first, self.replies = ["Yes? What do you want to know?"], [line(self.asks[0], line(re.sub(r"^(?:You (?:want to know|ask)[^?]*|The [^?.]*)\?\s+(?=\w)", "", self.asks[1]), line("Thank you. I will remember that.")))]
         lines = [*self.starts, line(" ".join(self.first) or "Good day. Can I help you?", *(self.replies or [line("I see." if self.first else "No, thank you.")]))]
-        return ", then ".join([*map(script, dict.fromkeys(self.scripts)), f"write_conversation(name=\"{name}\", speaker=\"{self.name}\", lines={json.dumps(lines, ensure_ascii=False)})"])
+        return ", then ".join([*([self.gift] if self.gift else []), *map(script, dict.fromkeys(self.scripts)), f"write_conversation(name=\"{name}\", speaker=\"{self.name}\", lines={json.dumps(lines, ensure_ascii=False)})"])
 
 
 def answer(topic, wish, some, who):
@@ -209,6 +214,62 @@ def quest(wish, some, talks, talk_of, demand):
     return start
 
 
+def who_asks(wish, start, folk):
+    """Whose favor it is: "the old man asks ..", "he pays ..", or, when nobody is said, who speaks to the player"""
+    begin = max((hit.end() for hit in re.finditer(r"[.;!?\n]", wish[:start])), default=0)
+    before = wish[begin:start]
+    those = [one for one in folk if one.start < start and not BEAST.search(one.words) and not FOES.search(one.words)]
+    noun = lambda one: rf"\b{re.escape(furniture.one_of(one.words.lower().split()[-1]))}"
+    named = [(max(hit.start() for hit in hits), one) for one in those if (hits := [*re.finditer(noun(one), before, re.I)]) and not CHILD.search(one.words)] or [(hits[-1].start(), one) for one in those if (hits := [*re.finditer(noun(one), before, re.I)])]
+    if named:
+        return min(named, key=lambda one: one[0])[1] if len(re.findall(r",|\band\b", before)) == 0 else max(named, key=lambda one: one[0])[1]
+    said = re.search(r"\b(he|she)\s+(?:\w+\s+)?$", before, re.I)
+    fits = [one for one in those if one.many == 1 and (not said or bool(WOMAN.search(f"{one.words} {(one.how or '')[:90]}")) == (said[1].lower() == "she"))]
+    speaks = [one for one in fits if re.search(r"\bplayers?\b", re.split(r"[.;!?\n]", wish[one.end:])[0], re.I)]
+    return (speaks or fits or those or [None])[-1]
+
+
+def favor(wish, some, talk_of, folk, one):
+    """The quest of a favor that somebody asks: what they want, yes or no, "is it done?", and what one gets for it"""
+    said = next(iter(favors.favor(wish, one.start)), None)
+    giver = who_asks(wish, one.start, folk) if said else None
+    if not giver or talk_of(giver).starts:  # one errand for each of them
+        return None
+    talk, woman = talk_of(giver), bool(WOMAN.search(f"{giver.words} {(giver.how or '')[:90]}"))
+    task, title = favors.spoken(said.task, woman), favors.title_of(said.task)
+    level = next((int(hit[1]) for hit in [re.search(r"\blevel\s+(\d+)", wish, re.I)] if hit), 1)
+    tag = re.sub(r"\W+", "_", title.lower()).strip("_")[:32]
+    at = lambda step: {"if": "quest_at", "if_values": {"quest": tag, "step": str(step)}}
+    him = with_the(giver.words)
+    told = re.sub(r"\bme\b", "her" if woman else "him", re.sub(r"\bmy\b", "the", task))
+    prize = {"gold": str(said.gold or (0 if said.gift else 60 * level)), "xp": str(100 * level)}
+    if said.gift:
+        name, talk.gift = gift(said.gift)
+        prize["item"] = re.sub(r"\W+", "_", name.lower()).strip("_")[:16]
+    do = "quest_gift" if talk.gift else "quest_reward"
+    foe = next((other for other in some if re.match(r"(?:kill|slay|defeat|drive|stop|fight|hunt|destroy)\b", said.task, re.I) and other.kind == "person" and other.many and other is not giver
+                and re.search(rf"\b{re.escape(furniture.one_of(other.words.lower().split()[-1]))}", said.task, re.I)), None)
+    ready = {"if": "foe_is_dead", "if_values": {"tag": tag_of(called(foe))}} if foe else {}
+    talk.scripts += ["quest_at", do] + ["foe_is_dead"] * bool(foe)
+    pays = f" I will give you {said.gold} gold for it." if said.gold else f" I will give you {with_the(mine(said.gift)) if re.match('(?:his|her|their)', said.gift, re.I) else said.gift} for it." if said.gift else ""
+    talk.starts += [line("I will not forget what you did.", **at(2)),
+                    line("Is it done?", line("It is done.", line("Then take this, with all my thanks.", do=do, do_values=prize), **ready, quest=title, quest_entry=f"2 end: I did what {him.lower()} asked of me, and got my reward."), line("Not yet."), **at(1))]
+    talk.first.append(f"I need your help: {task}.{pays}")
+    talk.replies = [line("I will do it.", line("Thank you! I will wait here."), quest=title, quest_entry=f"1: {capital(him)} asked me to {told}."), *talk.replies, line("I have no time for that.", line("Then somebody else has to."))]
+    return talk
+
+
+def gift(words):
+    """("Silver Dagger", the call that makes it): like the thing of the palette that is called so"""
+    name = " ".join(capital(word) for word in bare(re.sub(r"^(?:his|her|their|the|an?)\s+", "", words, flags=re.I)).split()[:4])
+    noun = furniture.one_of(name.lower().split()[-1])
+    rows = [row for row in palette.rows("item", {}, ()) if re.search(rf"{re.escape(noun)}$|^{re.escape(noun)}\b", row["path"][-1].lower()) and row.get("tab", "Standard") == "Standard"]
+    if not rows:
+        return name, ""
+    like = min(rows, key=lambda row: (not re.match(r"nw_(?:w|it|a)", row["resref"]), len(row["path"][-1]), row["path"][-1]))
+    return name, f'edit_blueprint(name="{name}", kind="item", copy_of="{like["resref"]}", values={json.dumps({"Item Name": name})})'
+
+
 def settles(wish, some):
     """demands.PLACED: the calls for all talks and quests, one for each who speaks"""
     some, talks = list(some), {}
@@ -241,7 +302,8 @@ def settles(wish, some):
     for one in folk:
         if GREETS.search(re.split(r"[.;!?\n]", wish[one.end:])[0]) and not any(other.start > one.start and other.start < one.end + GREETS.search(wish[one.end:]).start() for other in folk):
             talk_of(one)
-    quests = [n for n, one in enumerate(some) if one.kind == "quest"]
+    asked = {n: favor(wish, some, talk_of, folk, one) for n, one in enumerate(some) if one.kind == "quest" and not tasks.QUEST.search(one.words)}
+    quests = [n for n, one in enumerate(some) if one.kind == "quest" and n not in asked]
     giver = quest(wish, some, talks, talk_of, some[quests[0]]) if quests else None
     for talk in talks.values():
         if talk.greets and not talk.first:
@@ -256,6 +318,8 @@ def settles(wish, some):
             some[n] = one._replace(how=one.how.replace(f"the name of {one.about} who is there", called(who(one.about))))
         if n in mine_:
             some[n] = one._replace(how=talks[mine_[n].start].call(), place=mine_[n].place)
+        elif asked.get(n):
+            some[n] = one._replace(how=asked[n].call(), place=asked[n].who.place)
         elif n in quests and giver:
             some[n] = one._replace(how=", then ".join(talk.call() for talk in talks.values() if "quest_at" in talk.scripts))
     whole = ", then ".join(talk.call() for talk in talks.values() if "quest_at" in talk.scripts)
