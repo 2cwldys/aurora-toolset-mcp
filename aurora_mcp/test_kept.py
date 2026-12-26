@@ -2,6 +2,7 @@
 Results that need the installed game are only named here, with their number: the workflow harness makes them anew where the game is."""
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -291,6 +292,15 @@ class OnPaper(unittest.TestCase):
                 aurora_mcp.hand.now(aurora_mcp.session, aurora_mcp.module_haks)
                 aurora_mcp.hand.list()
                 self.assertEqual({row.title for kind, row, *_ in aurora_mcp.hand.rows.values() if kind.name == "area"}, {name})
+
+    def test_the_hidden_page_hears_what_to_draw(self):
+        """It takes the pictures of the results that keep how they look. Nothing told it to, and each of them was red after a minute and a half"""
+        told = []
+        with paper.opened(world()):
+            aurora_mcp.page.tell(capture=1)  # no page runs: there is nobody to tell
+            with mock.patch.object(aurora_mcp.page, "server", mock.Mock(**{"poll.return_value": None, "stdin.write": told.append})):
+                aurora_mcp.page.tell(capture=2)
+        self.assertEqual([json.loads(line) for line in told], [{"capture": 2}])
 
     def test_a_running_game_changes_no_result(self):
         """Else a check would be red as long as somebody plays on that computer"""
