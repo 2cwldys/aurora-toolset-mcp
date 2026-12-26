@@ -203,7 +203,7 @@ class Running(WithFolder):
         begun = time.time()
         with self.assertRaises(subprocess.TimeoutExpired):
             outside.run(["sleep", "60"], 1, self.home)
-        self.assertLess(time.time() - begun, 15)
+        self.assertLess(time.time() - begun, 40)
         self.assertEqual(self.left(), [])
 
     def test_it_is_ended_with_all_it_started(self):

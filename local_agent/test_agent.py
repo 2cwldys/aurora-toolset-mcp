@@ -291,11 +291,11 @@ class Tests(unittest.TestCase):
     def test_panic_stops_a_tool_and_a_thought(self):
         async def slow(name):
             it.stop.set()
-            await asyncio.sleep(5)
+            await asyncio.sleep(60)
         it = self.make([[use("look")]], slow)
         began = time.time()
         asyncio.run(it.work("a pond"))
-        self.assertLess(time.time() - began, 2)
+        self.assertLess(time.time() - began, 30)
         self.assertIn("Stopped", self.out.getvalue())
         roles = [m["role"] for m in it.messages]
         self.assertEqual(roles[-3:], ["assistant", "tool", "user"])  # the stopped call has its answer

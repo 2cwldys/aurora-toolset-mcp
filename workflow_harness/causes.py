@@ -82,6 +82,8 @@ CAUSES = [
     Cause(r"SC\d{4}", "shellcheck found a trap in a shell script.", "Its number has a page: https://www.shellcheck.net/wiki/SC2086", "SC2086 (info): Double quote to prevent globbing and word splitting."),
     Cause(r'Stopped in its step "(?:Install|Set up|Get) ', "The job waited for a server that it loads something from, and that never answered.", "Nothing of yours is wrong. Push the same once more. "
           "Does that step happen without a limit of its own and a second try? Give it both, as the step Install Wine has them.", 'Stopped in its step "Install Wine".\nThe job has exceeded the maximum execution time of 25m0s'),
+    Cause(r"\d not less than \d+|\[0-\d\] s\b|gives something only \d+ s", "A test looks at the clock, and GitHub's computer was busy with the other tests.",
+          "Let it wait for something that would take a minute, and give it 10 s at least. Or check that it didn't wait by what it answers.", "AssertionError: 6.21 not less than 5"),
     Cause(r"exceeded the maximum execution time|timed out after", "A job took longer than it may.", "Look for a test that waits for something that never comes, before you raise timeout-minutes.",
           "The job running on runner GitHub Actions 5 has exceeded the maximum execution time of 15 minutes."),
     Cause(r"operation was canceled|higher priority waiting request", "A newer push to the same branch took its place.", "Nothing is wrong. Look at the newer run.", "The operation was canceled."),

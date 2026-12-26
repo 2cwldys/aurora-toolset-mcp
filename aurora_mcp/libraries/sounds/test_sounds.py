@@ -11,7 +11,6 @@ import re
 import struct as raw_bytes
 import sys
 import tempfile
-import time
 import types
 import unittest
 import urllib.error
@@ -554,11 +553,9 @@ class Sounds(unittest.TestCase):
     def test_the_list_waits_for_no_picture(self):
         page = browser.Browser(Path(tempfile.mkdtemp()), mock.Mock(), opens=mock.Mock())
         page.start, page.tell, page.pages, page.url, page.drawn = mock.Mock(), mock.Mock(), 1, "http://127.0.0.1:1/x", mock.Mock()
-        began = time.time()
         self.assertEqual(page.show("bells-1", picture=False), (None, ""))
         page.tell.assert_called_once_with(show="bells-1")
         page.drawn.assert_not_called()
-        self.assertLess(time.time() - began, 1)
 
 
 class InTheWords(unittest.TestCase):
