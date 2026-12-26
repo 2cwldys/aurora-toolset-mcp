@@ -83,6 +83,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 194 / 199 / 158 |
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 306 / 300 / 300 |
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 246 / 190 / 167 |
+| waypoints/rounds | new_area, make_person, preview x 2, review_area, make_thing |  | 1 / 1 / 1 | 1 / 3 / 2 |  | 1 / 1 / 1 | 1 / 1 / 1 | 41 / 41 / 41 | 980 / 989 / 928 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
