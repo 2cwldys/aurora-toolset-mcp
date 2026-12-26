@@ -9,6 +9,7 @@ import callings
 import owntext
 import palette
 import rulebench
+import shelf
 import soundbook
 import spellbook
 import spellfx
@@ -26,6 +27,15 @@ class Ruled(NamedTuple):
     fields: dict  # {field of module.ifo: script}, for what works all the time
 
 
+class Asked(NamedTuple):
+    """What a library hangs up in ASKED that knows another kind of rule, such as the numbers in the game's own tables"""
+    means: object  # means(line, haks, sure) -> whether a line is for it. sure: the words could be a new spell, too, or something for another tool, so only if nothing of them is left over
+    made: object  # made(what, hak) -> what to say. While something is only tried nothing is written, as with every tool
+    sees: object  # sees(what, hak) -> (scene, title, [lines]) for the page
+    asks: object = lambda what: False  # asks(what) -> whether that makes nothing and only wants to know something. It then hears of what is only shown so far, too
+
+
+ASKED = shelf.Hook("rules.ASKED", ("made",), within="make_rule")
 CHECKS = {"spell": spellbook.check, "race": ancestry.check, "class": functools.partial(callings.check, "class"), "feat": functools.partial(callings.check, "feat")}
 
 
@@ -34,6 +44,29 @@ def kind_of(line, haks=()):
     if ancestry.is_race(line):
         return "race"
     return "feat" if callings.is_feat(line) else "class" if callings.is_class(line) and not re.search(r"\bspell of\b", line.lower()) else "spell" if spellbook.is_spell(line, haks) else ""
+
+
+def asked(line, haks=(), sure=True):
+    """The library that knows another kind of rule and is meant by this line, or None"""
+    return next((one for one in ASKED if one.means(line, tuple(haks), sure)), None)
+
+
+def parted(what, name="", haks=()):
+    """Whose lines these are -> (those for this library as one text, [(Asked, "its lines")]). name: something made here is changed, so "8d6 and green" belongs to it"""
+    own, others = [], {}
+    for line in lines_of(what):
+        one = asked(line, haks, sure=bool(name or kind_of(line, haks)))
+        (others.setdefault(ASKED.index(one), []) if one else own).append(line)
+    return "\n".join(own), [(ASKED[n], "\n".join(lines)) for n, lines in others.items()]
+
+
+def only_asks(given, haks=()):
+    """shelf.Tool.looks of make_rule: True if this call only asks something of others, else None, for then it is shown first like anything that is made"""
+    what = given.get("what") or ""
+    if not any(one.asks(what) for one in ASKED):
+        return None
+    own, others = parted(what, given.get("name") or "", haks)
+    return True if others and not own and all(one.asks(its) for one, its in others) else None
 
 
 def there_as(name, tables):

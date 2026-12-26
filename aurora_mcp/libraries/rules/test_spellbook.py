@@ -417,5 +417,44 @@ class Tool(Made):
         self.assertEqual((giver.told(gift), giver.told(None), giver.heard("an old smith", ())), ("will know Fireball", "", ("an old smith", None)))
 
 
+class Others(Made):
+    """What another library knows, such as the numbers in the game's own tables, goes to it through the same tool: rules.ASKED"""
+    def setUp(self):
+        super().setUp()
+        theirs = lambda line, haks, sure: "stack" in line and not (sure and "fire" in line)
+        self.enterContext(mock.patch.object(rules, "ASKED", [rules.Asked(theirs, self.theirs, lambda what, hak: ("their page", "Stacks", [f"Shown: {what}"]), lambda what: what.endswith("?"))]))
+        self.enterContext(mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"))
+        self.rule = shelf.called("make_rule").do
+
+    def theirs(self, what, hak):
+        if "too many" in what:
+            raise ValueError("1 to 99")
+        return f"Theirs in {hak}: {what}"
+
+    def test_a_line_that_another_library_knows_goes_to_it(self):
+        with mock.patch.object(aurora_mcp, "session", None):
+            self.assertEqual(self.rule("arrows stack to 500", hak="mine"), "Theirs in mine: arrows stack to 500")  # what it needs, only that library knows
+            self.assertEqual(shelf.called("make_rule").sees("arrows stack to 500"), ("their page", "Stacks", ["Shown: arrows stack to 500"]))
+            with aurora_mcp.only_tried() as files:
+                text = self.rule("Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage\narrows stack to 500")
+        self.assertRegex(text, "(?s)Made the spell Ice Burst.*\nTheirs in my_things: arrows stack to 500$")
+        self.assertIn("spells.2da", files)
+
+    def test_words_that_could_be_a_spell_are_one_unless_the_other_is_sure(self):
+        self.assertEqual(rules.parted("a fire spell that stacks")[1], [])
+        self.assertEqual(rules.parted("they stack beside the fireplace")[1], [(rules.ASKED[0], "they stack beside the fireplace")])
+        self.assertEqual(rules.parted("more fire in a stack", "Ice Burst")[1], [])  # with a name something made here is changed
+
+    def test_what_is_made_already_is_told_if_the_rest_fails(self):
+        with mock.patch.dict(self.rule.__globals__, ruled=lambda what, name, hak: "Made the spell."), mock.patch.object(aurora_mcp, "session", None):
+            self.assertEqual(self.rule("a fire spell\ntoo many in a stack"), "Made the spell.\nNOT DONE: 1 to 99")
+            with self.assertRaisesRegex(ValueError, "^1 to 99$"):
+                self.rule("too many in a stack")
+
+    def test_a_question_makes_nothing(self):
+        asks = lambda what: rules.only_asks({"what": what})
+        self.assertEqual([asks(what) for what in ("how do they stack?", "arrows stack to 500", "a fire spell", "a fire spell\nhow do they stack?")], [True, None, None, None])
+
+
 if __name__ == "__main__":
     unittest.main()
