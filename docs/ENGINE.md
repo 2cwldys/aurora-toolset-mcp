@@ -117,7 +117,7 @@ all that other libraries make of its words, and brings the whole of it in once. 
 |---|---|
 | `bench.now()` | The session with the open module. Raises an error that tells the agent what to do if none is open |
 | `bench.open_now()` | The same, or None |
-| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py`. An area goes into the module with `brought(plan)`: in the plan the names of clothes, weapons, loot and goods are enough, on the way they become whole things. Of a bare name the toolset would make an empty one |
+| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py`. `several("the hall, the crypt")` gives the areas that are meant, also of "everywhere". An area goes into the module with `brought(plan)`: in the plan the names of clothes, weapons, loot and goods are enough, on the way they become whole things. Of a bare name the toolset would make an empty one |
 | `bench.saved_one(module)` | The newest file of the module with this name, or of the open one with `""` |
 | `bench.server()` | This server itself. `Client(bench.server())` calls its tools from the same program, for a helper in a thread of its own |
 | `bench.its_module()`, `bench.open_wish()` | The open module, and what is only shown so far with its `number` and `steps`, or None |

@@ -1947,6 +1947,16 @@ class Tests(WithToolset):
                            ("meadow", None), ("", None)):
             self.assertEqual(whereto.area_called(said, shown), code, said)
 
+    def test_several_areas_in_one_sentence(self):
+        shown = {"inn": "Old Inn", "crypt": "Deep Crypt", "fire": "Fire and Ice"}
+        work = jobs.Jobs(self.drv, None, None)
+        with mock.patch.object(self.drv, "areas", lambda: dict.fromkeys(shown), create=True), mock.patch.object(work, "shown", shown.get):
+            for said, codes in (("Old Inn", ["inn"]), ("the old inn and the deep crypt", ["inn", "crypt"]), ("Fire and Ice", ["fire"]), ("Fire and Ice, Old Inn and crypt", ["fire", "inn", "crypt"]), ("Old Inn, old inn", ["inn"]),
+                                ("everywhere", ["crypt", "fire", "inn"]), ("all areas", ["crypt", "fire", "inn"]), ("all of them", ["crypt", "fire", "inn"])):
+                self.assertEqual(work.several(said), codes, said)
+            with self.assertRaisesRegex(ValueError, "mill"):
+                work.several("Old Inn and the mill")
+
     def test_one_of_several_has_a_name_of_its_own(self):
         for many, one in {"guards": "guard", "thieves": "thief", "benches": "bench", "Oak Chairs": "Oak Chair", "Battleaxes": "Battleaxe", "boxes": "box", "zombies": "zombie", "spies": "spy", "knives": "knife", "dwarves": "dwarf",
                           "staves": "staff", "graves": "grave", "gloves": "glove", "Shelves": "Shelf", "priestesses": "priestess", "watchmen": "watchman", "elves": "elf", "torches": "torch", "crosses": "cross", "boss": "boss",
