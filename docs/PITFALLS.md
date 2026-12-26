@@ -179,6 +179,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   is shown. Whoever lends `made_for` to a library says whether anybody sees a picture (`tools.pictures`). `test_no_picture_is_drawn_that_nobody_sees`.
 - **A suit of armor takes long, though its pictures are small** (`relief.py`, `glb.py`): for each rivet the whole page was blurred, and each dot of a face was reckoned with sums that are the same for
   its whole row. Measure with cProfile before you look for it. Both must stay the same to the dot: `test_a_blur_is_worked_out_only_where_something_is`, `test_each_dot_is_what_the_plain_sums_say`.
+- **The first picture of a room shows an empty corner, and the page says that all its people are seen** (`test_smallgame.tileset`): the page asks from somebody to the eye whether a wall is between
+  them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.

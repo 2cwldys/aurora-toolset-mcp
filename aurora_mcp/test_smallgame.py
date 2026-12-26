@@ -129,7 +129,7 @@ def tileset():
     for n, (corners, edges, _, _) in enumerate(every):
         free = ground(corners, edges)
         wet = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Water" for a in range(5) for b in range(5)} - free
-        walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 0), (1, 1)), (-1, 0, (0, 1), (0, 0)), (0, 1, (1, 1), (0, 1)), (0, -1, (0, 0), (1, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
+        walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 1), (1, 0)), (-1, 0, (0, 0), (0, 1)), (0, 1, (0, 1), (1, 1)), (0, -1, (1, 0), (0, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
                  for face in square((x + a[0] - 5, y + a[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, HIGH), (x + a[0] - 5, y + a[1] - 5, HIGH))]
         rock = {(x, y) for x in range(10) for y in range(10)} - free - wet
         files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", squares(free, 0), "keep_floor"), ("water", squares(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", squares(rock, HIGH), "keep_black")) if faces))
@@ -571,6 +571,13 @@ class Small(unittest.TestCase):
             free = ground(corners, edges)
             self.assertEqual((sum(what == "keep_floor" for what, _ in seen), sum(kind == "0" for _, kind in on), len(on)), (2 * len(free), 2 * len(free), 200), (corners, edges))
             self.assertTrue(all(abs(v) <= 5 for _, spots in seen for (x, y, _), _ in spots for v in (x, y)))
+            square_at = lambda x, y: (math.floor(x + 5), math.floor(y + 5))
+            middle = lambda spots: [sum(spot[k] for spot, _ in spots) / 3 for k in (0, 1)]
+            rock = {square_at(*middle(spots)) for what, spots in seen if what == "keep_black"}
+            for spots in (spots for what, spots in seen if what == "keep_wall"):  # a wall is seen from the room, as in the game: the page finds out by that whether one stands between the eye and somebody
+                (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (spot for spot, _ in spots)
+                x, y = (by - ay) * (cz - az) - (bz - az) * (cy - ay), (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
+                self.assertNotIn(square_at(*(at + way / math.hypot(x, y) / 2 for at, way in zip(middle(spots), (x, y)))), rock, (corners, edges))
 
     def test_each_piece_has_its_box_its_row_and_its_place_in_the_list(self):
         files = world().files
