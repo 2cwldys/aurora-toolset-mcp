@@ -147,6 +147,18 @@ class Jobs:
             raise ValueError(whereto.no_area(name, shown))
         return area
 
+    def several(self, words):
+        """The file names of the areas that are meant by "Castle Hall, the crypt" or "everywhere\""""
+        if re.fullmatch(r"(?:all|every|each)(?: (?:of them|(?:of )?(?:the |my )?(?:areas?|places?|one)))?|every(?:where|thing)|the whole module", words.strip(" .!"), re.I):
+            return sorted(self.drv.areas())
+        try:
+            return [self.area(words)]
+        except ValueError:
+            for joint in (r"[,;\n]\s*(?:and\s+)?", r"\s+and\s+"):  # first at the commas, for an area may be called "Fire and Ice"
+                if len(parts := [one for one in re.split(joint, words) if one.strip()]) > 1:
+                    return list(dict.fromkeys(area for one in parts for area in self.several(one)))
+            raise
+
     def shown(self, area):
         return str(self.drv.check.fields(f"{area}.are", "Name"))
 

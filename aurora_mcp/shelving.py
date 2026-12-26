@@ -97,9 +97,14 @@ def text_of(path):
     return path.read_text("utf-8-sig", errors="replace")
 
 
+def private(path, folder):
+    found = PRIVATE.search(text_of(path)) if path.suffix.lower() not in PARTS else None
+    return [f"{path.relative_to(folder).as_posix()} holds something private, {found[0]!r}: take it out"] if found else []
+
+
 def in_its_files(folder):
     """What the files themselves show, also if the library can't be opened"""
-    out, all_ = [], files_in(folder)
+    out, all_ = [], [path for path in files_in(folder) if path.parent != folder / "study"]  # its page in the wiki is for unexplained: whoever changes that starts none of the tests that call this
     notes = "\n".join(text_of(path).lower() for path in all_ if path.stem.lower() in ("license", "licence", "sources"))
     if not (folder / "library.py").is_file():
         return [f"library.py is missing. Is it a new library? shelf.py new {folder.name} makes one with everything in it"]
@@ -113,10 +118,7 @@ def in_its_files(folder):
             out.append(f"{name} looks like a part of a game or a program. Only what you made or may pass on belongs here: then name the file in a LICENSE.txt beside library.py, with who made it and its license")
         if path.stat().st_size > LARGE:
             out.append(f"{name} has {path.stat().st_size / 1e6:.1f} MB: everybody would have to load it. Make it while it runs, or let the user load it")
-        if path.parent.name == "study":  # a page for the wiki: test_docs.py and the search for secrets look at those, and no test of the code waits for them
-            continue
-        if path.suffix.lower() not in PARTS and (found := PRIVATE.search(text_of(path))):
-            out.append(f"{name} holds something private, {found[0]!r}: take it out")
+        out += private(path, folder)
         if path.suffix != ".py":
             continue
         try:
@@ -208,8 +210,9 @@ def unexplained(name, home=HOME):
     library = shelf.SHELF.get(name)
     if not library or not study.files(home):
         return []
-    own = {*(one.do.__name__ for one in library.tools), *library.guides, *(path.name for path in study.files(home) if library.folder in path.parents)}
-    return [one for one in study.wrong(home) if one.split(" ")[0] in own or f"libraries/{name}/" in one.split(" ")[0]]
+    pages = [path for path in study.files(home) if library.folder in path.parents]
+    own = {*(one.do.__name__ for one in library.tools), *library.guides, *(path.name for path in pages)}
+    return [said for path in pages for said in private(path, library.folder)] + [one for one in study.wrong(home) if one.split(" ")[0] in own or f"libraries/{name}/" in one.split(" ")[0]]
 
 
 def sample(name, kind, words):

@@ -40,8 +40,8 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 only given by `guide("make_lantern")`.
 
 **All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
-first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
-its examples behind a colon. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
+first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. The more libraries there are, the closer they are cut, down to 75 characters. So let the
+first sentence begin with what the tool is for, and put its examples behind a colon: there it is cut first. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
 less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
 | Argument | What it is |
@@ -117,7 +117,7 @@ all that other libraries make of its words, and brings the whole of it in once. 
 |---|---|
 | `bench.now()` | The session with the open module. Raises an error that tells the agent what to do if none is open |
 | `bench.open_now()` | The same, or None |
-| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py`. An area goes into the module with `brought(plan)`: in the plan the names of clothes, weapons, loot and goods are enough, on the way they become whole things. Of a bare name the toolset would make an empty one |
+| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py`. `several("the hall, the crypt")` gives the areas that are meant, also of "everywhere". An area goes into the module with `brought(plan)`: in the plan the names of clothes, weapons, loot and goods are enough, on the way they become whole things. Of a bare name the toolset would make an empty one |
 | `bench.saved_one(module)` | The newest file of the module with this name, or of the open one with `""` |
 | `bench.server()` | This server itself. `Client(bench.server())` calls its tools from the same program, for a helper in a thread of its own |
 | `bench.its_module()`, `bench.open_wish()` | The open module, and what is only shown so far with its `number` and `steps`, or None |
@@ -253,6 +253,7 @@ Import these files by their name, as any other.
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements, `bound(spots, bones)` says which bones each corner of a new mesh follows |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
+| `wavebox.py`, `tracks.py` | Sound files of any kind: read, described, cut, written. `tracks.bmu(data)` makes of one what the game plays as music, and leaves an .mp3 alone that it takes as it is |
 | `loadpane.py` | How the game keeps the picture of a loading screen: `framed(picture)` is the strip that players see, `folded(strip)` its file, `unfolded(square)` the way back |
 | `easel.py` | Paints a model as a picture, without a browser and in about a third of a second: `surfaces(model, pictures)` from `doll.creature` or a stage, `box(spots, view)` for the frame, `painted(...)` |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |

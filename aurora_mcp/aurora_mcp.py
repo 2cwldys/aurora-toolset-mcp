@@ -67,6 +67,7 @@ import ingame
 import lookup
 import meant
 import modelbox
+import moods
 import moonglow  # noqa: F401  it hangs itself up in look_up
 import naming
 import newmodule
@@ -4435,7 +4436,7 @@ def shown_first(name, given, do):
             return None  # it repairs what they said yes to. What nobody has seen yet is another wish
     late = len(one.steps) if one and time.time() - one.when > 90 else 0
     begun = one or begun_with(given) or rehearsal.Rehearsal(recipes.next(), its_module(), session.front_area() or "" if session else "")
-    if not (more := handed_on(begun, name, given, always) if name in HANDS_ON else joins(begun, name, given, always, always)):
+    if not (more := handed_on(begun, name, given, always) if hands_on(name, given) else joins(begun, name, given, always, always)):
         return None
     one, done, anew = more
     if done[0] is None:
@@ -4527,6 +4528,16 @@ def then(name, /, **values):
 HANDS_ON = {"new_area", "place", "furnish", "shape_terrain", "make_person"}  # tools of the engine that get whole sentences, so other things may be in them, too
 
 
+def hands_on(name, given):
+    """Whether a part of these words may be the work of a library. Of all settings only the mood of an area is a sentence"""
+    return name in HANDS_ON or name == "set_properties" and bool(mood_in(given))
+
+
+def mood_in(given):
+    """How set_properties was given the mood of an area: "Mood", or None"""
+    return next((key for key, value in (given.get("values") or {}).items() if value and str(key).strip().lower() == "mood"), None)
+
+
 QUOTED = r"(?:'[^']*'|\"[^\"]*\")"
 LOST = re.compile(rf"Not understood: (?P<rooms>.*?)(?:\. (?P<hint>find_blueprints looks.*))?$|(?P<gap> ?)Not used: (?P<person>{QUOTED}(?:, {QUOTED})*)\.", re.M)
 
@@ -4550,7 +4561,8 @@ def told_without(text, words):
 
 def belongs(name, given, spot=None):
     """Where the words belong that this call of a tool of the engine could not use. spot: more than the area is known"""
-    where = shelf.Where({"area": given.get("name") if name == "new_area" else given.get("area") or "", **(spot or {})})
+    area = given.get("name") if name == "new_area" else re.sub(r"^area ", "", str(given["what"]).strip()) if name == "set_properties" else given.get("area") or ""
+    where = shelf.Where({"area": area, **(spot or {})})
     where.tool, where.room = name, roomsense.as_place(given.get("where")) if name == "furnish" else ""
     return where
 
@@ -4564,6 +4576,36 @@ def without_theirs(given, said):
     theirs = [(one, spot) for one in lost if shelf.shared_out([(one["what"], spot := belongs("place", given, {key: one[key] for key in ("x", "y", "next_to") if one.get(key) not in (None, "")}))])[0]]
     left = [one for one in things if not any(one is other for other, _ in theirs)]
     return ({**given, "things": left} if left else None), [(one["what"], spot) for one, spot in theirs]
+
+
+def without_their_mood(name, given):
+    """Takes out of the words for the mood of a place what is the work of a library, such as "organ music of its own": the engine would pass over it without a word, or say that no mood is known if there is
+    nothing else -> (what its tool is called with, or None if nothing is left for it, [(words, where)])"""
+    where, lost = belongs(name, given), []
+    theirs = lambda words: bool(shelf.shared_out([(words, where)])[0])
+
+    def ours(words):
+        kept, before = [], len(lost)
+        for piece in filter(None, map(str.strip, re.split(r"[,;\n]", str(words)))):
+            if theirs(piece):  # "candle light and sad harp music" is for both, "played by a fiddle and a drum" is not
+                cut = next((hit for hit in re.finditer(r"\s+(?:and|with)\s+", piece) if theirs(piece[hit.end():]) and not theirs(front := piece[:hit.start()]) and moods.known(front)), None)
+                lost.append((piece[cut.end():] if cut else piece, where))
+                piece = piece[:cut.start()] if cut else ""
+            kept += [piece] * bool(piece)
+        return ", ".join(kept) if len(lost) > before else words
+    if name == "new_area" and given.get("mood"):
+        rest = ours(given["mood"])
+        return {key: value for key, value in given.items() if key != "mood"} | ({"mood": rest} if rest else {}), lost
+    if name == "set_properties" and (key := mood_in(given)):
+        rest = ours(given["values"][key])
+        values = {one: value for one, value in given["values"].items() if one != key} | ({key: rest} if rest else {})
+        return {**given, "values": values} if values else None, lost
+    if name == "shape_terrain" and isinstance(given.get("steps"), list):
+        steps = [{**step, "what": ours(step["what"])} if isinstance(step, dict) and step.get("do") == "mood" and step.get("what") else step for step in given["steps"]]
+        if lost:
+            steps = [step for step in steps if step.get("what") != "" or step.get("do") != "mood"]
+            return {**given, "steps": steps} if steps else None, lost
+    return given, lost
 
 
 def handed(text, lost, where, play):
@@ -4595,16 +4637,18 @@ def handed(text, lost, where, play):
 
 def handed_on(one, name, given, sure):
     """joins for a tool of the engine, and what it could not use then becomes a step of the library that claims it"""
-    begun, first_, lost, left, fault = one.twin(), None, [], given, None
+    begun, first_, fault = one.twin(), None, None
+    left, lost = without_their_mood(name, given)
+    nothing = begun, (rehearsal.News((), (), 0, False), [], {}), False
     try:
-        first_ = joins(one, name, given, sure, sure)
+        first_ = joins(one, name, left, sure, sure) if left else nothing
         said = "\n".join(first_[1][1]) if first_ else ""
     except (ToolError, ValueError) as err:
         said, fault = str(err), err
     if name == "place" and ("NOT PLACED" in said or "Nothing was placed" in said):
         left, lost = without_theirs(given, said)
         if lost:
-            first_ = joins(begun, name, left, sure, sure) if left else (begun, (rehearsal.News((), (), 0, False), [], {}), False)
+            first_ = joins(begun, name, left, sure, sure) if left else nothing
             fault = None
     if fault:
         raise fault
@@ -4626,7 +4670,7 @@ def handed_on(one, name, given, sure):
     if not done:
         return first_
     if not left and not done[1]:
-        raise ToolError("Nothing was placed. " + "\n".join(done[0]))
+        raise ToolError(f"Nothing was {'placed' if name == 'place' else 'changed'}. " + "\n".join(done[0]))
     return one, (new, done[0], before), True
 
 
@@ -4659,7 +4703,7 @@ def made_together(steps):
             break
         try:
             with rehearsal.in_earnest():
-                more = handed_on(one.twin(), name, given, True) if name in HANDS_ON else joins(one.twin(), name, given, True)
+                more = handed_on(one.twin(), name, given, True) if hands_on(name, given) else joins(one.twin(), name, given, True)
         except (ToolError, ValueError, RuntimeError):  # done by itself it says why
             break
         if not more or more[0].by_hand:
@@ -4677,11 +4721,11 @@ def made_together(steps):
 
 def done_and_handed_on(name, given, do):
     """The same for what is made at once"""
-    if name not in HANDS_ON or isinstance(session, rehearsal.OnStage):
+    if not hands_on(name, given) or isinstance(session, rehearsal.OnStage):
         return do()
-    lost = []
+    left, lost = without_their_mood(name, given)
     try:
-        answer = do()
+        answer = do(left) if left else ""
     except (ToolError, ValueError) as err:
         left, lost = without_theirs(given, str(err)) if name == "place" and "Nothing was placed" in str(err) else (given, [])
         if not lost:
@@ -4703,7 +4747,7 @@ def done_and_handed_on(name, given, do):
     if not done:
         return answer
     if not answer and not done[1]:
-        raise ToolError("Nothing was placed. " + "\n".join(done[0]))
+        raise ToolError(f"Nothing was {'placed' if name == 'place' else 'changed'}. " + "\n".join(done[0]))
     text = "\n".join(done[0])
     return [text, *(one for one in answer if not isinstance(one, str))] if isinstance(answer, (list, tuple)) else text
 

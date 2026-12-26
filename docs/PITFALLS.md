@@ -133,6 +133,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The user stopped an agent, and it went on by itself** (`held.py`): `resume` believed whoever called it, and an agent that is eager to finish calls it. A stop now waits for a word of the user: a
   button on the page, a question of their program, what they type into a local agent, or words that an agent passes on. Those are refused if they come faster than anybody reads (`Hurry`), and each
   time the wait grows. Tests: `test_words_that_come_too_soon_are_not_theirs`, `test_their_program_their_page_and_tell_know_it_from_them`.
+- **The second line of a long wish lay under the first tune** (`previewer/page/page.js`): what is read or heard had a fixed place on the page, made for one line of words. The first cure measured the
+  words too early, before the badge "nothing is made yet" stood above them. `under()` is now the last thing a new scene does, and it runs again when the window gets another size. Test:
+  test_what_is_read_begins_below_the_words_at_the_top
+- **An area that is only shown so far has no `AreaProperties`** (`libraries/music/playing.py`): its .git on the stage holds its things and nothing else, so its music can neither be read nor set there.
+  Whoever sets music or sounds adds that part first. `test_a_part_of_the_wish_for_a_new_area` does it both ways: shown first, and made at once.
 - **A hall with a loading screen of its own shows only that screen in its preview** (`aurora_mcp.py`, `shown_so_far`): a page of its own is all there is to see if that tool was called, but the last
   step may also be what a library made of the rest of the words, or what is done once more after somebody came in. So the tool that was called decides, not the last step. Test:
   `test_it_comes_with_the_words_for_the_area`.
@@ -427,6 +432,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   over it. A file that can't be read is asked again, then the stricter choice counts, and nothing is written into it.
 - **A question left open has to come back** (`choose` in `exchange.py`): their version counted as known although nobody had answered, and only the order of two marks decided whether the question came
   again. What has an open question isn't known yet. Test: `test_undecided_ours_stays`.
+- **A dwarven song with war drums was battle music** (`libraries/music/styles.py`): "war" stands in the name of the drums, and the first row that fits decides. A word that is part of an instrument's
+  name says no kind of tune, unless nothing else does. `test_what_kind_of_tune_is_meant`.
+- **"Play inn.mp3 by night" gave a new dance for an inn** (`libraries/music/dayparts.py`): only a whole path counted as a file, although the docs say that a name alone means the folder `workspace`. A
+  name alone is a file now, too, and one with spaces begins where such a file is there: `playing.file_in`. If there is none, the answer says where it was looked for. `test_a_file_of_the_user`.
+- **"A quiet harp by night", and somebody was to build a harp** (`libraries/music/hoped.py`): each library hears the wish for itself, and an instrument is also a thing. What goes on about music is
+  heard through `demands.WHOLE`, so nobody else hears anything in it. A bard is somebody who comes, and no music: `musical.PEOPLE`. `test_a_wish_that_asks_for_it`.
+- **"By day a merry dance, by night a quiet lute, and war drums in a fight" was one tune for fights** (`libraries/music/dayparts.py`): only lines were told apart, and nobody writes a line for each. A
+  time belongs to the words behind it up to the next time, or to those before it if it stands at their end. "With a fiddle and a drum by day" is one tune, "a dance, a lute by night" are two. What
+  names no time gets what is left. `test_several_times_in_one_sentence`.
+- **"Merry music of its own, played by a fiddle" was the whole mood of a new area, and no area was made** (`aurora_mcp.py`): the engine knows no mood of these words and said so, which stopped the
+  call. Next to other words it passed over them without a word. What a library claims is taken out of the mood first now, in new_area, in a mood step of shape_terrain and in set_properties:
+  `without_their_mood`. "Torchlight and sad harp music" is for both, "played by a fiddle and a drum" is not. `test_words_in_a_mood_go_to_who_claims_them`.
 - **"Take in Ben's pack" took the pack FOR Ben** (`meant` in `sharing.py`): a pack was looked for by the name of its file only. Hers for him is called `..._for_ben.zip`, his for her
   `..._for_anna.zip`. A pack knows who made it, and that counts first; the file's name only counts where nobody has said theirs. Test: test_whose_pack_is_meant
 - **A question that quotes half a line** (`begins` in `merging.py`): what both have changed was named by its first 60 letters, so "And none before I have seen " looked like all of it. It ends at a
@@ -683,6 +700,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
+  these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
+- **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If
+  a tune of these words lies in the hak already, it is the one that was listened to, and it stays: `placed`. What goes on from it, "slower", keeps its kind too.
+  `test_what_was_heard_without_an_area_is_what_the_area_gets`.
 - **"Next to the bar": "nothing in the tavern is called 'the bar'", though a bar stands there** (`jobs.py`, `called_so`): "bar" was found, but not with the word that everybody puts before it, and
   "hearth" is what `furnish` calls a fireplace. A name is looked for as it was said, then without "the" or "a", then as furniture that goes by another word. Whoever was to stand there stayed in the
   palette. Test: `test_what_furnish_calls_a_thing_finds_it`.
@@ -742,6 +764,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   work, have a toolset open or did something in the last ten minutes. Test: `test_an_agent_that_rests_is_not_meant`.
 - **"'NoneType' object has no attribute 'answer'"** (`answer_of` in `aurora_mcp.py`): a tool that asks the user through their program gets an accepted answer without any data if nobody had to be
   asked. Test: `test_who_closes_the_question_has_not_answered`.
+- **One more library, and the texts of all tools were too long, whatever it said** (`toolroom.py`): each text was cut once, to at most 170 letters, and when all were cut nothing more could be done.
+  They are cut closer now, round by round, the longest first and always from the whole text. The rest stays with `guide(NAME)`, with the first wrong call and with local agents.
+  `test_the_tighter_it_is_the_closer_they_are_cut`.
 - **A game begins, and the model keeps the graphics card for another minute** (`agent.py`): "stop" was only looked at between two words. While Ollama loads a model or reads a long talk nothing comes
   at all, and `asyncio` waits for the thread that reads. Now whoever reads looks for the stop ten times a second and hangs up, and Ollama stops as well. On Windows, closing or shutting down the socket
   from another thread does not wake somebody who waits in `recv`. Tests: `test_panic_stops_a_tool_and_a_thought`, `test_a_game_that_starts_gets_the_graphics_card_at_once`.
@@ -807,6 +832,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A page for the wiki that lies in a library's own folder makes the tests of the code run** (`shelving.py`): the rule for libraries read every file of the folder, also `study/people.md`, while the
   line `# covers:` of its job leaves study pages out. A page that alone was changed would then have been skipped by a job that looks at it. The rule leaves them to `test_docs.py` and to the search for
   secrets.
+- **The first library with a page of its own in the wiki was red on GitHub** (`shelving.py`): the check of a library read all of its files, also `study/NAME.md`, and a job that runs these tests
+  doesn't start when only such a page has changed. The page is looked at by `unexplained` now, which the tests of the docs and `shelf.py check` ask. Test:
+  test_a_new_one_has_the_draft_of_its_page_in_the_wiki
 - **It is called online, and nobody can see it** (`wiki.py`): a push had gone through, or only a picture of the page was there. The owner looked, and the page was as before. Online is what the front
   page shows to somebody without a key: the harness opens it after publishing, and says when the update isn't there. Test: `test_only_what_the_front_page_shows_is_called_online`.
 - **What somebody wrote on the wiki is gone after the next update** (`wiki.py`): the pages were made anew from the docs, and nobody was told that one had been changed by hand. Now what was changed

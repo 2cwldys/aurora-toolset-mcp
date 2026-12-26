@@ -56,7 +56,23 @@ class Room(unittest.TestCase):
         self.assertEqual(toolroom.fitted(some, room=5000), {})
         self.assertEqual([*toolroom.fitted(some, last={"c"}, room=1500)], ["b"])
         self.assertEqual([one.description == text for one, text in zip(some, before)], [True, False, True, True])
-        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=0)], ["a", "c"])  # what is short stays
+        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=0)], ["a", "c"])  # what is short stays, "b" had been cut before
+
+    def test_the_tighter_it_is_the_closer_they_are_cut(self):
+        """The longest first, always from the whole text, and no closer than there is need for"""
+        text = "It makes a lamp of oak or iron for a wall, a table or the corner of a tavern, and it never goes out even in the rain: with one flame or with many, as you like it best. And more. " + "x" * 300
+        some = [tool("long", text), tool("short", "It makes a bell. " + "x" * 300)]
+        sizes = []
+        for room in range(400, 100, -20):
+            for one, whole in zip(some, (text, "It makes a bell. " + "x" * 300)):
+                one.description = whole
+            before = toolroom.fitted(some, room=room)
+            self.assertEqual(before.get("long"), text)
+            self.assertTrue(some[0].description.startswith("It makes a lamp of oak or iron") and some[0].description.endswith(". Rest: guide('long')."), some[0].description)
+            sizes.append(len(some[0].description))
+        self.assertEqual(sizes, sorted(sizes, reverse=True))
+        self.assertGreater(len({*sizes}), 3)
+        self.assertEqual(some[1].description, "It makes a bell. Rest: guide('short').")
 
     def test_many_libraries_cost_little(self):
         some = [tool(f"make_{n}", f"Make thing number {n} from a sentence. " + "All about it. " * 30, "what") for n in range(25)]

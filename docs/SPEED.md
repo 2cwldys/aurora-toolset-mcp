@@ -44,6 +44,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 70 / 65 / 69 | 457 / 446 / 383 |
 | memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 141 / 120 / 121 |
 | monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 3 / 3 / 3 | 230 / 228 / 178 |
+| music/first | new_area x 2, make_music x 2 | 1 / 3 / 1 | 2 / 4 / 2 | 0 / 1 / 0 |  |  |  | 8 / 8 / 8 | 346 / 417 / 299 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 / 1 |  |  |  |  |  | 6 / 6 / 6 |
 | people/eight_villagers | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 36 / 36 / 36 | 406 / 377 / 344 |
 | people/four_in_a_row | preview |  |  |  |  |  |  | 85 / 85 / 85 | 104 / 104 / 104 |
@@ -79,6 +80,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | loading_screen | loading | 1 | 1 |  |  |  | 1 | 2 | 77 | loading/hall_by_night |
 | story | memory |  |  |  |  |  |  |  |  | memory/decided |
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 31 | monsters/green_wolf |
+| make_music | music | 1 | 1 |  |  |  |  | 2 | 68 | music/first |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 1 | nwnx/old_harbor |
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 2 | 81 | portraits/king_and_cook |
 | make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 69 | rules/storm_knight |
