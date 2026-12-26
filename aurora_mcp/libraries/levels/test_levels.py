@@ -126,8 +126,9 @@ class Made(unittest.TestCase):
 class Measures(Made):
     def test_whom_nobody_has_saved_in_the_toolset_yet_counts_with_their_levels(self):
         """Somebody who was just made still has the challenge of the commoner they were copied from, so a chief of level 8 was measured as one"""
-        for cr, levels, hard in ((0.25, 8, 6.4), (5.0, 8, 5.0), (2.0, 8, 2.0), (0.25, 3, 0.25), (0.25, 1, 0.25)):
-            self.assertEqual(yardstick.challenge(cr, {"ClassList": [{"ClassLevel": levels - 1}, {"ClassLevel": 1}]}), hard, (cr, levels))
+        rate = yardstick.rated({}, self.yard)
+        for cr, levels, hard in ((0.25, 8, 5), (4.0, 8, 4.0), (6.0, 8, 6.0), (2.0, 8, 5), (0.25, 3, 2), (0.25, 1, 0.25)):  # what is saved counts as long as it can be right
+            self.assertEqual(yardstick.challenge(cr, {"ClassList": [{"Class": 0, "ClassLevel": levels}]}, rate), hard, (cr, levels))
 
     def test_what_the_tables_and_scripts_say_counts(self):
         self.assertEqual([self.yard.dearest(level) for level in (0, 1, 5, 10, 40)], [0, 100, 500, 1000, 1000])
@@ -147,6 +148,25 @@ class Measures(Made):
     def test_who_is_alone_is_weaker(self):
         self.assertEqual([yardstick.Yard.meant_for(5, party) for party in (1, 4, 8)], [8, 5, 4])
         self.assertLess(yardstick.Yard.fair(5, 1), yardstick.Yard.fair(5, 4))
+        self.assertAlmostEqual(yardstick.rating(yardstick.Yard.fair(1, 1)), 0.42, 2)  # one person of the first level has a goblin or two, and nobody who is weaker than nothing
+
+    def test_two_of_a_kind_are_two_steps(self):
+        self.assertEqual([round(yardstick.at_once([yardstick.steps(cr)] * many), 6) for cr, many in ((3, 1), (3, 2), (3, 4), (0.5, 2), (0.25, 4))], [3, 5, 7, 1, 1])
+        self.assertEqual([yardstick.rating(yardstick.steps(cr)) for cr in (0.25, 0.5, 1, 7)], [0.25, 0.5, 1, 7])
+        self.assertEqual(yardstick.at_once([]), -math.inf)
+
+    def test_who_stands_together_fights_together(self):
+        """Four goblins by one fire were as easy as one of them, and twenty, too"""
+        self.root["Creature List"] = gff.List([*(monster("Goblin", 0.25, x=5.0 + n, y=5.0) for n in range(4)), monster("Wolf", 1, x=60.0), monster("Wolf", 1, x=72.0), monster("Wolf", 1, x=84.0), monster("Cook", 9, group=2)])
+        there = yardstick.fights(self.root, self.saved())
+        self.assertEqual([([*one.foes], one.where, round(one.hard, 1)) for one in there], [([("Goblin", 0.25)] * 4, (6.5, 5.0), 1), ([("Wolf", 1.0)] * 3, (72.0, 5.0), 4.2)])  # each wolf hears the next one, though the last is far from the first
+        self.root["Encounter List"] = gff.List([encounter("Orcs", 4, 6), encounter("Archers", 5), encounter("Nobody")])  # all of them at one spot
+        there = yardstick.fights(self.root, self.saved())
+        self.assertEqual((len(there), len(there[-1].calls), round(there[-1].hard, 1)), (3, 3, 10.2))
+        self.assertIn("encounter Orcs and Archers and Nobody at 5, 5: challenge 4 to 6, 6 to 12 at once, as hard as one of 10.2", self.told())
+        self.root["TriggerList"] = gff.List([placed("Ambush 2", 40.0, 5.0, VarTable=gff.List([gff.Struct(0, Name=gff.CExoString(yardstick.CALLS), Type=gff.Dword(2), Value=gff.Float(17.0))]))])
+        self.assertIn("Ambush 2 at 40, 5: calls enemies, together as hard as one of 17", self.told())
+        self.assertIn("Ambush 2 at 40, 5 is too strong for level 5", self.told("does it fit level 5?"))
 
 
 class Sentences(unittest.TestCase):
@@ -205,9 +225,10 @@ class Report(Made):
                                                 chest("Box", OnOpen=gff.ResRef("my_own"), TrapFlag=gff.Byte(1), TrapType=gff.Byte(2), TrapDetectDC=gff.Byte(22), DisarmDC=gff.Byte(36))])
         self.root["Door List"] = gff.List([placed("Gate", 1.0, 2.0, Locked=gff.Byte(1), OpenLockDC=gff.Byte(60))])
         self.files["crown.uti"] = item("Crown", 900)
-        said = self.told()
-        self.assertIn("Old Mine: its fights suit 4 players of level 5.", said)  # the ogre and the orcs, not the goblins, and the farmer fights nobody
-        for row in ("2 x Goblin, challenge 1", "encounter Orcs at 5, 5: challenge 4 to 6, 2 to 4 at once", "Chest at 5, 5: crown (900), put in by hand", "Barrel at 5, 5: the game's own treasure", "Box at 5, 5: filled by the script my_own",
+        self.assertIn("Old Mine: its fights suit 4 players of level 8.", self.told())  # the orcs, for the other fight is easier, and the farmer fights nobody
+        said = self.told("does it fit level 5?")
+        self.assertIn("suit 4 players of level 8. Measured for level 5:", said)
+        for row in ("2 x Goblin, Ogre at 5, 5: challenge 1 to 5, together as hard as one of 6.2", "encounter Orcs at 5, 5: challenge 4 to 6, 2 to 4 at once, as hard as one of 8.2", "Chest at 5, 5: crown (900), put in by hand", "Barrel at 5, 5: the game's own treasure", "Box at 5, 5: filled by the script my_own",
                     "Box at 5, 5: a deadly spike trap, 70 harm on average, to find 22, to undo 36", "crown is worth 900, the dearest for level 5 is 500", "Box at 5, 5: that trap is for level 28", "Gate at 1, 2: its lock needs 60, a good rogue of level 5 reaches 31"):
             self.assertIn(row, said)
         self.assertNotIn("Farmer", said)
@@ -652,6 +673,17 @@ class Fights(Made):
         self.grade("stronger monsters, for level 12")  # it is ours now
         self.assertEqual(self.there(), ["hill", "fire"])
         self.assertIn("The encounter Giants is too strong for level 1", self.told("does it fit level 1?"))
+
+    def test_six_at_once_are_weaker_ones(self):
+        """Who comes goes by how many come: a list that is right for three would be a wall for eight"""
+        one = self.root["Encounter List"][0]
+        one["RecCreatures"], one["MaxCreatures"] = gff.Int(8), gff.Int(8)
+        self.assertIn("Giants at 5, 5: storm 16 out, Ogrillon 2 in", self.grade("make this fit for a level 8 party"))  # Hill 7 would be right for three
+        self.assertNotIn("too strong", self.told("does it fit level 8?"))
+        one = self.root["Encounter List"][0]
+        one["RecCreatures"], one["MaxCreatures"] = gff.Int(1), gff.Int(1)
+        self.grade("stronger monsters, for level 8")
+        self.assertEqual(self.there(), ["hill", "fire"])  # a single one may be stronger than the level
 
     def test_nobody_of_that_kind(self):
         self.root["Encounter List"][0]["CreatureList"] = gff.List([gff.Struct(0, ResRef=gff.ResRef("fly"), CR=gff.Float(0.25))])

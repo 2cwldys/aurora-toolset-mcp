@@ -37,6 +37,7 @@ Say it the same way, about the one that is there: "make it harder", "add two wol
 | AU_WHEN_1 | nothing: at once. `dead`: when all before are. `after 20`: seconds later. `alarm`: when one of them fights. `rung`: when the thing calls that has AU_RINGS. `dies TAG`: when that creature is dead |
 | AU_SAYS_1 | what the first of them calls |
 | AU_AGAIN, AU_MOST, AU_EVERY, AU_UNTIL, AU_ONLY | seconds until it begins anew, never more at once, seconds from one to the next, until this thing is gone, "night" or "22-4" |
+| AU_HARD | how hard the fight is, for `grade`: the script doesn't need it |
 
 A chest or door that calls them keeps what it did before: its own script runs first.
 

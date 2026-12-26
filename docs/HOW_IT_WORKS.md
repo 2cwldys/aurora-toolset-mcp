@@ -45,6 +45,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `dialogs.py` | Conversations written as a file in one go, compared with what was asked for, and the sound of each line |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
+| `ratings.py` | How hard somebody is and how many hit points they have, worked out as the toolset does when it saves them |
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
 | `takeover.py` | Parts of another module for the open one: whose they are, free names, factions, doors, haks, and what can't come along |

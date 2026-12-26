@@ -677,9 +677,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## People and their things
 - **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
-  without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. Of the 647 creatures of the game nobody above level 3 has less than a quarter of
-  their levels, so less than that counts as not worked out yet, and four fifths of the levels are taken (`yardstick.challenge`). Test:
-  `test_whom_nobody_has_saved_in_the_toolset_yet_counts_with_their_levels`.
+  without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. `ratings.py` works it out as the toolset does, by BioWare's own description of the
+  file, and whoever comes out more than two steps harder than their file says counts like that (`yardstick.challenge`): of the 647 creatures of the game that is a single one. Tests:
+  `test_whom_nobody_has_saved_in_the_toolset_yet_counts_with_their_levels`, `test_how_hard_somebody_is`.
 - **"Two sweep the floor and two bow" left two servants idle** (`groups.py`): only "the others" were the rest of a group. A second number is one more part of it now.
 - **"The guards salute whoever comes in" saluted nobody** (`reacting.py`): the script waited for somebody by the name of Come.
 - **"When somebody comes near, and two children play beside her" lost the children** (`reacting.py`): what isn't understood behind a "when" went to the end of the sentence. It ends before the next
@@ -802,6 +802,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Twenty goblins by one fire were as easy as one of them** (`yardstick.py` of levels): the level of an area was the middle of its single creatures, and an encounter counted without how many it
+  brings. Eight chapters of the game's own campaigns came out three levels too low like that, and an ambush that a trigger calls was no fight at all. Whoever stands within 15 m of one another is
+  one fight now, twice as many are two steps more, encounters at one spot begin together, and a trigger that calls enemies says how hard they are (`yardstick.CALLS`). Tests:
+  `test_who_stands_together_fights_together`, `test_two_of_a_kind_are_two_steps`, `test_six_at_once_are_weaker_ones`.
 - **A cocoon isn't found, though there is one** (`jobs.py`): people and models say "a cocoon", and the palette calls it Cocoon. If nothing has the name with its article, `best` looks once more without
   it, so "the Old Web" is still found by its whole name first. Test: test_whole_jobs_find_what_is_meant
 - **Rooms behind a door count as "nobody gets there on foot", or a way leads over a fence** (`ways.py`, `walk.py`): a way was looked for on a grid of 1 to 3 m. Its points fell beside the doorways: of

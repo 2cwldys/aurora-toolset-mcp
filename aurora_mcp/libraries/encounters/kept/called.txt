@@ -7,6 +7,7 @@ call: make_encounter(area="Keep", what="remove the ambush at the way in")
 also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 301, 2026-12-26, 9a5e5289: the first one
+accepted: after update 308, 2026-12-26, 625304bb: the trigger of an ambush says how hard its fight is, so whoever measures the area counts it
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -143,7 +144,7 @@ module
       Geometry 2: PointX -2.50, PointY 5.75, PointZ 0.03
       Geometry 3: PointX -2.50, PointY -5.75, PointZ 0.03
       Geometry 4: PointX 2.50, PointY -5.75, PointZ 0.03
-      VarTable: AU_FROM_1 AU_AMBUSH_1_A, AU_FROM_2 AU_AMBUSH_1_B, AU_GROUPS 2, AU_MADE 1, AU_SAID "when somebody opens the chest, two zombies come from both sides, and a troll comes after 20 seconds", AU_WHEN_1 rung, AU_WHEN_2 "after 20", AU_WHO_1 "t_zombie*2", AU_WHO_2 "t_troll*1"
+      VarTable: AU_FROM_1 AU_AMBUSH_1_A, AU_FROM_2 AU_AMBUSH_1_B, AU_GROUPS 2, AU_HARD 5.00, AU_MADE 1, AU_SAID "when somebody opens the chest, two zombies come from both sides, and a troll comes after 20 seconds", AU_WHEN_1 rung, AU_WHEN_2 "after 20", AU_WHO_1 "t_zombie*2", AU_WHO_2 "t_troll*1"
     waypoint nw_waypoint001: at 10.4 46.1, 0°, Appearance 1, LocalizedName "Ambush 1: here they appear", Tag AU_AMBUSH_1_A
     waypoint nw_waypoint001: at 21.8 63.2, 109°, Appearance 1, LocalizedName "Ambush 1: here they appear", Tag AU_AMBUSH_1_A
     waypoint nw_waypoint001: at 23.2 60.4, 95°, Appearance 1, LocalizedName "Ambush 1: here they appear", Tag AU_AMBUSH_1_B

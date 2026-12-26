@@ -4,6 +4,7 @@ call: new_area(name="Keep", tileset="Keep", rooms="three chambers in a row. Seco
 also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 308, 2026-12-26, f8395d9f: the first one
+accepted: after update 308, 2026-12-26, 5143f0dc: the trigger of an ambush says how hard its fight is, so whoever measures the area counts it
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -188,7 +189,7 @@ module
       Geometry 2: PointX 1.90, PointY -2.21, PointZ 0.03
       Geometry 3: PointX 2.85, PointY 0.63, PointZ 0.03
       Geometry 4: PointX -1.90, PointY 2.21, PointZ 0.03
-      VarTable: AU_FROM_1 AU_AMBUSH_2_A, AU_GROUPS 1, AU_MADE 1, AU_SAID "in room 4, two wolves ambush whoever opens the chest", AU_WHEN_1 rung, AU_WHO_1 "t_wolf*2"
+      VarTable: AU_FROM_1 AU_AMBUSH_2_A, AU_GROUPS 1, AU_HARD 3.00, AU_MADE 1, AU_SAID "in room 4, two wolves ambush whoever opens the chest", AU_WHEN_1 rung, AU_WHO_1 "t_wolf*2"
     waypoint nw_waypoint001: at 66.1 13.2, 6°, Appearance 1, LocalizedName "Ambush 2: here they appear", Tag AU_AMBUSH_2_A
     waypoint nw_waypoint001: at 68.9 14.6, 21°, Appearance 1, LocalizedName "Ambush 2: here they appear", Tag AU_AMBUSH_2_A
   module.ifo: Mod_Entry_Area keep, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 5.00, Mod_Entry_Y 105.00

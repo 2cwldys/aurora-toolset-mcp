@@ -11,6 +11,7 @@ import ambushes
 import fights
 import naming
 import yardstick
+from yardstick import steps
 
 
 class Foe(NamedTuple):
@@ -53,18 +54,9 @@ KINDS = 3   # different ones in a group
 TOO_MUCH = 4  # above a fair fight: more is no fight any more
 
 
-def steps(cr):
-    """Challenge as steps of the same size: two of a kind are always two steps above one of them"""
-    return cr if cr >= 1 else 1 + 2 * math.log2(max(cr, 0.06))
-
-
-def challenge(steps_):
-    return steps_ if steps_ >= 1 else 2 ** ((steps_ - 1) / 2)
-
-
 def together(crs):
-    """The challenge of all of them at once"""
-    return 2 * math.log2(sum(2 ** (steps(cr) / 2) for cr in crs)) if crs else 0
+    """How strong all of them are at once, in steps"""
+    return yardstick.at_once(map(steps, crs)) if crs else 0
 
 
 def single(word):
@@ -74,13 +66,13 @@ def single(word):
 class Folk:
     """All who can be called: the palette of the game, of the haks and of the module"""
     def __init__(self, files, haks, yard, rows=None):
-        self.kind, self.fights = fights.Kind(files, haks, yard, rows), yardstick.hostile(files)
+        self.kind, self.fights, self.rate = fights.Kind(files, haks, yard, rows), yardstick.hostile(files), yardstick.rated(files, yard)
         self.names = [(row, set(re.findall(r"[\w'-]+", row["path"][-1].lower()))) for row in self.kind.rows]
 
     @functools.cache
     def foe(self, code):
         row, fields = self.kind.of[code], self.kind.fields(code) or {}
-        return Foe(row["resref"], row["path"][-1], yardstick.challenge(float(row["cr"]), fields), int(fields.get("Appearance_Type", 0)), bool(fields) and self.fights(int(fields.get("FactionID", 1))))
+        return Foe(row["resref"], row["path"][-1], yardstick.challenge(float(row["cr"]), fields, self.rate), int(fields.get("Appearance_Type", 0)), bool(fields) and self.fights(int(fields.get("FactionID", 1))))
 
     def known(self, word):
         """The word as it stands in names, or as the tables above have it"""
@@ -178,9 +170,9 @@ def chief(some, aim, most):
     """The one who leads them: nearest to aim, never above most. -> (Foe or None, the leader who would be too strong or None)"""
     some = [foe for foe in some if foe.fights] or some
     led = [foe for foe in some if CHIEFS.search(foe.name)]
-    nearest = lambda foes: min(foes, key=lambda foe: (abs(foe.cr - aim), foe.name, foe.code), default=None)
-    one = nearest([foe for foe in led if foe.cr <= most])
-    return one or nearest([foe for foe in some if foe.cr <= most]), None if one else min(led, key=lambda foe: foe.cr, default=None)
+    nearest = lambda foes: min(foes, key=lambda foe: (abs(steps(foe.cr) - aim), foe.name, foe.code), default=None)
+    one = nearest([foe for foe in led if steps(foe.cr) <= most])
+    return one or nearest([foe for foe in some if steps(foe.cr) <= most]), None if one else min(led, key=lambda foe: foe.cr, default=None)
 
 
 def at_once(groups):
@@ -273,9 +265,12 @@ def crowds(said, folk, rows, many, level, fair):
     return bands, told
 
 
+def strength(bands, full=0):
+    """The hardest that comes at once, in steps. full: so many are there after a while, if they come again and again"""
+    most = max(together([foe.cr for n in heap for foe, many in bands[n].some for _ in range(many)]) for heap in at_once([band.group for band in bands]))
+    return most + 2 * math.log2(max(1.0, full / sum(band.many for band in bands)))
+
+
 def hard(bands, party=yardstick.PARTY, full=0):
-    """The level for which that is a fair fight: the hardest that comes at once. full: so many are there after a while, if they come again and again"""
-    heaps = at_once([band.group for band in bands])
-    most = max(together([foe.cr for n in heap for foe, many in bands[n].some for _ in range(many)]) for heap in heaps)
-    most += 2 * math.log2(max(1.0, full / sum(band.many for band in bands)))
-    return max(1, min(yardstick.HIGHEST, round(most - 1.25 * math.log2(party / yardstick.PARTY))))
+    """The level for which that is a fair fight"""
+    return yardstick.Yard.meant_for(strength(bands, full), party)
