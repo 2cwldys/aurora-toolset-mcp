@@ -74,6 +74,11 @@ class Settled(unittest.TestCase):
         talk = str([given for tool, given in calls if tool == "write_conversation"])
         self.assertTrue("quest_entry" in talk and "quest_reward" in talk, talk)
 
+    def test_whoever_is_looked_for_knows_of_the_quest(self):
+        wish = "A baker asks for help: her brother, a hunter, never came back. In a cave two bears guard him; he is wounded. When one brings him the news, he tells how he was robbed. Make a quest of it, with a journal."
+        for one in self.of(wish, "talk"):
+            self.assertGreaterEqual(len([1 for tool, _ in ready.calls(one.how) if tool == "write_conversation"]), 2, one)
+
     # ---- wares.py: who sells what
     def test_a_stall_shows_what_is_sold_there(self):
         self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "A potter called Ulla stands behind the stall")
@@ -99,7 +104,11 @@ class Settled(unittest.TestCase):
         things = [given["things"][0] for tool, given in self.calls("A captured scout in chains sits in a corner", "looks") if tool == "place"]
         self.assertEqual(things, [{"kind": "placeable", "what": "plc_flrshackles", "next_to": "captured scout"}])
         self.assertIn(("make_thing", "Green and White Banner"), [(tool, given.get("name")) for tool, given in self.calls("Two banners in green and white hang in a hall", "thing")])
-        self.assertIn(("make_thing", "Dice", "table"), [(tool, given.get("name"), given.get("next_to")) for tool, given in self.calls("Three robbers play dice at a round table", "looks")])
+        self.assertIn(("make_thing", "Dice", "a table"), [(tool, given.get("name"), given.get("next_to")) for tool, given in self.calls("Three robbers play dice at a round table", "looks")])
+
+    def test_what_fell_from_a_wagon_is_not_all_broken(self):
+        (_, given), = [call for call in self.calls("An overturned wagon with spilled barrels blocks the road", "thing") if "tm_pl_brokecrate" in str(call)]
+        self.assertEqual([one["what"] for one in given["things"]], ["tm_pl_brokecrate"] * 3 + ["plc_barrel"] * 2)
 
     def test_a_broken_wish_is_left_as_it_is(self):
         for wish in ("", "?", ": , ;", "with with with", "sells", "in chains", "a quest", "one of them", "Below:", "called called"):

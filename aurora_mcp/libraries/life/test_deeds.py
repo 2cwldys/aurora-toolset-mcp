@@ -74,13 +74,13 @@ class Deeds(unittest.TestCase):
 
     def test_him_is_who_was_spoken_of(self):
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
-        self.assertEqual(how, ['make_person(area="AREA", who="the queen sits beside the king")'])
+        self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
         for x, state in ((3, THERE), (30, WRONG)):
             self.assertEqual(self.states("A king. The queen sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
 
     def test_another_way_brings_the_place_first(self):
         how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")
-        self.assertEqual(how, ['make_person(area="AREA", who="two of the guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then ' + how[0]])
+        self.assertEqual(how, ['make_person(area="AREA", who="two guards\\ntwo guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then make_person(area="AREA", who="two of the guards stand beside the throne")'])
 
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)

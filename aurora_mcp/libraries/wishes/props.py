@@ -25,11 +25,11 @@ def settles(wish, some):
             continue
         few = re.search(rf"(?:^|[.;!?,]\s*|\band\s+)(?P<many>{demands.NUMBER.pattern})\s+(?:of them\s+)?(?:sits?|plays?|works?|eats?|drinks?|sleeps?|talks?|reads?)\b[^.;!?,]*$", wish[:hit.start()], re.I)  # "two play cards" of those who were named before
         near = [one for one in folk if not re.search(r"[.;!?\n]", wish[one.start:hit.start()] if one.start < hit.start() else ".")]
-        sit = min(MOST, demands.number(few["many"], "x") if few else sum(one.many for one in near) if near and re.search(r"\b(?:sits?|sitting|plays?|eats?|drinks?|dines?)\b", wish[near[0].start:hit.start()], re.I) else 0)
+        sit = min(MOST, demands.number(few["many"], "x") if few else who.many if near and re.search(r"\b(?:sits?|sitting|plays?|eats?|drinks?|dines?)\b", wish[near[0].start:hit.start()], re.I) else 0)
         many = sit if noun == "desk" and hit["noun"].lower().endswith("s") and sit else 2 if hit["noun"].lower().endswith("s") else 1
         noun = f"round {noun}" if re.search(r"\bround\b", hit["what"], re.I) and noun == "table" else noun
         words = f"{many} {noun}s" if many > 1 else f"a {noun}" if noun[0] not in "aeiou" else f"an {noun}"
-        nouns = "|".join(dict.fromkeys(re.escape(one.words.lower().split()[-1]) for one in some if one.kind == "room" and one.words.split()))
+        nouns = "|".join(dict.fromkeys(re.escape(one.words.lower().split()[-1]) for one in some if one.kind == "room" and one.words.split() and one.words.lower().split()[-1] not in who.place.lower()))
         room = nouns and re.search(rf"\b(?:in|inside)\s+(?P<room>(?:the|his|her|an?)\s+(?:{nouns}))\b", re.split(r"[.;!?\n]", wish[:hit.start()])[-1], re.I)
         where = f', where="{re.sub(r"^(?:his|her|an?)\b", "the", room["room"], flags=re.I)}"' if room else ""
         chairs = f" and {max(2, sit)} chairs" if noun.split()[-1] in SEATS and sit else ""

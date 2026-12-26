@@ -274,7 +274,7 @@ def parts(wish, spots, n, many, text, stop, out):
         used += count
         lines.append(f"{'a' if count == 1 else spelled(count)} {noun if count == 1 else name} {'stands ' if re.match(SIDE, does, re.I) and count == 1 else 'stand ' if re.match(SIDE, does, re.I) else ''}{does}")
     if used < many:
-        rest = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", LIVES.sub("", trimmed(text)), flags=re.I)
+        rest = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", LIVES.sub("", trimmed(text.partition(":")[0])), flags=re.I)
         lines.insert(0, f"{'a' if many - used == 1 else spelled(many - used)} {noun if many - used == 1 else rest}")
     looks = re.match(r"\s+((?:in|with)\s+[^:,.;]+)", after)
     return many, [f"{line} {looks[1]}" if looks and used >= many else line for line in lines], stop

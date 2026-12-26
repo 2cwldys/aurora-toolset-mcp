@@ -256,6 +256,8 @@ def settles(wish, some):
             some[n] = one._replace(how=talks[mine_[n].start].call(), place=mine_[n].place)
         elif n in quests and giver:
             some[n] = one._replace(how=", then ".join(talk.call() for talk in talks.values() if "quest_at" in talk.scripts))
+    whole = ", then ".join(talk.call() for talk in talks.values() if "quest_at" in talk.scripts)
+    some = [one._replace(how=whole) if n in mine_ and "quest_at" in talks[mine_[n].start].scripts else one for n, one in enumerate(some)]  # whoever is looked for has to know of it as well
     done = {speaker.start for speaker in mine_.values()}
     for start, talk in talks.items():  # what no library heard as a talk, such as "greets the player" and "begs for water"
         if start not in done and (hit := GREETS.search(wish, talk.who.end) if talk.greets else BEGS.search(wish, talk.who.end)):

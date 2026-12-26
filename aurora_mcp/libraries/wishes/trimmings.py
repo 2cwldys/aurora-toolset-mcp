@@ -14,6 +14,7 @@ DYED = re.compile(rf"\b(?P<what>banners?|flags?|pennants?|carpets?|rugs?|curtain
 SMALL = ((re.compile(r"\bmends?\s+(?:(?:their|his|her|the)\s+)?(?P<what>nets?)\b", re.I), "nw_plc_net", 2, "who"),
          (re.compile(r"\b(?:\w+\s+)?(?P<what>(?:wol(?:f|ves)|bear|animal|foot)\s*(?:tracks|prints))\b", re.I), "x0_tracks", 4, "cave|den|lair|bridge"),
          (re.compile(r"\bspilled\s+(?P<what>crates|barrels|sacks)\b", re.I), "tm_pl_brokecrate", 3, "cart|wagon"))
+WHOLE = {"crates": "plc_crate1", "barrels": "plc_barrel", "sacks": "plc_sacks"}  # not all that fell from a cart is broken
 CARDS = re.compile(r"\bplays?\s+(?P<what>cards|dice)\b", re.I)
 
 
@@ -47,11 +48,11 @@ def settles(wish, some):
             beside = telling.called(who) if near == "who" and who else next((word for word in near.split("|") if re.search(rf"\b{word}\b", wish, re.I)), "")
             place = who.place if near == "who" and who else next((one.place for one in some if one.kind in ("thing", "area", "room") and lies(one, *hit.span())), "") or next((one.place for one in some if one.kind == "area"), "")
             thing = {"kind": "placeable", "what": code, **({"next_to": beside} if beside else {})}
-            one = Demand(hit["what"], "looks" if near == "who" else "thing", 1 if near == "who" else 2, "", hit.start("what"), place=place, how=f'place(area="AREA", things={json.dumps([thing] * many)})')
+            one = Demand(hit["what"], "looks" if near == "who" else "thing", 1 if near == "who" else 2, "", hit.start("what"), place=place, how=f'place(area="AREA", things={json.dumps([thing] * many + ([{**thing, 'what': WHOLE[one_]}] * 2 if (one_ := hit['what'].lower()) in WHOLE else []))})')
             instead(*hit.span("what"), one)
     for hit in CARDS.finditer(wish):
         who = before(hit.start())
-        beside = "table" if re.match(r"\s+(?:at|on|around)\s+(?:(?:an?|the|their)\s+)?(?:\w+\s+)?table\b", wish[hit.end():], re.I) or not who else telling.called(who)
+        beside = "a table" if re.match(r"\s+(?:at|on|around)\s+(?:(?:an?|the|their)\s+)?(?:\w+\s+)?table\b", wish[hit.end():], re.I) or not who else telling.called(who)
         name = "Playing Cards" if hit["what"].lower() == "cards" else "Dice"
         some.append(Demand(hit["what"], "looks", 1, "", hit.start("what"), place=who.place if who else "", how=f'make_thing(what="a small flat box, 0.1 m wide and 0.03 m high", name="{name}", area="AREA", next_to="{beside}")'))
     return some

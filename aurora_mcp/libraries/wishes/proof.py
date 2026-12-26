@@ -102,6 +102,9 @@ def meant_by(words, files, areas):
 
 
 def person(demand, files, areas):
+    if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
+        kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
+        return (THERE, "") if len(kinds) > 1 or kinds and demand.words.lower() == "another" else (MISSING, f"only one kind of {kind[1]} is there")
     called, good, wrong, left = those(demand.words, files, areas)
     if demand.many == 0:
         return (WRONG, f"{len(good)} still there") if good else (THERE, "")
