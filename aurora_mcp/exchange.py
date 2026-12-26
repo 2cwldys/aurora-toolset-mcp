@@ -685,7 +685,8 @@ class Join:
         if "module.ifo" in out:
             out["module.ifo"] = with_areas(out["module.ifo"], [key[:-4] for key in out if key.endswith(".are")])
         loose = self.scripts(out)
-        now = {key: data for key, data in out.items() if self.state.items.get(key) != data}
+        has = self.state.items
+        now = {key: data for key, data in out.items() if key not in has or has[key] != data and mark_of(key, has[key]) != mark_of(key, data)}  # the toolset writes the same in other bytes than we do
         gone = sorted({*self.state.items} - {*out})
         marks = {}
         for key, data in out.items():

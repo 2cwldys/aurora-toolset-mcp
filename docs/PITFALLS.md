@@ -15,6 +15,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **An area is suddenly there twice, `oldmill` and `oldmil2`** (`one_thing` in `exchange.py`): both had it from the beginning, but no earlier version was known, so it passed for two things with one name. An
   area counts by its ground, and without an earlier version two that have most of their tiles or fields in common are one. `test_nobody_knows_how_it_began`.
 - **The same people, and yet each differs** (`of_module` in `exchange.py`): what the toolset leaves out of an area when it saves it, such as `PaletteID`, stood in one copy and not in the other.
+  And the toolset writes the same settings in other bytes than we do: a pack without anything new closed the toolset all the same. What is new goes by the marks, never by the bytes.
 - **The toolset stays closed after a fault** (`reopened` in `aurora_mcp.py`): a hak was in use just when the module was closed for it, and nobody opened it again. It is opened in any case, then the fault is told.
 - **What two people made the same came twice, or two of a thing became one** (`merging.py`): both copies put the same bed into a room, each behind another neighbor. What is new is counted over the whole
   list: the very same thing on both sides is one, but whoever put down two barrels keeps two. The same goes for rows of a table (`apart`). Kept away by `test_it_doesnt_matter_who_does_it`, 400 areas at random.

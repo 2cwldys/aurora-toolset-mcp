@@ -133,6 +133,7 @@ class Together(unittest.TestCase):
         self.assertEqual((came.loose, "mill_go.ncs" in there), (["mill_go"], False))
         self.assertEqual({str(one["Tag"]) for one in load_gff(there["module.jrl"])[0]["Categories"]}, {"mill", "rats", "ghost"})
         self.assertEqual({str(one["Area_Name"]) for one in load_gff(there["module.ifo"])[0]["Mod_Area_list"]}, {"mill", "yard", "cave"})
+        self.anna.files["module.ifo"] += b"\0"  # the toolset writes the same in other bytes
         came, other = self.at_once()  # and once more: nothing is left to do
         self.assertEqual((came.items, came.news, other.items, other.news), ({}, [], {}, []))
 
