@@ -30,7 +30,7 @@ class Kind(NamedTuple):
 
 KINDS = {
     "feature": Kind("What you can build", "Something new that one can ask for: what it looks like, what to say, step by step", ("Say it like this", "Step by step", "When it goes wrong", AGENTS), 2),
-    "system": Kind("How it is built", "Something that carries many features, such as engine and libraries: how it works, why it is like that, how to add to it",
+    "system": Kind("Backend: how it works inside", "Something that carries many features, such as engine and libraries: how it works, why it is like that, how to add to it",
                    ("Why it is like that", "How it works", "Add to it", "When it goes wrong", AGENTS), 1),
     "journey": Kind("Journeys", "From the first sentence to something finished, one step after the other", ("Before you begin", "Where to go from here", AGENTS), 3, 4),
     "contribute": Kind("Take part, and make it yours", "How to give something back, and how to use all of this for something of one's own", ("Step by step", "What is looked for", AGENTS), 1),

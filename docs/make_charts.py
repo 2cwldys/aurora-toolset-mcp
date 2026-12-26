@@ -47,6 +47,13 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 
+SENTENCE = {"you": ("\U0001f9d1", "You", "one sentence"), "agent": ("\U0001f916", "The agent", "calls tools"), "stage": ("\U0001f3ad", "On stage", "a copy in memory"),
+            "page": ("\U0001f440", "Preview", "you look"), "make": ("\U0001f528", "make_it", "after your yes"), "saved": ("\U0001f4e6", "NAME_agent.mod", "saved"), "check": ("\U0001f50e", "Checks", "read the file")}
+DRIVE = {"agent": ("\U0001f916", "The agent", "asks for a step"), "guard": ("\U0001f6e1\ufe0f", "driver.py", "guards and notes it"), "hand": ("\u2709\ufe0f", "background.py", "window messages"),
+         "toolset": ("\U0001f3f0", "Aurora toolset", "behind your windows"), "stop": ("\U0001f6d1", "Ctrl+Alt+End", "you, any time"), "eyes": ("\U0001f5bc\ufe0f", "Pictures", "only the toolset")}
+FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over": ("\U0001f91d", "handover.py", "gives it over"), "toolset": ("\U0001f3f0", "Aurora toolset", "imports and saves"),
+         "mod": ("\U0001f4e6", "NAME_agent.mod", "areas, blueprints"), "read": ("\U0001f50e", "module_check.py", "only reads"), "hak": ("\U0001f392", "Our own hak", "tables, models, texts")}
+
 # name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
 # Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
 CHARTS = {
@@ -117,6 +124,28 @@ CHARTS = {
                   "tall": ((360, 610), {"fault": (180, 48, 116, 72), "kind": (180, 148, 130, 72), "close": (62, 308, 108, 84), "anew": (180, 308, 116, 84), "ask": (298, 308, 108, 84), "again": (180, 430, 142, 80), "book": (180, 552, 136, 80)}, [
                       ("fault.b", "kind.t", "", "right"), ("kind.l", "close.t", "harmless", (54, 178, "start")), ("close.b", "book.l", "", "right"), ("kind.b", "anew.t", "damaged,|or gone", "right"),
                       ("anew.b", "again.t", "", "right"), ("again.b", "book.t", "", "right"), ("kind.r", "ask.t", "not|known|yet", (308, 156, "start")), ("ask.b", "book.r", "", "right")])}),
+    "sentence": (SENTENCE, "You say one sentence. The agent calls tools. They play it through on a stage, a copy of the module in memory, and the preview page shows it. After your yes, make_it does it in the toolset, "
+                 "the module is saved, and checks read the saved file before anybody says it is done", {
+                     "": ((830, 300), {"you": (72, 74, 112, 88), "agent": (254, 74, 130, 88), "stage": (452, 74, 140, 88), "page": (704, 74, 130, 88), "make": (704, 228, 140, 88), "saved": (452, 228, 160, 88), "check": (230, 228, 130, 88)}, [
+                         ("you.r", "agent.l", "a wish", "over"), ("agent.r", "stage.l", "tools", "over"), ("stage.r", "page.l", "draws it", "over"), ("page.b", "make.t", "your yes", "right"),
+                         ("make.l", "saved.r", "saves", "over"), ("saved.l", "check.r", "is read", "over"), ("check.l", "you.b", "what was found", (84, 196, "start"))]),
+                     "tall": ((360, 830), {"you": (180, 50, 136, 80), "agent": (180, 168, 140, 80), "stage": (180, 286, 156, 80), "page": (180, 404, 140, 80), "make": (180, 522, 150, 80), "saved": (180, 640, 170, 80), "check": (180, 764, 140, 80)}, [
+                         ("you.b", "agent.t", "a wish", "right"), ("agent.b", "stage.t", "tools", "right"), ("stage.b", "page.t", "draws it", "right"), ("page.b", "make.t", "your yes", "right"),
+                         ("make.b", "saved.t", "saves", "right"), ("saved.b", "check.t", "is read", "right"), ("check.l", "you.l", "what|was|found", (16, 400, "start"))])}),
+    "drive": (DRIVE, "A step of the agent goes through driver.py, which refuses what would be unsafe and notes what was done. background.py sends it to the toolset as window messages, so your mouse and keyboard stay yours. "
+              "The toolset gives back pictures of its own windows only. Ctrl+Alt+End stops it at any time", {
+                  "": ((830, 336), {"agent": (82, 170, 130, 88), "guard": (278, 170, 150, 88), "hand": (490, 170, 162, 88), "toolset": (726, 170, 156, 88), "stop": (278, 48, 150, 80), "eyes": (490, 286, 150, 84)}, [
+                      ("agent.r", "guard.l", "a step", "over"), ("guard.r", "hand.l", "", "over"), ("hand.r", "toolset.l", "messages", "over"), ("toolset.b", "eyes.r", "shows", (706, 270, "start")),
+                      ("eyes.l", "agent.b", "what it sees", (100, 270, "start")), ("stop.b", "guard.t", "stops", "right")]),
+                  "tall": ((360, 640), {"agent": (140, 50, 144, 80), "guard": (140, 172, 164, 80), "hand": (140, 294, 176, 80), "toolset": (140, 416, 164, 80), "eyes": (140, 560, 150, 84), "stop": (292, 50, 126, 80)}, [
+                      ("agent.b", "guard.t", "a step", "right"), ("guard.b", "hand.t", "", "right"), ("hand.b", "toolset.t", "messages", "right"), ("toolset.b", "eyes.t", "shows", "right"),
+                      ("eyes.l", "agent.l", "what|it|sees", (40, 300, "start")), ("stop.b", "guard.r", "stops", (310, 134, "start"))])}),
+    "files": (FILES, "An area that is planned outside the toolset is written as files and handed over to it. The toolset imports and saves them in NAME_agent.mod, and module_check.py reads that file to check it. "
+              "Tables, models and texts of your own go into a hak of our own", {
+                  "": ((830, 300), {"plan": (92, 74, 150, 88), "over": (296, 74, 140, 88), "toolset": (500, 74, 150, 88), "mod": (728, 74, 164, 88), "read": (728, 232, 164, 88), "hak": (500, 232, 160, 88)}, [
+                      ("plan.r", "over.l", "", "over"), ("over.r", "toolset.l", "", "over"), ("toolset.r", "mod.l", "saves", "over"), ("mod.b", "read.t", "is read", "right"), ("hak.t", "toolset.b", "used by", "right")]),
+                  "tall": ((360, 650), {"plan": (112, 50, 170, 80), "over": (112, 172, 156, 80), "toolset": (112, 294, 164, 80), "mod": (112, 428, 180, 80), "read": (112, 572, 180, 80), "hak": (284, 172, 140, 90)}, [
+                      ("plan.b", "over.t", "", "right"), ("over.b", "toolset.t", "", "right"), ("toolset.b", "mod.t", "saves", "right"), ("mod.b", "read.t", "is read", "right"), ("hak.b", "toolset.r", "used by", (300, 280, "start"))])}),
 }
 
 
