@@ -43,6 +43,10 @@ TRADE = re.compile(r"(?:officer|overseer|\w*master|\w*mistress|foreman|foremen|h
 CAUGHT = r"\bin\s+(?:chains|shackles|irons|fetters|a cage|the cage)\b|\b(?:captured|captive|chained|shackled|imprisoned|prisoner|convict|hostage)s?\b"
 
 
+NOWHERE = -2  # they are only told of
+ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
+
+
 class Figure(NamedTuple):
     """Somebody in the wish"""
     start: int
@@ -149,6 +153,8 @@ def figures(wish, folk, talks=()):
             text = said + (own[0] if own else "")
             if (group := next((one for one in reversed(out) if "chamber" in one.line and one.start >= begin), None)) and re.search(r"\bthe last\b[^,.;]*$", wish[begin:start], re.I):  # "the last with a shaman"
                 text += f" who stands {group.line.split('stand ')[-1]}"
+            room = re.match(r"\s*(?:in|inside)\s+(?:the|an?)\s+((?:[\w-]+\s+)?[\w-]+?)\s*,?\s+(?:the|an?|his|her|one|two|three|four)\s", wish[begin:start], re.I)
+            text += f" in the {room[1]}" if room and ROOMS.search(room[1]) and re.search(r"\bwho\s+\w+\s+(?:at|on|beside)\s+[\w-]+(?:\s+[\w-]+)?\s*$", text, re.I) else ""  # "In the classroom she speaks to six pupils who sit at desks"
             text = text if re.search(r"\s(?:at|in|on|beside|near)\s+(?:the|an?)\s|\bwho\b", text[len(said):]) else f"{text} {here(wish, begin, start)}"
         else:
             text, k = wish[start:till] if not title else wish[start2:till], n
@@ -169,6 +175,10 @@ def figures(wish, folk, talks=()):
         if not objects[n]:
             text = ASKS.sub("", cut(text, 0, len(text), gone) if text.startswith(wish[base:base + 12]) and len(text) <= till - base else text)
             text = re.sub(r"\s+:\s.*$", "", text, flags=re.S)  # "asks for help: his flour is gone" is what they say
+        if not title and re.search(r"\bat the (?:very )?end\s*(?:is|waits|sits|stands|lives)?\s*$", wish[begin:start], re.I) and many == 1 and "chamber" not in text:
+            text = f"{trimmed(text)} who stands at the end of the last chamber"
+        if (party := re.search(LEVEL_OF, wish, re.I)) and many == 1 and re.search(r"\b(?:chief(?:tain)?|boss|warlord|overlord|matriarch|patriarch)$", what, re.I) and not re.search(LEVEL_OF, text, re.I):
+            text = f"{trimmed(text)}, level {2 + int(party[1])}"  # whoever leads them is the hardest fight
         if what.lower().split()[-1] == "one" or said.lower() == "another":  # "a bigger one", "another sleeps"
             if not (before := next((one for one in reversed(out)), None)):
                 continue
@@ -286,7 +296,7 @@ ORDINALS = "first second third fourth fifth sixth seventh eighth".split()
 def in_groups(lines, said, what):
     """"four groups of goblins, the last with a shaman": each group in a chamber of its own, one after another. In the first one is who comes in, and in the last whoever waits at the end"""
     groups = min(number(demands.GROUPS.search(said[:-len(what)])["many"] or "two", "x"), 6)
-    return [f"two {what} stand in the {ORDINALS[n + 1]} chamber" for n in range(groups)]
+    return [f"two {what} stand in the {ORDINALS[n + 1] if n + 1 < groups else 'last'} chamber" for n in range(groups)]
 
 
 def hue(kind):
@@ -297,7 +307,7 @@ def hue(kind):
 
 def hurt(wish, one, stop):
     """What a later sentence says of how somebody is: "he is wounded and alive" """
-    away = re.match(rf"(?:,[^,.;]*,)?[^,.;:]*?{AWAY.pattern}", wish[one.end:stop], re.I)
+    away = re.match(rf"(?:,[^,.;]*,)?(?:(?!{ANOTHER})[^,.;:])*?{AWAY.pattern}", wish[one.end:stop], re.I)
     if not away:
         return one
     for hit in re.finditer(r"\b(?:him|her|them|he|she|they)\b", wish[stop:], re.I):  # where they are found again
@@ -307,7 +317,8 @@ def hurt(wish, one, stop):
             how = HE_IS.search(wish[a:min(len(wish), b + 90)])
             line = re.sub(rf"[\s,]*{AWAY.pattern}", "", one.line, flags=re.I)
             return one._replace(place=a, line=f"{line} {'sleeps on the ground' if how and HURT.search(how['how']) else 'waits'}")
-    return one
+    again = re.search(rf"\b{re.escape(single(one.what))}\b(?!['’])", wish[stop:], re.I)
+    return one if again else one._replace(place=NOWHERE, line="")
 
 
 def counted(wish, out):

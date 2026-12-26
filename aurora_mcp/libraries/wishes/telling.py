@@ -147,14 +147,15 @@ def quest(wish, some, talks, talk_of, demand):
     ones = [one for one in folk if one.many == 1 and not CHILD.search(one.words)]
     told = [one for one in ones for each in some if each.kind == "talk" and each.about == one.words and each.many == 1]
     lost = GONE.search(wish)
-    near = [one for one in told if lost and one.start <= lost.start()] or told
+    his = lambda one: bool(lost) and bool(re.search(rf"\b{re.escape(furniture.one_of(one.words.split()[-1]))}\b", lost["what"], re.I))  # who is lost asks nobody to look for him
+    near = [one for one in told if lost and one.start <= lost.start() and not his(one)] or told
     giver = gives or (near[-1] if near else None) or next((one for one in ones if GREETS.search(wish[one.end:one.end + 160].split(".")[0])), ones[0] if ones else None)
     if not giver:
         return None
     level = next((int(hit[1]) for hit in [re.search(r"\blevel\s+(\d+)", wish, re.I)] if hit), 1)
     start, name = talk_of(giver), called(giver).lower()
     enemies, chief = foes(wish, some)
-    found = next((one for one in folk if lost and one is not giver and re.search(rf"\b{re.escape(furniture.one_of(one.words.split()[-1]))}\b", lost["what"], re.I)), None)
+    found = next((one for one in folk if one is not giver and his(one)), None)
     if lost:
         what, how = lost["what"].strip(), lost["how"].lower()
         noun = bare(re.sub(r"^(?:his|her|their|our|my)\s+", "", what, flags=re.I))

@@ -16,7 +16,7 @@ COLORS = re.compile(rf"{SHADES}(?:\s+and\s+{SHADES})?\b", re.I)  # "two guards i
 FROM = re.compile(r"\s+(?:from|of)\s+(?:(?:the|an?)\s+)?[\w'’-]+(?=\s+(?:in|with|wearing|dressed|clad|holding|carrying|armed)\b)", re.I)  # "an ambassador from the desert in white"
 # Trades that people.py has no clothes for are somebody all the same: "the harbor master", "a dwarf foreman", "an old beggar woman"
 TRADES = r"(?:potters?|[a-z]+mongers?|weavers?|tanners?|cobblers?|shoemakers?|coopers?|tinkers?|carpenters?|masons?|brewers?|glassblowers?|candlemakers?|beekeepers?|ferrym[ae]n|gravediggers?|locksmiths?|roofers?|ropemakers?|dyers?|scribes?)"
-ALSO = rf"(?:{TRADES}|officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n|jugglers?|acrobats?|husbands?|wi(?:fe|ves)|(?<!is )(?<!are )(?<!was )(?:wounded|injured)(?!\s+(?!(?:who|lie|lies|sit|are|is|and|in|on|at)\b)[a-z])|cats?|pupils?|golems?|(?<=\ba )(?:bigger|larger|smaller|older|younger|stronger) one|another(?=\s+[a-z]+s\b))"
+ALSO = rf"(?:{TRADES}|officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n|jugglers?|acrobats?|husbands?|wi(?:fe|ves)|(?:grand)?(?:fathers?|mothers?|sons?|daughters?)|brothers?|sisters?|uncles?|aunts?|cousins?|nephews?|nieces?|(?<!is )(?<!are )(?<!was )(?:wounded|injured)(?!\s+(?!(?:who|lie|lies|sit|are|is|and|in|on|at)\b)[a-z])|cats?|pupils?|golems?|(?<=\ba )(?:bigger|larger|smaller|older|younger|stronger) one|another(?=\s+[a-z]+s\b))"
 VERBS = re.compile(r"(?:guards?|watch|cooks?|judges?|fools?)$", re.I)  # "a golem guards a door" is no guard
 AFTER = re.compile(r"\s+(?:tracks?|prints?|paws?|dens?|lairs?|hideouts?|camps?|outposts?|pelts?|skins?|furs?|hides?|bones?|meat|eggs?|cage|kennel)\b", re.I)  # what is left of an animal is none
 READS = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\b[^.;!?\n]*\b(?:that|which|how|about|from|of)\b[^.;!?\n]*$", re.I)  # who is only written of
@@ -83,6 +83,8 @@ def hears(wish, so_far=()):
     for n, (start, end, what) in enumerate(folk):
         one = furniture.one_of(what.lower())
         again = one in known and re.match(r"(?:the|his|her|their)\s", wish[start:end], re.I)  # who was spoken of already is nobody new
+        if not again and (figure := those.get(start)) and figure.place == cast.NOWHERE:
+            continue  # "her daughter is lost" asks for a talk of her, and for nobody who stands beside her
         if not again and (figure := those.get(start)):
             line = figure.line.replace('"', "'").replace("\n", "\\n")  # all that is said of them, whole, see cast.py
             out.append(Demand(wish[start:end], "person", max(1, figure.many), start=start, place=str(figure.place) if figure.place >= 0 else "", how=f'make_person(area="AREA", who="{line}")' if line else ""))

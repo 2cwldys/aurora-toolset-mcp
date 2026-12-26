@@ -48,7 +48,7 @@ class Settled(unittest.TestCase):
             self.assertIn(line.lower(), [one.lower() for one in self.lines(wish)], wish)
 
     def test_groups_stand_apart(self):
-        self.assertEqual(self.lines("Below: three groups of ghouls"), ["two ghouls stand in the second chamber", "two ghouls stand in the third chamber", "two ghouls stand in the fourth chamber"])
+        self.assertEqual(self.lines("Below: three groups of ghouls"), ["two ghouls stand in the second chamber", "two ghouls stand in the third chamber", "two ghouls stand in the last chamber"])
 
     def test_who_is_bound_has_no_weapon(self):
         self.assertIn("without weapons", self.lines("A captured scout in chains sits in a corner")[0])
@@ -84,6 +84,12 @@ class Settled(unittest.TestCase):
         wish = "A baker asks for help: her brother, a hunter, never came back. In a cave two bears guard him; he is wounded. When one brings him the news, he tells how he was robbed. Make a quest of it, with a journal."
         for one in self.of(wish, "talk"):
             self.assertGreaterEqual(len([1 for tool, _ in ready.calls(one.how) if tool == "write_conversation"]), 2, one)
+
+    def test_who_is_lost_and_found_nowhere_is_nobody_to_make(self):
+        self.assertEqual(self.lines("A baker asks for help: her daughter is lost. Make a quest of it."), ["A baker"])
+        self.assertEqual(len(self.lines("A baker asks for help: her daughter is lost. In a cave two bears guard her.")), 3)
+        for wish in ("A captain tells of a ship that never came back", "A farmer whose dog is missing"):  # it isn't they who are gone
+            self.assertEqual(len(self.lines(wish)), 1, wish)
 
     # ---- wares.py: who sells what
     def test_a_stall_shows_what_is_sold_there(self):

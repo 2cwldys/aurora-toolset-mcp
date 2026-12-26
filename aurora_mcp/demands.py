@@ -66,7 +66,7 @@ def number(words, noun):
 
 def whole(wish, start):
     """Where the words for somebody begin: "three old servants", not "servants" alone"""
-    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|to)\b", wish[:start])[-1]
+    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|whose|to)\b", wish[:start])[-1]
     groups = GROUPS.search(clause)
     hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
     if hits and len(clause[hits[-1].end():].split()) < 5:
