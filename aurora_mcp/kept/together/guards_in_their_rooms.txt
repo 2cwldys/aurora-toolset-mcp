@@ -8,6 +8,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 225, 2026-12-25, 35db8bce: the first one
 accepted: after update 253, 2026-12-25, c9401701: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
 accepted: after update 279, 2026-12-26, a0678ff2: people wear plain and royal clothes now that are put together from the game's own pieces: a vest over a shirt instead of the palette's outfit for everybody
+accepted: after update 301, 2026-12-26, f1bd2992: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -55,7 +56,7 @@ said 4
 module
   au_barred.nss: as in libraries/life/scripts
   captain_vex.utc
-    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Captain Vex", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Captain Vex", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -66,7 +67,7 @@ module
     fields: BaseItem 2, Cloth1Color 21, Cloth2Color 25, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Blue Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
     ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
   guard.utc
-    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
@@ -74,7 +75,7 @@ module
     FeatList: 0, 4
     SkillList
   knight.utc
-    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Knight", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 3.00, Con 12, CurrentHitPoints 32, DecayTime 5000, Dex 12, FactionID 4, FirstName "Knight", GoodEvil 50, HitPoints 32, Int 10, LawfulChaotic 50, MaxHitPoints 37, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 5
@@ -292,7 +293,7 @@ module
     waypoint nw_waypoint001: at 110.0 15.0, 47°, Appearance 1, LocalizedName "WP_CAPTAIN_VEX_02", Tag WP_CAPTAIN_VEX_02
       VarTable: AU_MADE 1
   troll.utc
-    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Troll", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Troll", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

@@ -9,6 +9,7 @@ also: shown first, and made after a yes
 shows: armor shelf.GIVERS, armor shelf.GIVERS 2, armor shelf.MAKERS, armor shelf.MAKERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 262, 2026-12-25, 386253e8: the first one
 accepted: after update 279, 2026-12-26, 0a312405: No free seat is no longer told as a wish that failed, for nobody had asked for one
+accepted: after update 301, 2026-12-26, ca3b1616: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -82,7 +83,7 @@ module
     fields: BaseItem 2, Cloth1Color 25, Cloth2Color 58, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Robe", Metal1Color 1, Metal2Color 9, ModelPart1 11
     ArmorPart: Belt 178, LBicep 178, LFArm 178, LFoot 178, LHand 178, LShin 178, LShoul 178, LThigh 178, Neck 178, Pelvis 178, RBicep 178, RFArm 178, RFoot 178, RHand 178, RShin 178, RShoul 178, RThigh 178, Robe 178, Torso 178
   odo.utc
-    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Odo", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Odo", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -94,7 +95,7 @@ module
     fields: BaseItem 2, Cloth1Color 45, Cloth2Color 103, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Runed Steel Plate", Metal1Color 1, Metal2Color 9, ModelPart1 11
     ArmorPart: Belt 179, LBicep 179, LFArm 179, LFoot 179, LHand 179, LShin 179, LShoul 179, LThigh 179, Neck 179, Pelvis 179, RBicep 179, RFArm 179, RFoot 179, RHand 179, RShin 179, RShoul 179, RThigh 179, Torso 179
   sir_bran.utc
-    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Sir Bran", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 3.00, Con 12, CurrentHitPoints 32, DecayTime 5000, Dex 12, FactionID 4, FirstName "Sir Bran", GoodEvil 50, HitPoints 32, Int 10, LawfulChaotic 50, MaxHitPoints 37, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 5

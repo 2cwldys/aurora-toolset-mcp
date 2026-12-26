@@ -22,7 +22,7 @@ import worlds
 from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
-from scenes import sized
+from scenes import adjusted, sized
 from terrain import TILE, door_slots, found_file
 
 Undone = collections.namedtuple("Undone", "classes left climb puts dyes")  # what the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted
@@ -282,7 +282,7 @@ class Plan(Jobs):
                 lights = moods.scatter(mood.chosen, goal.tiles(), area, self.haks()) | self.whole(area, mood.dealt) | lights
                 root["LightingScheme"] = gff.Byte(mood.chosen)
             for name, value in mood.fields.items():
-                root[name] = gff.Float(value) if name == "FogClipDist" else gff.Dword(value) if name.endswith(("Color", "ShadowOpacity")) else gff.Int(value) if name.startswith("Chance") or name == "WindPower" else gff.Byte(value)
+                root[name] = gff.Float(value) if name == "FogClipDist" else gff.Dword(value) if name.endswith("Color") else gff.Int(value) if name.startswith("Chance") or name == "WindPower" else gff.Byte(value)
             things, its = load_gff(self.drv.check.kept[f"{area}.git"])
             things["AreaProperties"] = gff.Struct(100, **{**dict(things.get("AreaProperties", {})), **{name: gff.Int(row) for name, row in mood.sounds.items()}})
             self.kept(f"{area}.git", things, its)
@@ -339,7 +339,7 @@ class Plan(Jobs):
         entry = gff.Struct({"creature": 4, "placeable": 9, "door": 8}.get(kind, 0), **fields | (shelf.own_face(root.get(LISTS[kind], ()), fields, self.haks(), self.drv.check.kept) if kind == "creature" else {}))
         for name, value in zip(names, at):
             entry[name] = gff.Float(value)
-        way = math.radians(turn)
+        way = radians(turn)
         if kind in ("placeable", "door"):
             entry["Bearing"] = gff.Float(way)
         else:
@@ -390,6 +390,27 @@ class Plan(Jobs):
                 self.fitted_out(given["area"], given["what"], given.get("where", ""), given.get("anew", False))
             else:
                 self.place(given["area"], given["things"])
+
+
+def radians(turn):
+    """Degrees as the toolset writes them, half a turn at most: three quarters of one to the left are a quarter to the right"""
+    return math.radians((turn + 180) % 360 - 180)
+
+
+def moved(entry, x, y, high, turn, looks):
+    """What stands in an area on another spot, turned so many degrees, or larger. high, turn: None leaves it, looks: {one of jobs.LOOKS: number}"""
+    for side, value in zip("XYZ", (x, y, high)):
+        if value is not None:
+            entry[side if side in entry else f"{side}Position"] = gff.Float(value)
+    if turn is not None and "Bearing" in entry:
+        entry["Bearing"] = gff.Float(radians(turn))
+    elif turn is not None:
+        entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
+    if looks.keys() & LOOKS.keys():
+        now = adjusted(entry)
+        ways = [[float(looks.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
+        entry["VisTransformList"] = sized(*ways, float(looks.get("scale", now.get("scale", [1])[0])))
+    return entry
 
 
 def _english():

@@ -20,21 +20,20 @@ from nwn.types import FileMagic
 
 import content
 import copies
-import creatures
 import editors
 import footprint
 import hakbox
-import levels
 import modfile
 import online
 import palette
 import pitfalls
 import plans
+import sheets
 import skills
 import terrain
 import tilebook
 import whole
-from jobs import ENDINGS, NOT_COPIED, Jobs, copies_in
+from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed
 from panic import PanicKey
 from roomsense import Known
@@ -111,6 +110,7 @@ class Open(plans.Still):
         data = Path(data)
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(data), data / "actions.jsonl", [], [], {}, {}, set()
         self.lines = {}  # {file: the line in it that says which version made it}, for whoever changes it reads it without
+        self.noted = {}  # {area: (its .git, its .gic)} as they belonged together last, see notes_of
         self.pitfalls, self.rooms = pitfalls.Logbook(data / "pitfalls.json", self.library(data)), Known(data / "rooms.json", self.module.stem.removesuffix("_agent"))
         self.backups, self.backed_up, self.on_disk, self.state = data / "backups", time.time(), dict(self.check.kept), state_of(self.module)
         vars(self.check).update(path=self.module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
@@ -196,9 +196,30 @@ class Open(plans.Still):
         return (f"{len(faults)} Errors. Script '{script}' " + ("isn't compiled" if faults else "compiled successfully"), [one for one in faults if one], ())
 
     # ---- its file ------------------------------------------------------------------------
+    def notes_of(self, area):
+        """What the maker wrote about the things in an area (.gic). A note only has the place of its thing in the lists, so it follows that one first"""
+        kept, ground, notes = self.check.kept, f"{area}.git", f"{area}.gic"
+        was, its = self.noted.get(area) or (self.on_disk.get(ground), self.on_disk.get(notes))
+        if was and its and kept.get(notes) == its and kept[ground] != was:  # who has written others did it for what stands there now
+            kept[notes] = whole.in_step(its, was, kept[ground])
+        self.in_step(area)
+        return kept.get(notes)
+
+    def in_step(self, area):
+        """The notes of an area belong to what stands there now"""
+        self.noted[area] = self.check.kept.get(f"{area}.git"), self.check.kept.get(f"{area}.gic")
+
     def rounded_off(self):
-        """What the changes since the last save have left open: a file has the line about who made it again, and the head of the module shows its new description, as the toolset does it while it saves"""
+        """What the changes since the last save have left open: an area has all that the toolset writes into one, a file has the line about who made it again, and the head of the module shows its new
+        description, as the toolset does it while it saves"""
         kept, before = self.check.kept, self.on_disk
+        find = whole.finder(kept, self.its_haks())
+        for area in [name[:-4] for name in kept if name.endswith(".are") and f"{name[:-4]}.git" in kept and any(kept[f"{name[:-4]}.{part}"] != before.get(f"{name[:-4]}.{part}") for part in ("are", "git"))]:
+            self.notes_of(area)
+            if line := footprint.found(kept[f"{area}.are"]):  # what reads a file takes its line out
+                self.lines[f"{area}.are"] = line
+            kept.update(whole.area_files(kept, area, find, int(load_gff(before[f"{area}.are"])[0].get("Version", 0)) + 1 if f"{area}.are" in before else 1))
+        self.noted = {}
         for name in [name for name, data in kept.items() if data != before.get(name) and not footprint.found(data)]:
             if line := self.lines.get(name) or footprint.found(before.get(name, b"")):
                 kept[name] = footprint.with_line(name, kept[name], line, True)
@@ -256,7 +277,7 @@ class Open(plans.Still):
         """What is in the file is in here"""
         before, self.head = self.check.kept, modfile.read(self.module.read_bytes())
         self.check.kept = self.head.files
-        self.on_disk, self.state = dict(self.check.kept), state_of(self.module)
+        self.on_disk, self.state, self.noted = dict(self.check.kept), state_of(self.module), {}
         self.palettes({name for name in {*before, *self.check.kept} if before.get(name) != self.check.kept.get(name)})
         self.palettes()
 
@@ -374,37 +395,21 @@ def state_of(path):
     return (about.st_mtime_ns, about.st_size) if (about := path.stat() if path.exists() else None) else None
 
 
-class Work(plans.Plan):
-    """The jobs in such a module: a Plan puts into the files what the toolset would click together, and all else is done as in the toolset"""
-    haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks = (
-        getattr(Jobs, name) for name in ("haks", "place", "furnish", "begin", "fitted_out", "furnished", "resize", "bring_in", "start", "start_in", "add_haks"))
+class Work(sheets.Sheets):
+    """The jobs in such a module: a Plan puts into the files what the toolset would click together, its settings have Sheets, and all else is done as in the toolset"""
+    haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks, people = (
+        getattr(Jobs, name) for name in ("haks", "place", "furnish", "begin", "fitted_out", "furnished", "resize", "bring_in", "start", "start_in", "add_haks", "people"))
 
     def __init__(self, module):
         super().__init__(tileset=lambda name: tilebook.load(name, tuple(self.haks())), driver=module)
-
-    def do(self, name, **data):
-        self.drv.act(name, data)
 
     def add(self, area, kind, fields, at, turn):
         """With a click the toolset puts a whole thing there, and all that it wears or holds is whole, too"""
         super().add(area, kind, whole.with_things(fields, whole.finder(self.drv.check.kept, tuple(self.haks()))), at, turn)
 
-    def people(self, wanted, look=False, more=None):
-        done = super().people(wanted)
-        if more:
-            self.bring_in(more)
-        return done
-
-    def trained(self, later, ready, files, look=False, go_on=False):
-        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
-        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
-        out = super().trained(later, ready, files, look, go_on)
-        for code, _, climb, *_ in later:
-            if code in before:
-                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
-                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
-                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
-        return out
+    def trained(self, later, ready, files, look=True, go_on=False):
+        """Nobody opens a window only for its picture here"""
+        return Jobs.trained(self, later, ready, files, False, go_on)
 
     def by_import(self, files, folder, replace, first, ours):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
@@ -415,7 +420,7 @@ class Work(plans.Plan):
 
     def handed(self, files):
         self.drv.take(files)
-    slipped_in = handed
+    slipped_in = while_closed = handed
 
     def taken_in(self, area, made, start=None):
         self.drv.take(made)
@@ -441,19 +446,6 @@ class Work(plans.Plan):
         info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(hak)) for hak in (new + there if on_top else there + new)])
         self.drv.check.kept["module.ifo"] = packed(info, kind)
         self.drv.palettes()
-
-    def choose_blueprint(self, kind, what, then=None):
-        """Only one of its commands can be done to files: all copies become like their blueprint"""
-        if then != "Update Instances":
-            raise NoWindow(f"{what} would be changed in a window of the toolset, and {self.desk.owner} has none. preview(tool=\"edit_blueprint\", values={{...}}) works")
-        new = load_gff(self.drv.check.kept[f"{what}.{ENDINGS[kind]}"])[0]
-        for name in [one for one in self.drv.check.kept if one.endswith(".git")]:
-            root, form = load_gff(self.drv.check.kept[name])
-            for its_kind, entry in copies_in(root):
-                if its_kind == kind and str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower() == what:
-                    entry.update({key: value for key, value in new.items() if key not in NOT_COPIED - {"Equip_ItemList"}})
-            self.drv.check.kept[name] = packed(root, form)
-        self.drv.asked = "", "Finished updating", ["OK"]
 
 
 class Files(editors.Editor):

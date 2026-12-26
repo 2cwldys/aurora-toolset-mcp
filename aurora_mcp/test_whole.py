@@ -63,7 +63,7 @@ class Whole(unittest.TestCase):
         (carried,) = made["ItemList"]
         self.assertEqual((int(carried["Repos_PosX"]), "InventoryRes" in carried, int(carried["Dropable"])), (0, False, 1))
         placed = load_gff(whole.things(area(Creature_List=[{**GUARD, "Comment": gff.CExoString("x"), "Tail": gff.Byte(2)}]), None, self.find)[0])[0]["Creature List"][0]
-        self.assertEqual((int(placed["Tail_New"]), "Tail" in placed, "Comment" in placed, len(placed["Equip_ItemList"])), (2, False, False, 2))  # an older file calls it Tail
+        self.assertEqual((int(placed["Tail_New"]), "Tail" in placed, str(placed["Comment"]), len(placed["Equip_ItemList"])), (2, False, "x", 2))  # an older file calls it Tail. Of creatures alone the toolset keeps the comment in here, too
 
     def test_chests_and_shops_too(self):
         git, _ = whole.things(all_there(), None, self.find)

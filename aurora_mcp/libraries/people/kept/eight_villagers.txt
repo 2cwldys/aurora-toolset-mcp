@@ -5,6 +5,7 @@ call: make_person(who="eight villagers", area="Hall")
 also: shown first, and made after a yes
 shows: clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-26, b6a05921: the first one
+accepted: after update 301, 2026-12-26, 1d626185: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -70,7 +71,7 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
   villager.utc
-    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Villager", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Villager", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

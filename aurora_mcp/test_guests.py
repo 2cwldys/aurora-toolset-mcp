@@ -134,10 +134,10 @@ class Guests(unittest.TestCase):
             add(module)
             module.take({"goods.utp": chest, "smith.utm": shop})
             module.call("place", area="Hall", things=[{"kind": "placeable", "what": "Goods", "x": 5, "y": 25}, {"kind": "merchant", "what": "Smith", "x": 15, "y": 25}])
-            with self.assertRaisesRegex(ToolError, "my_sword would be changed in a window of the toolset"):  # so it is among those that can be changed
-                module.call("edit_blueprint", name="Tower Sword", values={"Cost": 500})
+            module.call("edit_blueprint", name="Tower Sword", values={"Additional Cost": 500})
             fields, kind = load_gff(aurora_mcp.own_files()["my_sword.uti"])
             before = load_gff(aurora_mcp.own_files()["my_sword.uti"])[0]
+            self.assertEqual(int(before["AddCost"]), 500)  # so it is among those that can be changed
             fields["PropertiesList"] = gff.List([FIRE])
             module.take({"my_sword.uti": packed(fields, kind)})  # what that window does
             aurora_mcp.jobs().renew({"my_sword": before}, "item")

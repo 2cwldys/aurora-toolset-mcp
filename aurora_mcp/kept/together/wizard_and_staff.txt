@@ -7,6 +7,7 @@ also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
 accepted: after update 215, 2026-12-25, 6dded959: the first one
 accepted: after update 233, 2026-12-25, 3472d790: in the small game all races have a body now, and its clothes cover the chest and take their colors
+accepted: after update 301, 2026-12-26, 02dee132: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
 ---
 said 1
   - Made and saved: study (Study), Keep, 8 x 8 tiles
@@ -45,7 +46,7 @@ module
   morningstaff.uti: BaseItem 6, LocalizedName "Morningstaff", ModelPart1 11, ModelPart2 15, ModelPart3 15
     PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 5
   old_alaric.utc
-    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 4, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 4, Int 10, LawfulChaotic 50, MaxHitPoints 4, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 6.00, Con 12, CurrentHitPoints 24, DecayTime 5000, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 24, Int 10, LawfulChaotic 50, MaxHitPoints 33, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 2, ClassLevel 9

@@ -17,11 +17,10 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, copies_in, names_of, spot_of
+from jobs import ENDINGS, Jobs, copies_in, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
-from scenes import adjusted, sized
 
 FEW = 3  # so many known things may be put down without showing them first: "a barrel next to the well"
 NAMES = itertools.count(1)
@@ -407,20 +406,7 @@ class Staged(Jobs):
         x, y = (float(values.get(side, now)) for side, now in zip("xy", at))
         turn = self.bearing(area, kind, values["facing"], (x, y)) if "facing" in values else None
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
-
-        def moved(entry):
-            for side, value in zip("XYZ", (x, y, high)):
-                if value is not None:
-                    entry[side if side in entry else f"{side}Position"] = gff.Float(value)
-            if turn is not None and "Bearing" in entry:
-                entry["Bearing"] = gff.Float(math.radians(turn))
-            elif turn is not None:
-                entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
-            if values.keys() & LOOKS.keys():
-                now = adjusted(entry)
-                ways = [[float(values.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
-                entry["VisTransformList"] = sized(*ways, float(values.get("scale", now.get("scale", [1])[0])))
-        self.rewritten(path, moved)
+        self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values))
         path[2] = x, y
 
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):

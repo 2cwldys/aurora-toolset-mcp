@@ -10,6 +10,7 @@ accepted: after update 287, 2026-12-26, b2ecf88f: the first one
 accepted: after update 287, 2026-12-26, 341a9b39: the lines name their sounds
 accepted: after update 287, 2026-12-26, f979af0b: small voices are understood better, and old ones sound older
 accepted: after update 291, 2026-12-26, 63820be4: people wear plain and royal clothes now that are put together from the game's own pieces: the king has royal ones
+accepted: after update 301, 2026-12-26, 4056d0d1: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -50,7 +51,7 @@ module
     |     [shouts] Guards! (sound king_al_2ohvqh66)
     |     *He turns away.*
   king_aldric.utc
-    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation king_aldric, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation king_aldric, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -78,7 +79,7 @@ module
   servant.dlg
     | The soup, my lord. (sound servant_if54tahc)
   servant.utc
-    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Conversation servant, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation servant, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

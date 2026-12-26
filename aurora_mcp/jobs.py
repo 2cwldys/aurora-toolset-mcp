@@ -2751,6 +2751,8 @@ class Jobs:
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
+        after = after | {f"{area}.gic": whole.in_step(before[f"{area}.gic"], before[f"{area}.git"], after[f"{area}.git"]) for area in areas  # or a chest had the note about the bed that was taken away
+                         if {f"{area}.git", f"{area}.gic"} <= {*before} and after.get(f"{area}.gic") == before[f"{area}.gic"] and after[f"{area}.git"] != before[f"{area}.git"]}
         find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
             those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out

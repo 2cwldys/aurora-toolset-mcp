@@ -102,12 +102,12 @@ class OnPaper(unittest.TestCase):
         beast = lambda name: paper.prints("creature", {"my_beast": name})["my_beast.utc"]
         make = lambda name: aurora_mcp.into_hak("zz_beasts", {"my_beast.mdl": b"a model"}, [f"Made {name}."], blueprints={"my_beast.utc": beast(name)})
         named = lambda files: next(iter(module_check.load_gff(files["my_beast.utc"])[0]["FirstName"].entries.values()))
-        with paper.opened(world()) as module:
+        with paper.opened(test_smallgame.world()) as module:
             self.assertRegex(make("Beast"), r"^Made Beast\.\n.*zz_beasts\.hak is now one of the haks of the module")
             hak = hakbox.hak_path("zz_beasts")
             self.assertEqual(([*hakbox.contents(hak)], named(module.files())), (["my_beast.mdl"], "Beast"))
-            with self.assertRaisesRegex(ToolError, "my_beast would be changed in a window of the toolset"):  # so it is among those that can be changed
-                ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            self.assertEqual(module.check.fields("my_beast.utc")["Tag"], "BEAST")  # so it is among those that can be changed
             hakbox.write("zz_beasts", {"my_beast.utc": beast("Beast")})  # made before that, so its blueprint lies in the hak. The game would take it when a script brings one in
             make("Larger Beast")
             self.assertEqual([named(files) for files in (hakbox.contents(hak), module.files())], ["Larger Beast"] * 2)

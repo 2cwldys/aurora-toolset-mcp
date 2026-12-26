@@ -10,6 +10,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Ten people of a wish take three seconds, though nothing is drawn for them** (`hakbox.py`): for each of them the same twenty tables were taken apart anew, and some of these have thousands of rows.
   `hakbox.read_table` knows a table by what is in its file, takes it apart once and gives everybody a copy that they may change. Ten take less than half a second now. Test:
   `test_a_table_is_only_taken_apart_once`.
+- **The same number in another kind of field** (`plans.py`): the game reads both, but the toolset writes how dark shadows are (`ShadowOpacity`) as a byte, and a turn to the right as less than none,
+  not as three quarters of a turn to the left. What was made without it differed from what it saves, and so real differences were hard to see. Tests:
+  `test_a_mood_writes_each_number_as_the_toolset_does`, `test_a_thing_is_turned_half_a_turn_at_most`.
 - **A conversation that writes into the journal got stuck half made** (`dialogs.py`, `books.py`): the number in such a line was taken for something that only the toolset knows, so the whole
   conversation was clicked together, and a quest that wasn't there yet left the editor open. A line holds the tag of the quest and the ID of the entry, not its place in the list. Both are written into
   the file now, and what is missing in the journal is said before anything changes. Test: `test_a_line_of_a_conversation_names_an_entry`.
@@ -450,6 +453,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A guard of level 6 is as weak as a commoner in the game, and brings as little experience** (`creatures.py`, `reckoning.py`): hit points and challenge are worked out by the toolset's window for
+  somebody, and it isn't opened if nothing else is left to be done there. Whoever is made without it gets both from the same rules now. Test:
+  `test_hit_points_and_the_challenge_come_from_all_that_is_set`.
 - **The challenge of a creature comes out one or two off** (`ratings.py`): BioWare's description of the file leaves out what the toolset does otherwise. Exactly a half goes down, not up. What somebody
   can do like a spell counts twice. Only what is worn counts, not what lies in the bag. A `CRValue` with a point counts as the whole number below it. And the sum is held with seven digits. Epic
   Toughness isn't in the hit points that are saved, for the game adds it itself. The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) found this out; held against all 1582 creatures
@@ -580,6 +586,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The note about the bed is on the chest now** (`whole.py`, `jobs.py`, `byfiles.py`): the notes of an area (.gic) have no name on them, the third one belongs to the third thing of its list. Whoever
+  takes things away or furnishes a room anew has to take the notes along: `whole.in_step(notes, was, now)`. Test: `test_notes_go_with_their_things_when_a_room_is_furnished_anew`.
+- **Chests of an area that was brought in have lost their pictures** (`whole.py`): a picture stands there by its name, or by its number. The toolset takes the number if both are there, also a 0, and
+  that one was written into each thing that lacked it. Test: `test_the_picture_of_a_thing_that_was_brought_in_stays`.
 - **"Next to the bar": "nothing in the tavern is called 'the bar'", or the barkeep stands by the barrels** (`jobs.py`, `called_so`): nothing was found with the word "the", which everybody puts before
   it. Without it "bar" was found, but as the beginning of "Barrel", and "hearth" is what `furnish` calls a fireplace. A name is looked for as it was said, then without "the" or "a", by whole words;
   then as furniture that goes by that word or another for it, and last by parts of words. Test: `test_what_furnish_calls_a_thing_finds_it`.

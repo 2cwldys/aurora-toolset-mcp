@@ -301,6 +301,8 @@ Import these files by their name, as any other.
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
 | `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |
 | `ratings.py` | `Ratings(table, price)`: `challenge(fields)` and `hit_points(fields)` as the toolset would save them, also for other levels than somebody has: `challenge(fields, [(class, 6)], hit)`; `most(fields, hit)`: the greatest hit points of somebody whose dice were thrown by hand. For whoever is only shown so far, or made without those windows |
+| `reckoning.py` | `Book(haks)`: `finish(fields, find)` gives somebody that you write their hit points and their challenge, `climb(fields, plan)` the levels of a `levels.Climb` with all that they bring. `priced(item, book)` writes the price into an item |
+| `fieldbook.py` | `set_in("door", fields, {"Locked": "yes"}, On(files, haks))`: settings by their names in the toolset's windows, for a blueprint that you make yourself. `KINDS` has them all, and a wrong word is answered with what there is |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |

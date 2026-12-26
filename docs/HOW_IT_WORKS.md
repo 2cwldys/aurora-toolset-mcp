@@ -25,6 +25,10 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `editors.py` | What the engine asks of the program that has the module open, with a name for each: [Editors](ENGINE.md#editors) |
 | `toolset.py` | The Aurora toolset, the first of these programs: how it starts, gets ready and closes |
 | `byfiles.py` | A module that is open without any such program: its files are held here, the jobs change them, and saving writes them. `paper.py` is made from it |
+| `sheets.py`, `fieldbook.py` | Settings of people, items, doors, shops, areas and the module without a window: the same names and words as in the toolset's windows, the field that each goes into, and what closing such a window with OK does besides |
+| `reckoning.py` | What the toolset works out while a window is open: what each level brings, from abilities and skills to spells, and what an item costs |
+| `itemeffects.py`, `templates.py` | What an item can do, by the names that the toolset shows, and which of it its kind can have. How somebody becomes a vampire, by the game's own table |
+| `books.py` | The journal and the factions of a module, made in one call |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
@@ -170,6 +174,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
 | `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
 | `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, no library works in the windows of one editor, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
