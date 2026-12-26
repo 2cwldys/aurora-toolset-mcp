@@ -35,6 +35,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import closing
 import demands
 import engine
+import held
 import inbox
 import oldnames
 import popup
@@ -66,16 +67,21 @@ BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|differ
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
 SHALL_I = "Shall I make it as the preview shows it?"
 MAKE_IT = (("yes", "Yes, make it"), ("no", "Not like this"))
+HOW_ON = (("go on", "Go on"), ("take the last step back", "Take the last step back"))  # after a stop, or what shall be different
 LEAVES = re.compile(r"/(?:new|resume|forget|quit)\b")  # commands that end an open question. All others wait until the wish is done
 SHOWN = re.compile(rf"SHOWN ONLY\. {re.escape(UNASKED)} Preview (\d+)")  # and so to each step of a wish that is new: all of them are one preview until the user says yes
 ASK_THEM = re.compile(r"\nIs there more to this wish\?.*")  # the line that it then has for others, for here the program asks
 GO_ON = "\nGo on as if it was there. The program asks the user when all is shown, and makes it: don't ask, and don't call make_it. Do the next part of the wish now, or say in one sentence what is there."
 AGREED = re.compile(r"^\W*(?:(?:y|yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|please|thanks|thank you|go ahead|go for it|just like that|like (?:that|this)|as (?:shown|it is)|i like it|looks? (?:good|great|nice|perfect)|"
                     r"(?:and )?(?:do|make|build|take|keep) (?:it|this|that|them|all of it)(?: now| then)?)\b\W*)+$", re.I)  # a yes and nothing else
-ON_THE_PAGE = re.compile(r"Yes, make it: make_it\((\d+)\)")  # its button
+ON_THE_PAGE = re.compile(r"Yes, make it: make_it\((\d+)\)$")  # its button, at the end of the first line, see pressed. The name of an area or the text of a sign may hold the same words anywhere
 A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'?t|no,? (?:thanks|thank you|don'?t))\W*$", re.I)
 FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
 HEARD = "THE USER SAYS, WHILE YOU WORK"  # so the server hands on what they said on the page or with tell.cmd
+HOLDS = "STOPPED: the user stopped you"  # so it refuses everything after the stop key, until they have said how it goes on
+EARLIER = "before this program began"  # so it says that another program heard that key, and has ended since
+STAYS = "Everything stays stopped until I say how it goes on. Answer me in one or two sentences, and call no tool."
+TAKEN_BACK = "The user has taken the last step back"  # so it tells what it did for that
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
 WORDY = 30  # words: a wish of so many can hold more than a small model keeps in its head
 ENOUGH, MOST_TIME = 95, 12 * 60  # percent of what was asked for, and seconds since the wish: then the program asks for nothing more that is missing
@@ -189,6 +195,11 @@ def dot():
 
 
 DOT = dot()
+
+
+def pressed(line):
+    """The number of the preview whose button they pressed on the page, if a line of theirs says so, or 0"""
+    return int(hit[1]) if (hit := ON_THE_PAGE.search(line.split("\n")[0].rstrip())) else 0
 
 
 class Stopped(Exception):
@@ -538,12 +549,15 @@ class Agent:
         self.names = self.box.names
         self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
+        self.maybe = 0  # the number of a preview whose button they may have pressed while something was in work. The server knows: what an answer says is no word of theirs, for a sign may say the same
+        self.aside = []  # what they typed before they stopped it: that says nothing about how it goes on
         self.wished = ""  # the wish that is worked on, in the user's words: the server writes the story of a module with it
         self.wanted = []  # what the server hears in the wish, each demand with its state in the files, see demands.py
         self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
         self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
+        self.held = False  # the server itself was stopped, and waits for the user's word
         self.later = []  # commands that came while a wish was in work
         self.new()
 
@@ -653,7 +667,9 @@ class Agent:
         """All of the wish is shown now. The program asks whether it shall be made, and makes it: no model has to think of that, or can decide it. -> is there more to do for the model?"""
         if not self.waiting or self.fast:
             return False
-        said = next(filter(ON_THE_PAGE.search, self.since), "") or (await self.answered(SHALL_I, MAKE_IT, "or what shall be different")).strip()
+        if self.maybe == self.waiting and await self.pressed_there(job):
+            return False
+        said = next(filter(pressed, self.since), "") or (await self.answered(SHALL_I, MAKE_IT, "or what shall be different")).strip()
         if LEAVES.match(said):
             self.screen.lines.insert(0, said)
             return False
@@ -661,7 +677,7 @@ class Agent:
 
     async def decided(self, said, job):
         """What the user says to the preview of their wish is done -> is there more to do for the model?"""
-        if AGREED.match(said) or ON_THE_PAGE.search(said):
+        if AGREED.match(said) or pressed(said):
             return await self.made(said, job)
         if not (gone := FORGET.match(said)) and not A_NO.match(said):  # they want it otherwise, or more of it
             if said not in job.wishes:
@@ -676,6 +692,23 @@ class Agent:
             self.told("Then nothing is made. Tell me what shall be different, or \"forget it\".")
         return False
 
+    async def pressed_there(self, job):
+        """They may have pressed the button of the preview while something was in work: an answer had such words in it. The server is asked, and makes it if it saw the click itself -> whether it is made"""
+        self.maybe, number = 0, self.waiting
+        self.screen.status("Makes it")
+        answer = await self.until_stopped(self.server("make_it", {"number": number}))
+        text = "\n".join(c.text for c in answer.content if c.type == "text")
+        if answer.is_error:
+            return False  # nobody pressed it, or a step stands in the way: then it goes on as ever
+        self.screen.did(True, text)
+        self.waiting, self.agreed = 0, True
+        job.ran_now("make_it", {"number": number}, text, True)
+        self.messages += [{"role": "user", "content": "(I pressed Make it on the preview page.)"}, {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "make_it", "arguments": {"number": number}}}]},
+                          {"role": "tool", "tool_name": "make_it", "content": text}]
+        ends = next((line for line in reversed(text.splitlines()) if line.strip() and not closing.NOTE.match(line)), "")
+        self.told(" ".join(filter(None, ("It is made.", ends, job.truth.wrong()))))
+        return True
+
     async def dropped(self):
         """The user wants nothing of what is only shown so far"""
         text, *_ = await self.call("preview", {"number": self.waiting, "drop": "all"})
@@ -686,7 +719,7 @@ class Agent:
         """Makes what the preview shows, after the user's yes, to its end: a step that doesn't work is left out, for the model to mend. -> is there anything to mend?"""
         number, wish = self.waiting, " | ".join(job.wishes)
         words = in_words("make_it", {"number": number}, self.box.doing)
-        self.since = ["yes" if ON_THE_PAGE.search(said) or not YES.search(said) else said]
+        self.since = ["yes" if pressed(said) or not YES.search(said) else said]
         text, fine, was, same = "", False, "", 0
         for _ in range(STEPS):
             self.screen.step(words)
@@ -771,15 +804,21 @@ class Agent:
                 return GO_ON.strip(), [], True
         written = lambda: "\n".join(c.text for c in answer.content if c.type == "text")
         try:
-            answer = await self.server(name, args, progress_callback=self.goes_on)
+            answer = await self.server(name, args, said=args.get("user_said", "") if name == "make_it" else "", progress_callback=self.goes_on)
             if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
                 if not await self.confirm(SHALL_I):
                     return "The user said no, so nothing was made. Ask what should be different, and preview again.", [], False
-                answer = await self.server(name, {**args, "user_said": "yes"}, progress_callback=self.goes_on)
+                answer = await self.server(name, {**args, "user_said": "yes"}, said="yes", progress_callback=self.goes_on)
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
             self.screen.trouble(f"The call failed: {err}"[:300])
             return f"The call failed: {err}", [], False
         text = written()
+        if HOLDS in text and EARLIER in text and self.wished and not self.held:  # they stopped it, closed all, and began anew: what they wished here is later than that, and their own word
+            back = await self.goes_on_so(self.wished if held.meant(self.wished).ends else "go on")
+            return (f"{back}\nTheir wish is part of that. " if back else "") + "The user goes on with this wish, so nothing is stopped any more. Call it once more.", [], False
+        if HOLDS in text and not self.held:
+            self.held = True
+            self.set_aside()
         if shown := SHOWN.search(text):
             self.waiting, self.since, text = int(shown[1]), [], ASK_THEM.sub(GO_ON, text)
         elif name == "preview":
@@ -789,8 +828,8 @@ class Agent:
         elif name in ("open_module", "close_toolset") and not answer.is_error:
             self.waiting = 0
             self.screen.now("module", name=re.sub(r"(?:_agent)?(?:\.mod)?$", "", re.split(r"[\\/]", str(args.get("module", "")))[-1]))
-        if pressed := ON_THE_PAGE.search(text):  # while something was in work, the server told of it
-            self.since.append(pressed[0])
+        if hit := re.search(rf"{HEARD}: .*{ON_THE_PAGE.pattern}", text, re.M):  # while something was in work, they may have pressed it. No word of theirs is made of that, see pressed_there
+            self.maybe = int(hit[1])
         self.worked = ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("worked", [])  # the libraries that did something in it, for the list of proven.py
         text, fine = self.for_phone(text), not answer.is_error
         if not fine and text:  # nothing the user has to do anything about: the model reads it and does it another way
@@ -969,9 +1008,11 @@ class Agent:
                                 and ("new_area" in job.did and "review_area" not in job.did or "the wish names" in line or "the wish says" in line))[:1600]  # an area that was there before keeps its old faults
         return ""
 
-    async def server(self, name, args, **more):
-        """Calls a tool of the server. The user's own wish goes along, so no model has to repeat it"""
-        answer = await self.client.call_tool(name, args, **more, **({"meta": {"wish": self.wished}} if self.wished else {}))
+    async def server(self, name, args, said="", **more):
+        """Calls a tool of the server. The user's own wish goes along, so no model has to repeat it. said: what they have just typed or pressed here, as an answer to this very question: it counts as
+        their own word, which nothing that a model writes ever does"""
+        meta = {**({"wish": self.wished} if self.wished else {}), **({"said": said} if said else {})}
+        answer = await self.client.call_tool(name, args, **more, **({"meta": meta} if meta else {}))
         if (rows := ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("demands")) is not None:
             self.wanted = demands.read(rows)
         return answer
@@ -996,7 +1037,7 @@ class Agent:
 
     def wishes(self, words, more=False):
         """What was wished, from what they say now. A mere yes or no is no wish. more: it belongs to the one before, as do the answer to a question and what they say to a preview"""
-        if AGREED.match(words) or ON_THE_PAGE.search(words) or FORGET.match(words) or A_NO.match(words):
+        if AGREED.match(words) or pressed(words) or FORGET.match(words) or A_NO.match(words):
             return
         last = next((one["content"] for one in reversed(self.messages) if one["role"] in ("assistant", "user")), "") if self.wished else ""
         self.wished = f"{self.wished.rstrip(' .')}. {words}" if self.wished and (more or self.waiting or closing.question(last)) else words
@@ -1056,11 +1097,19 @@ class Agent:
 
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
-        self.busy = True
-        if self.stop.is_set() or self.agreed:  # they stopped it before and now say how to go on, or their last yes counts no longer
+        back = ""
+        if self.stop.is_set() or self.held:  # they stopped it before and now say how to go on
+            means = held.meant(wish)
+            if not means.ends:
+                await self.stays_so(wish, means)
+                return
             self.stop.clear()
-            await self.server("resume", {})
-        decides = self.waiting and not self.paused and (AGREED.match(wish) or ON_THE_PAGE.search(wish) or FORGET.match(wish))  # about what is only shown so far
+            back = await self.goes_on_so(wish)
+            self.take_up(means)
+        elif self.agreed:  # their last yes counts no longer. What they say now is a wish: "the player shall bring it back" takes nothing back
+            await self.goes_on_so("")
+        self.busy = True
+        decides = self.waiting and not self.paused and (AGREED.match(wish) or pressed(wish) or FORGET.match(wish))  # about what is only shown so far
         self.agreed = self.paused = False
         try:
             if decides:
@@ -1069,14 +1118,17 @@ class Agent:
                 await self._work(job=job)
                 return
             await self.heard(wish)
+            if back:
+                self.messages[-1]["content"] += f"\n({back})"
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
             await self._work(await self.pitfalls() + await self.in_order(wish))
         except Stopped:
             self.close_calls()
+            self.set_aside()
             self.asks = True  # perhaps: the call that was stopped may have come to a question
             self.messages.append({"role": "user", "content": "(I stopped you here.)"})
-            self.screen.trouble("Stopped. Tell me how to go on.")
+            self.screen.asks("Stopped. How shall it go on?", HOW_ON, "or what shall be different")
         except Problem:
             self.close_calls()
             raise
@@ -1090,6 +1142,51 @@ class Agent:
             self.screen.status()
             self.screen.lines[:0], self.later = self.later, []
             self.busy = False
+
+    def set_aside(self):
+        """What waited in line when they stopped it was typed before that"""
+        self.aside += self.screen.said()
+
+    def take_up(self, means):
+        """They have said how it goes on. "Go on" means what they typed before that, too. With anything else that is not done unasked, but they are told"""
+        lines, self.aside = self.aside, []
+        if means.choice == "on":
+            self.screen.lines[:0] = lines
+        elif lines:
+            self.screen.note("Not done, for you typed it before you stopped: " + " | ".join(f'"{line}"' for line in lines) + ". Say it again if you still want it.")
+
+    async def stays_so(self, words, means):
+        """After a stop they said "wait", or asked something: nothing goes on, but a question gets its answer, in words"""
+        self.messages.append({"role": "user", "content": words + (f"\n({STAYS})" if means.choice == "ask" else "")})
+        if means.choice == "ask":
+            self.busy, told = True, ""
+            self.stop.clear()  # else the model is cut off at its first word
+            try:
+                self.screen.status("Answers you. Nothing else goes on")
+                told = (await self.until_stopped(asyncio.to_thread(self.model.reply, self.messages, [], self.stop, lambda text: None)))["content"].strip()
+            except (Problem, Stopped):
+                pass
+            finally:
+                self.busy = False
+                self.stop.set()
+                self.screen.status()
+            if told:
+                self.told(told)
+        else:
+            self.messages.append({"role": "assistant", "content": "It stays stopped."})
+        self.screen.asks("It stays stopped. How shall it go on?", HOW_ON, "or what shall be different")
+
+    async def goes_on_so(self, words):
+        """The server hears how it goes on after a stop, in the user's own words -> what it did for that, if they wanted the last step back. The model gets that together with their words"""
+        self.held = False
+        with contextlib.suppress(Exception):  # without the server the next call says so
+            answer = await self.server("resume", {}, said=words)
+            text = "\n".join(c.text for c in answer.content if c.type == "text")
+            if TAKEN_BACK in text:
+                self.waiting = 0
+                self.screen.note(f"  {text[text.find(TAKEN_BACK):].splitlines()[0]}")
+                return text[text.find(TAKEN_BACK):]
+        return ""
 
     async def away(self, words):
         """The user leaves the PC or comes back, in plain words. The program hears that, as it does with fast mode -> True if they just left"""

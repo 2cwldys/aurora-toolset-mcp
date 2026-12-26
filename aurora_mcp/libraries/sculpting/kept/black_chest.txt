@@ -1,19 +1,26 @@
 # A chest of two pieces, sculpted by plain steps, opens and stands in the hall
 world: test_sculpting.world
-call: new_area(name="Hall", tileset="tkeep", width=2, height=2)
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
 call: sculpt(name="Black Chest", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a box called lid on top of the body, 1 x 0.6 x 0.1 m, oak", "the lid opens at the back"])
 call: make_thing(what="sculpted Black Chest", area="Hall")
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 214, 2026-12-25, 31b851e8: the answer says that only make_thing brings it into the module
-accepted: after update 225, 2026-12-25, 5126971c: whoever builds a chest from the ground up is told how large those of the game are
 accepted: after update 233, 2026-12-25, 42bb2dab: the answer names the very next calls, so that a small model goes on by itself; the row of the placeable is one further since the merge
 accepted: after update 233, 2026-12-25, 25478aad: steps that build a body get the nearest chest of the game instead, in the size and material of the step
 accepted: after update 233, 2026-12-25, 77d0d5b5: only from scratch does without the game's own thing, for a small model says nothing without meaning it
+accepted: after update 287, 2026-12-26, 65f985a8: its blueprint goes into the module itself now, where the toolset can open and change it
+accepted: after update 288, 2026-12-26, aea8fb64: they stood in the wall: the hall has rooms now, and nothing is put where there is no floor
 ---
 said 1
-  - Made and saved: hall (Hall), Keep, 2 x 2 tiles
-  - Players begin in Hall at 10.0, 10.0, looking north
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Begun with plc_chest1 of the game (plc_chest1), the nearest to it, as a start: change of it what the wish wants otherwise. Also near: plc_chest2 (plc_chest2), plc_chest4 (plc_chest4), x3_plc_chest001 (x3_plc_chest001): begin="plc_chest2" takes that one. begin="from scratch" builds it from the ground up.
   - Your body became that one: it is of black iron.
@@ -23,7 +30,7 @@ said 2
   - It moves: lid (open).
   - Look at the picture: is it what was wanted? If not, sculpt again with name='Black Chest' and only the new steps ("undo" takes the last one back). Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Black Chest", area="NAME OF THE AREA").
 said 3
-  - Placed in hall and saved, nothing more to do: OK: placeable Black Chest at (10, 10) m.
+  - Placed in hall and saved, nothing more to do: OK: placeable Black Chest at (20, 20) m.
   - Made 'Black Chest', blueprint black_chest, a container, 1.00 x 0.60 x 0.80 m, sculpted in 3 steps. Size 1.00 x 0.60 x 0.80 m (wide, deep, tall), 24 triangles. Its states: close, close2open, damage, dead, default, die, open, open2close. Moving objects: lid. People walk around it. It sounds like chest_large. The game opens and closes it by itself when somebody looks inside. placeables.2da row 210, blueprint black_chest, container.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: sculpt with name='Black Chest' and new steps, then make_thing("sculpted Black Chest") again.
@@ -33,14 +40,22 @@ said 3
     | #2e2d32 #25262e #272930 #25262e
     | #2b2e38 #2a2d37 #2b2e38 #2a2d37
 module
-  hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+  au_barred.nss: as in libraries/life/scripts
+  black_chest.utp: AnimationState 2, Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
     tiles, north on top: number/turns^height
-      | 0/3 0/3
-      | 0/3 0/3
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
     lights: a is 4 14 3 3
   hall.git
-    placeable black_chest: at 10.2 10.1, 0°
-  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable black_chest: at 20.2 20.1, 0°
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
     Mod_HakList: my_things
 hak my_things
   black_chest.dds: 1024 x 1024
@@ -52,6 +67,5 @@ hak my_things
     pictures: black_chest 24 triangles
     movements: close 0.03 s, close2open 0.80 s, damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s, open 0.03 s, open2close 0.80 s
   black_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  black_chest.utp: AnimationState 2, Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
   placeables.2da: 211 rows
     row 210, new: Label "Black Chest", ModelName black_chest

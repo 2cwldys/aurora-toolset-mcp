@@ -8,9 +8,11 @@ call: make_person(who="a frost dwarf hexer, level 4")
 shows: people hakbox.after, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
 accepted: after update 253, 2026-12-25, d46cbd03: the first one
 accepted: after update 279, 2026-12-26, 3e65491c: people wear plain and royal clothes now that are put together from the game's own pieces: a smith has a leather apron
+accepted: after update 288, 2026-12-26, 50e04ec1: a hall without rooms says that it has no floor yet
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
   - Written into my_things.hak.

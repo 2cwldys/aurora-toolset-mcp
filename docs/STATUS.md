@@ -1,7 +1,17 @@
 # Status
 
-Last updated 2026-12-24. "Proven" means done on the real toolset and then confirmed in the saved module file.
+Last updated 2026-12-26. "Proven" means done on the real toolset and then confirmed in the saved module file.
 **Nothing has been played in the game yet.** The checks show that the data is right, not how it plays.
+
+## The Node toolset
+**Under construction.** This is where the project is heading: a toolset of its own that runs in your browser. It makes a whole module by itself and hands it to Aurora, to Moonglow, or straight to the game.
+
+| | |
+|---|---|
+| **There today** | The previewer: you walk through everything before it is made, change it and say yes. All that is shown there is already worked out on files alone, without the toolset |
+| **There today** | In fast mode much of what is new goes into the module as finished files, and the toolset only takes it over |
+| **Still missing** | Writing the finished module without any toolset, handing it to Moonglow, and changing things by hand on the page itself |
+| **When is it done?** | When a module made that way opens in Aurora and in Moonglow, is saved there and opens again, with nothing lost or changed, and runs in the game |
 
 ## Proven
 | Area | What was done |
@@ -100,7 +110,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Where it may go | Other folders refused without the user's yes, also through links and `..`; every answer to the question tried with a real client; a model that gives itself permission gets nothing |
 
 ## Built, not tried on the real toolset
-- Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
+- Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press, and so are the buttons that wait for you after it.
 - Replacing the original module after your yes, or with `dont_ask.txt`: done with real module files, not yet at the end of a real session.
 - Real-mouse mode.
 - Freesound with a key of your own, and Wikimedia's own search: only with made-up answers.

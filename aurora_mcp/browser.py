@@ -1,5 +1,6 @@
 """The preview page in the user's own browser. A small Node.js server without any packages shows it, only on this computer, and it ends with this process. The first
 scene opens the default browser; after that the open page changes by itself."""
+import contextlib
 import ctypes
 import json
 import os
@@ -18,6 +19,7 @@ from PIL import Image
 import flags
 import outside
 import stage
+import turns
 
 HERE = Path(__file__).resolve().parent
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -122,10 +124,11 @@ class Browser:
     """heard: is called with what the user writes on the page, and whether they said yes to what is shown"""
     def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened):
         self.folder, self.heard, self.opens = Path(folder), heard, opens
-        self.server, self.url, self.pages, self.opened, self.scene = None, "", 0, 0.0, ""
+        self.server, self.url, self.pages, self.opened, self.scene, self.since = None, "", 0, 0.0, "", float("-inf")  # since: when the page began to show this scene
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
         self.captured = lambda what: None  # what a hidden page took for the phone
+        self.clicked = lambda ask, answer, words: None  # which button of the question ask() the user pressed
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
@@ -188,6 +191,9 @@ class Browser:
             elif "captured" in what:
                 self.captured(what["captured"])
                 continue
+            elif "answer" in what:  # a button of the question that lies over the page
+                self.clicked(what.get("ask", ""), what["answer"], what.get("said", ""))
+                continue
             elif "said" in what:
                 self.answered.add(what.get("scene", ""))
                 self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
@@ -219,19 +225,13 @@ class Browser:
         self.start()
         while not self.said.empty():
             self.said.get_nowait()
+        self.since = self.since if self.scene == scene else time.monotonic()
         self.scene, said, unseen = scene, "", None
         self.tell(show=scene)
         self.showing()
         flat = self.as_it_is(scene) if picture else None
         if not self.pages:
-            why = in_the_way() if how == "browser" else ""
-            if how == "browser" and not why:
-                if time.time() - self.opened > OPENING:  # else it is just opening
-                    self.opened = time.time()
-                    if not self.opens(self.url):
-                        why = "no browser is set as the usual one"
-            if why or how == "address":
-                said = f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}"
+            why, said = self.comes(how)
             if picture and not flat and (said or how == "off"):
                 unseen = hidden(self.url, self.folder, gently=bool(why))
             if not unseen and (said or how in ("off", "")):
@@ -245,6 +245,25 @@ class Browser:
                 unseen.kill()
                 self.pages = 0  # nobody looks at anything, so nothing has to follow the building
         return shot, " ".join(filter(None, (said, trouble)))
+
+    def comes(self, how):
+        """Opens the page for the user, if they like that -> (why it doesn't open, what to tell them about it). how: as for show"""
+        why = in_the_way() if how == "browser" else ""
+        if how == "browser" and not why and time.time() - self.opened > OPENING:  # else it is just opening
+            self.opened = time.time()
+            if not self.opens(self.url):
+                why = "no browser is set as the usual one"
+        return why, f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}" if why or how == "address" else ""
+
+    def ask(self, question, how=""):
+        """A question with buttons lies over each page until it is answered, see held.py. question: {"id", "title", "text", "answers": [[key, words]], "words": what may be written, or ""}, None takes it
+        away. how: as for show, if the page shall open for it -> what to tell the user about the page"""
+        with self.turn:
+            if question and how in ("browser", "address"):
+                self.start()
+            if self.runs:
+                self.tell(ask=question)
+            return self.comes(how)[1] if question and self.runs and not self.pages and how else ""
 
     def as_it_is(self, scene):
         """The file of a scene that is a picture itself, such as a loading screen: nobody has to draw it. Several are put below each other. None for any other"""
@@ -307,10 +326,15 @@ class Browser:
             self.tell(asked=scene)
         return new
 
-    def answer(self, seconds):
-        """Waits for what the user says on the page -> (words, said yes), or None"""
+    def unmade(self, scene):
+        """It was taken back: a preview again, of which nothing is made"""
+        if flags.changed(self.folder, scene, state="preview", where="") and self.pages and self.scene == scene and self.runs:
+            self.tell(show=scene)
+
+    def answer(self, seconds, ends=lambda: False):
+        """Waits for what the user says on the page -> (words, said yes), or None. ends: nobody waits any longer"""
         until = time.time() + seconds
-        while (left := until - time.time()) > 0:
+        while (left := until - time.time()) > 0 and not ends():
             try:
                 what = self.said.get(timeout=min(left, 1))
             except queue.Empty:
@@ -332,43 +356,94 @@ class Browser:
 
 
 class Recipes:
-    """What it takes to make each preview, so that nobody sends it twice. In a file: the user may come back to one tomorrow"""
+    """What it takes to make each preview, so that nobody sends it twice. In a file: the user may come back to one tomorrow, and another server of theirs, for another agent, writes into the same one"""
     def __init__(self, path, most=60):
         self.path, self.most, self.now = Path(path), most, 0  # now: the number of a wish that goes on
         self.told = lambda one: None  # is called with a preview whose list of what was asked for is new
+        self.turn = threading.RLock()  # a click comes from the thread that listens to the page
+        self.name = f"{os.getpid()}-{id(self)}"  # which server this is
 
     def all(self):
-        try:
-            return json.loads(self.path.read_text("utf-8"))
-        except (OSError, ValueError):
-            return []
+        for left in range(20, -1, -1):
+            try:
+                return json.loads(self.path.read_text("utf-8"))
+            except FileNotFoundError:
+                return []
+            except (OSError, ValueError):  # another server writes it at this very moment, or somebody looks through all files
+                if left:
+                    time.sleep(0.01)
+        return []
+
+    @contextlib.contextmanager
+    def alone(self):
+        """One after another, whoever it is, also another server -> the file that says so"""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.turn, self.path.with_suffix(".lock").open("a+b") as file:
+            for _ in range(100):
+                try:
+                    turns.lock(file)
+                    break
+                except OSError:
+                    time.sleep(0.02)
+            yield file
+
+    @contextlib.contextmanager
+    def changed(self):
+        """The rows, to be changed in place, and written when it ends. One after another: else the last one to write would undo what the others wrote meanwhile"""
+        with self.alone():
+            rows = self.all()
+            yield rows
+            stage.keep(self.path, json.dumps(rows, ensure_ascii=False), same=False)
 
     def next(self):
-        return self.now or max((one["number"] for one in self.all()), default=0) + 1
+        """The number for a new one. While it is being drawn it stands in no row yet, and another server that begins one meanwhile must not get the same: its own would push this one out"""
+        if self.now:
+            return self.now
+        with self.alone():
+            top, note = max((one["number"] for one in self.all()), default=0), self.path.with_suffix(".numbers")
+            try:
+                given = {int(number): whose for number, whose in json.loads(note.read_text("utf-8")).items() if int(number) > top}
+            except (OSError, ValueError, AttributeError):
+                given = {}
+            number = next(one for one in range(top + 1, top + len(given) + 2) if given.get(one, self.name) == self.name)
+            if given.get(number) != self.name:
+                stage.keep(note, json.dumps({**given, number: self.name}), same=False)
+        return number
 
-    def add(self, number, scene, title, steps, scenes=(), wish="", asked=()):
+    def add(self, number, scene, title, steps, scenes=(), wish="", asked=(), module=""):
         """steps: [[a tool, what it is called with]]. scenes: all that show it. A wish that has more steps now keeps its number, but a yes was only for what it had then. wish: what the user said,
-        if it is known. All that they said to this one stays with it. asked: what they asked for, and what of it is there, see demands.ticks"""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        said = [*dict.fromkeys([*(self.get(number) or {}).get("wishes", []), *([wish] if wish else [])])] if number else []
-        rows = [one for one in self.all() if one["number"] != number] + [{"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()),
-                                                                          **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {}), **({"asked": [*asked]} if asked else {})}]
-        self.path.write_text(json.dumps(rows[-self.most:], ensure_ascii=False), "utf-8")
-        if rows[-1].get("asked"):
-            self.told(rows[-1])
+        if it is known. All that they said to this one stays with it. asked: what they asked for, and what of it is there, see demands.ticks. module: for which one it was shown, "" for any"""
+        with self.changed() as rows:
+            said = next((one.get("wishes", []) for one in rows if one["number"] == number), []) if number else []
+            said = [*dict.fromkeys([*said, *([wish] if wish else [])])] if number else []
+            one = {"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()), **({"module": str(module)} if module else {}),
+                   **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {}), **({"asked": [*asked]} if asked else {})}
+            rows[:] = [*(row for row in rows if row["number"] != number), one][-self.most:]
+        if one.get("asked"):
+            self.told(one)
 
-    def agree(self, number, words=""):
-        """The user said yes to this one"""
-        rows = [{**one, "yes": words or "yes"} if one["number"] == number else one for one in self.all()]
-        self.path.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
+    def agree(self, number, words="", own=False):
+        """The user said yes to this one. own: with a click of their own, or typed where a program saw it. Else an agent says so"""
+        self.note(number, yes=words or "yes", **({"own": True} if own else {}))
 
     def note(self, number, **what):
         """Writes down what became of it: done, so many of its steps are made, or made, all of them"""
-        self.path.write_text(json.dumps([{**one, **what} if one["number"] == number else one for one in self.all()], ensure_ascii=False), "utf-8")
+        with self.changed() as rows:
+            for one in rows:
+                if one["number"] == number:
+                    one |= what
         if "asked" in what and (one := self.get(number)):
             self.told(one)
 
-    def get(self, number=0, scene=""):
-        """The one with this number or scene, or the last one. None if there is none"""
-        found = [one for one in self.all() if (scene in (one["scene"], *one.get("scenes", ())) if scene else one["number"] == number if number else True)]
+    def call_off(self, module=""):
+        """The user wants something else: a yes to what is not made yet counts no longer -> the numbers of those"""
+        with self.changed() as rows:
+            gone = [one for one in rows if one.get("yes") and not one.get("made") and one.get("module", "") in ("", module)]
+            for one in gone:
+                one |= {"yes": "", "own": False}
+        return [one["number"] for one in gone]
+
+    def get(self, number=0, scene="", module=None):
+        """The one with this number or scene, or the last one. None if there is none. module: the last one that was shown for this one, or for any"""
+        found = [one for one in self.all() if (scene in (one["scene"], *one.get("scenes", ())) if scene else one["number"] == number if number else module is None or one.get("module", "") in ("", module))]
         return found[-1] if found else None

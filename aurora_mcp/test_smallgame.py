@@ -566,6 +566,15 @@ def world():
                        beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode(), "workspace/tower.glb": tower()})
 
 
+def with_lids():
+    """The same, and a lid can be heard, and the lights have colors and names, four of each hue as in the game"""
+    hues = ("White", 1, 1, 1), ("Yellow", 1, 1, 0), ("Green", 0, 1, 0), ("Aqua", 0, 1, 1), ("Blue", 0, 0, 1), ("Purple", 1, 0, 1), ("Red", 1, 0, 0), ("Orange", 1, 0.5, 0)
+    lights = [(f"{kind}{hue}", *(f"{much * max(one, pale):g}" for one in color)) for hue, *color in hues for kind, much, pale in (("PaleDark", 1, 0.5), ("Dark", 1, 0), ("Pale", 2, 0.5), ("", 2, 0))]
+    return world().with_files({
+        "placeableobjsnds.2da": table("Label Opened Closed Destroyed Used Locked ArmorType", "none **** **** **** **** **** wood", "chest_large a b c **** d wood", "lever a b c d **** wood"),
+        "lightcolor.2da": table("LABEL RED GREEN BLUE TOOLSETRED TOOLSETGREEN TOOLSETBLUE", *(" ".join(one + one[1:]) for one in lights))})
+
+
 def with_castles():
     """The same, and "Castle Hall" says what kind of place it is"""
     return world().with_files({"tic01.set": world().files["tkeep.set"]})

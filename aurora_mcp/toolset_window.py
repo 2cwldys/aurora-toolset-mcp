@@ -30,7 +30,7 @@ import win32clipboard
 import win32con
 import win32gui
 import win32process
-from panic import PanicKey
+from panic import watched
 from PIL import Image, ImageChops, ImageGrab, ImageStat
 
 pyautogui.FAILSAFE = True
@@ -227,7 +227,7 @@ class ToolsetWindow:
     origin = (0, 0)  # where the pictured monitor starts
 
     def __init__(self, exe=None, module=None, attach=False, wait=90):
-        self.panic = PanicKey().start()
+        self.panic = watched().start()  # the same key as for the whole program: what was stopped before this window opened stays stopped
         self.pid = self._find_pid()
         if self.pid and not attach:
             raise RuntimeError("The toolset is already open. Close it first so the agent's own copy of the "

@@ -46,7 +46,7 @@ class Room(unittest.TestCase):
 
     def test_a_short_text_says_what_for_and_what_it_needs(self):
         lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
-        self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. guide(\'make_lamp\') has the rest.')
+        self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. Rest: guide(\'make_lamp\').')
         self.assertLessEqual(len(toolroom.first_of("word " * 100)), toolroom.MOST + 1)
         self.assertEqual(toolroom.first_of("Makes a lamp that shines at night; " + "and then on and on " * 20), "Makes a lamp that shines at night.")
 
@@ -56,7 +56,23 @@ class Room(unittest.TestCase):
         self.assertEqual(toolroom.fitted(some, room=5000), {})
         self.assertEqual([*toolroom.fitted(some, last={"c"}, room=1500)], ["b"])
         self.assertEqual([one.description == text for one, text in zip(some, before)], [True, False, True, True])
-        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=0)], ["a", "c"])  # what is short stays
+        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=0)], ["a", "c"])  # what is short stays, "b" had been cut before
+
+    def test_the_tighter_it_is_the_closer_they_are_cut(self):
+        """The longest first, always from the whole text, and no closer than there is need for"""
+        text = "It makes a lamp of oak or iron for a wall, a table or the corner of a tavern, and it never goes out even in the rain: with one flame or with many, as you like it best. And more. " + "x" * 300
+        some = [tool("long", text), tool("short", "It makes a bell. " + "x" * 300)]
+        sizes = []
+        for room in range(400, 100, -20):
+            for one, whole in zip(some, (text, "It makes a bell. " + "x" * 300)):
+                one.description = whole
+            before = toolroom.fitted(some, room=room)
+            self.assertEqual(before.get("long"), text)
+            self.assertTrue(some[0].description.startswith("It makes a lamp of oak or iron") and some[0].description.endswith(". Rest: guide('long')."), some[0].description)
+            sizes.append(len(some[0].description))
+        self.assertEqual(sizes, sorted(sizes, reverse=True))
+        self.assertGreater(len({*sizes}), 3)
+        self.assertEqual(some[1].description, "It makes a bell. Rest: guide('short').")
 
     def test_many_libraries_cost_little(self):
         some = [tool(f"make_{n}", f"Make thing number {n} from a sentence. " + "All about it. " * 30, "what") for n in range(25)]
@@ -87,7 +103,7 @@ class Server(unittest.TestCase):
         self.assertGreater(len(aurora_mcp.untold), 8)
         for name in aurora_mcp.untold:
             self.assertLess(len(self.known[name].description), len(self.whole[name]))
-            for need in self.known[name].parameters.get("required", ()):
+            for need in needs if len(needs := self.known[name].parameters.get("required", ())) > 1 else ():  # a single one stands in the form of the tool
                 self.assertIn(need, self.known[name].description)
             self.assertIn(self.words[name], aurora_mcp.guide(name))
 
@@ -104,7 +120,7 @@ class Server(unittest.TestCase):
     def test_a_local_agent_reads_whole_texts(self):
         name = next(iter(aurora_mcp.untold))
         self.assertEqual(toolbox.for_model(sent()[name])["function"]["description"][:60], self.whole[name][:60])
-        self.assertNotIn("has the rest", toolbox.for_model(sent()[name])["function"]["description"])
+        self.assertNotIn("Rest: guide(", toolbox.for_model(sent()[name])["function"]["description"])
 
     def test_a_local_agent_chooses_as_before(self):
         """For each wish of its trials, and for one that opens each library, a model has the very same in front of it as with whole texts"""

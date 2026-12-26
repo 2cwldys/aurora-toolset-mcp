@@ -787,6 +787,50 @@ class Pages(Tried):
                 self.assertEqual(self.ask(port, f"/{secret}/scenes/one-1", "POST", b"no", **own)[0], 404)
                 self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["bad.exe", "one-1.jpg", "one-1.json", "secret.json"])
 
+    def test_a_question_waits_on_each_page_until_it_is_answered(self):
+        """Also on one that opens later, such as the phone: whoever stopped everything has to find the buttons"""
+        question = {"id": "stop", "title": "Stopped", "text": "How shall it go on?", "answers": [["on", "Go on"]], "words": "or write it"}
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines), contextlib.ExitStack() as pages:
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                own = {"Origin": f"http://127.0.0.1:{port}"}
+
+                def tells(what):
+                    server.stdin.write(json.dumps(what).encode() + b"\n")
+                    server.stdin.flush()
+
+                def opens():
+                    line = pages.enter_context(contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=60)))
+                    line.request("GET", f"/{secret}/news")
+                    news = line.getresponse()
+
+                    def hears():
+                        while not (text := news.readline()).startswith(b"data: "):
+                            self.assertTrue(text, "the page was closed")
+                        return json.loads(text[6:])
+                    self.assertIn("pages", json.loads(next(lines)))
+                    return hears
+                tells({"show": "one-1"})
+                first = opens()
+                self.assertEqual(first(), {"show": "one-1"})
+                tells({"ask": question})
+                self.assertEqual(first(), {"ask": question})
+                later = opens()
+                self.assertEqual([later(), later()], [{"show": "one-1"}, {"ask": question}])
+                tells({"picked": "one-1", "key": "a", "ask": "page 7"})  # the list says so who has asked for something. A page that was opened after that had no card, and nobody could answer
+                self.assertEqual(first(), {"picked": "one-1", "key": "a", "ask": "page 7"})
+                late = opens()
+                self.assertEqual([late(), late()], [{"show": "one-1"}, {"ask": question}])
+                later()
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", json.dumps({"ask": "stop", "answer": "x" * 99, "words": "slowly"}).encode(), **own)[0], 200)
+                self.assertEqual(json.loads(next(lines)), {"said": "slowly", "yes": False, "scene": "one-1", "ask": "stop", "answer": "x" * 40})
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b'{"ask": "stop", "answer": "on"}', Origin="http://evil.example")[0], 403)  # another page presses nothing here
+                tells({"ask": None})
+                self.assertEqual([first(), later()], [{"ask": None}] * 2)
+                last = opens()
+                tells({"show": "two"})
+                self.assertEqual([last(), last()], [{"show": "one-1"}, {"show": "two"}])
+
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -891,6 +935,22 @@ class Pages(Tried):
         page.made("a-1", "the working copy mill_agent.mod")
         self.assertEqual([self.scene("a-1")[key] for key in ("state", "where")], ["made", "the working copy mill_agent.mod"])
         page.made("gone-1")  # it was tidied away, and nobody minds
+
+    def test_a_pressed_button_is_no_word_for_the_talk(self):
+        """It reaches whoever asked. As words it would be taken for a wish, and the next step would wait for it"""
+        page, pressed = self.browser(opens=lambda url: self.reader(url, says={"ask": "stop", "answer": "back", "words": "too dark"}) or True), []
+        came = threading.Event()
+        page.clicked = lambda *what: (pressed.append(what), came.set())
+        self.assertEqual(page.ask({"id": "stop"}), "")  # nobody has a page, and none is wanted
+        self.assertFalse(page.runs)
+        with mock.patch.object(browser, "in_the_way", lambda: ""):
+            page.show("a-1")
+        self.assertTrue(came.wait(60))
+        self.assertEqual((pressed, self.heard), ([("stop", "back", "too dark")], []))
+        self.assertIsNone(page.answer(0.1))
+        waits = time.monotonic()
+        self.assertIsNone(page.answer(120, ends=lambda: True))  # it was said in another way meanwhile
+        self.assertLess(time.monotonic() - waits, 60)
 
     def test_an_open_page_follows_but_a_question_stays(self):
         page = self.browser(opens=lambda url: self.reader(url) or True)
@@ -1002,6 +1062,37 @@ class Pages(Tried):
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(json.loads(got.stdout), ["Stands", "odd1", {"known": ["pause1", "walk"], "others": ["odd1"]}])
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_what_is_read_begins_below_the_words_at_the_top(self):
+        """The words of a wish took two lines, and the second one lay under the first tune"""
+        text = (HERE / "page" / "page.js").read_text("utf-8").replace("\r\n", "\n")
+        own, about = (re.search(rf"(?ms)^function {name}\(\) \{{.*?^\}}\n", text)[0] for name in ("under", "about"))
+        self.assertEqual(about.rstrip().splitlines()[-2].strip(), "under();")  # last: the badge above the title takes a line, too
+        asks = f"""const out = []; let head;
+            const box = (left, top, width) => ({{ style: {{ top: '' }}, getBoundingClientRect() {{ return {{ left, width, top: parseFloat(this.style.top) || top }}; }} }});
+            const lists = {{ read: box(210, 168, 860), sounds: box(0, 0, 0) }};
+            const $ = (name) => lists[name], document = {{ querySelector: () => ({{ getBoundingClientRect: () => head }}) }};
+            {own}
+            for (head of [{{ right: 594, bottom: 189 }}, {{ right: 594, bottom: 150 }}, {{ right: 190, bottom: 400 }}, {{ right: 594, bottom: 189.4 }}]) {{ under(); out.push(lists.read.style.top); }}
+            console.log(JSON.stringify([out, lists.sounds.style.top]));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [["201px", "", "", "202px"], ""]))  # it moves only if it has to, and not for words beside it
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_line_goes_along_in_the_notes_that_are_played(self):
+        asks = f"""globalThis.document = {{ createElement: (kind) => ({{ kind, kids: [], dataset: {{}}, style: {{ setProperty(name, value) {{ this[name] = value; }} }}, append(...more) {{ this.kids.push(...more); }},
+                replaceChildren(...more) {{ this.kids = more; }}, setAttribute() {{}}, addEventListener(name, run) {{ this[name] = run; }} }}) }};
+            import('{(HERE / 'page' / 'reading.js').as_uri()}').then(({{ read }}) => {{
+                const parts = [{{ by: 'By night', text: 'a waltz', picture: 'notes.png', hear: 'a.mp3' }}, {{ by: 'A map', picture: 'map.png' }}, {{ text: 'Welcome!', hear: 'b.mp3' }}], heard = [];
+                const shown = (hear) => {{ const place = document.createElement('article'); read(place, parts, () => false, () => {{}}, false, hear); return place.kids; }};
+                const kinds = (rows) => rows.map((row) => row.kids.map((one) => one.className ?? one.kind));
+                const rows = shown((button, file, {{ moved }}) => {{ heard.push(file); moved(0.4); }});
+                for (const row of rows) row.kids.find((one) => one.className === 'hear')?.click({{ preventDefault() {{}} }});
+                console.log(JSON.stringify([kinds(rows), heard, rows[0].kids[2].style['--far'], rows[0].kids[2].kids[0].src, kinds(shown(null))]));
+            }});"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [[["hear", "strong", "sheet", "p"], ["strong", "img"], ["hear", "p"]], ["a.mp3", "b.mp3"], 0.4, "notes.png",
+                                                                               [["strong", "img", "p"], ["strong", "img"], ["p"]]]))  # on the phone nothing plays: there it is only a picture
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_one_looks_into_a_room_at_what_it_is_about(self):
@@ -1563,6 +1654,31 @@ class Tools(Tried):
         self.assertEqual(settings.of("preview"), "browser")
         self.assertIn("preview is one of browser", self.call("prefer", what="preview", choice="sideways")[1])
         self.assertIn("There is no setting", self.call("prefer", what="weather", choice="sun")[1])
+
+    def test_two_servers_never_give_the_same_number_and_lose_nothing(self):
+        """Two agents at work at the same moment: each was drawing its preview 2, and the one that was written down later pushed the other one out, with all that it takes to make it"""
+        path = self.dir / "r.json"
+        one, other = browser.Recipes(path), browser.Recipes(path)
+        one.add(1, "s1", "A hall", [], module="a.mod")
+        self.assertEqual((one.next(), one.next(), other.next(), other.next()), (2, 2, 3, 3))
+        other.add(3, "s3", "A mill", [], module="b.mod")
+        self.assertEqual((one.next(), other.next()), (4, 5))  # what is behind the newest one is over
+        path.with_suffix(".numbers").write_text("cut off", "utf-8")
+        self.assertEqual((other.next(), one.next()), (4, 5))
+
+        def works(kept, numbers):
+            for number in numbers:
+                kept.add(number, f"s{number}", "x", [], module="c.mod")
+                kept.note(number, yes="yes")
+        both = [threading.Thread(target=works, args=(kept, range(first, 40, 2))) for kept, first in ((one, 10), (other, 11))]
+        for thread in both:
+            thread.start()
+        for thread in both:
+            thread.join(120)
+        self.assertEqual({row["number"]: row.get("yes") for row in one.all()}, {1: None, 3: None, **dict.fromkeys(range(10, 40), "yes")})
+        self.assertEqual((one.get(module="a.mod")["title"], one.get(module="b.mod")["title"]), ("A hall", "A mill"))  # the last one of its own module
+        self.assertEqual((one.call_off("b.mod"), sorted(one.call_off("c.mod"))), ([], [*range(10, 40)]))
+        self.assertEqual({row.get("yes") for row in other.all()}, {None, ""})
 
     def test_fast_mode_opens_no_page(self):
         with mock.patch.multiple(aurora_mcp, seen_words=lambda *_: ("a-1", "A", ["A thing"], []), module_haks=lambda: []):

@@ -48,6 +48,7 @@ import driver
 import gear
 import glb
 import hakbox
+import held
 import ingame
 import jobs
 import land
@@ -83,6 +84,7 @@ import worlds
 from whereto import Where
 import wardrobe
 from leftovers import Leftovers
+import panic
 from panic import PanicKey
 from copies import working_copy
 from driver import Driver
@@ -280,6 +282,8 @@ class FakeDesktop:
 # never the user's own, in any test of any file
 allowed.FILE, settings.FILE, shelf.bench.data, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", HOME / "data", HOME / "data"
 aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
+held.SOON.update(stop=0, yes=0)  # nobody has to read here before they answer. test_held.py asks for it
+panic.tone = lambda: None  # whoever sits at this computer would hear each press of the tests
 ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
 
 
@@ -304,6 +308,9 @@ class WithToolset(unittest.TestCase):
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
         self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=lambda: False, wish=None, agreed_until=0.0, stopped=0))  # that something new is only shown at first is tested in test_rehearsal.py
         aurora_mcp.eyes.__init__()
+        aurora_mcp.hold.over()
+        aurora_mcp.step_before.taken()
+        aurora_mcp.shown_at.clear()
 
     def call(self, name, /, **args):
         """-> (is_error, text, number of pictures), the way a client sees it"""
@@ -1248,6 +1255,10 @@ class Tests(WithToolset):
             was = gff.Struct(0, **{**blueprint, "OnUsed": gff.ResRef(script), "Tag": gff.CExoString("THEIRS"), "PortraitId": gff.Word(9)})
             _, told, _, again, _ = self.thing(path, wanted={"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}, "hinges": {"lid": "back bottom"}}, was=was)
             self.assertEqual((str(again["OnUsed"]), again["Tag"], again["PortraitId"], "ActionPlayAnimation" in told), (runs, "THEIRS", 9, runs == "my_lock"))
+            for use, begins, state, moves_it in (("static", 2, 0, {}), ("container", 1, 1, {"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}})):  # its lid no longer moves, or the game moves it
+                was["AnimationState"] = gff.Byte(begins)
+                again = self.thing(path, use, wanted=moves_it, was=was)[3]
+                self.assertEqual((str(again["OnUsed"]), again["AnimationState"]), ("my_lock" if script == "my_lock" else "", state))
         noises = hakbox.Table(files["placeableobjsnds.2da"])
         self.assertEqual(noises.rows[2], ["my_box", "wood", "as_creak", "my_box_c", "br", None, "lk"])
         self.assertEqual(files["my_box_c.wav"][:4], b"RIFF")
@@ -1868,7 +1879,8 @@ class Tests(WithToolset):
 
     def test_blueprints_go_by_the_name_people_see(self):
         named = lambda text: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): text})
-        files = {"tiefling.utc": as_gff(struct(FirstName=named("Zariel")), b"UTC "), "old_box.utp": as_gff(struct(LocName=named("Box")), b"UTP "), "old_box.uti": as_gff(struct(LocalizedName=named("Box Key")), b"UTI ")}
+        files = {"tiefling.utc": as_gff(struct(FirstName=named("Zariel")), b"UTC "), "old_box.utp": as_gff(struct(LocName=named("Box")), b"UTP "), "old_box.uti": as_gff(struct(LocalizedName=named("Box Key")), b"UTI "),
+                 "module.ifo": as_gff(struct(), b"IFO ")}
         rows = {"creature": [("tiefling", "Zariel"), ("nw_goblin", "Goblin")], "placeable": [("old_box", "Box")], "item": [("old_box", "Box Key"), ("nw_torch", "Torch")]}
         work = jobs.Jobs(self.drv, None, None)
         work.blueprints = lambda kind: [{"resref": code, "path": ["All", name], "tab": "Custom" if code[:3] != "nw_" else "Standard"} for code, name in rows.get(kind, ())]
@@ -1941,6 +1953,16 @@ class Tests(WithToolset):
         for said, code in (("goblinmeadow.are", "goblinmeadow"), ("goblin_meadow", "goblinmeadow"), ("the Goblin-Meadow", "goblinmeadow"), ("the old inn", "inn"), ("old inn", "inn2"), ("the_mill", "mill"), ("old_inn", None),
                            ("meadow", None), ("", None)):
             self.assertEqual(whereto.area_called(said, shown), code, said)
+
+    def test_several_areas_in_one_sentence(self):
+        shown = {"inn": "Old Inn", "crypt": "Deep Crypt", "fire": "Fire and Ice"}
+        work = jobs.Jobs(self.drv, None, None)
+        with mock.patch.object(self.drv, "areas", lambda: dict.fromkeys(shown), create=True), mock.patch.object(work, "shown", shown.get):
+            for said, codes in (("Old Inn", ["inn"]), ("the old inn and the deep crypt", ["inn", "crypt"]), ("Fire and Ice", ["fire"]), ("Fire and Ice, Old Inn and crypt", ["fire", "inn", "crypt"]), ("Old Inn, old inn", ["inn"]),
+                                ("everywhere", ["crypt", "fire", "inn"]), ("all areas", ["crypt", "fire", "inn"]), ("all of them", ["crypt", "fire", "inn"])):
+                self.assertEqual(work.several(said), codes, said)
+            with self.assertRaisesRegex(ValueError, "mill"):
+                work.several("Old Inn and the mill")
 
     def test_one_of_several_has_a_name_of_its_own(self):
         for many, one in {"guards": "guard", "thieves": "thief", "benches": "bench", "Oak Chairs": "Oak Chair", "Battleaxes": "Battleaxe", "boxes": "box", "zombies": "zombie", "spies": "spy", "knives": "knife", "dwarves": "dwarf",
@@ -2862,27 +2884,44 @@ class Tests(WithToolset):
 
     def test_blueprints_come_in_through_the_import(self):
         work, did = jobs.Jobs(self.drv, None, None), []
-        item = as_gff(struct(PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(83))])), b"UTI ")
-        pages = [{"title": "Import Resources"}, {"title": "Import Resources"}, {"title": "Loading 5%"}, {"title": "NWN"}]
-        buttons = [[{"kind": "text", "value": "comments"}, {"name": "OK"}], [{"name": "Select All"}, {"name": "OK"}]]  # only the second page asks what to replace
-        work.do = lambda name, **data: did.append((name, *data.values())) or (name == "button" and data["text"] == "OK" and pages.pop(0))
-        work.saved = lambda: did.append("saved")
-        folder = Path(tempfile.mkdtemp())
-        with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", lambda: pages[0] if len(pages) > 2 else pages.pop(0), create=True), \
-                mock.patch.object(self.desk, "fields", lambda *_: buttons[4 - len(pages)] if len(pages) > 2 else [], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
-                mock.patch.object(self.drv, "rest", lambda seconds: None), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
+        item, folder = as_gff(struct(PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(83))])), b"UTI "), Path(tempfile.mkdtemp())
+        # as it was measured: the main window is alone for a moment, and takes input. Then the page for what is there already, if something is, and always the remarks, with a way back
+        main, asks, remarks = ("NWN", [], 3), ("Import Resources", ["Select All", "Select None", "OK", "Cancel"], 0), ("Import Resources", ["", "< Back", "OK", "Cancel"], 0)
+        shows, looks = [], [0]
+
+        def form():
+            looks[0] += 1
+            if len(shows) > 1 and shows[0][2] and looks[0] > shows[0][2]:  # a page goes when it is answered, all else by itself
+                shows.pop(0), looks.clear(), looks.append(0)
+            return {"title": shows[0][0], "class": "TfrmFrame"}
+
+        def do(name, **data):
+            did.append((name, *data.values()))
+            if name == "button" and data["text"] == "OK":
+                shows[0], looks[0] = (*shows[0][:2], 2), 0  # it is still there for two looks
+
+        def imports(files, *pages, **more):
+            did.clear()
+            shows[:], looks[:] = [main, *pages, ("NWN*", [], 0)], [0]
+            work.imported(files, folder, **more)
+            return [one[1] for one in did if one[0] == "button"]
+        work.do, work.saved, begins = do, lambda: did.append("saved"), [("menu", "fileimport"), ("file", "blueprints.erf")]
+        with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", form, create=True), \
+                mock.patch.object(self.desk, "fields", lambda *_: [{"name": name} for name in shows[0][1]], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
+                mock.patch.object(self.desk, "until", lambda ready, seconds: next(filter(None, (ready() for _ in range(50))), None), create=True), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
                 mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}), mock.patch.object(self.drv, "areas", lambda: ["hall"]):
-            work.imported({"axe.uti": item}, folder)
-            self.assertEqual(did, [("menu", "fileimport"), ("file", "blueprints.erf"), ("button", "OK"), ("button", "Select All"), ("button", "OK"), "saved"])
-            pages[:] = [{"title": "NWN"}]
+            self.assertEqual((imports({"axe.uti": item}, asks, remarks), did[:2], did[-1]), (["Select All", "OK", "OK"], begins, "saved"))
+            self.assertEqual((imports({"axe.uti": item}, remarks), did), (["OK"], [*begins, ("button", "OK"), "saved"]))
+            self.assertEqual(imports({"axe.uti": item}, asks, remarks, replace=False), ["OK", "OK"])  # what is there stays
             with self.assertRaisesRegex(RuntimeError, "Not in the saved module as wanted: sword.uti"):
-                work.imported({"sword.uti": item}, folder)
+                imports({"sword.uti": item}, remarks)
+            with self.assertRaisesRegex(RuntimeError, "Nothing came in: .* 'NWN\\*' is in front"):  # it never asks
+                imports({"axe.uti": item})
+            self.assertNotIn("saved", did)
             with mock.patch.object(self.drv.check, "files", lambda: {"greet.nss": b"/// @add"}):  # a script has no fields to compare
-                pages[:] = [{"title": "NWN"}]
-                work.imported({"greet.nss": b"/// @add"}, folder)
-                pages[:] = [{"title": "NWN"}]
+                imports({"greet.nss": b"/// @add"}, remarks)
                 with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
-                    work.imported({"other.nss": b"/// @add"}, folder)
+                    imports({"other.nss": b"/// @add"}, remarks)
 
     def test_classes_go_by_their_words(self):
         self.class_tables()
@@ -3116,7 +3155,15 @@ class Tests(WithToolset):
         rock.stands = lambda x, y: x < 8 or x > 34 and y < 4  # a wall is in the middle, and the smaller room is no better
         work.ground = lambda area: rock
         self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
-        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        rock.stands, rock.bare = lambda x, y: x < 2.3 and y < 3.5, lambda: False  # only a small corner, and the wide steps go past it
+        self.assertEqual((stands(1), work.notes), ([(2, 3)], []))
+        self.assertEqual((stands(9), work.notes), ([(2, 1.5), (1, 2)], ["Only 2 of 9 found room in a"]))  # beside that one, and not seven of them in each other
+        rock.stands, work.notes = lambda x, y: False, []
+        self.assertEqual((stands(2, room=1), stands(1, room=1), len(work.notes)), ([], [], 1))
+        self.assertRegex(work.notes[0], r'^Not placed: No free spot is left in a for something 2\.0 m wide\. .*shape_terrain\("a", \[\{"do": "size"')
+        rock.bare, work.tileset, work.notes = lambda: True, lambda area: types.SimpleNamespace(interior=False), []
+        self.assertEqual((stands(1), "There is no ground in a on which anybody can stand, only water or air." in work.notes[0]), ([], True))
+        work.ground, work.notes = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person)), []
         work.all_in = lambda area, used=False: [] if used else [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)
         spots = work.spots_for([table, chairs, (Where("a", 5, 15), 1, 0.6, True), (None, 1, 0.6, True), (Where("a", next_to=(3, "well")), 1, 0.6, True), (Where("a", next_to="door", facing="south"), 1, 0.6, True)])
@@ -3418,7 +3465,7 @@ endnode
         self.desk.corner = False
         self.assertTrue(self.call("press_key", keys="f7")[0])
         self.assertEqual(self.desk.did, [])
-        self.call("resume")
+        self.call("resume", user_said="go on")
         self.assertFalse(self.call("press_key", keys="f7")[0])
 
     def test_panic_key_stops_everything_until_resume(self):
@@ -3437,7 +3484,9 @@ endnode
                            ("do_steps", {"steps": [{"action": "key", "keys": "f7"}]})):
             self.assertIn("stopped you", self.call(name, **args)[1], name)
         self.assertEqual(len(self.desk.did), 2)
-        self.call("resume")
+        self.assertIn("Everything stays stopped", self.call("resume")[1])  # nobody has said anything yet
+        self.assertTrue(self.call("press_key", keys="f7")[0])
+        self.assertEqual(self.call("resume", user_said="go on")[:2], (False, "The user says: go on. Their words: 'go on'. Go on where you were stopped."))
         self.assertFalse(self.call("press_key", keys="f7")[0])
 
     def test_panic_key_cuts_a_wait_short(self):
@@ -3451,6 +3500,20 @@ endnode
                                                   {"action": "click", "x": 1, "y": 1}, {"action": "type", "text": "no"}])
         self.assertIn("STOPPED at step 2", text)
         self.assertNotIn(("type", "no"), self.desk.did)
+
+    def test_the_next_call_of_a_library_is_shown_and_stopped_as_any_other(self):
+        """sculpt brings what it made into the area in the same trip, and that must not go around the preview, a permission or the panic key"""
+        from unittest import mock
+        self.desk.did.clear()
+        with mock.patch.object(aurora_mcp, "shown_first", lambda name, given, do: f"only shown: {name} {given['keys']}"):
+            self.assertIn("only shown: press_key f7", aurora_mcp.then("press_key", keys="f7"))
+        self.assertEqual([], self.desk.did)
+        aurora_mcp.then("press_key", keys="f7")
+        self.assertEqual(1, len(self.desk.did))
+        self.desk.panic.stop_now()
+        with self.assertRaisesRegex(ValueError, "stopped you"):
+            aurora_mcp.then("press_key", keys="f7")
+        self.assertEqual(1, len(self.desk.did))
 
     def test_user_can_talk_while_it_works(self):
         import inbox

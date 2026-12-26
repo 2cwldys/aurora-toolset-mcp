@@ -70,7 +70,7 @@ class Driver:
         """Do one action and record it, so it can become part of a skill."""
         if self.halted or self.desktop.panic.pressed.is_set():
             self.halted = True
-            raise Halted("The user stopped you. Do nothing more until they tell you to go on, then call resume.")
+            raise Halted("The user stopped you.")
         self.still_there()
         self.question()  # closes what the toolset says about a fault of its own: it would lie over everything
         data = {k: v for k, v in data.items() if v is not None}
@@ -119,11 +119,10 @@ class Driver:
         except Exception as err:
             if isinstance(err, PanicStop):
                 self.halted = True
-                raise Halted(f"The user pressed the panic key ({KEY}). Do nothing more. Tell them you have stopped and "
-                             "what was left half done, and wait until they say to go on.") from err
+                raise Halted(f"The user pressed the panic key ({KEY}).") from err
             if type(err).__name__ == "FailSafeException":
                 self.halted = True
-                raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
+                raise Halted("The user stopped you by moving the mouse into a corner.") from err
             raise
 
     def in_file_window(self):

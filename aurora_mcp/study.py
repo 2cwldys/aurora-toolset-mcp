@@ -30,12 +30,16 @@ class Kind(NamedTuple):
 
 KINDS = {
     "feature": Kind("What you can build", "Something new that one can ask for: what it looks like, what to say, step by step", ("Say it like this", "Step by step", "When it goes wrong", AGENTS), 2),
-    "system": Kind("How it is built", "Something that carries many features, such as engine and libraries: how it works, why it is like that, how to add to it",
+    "system": Kind("Backend: how it works inside", "Something that carries many features, such as engine and libraries: how it works, why it is like that, how to add to it",
                    ("Why it is like that", "How it works", "Add to it", "When it goes wrong", AGENTS), 1),
     "journey": Kind("Journeys", "From the first sentence to something finished, one step after the other", ("Before you begin", "Where to go from here", AGENTS), 3, 4),
     "contribute": Kind("Take part, and make it yours", "How to give something back, and how to use all of this for something of one's own", ("Step by step", "What is looked for", AGENTS), 1),
     "lesson": Kind("Lessons for agents", "A task with its solution, for Claude, a local agent, or both together", ("The task", "One way to do it", "How to check it", "What often goes wrong"), 0),
 }
+# These stand first in their part, in this order, for whoever reads all of it. The others follow by the names of their files
+ORDER = ("previewer", "control", "world", "areas", "ways", "rooms", "people", "life", "talk", "armor", "items", "tails", "monsters", "levels", "sounds", "music", "loading", "rules", "tilesets", "textures", "haks", "together", "memory", "helper", "nwnx",
+         "sentence", "driving", "module_files", "inside_preview", "engine", "tables", "scripts", "learning", "small_models", "line", "testing", "from_change_to_page",
+         "inn", "lair", "release", "pull_requests", "with_claude", "with_a_local_agent", "your_own", "lesson_inn", "lesson_village", "lesson_lair")
 
 
 class Page(NamedTuple):
@@ -78,7 +82,7 @@ def pages(home=HERE):
             out.append(read(path))
         except ValueError:
             continue
-    return {page.name: page for page in sorted(out, key=lambda page: [*KINDS].index(page.kind))}
+    return {page.name: page for page in sorted(out, key=lambda page: ([*KINDS].index(page.kind), ORDER.index(page.name) if page.name in ORDER else len(ORDER)))}
 
 
 def parts(text):

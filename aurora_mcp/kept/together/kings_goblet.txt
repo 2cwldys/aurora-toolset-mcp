@@ -8,6 +8,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 160, 2026-12-25, 324ed4c3: the first one
 accepted: after update 160, 2026-12-25, 85c6a466: a small thing beside somebody stands on the table before them, not on the floor beside the throne
 accepted: after update 230, 2026-12-25, 4ec95b2c: how large a thing is stands in words now, nothing else is different
+accepted: after update 287, 2026-12-26, 6adb50f7: its blueprint goes into the module itself now, where the toolset can open and change it
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Castle Interior, 4 x 4 tiles
@@ -43,6 +44,9 @@ module
   crimson.uti
     fields: BaseItem 16, Cloth1Color 97, Cloth2Color 97, Cost 1, Identified 1, Leather1Color 97, Leather2Color 97, LocalizedName "Crimson Conjurer's Robe", Metal1Color 35, Metal2Color 35, PaletteID 5, StackSize 1
     ArmorPart: Belt 11, LBicep 8, LFArm 22, LFoot 8, LHand 1, LShin 14, LShoul 11, LThigh 8, Neck 1, Pelvis 3, RBicep 8, RFArm 22, RFoot 8, RHand 1, RShin 14, RShoul 11, RThigh 8, Robe 4, Torso 19
+  goblet_aldric.utp
+    fields: Appearance 1000, CurrentHP 15, DisarmDC 15, Faction 1, Fort 16, HP 15, Hardness 5, Interruptable 1, LocName "Goblet of Aldric", OpenLockDC 18, PaletteID 13, Static 1
+    Trap: Detectable 1, Disarmable 1, OneShot 1
   king_aldric.utc
     fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 8, Disarmable 1, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 3, PaletteID 44, PerceptionRange 11, PortraitId 126, Race 6, SoundSetFile 160, Str 10, WalkRate 7, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -323,8 +327,5 @@ hak my_things
   goblet_aldric.mdl: 392 triangles, 0.12 x 0.12 x 0.22 m
     pictures: goblet_aldric 392 triangles
   goblet_aldric.pwk: 0 triangles
-  goblet_aldric.utp
-    fields: Appearance 1000, CurrentHP 15, DisarmDC 15, Faction 1, Fort 16, HP 15, Hardness 5, Interruptable 1, LocName "Goblet of Aldric", OpenLockDC 18, PaletteID 13, Static 1
-    Trap: Detectable 1, Disarmable 1, OneShot 1
   placeables.2da: 16500 rows
     row 1000, changed: Label "Goblet of Aldric", ModelName goblet_aldric, SoundAppType 0, ShadowSize 1, BodyBag 0

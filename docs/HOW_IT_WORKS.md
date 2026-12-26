@@ -1,7 +1,8 @@
 # How it works
 
 An MCP server in Python. It starts `nwtoolset.exe`, operates it by sending messages to its windows, and reads the saved `.mod`
-to prove what changed. It never writes a module file itself.
+to prove what changed. The toolset saves the module. Only while no program has it open does the server write into the file itself, such as the
+first area of a new one, and it reads the new file back before that takes the old one's place.
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/flow_work_tall.svg">
@@ -47,6 +48,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
 | `takeover.py` | Parts of another module for the open one: whose they are, free names, factions, doors, haks, and what can't come along |
+| `merging.py` | Two versions of the same file become one: thing by thing, line by line, and only what both changed is a question |
+| `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
@@ -60,7 +63,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
-| `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them |
+| `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them. A second module with that hak is told what lives in the first, and gets it with one call |
 | `release.py` | A module made ready for others: what it points to, what is missing, folder, text and .zip |
 | `ingame.py` | Haks for the user's own game: the folder `development` and `userpatch.ini`, with a list of what was put there |
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
@@ -85,8 +88,11 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
+| `tracks.py` | Music as the game wants it: an .mp3 with a steady 128 kbit a second behind the mark of a .bmu file |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence. `listened.py` hears sounds and music in a wish and says whether they are there |
+| `libraries/music` | Music of one's own for areas. `styles.py` reads from words what kind of tune is meant and `dayparts.py` when it plays, `composer.py` writes its notes, `sheet.py` draws them for the page, `instruments.py` plays them, `playing.py` brings it into the areas. `musical.py` knows how people speak of music, and `hoped.py` hears of it in a wish. A file of the user's becomes what the game wants in `tracks.py` of the engine |
 | `libraries/speech` | Conversations spoken aloud. `speech.py` knows who says what and what is new, `casting.py` which voice fits somebody, `saying.py` what of a line is read and how, `speaker.py` what speaks: a better voice is one more entry in `SPEAKERS` |
+| `libraries/sharing` | Several people on one module: `sharing.py` knows which part "the harbor" or "all since monday" is, writes the page beside a pack, and asks what both have changed. How two versions become one is `exchange.py`. `crew.py` keeps who works where, in a folder that all of them share |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), the game's heads, portraits and voices in words, so that they fit (`faces.py`), and a crowd from one sentence: men and women, young and old, each in clothes of their own (`crowds.py`). Several people in one sentence are taken apart first: "a bandit chief and five of his men", "an old couple" (`groups.py`) |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
 | `libraries/loading` | Loading screens that show the area itself. `strips.py` reads how one is wished and finishes the picture, `waiting.py` brings it into the hak and the area and says when the area looks different now, `awaited.py` hears of one in a wish |
@@ -140,7 +146,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |
 | `pointer.py` | The agent's visible cursor, and the orange frames |
-| `panic.py` | Ctrl+Alt+End |
+| `panic.py` | Ctrl+Alt+End: one key for the whole program, watched from its start. Each time the keys go down is a new stop |
+| `held.py` | The user's word: a stop that holds until they have said how it goes on, also for the next program (`agent_data/stopped`), what their words after it mean, the module as it was before the last step, and `yes: button` |
 | `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
 | `seen.py` | What is new in a picture, so that an answer carries only that |
 | `brief.py` | Lists as short tables |
@@ -149,7 +156,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `terrain.py` | Map positions to clicks, reading terrain back, door slots |
 | `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures |
 | `content.py` | Haks, tlks and the CEP |
-| `inbox.py` | What the user says with `local_agent\tell.cmd` while the agent works |
+| `inbox.py` | What the user says while the agent works, with `local_agent\tell.cmd` or with a button of the preview page |
 | `ownscripts.py` | The user's own scripts in `workspace\scripts`: calls with names to fill in, checked whole before the first step |
 | `skills.py` | Notes and recorded clicks, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
@@ -157,6 +164,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_meant.py`, `test_ontop.py` | Tests of names as people write them, and of small things that stand on others |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
+| `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
@@ -169,6 +177,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
 | `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_phonetags.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, of the page for the phone in a real one without a window (`phone_taps.mjs`, `phone_list.mjs`, both by `phone_browser.mjs`), and of releases with a pretend game folder |
+| `test_page.py` | The page of the previews in a real browser without a window: it draws a room of a made-up game, and the question after a stop can be made small, moved out of the way and answered (`page_card.mjs`) |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `all_tests.py` runs only the tests, side by side, and is what `test.cmd` starts, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.

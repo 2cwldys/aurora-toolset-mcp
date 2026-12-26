@@ -46,6 +46,45 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
          "all": ("🏰", "Better for all", "small models and large")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
+SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
+         "join": ("🧩", "Put together", "piece by piece"), "ask": ("⚖️", "A question", "both sides, you decide"), "both": ("🏰", "The same again", "with all of it")}
+
+SENTENCE = {"you": ("\U0001f9d1", "You", "one sentence"), "agent": ("\U0001f916", "The agent", "calls tools"), "stage": ("\U0001f3ad", "On stage", "a copy in memory"),
+            "page": ("\U0001f440", "Preview", "you look"), "make": ("\U0001f528", "make_it", "after your yes"), "saved": ("\U0001f4e6", "NAME_agent.mod", "saved"), "check": ("\U0001f50e", "Checks", "read the file")}
+DRIVE = {"agent": ("\U0001f916", "The agent", "asks for a step"), "guard": ("\U0001f6e1\ufe0f", "driver.py", "guards and notes it"), "hand": ("\u2709\ufe0f", "background.py", "window messages"),
+         "toolset": ("\U0001f3f0", "Aurora toolset", "behind your windows"), "stop": ("\U0001f6d1", "Ctrl+Alt+End", "you, any time"), "eyes": ("\U0001f5bc\ufe0f", "Pictures", "only the toolset")}
+FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over": ("\U0001f91d", "handover.py", "gives it over"), "toolset": ("\U0001f3f0", "Aurora toolset", "imports and saves"),
+         "mod": ("\U0001f4e6", "NAME_agent.mod", "areas, blueprints"), "read": ("\U0001f50e", "module_check.py", "only reads"), "hak": ("\U0001f392", "Our own hak", "tables, models, texts")}
+
+PAGE = {"tool": ("\U0001f527", "A tool", "has a scene"), "browser": ("\U0001f40d", "browser.py", "writes it down"), "server": ("\U0001f6aa", "server.mjs", "this computer only"),
+        "page": ("\U0001f440", "Your page", "shows it"), "files": ("\U0001f5c2\ufe0f", "Scene files", "and models")}
+TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U0001f3ab", "A ticket", "first come"), "place": ("\U0001fa91", "A place", "limits.ini"), "run": ("\u2699\ufe0f", "It runs", "within its share"),
+        "done": ("\u2705", "Done", "place is free"), "game": ("\U0001f3ae", "A game runs", "")}
+SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
+         "server": ("\U0001f3f0", "The server", "does it"), "check": ("\U0001f50e", "agent.py", "asks you, checks")}
+
+TABLES = {"game": ("\U0001f4e6", "The game", "its table"), "haks": ("\U0001f5c2\ufe0f", "Haks", "higher wins"), "read": ("\U0001f50e", "read_2da", "what counts"),
+          "yours": ("\u270f\ufe0f", "change_2da", "your hak"), "add": ("\u2795", "add_haks", "on top"), "module": ("\U0001f3f0", "Your module", "reads it")}
+
+SCRIPTS = {"want": ("\U0001f4ac", "Your wish", "in words"), "write": ("\U0001f4dd", "make_script", "the whole text"), "compile": ("\u2699\ufe0f", "Compiler", "of the game"),
+           "fix": ("\U0001fa79", "change_script", "only a line"), "event": ("\U0001f514", "An event", "or never runs"), "check": ("\U0001f50e", "verify_script", "reads it back")}
+
+HAKWINS = {"top": ("\U0001f4e6", "Top hak", "of the list"), "low": ("\U0001f4e6", "Lower haks", "in their order"), "module": ("\U0001f4dc", "The module", "itself"), "game": ("\U0001f3f0", "The game", "its own files")}
+MERGE = {"one": ("\U0001f4e6", "my_lamps", "placeables.2da"), "two": ("\U0001f4e6", "your_lamps", "placeables.2da"), "merge": ("\U0001f9f5", "merge_2da", "rows of both"), "both": ("\U0001f451", "both_lamps", "goes on top")}
+RELEASE = {"save": ("\U0001f4be", "save_module", "your work"), "check": ("\U0001fa7a", "check_haks", "nothing missing"), "make": ("\U0001f381", "make_release", "folder and .zip"), "try": ("\U0001f9ea", "Somebody tries", "a clean game")}
+
+NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U0001f427", "nwnx_server", "reads the module"), "folder": ("\U0001f4c2", "A server folder", "module and settings"), "start": ("\u25b6\ufe0f", "Start on Linux", "after your yes")}
+NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
+
+SLIP = {"wrong": ("\U0001f6ab", "A call is refused", "Gren: no area"), "right": ("\u2705", "A call works", "Green"), "note": ("\U0001f4d3", "It writes it down", "no names kept"), "told": ("\U0001f4a1", "Next time", "what helped")}
+HELPER = {"you": ("\U0001f9d9", "Claude", "plans the whole"), "task": ("\U0001f91d", "helper", "one small job"), "local": ("\U0001f4bb", "Local model", "on your computer"), "look": ("\U0001f440", "You look", "a draft only")}
+TANK = {"ask": ("\U0001f4ac", "think_tank", "about what"), "roles": ("\U0001f3ad", "Four short rounds", "four roles"), "best": ("\U0001f3c6", "The best three", "with a reason"), "you": ("\u2702\ufe0f", "You pick", "or join them")}
+STORY = {"wish": ("\U0001f4ac", "A wish", "in your words"), "file": ("\U0001f4d6", "A story file", "one per module"), "next": ("\U0001f319", "Next talk", "goes on there")}
+
+TESTS = {"commit": ("\U0001f4be", "A commit", "one thing"), "here": ("\U0001f50e", "harness.py", "all checks here"), "try": ("\U0001f9ea", "try/next", "a branch to try"),
+         "hub": ("\U0001f916", "GitHub", "without the game"), "main": ("\U0001f3f0", "main", "for everybody"), "red": ("\U0001f6d1", "Red", "mend it")}
+NEWS = {"change": ("\U0001f528", "A change", "code and test"), "note": ("\U0001f4dd", "Patch note", "numbered"), "pit": ("\U0001f480", "Pitfall", "if it was a mend"),
+        "study": ("\U0001f4d6", "Its page", "aurora_mcp/study"), "make": ("\u2699\ufe0f", "make_wiki.py", "builds it"), "wiki": ("\U0001f37a", "The wiki", "what you read")}
 
 # name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
 # Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
@@ -109,6 +148,14 @@ CHARTS = {
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),
         "tall": ((360, 560), {"say": (64, 60, 112, 92), "again": (180, 60, 112, 92), "lib": (296, 60, 112, 92), "eng": (180, 262, 176, 92), "new": (64, 400, 112, 84), "mod": (214, 484, 150, 88)}, [
             ("say.b", "eng.t-20", "", "right"), ("again.b", "eng.t", "", "right"), ("lib.b", "eng.t+20", "", "right"), ("new.t", "eng.l", "whenever|you like", (18, 300, "start")), ("eng.b", "mod.t", "", "right")])}),
+    "share": (SHARE, "Anna and Ben begin with the same module. Anna builds the harbor, Ben builds the inn, and each gives the other a pack. The packs are put together piece by piece: what only one of them changed comes in by "
+              "itself, and what both changed is a question with both sides. In the end both have the same module again, with all of it", {
+                  "": ((830, 306), {"same": (80, 152, 144, 88), "anna": (252, 58, 140, 80), "ben": (252, 246, 140, 80), "pack": (418, 152, 146, 88), "join": (588, 152, 134, 88), "ask": (738, 56, 156, 80), "both": (742, 246, 146, 84)}, [
+                      ("same.t", "anna.l", "", "over"), ("same.b", "ben.l", "", "over"), ("anna.r", "pack.t", "", "over"), ("ben.r", "pack.b", "", "over"), ("pack.r", "join.l", "", "over"),
+                      ("join.t", "ask.l", "both|changed it", (572, 50, "end")), ("join.b", "both.l", "only one|changed it", (572, 238, "end")), ("ask.b", "both.t", "your word", "right")]),
+                  "tall": ((360, 640), {"same": (180, 50, 156, 76), "anna": (92, 166, 148, 80), "ben": (268, 166, 148, 80), "pack": (180, 286, 168, 80), "join": (180, 402, 150, 80), "ask": (96, 562, 158, 84), "both": (276, 562, 146, 84)}, [
+                      ("same.l", "anna.t", "", "right"), ("same.r", "ben.t", "", "right"), ("anna.b", "pack.l", "", "right"), ("ben.b", "pack.r", "", "right"), ("pack.b", "join.t", "", "right"),
+                      ("join.l", "ask.t", "both|changed it", (84, 458, "end")), ("join.r", "both.t", "only one|changed it", (288, 458, "start")), ("ask.r", "both.l", "", "over")])}),
     "fault": (FAULT, "A fault of the toolset is told apart by its kind. A harmless one is closed, and the work goes on. If the toolset is damaged or gone, it is started again from the last save, and the step is "
               "done once more. One that isn't known yet is looked up, if you allow it. Each is remembered for the next time", {
                   "": ((830, 306), {"fault": (64, 152, 96, 80), "kind": (206, 152, 124, 80), "close": (424, 56, 136, 80), "anew": (424, 152, 142, 80), "ask": (424, 248, 136, 80), "again": (596, 152, 146, 80), "book": (756, 152, 122, 80)}, [
@@ -117,6 +164,110 @@ CHARTS = {
                   "tall": ((360, 610), {"fault": (180, 48, 116, 72), "kind": (180, 148, 130, 72), "close": (62, 308, 108, 84), "anew": (180, 308, 116, 84), "ask": (298, 308, 108, 84), "again": (180, 430, 142, 80), "book": (180, 552, 136, 80)}, [
                       ("fault.b", "kind.t", "", "right"), ("kind.l", "close.t", "harmless", (54, 178, "start")), ("close.b", "book.l", "", "right"), ("kind.b", "anew.t", "damaged,|or gone", "right"),
                       ("anew.b", "again.t", "", "right"), ("again.b", "book.t", "", "right"), ("kind.r", "ask.t", "not|known|yet", (308, 156, "start")), ("ask.b", "book.r", "", "right")])}),
+    "sentence": (SENTENCE, "You say one sentence. The agent calls tools. They play it through on a stage, a copy of the module in memory, and the preview page shows it. After your yes, make_it does it in the toolset, "
+                 "the module is saved, and checks read the saved file before anybody says it is done", {
+                     "": ((830, 300), {"you": (72, 74, 112, 88), "agent": (254, 74, 130, 88), "stage": (452, 74, 140, 88), "page": (704, 74, 130, 88), "make": (704, 228, 140, 88), "saved": (452, 228, 160, 88), "check": (230, 228, 130, 88)}, [
+                         ("you.r", "agent.l", "a wish", "over"), ("agent.r", "stage.l", "tools", "over"), ("stage.r", "page.l", "draws it", "over"), ("page.b", "make.t", "your yes", "right"),
+                         ("make.l", "saved.r", "saves", "over"), ("saved.l", "check.r", "is read", "over"), ("check.l", "you.b", "what was found", (84, 196, "start"))]),
+                     "tall": ((360, 830), {"you": (180, 50, 136, 80), "agent": (180, 168, 140, 80), "stage": (180, 286, 156, 80), "page": (180, 404, 140, 80), "make": (180, 522, 150, 80), "saved": (180, 640, 170, 80), "check": (180, 764, 140, 80)}, [
+                         ("you.b", "agent.t", "a wish", "right"), ("agent.b", "stage.t", "tools", "right"), ("stage.b", "page.t", "draws it", "right"), ("page.b", "make.t", "your yes", "right"),
+                         ("make.b", "saved.t", "saves", "right"), ("saved.b", "check.t", "is read", "right"), ("check.l", "you.l", "what|was|found", (16, 400, "start"))])}),
+    "drive": (DRIVE, "A step of the agent goes through driver.py, which refuses what would be unsafe and notes what was done. background.py sends it to the toolset as window messages, so your mouse and keyboard stay yours. "
+              "The toolset gives back pictures of its own windows only. Ctrl+Alt+End stops it at any time", {
+                  "": ((830, 336), {"agent": (82, 170, 130, 88), "guard": (278, 170, 150, 88), "hand": (490, 170, 162, 88), "toolset": (726, 170, 156, 88), "stop": (278, 48, 150, 80), "eyes": (490, 286, 150, 84)}, [
+                      ("agent.r", "guard.l", "a step", "over"), ("guard.r", "hand.l", "", "over"), ("hand.r", "toolset.l", "messages", "over"), ("toolset.b", "eyes.r", "shows", (706, 270, "start")),
+                      ("eyes.l", "agent.b", "what it sees", (100, 270, "start")), ("stop.b", "guard.t", "stops", "right")]),
+                  "tall": ((360, 640), {"agent": (140, 50, 144, 80), "guard": (140, 172, 164, 80), "hand": (140, 294, 176, 80), "toolset": (140, 416, 164, 80), "eyes": (140, 560, 150, 84), "stop": (292, 50, 126, 80)}, [
+                      ("agent.b", "guard.t", "a step", "right"), ("guard.b", "hand.t", "", "right"), ("hand.b", "toolset.t", "messages", "right"), ("toolset.b", "eyes.t", "shows", "right"),
+                      ("eyes.l", "agent.l", "what|it|sees", (40, 300, "start")), ("stop.b", "guard.r", "stops", (310, 134, "start"))])}),
+    "files": (FILES, "An area that is planned outside the toolset is written as files and handed over to it. The toolset imports and saves them in NAME_agent.mod, and module_check.py reads that file to check it. "
+              "Tables, models and texts of your own go into a hak of our own", {
+                  "": ((830, 300), {"plan": (92, 74, 150, 88), "over": (296, 74, 140, 88), "toolset": (500, 74, 150, 88), "mod": (728, 74, 164, 88), "read": (728, 232, 164, 88), "hak": (500, 232, 160, 88)}, [
+                      ("plan.r", "over.l", "", "over"), ("over.r", "toolset.l", "", "over"), ("toolset.r", "mod.l", "saves", "over"), ("mod.b", "read.t", "is read", "right"), ("hak.t", "toolset.b", "used by", "right")]),
+                  "tall": ((360, 650), {"plan": (112, 50, 170, 80), "over": (112, 172, 156, 80), "toolset": (112, 294, 164, 80), "mod": (112, 428, 180, 80), "read": (112, 572, 180, 80), "hak": (284, 172, 140, 90)}, [
+                      ("plan.b", "over.t", "", "right"), ("over.b", "toolset.t", "", "right"), ("toolset.b", "mod.t", "saves", "right"), ("mod.b", "read.t", "is read", "right"), ("hak.b", "toolset.r", "used by", (300, 280, "start"))])}),
+    "page": (PAGE, "A tool hands a scene to browser.py, which writes it into files and tells the small server which one to show. The server gives the page to your browser, on this computer only. What you say and tag on "
+             "the page goes back the same way", {
+                 "": ((830, 300), {"tool": (72, 74, 108, 88), "browser": (262, 74, 150, 88), "server": (500, 74, 156, 88), "page": (744, 74, 134, 88), "files": (380, 232, 144, 84)}, [
+                     ("tool.r", "browser.l", "", "over"), ("browser.r-14", "server.l-14", "show this", "over"), ("server.l+14", "browser.r+14", "you said", "under"), ("server.r-14", "page.l-14", "the scene", "over"),
+                     ("page.l+14", "server.r+14", "words, tags", "under"), ("browser.b", "files.l", "writes", (270, 190, "start")), ("files.r", "server.b", "read", (490, 190, "start"))]),
+                 "tall": ((360, 650), {"tool": (130, 50, 130, 80), "browser": (130, 184, 160, 84), "server": (130, 354, 164, 84), "page": (130, 530, 150, 84), "files": (300, 270, 110, 80)}, [
+                     ("tool.b", "browser.t", "", "right"), ("browser.b", "server.t", "show|this", "left"), ("server.b", "page.t", "the scene", "right"), ("page.l", "server.l", "words,|tags", (16, 440, "start")),
+                     ("server.l-20", "browser.l", "you|said", (14, 262, "start")), ("browser.r", "files.t", "writes", (262, 172, "start")), ("files.b", "server.r", "read", (296, 350, "start"))])}),
+    "turn": (TURN, "Heavy work takes a ticket and waits in line until a place of its kind is free. Then it runs within its share of the processor, and gives the place to the next one. Blender and some other work say no while a game runs", {
+                 "": ((830, 300), {"ask": (82, 74, 130, 88), "ticket": (272, 74, 122, 88), "place": (464, 74, 122, 88), "run": (706, 74, 150, 88), "done": (706, 232, 150, 84), "game": (82, 232, 130, 84)}, [
+                     ("ask.r", "ticket.l", "", "over"), ("ticket.r", "place.l", "waits", "over"), ("place.r", "run.l", "its turn", "over"), ("run.b", "done.t", "", "right"), ("done.l", "place.b", "for the next", (560, 254, "middle")),
+                     ("game.t", "ask.b", "not now", "right")]),
+                 "tall": ((360, 640), {"ask": (130, 50, 136, 80), "ticket": (130, 174, 130, 80), "place": (130, 298, 130, 80), "run": (130, 430, 160, 84), "done": (130, 564, 150, 84), "game": (298, 50, 116, 80)}, [
+                     ("ask.b", "ticket.t", "", "right"), ("ticket.b", "place.t", "waits", "right"), ("place.b", "run.t", "its turn", "right"), ("run.b", "done.t", "", "right"), ("done.r", "place.r", "for the|next", (262, 440, "start")),
+                     ("game.l", "ask.r", "not|now", (219, 30, "middle"))])}),
+    "small": (SMALL, "Your words open the tools that they speak of. The model on your computer sees only a few, and calls one. A call with a slip is read anyway, the server does it, and the program asks you before anything is made and "
+              "checks what is still missing", {
+                  "": ((830, 300), {"wish": (70, 74, 108, 88), "box": (262, 74, 150, 88), "model": (492, 74, 140, 88), "calls": (728, 74, 140, 88), "server": (728, 232, 140, 84), "check": (492, 232, 160, 84)}, [
+                      ("wish.r", "box.l", "", "over"), ("box.r", "model.l", "tools", "over"), ("model.r", "calls.l", "a call", "over"), ("calls.b", "server.t", "", "right"), ("server.l", "check.r", "answer", "over"),
+                      ("check.t", "model.b", "goes on", "right")]),
+                  "tall": ((360, 740), {"wish": (130, 50, 130, 72), "box": (130, 170, 164, 84), "model": (130, 300, 150, 84), "calls": (130, 430, 150, 84), "server": (130, 560, 150, 84), "check": (130, 686, 170, 84)}, [
+                      ("wish.b", "box.t", "", "right"), ("box.b", "model.t", "tools", "right"), ("model.b", "calls.t", "a call", "right"), ("calls.b", "server.t", "", "right"), ("server.b", "check.t", "answer", "right"),
+                      ("check.r", "model.r", "goes|on", (312, 500, "start"))])}),
+    "tables": (TABLES, "A table is read from the haks of your module, the highest first, else from the game. change_2da starts from that version and writes the whole table into a hak of your own. "
+               "With add_haks on top, your module reads yours. The files of the game and of others stay as they are", {
+                   "": ((830, 280), {"game": (86, 74, 130, 84), "haks": (86, 206, 130, 84), "read": (298, 140, 142, 88), "yours": (490, 140, 142, 88), "add": (662, 74, 120, 84), "module": (744, 206, 136, 84)}, [
+                       ("game.r", "read.l-18", "", "over"), ("haks.r", "read.l+18", "", "over"), ("read.r", "yours.l", "", "over"), ("yours.r", "add.l", "", "over"), ("add.r", "module.t", "", "over")]),
+                   "tall": ((360, 620), {"game": (94, 46, 130, 80), "haks": (266, 46, 130, 80), "read": (180, 176, 144, 84), "yours": (180, 302, 144, 84), "add": (180, 428, 130, 80), "module": (180, 550, 144, 80)}, [
+                       ("game.b", "read.l", "", "right"), ("haks.b", "read.r", "", "right"), ("read.b", "yours.t", "", "right"), ("yours.b", "add.t", "", "right"), ("add.b", "module.t", "", "right")])}),
+    "scripts": (SCRIPTS, "Your wish becomes a script that is written and compiled with the game's own compiler. An error is mended by changing only the wrong line, and compiled again. Then the script is set on an event, "
+                "or it never runs. At the end what was saved is read back and compared", {
+                    "": ((830, 300), {"want": (72, 90, 116, 88), "write": (236, 90, 146, 88), "compile": (416, 90, 130, 88), "event": (600, 90, 138, 88), "check": (760, 90, 124, 88), "fix": (416, 236, 146, 84)}, [
+                        ("want.r", "write.l", "", "over"), ("write.r", "compile.l", "", "over"), ("compile.r", "event.l", "compiled", "over"), ("event.r", "check.l", "", "over"),
+                        ("compile.b", "fix.t", "error", "right"), ("fix.r", "compile.r+26", "again", (500, 200, "start"))]),
+                    "tall": ((360, 640), {"want": (120, 50, 130, 80), "write": (120, 176, 150, 84), "compile": (120, 302, 140, 84), "event": (120, 450, 150, 84), "check": (120, 576, 150, 84), "fix": (302, 302, 108, 84)}, [
+                        ("want.b", "write.t", "", "right"), ("write.b", "compile.t", "", "right"), ("compile.b", "event.t", "compiled", "right"), ("event.b", "check.t", "", "right"),
+                        ("compile.r-18", "fix.l-18", "error", (206, 262, "start")), ("fix.l+18", "compile.r+18", "again", (206, 356, "start"))])}),
+    "haks_win": (HAKWINS, "When several have the same file, the highest hak of the module wins, then the lower haks, then the module itself, and last the game's own files", {
+                    "": ((830, 160), {"top": (110, 80, 150, 92), "low": (315, 80, 150, 92), "module": (520, 80, 150, 92), "game": (725, 80, 150, 92)}, [("top.r", "low.l", "else", "over"), ("low.r", "module.l", "else", "over"), ("module.r", "game.l", "else", "over")]),
+                    "tall": ((360, 540), {"top": (180, 62, 170, 92), "low": (180, 200, 170, 92), "module": (180, 338, 170, 92), "game": (180, 476, 170, 92)}, [("top.b", "low.t", "else", "right"), ("low.b", "module.t", "else", "right"), ("module.b", "game.t", "else", "right")])}),
+    "release": (RELEASE, 'A module is saved, its haks are checked, then make_release writes a folder and a zip with the module and its haks, and somebody tries it in a clean game', {
+                    "": ((830, 160), {"save": (110, 80, 150, 92), "check": (315, 80, 150, 92), "make": (520, 80, 150, 92), "try": (725, 80, 150, 92)}, [("save.r", "check.l", "", "over"), ("check.r", "make.l", "", "over"), ("make.r", "try.l", "", "over")]),
+                    "tall": ((360, 540), {"save": (180, 62, 170, 92), "check": (180, 200, 170, 92), "make": (180, 338, 170, 92), "try": (180, 476, 170, 92)}, [("save.b", "check.t", "", "right"), ("check.b", "make.t", "", "right"), ("make.b", "try.t", "", "right")])}),
+    "merge": (MERGE, "Two haks that both change the same table: merge_2da puts the rows of both into one table in a new hak, which goes on top of the module's list", {
+                    "": ((830, 300), {"one": (130, 70, 170, 90), "two": (130, 230, 170, 90), "merge": (420, 150, 150, 90), "both": (700, 150, 170, 90)}, [
+                        ("one.r", "merge.l-16", "", "over"), ("two.r", "merge.l+16", "", "over"), ("merge.r", "both.l", "", "over")]),
+                    "tall": ((360, 460), {"one": (92, 60, 150, 90), "two": (268, 60, 150, 90), "merge": (180, 232, 150, 90), "both": (180, 396, 170, 90)}, [
+                        ("one.b", "merge.t-30", "", "right"), ("two.b", "merge.t+30", "", "right"), ("merge.b", "both.t", "", "right")])}),
+    "nwnx_folder": (NWFOLDER, 'A sentence such as run my module goes to nwnx_server, which reads the module and prepares a folder for a server; on Linux it starts after your yes', {
+                    "": ((830, 160), {"say": (110, 80, 150, 92), "tool": (315, 80, 150, 92), "folder": (520, 80, 150, 92), "start": (725, 80, 150, 92)}, [("say.r", "tool.l", "", "over"), ("tool.r", "folder.l", "", "over"), ("folder.r", "start.l", "", "over")]),
+                    "tall": ((360, 540), {"say": (180, 62, 170, 92), "tool": (180, 200, 170, 92), "folder": (180, 338, 170, 92), "start": (180, 476, 170, 92)}, [("say.b", "tool.t", "", "right"), ("tool.b", "folder.t", "", "right"), ("folder.b", "start.t", "", "right")])}),
+    "nwnx_guard": (NWGUARD, "A script does its usual part first, then asks whether NWNX and the plugin are there. If yes it makes the NWNX call, if not it goes on without it", {
+                    "": ((830, 300), {"one": (110, 80, 160, 92), "ask": (345, 80, 160, 92), "call": (600, 80, 160, 92), "on": (345, 232, 160, 92)}, [
+                        ("one.r", "ask.l", "", "over"), ("ask.r", "call.l", "yes", "over"), ("ask.b", "on.t", "no", "right")]),
+                    "tall": ((360, 470), {"one": (115, 62, 160, 92), "ask": (115, 214, 160, 92), "call": (115, 392, 160, 92), "on": (295, 214, 110, 92)}, [
+                        ("one.b", "ask.t", "", "right"), ("ask.b", "call.t", "yes", "right"), ("ask.r", "on.l", "no", "over")])}),
+    "slips": (SLIP, 'A call that was refused and the call that worked afterwards are written down without your names, and when the same goes wrong again the answer says what helped', {
+                    "": ((830, 160), {"wrong": (110, 80, 160, 92), "right": (313, 80, 160, 92), "note": (516, 80, 160, 92), "told": (719, 80, 160, 92)}, [("wrong.r", "right.l", "", "over"), ("right.r", "note.l", "", "over"), ("note.r", "told.l", "", "over")]),
+                    "tall": ((360, 540), {"wrong": (180, 62, 170, 92), "right": (180, 200, 170, 92), "note": (180, 338, 170, 92), "told": (180, 476, 170, 92)}, [("wrong.b", "right.t", "", "right"), ("right.b", "note.t", "", "right"), ("note.b", "told.t", "", "right")])}),
+    "helper": (HELPER, 'Claude gives one small job to the local model on your computer, and what it makes is a draft that you look at', {
+                    "": ((830, 160), {"you": (110, 80, 160, 92), "task": (313, 80, 160, 92), "local": (516, 80, 160, 92), "look": (719, 80, 160, 92)}, [("you.r", "task.l", "", "over"), ("task.r", "local.l", "", "over"), ("local.r", "look.l", "", "over")]),
+                    "tall": ((360, 540), {"you": (180, 62, 170, 92), "task": (180, 200, 170, 92), "local": (180, 338, 170, 92), "look": (180, 476, 170, 92)}, [("you.b", "task.t", "", "right"), ("task.b", "local.t", "", "right"), ("local.b", "look.t", "", "right")])}),
+    "thinktank": (TANK, 'think_tank runs four short rounds with four roles and gives the best three ideas, from which you pick', {
+                    "": ((830, 160), {"ask": (110, 80, 160, 92), "roles": (313, 80, 160, 92), "best": (516, 80, 160, 92), "you": (719, 80, 160, 92)}, [("ask.r", "roles.l", "", "over"), ("roles.r", "best.l", "", "over"), ("best.r", "you.l", "", "over")]),
+                    "tall": ((360, 540), {"ask": (180, 62, 170, 92), "roles": (180, 200, 170, 92), "best": (180, 338, 170, 92), "you": (180, 476, 170, 92)}, [("ask.b", "roles.t", "", "right"), ("roles.b", "best.t", "", "right"), ("best.b", "you.t", "", "right")])}),
+    "story": (STORY, 'Each wish is written into a story file of the module, so that the next talk goes on where this one ended', {
+                    "": ((830, 160), {"wish": (110, 80, 160, 92), "file": (415, 80, 160, 92), "next": (720, 80, 160, 92)}, [("wish.r", "file.l", "", "over"), ("file.r", "next.l", "", "over")]),
+                    "tall": ((360, 402), {"wish": (180, 62, 170, 92), "file": (180, 200, 170, 92), "next": (180, 338, 170, 92)}, [("wish.b", "file.t", "", "right"), ("file.b", "next.t", "", "right")])}),
+    "tests": (TESTS, "A commit is checked on your computer with the same jobs as on GitHub. Then it goes to a branch to try, GitHub checks it without the game, and only what is green goes to main. What is red is mended and checked again", {
+                  "": ((830, 300), {"commit": (72, 74, 112, 88), "here": (240, 74, 136, 88), "try": (420, 74, 136, 88), "hub": (600, 74, 140, 88), "main": (758, 74, 110, 88), "red": (420, 232, 120, 84)}, [
+                      ("commit.r", "here.l", "", "over"), ("here.r", "try.l", "green", "over"), ("try.r", "hub.l", "pushed", "over"), ("hub.r", "main.l", "green", "over"),
+                      ("here.b", "red.l", "red", (270, 232, "start")), ("hub.b", "red.r", "red", (578, 232, "end")), ("red.t", "try.b", "mended", "right")]),
+                  "tall": ((360, 640), {"commit": (120, 50, 130, 80), "here": (120, 176, 150, 84), "try": (120, 302, 150, 84), "hub": (120, 428, 150, 84), "main": (120, 564, 140, 84), "red": (302, 302, 100, 84)}, [
+                      ("commit.b", "here.t", "", "right"), ("here.b", "try.t", "green", "right"), ("try.b", "hub.t", "pushed", "right"), ("hub.b", "main.t", "green", "right"),
+                      ("here.r", "red.t", "red", (296, 188, "start")), ("hub.r", "red.b", "red", (296, 420, "start")), ("red.l", "try.r", "", "over")])}),
+    "news": (NEWS, "A change gets a numbered patch note. If something was mended, it is written down as a pitfall, and what is new goes onto a study page. make_wiki.py builds the wiki from all of them", {
+                 "": ((830, 300), {"change": (82, 152, 130, 88), "note": (300, 58, 140, 84), "pit": (300, 152, 140, 84), "study": (300, 246, 140, 84), "make": (540, 152, 156, 88), "wiki": (740, 152, 130, 88)}, [
+                     ("change.t", "note.l", "", "over"), ("change.r", "pit.l", "", "over"), ("change.b", "study.l", "", "over"), ("note.r", "make.t", "", "over"), ("pit.r", "make.l", "", "over"),
+                     ("study.r", "make.b", "", "over"), ("make.r", "wiki.l", "", "over")]),
+                 "tall": ((360, 620), {"change": (180, 50, 150, 80), "note": (64, 214, 110, 84), "pit": (180, 214, 110, 84), "study": (296, 214, 110, 84), "make": (180, 390, 160, 84), "wiki": (180, 540, 140, 84)}, [
+                     ("change.l", "note.t", "", "right"), ("change.b", "pit.t", "", "right"), ("change.r", "study.t", "", "right"), ("note.b", "make.l", "", "right"), ("pit.b", "make.t", "", "right"),
+                     ("study.b", "make.r", "", "right"), ("make.b", "wiki.t", "", "right")])}),
 }
 
 
