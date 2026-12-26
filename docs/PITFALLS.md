@@ -103,6 +103,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **`Field type <class 'int'> cannot be serialized to GFF`, for a wolf that shall growl and is only shown so far** (`gamesounds.py`): the new row of the table went into its blueprint as a plain
+  number, and a file knows each number only with its kind. In the toolset nobody saw it, for there the row is chosen in a window. `typed` gives a number the kind that the field has there. A chest with
+  sounds of its own keeps its new name on the stage, too, and what no picture shows of it stands in `plan.unseen`. Test: test_a_creature_and_a_chest_get_sounds_of_their_own_before_the_yes
 - **An ogre of level 10 has the hit points and the challenge of level 4, as long as it is only shown** (`trained` in `plans.py`): a preview wrote the new level, and left the rest to the toolset, which
   counts it after the yes. `ratings.risen` works both out by the toolset's rules now, also for somebody who stands in an area. `Undone.was` keeps what was there before: the toolset begins from that,
   or each level would count twice. `verify_creature` with a level finds one that has too few hit points for it. Test: test_a_higher_level_brings_its_hit_points_and_is_harder,

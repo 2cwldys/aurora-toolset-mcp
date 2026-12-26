@@ -4101,7 +4101,7 @@ def changed_look(name, values, plan):
             changed, file_kind = load_gff(plan.drv.check.files().get(file) or found_file(file, plan.haks())[0])
             plan.kept(file, modelbox.with_pieces(changed, values["pieces"]), file_kind)
     elif kind == "placeable" and heard:
-        file = f"{code}.utp"
+        file, plan.unseen = f"{code}.utp", [key for key in wishes if key != "Name"]
     else:
         raise NothingToSee(f"A {kind} changes nothing about its look with edit_blueprint. Give what={code!r} to see it.")
     fields = stage_for(files, plan.drv.check.files()).fields(file)
@@ -4109,8 +4109,8 @@ def changed_look(name, values, plan):
         more, changed, told = gamesounds.given_to(kind, new, fields, heard, functools.cache(functools.partial(table_for, "my_things")), tuple(module_haks()))
         files, fields = files | more, {**fields, **changed}
         plan.notes.append(told)
-    if kind == "item" and wishes.get("Item Name"):  # whoever carries it later in the same wish asks for it by that name
-        fields = {**fields, "LocalizedName": creatures.text(wishes["Item Name"])}
+    for of, asks, field in (("item", "Item Name", "LocalizedName"), ("placeable", "Name", "LocName")):  # whoever asks for it later in the same wish says that name
+        fields = {**fields, field: creatures.text(wishes[asks])} if kind == of and wishes.get(asks) else fields
     return new, file, files, fields, str(wishes.get("Item Name") or wishes.get("Name") or scenes.palette_name(fields) or new)
 
 

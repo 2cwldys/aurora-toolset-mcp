@@ -14,7 +14,9 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import aurora_mcp
 import browser
+import gamesounds
 import glb
+import hakbox
 import modeltext
 import module_check
 import paper
@@ -876,6 +878,27 @@ class Levels(unittest.TestCase):
             stands = next(one for one in module_check.load_gff(aurora_mcp.wish.changes["hall.git"])[0]["Creature List"] if str(one["TemplateResRef"]) == "tom")
             self.assertEqual((int(stands["ClassList"][0]["ClassLevel"]), int(stands["MaxHitPoints"])), (8, int(high["MaxHitPoints"])))
             self.assertEqual(aurora_mcp.wish.by_hand, {5})  # the toolset's window gives it after the yes. It counted as done, and the level was lost
+
+
+class OwnSounds(unittest.TestCase):
+    """What edit_blueprint with {"Sounds": ...} makes before anything of it is in the module"""
+    def test_a_creature_and_a_chest_get_sounds_of_their_own_before_the_yes(self):
+        """The number of its row was a plain one, which no blueprint can hold: "Field type <class 'int'> cannot be serialized to GFF". After the yes the same call went well"""
+        world = test_smallgame.with_lids()
+        heard = re.sub(r"(?m)^(\d+ [^\r\n]+)", r"\1 1", world.files["placeables.2da"].decode().replace("LightOffsetZ", "LightOffsetZ SoundAppType"))
+        with paper.opened(world.with_files({"placeables.2da": heard.encode()}), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4)
+            module.call("edit_blueprint", name="Night Wolf", copy_of="nw_wolf", values={"Sounds": "attack: growl"})
+            module.call("edit_blueprint", name="Night Wolf", values={"Sounds": "death: moan"})  # once more, and it is only shown so far
+            module.call("edit_blueprint", name="Old Chest", kind="placeable", copy_of="plc_chest1", values={"Sounds": "open: creak"})
+            module.yes()
+            hak, own = module.haks()["my_things"], {name: module_check.load_gff(data)[0] for name, data in module.files().items() if name in ("night_wolf.utc", "old_chest.utp")}
+            row = lambda table, number, column: (rows := hakbox.Table(hak[f"{table}.2da"])).rows[int(number)][rows.column(column)]
+            self.assertEqual((row("soundset", own["night_wolf.utc"]["SoundSetFile"], "RESREF"), module_check.plain(own["night_wolf.utc"]["FirstName"])), ("night_wolf", "Night Wolf"))
+            its = gamesounds.read_set(hak["night_wolf.ssf"])
+            self.assertEqual([its[number][0] for number in (11, 18)], ["night_wolf_atk1", "night_wolf_ded1"])  # the second call leaves what the first one gave
+            self.assertEqual((row("placeables", own["old_chest.utp"]["Appearance"], "ModelName"), module_check.plain(own["old_chest.utp"]["LocName"])), ("plc_chest1", "Old Chest"))
+            self.assertEqual(row("placeableobjsnds", row("placeables", own["old_chest.utp"]["Appearance"], "SoundAppType"), "Opened"), "old_chest_o")
 
 
 class OwnLooks(unittest.TestCase):

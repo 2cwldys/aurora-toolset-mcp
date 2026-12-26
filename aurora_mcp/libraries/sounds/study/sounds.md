@@ -16,6 +16,7 @@ The agent cannot hear. You can. So it looks for sounds by words, the page plays 
 | *"A crackling fire, very quietly, at night, next to the well"* | A quiet loop by night |
 | *"Make the crows quieter"* | The same sound, softer, also where it is placed |
 | *"Find me a sound like an old door"* | A list to listen to |
+| *"The night wolf growls when it attacks, and the old chest creaks"* | Sounds of their own for one creature and one chest. All others of their kind stay as they are |
 
 ## Step by step
 
@@ -48,6 +49,14 @@ The ring by the well is where the new sound stands. If you say no distance, a so
 
 ### 4. Build a place in layers
 One quiet thing for the whole area (wind, a crowd), then what stands there (a fire, a stream, a mill), then a few single sounds now and then. Too much is worse than too little: the game plays only a few loops at a time.
+
+### 5. A wolf that growls, a chest that creaks
+```python
+edit_blueprint("Night Wolf", copy_of="nw_wolf", values={"Sounds": "attack: growl; death: moan"})
+edit_blueprint("Old Chest", kind="placeable", copy_of="plc_chest1", values={"Sounds": "open: creak; close: slam"})
+```
+
+Creatures know *attack*, *battlecry*, *hurt*, *near death*, *death*, *taunt*, *select* and *hello*; what stands around knows *open*, *close*, *use*, *break* and *locked*. What you don't name stays as it was. The answer says which sound each one got, before your yes, and whoever is placed in the same wish has them.
 
 ## When it goes wrong
 
