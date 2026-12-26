@@ -1,13 +1,9 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
 add_haks
-armor
-armor_pieces
 change_2da
-change_armor
 change_script
 change_tileset
 check_haks
-color_chart
 compile_script
 custom_content
 encounters
@@ -28,7 +24,6 @@ loading_screen
 look_in_hak
 look_up
 loot
-make_armor
 make_hak
 make_item
 make_monster
@@ -50,7 +45,6 @@ nwnx
 nwnx_server
 nwscript
 objects
-pick_color
 pitfalls
 races
 read_2da
@@ -72,7 +66,6 @@ story
 study_2da
 study_movements
 study_places
-tails
 things
 think_tank
 tilesets
