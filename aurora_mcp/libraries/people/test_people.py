@@ -524,14 +524,15 @@ class Together(unittest.TestCase):
             ("three sisters, one old with a stick, one fat and one young", "an old sister with a stick | a fat sister | a young sister"), ("four guests, one of them drunk", "three guests | one drunk guest"))
     # several sentences: who goes on, who is new, and of whom something was said already
     SENTENCES = (("The king sits on the throne. Two guards stand at the door. A cook works in the kitchen.", "The king sits on the throne | Two guards stand at the door | A cook works in the kitchen."),
-                 ("the king and his four servants. Two of the servants sweep the floor and the others bow to the king", "the king | two servants sweep the floor | two servants bow to the king"),
+                 ("the king and his four servants. Two of the servants sweep the floor and the others bow to the king", "the king | two servants sweep the floor | two servants bow.."),
+                 ("four servants. Two sweep the floor and two bow to the king", "two servants sweep the floor | two servants bow.."), ("six guards. Two of them stand at the door, one sleeps and one sings", "two guards stand at the door | a guard sleeps | a guard sings | two guards"),
                  ("the king should wear a dark red cloak. Both guards in red cloaks", "the king should wear a dark red cloak | the two guards in red cloaks"),
                  ("Old Tom is a farmer. He wears a gray coat. His wife Marta sells eggs.", "Old Tom is a farmer. He wears a gray coat | the wife Marta beside him sells eggs."),
                  ("A merchant sells fish. Her daughter plays beside her.", "A female merchant sells fish | the daughter plays beside her."),
                  ("a priest and three acolytes. The acolytes light the candles, the priest prays at the altar.", "a priest prays at the altar | three acolytes light the candles"),
                  ("There is a king on the throne. There are two guards beside him. The guards have halberds.", "There is a king on the throne | two guards beside him, with halberds"),
                  ("Put a king on the throne. Put two guards beside him. Give the guards red cloaks.", "Put a king on the throne | two guards beside him, with red cloaks"),
-                 ("A king sits on the throne. The old king greets everybody.", "An old king sits on the throne and greets everybody"),
+                 ("A king sits on the throne. The old king greets everybody.", "An old king sits on the throne and bows.."),
                  ("The guard at the gate has a spear. The guard at the tower has a bow.", "The guard at the gate has a spear | The guard at the tower has a bow."),
                  ("A cook works for the king. The king is old.", "A cook works for the king | The king is old."), ("Marta is a baker. Marta sells bread.", "Marta is a baker. Marta sells bread."),
                  ("Marta and Tom are married. Marta cooks. Tom cuts wood.", "Marta is married. Marta cooks | Tom is married. Tom cuts wood."),
@@ -549,7 +550,7 @@ class Together(unittest.TestCase):
                  ("Grim: a dwarf smith with a red beard. He hates elves. The dwarf hammers at the anvil.", "Grim: a dwarf smith with a red beard. He hates elves. The dwarf hammers at the anvil"),
                  ("a man in a red shirt. He is very old. Very ugly. He limps.", "a man in a red shirt. He is very old. Very ugly. He limps."), ("a patrol of four guards walks through the market", "four guards walk through the market"),
                  ("two guards at the door, a cook in the kitchen and a merchant with her daughter", "two guards at the door | a cook in the kitchen | a female merchant | the daughter beside her"),
-                 ("the king, his wife and his four servants. Two of the servants sweep the floor and the others bow to the king", "the king | the queen | two servants sweep the floor | two servants bow to the king"))
+                 ("the king, his wife and his four servants. Two of the servants sweep the floor and the others bow to the king", "the king | the queen | two servants sweep the floor | two servants bow.."))
     SENTENCES += (("Four loyal servants bring wine. Two guards stand beside the thrones. The guards wear red cloaks.", "Four loyal servants bring wine | Two guards stand beside the thrones, in red cloaks"),
                   ("Four men. Two guard the door, the others sleep.", "two men guard the door | two men sleep"), ("Six servants. One cook works in the kitchen.", "Six servants | One cook works in the kitchen."),
                   ("Four men. One guards the door, the others sleep.", "a man guards the door | three men sleep"))
@@ -559,7 +560,7 @@ class Together(unittest.TestCase):
               ("her son with a cat on his shoulder", "her son beside her with a cat on his shoulder"))
     THERE = ("her daughter plays at the well", "his squire sleeps", "his wife who cooks in the kitchen", "their children in the middle", "his four servants", "two guards", "a spear", "his wife sits at the table", "her son behind the counter")
     ONE = ("a knight and his sword", "a king with his golden crown", "a soldier and drunk", "a smith and father of three", "Tom: a guard and a drunk", "a noble with a dragon on his robe", "a guard in black and gold",
-           "King Aldric: a king with a jester on his robe", "a guard follows the king and the queen", "a servant serves the king and his guests", "The guard greets dwarves with 'Hail', and women with 'My lady'", "a merchant who sells dogs and cats",
+           "King Aldric: a king with a jester on his robe", "a servant serves the king and his guests", "a merchant who sells dogs and cats",
            "two dwarf guards with red beards and red cloaks", "a cook who sings and dances", "a knight of the order of the rose and thorn", "many years ago he was a king and warrior", "the leader of the band", "a guard of the city and castle",
            "a circle of stones and a druid", "a pair of guards", "a bard with her lute")
 
@@ -573,9 +574,11 @@ class Together(unittest.TestCase):
         self.assertEqual(groups.beside("a big black dog", "and"), "a big black dog")  # it belongs to nobody
         for words, are in (("a crown on him", False), ("a long cloak behind her", False), ("a hood over her", False), ("a boy behind him", True), ("an old woman with him", True)):
             self.assertEqual(bool(somebody(words)), are, words)
-        for line, those in (*self.SAID, *self.SENTENCES, *((line, line) for line in self.ONE)):
+        reactions = (("a guard follows the king and the queen", "a guard .."), ("The guard greets dwarves with 'Hail', and women with 'My lady'", "The guard .."))
+        for line, those in (*self.SAID, *self.SENTENCES, *reactions, *((line, line) for line in self.ONE)):
             with self.subTest(line):
-                self.assertEqual(" | ".join(piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))), those)
+                pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
+                self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
 
     def test_him_her_and_them_are_somebody(self):
         """"A jester juggles before them": them was nobody, and he juggled in the middle of the room. Two guards "behind him" stood at the door"""

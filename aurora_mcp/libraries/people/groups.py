@@ -51,6 +51,7 @@ OF_ALL = re.compile(rf"\s+(?:(?:both|all|each)\s+)?(?:(?:who|that)\s+)?(?:(?:{DE
 # where a sentence ends: not behind "St. Mary", and also behind what somebody says
 SENTENCE = re.compile(rf"(?<!\bSt)(?<!\bDr)(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bLt)(?<=[^\s.,;:])\s*[.!]+\s+(?=[^\W_])|(?<={dialogs.MARK})\s+(?=[A-ZÀ-Þ])")
 THE_OTHERS = re.compile(rf"\s*(?:[,;.]\s*(?:(?:and|while|but)\s+)?|\s(?:and|while|but)\s+|^)(?:the\s+(?:(?:other|remaining)\s+(?:ones?|{NUMBER})|{NUMBER}\s+others|others?|rest)|others)\s+(?=\w)", re.I)
+AND_TWO = re.compile(rf"\s*(?:,|\b(?:and|while|but)\b)(?:\s*(?:and|while|but)\b)?\s+({NUMBER}|one)\s+(?:of\s+them\s+)?(?=(?:(?:{DEEDS})(?:e?s)?|are|is|have|has){END})", re.I)  # "two sweep the floor, one cooks and one bows"
 ASKS = re.compile(r"(?:(?:please|and|then|also|now)\s+)*(?:there\s+(?:is|are|stands?|sits?|lives?)\s+|(?:put|place|add|make|create|i\s+want|i\s+need|dress)\s+(?=\w))", re.I)
 BEHIND = r"^\s*(?:[,;.]\s*(?:and\s+)?|(?:and|with|while|plus)\s+)"  # what joins a list, where the rest of it goes on alone
 NO_NAME = "|".join(("The|These|Those|This|That|He|She|It|They|His|Her|Their|All|Both|Each|Every|One|Some|Many|There|Here|An|Another|Everybody|Everyone|Nobody|Half|Most", *(word.title() for word in NUMBER.split("|")[:-1])))
@@ -259,6 +260,12 @@ class Told:
         if not 0 < part <= many:
             return False
         say, *left = THE_OTHERS.split(hit["say"].rstrip(" .,"), maxsplit=1)
+        first, *more = AND_TWO.split(say)
+        more = [(counted(number), does) for number, does in zip(more[::2], more[1::2])]
+        if more and (used := part + sum(number for number, _ in more)) <= many:
+            say = first
+        else:
+            used, more = part, []
         before, (shared, behind) = out[n][:group.start()], self.till(out[n][group.end():])
         place = shared if re.match(rf"\s+(?:{AT}|with|who|from)\s", shared, re.I) else f"{shared} and" if re.match(r"\s+(?:sit|stand|kneel|lie|lean|wait|gather)s?\s", shared, re.I) else ""  # they still sit there
         if before.strip() and OF_ALL.match(shared) and group["joint"].strip() != "with":  # "the king and his servants stand in the hall": he does, too
@@ -268,8 +275,8 @@ class Told:
             return with_article(f"{how}{group['how']}{singular(group['name'])}{of_one(does)}", "a") if some == 1 else f"{COUNT[some]} {how}{group['how']}{several(singular(group['name']))}{does}"
         who = re.fullmatch(r"(?:is|are)\s+(?:an?\s+)?((?:[\w'’-]+\s+)?[\w'’-]+)", say, re.I)  # "one of them is an old dwarf"
         new = called(part, shared, f"{singular(who[1])} ") if who and not re.match(rf"(?:{AT}|with|from|not)\s|\w+ing\b", who[1], re.I) else called(part, f"{place} {say}")
-        self.left = "" if left or many == part else called(many - part, shared)
-        rest = [called(many - part, f"{place} {left[0]}")] if left and many > part else [self.left] if self.left else []
+        self.left = "" if left or many == used else called(many - used, shared)
+        rest = [*(called(number, f"{place} {does}") for number, does in more), *([called(many - used, f"{place} {left[0]}")] if left and many > used else [self.left] if self.left else [])]
         kept = re.sub(BEHIND, "", f"{self.ended(before) if not behind.strip(' .') else before}{behind}").strip()
         out[n:n + 1] = [*([kept] if kept else []), new, *rest]
         return True
