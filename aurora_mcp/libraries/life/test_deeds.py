@@ -72,6 +72,13 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.heard("two maids. Everybody has something to say"), [("Everybody has something to say", "talk", "everybody")])
         self.assertEqual(self.heard("A king and a thief. The player may speak for him"), [("The player may speak for him", "talk", "a thief")])
 
+    def test_who_sits_is_who_was_named_last(self):
+        self.assertEqual(self.heard("A priest teaches four monks who sit on benches"), [("sit on benches", "doing", "four monks")])
+
+    def test_he_and_she_tell(self):
+        for said, who in (("he", "an old miner"), ("she", "a queen")):
+            self.assertEqual(self.heard(f"an old miner and a queen. When it rains, {said} tells of the flood"), [("tells of the flood", "talk", who)])
+
     def test_him_is_who_was_spoken_of(self):
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
         self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
