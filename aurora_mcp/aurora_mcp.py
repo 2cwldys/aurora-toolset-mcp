@@ -3151,8 +3151,8 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
         elif not next_to and said.get("next_to") and (area or front) and any(walk.away(thing, x, y) < walk.ROOM for thing in work.ground(work.area(area or front)).things):
             next_to = whereto.THERE  # "next to him" and the spot where he stands: beside him
     else:
-        if len(lost or ()) > known and (here := said.get("area", front)) and work.called_so(here, lost[-1], [[name, thing] for name, thing in work.all_in(here)]):
-            said["next_to"] = lost.pop()  # "next to the mill" where a windmill stands: next_to= finds it, and so does a sentence
+        if len(lost or ()) > known and (here := said.get("area", front)) and work.finds(here, lost[-1]):
+            said["next_to"] = lost.pop()  # "next to the mill" where a windmill stands, "next to the water": next_to= finds it, and so does a sentence
         if len(lost or ()) > known:
             here = said.get("area", front)
             lost[-1] = f"nothing {f'in {here} ' if here else ''}is called {lost[-1]!r}." + (f" There are: {', '.join(sorted(set({thing: name for name, thing in work.all_in(here)}.values()))[:16])}." if here else " Give area, too.")

@@ -552,7 +552,8 @@ class Company:
         if not found:
             self.note(f"no room was left for {title}")
             return None
-        return self.settled(one, Place(*found, at=(f"{act.how or 'at'} {at}" if goal and goal.kind != "between" and at else at) or "in the open", low=low))
+        how = "at" if goal and goal.kind == "water" and act.how in ("on", "in") else act.how or "at"  # whoever stands on a pier that nobody has stands at the water
+        return self.settled(one, Place(*found, at=(f"{how} {at}" if goal and goal.kind != "between" and at else at) or "in the open", low=low))
 
     def on_guard(self, one, n):
         """The first two at the way in, two beside the throne, two at each other door, and the others along the walls"""

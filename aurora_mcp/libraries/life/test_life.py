@@ -464,7 +464,7 @@ class Places(World):
             told = self.settle(plan, area, (said, "commoner", 1, "Fisherman" if "fisherman" in said else "Man"))
             one = self.root["Creature List"][-1]
             far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
-            self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
+            self.assertEqual((far < 5 or not near, "at the water" in told or "by the water" in told), (True, near), told)  # nobody stands on it, as "on the pier" was told
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 

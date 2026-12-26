@@ -843,6 +843,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Not placed: nothing in harbor is called 'water'", for two sailors who shall stand next to the water** (`placed_so` in `aurora_mcp.py`): the parameter `next_to` takes the edge of the water for it,
+  and a sentence compared the names. Whoever reads a place from a sentence asks `jobs.finds`, which knows all that `next_to` finds. And "on the pier", where no pier is, was told as "stand on the
+  water". Test: test_next_to_the_pier_is_the_edge_of_the_water, test_the_place_is_taken_out_of_the_sentence, test_nets_are_mended_at_the_water
 - **"A harbor with a pier, a fisherman who stands on the pier": there was water, and neither pier nor fisherman, without a word** (`hear` and `lake` in `libraries/rooms/rooms.py`): whatever names
   water became water. The other way round "a clearing by a lake" had no lake, for it names a clearing, and "a harbor tavern" was left over though it stood there with its bar. Whoever is named in such
   words goes on to those who make people, a pier that the tileset doesn't have is told, and what lies *by* the water is made together with it. When a word takes a whole part of a sentence, ask what

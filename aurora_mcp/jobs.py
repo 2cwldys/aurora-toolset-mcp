@@ -1438,6 +1438,10 @@ class Jobs:
             kin[one] = entry["path"][-1]
         return [row for row in rows if row[0] in kin or row[0] in kin.values()]
 
+    def finds(self, area, name):
+        """Whether next_to finds something by these words, see meant: what is called so, the building that a library knows by another name, or the edge of the water"""
+        return bool(self.called_so(area, name, [[n, thing] for n, thing in self.all_in(area)]) or WATERSIDE.fullmatch(name.strip()) and self.shore(area))
+
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
         return self.ground(area).beside(self.meant(area, name, x, y, spread=True), room)[0]
