@@ -3097,7 +3097,15 @@ class Tests(WithToolset):
         rock.stands = lambda x, y: x < 8 or x > 34 and y < 4  # a wall is in the middle, and the smaller room is no better
         work.ground = lambda area: rock
         self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
-        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        rock.stands, rock.bare = lambda x, y: x < 2.3 and y < 3.5, lambda: False  # only a small corner, and the wide steps go past it
+        self.assertEqual((stands(1), work.notes), ([(2, 3)], []))
+        self.assertEqual((stands(9), work.notes), ([(2, 1.5), (1, 2)], ["Only 2 of 9 found room in a"]))  # beside that one, and not seven of them in each other
+        rock.stands, work.notes = lambda x, y: False, []
+        self.assertEqual((stands(2, room=1), stands(1, room=1), len(work.notes)), ([], [], 1))
+        self.assertRegex(work.notes[0], r'^Not placed: No free spot is left in a for something 2\.0 m wide\. .*shape_terrain\("a", \[\{"do": "size"')
+        rock.bare, work.tileset, work.notes = lambda: True, lambda area: types.SimpleNamespace(interior=False), []
+        self.assertEqual((stands(1), "There is no ground in a on which anybody can stand, only water or air." in work.notes[0]), ([], True))
+        work.ground, work.notes = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person)), []
         work.all_in = lambda area, used=False: [] if used else [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)
         spots = work.spots_for([table, chairs, (Where("a", 5, 15), 1, 0.6, True), (None, 1, 0.6, True), (Where("a", next_to=(3, "well")), 1, 0.6, True), (Where("a", next_to="door", facing="south"), 1, 0.6, True)])

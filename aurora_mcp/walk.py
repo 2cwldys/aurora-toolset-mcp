@@ -218,7 +218,7 @@ class Walk:
 
     def somewhere(self, many, room=ROOM, within=()):
         """So many spots for those of whom nobody said where: together on open floor, as near to the middle of the area as there is some. In a house or a cave the middle itself is
-        often a wall. within: tiles, only there and as near to their middle, and no more spots than there is floor for"""
+        often a wall. within: tiles, only there and as near to their middle. No more spots than there is floor for: nothing stands in a wall, or one thing in another"""
         wide, deep, step = self.width * TILE, self.height * TILE, max(2 * room + GAP, 0 if within else max(self.width, self.height) * TILE / 60)
         middle = tuple((sum(v) / len(within) + 0.5) * TILE for v in zip(*within)) if within else (wide / 2, deep / 2)
         at = lambda a, b: (round(middle[0] + a * step, 2), round(middle[1] + b * step, 2))
@@ -241,7 +241,24 @@ class Walk:
             found += more
         if within and len(found) < many:  # a thing in its middle parts the floor
             found += [spot for spot in sorted(((a, b) for a in far for b in far if inside(*at(a, b))), key=lambda one: one[0] ** 2 + one[1] ** 2) if spot not in seen and free(*spot)]
-        return [at(*spot) for spot in found[:many]] or ([] if within else self.row(many, *middle, room, False))
+        spots = [at(*spot) for spot in found[:many]]
+        return spots if within or len(spots) == many else spots + self.wherever(many - len(spots), room, spots, middle)
+
+    def wherever(self, many, room, taken, middle):
+        """More of them, in short steps: a corner that the wide ones of somewhere() went past"""
+        step, out = max(0.5, max(self.width, self.height) * TILE / 120), []
+        every = [(round(a * step, 2), round(b * step, 2)) for a in range(int(self.width * TILE / step) + 1) for b in range(int(self.height * TILE / step) + 1)]
+        for spot in sorted(every, key=lambda one: math.dist(one, middle)):
+            if len(out) == many:
+                break
+            if all(math.dist(spot, other) >= 2 * room - 0.1 for other in (*taken, *out)) and self.free(*spot, room):
+                out.append(spot)
+        return out
+
+    def bare(self):
+        """Whether there is no floor at all: a new area inside is all wall until it gets rooms"""
+        grounds = [floor(self.set.models.get(number, ""), self.haks) for number in {number for number, _ in self.tiles}]
+        return all(ground is not None and not any(free for _, free in ground) for ground in grounds)
 
     def nearest(self, x, y, reach=15):
         """The closest spot where a creature can stand: (x, y) itself if it can, or None if there is none near."""

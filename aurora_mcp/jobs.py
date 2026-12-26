@@ -508,12 +508,23 @@ class Jobs:
                     continue
                 else:
                     spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
+                    if not spots:
+                        raise ValueError(f"{self.no_room(area, ground, room)} Then the same call once more")
+                    self.notes += [f"Only {len(spots)} of {many} found room in {area}"] if len(spots) < many else []
             except ValueError as err:
-                self.notes.append(f"Not placed: {err}")
+                self.notes += [why] if (why := f"Not placed: {err}") not in self.notes else []  # once is enough for all that this call makes
                 spots = []
             out.append([(*spot, facing or None) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def no_room(self, area, ground, room=0.0):
+        """Why nothing finds a place in an area, and the call that makes one"""
+        if not ground.bare():
+            return f"No free spot is left in {area} for something {2 * room:.1f} m wide. Take away what stands there, or make {area} larger: shape_terrain(\"{area}\", [{{\"do\": \"size\", \"what\": \"...\"}}])."
+        if self.tileset(area).interior:
+            return f"There is no floor in {area} yet, all of it is wall. shape_terrain(\"{area}\", [{{\"do\": \"rooms\", \"what\": \"an empty hall\"}}]) makes a hall of it, other words make other rooms."
+        return f"There is no ground in {area} on which anybody can stand, only water or air. Place a building first, such as a ship, or paint ground: shape_terrain. describe_tileset names what there is."
 
     def halls(self, area, rooms):
         """{number: its tiles} of these rooms, or of the largest one if none is told"""
@@ -1114,7 +1125,8 @@ class Jobs:
         if kind == "creature":
             ground = self.ground(area)
             if not (spot := ground.nearest(x, y)):
-                raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it. There is open floor at ({', '.join(f'{v:g}' for v in ground.somewhere(1)[0])}) m. Nothing was placed there.")
+                free = ground.somewhere(1)
+                raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it. {f'There is open floor at ({free[0][0]:g}, {free[0][1]:g}) m.' if free else self.no_room(area, ground, walk.ROOM)} Nothing was placed there.")
             if spot != (x, y):
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
