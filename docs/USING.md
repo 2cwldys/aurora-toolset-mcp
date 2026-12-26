@@ -91,6 +91,7 @@ Say yes, or what should be different. Then only that changes, and you are asked 
   If the toolset refuses a step, the agent does that one another way or leaves it out, and tells you.
   Your own module changes only after you tested the copy and agreed to that as well.
 - **Tag it:** point at what you mean, see below.
+- **What somebody wears** stands around them, each thing with its picture and its name. Click on one, and the page shows it alone and says what it does.
 - **Watch:** leave the page open, and it shows what the agent builds, see below.
 - **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
   on empty ground anew; ground, roads, buildings and everything placed are as you saw them.

@@ -46,6 +46,7 @@ import plans
 import rehearsal
 import shelf
 import skills
+import switcher
 import terrain
 import turns
 import whole
@@ -593,6 +594,8 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
         aurora_mcp.page.show = lambda scene, *given, **more: (now[0].scenes.append(scene), (None, ""))[1]  # nobody looks at it
         aurora_mcp.page.ask = lambda question, how="": now[0].questions.append(question) or ""
+        aurora_mcp.page.tell = lambda **what: None  # the list of all there is has no page to tell that it is a new one
+        aurora_mcp.hand = switcher.Switcher(aurora_mcp.page, aurora_mcp.phone, aurora_mcp.recipes, aurora_mcp.lock.locked)  # the one before knows what was in another module, and writes its list there
         aurora_mcp.meanwhile = lambda do: do()  # whoever looks at what was asked finds it at once
         aurora_mcp.held.SOON.update(stop=0, yes=0)  # who answers here needs no time to think
         aurora_mcp.let_go()

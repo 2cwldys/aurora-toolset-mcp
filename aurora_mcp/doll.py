@@ -3,9 +3,12 @@ dyes, robe, cloak, helmet or head, wings, tail, and what it holds with its glow.
 import re
 from typing import NamedTuple
 
+from PIL import Image
+
 import modelbox
 import stage
 import wardrobe
+from gamepictures import read_picture
 
 SKIN = {"Color_Skin": "skin", "Color_Hair": "hair", "Color_Tattoo1": "tattoo1", "Color_Tattoo2": "tattoo2"}
 CLOTH = ("leather1", "leather2", "cloth1", "cloth2", "metal1", "metal2")  # in the order in which a file numbers them
@@ -144,6 +147,40 @@ def own_dyes(armor, field):
     """The colors of a single piece, which the Enhanced Edition can keep apart from those of the whole armor"""
     at = PLACES.index(field)
     return {name: int(armor[key]) for n, name in enumerate(CLOTH) if (key := f"APart_{at}_Col_{n}") in armor and int(armor[key]) < 255}
+
+
+# ---- in the inventory -----------------------------------------------------------------------------------------------
+LAID = {"Pelvis": "pelvis", "Torso": "chest", "Belt": "belt", "LShoul": "shol", "RShoul": "shor", "Robe": "robe"}  # the pieces of an armor that have a picture, one over the other
+
+
+def lying(item, on, sex="m"):
+    """A thing as it lies in the inventory, or None if it has no picture: an armor is put together from its pieces, a sword or a pair of boots from three parts, and all of it takes its colors"""
+    base = wardrobe.base_items(on.haks).get(int(item.get("BaseItem", -1)), {})
+    cls, kind = str(base.get("ItemClass") or "").lower(), int(base.get("ModelType") or 0)
+    dyes = {"skin": 3, "hair": 5} | {name: number_in(item, f"{name[:-1].title()}{name[-1]}Color") for name in CLOTH}
+    if kind == wardrobe.ARMOR:
+        parts = [([f"ip{sex}_{part}{n:03}"], dyes | own_dyes(item, piece)) for piece, part in LAID.items() if (n := number_in(item, f"ArmorPart_{piece}"))]
+    elif kind == wardrobe.THREE:
+        parts = [([f"i{name}"], dyes) for name in models_of(item, on.haks)]
+    else:
+        number = number_in(item, "ModelPart1")
+        parts = [([f"i{cls}_{number:03}", f"i{cls}_m_{number:03}", f"i{cls}"], dyes)]  # only cloaks have an m
+    looks = [look for names, colors in parts if (look := drawn(names, colors, on))] or [look for look in [drawn([str(base.get("DefaultIcon") or "").lower()], dyes, on)] if look]
+    if not looks:
+        return None
+    out = Image.new("RGBA", looks[0].size)
+    for look in looks:
+        out.alpha_composite(look.crop((0, 0, *out.size)))
+    return out.crop((0, 0, *(min(side, modelbox.SLOT * int(base.get(f"InvSlot{many}") or 99)) for side, many in zip(out.size, ("Width", "Height")))))  # the rest of the file is empty
+
+
+def drawn(names, dyes, on):
+    """The first of these pictures that there is, in these colors, or None"""
+    for name in filter(None, names):
+        for ending in ("plt", "tga", "dds"):
+            if data := on.pictures.find(f"{name}.{ending}"):
+                return modelbox.dyed(*modelbox.painted(name, data), dyes) if ending == "plt" else read_picture(data, f".{ending}").convert("RGBA")
+    return None
 
 
 # ---- what it holds --------------------------------------------------------------------------------------------------

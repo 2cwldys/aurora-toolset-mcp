@@ -19,6 +19,7 @@ import aurora_mcp
 import browser
 import offers
 import paper
+import scenes
 import settings
 import shelf
 import test_smallgame
@@ -62,6 +63,34 @@ class Drawn(unittest.TestCase):
                                  creationflags=browser.NO_WINDOW, timeout=300)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         return json.loads(got.stdout)
+
+    def test_a_plan_shows_one_thing_after_the_other(self):
+        """What somebody has on lies beside them as in the game. A click shows one thing alone, and the plan leads back"""
+        on, asked = scenes.Stage(self.page.folder), []
+        page = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        page.paste((200, 160, 60, 255), (16, 8, 48, 60))
+        boots = {"at": [9, 4, 2, 2], "beside": [1, 0], "name": "Feet", "what": "Boots with Spurs", "told": ["Without magic", "Others see it only as the shins and feet"], "picture": on.flat(page, clear=True), "key": "thing:zz_boots.uti"}
+        plan = {"title": "What they wear", "wide": 11, "high": 6, "places": [{"at": [7, 0, 2, 2.4], "beside": [-1, 0], "name": "Head", "told": ["Nothing is here."]}, boots]}
+        with mock.patch.object(scenes, "PLANS", [lambda on, fields: plan]):
+            whole = on.together("tom", "Tom", [on.somebody()])
+        alone = on.together("boots", "Boots with Spurs", [on.somebody()._replace(plan=None)])
+        self.assertNotIn("plan", self.page.about(alone))
+
+        def wants(what):
+            if what.get("draw"):
+                asked.append(what["draw"])
+                self.page.tell(picked=alone, key=what["draw"], ask=what["ask"])
+        with mock.patch.object(self.page, "wants", wants):
+            self.page.start()
+            self.page.tell(show=whole)
+            saw = self.used("page_plan.mjs")
+        self.assertEqual((saw["errors"], saw["drawn"]), ([], [True]))
+        self.assertEqual([(one["title"], one["says"], one["side"], one["free"], one["offPanel"], one["wide"]) for one in saw["around"]], [("Head: nothing", "Head", -1, True, True, True), ("Feet: Boots with Spurs", "Boots with Spurs", 1, True, True, True)])
+        self.assertEqual([(one["title"], one["onPanel"], one["wide"]) for one in saw["narrow"]], [("Head: nothing", True, True), ("Feet: Boots with Spurs", True, True)])
+        self.assertEqual((saw["first"], saw["empty"]), ("Click on a place to see what lies there.", "HeadNothing is here."))
+        self.assertEqual((saw["said"], asked), ("Boots with SpursWithout magicOthers see it only as the shins and feet", ["thing:zz_boots.uti"]))
+        self.assertEqual(saw["alone"], {"hidden": False, "said": f"{saw['said']}Back to Tom", "marked": ["Feet: Boots with Spurs"]})
+        self.assertEqual(saw["back"], {"button": False, "said": saw["first"]})
 
     def test_who_was_asked_can_look_first(self):
         """After a stop the card covered what it asks about, also the button to all there is. The user has to see what was made before they say that it stays"""

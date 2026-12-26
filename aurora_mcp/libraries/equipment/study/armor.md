@@ -71,6 +71,14 @@ inspect_module(name="Aldric")
 
 The second line makes the boots black, and the feet of the armor with them. The third one tells what Aldric wears, place by place. Clothes of the game stay as they are: a farmer in a brown shirt who gets boots with spurs keeps the shirt, and only the feet are new.
 
+**See all of it at a glance.** On the preview page everything that somebody wears stands around them, with its picture and its name, and the empty places are gray. Click on a thing: the page shows it alone, and says what it does. An empty place says what you could ask for. It works for whoever stands in your module already, too. In a small window the things lie beside them instead, as in the game's own inventory, and on the page for the phone they have numbers.
+
+<img src="../../../../docs/images/armor_plan.webp" alt="A knight in silver plate on the preview page. At the left stand the pictures of his winged helmet, amulet, armor, belt, sword, gold ring and boots, at the right those of his cloak, gauntlets, shield and ruby ring, and the gray places for arrows, bolts and bullets" width="100%">
+
+One click on the helmet later:
+
+<img src="../../../../docs/images/armor_plan_click.webp" alt="The winged helmet alone on a plain man, with its colors, the words 'Winged Helmet, without magic, made here for Aldric's outfit', and the button that leads back to Aldric" width="72%">
+
 You can also make a thing first and give it away later: "black boots with spurs, call them Boots of the Night", then "give Tom the Boots of the Night". His clothes show them. If you make the boots red after that, they turn red on everybody who wears them.
 
 | Thing | What you can say of it |

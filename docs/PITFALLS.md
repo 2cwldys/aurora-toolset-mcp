@@ -115,6 +115,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   over the page, and has a button to look first.
 - **Three pictures of four columns, and a hole beside them** (`previewer/page/look.css`): `auto-fit` drops empty columns, but not one that a row over the whole width lies in, such as the button for
   others. The page says how many pictures there are.
+- **A click on a guard's sword says "It is not there any more"** (`switcher.py`): the list of all there is holds what the module has, and the sword is one of the game's own. Whoever asks for such a
+  thing by its code gets a row for it on the fly. Test: `test_a_thing_of_the_game_is_shown_though_it_is_in_no_list`.
+- **What somebody wears is laid out beside them, but only the things of the game are there** (`scenes.py`): `together` is often called on another stage than the one that put the figure together, and
+  that one knows nothing of files that are only shown so far. So the figure brings its plan along, bound to its own stage (`Piece.plan`). Test: `test_each_place_says_what_lies_there`.
 - **"No shape is known in 'king's frost with a red glow'"** (`changed_look` in `aurora_mcp.py`): the preview made a sentence of an item's own name and of what changes, and the weapons only understood
   it if that name was a word for a weapon. The toolset itself asks for the file and says only what changes, so after a yes it would have worked. Both do the same now. A name is no description: what is
   the user's own is asked for by its file. Seen in the real toolset, for on paper the item was called Frostbite. Test:
@@ -259,6 +263,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Whatever is kept in the server is emptied in `setUp`.
 - **A test is green here and red in the check** (`aurora_mcp/test_held.py`): the check sets `AURORA_PREVIEW=address`, so that no page opens on the screen of whoever works there. A test that wants to
   see a page open takes it out of `os.environ` first.
+- **On paper "show me Tom" ends with an error if Tom is in the module already** (`paper.py`): the list of all there is tells the page that it is a new one, and on paper there is no page to tell.
+  `paper.opened` answers for it now, so such a request can be kept, too. Test: `test_who_is_in_the_module_already_has_one_too`. And with the second module on paper it wrote into the folder of the
+  first, for the list remembers where it lies: each module on paper has a list of its own. Test: `test_each_module_on_paper_has_a_list_of_its_own`.
 - **Every test of a file is OK, and the file is red all the same: "No tool may change ..., which isn't the module's"** (`as_github.py`): the guards of `paper.py` and `allowed.py` listen to Python
   itself and can't be   taken back. One of them was still on when the helper around the test wanted to delete its own folder. What tidies up after a test lets another program do it: `removed()`.
 - **A test of the local agent fails now and then, only beside other heavy work** (`test_agent.py`): the pretended Ollama gave its next answer to each question. On a busy computer a connection broke
@@ -368,6 +375,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   at: hardly any difference in it, and it is none.
 - **The painter writes over the pictures of the last round** (`tools/extra_pictures.py`): `picture_%d.png` begins at 0 in each run. It is told where to begin with `--output-begin-idx`, and only what
   is new in the folder counts.
+- **All boots have the same picture on the page, and an amulet is as wide as it is tall** (`scenes.py`): of a thing without a model only one file was looked for, `iit_boots_011` or else the picture of
+  its kind, but the game puts boots, potions and weapons together from three parts, an armor from its pieces, and a cloak has another name. And how many squares a thing takes in the inventory stood in
+  columns that nobody read. `doll.lying` does all of it as the game. Test: `test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`.
 - **Black boots on a silver armor have no place in its six colors** (`equipment/outfits.py`): an armor has two colors each of metal, cloth and leather for all of it. Since the Enhanced Edition each
   piece may have six of its own, in the fields `APart_N_Col_M` (N: the place in `doll.PLACES`, M: that in `doll.CLOTH`, 255: none), as `ITEM_APPR_TYPE_ARMOR_COLOR` in `nwscript.nss` tells. The preview
   shows them, and the windows of the toolset do not know them: `dyes_of`, `test_boots_and_the_feet_of_the_armor_change_together`.

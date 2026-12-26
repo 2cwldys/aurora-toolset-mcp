@@ -231,6 +231,21 @@ class Away(pages.Follows):
         self.assertEqual(([sheet["name"] for sheet in hall["sheets"]], hall["sheets"][-1]["word"], hall["facts"]), (["day", "picture1"], "Loading screen", [["Size", "1 m"]]))
         self.assertTrue(all((self.phone.folder / sheet["file"]).is_file() for one in (hall, alone) for sheet in one["sheets"]))
 
+    def test_what_somebody_has_with_them_is_a_picture_with_numbers(self):
+        """Nobody can point at a place there, so each has a number, and below the places stands what lies in them"""
+        self.phone.switch(True)
+        on = self.stage()
+        boots = {"at": [9, 4, 2, 2], "name": "Feet", "what": "Boots with Spurs", "told": ["Without magic", "Others see it only as the shins and feet"], "picture": on.flat(Image.new("RGBA", (64, 64), (230, 20, 20, 255)), clear=True)}
+        plan = {"title": "What they wear", "wide": 11, "high": 6, "places": [{"at": [7, 0, 2, 2.4], "name": "Head", "told": ["Nothing is here."]}, boots]}
+        self.phone.preview(on.written("tom", {"title": "Tom", "state": "preview", "number": 6, "things": [{"name": "Tom", "at": [0, 0, 0]}], "plan": plan}))
+        sheet = self.data()["previews"][0]["sheets"][-1]
+        self.assertEqual((sheet["word"], sheet["size"]), ("What they wear", [720, 450]))
+        with Image.open(self.phone.folder / sheet["file"]) as page:
+            feet, head, below = (page.convert("RGB").getpixel(at) for at in ((650, 330), (520, 80), (700, 440)))
+            self.assertTrue(feet[0] > 200 > 60 > feet[1], feet)
+            self.assertLess(max(*head, *below), 60)
+            self.assertGreater(page.convert("L").crop((0, 390, 720, 450)).getextrema()[1], 180)  # its words
+
     def test_an_earlier_step_of_a_wish_is_nothing_to_compare_with(self):
         """Castle Dining Hall stood there twice, under the same number. What was tagged in the first picture still reaches the agent"""
         self.phone.switch(True)
