@@ -74,6 +74,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A method is gone, or gone after the first plan** (`jobs.py`): a new one had the name of an old one of its class, `called`, or of a value that is set later, `self.planned`. The check of the files
   finds both now, and also a test that never runs because a second one is called the same. Look for a name in all files before you take it.
 - **"The kitchen" takes as long as "the last chamber"** (`roomsense.py`): the way through all rooms was worked out, though there is only one kitchen. Ask for what is slow only when the answer depends on it.
+- **A test is red only on GitHub: "stopped after 4 s" instead of 3** (`test_helper.py`, `harness.py`): since all tests run side by side, a computer there is busy with others. What has to happen at
+  once gets 10 s at least, and is compared with something that would take a minute. `harness.hasty` names a test that is in more of a hurry.
 - **"Timed out after 300 seconds", and the test is sound** (`harness.py`): beside a game the checks get 5 % of the processor, and what takes one minute takes ten. How long something may take depends
   on how much of the computer it gets: `patience()` asks for that.
 - **All tests are green on Windows, and the job for Linux is red: "[WinError 2] File not found"** (`test_workflow_harness.py`): the test began git, and under Wine there is none. A test that starts a

@@ -12,6 +12,7 @@ All tests ran one after the other, and that had nearly used up the time of their
 - **The harness names the step** at which a job was stopped, and says whether anything of yours is wrong.
 - **It also names a program that would stop at once**, because it needs a file beside it and doesn't say so. The bundled Python doesn't look there by itself. And a test that begins git without
   asking whether it is there: under Linux with Wine there is none.
+- **No test is in a hurry any more.** On GitHub the computers are busy with all the other tests, and something that has to happen at once gets 10 seconds there. The harness names a test that gives it less.
 - **Beside a game the check of a push takes its time.** It gets only 5 % of the processor there, and each part may take four times as long before it counts as stuck.
 
 ## What it does for you
@@ -23,7 +24,7 @@ If you send a change, you hear sooner whether it is all right, and you don't hav
 - `test.cmd Tests.test_transitions` still runs only that one.
 - A test may lean on no fixed port and on no file in the project's folder, for others run beside it.
 - **Local agents** that build a library have one step less, too: their test runs as soon as it lies beside the library.
-- **Pitfalls** five new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, a job that waits for somebody else's server, a program that doesn't find the file beside it, a test that needs git, and a limit that forgot how slow the computer is.
+- **Pitfalls** six new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, a job that waits for somebody else's server, a program that doesn't find the file beside it, a test that needs git, a limit that forgot how slow the computer is, and a test in a hurry.
 
 ## Commits in it
 
@@ -31,3 +32,4 @@ If you send a change, you hear sooner whether it is all right, and you don't hav
 - The program that runs all tests finds the file beside it
 - A test asks whether git is there before it starts it
 - A check may take longer where it gets only a little of the processor
+- A test gives a busy computer time, and the harness names one that is in a hurry
