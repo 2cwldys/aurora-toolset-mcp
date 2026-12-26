@@ -8,6 +8,7 @@ import hoard
 import rising
 import roomsense
 import snares
+import stash
 import ways
 import whereto
 import yardstick
@@ -286,7 +287,26 @@ class Work:
         return out + ([f"Nothing to change in the {looked} of {' and '.join('; '.join(idle).rsplit('; ', 1))}."] if idle and looked else [])  # the new traps are told above
 
 
-def graded(area, what, files, haks, seen_first=False, yard=None, items=None, ground=None, creatures=None, entry=None, every=None, order=()):
+def graded(area, what, files, haks, *given, **named):
+    """fitted, after what is said of one chest or one trap: "a locked chest holds gold and a letter that ...; the captain has the key" needs no level, and what is put in there stays there"""
+    if not (said := stash.Stash(what)):
+        return fitted(area, what, files, haks, *given, **named)
+    code, title = area_called(area, files)
+    root, kind = load_gff(files[f"{code}.git"])
+    level = made_for(root) or yardstick.level_there(root, files) or next((int(hit[1]) for hit in re.finditer(r"\blevel (\d+)", what)), 0) or 3
+    new, told = said.put(root, code, title, files, haks, level)
+    changed, scripts, lines = {f"{code}.git": packed(root, kind)} | new, {}, []
+    if said.rest:
+        more, scripts, lines = fitted(area, said.rest, {**files, **changed}, haks, *given, **named)
+        changed |= more
+    if said.hardest:
+        root, kind = load_gff(changed[f"{code}.git"])
+        told += said.after(root, title)
+        changed[f"{code}.git"] = packed(root, kind)
+    return changed, scripts, [*(lines or [title]), *told]
+
+
+def fitted(area, what, files, haks, seen_first=False, yard=None, items=None, ground=None, creatures=None, entry=None, every=None, order=()):
     """Changes an area so that it fits a level. files: of the module, with ground(code) -> its walk.Walk, entry: see ways.entrances. seen_first: whether the user sees what comes of it before it is made: else what was made
     by hand stays, unless they spoke of it. every: {number of a room: its tiles}, for "in room 5", order: those that count, as one comes to them -> ({file: bytes} that change, {script: code} that they need, lines)"""
     yard, every = yard or yardstick.Yard(haks), every or {}
