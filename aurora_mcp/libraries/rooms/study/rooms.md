@@ -16,6 +16,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A royal dining hall with two thrones, a kitchen, a bedroom"* | Three rooms, joined by doors, each furnished |
 | *"A crypt with five chambers, a chest in each, the last one is a throne room"* | A crypt with coffins and tombs, and a throne room at the end |
 | *"A cave with five chambers, one large, a lake with a bridge"* | A cave with rock, water and a bridge over it |
+| *"A mine with four chambers, a chest in each, three in the last"* | One chest in each and three in the last. A number that you say holds, also where a room brings many by itself: *"a treasury with three chests"*, *"a guest room with two beds"*, *"a tavern with ten stools"* |
 | *"Two statues beside the thrones, a gong in the corner"* | More in a room that is there, without moving the rest |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"Dark, blue mist, dripping water"* | Light, fog, sound and music for the place |

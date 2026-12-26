@@ -24,6 +24,12 @@ AT_START = re.compile(r"\b(?:(?:lies |is |lying )?(?:right )?(?:at|behind|near) 
 EMPTY = re.compile(r"\b(empty|unfurnished|bare|no furniture|nothing in (?:it|them))\b")
 
 
+FEW = r"\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|no|none|another|several|some|many|(?:a )?(?:few|couple|pair)"
+BARE = re.compile(rf"(?:(?:and|but|only|just|exactly|even) )*(?P<many>{FEW})(?: more)?(?: of (?:them|these|those|which))?")
+HEAD = re.compile(r"(.+?)((?: (?:with|of|in|on|at|who|that|which|for|from|and)\b.*)?)")
+SEVERAL, SINGLE = ((r"([^aeiou])y", r"\1ies"), (r"(x|ch|sh|s)", r"\1es"), (r"man", "men"), (r"(?<=l)f", "ves"), ("", "s")), ((r"ies", "y"), (r"(x|ch|sh|ss)es", r"\1"), (r"men", "man"), (r"(?<=l)ves", "f"), (r"(?<!s)s", ""))
+
+
 class Said(NamedTuple):
     """One part of the words"""
     text: str
@@ -59,7 +65,7 @@ def turned(part):
 def in_full(text, crowd=lambda part: False, fits=lambda part: True):
     """The same, said the long way: "three cells with a bed each" -> "three cells, a bed in each cell", "each with a bed" -> "each cell with a bed", "it ends in a hall" -> "the last room is a hall".
     crowd(part): it names several people, fits(part): it says something about a room"""
-    text = ONE_EACH.sub(lambda hit: f"{hit[1]}, {hit[2]} in each {roomsense.single(hit[1]).split()[-1]}", roomsense.spelled_out(text))
+    text = ONE_EACH.sub(lambda hit: f"{hit[1]}, {hit[2]} in each {re.sub(rf'^(?:{FEW}|the|its|with|and|in) ', '', roomsense.single(hit[1]))}", roomsense.spelled_out(text))  # "three guest rooms with a bed each, a tavern": not in the tavern
     for hit in sorted([*THE_ONE.finditer(text), *IN_EACH.finditer(text), *EACH.finditer(text)], key=lambda hit: -hit.start()):  # "three guards, the first has a halberd" is about a guard
         if not (before := [one for one in re.finditer(rf"\b(?:{roomsense.NOUN}|clearings|glades)(?![\w'’-])", text[:hit.start()]) if one[0].endswith("s")]):
             continue
@@ -92,6 +98,16 @@ def about(what, joint, place):
     return Said(f"{what} in {place.room}", joint, place._replace(before=what, what=what, rest=f"{what} in {'each' if place.which == 'each' else 'the'} room"))
 
 
+def so_many(bare, thing):
+    """A number with what it counts, by what was said before it: "three", "a chest" -> "three chests", "none", "two guards with halberds" -> "no guards with halberds" """
+    many, thing = re.sub("none", "no", BARE.fullmatch(bare)["many"]), re.sub(rf"^(?:(?:only|just|exactly|the|{FEW})(?: of)? )+", "", thing)
+    head, rest = HEAD.fullmatch(thing).groups()
+    one, several = many in ("a", "an", "one", "1", "another"), bool(re.search(r"(?<!s)s$|men$", head))
+    if one is several:
+        head = next(re.sub(rf"{end}$", new, head) for end, new in (SINGLE if one else SEVERAL) if re.search(rf"{end}$", head))
+    return f"{many} {head}{rest}"
+
+
 def parted(text, room, way, layout, people, crowd=lambda part: False, fits=lambda part: True):
     """-> [Said]. In "a table and two chairs in the last chamber" both are there, and in "the last chamber has a table, two chairs" as well. room(part): it names a room or the whole place, way(part): a
     way in, layout(part): it says how the rooms lie, or how large they are, people(part): it names somebody. crowd, fits: see in_full"""
@@ -104,6 +120,9 @@ def parted(text, room, way, layout, people, crowd=lambda part: False, fits=lambd
         place = place_in(part) if out or not room(part) else None
         if place and room(place.before):  # "a kitchen at the entrance of the first hall" is a kitchen
             place = None
+        if place and out and BARE.fullmatch(place.what) and not any(what(before) for before in [out[-1].place.what if out[-1].place else out[-1].text] for what in (room, way, layout, BARE.fullmatch)):
+            part = f"{so_many(place.what, out[-1].place.what if out[-1].place else out[-1].text)} in {place.room}"  # "a chest in each, three in the last": three chests
+            place = place_in(part)
         core = place.what if place else part
         thing = not room(core) and not way(core) and not layout(core)
         if out and THE_ONE.match(part) and people(out[-1].text):  # "the first has a halberd" is about one of them

@@ -143,6 +143,18 @@ def number_in(text, default=1):
     return max((NUMBERS[w] for w in re.findall(r"[a-z]+", text) if w in NUMBERS), default=default)
 
 
+EXACT = re.compile(rf"\b(?:\d+|only|just|exactly|{'|'.join({*NUMBERS} - {'no', 'a', 'an', 'few', 'several', 'some', 'many', 'another'})})\b")
+LIGHTS = ("torch", "candle", "standing light", "brazier", "campfire")  # "a torch in each room" puts none out
+
+
+def wanted(ask, each=1, holds=False):
+    """How many there shall be, by a furniture.Ask. A number that was said holds, as an Only: "a", "some" and "a few" say none. each: for so many tables. holds: this one is no more than it says, "a chest in each" """
+    if re.search(r"\bno\b", ask.before):
+        return 0
+    many = min((number_in(ask.before, 0) or (4 if ask.more else 1)) * each, 99)
+    return furniture.Only(many) if EXACT.search(ask.before) or holds and re.search(r"\ban?\b", ask.before) and not ask.more else many
+
+
 def many(part, name):
     """How many of those: the number that stands with the name, not one with its neighbors. "three cottages around a well" has one well, "a hall for twelve knights" is one hall"""
     own = number_in(next((piece for piece in JOINT.split(part) if name and name in piece), part), None)
@@ -245,7 +257,7 @@ class Wish:
         crossers = {name: what.lower() for what in tileset.crossers for name in (what.lower(), tileset.called.get(what.lower(), what).lower())} if self.outside else {}
         self.lines, self.led = {kind: next((crossers[name] for name in names if name in crossers), None) for kind, (_, names) in LED.items()}, {}  # led: {"road": how the tileset calls it}, those that were asked for
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
-        self.yards = []  # they come after the other rooms, for a village with a smithy is more than that
+        self.yards, self.place = [], []  # yards: they come after the other rooms, for a village with a smithy is more than that. place: the furniture that was named for all of it, and not for one room
         self.now, self.later, self.bare = -1, [], []  # the room that was heard last; [(furniture, roomsense.Place, the words)] for rooms that only the finished plan can count; True or a Place for what stays empty
         self.ledges = 0 if re.search(r"\b(flat|even|level ground|(?:no|without) (?:%s))" % LEDGE.pattern[3:-3], text) else None  # None: as many as such areas have
         spoken = LEVEL.sub("floor", text, count=1) if " with " in text and LEVEL.search(text.split(" with ")[0]) else text
@@ -305,8 +317,9 @@ class Wish:
             self.rooms = more + self.rooms
         for asks, place, _ in self.later:
             for n in (self.rooms_like(place) or range(len(self.rooms))) if place.which == "each" else ():
-                self.asks[n] = [*self.asks.get(n, ()), *asks]
+                self.asks[n] = [*self.asks.get(n, ()), *(ask for ask in asks if ask[::2] not in [own[::2] for own in self.asks.get(n, ())])]  # "a treasury with three chests, a chest in each"
                 self.rooms[n].setdefault("hint", interiors.hinted(place.what, self.natural))
+        self.each = [ask for asks, place, _ in self.later if place.which == "each" for ask in asks]
         self.later = [one for one in self.later if one[1].which != "each"]
         self.hints = [(place, hint) for _, place, _ in self.later if (hint := interiors.hinted(place.what, self.natural)) and hint not in ("den", "lair")]  # an ogre may live in a treasury, but a king has no throne in a guard room
         for n, room in enumerate(self.rooms):  # what gets furniture of its own, or is all there is, needs open ground
@@ -341,6 +354,24 @@ class Wish:
         """How many tiles a side these rooms need, about, or 0 if nobody can say"""
         many = [2 if "cell" in room else max(usual(room) or (0,)) for room in self.rooms]
         return math.ceil((sum(many) / (0.6 if len(many) == 1 else 0.3)) ** 0.5) + 1 if all(many) else 0
+
+    def want(self, asks, room=None):
+        """Furniture for one of the rooms, or for the one that was heard last. "A tavern with ten stools", "five chambers, three chests" are said of all the place"""
+        n = self.now if room is None else room
+        those = [k for k, one in enumerate(self.rooms) if n >= 0 and room is None and one["said"] == self.rooms[n]["said"]]
+        if len(those) > 1 and any(self.rooms[n].get(key) for key in ("cell", "called", "kind")):  # "three guest rooms, six beds": two in each
+            shared = [ask for ask in asks if isinstance(ask[1], furniture.Only) and ask[1] >= len(those)]
+            for role, many, where in shared:
+                for k, share in roomsense.shares(many, those, True).items():
+                    self.asks.setdefault(k, []).append((role, share, where))
+            asks = [ask for ask in asks if ask not in shared]
+        elif n < 0 or len(those) > 1:
+            self.place += asks
+        self.asks.setdefault(n, []).extend(asks)
+
+    def there(self, room, more=()):
+        """All that shall stand in one of the rooms. more: what was said of that one by its place, "a chest in each, three in the last" are three there"""
+        return *(ask for ask in self.asks.get(room, ()) if ask not in self.each or ask[::2] not in [one[::2] for one in more]), *more
 
     def spare(self):
         """The rooms that nobody has said anything about yet but that they are there"""
@@ -385,7 +416,7 @@ class Wish:
             self.hear(re.sub(r"^(?:the|its|their) ", "", place.room))
             for room in self.rooms[many:]:
                 room["meant"] = True
-        found, asks = self.feature(words), self.counted(place.rest) if self.set.interior else []
+        found, asks = self.feature(words), self.counted(place.rest, each) if self.set.interior else []
         if WAY_IN.search(words) and not asks:
             return self.way_in(words, place)
         there = somebody(words)
@@ -399,18 +430,18 @@ class Wish:
         if (asks or there) and (place.which or not those and place.noun not in whole):
             self.later.append((asks, place, said.text))
         elif asks:
-            self.asks.setdefault(those[0] if those else self.now, []).extend(asks)
+            self.want(asks, *those[:1])
         if there:
             self.people.append(said.text)
         elif not asks:
             self.hear(words) if is_layout(words) else self.unknown.append(said.text)
 
     @staticmethod
-    def counted(part):
-        """The furniture that these words name: [(role, how many, where)]. A king on his throne needs one"""
+    def counted(part, each=False):
+        """The furniture that these words name: [(role, how many, where)]. A king on his throne needs one. each: it is said of each room, "a chest in each" """
         if (who := PEOPLE.search(OWNED.sub(lambda hit: " " * len(hit[0]), part))) and not [at for at, *_ in furniture.spans(part) if at < who.start()]:
             part = ", ".join(re.sub(r"^(?:the|his|her|their|its) ", "a ", one) for one in STANDS_AT.split(part)[1:])
-        return [(ask.role, 0 if re.search(r"\bno\b", ask.before) else min(number_in(ask.before, 0) or (4 if ask.more else 1), 24), ask.where) for ask in furniture.asked(part)]
+        return [(ask.role, wanted(ask, holds=each and ask.role not in LIGHTS), ask.where) for ask in furniture.asked(part)]
 
     def hear(self, part, whole=False, among=False, at=None):
         """One part of the words. whole: the first one, which may be what all of it is. among: a room is one of those that were counted before. at: which one it shall be"""
@@ -444,7 +475,7 @@ class Wish:
                 return None
         if not ROOM.search(part) and not KINDS.search(part) and self.set.interior and not self.feature(part) and not (at and CAMP.search(part)):
             if asks := self.counted(part):
-                self.asks.setdefault(self.now, []).extend(asks)
+                self.want(asks)
             if somebody(part):  # "a king on a throne" is both
                 self.people.append(part)
             if asks or somebody(part):
@@ -623,6 +654,7 @@ class Kind(NamedTuple):
     about: str = ""  # the word of the user that tells what it is for. In the castle a prison lies on ground that is called "Guard room"
     bare: bool = False  # it gets no furniture but what was named for it
     whole: tuple = ()  # the words for all of the place, without what somebody said about one room: an altar in the last chamber makes no temple of the others. And the same without the rooms that have a name
+    place: tuple = ()  # those asks that were said of all the place, see interiors.shared_out
 
 
 class Planned(NamedTuple):
@@ -1469,7 +1501,7 @@ def drawn(land, words, box):
             more, lost, hints = asked_there(draft, order)
             bare = {number for place in wish.bare for number in (rooms if place is True else numbers_of(place, meant_in(draft, order)))}
             bare |= {number for number, n in enumerate(order, 1) if draft.rooms[n].wished is not None and (wish.rooms[draft.rooms[n].wished].get("bare") or EMPTY.search(wish.rooms[draft.rooms[n].wished]["said"]))}
-            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.asks.get(draft.rooms[n].wished, ()), *more.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith("Way out"), wish.about) for number, n in enumerate(order, 1)}
+            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), wish.there(draft.rooms[n].wished, more.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith("Way out"), wish.about, (*wish.place,)) for number, n in enumerate(order, 1)}
             first = draft.rooms[order[0]]  # outdoors the way in is a room by itself, and has no door
             return Planned(told(draft, order, lost), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start

@@ -843,6 +843,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **An inn of 3 x 2 tiles had 61 stools, and the answer told of three tables** (`arrange.py` own_tables, `rooms/interiors.py` tavern): the tileset has tables of its own in its floor, each got four
+  stools, and as many round tables as fit came besides. They get two to four now, count as tables of the room, whose number goes by its size, and the answer names them. "Three guest rooms with two
+  beds each, a tavern" put two beds into the taproom as well: "each" took the last word of "guest rooms" only. Test: test_the_tables_of_the_tileset_get_seats,
+  test_each_part_of_a_sentence_knows_its_room
+- **"A chest in each, three in the last" gave over twenty chests, and "three in the last" alone said nothing to it** (`arrange.py`, `rooms/interiors.py`, `rooms/phrases.py`): a recipe brings what such
+  a room has, and furniture that was named was only added where it lacked, so a treasury kept its fifteen. A number that somebody says is an `Only` now, and `Layout.takes` asks it before each piece:
+  "three chests", "two beds", "ten stools" are so many, and a table comes with those seats that are left. "A chest" and "a few" say no number. What was said of the whole place, "a crypt with four
+  chambers, three coffins", went into the first room while every other room brought its own: it comes into the room that the place is about, and no other brings any. Test:
+  test_a_number_that_was_said_holds, test_a_number_for_one_room_goes_before_that_for_each
 - **"Not placed: nothing in harbor is called 'water'", for two sailors who shall stand next to the water** (`placed_so` in `aurora_mcp.py`): the parameter `next_to` takes the edge of the water for it,
   and a sentence compared the names. Whoever reads a place from a sentence asks `jobs.finds`, which knows all that `next_to` finds. And "on the pier", where no pier is, was told as "stand on the
   water". Test: test_next_to_the_pier_is_the_edge_of_the_water, test_the_place_is_taken_out_of_the_sentence, test_nets_are_mended_at_the_water

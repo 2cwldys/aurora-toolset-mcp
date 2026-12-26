@@ -67,7 +67,7 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 ## When it goes wrong
 
-- **Far more chests than you asked for.** A treasure chamber furnishes itself with many. *"A chest in each, three in the last"* gave over twenty containers. Read the list, and say what to remove.
+- **Far more chests than you want.** A treasure chamber furnishes itself with many, as long as you say no number. A number holds: *"a chest in each, three in the last"* are one in each and three in the last.
 - **An encounter is too strong or too weak.** Whoever in an encounter is far too weak or too strong makes room for others of the same race. Who stands somewhere is never changed, only named.
 - **A trap you asked for is refused.** A kind that is too strong for the level is not set. The answer says from which level on it fits.
 - **You set things by hand and they would change.** The answer says *made by hand, and changed by this* before anything is made. Say what to leave alone.

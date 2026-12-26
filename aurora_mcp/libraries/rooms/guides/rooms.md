@@ -18,7 +18,9 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
   "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains, snow or a pier, stands after LEFT OVER.
 - **What one of the rooms is:** "a prison in the last chamber" and "the last one is a prison" are the same, and no room more. "two clearings by a lake, a camp in the last clearing" works outside.
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
-- **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Numbers: "four stools". Names of the palette work, too.
+- **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Names of the palette work, too.
+- **Numbers hold:** "a treasury with three chests" has three, whatever a treasury brings by itself. "A chest", "some chests" and "a few" say no number, so the room brings its own, too. "a chest in each, three in the last" is one in each and
+  three in the last. What is said of the whole place, "a tavern with ten stools", comes into the room that it is about, and no other room brings any.
 - "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.
 - A better piece takes the place of a plain one: a throne that of the chair at the head of the table. The answer says "Made way for it".
 

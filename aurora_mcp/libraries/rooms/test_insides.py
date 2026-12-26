@@ -733,6 +733,8 @@ class Insides(unittest.TestCase):
                 "in the last chamber a chest, two barrels": [("in the last chamber a chest", last, False), ("two barrels in the last chamber", last, False)]}.items():
             self.assertEqual(parts(f"a cave with three chambers, {words}"), those, words)
         self.assertEqual(phrases.in_full("a tavern with three bedrooms with a bed each"), "a tavern with three bedrooms, a bed in each bedroom")
+        self.assertEqual(phrases.in_full("three guest rooms with two beds each, a tavern"), "three guest rooms, two beds in each guest room, a tavern")  # the taproom had two as well
+        self.assertEqual(phrases.in_full("four cells with a bed each"), "four cells, a bed in each cell")
 
     def test_a_place_in_the_words_is_no_room_more(self):
         """Each "in the last chamber" had made one more room, and who or what should be there was lost without a word"""
@@ -766,6 +768,21 @@ class Insides(unittest.TestCase):
         self.assertEqual([(kind.bare, [ask[:2] for ask in kind.asks]) for n, kind in plan.shaped.kinds.items() if n in order], [(n == order[0], [("chest", 2)]) for n in order])
         self.assertIn("NOT DONE, for there is no such room: an altar in the sixth chamber; an ogre in the ninth chamber. There are 4 rooms", "\n".join(said))
         self.assertNotIn("Nobody is in it yet", "\n".join(said))
+
+    def test_a_number_for_one_room_goes_before_that_for_each(self):
+        """"Three in the last" said nothing to it, and "three chests in the last" were four"""
+        def asked(words):
+            kinds = [kind for kind in self.planned(words, 14, 14)[0].shaped.kinds.values() if not kind.ready]
+            return [[tuple(ask[:2]) for ask in kind.asks] for kind in kinds]
+        for words, each, last in (("a crypt with four chambers, a chest in each, three in the last", ("chest", 1), ("chest", 3)), ("a crypt with four chambers, two chests in each, one in the last", ("chest", 2), ("chest", 1)),
+                                  ("a crypt with four chambers, a chest in each, none in the last", ("chest", 1), ("chest", 0)), ("a crypt with four chambers, two boxes in each, only one in the last", ("crate", 2), ("crate", 1)),
+                                  ("a crypt with four chambers, a chest in each, three chests in the last", ("chest", 1), ("chest", 3))):
+            self.assertEqual(asked(words), [[each]] * 3 + [[last]], words)
+        plan, _, said = self.planned("a crypt with four chambers, a guard with a halberd in each, two in the last", 14, 14)
+        self.assertIn(f"two guards with a halberd in room {max(plan.shaped.kinds)}", "\n".join(said))
+        self.assertEqual(asked("a crypt with four chambers: a treasury with three chests, a chest in each").count([("chest", 3)]), 1)
+        self.assertEqual(sorted(sorted(those)[0] for those in asked("a crypt with three guest rooms, seven beds, a stove")), [("bed", 2), ("bed", 2), ("bed", 3)])  # one of them had all, and the others brought their own
+        self.assertEqual([type(many).__name__ for kind in self.planned("a crypt with four chambers, a chest and a torch in each", 14, 14)[0].shaped.kinds.values() if not kind.ready for _, many, _ in kind.asks], ["Only", "int"] * 4)
 
     def test_a_room_lies_where_it_was_asked_for(self):
         """One plan in ten has the kitchen in the first of ten chambers, one in a thousand all three. Rooms on the same ground trade their places"""
