@@ -1616,6 +1616,13 @@ class Trials(unittest.TestCase):
         built.areas, many = {"a": {}}, lambda check: bool(check(built, built))
         built.things = [at(0, "table long"), at(1, "bread", 0.8), at(1.5, "goblet, gold - full", 0.8), at(2, "cheese wheel - red"), at(9, "plate, white - stew", 0.8)]
         self.assertEqual([many(hard.laid(hard.FOOD, n)) for n in (2, 3)], [True, False])  # one lies on the floor, and one on something that is no table
+        self.assertEqual([hard.at_table(built, at(x)) for x in (4.2, 5)], [True, False])  # the end of a long table is far from its middle
+        built.things = [at(0, "table")]
+        self.assertEqual([hard.at_table(built, at(x)) for x in (2.8, 4.2)], [True, False])
+        guard = at(5) | {"fields": {"Tag": "Guard_1"}}
+        for waypoint, fine in (("POST_Guard_1", True), ("WP_guard_1_01", True), ("POST_Guard_12", False)):  # the game's own scripts keep somebody at a post, with no word of ours on them
+            with mock.patch.object(hard, "git", lambda *_: {"WaypointList": [{"Tag": waypoint}]}):
+                self.assertEqual(hard.on_watch(built, guard), fine, waypoint)
         built.things = [at(0, "well"), *(at(x, "house - medieval 01") for x in (10, 20, 30, 60))]
         self.assertEqual([many(hard.around(hard.HOME, hard.WELL, n, 40)) for n in (3, 4)], [True, False])
         built.things = [at(0, "banner in blue and gold"), at(1, "red flag")]

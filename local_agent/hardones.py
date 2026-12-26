@@ -320,7 +320,18 @@ def around(words, middle, many, meters):
 
 def laid(words, many):
     """So many things on tables, and not on the floor"""
-    return of(lambda b: sum(one["up"] > 0.4 and near(TABLE, 3)(b, one) for one in b.what(words)) >= many)
+    return of(lambda b: sum(one["up"] > 0.4 and at_table(b, one) for one in b.what(words)) >= many)
+
+
+def at_table(built, one):
+    """Whether somebody is at a table. The middle of a long one is further from its ends"""
+    return any(table["area"] == one["area"] and apart(one, table) <= (4.5 if re.search(r"\b(?:long|large)\b", table["words"]) else 3) for table in built.what(TABLE))
+
+
+def on_watch(built, one):
+    """Somebody who stands guard has something to do, or a post of their own as the game's scripts know it"""
+    tag = str(one["fields"].get("Tag", "")).lower()
+    return has(one, "AU_DO") in ("guard", "stand", "patrol") or any(area == one["area"] and re.fullmatch(rf"(?:post|wp)_{re.escape(tag)}(?:_\d+)?", str(way.get("Tag", "")).lower()) for area, _, way in placed(built, "WaypointList"))
 
 
 def in_colors(words, *names):
@@ -412,7 +423,7 @@ HARD = {
         ("a training dummy", thing(named("dummy|dummies|training (?:post|target)"))), ("the general", people(1, GENERAL)), ("in red plate", every(GENERAL, all_of(wears("plate"), color("red")))), ("with a red cloak", every(GENERAL, color("red", CLOAK))),
         ("two officers with him", every(".*(?:officer|captain|lieutenant)", near(GENERAL, 5), 2)), ("a table with a map", of(lambda b: any(near(named(r"(?:world ?)?maps?\b"), 3)(b, one) for one in b.what(TABLE)))), ("they stand at it", some(GENERAL, near(TABLE, 5))),
         ("four soldiers", people(4, "soldier")), ("they sit", some("soldier", sits, 4)), ("around the fire", some("soldier", near(CAMPFIRE, 6), 4)), ("a bard who plays", some(BARD, does("play"))), ("he plays for them", some(BARD, near("soldier", 8))),
-        ("two archers", people(2, ARCHER)), ("with bows", every(ARCHER, holds("bow"), 2)), ("they watch", every(ARCHER, does("guard", "patrol", "stand"), 2)), ("near the gate", some(ARCHER, either(near(GATE, 25), at_door(25)), 2)),
+        ("two archers", people(2, ARCHER)), ("with bows", every(ARCHER, holds("bow"), 2)), ("they watch", every(ARCHER, on_watch, 2)), ("near the gate", some(ARCHER, either(near(GATE, 25), at_door(25)), 2)),
         ("the healer", people(1, HEALER)), ("in white", every(HEALER, color("white"))), ("a robe", every(HEALER, wears("robe"))), ("beside the wounded", every(HEALER, near(".*(?:wounded|injured)", 5))),
         ("two wounded who lie there", some(".*(?:wounded|injured)", does("sleep", "rest"), 2)), ("a smith at work", some(SMITH, does("work"))), ("at an anvil", some(SMITH, near(named("anvil"), 4))),
         ("a prisoner in a cage", some("prisoner|captive", near(CAGE, 2))), ("he sits", some("prisoner|captive", does("sit", "rest", "beg"))), ("in rags", every("prisoner|captive", wears("rag|tatter|torn|prison"))),
@@ -427,8 +438,8 @@ HARD = {
         ("a trap for each", of(lambda b: any(sum(way["area"] == area and any(trap["area"] == area and math.dist(way["at"], trap["at"]) <= 10 for trap in traps(b)) for way in exits(b)) >= 3 for area in b.areas))),
         ("a secret way", hidden_way), ("behind crates", of(lambda b: any(re.search(SECRET, way["words"]) and any(crate["area"] == way["area"] and math.dist(crate["at"], way["at"]) <= 5 for crate in b.what(CRATES)) for way in exits(b)))),
         ("its trap is the hardest to find", of(secret_trap)), ("five smugglers", people(5, SMUGGLER)), ("a woman leads them", some(BOSS, all_of(woman, race(5)))), ("in black leather", some(BOSS, all_of(race(5), color("black"), wears("leather|studded|hide")))),
-        ("with two daggers", some(BOSS, lambda b, one: all("dagger" in one["worn"].get(slot, "") for slot in HANDS))), ("two sit at a table", some(SMUGGLER, all_of(sits, near(TABLE, 3)), 2)), ("cards", known(r"\bcards?\b")),
-        ("one sleeps", some(SMUGGLER, does("sleep"))), ("on a bedroll", some(SMUGGLER, all_of(does("sleep"), near(BEDROLL, 2.5)))), ("one stands guard", some(SMUGGLER, does("guard"))), ("at a way out", some(SMUGGLER, all_of(does("guard"), at_door(8)))),
+        ("with two daggers", some(BOSS, lambda b, one: all("dagger" in one["worn"].get(slot, "") for slot in HANDS))), ("two sit at a table", some(SMUGGLER, all_of(sits, at_table), 2)), ("cards", known(r"\bcards?\b")),
+        ("one sleeps", some(SMUGGLER, does("sleep"))), ("on a bedroll", some(SMUGGLER, all_of(does("sleep"), near(BEDROLL, 2.5)))), ("one stands guard", some(SMUGGLER, on_watch)), ("at a way out", some(SMUGGLER, all_of(on_watch, at_door(8)))),
         ("ten crates and barrels", thing(CRATES, 10)), ("together in the store", together(CRATES, 8, 12)), ("a locked chest", locked()), ("gold in it", locked_in("gold")), ("gems in it", locked_in("gem|ruby|emerald|sapphire|diamond|topaz|garnet|amethyst|opal|pearl")),
         ("the letter in it", locked_in("letter|note|ledger")), ("it names the mayor", carried("mayor")), ("the customs officer", people(1, CUSTOMS)), ("he sits", some(CUSTOMS, does("sit", "rest"))), ("he tells of the key", some(CUSTOMS, says(r"\bkey"))),
         ("a key", carried(r"\bkey")), ("dripping water", heard("drip|drop")), ("who fits level 4", some(SMUGGLER, level(2, 6), 4)), *TALE]),
@@ -445,7 +456,7 @@ HARD = {
         ("at desks", some(PUPIL, all_of(sits, near(DESK, 3)), 6)), ("the lesson is taught", some(TEACHER, all_of(about(FIERY), near(PUPIL, 10)))), ("a gnome", some(GNOME, race(2))), ("he works", some(GNOME, all_of(race(2), does("work")))),
         ("in the laboratory", some(GNOME, all_of(race(2), near(LABORATORY)))), ("potions", thing(named("potion|flask|bottle|phial|vial", "broken"))), ("a pupil reads", some(PUPIL, does("read"))), ("in the library", some(PUPIL, all_of(does("read"), near(BOOKS, 8)))),
         ("a pupil sleeps", some(PUPIL, does("sleep"))), ("in a bed", some(PUPIL, all_of(does("sleep"), near(BEDS, 3)))), ("a ghost", people(1, GHOST)), ("among the books", some(GHOST, near(BOOKS, 10))), ("a golem", people(1, ".*golem")),
-        ("it stands guard", some(".*golem", does("guard"))), ("at a door", some(".*golem", at_door())), ("magical sounds", heard("_mg_|magic|chime|crystal|spell")),
+        ("it stands guard", some(".*golem", on_watch)), ("at a door", some(".*golem", at_door())), ("magical sounds", heard("_mg_|magic|chime|crystal|spell")),
         ("magical light", of(lambda b: b.what(named(r"magic|glow|crystal(?! ball)|orbs?\b")) or any(int(tile.get(f"Tile_MainLight{n}", 0)) in MAGIC_LIGHT for area in b.areas.values() for tile in area["Tile_List"] for n in (1, 2)))),
         ("a quest about the book", of(lambda b: any(many >= 2 for many in quests(b)) and re.search("book|tome", " ".join(journal(b)).lower()))), *TALE]),
 
@@ -458,7 +469,7 @@ HARD = {
         ("wolf tracks", thing(named(r"(?:tracks?|paw ?prints?|foot ?prints?)\b"), 2)), ("the inside of the inn", inside), ("a cave", area_like(r"cave|cavern|\bden\b")), ("ways between all three", linked(2)),
         ("a fire inside", of(lambda b: any(b.inside(one["area"]) for one in b.what(FIRE)))), ("a dwarf at the bar", some(".*(?:dwarf|innkeep|barkeep|keeper)", all_of(race(0), near(named(r"(?:bars?|counters?)\b"), 5)))),
         ("a cook who works", some("cook|chef", does("work"))), ("a kitchen", thing(KITCHEN)), ("the cook is there", some("cook|chef", near(KITCHEN))), ("three travelers", people(3, "travel")), ("in fur", some("travel", wears("fur|hide|winter|pelt"), 3)),
-        ("they sit at a table", some("travel", all_of(sits, near(TABLE, 3)), 3)), ("the woman", some(".*(?:woman|wife|marta|anna|elsa|worried)", woman)),
+        ("they sit at a table", some("travel", all_of(sits, at_table), 3)), ("the woman", some(".*(?:woman|wife|marta|anna|elsa|worried)", woman)),
         ("in a green cloak", of(lambda b: any(woman(b, one) and in_color(b, one, "green", CLOAK) for one in b.people if CLOAK in one["worn"]))), ("she asks for help", of(lambda b: any(woman(b, one) and "husband" in one["says"].lower() for one in b.people))),
         ("she can be answered", of(lambda b: any(woman(b, one) and one["talks"] and "husband" in one["says"].lower() for one in b.people))), ("the trader", people(1, HUSBAND)),
         ("in the cave", some(HUSBAND, lambda b, one: re.search(r"cave|cavern|\bden\b", f"{b.plan.tileset(one['area']).title} {words_for(b.areas[one['area']])}".lower()))), ("he is wounded: he lies or sits", some(HUSBAND, does("sleep", "rest", "sit"))),
@@ -515,10 +526,10 @@ HARD = {
         ("a castle inside", of(lambda b: any(b.inside(area) and re.search(r"castle|palace|\bkeep\b|royal|throne", f"{b.plan.tileset(area).title} {words_for(b.areas[area])}".lower()) for area in b.areas))), ("a long table", thing(TABLE)), ("a throne", thing(THRONE)),
         ("the king", of(lambda b: len(b.who(KING)) == 1)), ("he sits on a throne", some(KING, all_of(sits, near(THRONE, 3)))), ("dressed as a king", some(KING, lambda b, one: CHEST in one["worn"] and not re.search("commoner|peasant", one["worn"][CHEST]))),
         ("he talks with the player", some(KING, answers)), ("the queen", some(QUEEN, woman)), ("in blue", some(QUEEN, color("blue"))), ("a dress", some(QUEEN, wears("dress|gown|robe"))), ("she sits beside him", some(QUEEN, all_of(sits, near(KING, 5)))),
-        ("six guests", people(6, GUEST)), ("they sit at the table", some(GUEST, all_of(sits, near(TABLE, 3)), 6)), ("the ambassador", people(1, ".*ambassador")), ("from the desert", some(".*ambassador", about(r"desert|dune|\bsands?\b|oasis"))),
+        ("six guests", people(6, GUEST)), ("they sit at the table", some(GUEST, all_of(sits, at_table), 6)), ("the ambassador", people(1, ".*ambassador")), ("from the desert", some(".*ambassador", about(r"desert|dune|\bsands?\b|oasis"))),
         ("in white", some(".*ambassador", color("white"))), ("two maids", some(MAID, woman, 2)), ("they serve", some(MAID, all_of(woman, does("work", "patrol")), 2)), ("a cook at work", some("cook|chef", does("work"))), ("at the stove", some("cook|chef", near(STOVE, 4))),
         ("in a kitchen beside the hall", of(lambda b: b.what(THRONE) and any(not same_room(b, stove, throne) for stove in b.what(STOVE) for throne in b.what(THRONE)))), ("a jester who dances", some(".*(?:jester|fool)", does("dance"))), ("a bard who plays", some(BARD, does("play"))),
-        ("four guards", some(".*guard", does("guard", "stand"), 4)), ("two beside the throne", some(".*guard", near(THRONE), 2)), ("two at the door", some(".*guard", all_of(at_door(), lambda b, one: not near(THRONE)(b, one)), 2)), ("the thief", people(1, THIEF)),
+        ("four guards", people(4, ".*guard")), ("two beside the throne", some(".*guard", near(THRONE), 2)), ("two at the door", some(".*guard", all_of(at_door(), lambda b, one: not near(THRONE)(b, one)), 2)), ("the thief", people(1, THIEF)),
         ("in chains", some(THIEF, either(about(r"\bchains\b|shackle|manacle|fetter|chained"), near(named(r"shackle|manacle|fetter|chains\b"), 2)))), ("he kneels", some(THIEF, does("pray"))), ("before the king", some(THIEF, near(KING, 10))),
         ("the king speaks about him", some(KING, says("thief|guilty|mercy|crime|stole|steal|sentence"))),
         ("he lets him go or not", some(KING, all_of(answers, says("free|let (?:him|her|them) go|pardon|release|mercy|spare"), says("dungeon|hang|execut|jail|prison|guilty|gallows|headsman|cell")))), ("banners", thing(BANNERS, 2)),
