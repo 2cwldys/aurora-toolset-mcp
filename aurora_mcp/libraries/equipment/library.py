@@ -8,7 +8,7 @@ import mantles
 import plainwear
 import tailor
 from shelf import GIVERS, MAKERS, Giver, Library, Maker
-from wardrobe import CUTS, FINE
+from wardrobe import CUTS, FINE, TELLS
 
 here = Library(__file__, "2.0", "armor, robes, helmets, clothes and cloaks from a sentence: the game's in colors of their own, or of an own shape, and whole sets",
                ahead_of=("bodies",),  # of "a helmet with horns" the horns belong to the helmet, and are no horns that grow on a head
@@ -24,6 +24,7 @@ here = Library(__file__, "2.0", "armor, robes, helmets, clothes and cloaks from 
 
 FINE += tailor.FINE
 CUTS += [cloaks.CUT, plainwear.CUT]
+TELLS.append(dressing.known)
 MAKERS.append(Maker(mantles.claims, mantles.made))
 MAKERS.append(Maker(armory.claims, armory.made))
 MAKERS.append(tailor.MAKER)  # behind them: what gets a shape of its own is no thing of the game in another color

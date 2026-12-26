@@ -329,6 +329,24 @@ def told_of_plain(wants, codes, dyed, seen):
     return out
 
 
+def known(place, item, haks=()):
+    """wardrobe.TELLS: what others see of a thing that somebody wears, and from which words it was made here"""
+    slot, one, out = slots.SLOTS[place], armory.known_as("", item), []
+    if one:
+        first, *more = one.said
+        whole = first.startswith(outfits.OUTFIT)
+        words = (outfits.suit_in(first) if whole else first) if one.piece == "armor" else ""
+        later = [words.removeprefix(f"{one.piece}: ") for words in more if not (hit := outfits.OF_ONE.match(words)) or hit[1] == one.piece]
+        out.append(("Clothes of the game with pieces of our own on them" if one.piece == outfits.OVER else "Made here") + (f" for {'' if one.group.endswith(chr(39) + 's') else 'the '}{one.group} {'outfit' if whole else 'set'}" if one.group else "") +
+                   "".join(f", {'then' if n or not words else 'from'} {said!r}" for n, said in enumerate(filter(None, [words, *later]))))
+    if slot.pieces:
+        seen = next((sort.seen for sort in THINGS.values() if sort.parts and sort.base == wardrobe.kind_of(item, haks)[0]), " and ".join(slot.pieces))
+        out.append(f"Others see it only as the {seen} of what is worn on the body")
+    elif slot.seen == slots.PICTURE and not place.startswith("creature"):
+        out.append("Nobody sees it on the body")
+    return ". ".join(out)
+
+
 def was_said(phrase, rest):
     """Whether the user named that thing, or it only belongs to the trade"""
     noun = re.split(r" with |: ", phrase.lower().removeprefix("left hand: "))[0].split()

@@ -175,6 +175,13 @@ class OnPaper(unittest.TestCase):
             "head": "Winged Helmet", "chest": "Aldric's Plate", "boots": "Boots with Spurs", "arms": "Clawed Gauntlets", "right hand": "Longsword", "left ring": "Ring of Protection +1", "neck": "Amulet like a Sun", "belt": "Belt with Pouches"})
         self.assertIn("so I gave the armor the same look there", said)
         self.assertNotIn("Not used", said)
+        self.told("make_thing", name="Boots with Spurs", what="black instead")
+        said = self.told("inspect_module", name="Aldric")  # what do they wear?
+        for line in ("- head: Winged Helmet (winged_helmet). Made here for Aldric's outfit", "- chest: Aldric's Plate (aldrics_plate). Made here for Aldric's outfit, from 'silver plate'", "- left ring: Ring of Protection +1 (ringprotect_1). Made here for Aldric's outfit. Nobody sees it on the body",
+                     "- arms: Clawed Gauntlets (clawed_gauntl). Made here for Aldric's outfit. Others see it only as the hands of what is worn on the body",
+                     "- boots: Boots with Spurs (boots_spurs). Made here for Aldric's outfit, then 'black instead'. Others see it only as the shins and feet of what is worn on the body", "- right hand: Longsword (nw_wswls001)",
+                     "- nothing: cloak, right ring, left hand, arrows, bolts, bullets"):
+            self.assertIn(line, said.splitlines())
 
     def test_boots_and_the_feet_of_the_armor_change_together(self):
         self.told("make_thing", name="Thorn", what="silver plate with boots with spurs and clawed gauntlets")

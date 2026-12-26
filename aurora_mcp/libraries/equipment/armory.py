@@ -528,14 +528,13 @@ class Known(NamedTuple):
 
 def those_of(own, opened):
     """[Known] of what was made here. own: the files of the module, opened: reads a blueprint"""
-    out = []
-    for file, data in (own or {}).items():
-        if file.endswith(".uti") and MARK.encode() in data:
-            fields = opened(data)
-            piece, group, *said = noted if len(noted := footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")) > 2 else ("", "")
-            if said:  # else somebody wrote something else there
-                out.append(Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), piece, "" if group == "-" else group, tuple(said), fields))
-    return out
+    return [one for file, data in (own or {}).items() if file.endswith(".uti") and MARK.encode() in data and (one := known_as(file[:-4], opened(data)))]
+
+
+def known_as(code, fields):
+    """Known, or None if this item was not made here, or somebody wrote something else into its comment"""
+    piece, group, *said = noted if len(noted := footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")) > 2 else ("", "")
+    return Known(code, next(iter(fields["LocalizedName"].entries.values()), code), piece, "" if group == "-" else group, tuple(said), fields) if said else None
 
 
 def again(title):
