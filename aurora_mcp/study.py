@@ -36,6 +36,8 @@ KINDS = {
     "contribute": Kind("Take part, and make it yours", "How to give something back, and how to use all of this for something of one's own", ("Step by step", "What is looked for", AGENTS), 1),
     "lesson": Kind("Lessons for agents", "A task with its solution, for Claude, a local agent, or both together", ("The task", "One way to do it", "How to check it", "What often goes wrong"), 0),
 }
+# These stand first in their part, in this order, for whoever reads all of it. The others follow by the names of their files
+ORDER = ("sentence", "driving", "module_files", "inside_preview", "engine", "small_models", "line")
 
 
 class Page(NamedTuple):
@@ -78,7 +80,7 @@ def pages(home=HERE):
             out.append(read(path))
         except ValueError:
             continue
-    return {page.name: page for page in sorted(out, key=lambda page: [*KINDS].index(page.kind))}
+    return {page.name: page for page in sorted(out, key=lambda page: ([*KINDS].index(page.kind), ORDER.index(page.name) if page.name in ORDER else len(ORDER)))}
 
 
 def parts(text):

@@ -29,6 +29,7 @@ A **scene** is a small file that names models, where they stand, and what is wri
 | Who says | What | To whom |
 |---|---|---|
 | `browser.py` | "Show this scene", or "there is news" | the server, which tells every open page |
+| `browser.py` | A question with buttons, such as how it goes on after a stop | every open page, until you have answered |
 | The page | A picture of what it drew | the agent, so that it can look too |
 | The page | Your words, and whether you pressed yes | the agent |
 | The page | Your numbered tags | `flags.py`, so that "tag 3" is a place for other tools |
