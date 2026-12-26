@@ -2824,6 +2824,10 @@ class Tests(WithToolset):
         for phrase, dyes in (("crimson_robe", {}), ("black crimson_robe", {"Color": "black"})):  # a file name wins over its words
             wish = wardrobe.understood(phrase, [*self.ITEMS, {"path": ["Special", "Crimson Robe of Mine"], "resref": "crimson_robe", "tab": "Custom"}])
             self.assertEqual((wish.row["resref"], wish.dyes), ("crimson_robe", dyes))
+        for phrase, dyes, title, lost in (("a purple robe with two ruby gems", {"Color": "purple"}, "Purple Robe", ("two ruby gems",)), ("a purple robe and a large emerald in its collar", {"Color": "purple"}, "Purple Robe", ("a large emerald in its collar",)),
+                                          ("a robe in emerald", {"Color": "emerald"}, "Robe in Emerald", ()), ("a robe with a sapphire trim", {"Metal 2": "sapphire", "Cloth 2": "sapphire", "Leather 2": "sapphire"}, "Robe with a Sapphire Trim", ())):
+            wish = wardrobe.understood(phrase, self.ITEMS)  # clothes of the game have no gems: a ruby is no red robe, and it is told
+            self.assertEqual((wish.dyes, wish.title, wish.lost), (dyes, title, lost), phrase)
         for phrase, words in (("flaming sword of doom", "which item"), ("sparkly full plate", "which item"), ("", "which item"), ("full plate with sparkly trim", "is no color")):
             with self.assertRaisesRegex(ValueError, words, msg=phrase):
                 wardrobe.understood(phrase, self.ITEMS)

@@ -60,6 +60,7 @@ class Things(base.WithToolset):
                                      ("a black and white checkered table", ("black wood", "white wood", "")), ("a red striped market stall", ("", "red cloth", ""))):
                 wish = maker.understood(sentence)  # the colors of the stripes go where the stripes are
                 self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
+            self.assertEqual([(wish.patterns, wish.light, wish.lit) for wish in map(maker.understood, ("a stone altar with runes that glow blue", "a stone altar with runes carved into its top with a blue glow"))], [(("runes",), "glowing blue light", ("runes",))] * 2)
             self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
             self.assertEqual(maker.understood("a barrel with loot").use, "container")
             self.assertEqual([maker.understood(s).shape for s in ("a pickaxe", "a rusty pick", "a shovel", "gold ore", "pick a nice chest")], ["pickaxe", "pickaxe", "shovel", "ore", "chest"])

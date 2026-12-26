@@ -805,7 +805,7 @@ class Jobs:
         or, later, only stand ready in self.made"""
         rows, haks = self.blueprints("item"), self.haks()
         worn = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in creature.get("Equip_ItemList", [])}
-        plan, puts = [], {}
+        plan, puts, lost = [], {}, ()
         for wish, new in self.wishes(wears, {**creature, **({"Gender": str(values["Gender"]).lower() == "female"} if "Gender" in (values or {}) else {})}):  # everything is looked up before anything is made
             cut, own = new or (None, None)
             if cut and not own.said and worn.get(own.slot):  # one of its own keeps its shape, and its trim unless that is meant
@@ -833,6 +833,7 @@ class Jobs:
             if slot not in slots:
                 raise ValueError(f"A {label} can't be worn there ({slot or 'anywhere'})." + (f" It goes to: {', '.join(slots)}." if slots else "") + " Nothing was changed.")
             title = wish.title if wish.row else wardrobe.renamed(row["path"][-1], wish.title, rows)
+            lost += wish.lost
             puts[slot] = row
             plan.append((slot, row, item, wish.dyes, title))
         right, left = (puts[hand]["resref"] if puts.get(hand) else None if hand in puts else worn.get(hand) for hand in ("right hand", "left hand"))
@@ -845,6 +846,8 @@ class Jobs:
         for slot, row, item, dyes, title in plan:
             if dyes:
                 puts[slot] = self.dyed(row, item, dyes, title)
+        if lost:
+            self.notes.append(f"not used: {', '.join(map(repr, lost))}, for the clothes of the game have no gems")
         if self.made and not later:
             self.bring_in()
             rows = self.blueprints("item")

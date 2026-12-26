@@ -53,6 +53,14 @@ def named(title, sentence, given, there, names, coded=code_of):
 
 
 # ---- how many ------------------------------------------------------------------------------------------------
+def with_more(sentence, material="", more=()):
+    """A sentence with what was given beside it, each where it is understood: the material right behind the thing itself, since at the end it would belong to whatever was named last. "a longsword with blue runes" and black steel:
+    "a longsword of black steel with blue runes", and no runes of black steel"""
+    name, said = re.match(r"\s*([^:]{2,60}:\s+)?(.*)$", sentence, re.S).groups(default="")
+    head, *rest = re.split(r"(?=\s*[,;.]|\s(?:with|of|in|made|that|which|and|on|from|whose|has|have|having|covered|carved|engraved|featuring)\b)", f" {said}", maxsplit=1)
+    return " ".join(f"{name}{head.strip()}{material and f' of {material}'}{''.join(rest)}{''.join(f' with {one}' for one in more if one)}".split())
+
+
 MANY = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "some": 3, "several": 4, "pair of": 2, "a pair of": 2, "the": 1}
 MORE = MANY | {"seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "a dozen": 12, "a couple of": 2, "a few": 3, "a group of": 4, "a stack of": 1, "a pile of": 1}
 ONE = r"m\b|cm\b|ft\b|x\b|by\b|%|met(?:er|re)|foot|feet|inch|times\b|(?:legged|poster|handed|sided|headed|armed|stor(?:e?y|ied)|wheeled|step|seat|door|drawer|panel|part|piece|pronged|tier|level|crossed|colou?red|tone)"

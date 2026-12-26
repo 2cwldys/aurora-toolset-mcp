@@ -238,7 +238,7 @@ Import these files by their name, as any other.
 
 | File | For |
 |---|---|
-| `naming.py` | `how_many("two oak barrels")`, `singular(word)`. `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again |
+| `naming.py` | `how_many("two oak barrels")`, `singular(word)`. `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again. `with_more("a longsword with blue runes", "black steel", ["a wolf's head"])` puts what was given beside a sentence where it is understood |
 | `whereto.py` | `apart(lines, own)`: "a chest and a table" are two lines, and with `People(somebody, folk)` as `own` also "the king and his squire", with "before him" as "before the king". `meant_by("king", [names of each])`: whose name fits. `those_said("the old guards in red cloaks", ...)`: the same for a line, and what it says of them |
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. `all_names(*haks)` and `all_files(*haks, like=...)`: a hak as the open wish leaves it, for whoever needs a free number or one of its own; on the disk there is nothing of a wish before the yes. Write with `bench.brought_in`, not past it |
 | `dialogs.py` | What people say. `said_in(data)`: the lines of a saved conversation, each with its number, speaker, text and sound. `sounding(data, {number: "a_wav"})`: the same file with other sounds and nothing else touched. `sound_name(talk, text, voice, ...)`: the name for the .wav of a line, the same each time as long as nothing about it changes, so only what is not in the hak yet has to be made. `is_spoken(name, talk)`: whether a sound has such a name; any other is the user's own. The preview page plays each line that has one |
@@ -256,7 +256,7 @@ Import these files by their name, as any other.
 | `ratings.py` | `Ratings(table, price)`: `challenge(fields)` and `hit_points(fields)` as the toolset would save them, also for other levels than somebody has: `challenge(fields, [(class, 6)], hit)`. For whoever is only shown so far, or made without those windows |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks". `gamepictures.dds(picture)` writes a file of the game, with `soft=True` without stripes where colors change slowly, as in a sky or a glow |
-| `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
+| `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)`. `in_order("runes that glow blue")` is "glowing blue runes", where every maker reads it |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
 | `furniture.py`, `arrange.py`, `placed.py` | Which blueprint is a throne of which style, and how large it is; a room in which each piece finds its place; what stands in a room already |
 | `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, sky, music and sounds from words |

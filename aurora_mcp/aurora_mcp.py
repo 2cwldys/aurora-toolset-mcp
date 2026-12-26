@@ -79,6 +79,7 @@ import oldnames
 import online
 import owntext
 import ownscripts
+import paintbox
 import palette
 import panic
 import parcel
@@ -3680,14 +3681,15 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
     own, tables, asked = guests.at_hand(hak, own_files()), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
-    extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
+    trim = look.get("trim") or ""
+    more = [look.get("pattern") or "", f"{trim} trim" if trim and paintbox.is_look(trim) else trim]  # "bronze bands around the grip" says itself what it is
     out, todo = Crafted({}, {}, [], {}, []), {}
     for n, (title, sentence) in enumerate(rows):
-        title = name if len(rows) == 1 and name else title
-        whose = next((n for n, one in enumerate(asked) if one.last or not parts and one.claims(title, sentence + extra, own)), None)
+        title, whole = name if len(rows) == 1 and name else title, naming.with_more(sentence, look.get("material") or "", more)
+        whose = next((n for n, one in enumerate(asked) if one.last or not parts and one.claims(title, whole, own)), None)
         if whose is None:
             raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
-        todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
+        todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else whole)))
     for whose, some in sorted(todo.items()):
         files, blueprints, things = made_by(asked[whose], [row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look, {**(terrain.over if also is None else also), **out.files}))
         out.files.update(files)
@@ -3731,6 +3733,8 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     elif made:
         text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost
+    if items and not made and (odd := [key for key, value in (("size", size), ("use", use), ("solid", solid)) if value not in (None, "", [])]):
+        text.append(f"NOT USED: {', '.join(odd)}, which are for things that stand somewhere. What is worn or carried has the size of its kind: say it in the words, such as \"a huge axe\".")
     for one in items[:1]:
         text.append(" ".join(filter(None, [f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}].", one.hint])))
     text += [one.hint for one in made[:1] if one.hint]

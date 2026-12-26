@@ -18,6 +18,8 @@ import hakbox  # noqa: E402
 import jobs  # noqa: E402
 import modeltext  # noqa: E402
 import module_check  # noqa: E402
+import naming  # noqa: E402
+import paintbox  # noqa: E402
 import palette  # noqa: E402
 import paper  # noqa: E402
 import smithy  # noqa: E402
@@ -85,6 +87,36 @@ class Weapons(base.WithToolset):
         rows, *_ = self.armory(smithy)
         for sentence in ("a longsword of holy light", "a battleaxe with a faint blue shimmer", "a longsword that shines with a pale blue light"):
             self.assertEqual((wish := smithy.understood(sentence, rows)).looks | {"unused": wish.unused}, {"unused": []}, sentence)
+
+    def test_what_is_said_of_runes_and_gems_belongs_to_them(self):
+        """"Runes that glow blue" made the whole sword glow, "a large ruby in the pommel" a larger blade, and of blue runes and red runes only the red ones were left, without a word about it"""
+        for said, meant in (("a war hammer with runes that glow blue", "a war hammer with glowing blue runes"), ("a longsword with blue runes that glow", "a longsword with glowing blue runes"),
+                            ("a war hammer with runes carved into its head with a blue glow", "a war hammer with glowing blue runes carved into its head"), ("a mace, its runes glowing green", "a mace, its glowing green runes"),
+                            ("a shield with runic symbols glowing softly in pale blue", "a shield with glowing pale blue runes"), ("a longsword with runes of blue fire", "a longsword with glowing blue runes"),
+                            ("a sword with a ruby that glows", "a sword with a glowing ruby"), ("a dagger with two emeralds that glow", "a dagger with two glowing emeralds"), ("a staff with a crystal that shines white", "a staff with a glowing white crystal"),
+                            ("an orb that glows", None), ("a sword with a ruby in gold", None), ("a longsword with silver runes that glow blue", None), ("blue runes that glows", None)):
+            self.assertEqual(paintbox.in_order(said), meant or said)
+        rows, *_ = self.armory(smithy)
+        for said, looks, shining, shape, seat, unused in (
+                ("a longsword with runes that glow blue", {"runes": "blue"}, ["runes"], "", "", []), ("a battleaxe bearing glowing green runes", {"runes": "green"}, ["runes"], "", "", []),
+                ("a longsword with a large ruby in the pommel", {"gem": "ruby"}, [], "", "Bottom", ["large"]), ("a longsword featuring an emerald in its guard", {"gem": "emerald"}, [], "", "Middle", []),
+                ("a longsword with blue runes and red runes", {"runes": "blue"}, [], "", "", ["red runes (runes is blue already)"]), ("a longsword with wide golden runes", {"runes": "golden"}, [], "", "", ["wide"]),
+                ("a wide longsword", {}, [], "wide", "", []), ("a runed longsword with blue runes", {"runes": "blue"}, [], "", "", []),
+                ("a longsword of black steel with glowing blue runes and a leather grip", {"main": "black steel", "runes": "blue", "grip": "leather"}, ["runes"], "", "", [])):
+            wish = smithy.understood(said, rows)
+            self.assertEqual((wish.looks, [*wish.shining], wish.glow, wish.shape, wish.seat, wish.unused), (looks, shining, None, shape, seat, unused), said)
+
+    def test_a_material_beside_the_sentence_is_that_of_the_thing(self):
+        """make_thing("a longsword with blue runes", material="black steel") gave runes of black steel: what comes last belongs to whatever was named last"""
+        for said, material, more, whole in (("a longsword with blue runes", "black steel", [], "a longsword of black steel with blue runes"), ("Doom: an axe", "black steel", ["gold trim"], "Doom: an axe of black steel with gold trim"),
+                                            ("a war hammer", "", ["a wolf's head", ""], "a war hammer with a wolf's head"), ("a shield, round and heavy", "oak", [], "a shield of oak, round and heavy")):
+            self.assertEqual(naming.with_more(said, material, more), whole)
+        with paper.opened(test_smallgame.world()) as module:
+            said = "\n".join(map(str, module.call("make_thing", what="a longsword with glowing blue runes", name="Nightfall", material="black steel", trim="gold")))
+            self.assertIn("from Longsword: black steel, glowing runes blue, trim gold.", said)
+            self.assertNotIn("NOT USED", said)
+            said = "\n".join(map(str, module.call("make_thing", what="a longsword with glowing blue runes", name="Nightfall", size=[0.2, 0.1, 1.4], use="usable", solid=False)))
+            self.assertIn("NOT USED: size, use, solid, which are for things that stand somewhere.", said)
 
     def test_the_head_of_a_staff_looks_as_it_was_said(self):
         """The head of many a staff and club of the game is nothing but fittings. "With a golden head" was answered, and it stayed gray"""
