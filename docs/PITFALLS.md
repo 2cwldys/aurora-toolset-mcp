@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
+  and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
   `merge_2da` they still do, and the merged one lies on top with all rows. `loses` merges them once more now: if that gives the top one again, nothing is lost. Below one of the others the merged hak
   is of no use, and then the note stays. Test: test_tables_and_haks_are_understood

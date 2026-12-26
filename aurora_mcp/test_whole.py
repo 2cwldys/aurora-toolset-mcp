@@ -65,6 +65,11 @@ class Whole(unittest.TestCase):
         placed = load_gff(whole.things(area(Creature_List=[{**GUARD, "Comment": gff.CExoString("x"), "Tail": gff.Byte(2)}]), None, self.find)[0])[0]["Creature List"][0]
         self.assertEqual((int(placed["Tail_New"]), "Tail" in placed, "Comment" in placed, len(placed["Equip_ItemList"])), (2, False, False, 2))  # an older file calls it Tail
 
+    def test_a_thing_is_called_after_its_file(self):
+        """In some haks another name stands in the file of a thing. In an area nobody found its blueprint again then"""
+        chest = whole.with_things(gff.Struct(4, ItemList=gff.List([kept(0, "axe")])), whole.finder(FILES | {"axe.uti": item("old_axe")}))
+        self.assertEqual(str(chest["ItemList"][0]["TemplateResRef"]), "axe")
+
     def test_chests_and_shops_too(self):
         git, _ = whole.things(all_there(), None, self.find)
         root = load_gff(git)[0]
