@@ -61,6 +61,11 @@ TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U000
 SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
          "server": ("\U0001f3f0", "The server", "does it"), "check": ("\U0001f50e", "agent.py", "asks you, checks")}
 
+TESTS = {"commit": ("\U0001f4be", "A commit", "one thing"), "here": ("\U0001f50e", "harness.py", "all checks here"), "try": ("\U0001f9ea", "try/next", "a branch to try"),
+         "hub": ("\U0001f916", "GitHub", "without the game"), "main": ("\U0001f3f0", "main", "for everybody"), "red": ("\U0001f6d1", "Red", "mend it")}
+NEWS = {"change": ("\U0001f528", "A change", "code and test"), "note": ("\U0001f4dd", "Patch note", "numbered"), "pit": ("\U0001f480", "Pitfall", "if it was a mend"),
+        "study": ("\U0001f4d6", "Its page", "aurora_mcp/study"), "make": ("\u2699\ufe0f", "make_wiki.py", "builds it"), "wiki": ("\U0001f37a", "The wiki", "what you read")}
+
 # name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
 # Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
 CHARTS = {
@@ -176,6 +181,20 @@ CHARTS = {
                   "tall": ((360, 740), {"wish": (130, 50, 130, 72), "box": (130, 170, 164, 84), "model": (130, 300, 150, 84), "calls": (130, 430, 150, 84), "server": (130, 560, 150, 84), "check": (130, 686, 170, 84)}, [
                       ("wish.b", "box.t", "", "right"), ("box.b", "model.t", "tools", "right"), ("model.b", "calls.t", "a call", "right"), ("calls.b", "server.t", "", "right"), ("server.b", "check.t", "answer", "right"),
                       ("check.r", "model.r", "goes|on", (312, 500, "start"))])}),
+    "tests": (TESTS, "A commit is checked on your computer with the same jobs as on GitHub. Then it goes to a branch to try, GitHub checks it without the game, and only what is green goes to main. What is red is mended and checked again", {
+                  "": ((830, 300), {"commit": (72, 74, 112, 88), "here": (240, 74, 136, 88), "try": (420, 74, 136, 88), "hub": (600, 74, 140, 88), "main": (758, 74, 110, 88), "red": (420, 232, 120, 84)}, [
+                      ("commit.r", "here.l", "", "over"), ("here.r", "try.l", "green", "over"), ("try.r", "hub.l", "pushed", "over"), ("hub.r", "main.l", "green", "over"),
+                      ("here.b", "red.l", "red", (270, 232, "start")), ("hub.b", "red.r", "red", (578, 232, "end")), ("red.t", "try.b", "mended", "right")]),
+                  "tall": ((360, 640), {"commit": (120, 50, 130, 80), "here": (120, 176, 150, 84), "try": (120, 302, 150, 84), "hub": (120, 428, 150, 84), "main": (120, 564, 140, 84), "red": (302, 302, 100, 84)}, [
+                      ("commit.b", "here.t", "", "right"), ("here.b", "try.t", "green", "right"), ("try.b", "hub.t", "pushed", "right"), ("hub.b", "main.t", "green", "right"),
+                      ("here.r", "red.t", "red", (296, 188, "start")), ("hub.r", "red.b", "red", (296, 420, "start")), ("red.l", "try.r", "", "over")])}),
+    "news": (NEWS, "A change gets a numbered patch note. If something was mended, it is written down as a pitfall, and what is new goes onto a study page. make_wiki.py builds the wiki from all of them", {
+                 "": ((830, 300), {"change": (82, 152, 130, 88), "note": (300, 58, 140, 84), "pit": (300, 152, 140, 84), "study": (300, 246, 140, 84), "make": (540, 152, 156, 88), "wiki": (740, 152, 130, 88)}, [
+                     ("change.t", "note.l", "", "over"), ("change.r", "pit.l", "", "over"), ("change.b", "study.l", "", "over"), ("note.r", "make.t", "", "over"), ("pit.r", "make.l", "", "over"),
+                     ("study.r", "make.b", "", "over"), ("make.r", "wiki.l", "", "over")]),
+                 "tall": ((360, 620), {"change": (180, 50, 150, 80), "note": (64, 214, 110, 84), "pit": (180, 214, 110, 84), "study": (296, 214, 110, 84), "make": (180, 390, 160, 84), "wiki": (180, 540, 140, 84)}, [
+                     ("change.l", "note.t", "", "right"), ("change.b", "pit.t", "", "right"), ("change.r", "study.t", "", "right"), ("note.b", "make.l", "", "right"), ("pit.b", "make.t", "", "right"),
+                     ("study.b", "make.r", "", "right"), ("make.b", "wiki.t", "", "right")])}),
 }
 
 
