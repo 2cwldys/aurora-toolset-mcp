@@ -439,6 +439,8 @@ Two or more people build the same module, each with an agent of their own. To be
 - **Take in:** put the file into `workspace` and say "take in Anna's pack". You see first what is new and what is different. What only one of you changed comes in by itself. What both of you changed is a
   question, with both sides beside each other: "theirs for 1 and 3, mine for the rest". Nothing of yours is replaced without your word, and there is a copy from before.
 - **Nothing collides:** if both of you made a "guard", or used the same row of a table, one of them gets another name or number, and everything that belongs to it follows.
+- **Who works where:** name a folder that all of you reach, such as one in your network or a cloud folder: "our shared folder is D:\our module, my name is Anna". Then "I work on the harbor" tells the others,
+  and "the harbor is done" when you are. Whoever changes something in your harbor is told so first by their agent. "Who works where?" shows the list. Packs go into that folder, too.
 - **The same for both:** when each of you has taken in "everything" of the other, both have the same module.
 
 Haks that somebody else made are never in a pack: everybody gets those from their maker. Your name is only in it if you want: "my name is Anna, put that into my packs".

@@ -9,6 +9,7 @@ from pathlib import Path
 import allowed
 import content
 import copies
+import crew
 import dialogs
 import exchange
 import footprint
@@ -33,8 +34,9 @@ THEIRS, MINE = r"their(?:s|\s+(?:one|version|way))?|hers?|his|them", r"mine|ours
 MOST = 14  # lines of a kind that an answer names
 
 
-def folder():
-    return allowed.WORKSPACE / "together"
+def folder(write=False):
+    """Where packs lie: in the folder that all of them share, if there is one"""
+    return crew.shared(write) if crew.folder() else allowed.WORKSPACE / "together"
 
 
 def log():
@@ -206,15 +208,15 @@ def handed_over(what):
         lines.append(("Names of folders or mail addresses that everybody can read there", secret[:6]))
     if hooks := hooked(items):
         lines.append(("Scripts, and what starts them", [few(hooks)]))
-    folder().mkdir(parents=True, exist_ok=True)
+    (place := folder(write=True)).mkdir(parents=True, exist_ok=True)
     stem = "_".join(filter(None, (plain(one.title), plain(what if not full else "all")[:30], f"for_{plain(to)}" if to else "")))
-    path = next(path for n in range(1, 1000) if not (path := folder() / f"{stem}{f'_{n}' if n > 1 else ''}{exchange.ENDING}").exists())
+    path = next(path for n in range(1, 1000) if not (path := place / f"{stem}{f'_{n}' if n > 1 else ''}{exchange.ENDING}").exists())
     said = page(f"{one.title}: {what}", " ".join(filter(None, (f"From {name}" if (name := settings.of("my name")) else "", f"for {to}" if to else "", time.strftime("%Y-%m-%d")))), lines)
     exchange.write(path, one, known, items, full, name, to, what, said)
     path.with_suffix(".html").write_text(said, "utf-8")
     size = path.stat().st_size / 1e6
     return "\n".join([f"Written: {path}{f' ({size:.1f} MB)' if size > 1 else ''}",
-                      f"Beside it {path.stem}.html, a short page about it. {to or 'Whoever gets it'} says to their agent: take in {path.name}", *(f"{head}: {'; '.join(rows)}" for head, rows in lines),
+                      f"{'That is the folder you share, so they find it there. ' if crew.folder() else ''}Beside it {path.stem}.html, a short page about it. {to or 'Whoever gets it'} says to their agent: take in {path.name}", *(f"{head}: {'; '.join(rows)}" for head, rows in lines),
                       *(["They need the same module to begin with: a copy of it, or make_release"] if first and full else []),
                       *([] if name else ["Nobody's name is in it. If the user wants theirs in there: prefer(\"my name\", \"...\")"])])
 
@@ -246,7 +248,7 @@ def found(words):
         there = sorted(path.glob(f"*{exchange.ENDING}"), key=lambda one: one.stat().st_mtime)
         path = there[-1] if there else path
     if not path:
-        there = [one for place in (folder(), allowed.WORKSPACE) for one in sorted(place.glob(f"*{exchange.ENDING}"), key=lambda one: -one.stat().st_mtime)]
+        there = [one for place in dict.fromkeys((folder(), allowed.WORKSPACE / "together", allowed.WORKSPACE)) for one in sorted(place.glob(f"*{exchange.ENDING}"), key=lambda one: -one.stat().st_mtime)]
         path = next((one for one in there if words.lower() in (one.name.lower(), one.stem.lower())), None) or next((one for one in there if plain(words) in plain(one.stem)), None)
     if not path or not path.is_file():
         raise ValueError(f"There is no pack {words!r}. The user can put it into {folder()}, or tell its whole path. Nothing was taken.")

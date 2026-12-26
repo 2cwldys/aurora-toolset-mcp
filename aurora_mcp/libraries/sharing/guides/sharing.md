@@ -18,6 +18,12 @@ When both have used the same file name, tag, table row, text or faction for diff
 
 **Both have the same** when each has taken in "everything" of the other. In which order doesn't matter. After a decision the user hands it back, and the other isn't asked again.
 
+**Who works where:** a small list in a folder that all of them reach (in the network, a cloud folder, a cloned repository). Ask the user for it once, and what the others shall call them:
+`prefer("shared folder", "D:\\our module")`, `prefer("my name", "Anna")`. From then on packs go there, too, and are found there.
+- `share_work("I work on the harbor")` before you begin something larger in an area, if the user wants it, `share_work("the harbor is done")` after it, `share_work("who works where")`.
+- A line "Tell the user: Anna works on Harbor, since Friday" means what it says: tell them before they say yes. It forbids nothing.
+- It is a list and no lock. In a cloned repository the others see it only after the user has sent it off, and they have fetched it.
+
 What often goes wrong:
 - *"It comes from another module"*: they didn't begin with the same file. Then an area comes in as a part, and what has the same name counts as something else. To begin, one gives the other a copy of the module.
 - *"Their module uses x.hak, which isn't here"*: the user gets that hak from its maker first.

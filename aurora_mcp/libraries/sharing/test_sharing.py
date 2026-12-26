@@ -1,9 +1,11 @@
 """Tests of the library sharing: two people with a copy of the same module each, on computers of their own, who hand over what they made and take in what the other has made"""
 import contextlib
+import datetime
 import functools
 import html
 import io
 import sys
+import tempfile
 import time
 import types
 import unittest
@@ -14,7 +16,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
 
+import allowed  # noqa: E402
 import content  # noqa: E402
+import crew  # noqa: E402
 import dialogs  # noqa: E402
 import exchange  # noqa: E402
 import merging  # noqa: E402
@@ -48,6 +52,20 @@ class Words(unittest.TestCase):
         for words, meant in (("take in bens.zip", ("bens.zip", "")), ("take in bens mill.zip: his for 1, mine for 2", ("bens mill.zip", "his for 1, mine for 2")), ("C:\\x\\bens.zip", ("C:\\x\\bens.zip", "")),
                              ("take in Ben's pack", ("Ben's pack", "")), ("pack the harbor for Anna", ()), ("everything", ()), ("hand over the inn", ())):
             self.assertEqual(sharing.taking(words), meant, words)
+
+    def test_who_works_where_is_understood(self):
+        works = lambda words: (hit := crew.WORKS.fullmatch(words)) and (hit["one"], bool(hit["anyway"]))
+        for words, meant in (("I work on the harbor", ("the harbor", False)), ("I'm working on the inn and the mill", ("the inn and the mill", False)), ("I work on the harbor too", ("the harbor", True)),
+                             ("work on the harbor together with Anna", ("the harbor", True)), ("pack the harbor for Anna", None), ("the workshop", None)):
+            self.assertEqual(works(words), meant, words)
+        done = lambda words: (hit := crew.DONE.fullmatch(words)) and (hit["one"] or hit["other"] or "all")
+        for words, meant in (("the harbor is done", "the harbor"), ("I'm done with the harbor", "the harbor"), ("I am finished", "all"), ("everything since yesterday", None)):
+            self.assertEqual(done(words), meant, words)
+        self.assertTrue(crew.ASKED.fullmatch("who works where") and crew.ASKED.fullmatch("where does Anna work"))
+        self.assertFalse(crew.ASKED.fullmatch("take in bens.zip"))
+        today = datetime.date(2026, 12, 26)
+        self.assertEqual([crew.spoken(day, today) for day in ("2026-12-26", "2026-12-25", "2026-12-22", "2026-11-01")], ["since today", "since yesterday", "since Tuesday", "since 2026-11-01"])
+        self.assertEqual(crew.rows("Harbor: Anna, since 2026-12-25\nI was here\nInn: x <b>: Anna, since 2026-12-25\n"), {"Harbor": "2026-12-25", "Inn: x <b>": "2026-12-25"})
 
     def test_whose_it_shall_be(self):
         asked = ["Bob (somebody), hit points", "Old Mill (area), chest at 3, 5, where it stands", "mill_go (script), line 4, text"]
@@ -251,6 +269,44 @@ class TwoPeople(unittest.TestCase):
                 self.said(anna, "share_work", what="pack the dungeon")
             with self.assertRaisesRegex(Exception, "Nothing in the module is different"):
                 self.said(anna, "share_work", what="pack all since the last pack")
+
+    def test_who_works_where(self):
+        """Anna says that she works in the mill, and Ben is told so before he builds there: when he opens the module, in what is shown, and when it is made at once"""
+        self.begun()
+        shared = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(allowed, "once", {(str(allowed.real(shared)), write) for write in (True, False)}))
+
+        def of(who):
+            crew.known.clear()
+            paper.MAY.append(allowed.real(shared))  # the one folder besides that of the module that the user has named
+            return mock.patch.object(settings, "of", lambda name, had=settings.of: {"my name": who, "shared folder": str(shared)}.get(name, "") or had(name))
+        with self.at("anna") as anna:
+            with self.assertRaisesRegex(Exception, "no shared folder yet"):
+                self.said(anna, "share_work", what="I work on the mill")
+            with of("Anna"):
+                self.assertIn("Anna works on Old Mill", self.said(anna, "share_work", what="I work on the mill and the swamp"))
+                self.assertNotIn("Tell the user", self.said(anna, "make_person", who="Ann: a human commoner", area="Old Mill", x=20, y=22))  # it is her own
+                self.assertIn("the folder you share", self.said(anna, "share_work", what="pack the mill"))
+        self.assertEqual((shared / crew.PLACE / "Anna.txt").read_text("utf-8").splitlines(), [f"{area}: Anna, since {datetime.date.today()}" for area in ("Old Mill", "swamp")])
+        with self.at("ben") as ben, of("Ben"):
+            self.assertIn("Old Mill: Anna, since today", crew.opened())
+            told = [self.said(ben, "make_person", who=f"{name}: a human commoner", area="Old Mill", x=22, y=y) for name, y in (("Tom", 20), ("Tim", 22))]
+            self.assertEqual([text.count("Tell the user: Anna works on Old Mill") for text in told], [1, 0])  # once is enough
+            self.assertIn("Anna works on swamp", self.said(ben, "new_area", name="Swamp", tileset="tkeep", width=5, height=5, rooms="an empty chamber"))  # it was only planned
+            self.assertIn("somebody works there already", self.said(ben, "share_work", what="I work on the mill"))
+            self.assertFalse((shared / crew.PLACE / "Ben.txt").exists())
+            self.assertIn("Ben works on Old Mill", self.said(ben, "share_work", what="I work on the mill too"))
+            told = self.said(ben, "share_work", what="who works where")
+            self.assertTrue("Old Mill: Anna" in told and "Old Mill: Ben" in told, told)
+            self.assertNotIn("Tell the user", self.said(ben, "share_work", what=f"take in {next(shared.glob('*.zip')).name}"))  # it is what she did there
+            self.assertIn("done with Old Mill", self.said(ben, "share_work", what="the mill is done"))
+        with self.at("ben", looks_first=True) as ben, of("Ben"):
+            self.assertIn("Tell the user: Anna works on Old Mill", self.said(ben, "make_person", who="Jim: a human commoner", area="Old Mill", x=24, y=20))
+            self.assertIn("Anna works on Old Mill", str(ben.on_page()))
+        with of("Ben"), mock.patch.object(crew, "quickly", lambda do: None):  # the drive is off
+            self.assertEqual(crew.taken({"oldmill": "Old Mill"}, "place"), [])
+            with self.assertRaisesRegex(Exception, "isn't there now"):
+                crew.said("I work on the mill")
 
     def test_nothing_is_missing(self):
         self.assertEqual(shelving.check("sharing"), [])

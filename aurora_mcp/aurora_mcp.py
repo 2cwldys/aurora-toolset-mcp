@@ -147,7 +147,7 @@ class Online(BaseModel):
     answer: Literal["Only now", "Always", "No"] = Field(title="May it?")
 
 
-WRITES = {"choose_file", "open_module"}  # they also save where they are told to
+WRITES = {"choose_file", "open_module", "prefer"}  # they also save where they are told to
 ONLINE = {  # the only tools that go to the internet, for what, when, and with which words if they aren't its argument words. Libraries add theirs
           "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
 
@@ -186,6 +186,7 @@ def allowed_now(given, write, said, net=""):
         allowed.opened(path, write)
 
 
+heeded = set()  # what the user was told of others who work in an area: once is enough for steps that are made at once
 MORE = {}  # tool -> all about it, if its description is only the beginning
 TAGGED = {"place", "furnish", "make_person", "make_thing", "make_it", "set_properties", "preview"}  # they take the user's numbered tags as places
 UNASKED = "NOTHING WAS MADE YET."  # the local agent knows it by these words
@@ -355,6 +356,7 @@ def tool(fn, library=None):
             if not only_shown and not helper:
                 said += caught_up(fn.__name__, given)
                 if may_be_step(fn.__name__):
+                    said += "".join(f"\n{line}" for line in others_there(fn.__name__, files, own_files()) if not (line in heeded or heeded.add(line)))
                     remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
                 follow_along(given)
             said += "" if helper else phone.news(hurry=bool(fast_until)) + goes_on_beside()
@@ -3911,12 +3913,25 @@ def joined(one, name, given, sure=False, changes=False):
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
+        theirs = [line for line in others_there(name, before, after) if line.removeprefix(rehearsal.HEED) not in one.heed]
+        lines, shown = [*lines, *theirs], [*shown, *theirs]
         if changes and not unseen and not for_hak and not stage.pages and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.behind[len(one.steps)] = behind(name, given)
         one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
         return new, shown, before
+
+
+def others_there(name, before, after):
+    """What libraries know of the areas that a step changed, such as who else works there -> lines for the user, see rehearsal.HEED. before, after: the files of the module"""
+    if not shelf.TAKEN or not (areas := {file[:-4] for file, data in after.items() if file[-4:] in (".are", ".git") and before.get(file) != data}):
+        return []
+    areas, out = {area: parcel.title(after[f"{area}.are"]) for area in areas if f"{area}.are" in after}, []
+    for taken in shelf.TAKEN:
+        with contextlib.suppress(Exception):  # the step itself is all right, whatever becomes of that
+            out += taken(areas, name)
+    return [f"{rehearsal.HEED}{line}" for line in dict.fromkeys(out)]
 
 
 def replayed(one, steps, tell=0):

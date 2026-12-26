@@ -82,6 +82,7 @@ LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library tha
 NEWS = Hook("shelf.NEWS", tools=False)  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 MADE = Hook("shelf.MADE", tools=False)  # made(Made): this step is in the open module now. It tells nothing, and a fault in it stops nobody
 OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk should know about the module that is open now, in few characters: each talk pays for them
+TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that a step changes, the tool) -> [what the user should know of them, a line each]: that somebody else works there. Asked at each step, so it is quick
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
