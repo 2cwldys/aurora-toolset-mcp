@@ -103,6 +103,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"Witch'S Kettle"** (`rehearsal.py`, `jobs.py`): names were read in small letters, to compare them, and then every word got a capital again, also the one behind the apostrophe, and "of". A name is
+  kept as it was written, and small letters are only for comparing. Test: test_a_new_blueprint_stands_in_its_palette
 - **Nobody could lock a chest while new things are shown first** (`aurora_mcp.py`, `rehearsal.py`): a lock, a script or what a merchant sells has no look, and `edit_blueprint` answered with that
   instead of doing it. So no chest, door, merchant or waypoint could be changed or copied, except in fast mode. What has no look is done at once now. If the thing itself is only shown so far, it waits
   for the same yes. Test: test_a_lock_needs_no_look

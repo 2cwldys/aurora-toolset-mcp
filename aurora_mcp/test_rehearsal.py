@@ -106,9 +106,9 @@ class News(unittest.TestCase):
         files.kept["red.utp"] = blueprint("red", "Blue Barrel", b"UTP ")  # it got another name
         self.assertEqual(names("placeable")[1:], [(["New", "Blue Barrel"], "red")])
         self.assertIs(own["placeablepalcus.itp"], old)
-        hak = {"goblet.utp": blueprint("goblet", "Goblet of Aldric", b"UTP "), "goblet.mdl": b"a model", "old.utp": blueprint("old", "Old Barrel", b"UTP ")}
+        hak = {"goblet.utp": blueprint("goblet", "Goblet of Aldric", b"UTP "), "goblet.mdl": b"a model", "old.utp": blueprint("old", "Old Barrel", b"UTP "), "kettle.utp": blueprint("kettle", "Witch's Kettle", b"UTP ")}
         files = rehearsal.Shown({"placeablepalcus.itp": old}, {"placeablepalcus.itp": old}, hak)  # the hak's old barrel is listed already, its goblet is new
-        self.assertEqual(names("placeable"), [(["Old Barrel"], "old"), (["New", "Goblet Of Aldric"], "goblet")])
+        self.assertEqual(names("placeable"), [(["Old Barrel"], "old"), (["New", "Goblet of Aldric"], "goblet"), (["New", "Witch's Kettle"], "kettle")])  # not Witch'S Kettle
         self.assertNotIn("goblet.utp", files.kept)  # it lies in the hak, not in the module
 
 

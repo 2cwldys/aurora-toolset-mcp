@@ -17,7 +17,7 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, names_of, spot_of
+from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, full_names, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -277,7 +277,7 @@ class Shown(plans.Kept):
     def list_in(self, file, things):
         """Puts these into a folder of their own in one palette"""
         root, kind = load_gff(self.own[file]) if file in self.own else (gff.Struct(plans.NOBODY), FileMagic(b"ITP "))
-        rows = [gff.Struct(0, NAME=gff.CExoString(max(names_of(one), key=len, default=str(one["TemplateResRef"])).title()), RESREF=gff.ResRef(str(one["TemplateResRef"])),
+        rows = [gff.Struct(0, NAME=gff.CExoString(next(iter(full_names(one)), str(one["TemplateResRef"]))), RESREF=gff.ResRef(str(one["TemplateResRef"])),
                            **({"CR": gff.Float(one["ChallengeRating"])} if "ChallengeRating" in one else {})) for one in things if one.get("TemplateResRef")]
         root["MAIN"] = gff.List([*root.get("MAIN", []), gff.Struct(0, NAME=gff.CExoString("New"), LIST=gff.List(rows))])
         out = io.BytesIO()
