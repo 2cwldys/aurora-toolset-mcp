@@ -7,6 +7,9 @@ The Aurora toolset is a program full of windows, and for a long time everything 
 
 Your game itself is still needed. Its tiles, creatures, sounds and scripts lie in it.
 
+> [!NOTE]
+> The real toolset has opened a module that was made like this, built it without an error and saved it without a loss. But nobody has played such a module yet.
+
 ## Say it like this
 
 | You say | What happens |
@@ -48,7 +51,7 @@ All that the tools did for this took twenty seconds. Then the real toolset had t
 
 > **No errors found**
 
-Afterwards both files were compared field by field, and nothing was lost. Only nobody has played it yet, and that is up to you.
+Afterwards both files were compared field by field, and nothing was lost.
 
 ## Beside the toolset
 
