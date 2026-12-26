@@ -1,5 +1,6 @@
 """Tools and pieces of nature in a wish that no furniture word and no palette knows, such as picks, shovels and ore, and things that glow: for demands.HEARS and demands.CHECKS. The shapes of recipes.py
 are the words. Furniture and all that the palette has, the library rooms hears"""
+import contextlib
 import re
 
 import creatures
@@ -15,7 +16,7 @@ GLOWING = re.compile(r"\b(?:glowing|luminous|shining|gleaming|phosphorescent)\b"
 LIST = re.compile(r"(?::|\bwith|\blit by)\s+(?P<list>[^.:;!?\n]+)", re.I)
 PIECE = re.compile(rf"\s*(?:and\s+)?(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|from|to|who|that|which|is|are|the|his|her|their|its)\b)[a-z][\w'’-]*\s+){{0,2}}(?!(?:and|or)\b)[a-z][\w'’-]*)(?=\s*$|\s+(?:of|with|in|on|at|by|for|from|beside|near|around|under|and)\b)", re.I)
 ON = re.compile(r"\b(?:tables?|desks?|altars?|shel(?:f|ves)|counters?|bars?)$", re.I)
-NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|names?|colors?|sounds?|songs?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water)$", re.I)
+NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|names?|colors?|sounds?|songs?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water)$", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
 
 
@@ -36,6 +37,14 @@ def hears(wish, so_far=()):
     return out
 
 
+def a_person(words):
+    """Whether somebody with a trade is meant: a trader in a list is made by others, or somebody else is called so"""
+    with contextlib.suppress(ImportError):  # that library may not hang on the shelf
+        import people
+        return any(re.search(rf"\b(?:{job[0]})$", words, re.I) for job in people.JOBS)
+    return False
+
+
 def listed(wish, taken, so_far):
     """What a list of things names and nobody knows: "ten beds, hammocks and a cannon" -> hammocks and a cannon. Somebody makes it, for it was asked for"""
     out = []
@@ -49,7 +58,7 @@ def listed(wish, taken, so_far):
                 continue
             words, a = hit["what"], start + hit.start("what")
             many = re.match(rf"{demands.FIRST}\s", words, re.I)
-            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not re.match(r"(?:the|his|her|their|its|my|our|both)\s", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
+            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not a_person(words) and not re.match(r"(?:the|his|her|their|its|my|our|both)\s", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
                 out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=a, how=f'make_thing(what="{words}", area="AREA")'))
     return out
 

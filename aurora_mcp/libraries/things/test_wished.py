@@ -65,7 +65,7 @@ class Wished(unittest.TestCase):
         self.assertEqual([(one.words, one.state) for one in some if one.kind == "thing"], [("a loom", THERE), ("two spindles", MISSING)])
 
     def test_what_is_no_thing_is_not_made(self):
-        for wish in ("a cellar with a story", "a yard with three entrances", "a fair with the best of all", "a tower with his books"):
+        for wish in ("a cellar with a story", "a yard with three entrances", "a fair with the best of all", "a tower with his books", "a den with three ways out", "a cart with a trader"):
             self.assertEqual([one.words for one in self.with_a_place(wish) if one.kind == "thing"], [], wish)
 
     def test_what_glows_gives_light(self):
