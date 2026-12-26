@@ -589,6 +589,7 @@ class Reader:
             self.take(*hit.span(), Reacts(stops=("all",)) if hit["all"] or who == [""] else Reacts(stops=tuple(f"sees {one}" for one in who)) if who else Reacts(lost=(lost(hit[0]),)))
 
 
+KEEPS = ("merchant", "innkeeper", "smith")  # the trades that keep a shop
 EVERY = r"(?:all|every ?(?:body|one)|they|them|all of them|all (?:the )?people|the people|folk)(?: here| there| all)?"
 
 
@@ -598,6 +599,15 @@ def earlier(words, lines):
     many = rf"(?<![\w'-]){re.escape(one)}(?:s|es)?(?![\w'-])"
     makes = lambda line: re.split(r"\b(?:with|who|that|in|at|on|by|near)\b|[,.;]", re.sub(SIGN, "", line).lower())[0]
     return next((n for n in reversed(range(len(lines))) if re.search(many, makes(lines[n])) and not re.match(r"\W*the\b", lines[n], re.I)), None)
+
+
+def before_it(lines, shop):
+    """The number of the line that "she", or "the shop", belongs to: never one about everybody. A shop is a trader's, or that of the one who was made just before; None: whoever keeps one there"""
+    those = [n for n, line in enumerate(lines) if (words := re.sub(SIGN, "", line).strip()) and words not in ("everybody", "whoever keeps the shop")]
+    if shop:
+        makes = lambda n: re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[,.;]", re.sub(SIGN, "", lines[n]))[0]
+        return next((n for n in reversed(those) if doing.trade_of(makes(n)) in KEEPS), those[-1] if those and those[-1] == len(lines) - 1 and not re.match(r"\W*the\b", lines[-1], re.I) else None)
+    return those[-1] if those else None
 
 
 def taken(who):
@@ -614,8 +624,8 @@ def taken(who):
         of_these = re.fullmatch(r"\W*(?:the|all(?: the)?|both(?: the)?)\s+([\w' -]+?)\W*", rest, re.I)
         if of_these and (n := earlier(of_these[1], out)) is not None:  # "two guards at the door", and then "the guards say .."
             out[n] = f"{out[n]} {hidden(reacts)}"
-        elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip():
-            out[-1] = f"{out[-1]} {hidden(reacts)}"
+        elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip() and (n := before_it(out, bool(shop))) is not None:
+            out[n] = f"{out[n]} {hidden(reacts)}"
         elif shop:
             out.append(f"whoever keeps the shop {hidden(reacts)}")
         elif not rest.strip(" .,") and re.search(r"\b(?:they|all|everybody|everyone)\b", Masked(line).text, re.I):

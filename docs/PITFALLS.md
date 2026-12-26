@@ -342,6 +342,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   demand, heard before all others (`demands.WHOLE`), and stand blank for them. Tests: `test_what_belongs_together_is_heard_by_one`, `test_each_of_the_seven_sentences_is_one`.
 - **"The guards attack anyone who draws a weapon" had them attack everybody** (`reacting.py`): "anyone" was understood, and "who draws a weapon" was left over. Whom somebody attacks is only taken when all
   the words about them are understood, else it is named as not used. Test: `test_what_happens_and_what_they_do_then`.
+- **"The shop is open from eight to six" gave six people a shop** (`reacting.py`): the line before was "at noon they all come to the long table", and a line without a name goes to the one before. It never goes to
+  everybody now, and a shop goes to a trader. Seen only in the real toolset, for the tests said one sentence at a time. Test: `test_whose_shop_it_is`.
 - **"The guards no longer greet dwarves" was answered with "no reactions any more", though they had others** (`responding.py`): the answer told what was asked for, not what is there. It reads the files before
   and after now, and names what is gone. Test: `test_what_is_taken_away_is_told`.
 - **"Sleeps at night and works at the field from 6 to 18" never slept** (`reacting.py`): the hours belonged to the longest part before them that made sense, and the night went with it. A part with a night of its

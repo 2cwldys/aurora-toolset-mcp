@@ -17,7 +17,6 @@ from module_check import load_gff, variables_of
 from shelf import Wish
 
 EVERYBODY, KEEPER, NOBODY = "everybody", "whoever keeps the shop", "nobody"  # titles of wishes that are about several, about a trader, or about somebody who wasn't named
-KEEPS = ("merchant", "innkeeper", "smith")
 CALLS = "Follow me, please.", "Come along, it isn't far.", "Here we are."
 SPOKEN = {n: word for word, n in reversed(reacting.NUMBERS.items()) if n < 13}
 
@@ -124,7 +123,7 @@ class Answers:
         """The trader: who has a shop already, else who has the trade for it. Of several the one next to a store"""
         shops = [spot_of(one) for one in self.root.get("StoreList", ())]
         had = [n for n, one in enumerate(self.those) if {"AU_SHOP", "AU_OPEN"} & variables_of(one).keys()]
-        by = lambda words: [n for n in range(len(self.those)) if any(doing.trade_of(name) in KEEPS for name in words(n))]
+        by = lambda words: [n for n in range(len(self.those)) if any(doing.trade_of(name) in reacting.KEEPS for name in words(n))]
         those = had or by(self.names) or by(self.made_as)
         return sorted(those, key=lambda n: min((math.dist(spot_of(self.those[n]), spot) for spot in shops), default=0))[:1]
 

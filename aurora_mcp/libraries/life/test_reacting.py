@@ -86,6 +86,15 @@ class Words(unittest.TestCase):
         lines = read("a guard\na baker in a dress\nShe runs away when somebody attacks her\nWhen it rains they go inside")
         self.assertEqual([(rest, bool(reacts)) for rest, reacts in lines], [("a guard", False), ("a baker in a dress", True), ("everybody", True)])
 
+    def test_whose_shop_it_is(self):
+        """The line before can be about everybody, or about somebody else"""
+        shops = lambda who: [rest for rest, reacts in read(who) if reacts.shop]
+        self.assertEqual(shops("a trader at the bar\nan old man\nat noon they all come to the long table\nThe shop is open from eight to six"), ["a trader at the bar"])
+        self.assertEqual(shops("at noon they all come to the long table\nThe shop is open from eight to six"), ["whoever keeps the shop"])
+        self.assertEqual(shops("the old man leads the player to the crypt\nThe shop is open from eight to six"), ["whoever keeps the shop"])
+        self.assertEqual(shops("a baker at the table\nThe shop is open from eight to six"), ["a baker at the table"])
+        self.assertEqual([rest for rest, reacts in read("a baker\nat noon they all come to the long table\nShe runs away when she is attacked") if reacts.rows], ["a baker"])
+
     def test_what_is_no_reaction_is_left_alone(self):
         for said in ("an innkeeper who greets visitors with 'Welcome!'", "a knight in armor who says 'A bed?'", "the king sits on the throne", "a cook who works in the kitchen by day and sleeps at night", "a maid\n\na guard at the door"):
             self.assertEqual(reacting.taken(said), said)
