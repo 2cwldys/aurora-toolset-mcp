@@ -87,6 +87,10 @@ class Words(unittest.TestCase):
             self.assertIsNone(roomsense.place_in(text), text)
         self.assertEqual([roomsense.as_place(words) for words in ("3", "kitchen", "the last chamber", "last chamber", "each cell", "12, 30", "the altar", "", None)], ["room 3", "the kitchen", "the last chamber", "the last chamber", "each cell", "", "", "", ""])
 
+    def test_an_entrance_is_a_room_only_with_a_hall_behind_it(self):
+        self.assertEqual(roomsense.place_in("two statues in the entrance hall")[3], "the entrance hall")
+        self.assertIsNone(roomsense.place_in("two statues at the entrance"))
+
     def test_several_rooms_in_a_row(self):
         """The sign between the numbers tells whether so many are in each of them, or spread over them"""
         for text, new, said in (("four guards in the kitchen and the last chamber", "four guards in room 5&6", {"the kitchen": [5], "the last chamber": [6]}), ("a cat in the kitchen, the chapel and in the last chamber, asleep", "a cat in room 5&3&6, asleep", None),

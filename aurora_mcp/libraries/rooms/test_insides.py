@@ -15,6 +15,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
 
+import furniture
 import gameplay
 import housing
 import insides
@@ -670,6 +671,14 @@ class Insides(unittest.TestCase):
             self.assertEqual(interiors.hinted(words), called, words)
             self.assertIn(interiors.recipe_of(called), (None,) if not called else [recipe for _, recipe in interiors.ROOMS], words)
         self.assertEqual(interiors.hinted("an altar", natural=True), "")  # in a cave it stands among the rocks, without pews
+
+    def test_what_things_together_tell_of_a_room(self):
+        """A lectern, desks and rows of benches were taken for a study, and the classroom was made three times"""
+        for things, kind in ((("lectern", "desk", "bookshelf", *["bench"] * 6), "classroom"), (("runner", "statue", "statue", "statue"), "entrance hall"), (("bed", "desk", *["bench"] * 4), "bedroom")):
+            self.assertEqual(interiors.kind_of(things), kind, things)
+
+    def test_potions_are_bottles_and_no_workshop(self):
+        self.assertEqual([one[-1] for one in furniture.spans("ten potions")], ["bottle"])
 
     def test_a_step_that_fails_shows_how_it_is_written(self):
         plan = plans.Plan({}, (), SETS.get)

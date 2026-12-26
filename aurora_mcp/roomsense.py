@@ -23,7 +23,7 @@ WHICH = {"-2": r"(?:second|2nd|next)(?:[ -](?:to|from))?(?: the)?[ -]last|last b
 ANY = r"(?:rooms?|chambers?|caves?|caverns?|grotto(?:e?s)?|halls?|cells?|vaults?|crypts?|cabins?)"  # what each room may be called, whatever is in it
 NAMED = (r"(?:kitchens?|sculler(?:y|ies)|galleys?|cellars?|pantr(?:y|ies)|larders?|storerooms?|storages?|warehouses?|closets?|basements?|attics?|bedrooms?|bedchambers?|dormitor(?:y|ies)|infirmar(?:y|ies)|nurser(?:y|ies)|"
          r"librar(?:y|ies)|archives?|scriptorium|stud(?:y|ies)|offices?|classrooms?|barracks|armou?r(?:y|ies)|smith(?:y|ies)|forges?|workshops?|laborator(?:y|ies)|labs?|temples?|chapels?|shrines?|sanctuar(?:y|ies)|sanctum|"
-         r"tombs?|catacombs?|jails?|prisons?|dungeons?|torture chambers?|treasur(?:y|ies)|taverns?|taprooms?|barrooms?|inns?|shops?|stores?|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|corridors?|hallways?|museums?|"
+         r"tombs?|catacombs?|jails?|prisons?|dungeons?|torture chambers?|treasur(?:y|ies)|taverns?|taprooms?|barrooms?|inns?|shops?|stores?|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|corridors?|hallways?|museums?|entrance(?= (?:hall|room|chamber)s?\b)|"
          r"parlou?rs?|salons?|ballrooms?|livingrooms?|stables?|barns?|dens?|lairs?|nests?|hideouts?|theat(?:er|re)s?|stages?)")
 NOUN = rf"(?:{ANY}|{NAMED}(?: {ANY})?)"  # "the storage room"
 ALSO_THINGS = re.compile(r"\b(?:forges?|shrines?|tombs?|stages?|nests?)$", re.I)  # "from the forge to the well"
