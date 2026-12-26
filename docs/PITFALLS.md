@@ -279,6 +279,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **Black boots on a silver armor have no place in its six colors** (`equipment/outfits.py`): an armor has two colors each of metal, cloth and leather for all of it. Since the Enhanced Edition each
+  piece may have six of its own, in the fields `APart_N_Col_M` (N: the place in `doll.PLACES`, M: that in `doll.CLOTH`, 255: none), as `ITEM_APPR_TYPE_ARMOR_COLOR` in `nwscript.nss` tells. The preview
+  shows them, and the windows of the toolset do not know them: `dyes_of`, `test_boots_and_the_feet_of_the_armor_change_together`.
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes
   them anew. So it goes over the numbers of a palette: there each number is one paint.
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
@@ -401,6 +404,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
+  first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
+- **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing
+  of its own goes to that thing: `outfits.speaks`, `test_boots_with_fur_leave_the_suit_as_it_is`.
 - **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
   player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
   taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.
@@ -578,6 +585,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Black instead" for the boots of one changes the armor of two** (`equipment/outfits.py`): both had "Boots with Spurs", and a name that means several things was taken for the name of a whole set. A
+  thing gets the name of its wearer in front now if that name is there already, and several of one name are changed one by one: `test_the_boots_of_two_are_told_apart`.
+- **"White gloves" are not used, or worn and nobody sees them** (`equipment/dressing.py`): the game shows boots, gloves, bracers and a belt only as pieces of what somebody wears on the body, and that
+  kept its own hands. The pieces of the game that show such a thing are put into those clothes now, only they in that color, and it needs no model: `in_its_color`,
+  `test_white_gloves_are_seen_without_a_new_model`.
+- **"A man in the spikyguard armor" wears the plate of the game** (`equipment/dressing.py`): the armor is called "Spikyguard", and nothing is called "spikyguard armor", so the words went on to those
+  who know the armor of the game. A word behind the name of a thing of this module that only says what kind of thing it is counts as part of its name now: `by_name`,
+  `test_an_armor_is_worn_by_its_name`.
 - **"Two sweep the floor and two bow" left two servants idle** (`groups.py`): only "the others" were the rest of a group. A second number is one more part of it now.
 - **"The guards salute whoever comes in" saluted nobody** (`reacting.py`): the script waited for somebody by the name of Come.
 - **"When somebody comes near, and two children play beside her" lost the children** (`reacting.py`): what isn't understood behind a "when" went to the end of the sentence. It ends before the next
