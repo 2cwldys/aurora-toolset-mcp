@@ -5,6 +5,7 @@ call: sculpt(name="an oak chest with a gold cross on top and two gryphons")
 call: make_thing(what="sculpted Oak Chest", area="Hall")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 233, 2026-12-25, 88207bfa: the first one
+accepted: after update 287, 2026-12-26, 99f38b31: the next call is the last thing a small model reads
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
@@ -15,7 +16,7 @@ said 2
   - Oak Chest: 1.00 x 0.60 x 1.20 m (wide, deep, high), 24 triangles. Its pieces:
   - - body: 1.00 x 0.60 x 0.70 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.70, oak
   - - cross: 0.32 x 0.06 x 0.50 m, its middle at x 0.00, y 0.00, from z 0.70 to 1.20, gold
-  - All of the wish that could be made is made; tell the user what was left out. Add nothing that the user didn't name. Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Oak Chest", area="NAME OF THE AREA"). A change that the user asks for: name='Oak Chest' and only the new steps.
+  - All of the wish that could be made is made; tell the user what was left out. Add nothing that the user didn't name. A change that the user asks for: name='Oak Chest' and only the new steps. IT IS NOT IN THE MODULE YET. Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Oak Chest", area="NAME OF THE AREA").
 said 3
   - Placed in hall and saved, nothing more to do: OK: placeable Oak Chest at (10, 10) m.
   - Made 'Oak Chest', blueprint oak_chest, a container, 1.00 x 0.60 x 1.20 m, sculpted in 2 steps. Size 1.00 x 0.60 x 1.20 m (wide, deep, tall), 24 triangles. People walk around it. placeables.2da row 210, blueprint oak_chest, container.
