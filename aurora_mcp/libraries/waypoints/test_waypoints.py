@@ -29,7 +29,7 @@ import noted  # noqa: E402
 import patrols  # noqa: E402
 
 USUAL, WALKING = "nw_c2_default9", {"nw_c2_default9.nss": b"void main() { WalkWayPoints(); }"}
-PACES = b"2DA V2.0\r\n\r\n   Label Name 2DAName WALKRATE RUNRATE\r\n0 PC_Movement **** PLAYER 2.00 4.00\r\n1 Immobile **** NOMOVE 0.00 0.00\r\n2 Very_Slow **** VSLOW 0.75 1.50\r\n4 Normal **** NORM 1.75 3.50\r\n"
+PACES = b"2DA V2.0\r\n\r\n   Label Name 2DAName WALKRATE RUNRATE\r\n0 PC_Movement **** PLAYER 2.00 4.00\r\n1 Immobile **** NOMOVE 0.00 0.00\r\n2 Very_Slow **** VSLOW 0.75 1.50\r\n3 Slow **** SLOW 1.25 2.50\r\n4 Normal **** NORM 1.75 3.50\r\n"
 
 
 def somebody(tag, x=5.0, y=5.0, name="", spawn=USUAL, rate=4, own=(), **scripts):
