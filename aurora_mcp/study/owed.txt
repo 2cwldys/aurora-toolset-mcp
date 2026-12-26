@@ -17,7 +17,6 @@ look_up
 make_hak
 make_placeable
 make_release
-make_rule
 make_script
 make_thing
 memory
@@ -30,12 +29,10 @@ nwnx_server
 nwscript
 objects
 pitfalls
-races
 read_2da
 read_fields
 recipes
 repair_model
-rules
 save_note
 script_help
 scripts
@@ -43,7 +40,6 @@ sculpt
 sculpting
 sharpen_textures
 show_in_game
-spells
 store
 story
 study_2da
