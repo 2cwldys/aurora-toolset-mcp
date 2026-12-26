@@ -137,6 +137,7 @@ def worn(one, find, haks=()):
     for place in (*BODY, *(name for name in SLOTS.values() if name not in BODY)):
         number = wardrobe.SLOTS[place][1]
         if number in codes and (thing := things.get(number)):
+            thing = {**(find(f"{codes[number]}.uti") or {}), **thing}  # an area keeps no note of how a thing was made
             title, kind = palette.spoken(thing.get("LocalizedName")) or codes[number], wardrobe.kind_of(thing, haks)[0]
             what = f" ({codes[number]}{f', {kind}' if place.endswith('hand') and kind not in re.sub(r'[^a-z]', '', title.lower()) else ''})"
             more = [", ".join(wardrobe.magic_of(thing, haks)), *(tells(place, thing, haks) for tells in wardrobe.TELLS)]
