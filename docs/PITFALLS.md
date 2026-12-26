@@ -62,6 +62,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   it (`rehearsal.strict`).
 
 ## On paper, kept results and tests
+- **A count left out what nothing could make yet** (`hardones.py`): the banners in blue and gold, the thief who kneels, the two guards at the door. So the percentage praised us. Every part of a wish
+  gets its demand, and what no file tells is named at the top of the list.
+- **A word inside another word was counted** (`hardones.py`): a stool was a tool, a meat rack a cart track, the flap of a wing the sound of waves, and any house inside was a castle, so a wish seemed
+  met. The other way around the game's candelabra was no candle and its gusts no wind. `named` begins where a word begins; put new words into `test_a_word_counts_only_where_a_word_begins`, and look at
+  what they find among the game's own names.
 - **"No tool may change \\\\.\\nul"** (`paper.py`): on paper nobody could start a program that isn't heard, such as the hidden browser. Windows calls that place `\\.\nul`, and `Path` finds no name
   in it: look at the end of the whole path.
 - **A kept result is red only when another one came before it** (`paper.py`, `test_sculpting.py`): the function that makes a made-up world had also switched off the pictures, and nobody switched them

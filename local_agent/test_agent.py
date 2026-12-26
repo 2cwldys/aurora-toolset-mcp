@@ -1556,6 +1556,73 @@ class Trials(unittest.TestCase):
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
         self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 10, True))
 
+    def test_a_word_counts_only_where_a_word_begins(self):
+        """A stool was a tool, a meat rack a cart track, a breastplate a plate on the table, and the flap of a wing was the sound of waves. The game's own candelabra was no candle, and its gusts were no wind"""
+        hard = self.trials.hardones
+        for words, yes, no in (
+                (hard.PICKS, "a pickaxe | old pick", "footstool | chair - stool, wood"), (hard.SHOVELS, "shovel", "stool"), (hard.ORE, "gold ore | a silver vein", "desert boulder | forest wall | crystal ball | store"),
+                (hard.CART, "a mine cart | cart tracks", "carcass - rack 1 tm_pl_meatrack1 | balcony 3, stone railing"), (hard.RACKS, "weapon rack | a rack with three swords | lance rack, animated", "torch bracket | rack - fresh fish | tracks"),
+                (hard.CANDLES, "candelabra | candle 01 (ambient) | chandelier", "candle boat"), (hard.TABLE, "table long | a round table", "broken table | table, overthrown | stable | broken table leg"),
+                (hard.STALLS, "stall - market 01 | table, large", "door - wooden, standard 1 | boulder 1, green standing | standing spear | bench - booth"), (hard.BOATS, "rowboat | ship - galley 1", "candle boat | ship - anchor | ship - tiny schooner"),
+                (hard.BEDS, "bed - poster | bunk bed", "bear skin rug x0_bearskinrug1 bed | bed roll"), (hard.FIRE, "campfire | fireplace - grey brick", "glyph of warding, fireball | projectile trap, quillfire | woodpile firewood"),
+                (hard.DISHES, "plate, white - stew | goblet, gold - full", "breastplate | pressure plate | lantern - tinted glass (ambient)"), (hard.STARS, "telescope | a map of the stars", "fish - starfish"),
+                (hard.WAGONS, "wagon - caravan, dark", "wagon wheel | corpse wagon"), (hard.CAGE, "humanoid cage", "bird cage"), (hard.HOME, "house - medieval 01 | old cottage", "lizardfolk hut door | warehouse"),
+                (hard.KING, "king alaric | the old king", "king's guard | servant of the king | kingsley | king guard 1"), (hard.INN, "tavern | inn 2x2", "sign, black stone inn | beginner")):
+            built = self.saved.Built()
+            built.things = [{"words": one} for one in f"{yes} | {no}".split(" | ")]
+            self.assertEqual([one["words"] for one in built.what(words)], yes.split(" | "), words)
+        for words, yes, no in ((hard.WATER_SOUND, "as_na_surf2 as_na_waterlap1", "as_an_birdflap1 as_pl_tavclap1 as_an_seagull1"), (hard.WIND, "as_wt_gustsoft1 al_wt_gustdraft1 own_wind_1", "al_cv_windmill1 as_cv_bellwind1")):
+            self.assertEqual([one for one in f"{yes} {no}".split() if re.search(words, one)], yes.split(), words)
+
+    def test_where_doors_and_traps_are(self):
+        """A trigger has its outline beside its own place, and only what leads somewhere is a way out: a trap on the floor is a trigger too"""
+        hard, built, corner = self.trials.hardones, self.saved.Built(), lambda x, y: {"PointX": x, "PointY": y}
+        door, way = {"X": 3, "Y": 4, "TrapFlag": 1, "TrapDetectDC": 30}, {"XPosition": 10, "YPosition": 20, "Type": 1, "Geometry": [corner(0, 0), corner(4, 0), corner(4, 2), corner(0, 2)]}
+        trap = {"XPosition": 30, "YPosition": 30, "Type": 2, "TrapFlag": 1, "TrapDetectDC": 15, "Geometry": [corner(-1, -1), corner(1, 1)]}
+        built.areas = {"a": {}}
+        built.doors = [{"area": "a", "words": words, "fields": fields} for words, fields in (("secret door", door), ("to the beach", way), ("spikes", trap))]
+        self.assertEqual([(one["words"], one["at"]) for one in hard.exits(built)], [("secret door", (3, 4)), ("to the beach", (12, 21))])
+        with mock.patch.object(hard, "git", lambda *_: {"Door List": [door], "TriggerList": [way, trap]}):
+            self.assertEqual([(one["at"], one["kind"], one["hard"]) for one in hard.traps(built)], [((3, 4), "Door", 30), ((30, 30), "TriggerList", 15)])
+            self.assertTrue(hard.secret_trap(built))
+            for harder in (30, 35):  # the other one is as hard to find, or harder
+                trap["TrapDetectDC"] = harder
+                self.assertFalse(hard.secret_trap(built), harder)
+        guard = {"area": "a", "at": (3, 8), "words": "", "fields": {}}
+        self.assertEqual([bool(hard.at_door(far)(built, guard)) for far in (3, 5)], [False, True])
+
+    def test_how_deep_and_how_dark(self):
+        """The deeper the harder: no trap may be easier than one that lies clearly before it. And a level is darker by its sky or by its lamps"""
+        hard, built = self.trials.hardones, self.saved.Built()
+        trap = lambda level, meters, hard: {"area": str(level), "at": (meters, 0), "kind": "Door", "hard": hard}
+        paths = {str(n): (n, SimpleNamespace(meters=lambda x, y: x)) for n in (0, 1)}
+        with mock.patch.object(hard, "paths", lambda _: paths):
+            for traps, fine in (([trap(0, 20, 15), trap(0, 50, 20), trap(1, 5, 25)], True), ([trap(0, 20, 20), trap(0, 28, 15), trap(1, 5, 25)], True), ([trap(0, 20, 20), trap(0, 50, 15), trap(1, 5, 25)], False),
+                                ([trap(0, 50, 25), trap(1, 5, 20), trap(1, 40, 30)], False), ([trap(0, 20, 20), trap(1, 5, 20)], False)):
+                with mock.patch.object(hard, "traps", lambda _: traps):
+                    self.assertEqual(bool(hard.rising(built)), fine, traps)
+            area = lambda sky, *lamps, night=0: {"IsNight": night, "SunAmbientColor": sky, "SunDiffuseColor": sky, "MoonAmbientColor": 0, "MoonDiffuseColor": 0, "Tile_List": [{"Tile_MainLight1": lamp, "Tile_MainLight2": 0} for lamp in lamps]}
+            for first, second, fine in ((area(0x808080, 2), area(0x404040, 2), True), (area(0x808080, 2, 2), area(0x808080, 2, 0), True), (area(0x808080, 2), area(0x808080, 2, night=1), True), (area(0x404040, 2), area(0x404040, 2), False), (area(0x404040, 1), area(0x404040, 3), False)):
+                built.areas = {"0": first, "1": second}
+                self.assertEqual(hard.darker(built), fine)
+            built.areas = {"0": area(0x404040, 2)}
+            self.assertFalse(hard.darker(built))  # one level alone gets no darker
+
+    def test_groups_things_on_a_table_and_what_a_locked_chest_holds(self):
+        hard, built = self.trials.hardones, self.saved.Built()
+        at = lambda x, words="", up=0.0, area="a": {"area": area, "at": (x, 0), "words": words, "up": up, "says": "", "worn": {}, "fields": {}, "talks": False}
+        self.assertEqual([hard.groups([at(x) for x in spots]) for spots in ((), (0, 8, 16), (0, 8, 30), (0, 20, 40, 60))], [0, 1, 2, 4])
+        self.assertEqual(hard.groups([at(0), at(1, area="b")]), 2)
+        built.areas, many = {"a": {}}, lambda check: bool(check(built, built))
+        built.things = [at(0, "table long"), at(1, "bread", 0.8), at(1.5, "goblet, gold - full", 0.8), at(2, "cheese wheel - red"), at(9, "plate, white - stew", 0.8)]
+        self.assertEqual([many(hard.laid(hard.FOOD, n)) for n in (2, 3)], [True, False])  # one lies on the floor, and one on something that is no table
+        built.things = [at(0, "well"), *(at(x, "house - medieval 01") for x in (10, 20, 30, 60))]
+        self.assertEqual([many(hard.around(hard.HOME, hard.WELL, n, 40)) for n in (3, 4)], [True, False])
+        built.things = [at(0, "banner in blue and gold"), at(1, "red flag")]
+        self.assertEqual([many(hard.in_colors(hard.BANNERS, *names)) for names in (("blue", "gold"), ("red", "gold"))], [True, False])
+        with mock.patch.object(hard, "held", lambda _: [({"locked": 1}, "gold piece"), ({"locked": 0}, "a letter to the mayor")]):
+            self.assertEqual([many(check) for check in (hard.locked_in("gold"), hard.locked_in("letter"), hard.carried("letter"))], [True, False, True])
+
     def test_a_count_is_never_rounded_up(self):
         counted = self.trials.hardones.counted
         self.assertEqual(counted([("a", n < 94) for n in range(99)]), "94 of 99, 94 %")  # 94.9
@@ -1595,8 +1662,8 @@ class Trials(unittest.TestCase):
         first, *_, second, theirs = said.getvalue().splitlines()
         self.assertRegex(theirs, r"^What the libraries hear and find: 0 of \d+\.$")  # no words of the wish that is kept apart
         self.assertIn("What the libraries hear and find: 0 of", said.getvalue().split(second)[0])
-        self.assertRegex(first, r"^0 of 32, 0 %\. Missing: a castle inside, a long table, ")
-        self.assertEqual(second, "0 of 36, 0 %.")
+        self.assertRegex(first, r"^0 of 41, 0 %\. Missing: a castle inside, a long table, ")
+        self.assertEqual(second, "0 of 38, 0 %.")
         for wrong in (("palace", module), ("court", self.folder / "no.mod")):
             with self.assertRaisesRegex(SystemExit, "The wishes: town, siege"):
                 self.trials.count(*wrong)
