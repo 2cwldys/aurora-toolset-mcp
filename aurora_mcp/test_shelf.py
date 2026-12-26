@@ -229,6 +229,14 @@ class Shelf(unittest.TestCase):
             self.assertEqual((paintbox.color_in("mauve")[0], paintbox.known().stuff[0][2]), ((200, 150, 220), "polished"))
             self.assertIn("ashen", paintbox.known().over)
         self.assertEqual((paintbox.materials_in("an old oak box of dragon bone"), paintbox.color_in("mauve")[0]), (before, None))
+
+    def test_birch_wood_is_birch(self):
+        """The last word won, so everything of birch wood, walnut wood or gold metal was plain brown wood or gray metal"""
+        for sort, some in (("wood", ("birch", "pine", "walnut", "mahogany", "ebony", "dark oak")), ("metal", ("brass", "gold", "copper", "black iron")), ("stone", ("marble", "granite", "white marble"))):
+            for one in some:
+                with self.subTest(material=one):
+                    self.assertEqual(paintbox.stuff(f"{one} {sort}").mean, paintbox.stuff(one).mean)
+                    self.assertEqual([said for _, _, said in paintbox.materials_in(f"a table of old {one} {sort} and glass")], [f"old {one} {sort}", "glass"])
         with mock.patch.object(wardrobe, "FINE", []):
             self.assertEqual(wardrobe.fine("royal robes"), "royal robes")
         self.assertEqual(wardrobe.fine("royal robes"), "purple robes with gold trim")
