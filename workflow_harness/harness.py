@@ -177,6 +177,8 @@ def unasked(folder):
             for test in (one for one in group.body if isinstance(one, ast.FunctionDef)):
                 lists = [call.args[0].elts for call in ast.walk(test) if isinstance(call, ast.Call) and call.args and isinstance(call.args[0], ast.List)]
                 started = [those[0].value for those in lists if those and isinstance(those[0], ast.Constant) and those[0].value in ("git", "bash", "sh", "npm")]
+                started += ["git" for one in ast.walk(test) if isinstance(one, ast.Attribute) and one.attr == "git" and isinstance(one.value, ast.Name) and one.value.id in ("harness", "notes")
+                            and not re.search(r"patch\.object\(\w+, ['\"]git['\"]", ast.unparse(test))]  # through the function that calls it
                 if started and not re.search(r"\bwhich\b|\bskip", " ".join(map(ast.unparse, (*group.decorator_list, test)))):
                     out.append(f"{file} starts {started[0]} in {group.name}.{test.name}, and doesn't ask before whether it is there")
     return out

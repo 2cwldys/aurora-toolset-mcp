@@ -70,10 +70,11 @@ class Here(unittest.TestCase):
         """Under Wine there is none, and only the job for Linux noticed it"""
         begin = "import shutil, subprocess, unittest\n"
         for name, code in (("bare", "class A(unittest.TestCase):\n    def test_it(self):\n        subprocess.run(['git', 'init'])\n"), ("own", "class A(unittest.TestCase):\n    def test_it(self):\n        subprocess.run([PYTHON, 'x.py'])\n"),
+                           ("through", "class A(unittest.TestCase):\n    def test_it(self):\n        harness.git('init', folder=HERE)\n"),
                            ("asks", "class A(unittest.TestCase):\n    @unittest.skipUnless(shutil.which('git'), 'needs git')\n    def test_it(self):\n        subprocess.run(['git', 'init'])\n"),
                            ("group", "@unittest.skipUnless(shutil.which('git'), 'needs git')\nclass A(unittest.TestCase):\n    def test_it(self):\n        subprocess.run(['git', 'init'])\n")):
             self.write(f"aurora_mcp/test_{name}.py", begin + code)
-        self.assertEqual(harness.unasked(self.dir), ["aurora_mcp/test_bare.py starts git in A.test_it, and doesn't ask before whether it is there"])
+        self.assertEqual(harness.unasked(self.dir), [f"aurora_mcp/test_{name}.py starts git in A.test_it, and doesn't ask before whether it is there" for name in ("bare", "through")])
 
     def test_a_test_gives_a_busy_computer_time(self):
         """A helper stopped after 4 s instead of 3, a small script got no turn for half a minute, and an update that was right couldn't go online"""
@@ -466,6 +467,7 @@ class Workflows(unittest.TestCase):
                     harness.ship("abc1234")
                 self.assertEqual(made.call_count, times, ended)
 
+    @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_the_pages_of_the_wiki_are_made_anew(self):
         """With a wiki in a folder: old pages go, nobody's own address gets into it, and nothing is pushed twice"""
         base = Path(self.enterContext(tempfile.TemporaryDirectory()))

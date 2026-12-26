@@ -637,6 +637,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A test is red only on Linux: "File not found"** (`harness.py`, `unasked`): under Wine there is no git. The check that asks for `skipUnless(shutil.which("git"))` saw `subprocess.run(["git", ..])`,
+  but not a call through `harness.git`. It sees both now. Test: `test_a_test_asks_whether_git_is_there`.
 - **The wiki is two hundred and sixty updates behind** (`workflow_harness/wiki.py`): publishing it was four steps by hand, left for the end. `harness.py ship` does it now once `main` is green. A fresh
   clone of the wiki also takes the name and address of the computer and not those of the project: they are set before the commit, and an address that isn't the noreply one of GitHub publishes nothing.
   Test: `test_the_pages_of_the_wiki_are_made_anew`.
