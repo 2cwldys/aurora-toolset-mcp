@@ -1,0 +1,95 @@
+# An inn plays a merry dance by day, a lute by night and war drums in a fight. Then the night gets another tune, slower, and the crypt gets an own one that is a part of its wish
+world: test_music.world
+call: new_area(name="Old Inn", tileset="tkeep", width=4, height=4, rooms="an empty chamber")
+call: make_music(what="a merry dance with a fiddle\nby night: a quiet lute\nbattle: war drums and horns", area="Old Inn")
+call: make_music(what="by night: another one, slower", area="Old Inn")
+call: new_area(name="Deep Crypt", tileset="tkeep", width=4, height=4, rooms="an empty chamber", mood="dark, with slow organ music of its own")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, music make_music, rooms shelf.PLANNERS
+accepted: after update 288, 2026-12-26, b8a6b670: the first one
+accepted: after update 301, 2026-12-26, 885dcac6: "of its own" says that it is composed, and is no part of its name any more
+---
+said 1
+  - Made and saved: oldinn (Old Inn), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 35, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - Exit 1 at tile (3, 3), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Old Inn at 35.0, 35.0, looking west
+  - 1 door in Old Inn leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 35.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - a merry dance with a fiddle: a dance in F sharp, 1:30, fiddle, lute, bass lute, frame drum, 0.0 MB. In my_things as mus_dance_9dc73
+  - a quiet lute: a quiet song in C sharp, 1:45, lute, harp, strings, 0.0 MB. In my_things as mus_song_4240a
+  - war drums and horns: battle music in E flat, 1:35, horns, low strings, strings, war drums, 0.0 MB. In my_things as mus_bat_c8092651
+  - Old Inn plays "a merry dance with a fiddle" by day.
+  - Old Inn plays "a quiet lute" by night.
+  - Old Inn plays "war drums and horns" while somebody fights.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 3
+  - a quiet lute, slower, tune 2: a quiet song in E flat, 1:22, lute, harp, strings, 0.0 MB. In my_things as mus_song_473ca
+  - Old Inn plays "a quiet lute, slower, tune 2" by night.
+  - No longer played there: 'a quiet lute'. It stays in my_things, for another area or module may play it.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 4
+  - Made and saved: deepcrypt (Deep Crypt), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 35, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - Mood: light as in Scheme14
+  - Exit 1 at tile (3, 3), turned 1x
+  - Doors: in 1 doorways
+  - Lights of 16 tiles, 7 of them lit
+  - Every room can be reached on foot.
+  - 1 door in Deep Crypt leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 35.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+  - Library music took 'with slow organ music of its own', with make_music:
+  - slow organ music: something dark in B flat, 1:19, organ, 0.0 MB. In my_things as mus_dark_bb7ae
+  - Deep Crypt plays "slow organ music" by day and by night.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+module
+  au_barred.nss: as in libraries/life/scripts
+  deepcrypt.are: "Deep Crypt", tileset tkeep, 4 x 4 tiles, Flags 1, IsNight 1, LightingScheme 14, MoonFogAmount 3, ShadowOpacity 50, WindPower 1
+    buildings
+      Exit 1: at 3 3, turned 1
+    tiles, north on top: number/turns^height
+      | 0/0 0/2 2/3 39/1
+      | 6/1 14/0 7/0 0/2
+      | 14/1 33/0 14/3 0/3
+      | 6/2 14/2 6/3 0/0
+    lights: a is 0 0 0 0, b is 0 0 14 0, c is 0 0 14 14, d is 0 14 0 0, e is 0 14 14 0, f is 14 0 0 0
+      | a a a f
+      | f d a e
+      | c a d f
+      | b a d a
+  deepcrypt.git
+    sounds and music: MusicDay 104, MusicNight 104
+    door nw_door_normal: at 39.0 35.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area oldinn, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 35.00
+    Mod_HakList: my_things
+  oldinn.are: "Old Inn", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 3, turned 1
+    tiles, north on top: number/turns^height
+      | 0/0 0/1 2/3 39/1
+      | 6/1 14/0 7/0 0/2
+      | 14/1 33/0 14/3 0/3
+      | 6/2 14/2 6/3 0/3
+    lights: a is 4 14 3 3
+  oldinn.git
+    sounds and music: MusicBattle 102, MusicDay 100, MusicNight 103
+    door nw_door_normal: at 39.0 35.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+hak my_things
+  ambientmusic.2da: 105 rows
+    row 100, new: Resource mus_dance_9dc73, DisplayName "a merry dance with a fiddle"
+    row 101, new: Resource mus_song_4240a, DisplayName "a quiet lute"
+    row 102, new: Resource mus_bat_c8092651, DisplayName "war drums and horns"
+    row 103, new: Resource mus_song_473ca, DisplayName "a quiet lute, slower, tune 2"
+    row 104, new: Resource mus_dark_bb7ae, DisplayName "slow organ music"
+  mus_bat_c8092651.bmu: 39623 bytes, adfa8310
+  mus_dance_9dc73.bmu: 37538 bytes, 123adfbf
+  mus_dark_bb7ae.bmu: 32951 bytes, c673e29f
+  mus_song_4240a.bmu: 43793 bytes, aad9d499
+  mus_song_473ca.bmu: 34202 bytes, d227f88e

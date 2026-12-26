@@ -17,7 +17,7 @@ NOT_NAMES = r"(?:far|away|in|the|distance|from|afar|and|now|then|a|an|some|of|by
 
 
 def hears(wish, so_far=()):
-    taken, out = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk")], []
+    taken, out = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk", "mood")], []
     place = next((one.words for one in so_far if one.kind in ("area", "room")), "")
 
     def add(start, end, how):
@@ -61,7 +61,10 @@ def checks(demand, files, areas):
         return (THERE, "") if any(not any(one[name] for name in names) for one in has) else (WRONG, "one hears something there")
     if MUSIC.fullmatch(demand.words):
         wanted, playing = rows(moods.MUSIC, low), {one[name] for one in has for name in ("MusicDay", "MusicNight") if one[name]}
-        return (MISSING, "no music plays there") if not playing else (THERE, "") if not wanted or wanted & playing else (WRONG, "other music plays there")
+        if not playing:
+            return MISSING, "no music plays there"
+        # a row behind the game's is a tune from a hak. Nothing here says what it sounds like, and nobody has one who didn't wish for it
+        return (THERE, "") if not wanted or wanted & playing or max(playing) >= len(moods.table("ambientmusic")) else (WRONG, "other music plays there")
     words = [furniture.one_of(word) for word in re.findall(r"[a-z]{3,}", low) if not re.fullmatch(NOT_NAMES, word)]
     if not words:
         return None

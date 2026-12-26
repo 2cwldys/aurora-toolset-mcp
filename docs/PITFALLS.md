@@ -94,6 +94,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The second line of a long wish lay under the first tune** (`previewer/page/page.js`): what is read or heard had a fixed place on the page, made for one line of words. The first cure measured the
   words too early, before the badge "nothing is made yet" stood above them. `under()` is now the last thing a new scene does, and it runs again when the window gets another size. Test:
   test_what_is_read_begins_below_the_words_at_the_top
+- **An area that is only shown so far has no `AreaProperties`** (`libraries/music/playing.py`): its .git on the stage holds its things and nothing else, so its music can neither be read nor set there.
+  Whoever sets music or sounds adds that part first. `test_a_part_of_the_wish_for_a_new_area` does it both ways: shown first, and made at once.
 - **A hall with a loading screen of its own shows only that screen in its preview** (`aurora_mcp.py`, `shown_so_far`): a page of its own is all there is to see if that tool was called, but the last
   step may also be what a library made of the rest of the words, or what is done once more after somebody came in. So the tool that was called decides, not the last step. Test:
   `test_it_comes_with_the_words_for_the_area`.
@@ -355,6 +357,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A dwarven song with war drums was battle music** (`libraries/music/styles.py`): "war" stands in the name of the drums, and the first row that fits decides. A word that is part of an instrument's
+  name says no kind of tune, unless nothing else does. `test_what_kind_of_tune_is_meant`.
+- **"Play inn.mp3 by night" gave a new dance for an inn** (`libraries/music/dayparts.py`): only a whole path counted as a file, although the docs say that a name alone means the folder `workspace`. A
+  name alone is a file now, too, and one with spaces begins where such a file is there: `playing.file_in`. If there is none, the answer says where it was looked for. `test_a_file_of_the_user`.
+- **"A quiet harp by night", and somebody was to build a harp** (`libraries/music/hoped.py`): each library hears the wish for itself, and an instrument is also a thing. What goes on about music is
+  heard through `demands.WHOLE`, so nobody else hears anything in it. A bard is somebody who comes, and no music: `musical.PEOPLE`. `test_a_wish_that_asks_for_it`.
+- **"By day a merry dance, by night a quiet lute, and war drums in a fight" was one tune for fights** (`libraries/music/dayparts.py`): only lines were told apart, and nobody writes a line for each. A
+  time belongs to the words behind it up to the next time, or to those before it if it stands at their end. "With a fiddle and a drum by day" is one tune, "a dance, a lute by night" are two. What
+  names no time gets what is left. `test_several_times_in_one_sentence`.
 - **"Merry music of its own, played by a fiddle" was the whole mood of a new area, and no area was made** (`aurora_mcp.py`): the engine knows no mood of these words and said so, which stopped the
   call. Next to other words it passed over them without a word. What a library claims is taken out of the mood first now, in new_area, in a mood step of shape_terrain and in set_properties:
   `without_their_mood`. "Torchlight and sad harp music" is for both, "played by a fiddle and a drum" is not. `test_words_in_a_mood_go_to_who_claims_them`.
@@ -614,6 +625,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
+  these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
+- **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If
+  a tune of these words lies in the hak already, it is the one that was listened to, and it stays: `placed`. What goes on from it, "slower", keeps its kind too.
+  `test_what_was_heard_without_an_area_is_what_the_area_gets`.
 - **"Next to the bar": "nothing in the tavern is called 'the bar'", though a bar stands there** (`jobs.py`, `called_so`): "bar" was found, but not with the word that everybody puts before it, and
   "hearth" is what `furnish` calls a fireplace. A name is looked for as it was said, then without "the" or "a", then as furniture that goes by another word. Whoever was to stand there stayed in the
   palette. Test: `test_what_furnish_calls_a_thing_finds_it`.

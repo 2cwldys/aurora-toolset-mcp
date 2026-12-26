@@ -253,6 +253,7 @@ Import these files by their name, as any other.
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements, `bound(spots, bones)` says which bones each corner of a new mesh follows |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
+| `wavebox.py`, `tracks.py` | Sound files of any kind: read, described, cut, written. `tracks.bmu(data)` makes of one what the game plays as music, and leaves an .mp3 alone that it takes as it is |
 | `loadpane.py` | How the game keeps the picture of a loading screen: `framed(picture)` is the strip that players see, `folded(strip)` its file, `unfolded(square)` the way back |
 | `easel.py` | Paints a model as a picture, without a browser and in about a third of a second: `surfaces(model, pictures)` from `doll.creature` or a stage, `box(spots, view)` for the frame, `painted(...)` |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |

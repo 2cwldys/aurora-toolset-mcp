@@ -425,6 +425,20 @@ Say what one should hear, and where: "crows now and then by day, everywhere in M
 Sounds that the game doesn't have go into your hak, `my_things`. Players need it. With it goes the list `credits.txt`: who made each sound from the internet, and its license. If you publish your
 module, name those authors, for example in its description: some of them ask only for that.
 
+## Music of your own
+Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt with slow organ music of its own". The agent composes a new tune, and you listen to it on the page before anything is made.
+
+- **When it plays:** "by day a merry dance, by night a quiet lute, and war drums in a fight". If you don't say it, a tune plays by day and by night.
+- **What you can say:** a place or a scene (tavern, temple, crypt, forest, desert, harbor, court, battle, funeral), sad or merry, slow or fast, who plays (lute, harp, flute, fiddle, horns, choir, organ,
+  bagpipe, drums and more), who doesn't, and how long.
+- **Not yet right?** "Another one", "slower by night", "sadder, with a flute". The same words always give the same tune, so you can go back to one you liked.
+- **The place helps:** "a lute" is a dance in a tavern, quiet there by night, and dark in a crypt.
+- **Your own music:** put an `.mp3` or `.wav` into the `workspace` folder and name it: "play inn.mp3 in the Old Inn by night".
+- **The game's own again:** "the game's own tavern music for the Old Inn". For those pieces nobody needs a hak.
+
+The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
+1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
+
 ## Voices
 Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
 guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
