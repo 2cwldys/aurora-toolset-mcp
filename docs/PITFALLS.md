@@ -467,6 +467,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Two of them from behind", said of four skeletons, also changed their leader: the chieftain was a mage then** (`foes.py`): a leader is measured by those he leads, and that was the largest group.
+  Two and two are two groups. All who come at the same time count now, wherever they come from. Test: `test_a_leader_stays_when_some_of_them_come_from_elsewhere`
 - **"Four goblins, two archers" brought two satyrs, and after zombies "a necromancer" could be a beholder** (`foes.py`): nobody of the goblins is called archer, so it looked among all who stand in the
   same top folder of the palette. In the small game of the tests that is "Undead" or "Goblins", in the real one it is "Monsters", which is nearly everybody. Now it is the undead for the undead, a
   human beside animals, and else ordinary ones of the same people with the call that makes real ones. A test palette has to be as deep as the game's. Test: `test_a_calling_is_one_of_their_own_people`

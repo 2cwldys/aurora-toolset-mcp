@@ -256,7 +256,8 @@ def crowds(said, folk, rows, many, level, fair):
         some = [folk.foe(row["resref"].lower()) for row in its]
         family = len({foe.name for foe in some}) > 12
         if group.boss:
-            base = fair + said.shift if level else max([together([foe.cr for foe, k in band.some for _ in range(k)]) for band in bands] or [fair])
+            crowd = [[foe.cr for at in heap if at < len(bands) and not bands[at].boss for foe, k in bands[at].some for _ in range(k)] for heap in at_once(groups)]  # two from the front and two from behind are four
+            base = fair + said.shift if level else max([together(crs) for crs in crowd if crs] or [fair])
             alone_then = all(groups[at].boss for at in next(heap for heap in at_once(groups) if n in heap))
             one, wild = chief(some, base + 2 * alone_then, base + TOO_MUCH - (not alone_then))
             if not one:

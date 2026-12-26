@@ -99,6 +99,11 @@ class Who(unittest.TestCase):
             self.assertEqual([" + ".join(f"{many} {foe.name}" for foe, many in band.some) for band in bands], come, words)
         self.assertIn("make_person(who=\"a goblin archer with a short bow and arrows\"), then here \"make them goblin archers\".", foes.gather(ambushes.read("four goblins, two archers"), folk)[1][0])
 
+    def test_a_leader_stays_when_some_of_them_come_from_elsewhere(self):
+        """One from the left and one from the right are two, and their leader is measured by both. By one of them he was too strong, and somebody else led them"""
+        self.assertEqual(self.come("two zombies, and when all are dead their leader comes")[0], ["2 Zombie", "1 Zombie Lord"])
+        self.assertEqual(self.come("one zombie from the left and one from the right, and when all are dead their leader comes")[0], ["1 Zombie", "1 Zombie", "1 Zombie Lord"])
+
     def test_a_level_chooses_who_and_how_many(self):
         """A number that was said stays, and who comes then is as strong as the level can stand"""
         hard = lambda words, level: foes.hard(foes.gather(ambushes.read(words), self.folk, level)[0])
