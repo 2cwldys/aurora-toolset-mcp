@@ -62,5 +62,4 @@ use_tileset
 verify_custom_content
 verify_loot
 web
-world
 write_script
