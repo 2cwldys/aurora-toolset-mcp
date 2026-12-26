@@ -1536,9 +1536,8 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     close: creak"}, see find_sounds. More colors: {"Cloth": "dark red"}, {"Blade": "black steel"}.
     Weapons: {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}."""
     if copy_of:
-        kind, title, name = kind or jobs().called("", copy_of, copy=True)[0], name, meant.file_name(name)
-        if title.strip().lower() != name:  # "King Harald" is what people see
-            values = {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): title.strip(), **(values or {})}
+        kind = kind or jobs().called("", copy_of, copy=True)[0]
+        name, values = titled_copy(kind, name, values)
     else:
         kind, name = jobs().called(kind, name)
     if kind == "creature":
@@ -1557,6 +1556,12 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     work = jobs()
     said = [f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged]
     return shown("\n".join([*said, *outdone(f"{name}.{ENDINGS[kind]}")])) + pictures
+
+
+def titled_copy(kind, name, values):
+    """(file name, settings) of a copy that is called like this: "King Harald" is what people see, and no name for a file"""
+    code = meant.file_name(name)
+    return code, dict(values or {}) if name.strip().lower() == code else {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): name.strip(), **(values or {})}
 
 
 def outdone(file):
@@ -2922,7 +2927,8 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
 
 
 def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
-    """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
+    """Writes what a model became, and answers with how it looks: a list, or only a text if parts is None. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The
+    hak comes into it, too"""
     kinds, names, own = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}, hakbox.all_names(hak), own_files()
     away = guests.elsewhere(hak, own)
     for ending, code in kinds.items():  # the pictures of both would have the same names
@@ -2939,7 +2945,7 @@ def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     else:
         path, fresh = guests.put(hak, files, DATA / "backups", own)
         text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
-    return [text, picture(modelbox.sheet(parts, icon=icon))] if parts and not hurried() else text
+    return text if parts is None else [text, *([picture(modelbox.sheet(parts, icon=icon))] if parts and not hurried() else [])]
 
 
 def table_for(hak, table):
@@ -4043,11 +4049,12 @@ class NothingToSee(ToolError):
 
 
 def changed_look(name, values, plan):
-    """What edit_blueprint or change_armor would make, in the files of a plan -> (its code, the file it is seen in, {file: bytes} for the hak, its fields, its title)"""
+    """What edit_blueprint or change_armor would make, in the files of a plan -> (its code, the file it is seen in, {file: bytes} for the hak, its fields, its title). What no picture shows of an item stands
+    in plan.unseen then: its price, its magic. Only its window in the toolset sets that"""
     plan.needs_area()
     kind, code = plan.called(values.get("kind", "item" if name == "change_armor" else ""), values.get("copy_of") or values["name"], copy=True)
-    (wishes, heard), files = sounds_of(dict(values.get("values") or {}), kind), {}
-    new = values["name"].lower() if values.get("copy_of") else code
+    new, wishes = titled_copy(kind, values["name"], values.get("values")) if values.get("copy_of") else (code, dict(values.get("values") or {}))
+    (wishes, heard), files = sounds_of(wishes, kind), {}
     if kind == "creature":
         made = {}
         with only_tried() as files:
@@ -4058,15 +4065,19 @@ def changed_look(name, values, plan):
     elif kind == "item":
         row, look = plan.choice("item", code), new_look(wishes)
         dyes = {key: value for key, value in wishes.items() if key not in (look[1] if look else ()) and (colors.layers_of(key) or key.strip().capitalize() in wardrobe.HAFT or key.startswith("cbWeapon"))}
+        plan.unseen = [*(key for key in wishes if key not in dyes and key != "Item Name" and key not in (look[1] if look else ())), *(one["effect"] for one in values.get("effects") or ()),
+                       *(f"without {one}" for one in values.get("remove_effects") or ())]
+        title = str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " ")))
         if look:
             same = [r for r in item_rows() if r["path"][-1].lower() == row["path"][-1].lower()]
             _, _, sentence = new_look(wishes, row["path"][-1] if len(same) == 1 else code)
-            made = crafted([sentence], str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " "))), "my_things", trying=True)
+            made = crafted([sentence], title, "my_things", trying=True)
             files, row = made.files, {"resref": made.things[0].code}
+            new = row["resref"].lower()  # as the tool itself names it, see forge
             plan.drv.check.kept.update(made.blueprints)
             plan.notes += [as_shown(one.told) for one in made.things]
         file = f"{row['resref'].lower()}.uti"
-        if dyes and look:  # the new one gets its colors as well
+        if dyes and (look or not values.get("copy_of") and file in plan.drv.check.files()):  # it gets its colors itself, and there is no second one
             changed, file_kind = load_gff(plan.drv.check.files()[file])
             numbers, told, _ = plan.colored(changed, dyes)
             for field, n in numbers.items():
@@ -4074,7 +4085,7 @@ def changed_look(name, values, plan):
             plan.kept(file, changed, file_kind)
             plan.notes.append(told)
         elif dyes:
-            row = plan.dyed(row, plan.source("item", row["resref"]), dyes, wardrobe.titled(new.replace("_", " ")))
+            row = plan.dyed(row, plan.source("item", row["resref"]), dyes, title)
             plan.bring_in()
             file = f"{row['resref'].lower()}.uti"
         if values.get("pieces"):
@@ -4089,6 +4100,8 @@ def changed_look(name, values, plan):
         more, changed, told = gamesounds.given_to(kind, new, fields, heard, functools.cache(functools.partial(table_for, "my_things")), tuple(module_haks()))
         files, fields = files | more, {**fields, **changed}
         plan.notes.append(told)
+    if kind == "item" and wishes.get("Item Name"):  # whoever carries it later in the same wish asks for it by that name
+        fields = {**fields, "LocalizedName": creatures.text(wishes["Item Name"])}
     return new, file, files, fields, str(wishes.get("Item Name") or wishes.get("Name") or scenes.palette_name(fields) or new)
 
 
@@ -4370,10 +4383,15 @@ def acted(name, values):
             except NothingToSee as err:  # only its window in the toolset can do that: at once, or after the yes if it belongs to what is only shown so far
                 raise rehearsal.Later(str(err)) from err
             session.added(files)
+            if file != f"{code}{file[-4:]}" and file not in old:  # it only lent its colors
+                session.check.kept.pop(file, None)
             session.plan.kept(f"{code}{file[-4:]}", gff.Struct(plans.NOBODY, **{**fields, "TemplateResRef": gff.ResRef(code)}), FileMagic(f"{file[-3:].upper()} ".encode()))
             had, notes = old.get(f"{code}{file[-4:]}"), [*session.plan.notes]
             kind = next((kind for kind, ending in ENDINGS.items() if ending == file[-3:]), "")
             said = [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
+            if unseen := getattr(session.plan, "unseen", ()):  # the stage doesn't have it, so this step is done by itself, with all that was said
+                session.alone = True
+                said.append(f"No picture shows this, it is set after the yes: {', '.join(unseen)}.")
             return [*said, *outdone(f"{code}{file[-4:]}")]
         if name in FOR_HAK or own and own.in_hak:
             with only_tried() as files:

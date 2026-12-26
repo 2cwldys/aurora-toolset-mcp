@@ -174,6 +174,45 @@ class Empty(unittest.TestCase):
                 module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
                 self.assertIn("Hild", str(module.call("make_person", who="Hild: a guard with a black longsword with gold trim", area="Hall")[0]))  # in the same wish as the hall
 
+    def test_an_item_that_was_shown_first_keeps_its_name_its_price_and_its_magic(self):
+        """The answer was "Made as shown", and the armor had its old name, its old price and no magic. Beside it lay a second one, or "king's mail.uti", which is no name for a file"""
+        import test_smallgame
+        from jobs import Jobs
+        price, magic = {"Additional Cost": 200}, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}]
+        for title, code, values, effects, later in (("King's Mail", "kings_mail", {}, None, ""), ("dusk", "dusk", {"Color": "black", "Item Name": "Duskfall"}, None, ""),
+                                                    ("Frost Bite", "frost_bite", price, magic, "Additional Cost, Damage Bonus > Cold"), ("dawn", "dawn", {"Color": "black", **price}, None, "Additional Cost")):
+            with self.subTest(title), paper.opened(test_smallgame.world(), looks_first=True) as module:
+                module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+                module.yes()
+                before, by_hand = {*module.files()}, []
+                said = module.call("edit_blueprint", name=title, copy_of="nw_aarcl004", kind="item", values=values, effects=effects)[0]
+                self.assertEqual(f"No picture shows this, it is set after the yes: {later}." in said, bool(later), said)
+                self.assertEqual(sorted({*aurora_mcp.wish.changes} & {f"{code}.uti", *(name for name in aurora_mcp.wish.changes if name.endswith(".uti"))}), [f"{code}.uti"])
+                called = values.get("Item Name") or (title if title.lower() != code else "")
+                with mock.patch.object(Jobs, "blueprint", lambda self, *given, **more: by_hand.append(given) or ["done"]):
+                    module.yes()
+                if later:  # its window in the toolset gets all that was said, for that one does it
+                    (kind, name, wants, like, does, *_), = by_hand
+                    self.assertEqual((kind, name, like, [*does]), ("item", code, "nw_aarcl004", effects or []))
+                    self.assertEqual((wants["Additional Cost"], wants.get("Item Name", "")), (200, called))
+                else:
+                    self.assertEqual((by_hand, {name for name in {*module.files()} - before if name.endswith(".uti")}), ([], {f"{code}.uti"}))
+                    self.assertIn(called, str(load_gff(module.files()[f"{code}.uti"])[0]["LocalizedName"].entries))
+
+    def test_an_item_that_is_only_shown_so_far_gets_another_color_itself(self):
+        """There were two after the yes: the old one and "spikyguard2" """
+        import test_smallgame
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            for more in ({"copy_of": "nw_aarcl004", "values": {"Color": "black"}}, {"values": {"Metal 2": "gold"}}, {"values": {"Item Name": "Dusk"}}):
+                module.call("edit_blueprint", name="old_mail", **more)
+                self.assertEqual([name for name in aurora_mcp.wish.changes if name.endswith(".uti")], ["old_mail.uti"], more)
+            module.yes()
+            self.assertEqual([name for name in module.files() if name.endswith(".uti")], ["old_mail.uti"])
+            made = load_gff(module.files()["old_mail.uti"])[0]
+            self.assertNotEqual(int(made["Metal1Color"]), int(made["Metal2Color"]))  # black, and gold
+            self.assertIn("Dusk", str(made["LocalizedName"].entries))
+
     def test_blueprints_come_into_its_file_while_it_is_closed(self):
         import test_smallgame
         with paper.opened(test_smallgame.world()) as module:

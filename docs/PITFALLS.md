@@ -103,6 +103,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"Made as shown", and the new sword had its old name, its old price and no magic** (`changed_look` and `acted` in `aurora_mcp.py`): of an item only its look was played on the stage, and after the
+  yes just that file came in. What no picture shows stands in `plan.unseen` now. Such a step is done by itself after the yes, in the item's own window, with all that was said, and the answer names it
+  before. The name is set on the stage, too, so whoever carries it later in the same wish finds it. Beside it lay a second item with the colors, and a copy called "King's Blade" was written as `king's
+  blade.uti`: `titled_copy` makes the file name for the stage and for the tool. Tests: `test_an_item_that_was_shown_first_keeps_its_name_its_price_and_its_magic`,
+  `test_an_item_that_is_only_shown_so_far_gets_another_color_itself`.
 - **All previews of all agents were gone** (`browser.py`, `Recipes.all`): another program held `shown.json` for a moment, that counted as an empty list, and the list was written with one row. "It
   can't be read" never means "there is nothing": whoever writes afterwards reads with `sure`, waits up to three seconds, and changes nothing if it stays like that.
 - **Make it was pressed under the small hall, and the large one was made** (`browser.py`, `since`): the time in which a click may still mean the picture before began with the drawing, and a large
@@ -301,6 +306,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that was tried in the real one, and it can be replaced under it.
 
 ## Models and pictures
+- **`TypeError: can only concatenate str` after a monster was written into the hak** (`into_hak` in `aurora_mcp.py`): in fast mode, with no module open, it gave a text instead of a list, and the tool
+  added its film to it. For whoever hands it a model it is a list in any case now, and a text for all others. Test: `test_fast_and_with_no_module_open_it_answers_too`.
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes
   them anew. So it goes over the numbers of a palette: there each number is one paint.
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
