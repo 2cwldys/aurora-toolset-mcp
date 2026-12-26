@@ -26,6 +26,7 @@ from typing import NamedTuple
 import find_game  # must come before nwn.environ is used
 from nwn import environ, erf, gff, resman
 from nwn.types import FileMagic
+from PIL import Image, ImageDraw
 
 import allowed
 import aurora_mcp
@@ -488,6 +489,20 @@ def scripts_made(scripts, at_once=8):
     return []
 
 
+def sketched(about):
+    """Stands where a browser would draw a strip, see phone.Phone.strip: on the color of the light there who is in the area as bars, and what stands there as boxes, as far to the right as on the map and
+    the lower the nearer to its south. The same on every computer. about: the scene as the page reads it"""
+    wide, high = about["shot"]
+    (west, south, _), (east, north, _) = about["size"]
+    page = Image.new("RGB", (wide, high), about["light"][about["strip"].get("light", "day")]["around"])
+    for thing in about["things"]:
+        if kind := thing.get("is"):
+            x, y = (thing["at"][0] - west) / (east - west) * wide, (0.95 - 0.6 * (thing["at"][1] - south) / (north - south)) * high
+            half, tall, color = (high / 40, high / 4, "#e8c08a") if kind[0] == "creature" else (high / 14, high / 9, "#7a5a3c")
+            ImageDraw.Draw(page).rectangle([round(v) for v in (x - half, y - tall, x + half, y)], color)
+    return page
+
+
 def standing_in(world):
     """No program of this computer has to be there for a made-up game, and none is started for it: whoever starts one gets its stand-in, or hears that there is none"""
     def run(command, who, *given, **more):
@@ -545,6 +560,7 @@ def opened(world=None, module=None, looks_first=False):
                 setattr(where, name_, what)
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
             standing_in(world)
+            aurora_mcp.phone.strip = lambda scene, *given: sketched(aurora_mcp.page.about(scene))
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
         for name, its in (world.others if world else {}).items():

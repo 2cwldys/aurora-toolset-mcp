@@ -25,6 +25,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   what stands on the stage, too, and `with_own` puts the hak that is written into before those of the module (test_a_new_tileset_and_what_is_built_in_it_are_one_wish).
 
 ## Shown first, then made
+- **What is a picture was lost on the way to the phone** (`phone.py`): of the facts beside a preview its page takes a name and words. A picture among them, such as what players see while an area
+  loads, goes along as one more sheet.
+- **Each other way was one more step** (`aurora_mcp.py`, `shelf.py`): "by night", then "rather at dusk", and after the yes both pictures would have been painted and made, one over the other. Of what
+  an area has only one, the last call takes the place of the one before, and comes last. A library says so with `instead`.
 - **A candlestick stands right before the king in the picture** (`inside.js`, `left`): what hides somebody was counted alike at any distance, and a thin thing as next to nothing. How wide a thing is
   and how near it stands decide now, so the eye goes a step aside.
 - **"That is step 1 of preview 1 already", though the thing has another shape now** (`aurora_mcp.joins`): "sculpted Old Oak" stays the same words when `sculpt` gave it a new lid, and the guard against

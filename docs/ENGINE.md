@@ -130,6 +130,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
 | `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `also` (what the same step has made for the hak already: `{file: bytes}`, whose numbers are taken), `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, `pictures` (draw one of what you made only if this is true: a wish is shown as a whole, and nobody sees yours then), and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
 | `bench.picture(image)` | A picture for the answer of a tool, beside its text: `[text, bench.picture(image)]` |
+| `bench.photographed(area, size, of="", light="day", people=True)` | An area as somebody sees it who stands in it, `(wide, high)` large, without any writing: a `PIL.Image`. `of`: what shall be in the middle, a room or something that stands there. `people`: False leaves them out, or `people(fields)` says who is in it. The preview page draws it unseen, in up to half a minute |
 | `bench.tileset_by(name)` | A tileset by its code or by the name people see |
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
 | `bench.after_hak(path)` | What to say after a hak was written: whether the module uses it, and what to do next |
@@ -229,6 +230,7 @@ Import these files by their name, as any other.
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements, `bound(spots, bones)` says which bones each corner of a new mesh follows |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
+| `loadpane.py` | How the game keeps the picture of a loading screen: `framed(picture)` is the strip that players see, `folded(strip)` its file, `unfolded(square)` the way back |
 | `easel.py` | Paints a model as a picture, without a browser and in about a third of a second: `surfaces(model, pictures)` from `doll.creature` or a stage, `box(spots, view)` for the frame, `painted(...)` |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |

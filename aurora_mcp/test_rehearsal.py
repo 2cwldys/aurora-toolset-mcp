@@ -53,6 +53,8 @@ class News(unittest.TestCase):
         self.assertTrue(rehearsal.news(before, area("barrel", *["crate"] * 4)))
         self.assertTrue(rehearsal.news(before, area("barrel", SunFogColor=gff.Dword(5))).ground)
         self.assertFalse(rehearsal.news(before, area("barrel", Comments=gff.CExoString("a note"))).ground)
+        self.assertFalse(rehearsal.news(before, area("barrel", LoadScreenID=gff.Word(334), Comments=gff.CExoString("a note"))))  # nobody sees that in the area
+        self.assertTrue(rehearsal.news(before, area("barrel", LoadScreenID=gff.Word(334), SunFogColor=gff.Dword(5))))
         new = rehearsal.news(before, {**before, "hall.are": b"", **{"hall" + name[4:]: data for name, data in area("table").items()}}, "yard")
         self.assertEqual((new.areas, new.ground, new.unknown, new.placed), (("hall",), True, True, 1))
 

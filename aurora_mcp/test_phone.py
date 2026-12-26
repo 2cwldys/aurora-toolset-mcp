@@ -17,6 +17,7 @@ from unittest import mock
 
 import test_preview as pages  # first: it keeps the tests away from the user's own files
 from nwn import FileMagic, GenderedLanguage, gff
+from PIL import Image
 
 import allowed
 import aurora_mcp
@@ -212,6 +213,23 @@ class Away(pages.Follows):
         self.assertEqual([one["title"] for one in self.data()["previews"]], ["Large"])  # mobile data
         self.breaks = "no light"
         self.assertEqual(self.phone.preview(write("Dark")), ["PHONE: no picture, no light"])
+
+    def test_a_preview_that_is_a_picture_itself_goes_as_it_is(self):
+        """A loading screen: nobody has to draw it, on the page of a phone it lies like any other, and with an area it comes along"""
+        self.phone.switch(True)
+        on = self.stage()
+        file, taken = on.flat(Image.new("RGB", (800, 256), "teal")), []
+        first = on.written("loading", {"title": "Loading screen of Hall", "state": "preview", "number": 4, "read": [{"by": "Hall", "picture": file}]})
+        with mock.patch.object(self.phone, "take", side_effect=lambda *given, wrapped=self.phone.take, **more: taken.append(given) or wrapped(*given, **more)):
+            picture, text = self.phone.preview(first)
+            self.assertEqual(taken, [])
+            self.assertRegex(picture, r"^PHONE: .*-picture1\.jpg \| Preview 4: Loading screen of Hall\. Shall I make it like this\?$")
+            self.phone.preview(on.written("hall", {"title": "Hall", "state": "preview", "number": 5, "things": [{"name": "Keg", "at": [12, 14, 0]}], "facts": [["Size", "1 m"], ["Loading screen", "", "", file, "wide"]]}))
+            self.assertEqual(len(taken), 1)
+        hall, alone = self.data()["previews"]
+        self.assertEqual([(sheet["word"], sheet["size"]) for sheet in alone["sheets"]], [("Hall", [800, 256])])
+        self.assertEqual(([sheet["name"] for sheet in hall["sheets"]], hall["sheets"][-1]["word"], hall["facts"]), (["day", "picture1"], "Loading screen", [["Size", "1 m"]]))
+        self.assertTrue(all((self.phone.folder / sheet["file"]).is_file() for one in (hall, alone) for sheet in one["sheets"]))
 
     def test_an_earlier_step_of_a_wish_is_nothing_to_compare_with(self):
         """Castle Dining Hall stood there twice, under the same number. What was tagged in the first picture still reaches the agent"""
