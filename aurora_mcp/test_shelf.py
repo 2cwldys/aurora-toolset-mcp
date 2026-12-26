@@ -103,6 +103,13 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_somebody_in_the_words_for_a_place_is_named_with_the_call(self):
+        """ "An old miner in the first chamber" were words that no tool knows"""
+        with mock.patch.multiple(aurora_mcp, session=SimpleNamespace(), own_files=dict, module_haks=list, are_people=lambda own, haks: lambda words: "miner" in words):
+            said, took = aurora_mcp.handed("Not understood: an old miner in the first chamber; a zeppelin", [], {"area": "Mine"}, None)
+        self.assertEqual((said[0], took), ('LEFT OVER: \'an old miner in the first chamber\'. make_person(who="an old miner in the first chamber", area="Mine") makes them', False))
+        self.assertTrue(said[1].startswith("LEFT OVER: 'a zeppelin'. No tool knows these words"), said)
+
     def test_words_in_a_mood_go_to_who_claims_them(self):
         """The engine knows no mood of "a red lantern" and would make no area, or pass over the words without a sound if there are others"""
         shelf.SHELF["lamps"] = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[shelf.Tool(self.setUp, (), False, False, True, "", (), takes=lambda pieces, where: {"what": ", ".join(pieces)} if all("lantern" in one for one in pieces) else None)])

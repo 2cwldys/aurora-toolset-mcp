@@ -4680,6 +4680,9 @@ def handed(text, lost, where, play):
             said.append(f"LEFT OVER: {words!r}. This call may do it: {calls[0]}")
         elif words not in people:  # those stand where the person is told
             nobody.append(words)
+    somebody = are_people(own_files(), tuple(module_haks())) if nobody and session and where.get("area") else lambda words: False
+    said += [f"LEFT OVER: {words!r}. {ownscripts.in_words('make_person', {'who': words, 'area': where['area']})} makes them" for words in nobody if somebody(words)]
+    nobody = [words for words in nobody if not somebody(words)]
     said += [f"LEFT OVER: {', '.join(map(repr, nobody))}. No tool knows these words: say them another way, or tell the user. guide('who') names who does what"] if nobody else []
     kept = [words for words, calls in others if not calls and words in people]
     return [*filter(None, told_without(text, {words for words, _ in lost} - {*kept}).split("\n")), *said], bool(took)

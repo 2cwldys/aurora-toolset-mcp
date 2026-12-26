@@ -409,6 +409,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Somebody in the words for a place was a word that no tool knows** (`aurora_mcp.py`): "an old miner in the first chamber", said within the sentence for a mine, ended as "No tool knows these words",
+  and a small model gave up on the miner. The answer has the call now that makes them (`handed`). Test: `test_somebody_in_the_words_for_a_place_is_named_with_the_call`.
 - **One sentence for a whole place lost what a library should have done with it** (`aurora_mcp.py`): of "a crypt with three rooms, four skeletons ambush the party in the last one" the engine made a
   crypt in which four skeletons stand, and the ambush was never heard of again. Words went to a library only if the engine had made nothing of them. Now what a library hears as a whole
   (`demands.WHOLE`) and takes for its own tool is taken out before the engine reads the sentence (`without_whole`), and done after it. If it can't be done, the answer names the words and why, also
