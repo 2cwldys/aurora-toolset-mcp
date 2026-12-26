@@ -138,6 +138,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_what_is_read_begins_below_the_words_at_the_top
 - **An area that is only shown so far has no `AreaProperties`** (`libraries/music/playing.py`): its .git on the stage holds its things and nothing else, so its music can neither be read nor set there.
   Whoever sets music or sounds adds that part first. `test_a_part_of_the_wish_for_a_new_area` does it both ways: shown first, and made at once.
+- **"No, of black iron", and the page still shows the oak chest** (`aurora_mcp.py`, `rehearsal.py`, `scenes.py`): a thing that is made once more keeps its row in the table, and its pictures keep their
+  names. Only those were compared, so nothing was drawn anew, and a new drawing would have had the old pictures. What goes into a hak is another look now, also for the area of the wish in which it
+  stands, and a model is known by what its pictures show. Test: test_a_thing_that_changes_is_drawn_again
+- **"Witch'S Kettle"** (`rehearsal.py`, `jobs.py`): names were read in small letters, to compare them, and then every word got a capital again, also the one behind the apostrophe, and "of". A name is
+  kept as it was written, and small letters are only for comparing. Test: test_a_new_blueprint_stands_in_its_palette
+- **Nobody could lock a chest while new things are shown first** (`aurora_mcp.py`, `rehearsal.py`): a lock, a script or what a merchant sells has no look, and `edit_blueprint` answered with that
+  instead of doing it. So no chest, door, merchant or waypoint could be changed or copied, except in fast mode. What has no look is done at once now. If the thing itself is only shown so far, it waits
+  for the same yes. Test: test_a_lock_needs_no_look
 - **A hall with a loading screen of its own shows only that screen in its preview** (`aurora_mcp.py`, `shown_so_far`): a page of its own is all there is to see if that tool was called, but the last
   step may also be what a library made of the rest of the words, or what is done once more after somebody came in. So the tool that was called decides, not the last step. Test:
   `test_it_comes_with_the_words_for_the_area`.

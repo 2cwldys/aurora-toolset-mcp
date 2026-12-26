@@ -253,7 +253,7 @@ class Jobs:
         return entry["path"][-1]
 
     def blueprints(self, kind):
-        new = [{"path": ["New", next(iter(names_of(load_gff(data)[0])), code)], "resref": code, "tab": "Custom"} for code, data in self.made.items()] if kind == "item" else []
+        new = [{"path": ["New", next(iter(full_names(load_gff(data)[0])), code)], "resref": code, "tab": "Custom"} for code, data in self.made.items()] if kind == "item" else []
         return palette.rows(kind, self.drv.check.files(), self.haks()) + new
 
     def files(self):
@@ -3197,15 +3197,20 @@ def spot_of(entry):
     return float(entry.get("XPosition", entry.get("X", 0))), float(entry.get("YPosition", entry.get("Y", 0)))
 
 
-def names_of(entry):
-    """What an object in the saved file may be called in the toolset's list."""
+def full_names(entry):
+    """What an object in the saved file may be called in the toolset's list, as somebody wrote it, its whole name first"""
     parts = []
     for field in ("FirstName", "LastName", "LocName", "LocalizedName"):
         value = entry.get(field)
         own = next(iter(getattr(value, "entries", {}).values()), "")
-        parts.append(str(own or palette.text_of(int(getattr(value, "strref", -1)))).strip().lower())
+        parts.append(str(own or palette.text_of(int(getattr(value, "strref", -1)))).strip())
     first, last, *others = parts
-    return {n for n in (first, f"{first} {last}".strip(), *others) if n}
+    return [name for name in dict.fromkeys((f"{first} {last}".strip(), first, *others)) if name]
+
+
+def names_of(entry):
+    """The same in small letters, to compare"""
+    return {name.lower() for name in full_names(entry)}
 
 
 def set_name(data):
