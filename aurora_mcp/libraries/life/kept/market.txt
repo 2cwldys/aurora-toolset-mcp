@@ -12,6 +12,7 @@ accepted: after update 276, 2026-12-25, 0a52676f: the first one
 accepted: after update 291, 2026-12-26, 7455dbfb: people wear plain and royal clothes now that are put together from the game's own pieces: a noble's trader has a doublet and trousers, and 'noble's' and 'squire's' are no longer told as not used
 accepted: after update 321, 2026-12-26, fa1f94cc: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, d24fec85: The answer says what to do about a missing store: say what the trader sells, and a shop is made
+accepted: after update 331, 2026-12-26, 020adaed: The old baker in a brown dress at the table stands at the table: clothes right before a place had hidden it
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -29,7 +30,7 @@ said 2
   - Made 'Baker', blueprint baker: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Brown Conjurer's Robe.
   - In markethall and saved, nothing more to do:
   - Guard: 2, stand guard at the door, (35.0, 46.9), (33.2, 44.4)
-  - Baker: work at 20, 26.5, (20.0, 26.5)
+  - Baker: work at the table, (18.1, 25.0)
   - Guard (2) react: Greets dwarves: Well met, cousin!; Greets women: My lady.; When a weapon is drawn: Put that away! / attacks after 10
   - Baker reacts: Greets those it met before: You again!; When attacked or robbed: calls guard / runs away
   - Stealing is what a player takes out of their own pockets. A chest doesn't tell anybody
@@ -45,7 +46,7 @@ said 3
 said 4
   - Made 'Dwarf Squire', blueprint dwarf_squire: Dwarf man, Fighter 1, True Neutral. Chosen or said: head 10; skin fair; hair red; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Commoner's Tunic, Longsword.
   - In markethall and saved, nothing more to do:
-  - Dwarf Squire: stand near the baker, (21.8, 26.5)
+  - Dwarf Squire: stand near the baker, (16.9, 25.0)
   - All 5 react: From 12:00 to 14:00: sit at the long table; Follows: the baker (1 of them); and 6 more, as before
   - Dwarf Squire reacts: Follows: the baker; From 12:00 to 14:00: sit at the long table
 said 5
@@ -95,9 +96,9 @@ module
       | 6/2 14/2 14/2 6/3 0/1 0/1
     lights: a is 4 14 3 3
   markethall.git
-    creature baker: at 20.0 26.5, 321°, ScriptAttacked au_react, ScriptDamaged au_react, ScriptDisturbed au_react, ScriptEndRound au_react, ScriptHeartbeat au_life, ScriptOnNotice au_react, ScriptSpellAt au_react
+    creature baker: at 18.1 25.0, 270°, ScriptAttacked au_react, ScriptDamaged au_react, ScriptDisturbed au_react, ScriptEndRound au_react, ScriptHeartbeat au_life, ScriptOnNotice au_react, ScriptSpellAt au_react
       VarTable: AU_AT_H1 au_seat_3, AU_DO work, AU_DO_H1 sit, AU_HOURS_1 12-14, AU_REACTS 2, AU_REACT_1 "sees again | You again!", AU_REACT_2 "attacked or robbed | -> calls guard | -> runs away", AU_WHERE_H1 "at the long table"
-    creature dwarf_squire: at 21.8 26.5, 90°, ScriptHeartbeat au_life
+    creature dwarf_squire: at 16.9 25.0, 270°, ScriptHeartbeat au_life
       VarTable: AU_AT BAKER, AU_AT_H1 au_seat_5, AU_DO follow, AU_DO_H1 sit, AU_HOURS_1 12-14, AU_WHERE "the baker", AU_WHERE_H1 "at the long table"
     creature guard: at 33.2 44.4, 180°, Appearance_Head 7, Color_Hair 3, Color_Skin 2, ScriptHeartbeat au_life, ScriptOnNotice au_react, Tag GUARD_2
       VarTable: AU_AT_H1 au_seat_2, AU_DO_H1 sit, AU_HOURS_1 12-14, AU_REACTS 3, AU_REACT_1 "sees dwarf | Well met, cousin!", AU_REACT_2 "sees woman | My lady.", AU_REACT_3 "weapon | Put that away! | -> attacks after 10", AU_WHERE_H1 "at the long table"
@@ -193,9 +194,9 @@ page
   Market Hall: 5 creatures, 1 door, 68 placeables
     Guard: pause1 at 35.0 46.9, looks to 180°
     Guard: pause1 at 33.2 44.4, looks to 180°
-    Baker: getmid at 20.0 26.5, looks to 321°
+    Baker: getmid at 18.1 25.0, looks to 270°
     Trader: pause1 at 20.0 8.9, looks to 180°
-    Dwarf Squire: pause1 at 21.8 26.5, looks to 90°
+    Dwarf Squire: pause1 at 16.9 25.0, looks to 270°
     told of Guard: Greets dwarves: Well met, cousin!; Greets women: My lady.; When a weapon is drawn: Put that away! / attacks after 10; From 12:00 to 14:00: sit at the long table
     told of Guard: Greets dwarves: Well met, cousin!; Greets women: My lady.; When a weapon is drawn: Put that away! / attacks after 10; From 12:00 to 14:00: sit at the long table
     told of Baker: Greets those it met before: You again!; When attacked or robbed: calls guard / runs away; From 12:00 to 14:00: sit at the long table

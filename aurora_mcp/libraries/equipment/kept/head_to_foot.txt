@@ -8,6 +8,7 @@ call: inspect_module(name="Aldric")
 also: shown first, and made after a yes
 shows: equipment shelf.GIVERS 2, equipment shelf.MAKERS 2, equipment wardrobe.TELLS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 307, 2026-12-26, 60c5bc98: the first one
+accepted: after update 331, 2026-12-26, ee26f6bc: Both have the hit points and the challenge of their level, and Tom, of whom no direction was said, looks to where players come from
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -55,7 +56,7 @@ said 5
   - - nothing: cloak, right ring, left hand, arrows, bolts, bullets
 module
   aldric.utc
-    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Aldric", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 3.00, Con 12, CurrentHitPoints 32, Dex 12, FactionID 4, FirstName "Aldric", GoodEvil 50, HitPoints 32, Int 10, LawfulChaotic 50, MaxHitPoints 37, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 5
@@ -83,7 +84,7 @@ module
     lights: a is 4 14 3 3
   hall.git
     creature aldric: at 23.2 15.6, 0°
-    creature tom: at 20.2 20.1, 0°
+    creature tom: at 20.2 20.1, 218°
     door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     waypoint nw_waypoint001: at 23.2 15.6, 0°, Appearance 1, LocalizedName "POST_ALDRIC", Tag POST_ALDRIC
@@ -92,7 +93,7 @@ module
     Mod_HakList: my_things
   ringprotect_1.uti: BaseItem 13, Cost 900, Identified 1, LocalizedName "Ring of Protection +1", ModelPart1 1
   tom.utc
-    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Tom", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Tom", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
