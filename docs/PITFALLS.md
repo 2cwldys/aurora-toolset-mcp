@@ -447,6 +447,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The challenge of a creature comes out one or two off** (`ratings.py`): BioWare's description of the file leaves out what the toolset does otherwise. Exactly a half goes down, not up. What somebody
+  can do like a spell counts twice. Only what is worn counts, not what lies in the bag. A `CRValue` with a point counts as the whole number below it. And the sum is held with seven digits. Epic
+  Toughness isn't in the hit points that are saved, for the game adds it itself. The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) found this out; held against all 1582 creatures
+  of the game 1543 now come out exactly, before it were 1277. Test: `test_how_hard_somebody_is`.
 - **A stack of ten arrows was one arrow after its blueprint had changed, and a chest had lost its variables** (`jobs.py`): Update Instances takes from a copy all but its place, its size and where it
   looks to: its tag, name, scripts and variables, where a door leads, how many there are. Only people with something of their own were kept from it. Other copies that somebody had changed got nothing
   of the change at all. Now each copy with something of its own keeps that and gets the rest field by field (`Jobs.anew`), and a stack costs as much as its pieces do. What that command takes was found
