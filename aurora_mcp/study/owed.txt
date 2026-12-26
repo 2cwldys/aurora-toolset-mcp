@@ -23,16 +23,13 @@ click_world
 color_chart
 compile_script
 conversations
-creatures
 custom_content
 describe_tiles
 describe_tileset
 do_steps
 drag
-edit_blueprint
 encounters
 events
-faces
 find_blueprints
 find_sounds
 find_textures
@@ -62,7 +59,6 @@ make_armor
 make_hak
 make_item
 make_monster
-make_person
 make_placeable
 make_release
 make_rule
@@ -87,8 +83,6 @@ original_areas
 pick_color
 pitfalls
 place
-portrait
-portraits
 press_button
 press_key
 races
