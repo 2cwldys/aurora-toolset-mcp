@@ -148,6 +148,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
 | `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell | wishes: "Guard 2: outfit isn't red" |
+| `demands.PLACED` | All is heard, and nobody has begun | `settles(wish, [Demand]) -> [Demand]`: the same ones, each with its `place` and a better `how`, and some more or fewer | rooms: "an inn, and in the inn a cook" are two areas, and the cook belongs into the second |
 | `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
@@ -193,6 +194,9 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 - `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or
   `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
 - `how` is the call that brings it, written out, such as `make_person(area="AREA", who="two guards in blue")`: a local model gets it as it stands when something is missing. A second line in it is another way, which it gets when the first one didn't help.
+- `place` is the name of the area where something belongs, if a wish has several. `demands.PLACED` sets it, once all is heard: `demands.PLACED.append(mill.settles)`. As soon as there is an area of that name, the
+  demand is looked for only there, and `AREA` in its call stands for it. Several calls in one `how` are joined with ", then ".
+- `ready.next_calls(some, tries, area)` takes the whole calls out of the demands that are still missing, so that a program can make them one after another. A call with "..." or "its name" in it is left for whoever reads it.
 - A check reads a file with `demands.opened(files["hall.git"])`, which reads it once for all of them, and never changes what it gets.
 - `demands.gap(some, area)` is the count at the end of a preview's answer, only while something is missing, with the call that brings the first of it. Answers have it if the client tells the user's words.
 - `demands.outline(some)` puts a long wish into the order in which it is best made: the place, its things, its people, their talks.

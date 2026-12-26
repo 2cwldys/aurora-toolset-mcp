@@ -1,0 +1,53 @@
+"""The calls that a wish needs, taken from its demands: what is written out there can be done by a program, one after another, without any model in between. Only what has no call, or what is still
+missing after it, is left for somebody who thinks. See demands.py"""
+import ast
+import re
+
+import demands
+
+MOST = 12  # demands at once: their answer is counted before the next ones are begun
+NOT_YET = ("...", "Ellipsis", "name of", "its name", "its code")  # a call with these words in it waits for something that only a reader can fill in
+
+
+def calls(text):
+    """The whole calls in a hint -> [(the tool, {name: value})]: in the order in which they stand there"""
+    out, at = [], 0
+    for hit in re.finditer(r"\b([a-z_]+)\(", text):
+        if hit.start() < at:  # inside of the one before
+            continue
+        for end in (n for n in range(hit.end(), len(text)) if text[n] == ")"):
+            try:
+                tree = ast.parse(text[hit.start():end + 1], mode="eval").body
+            except SyntaxError:
+                continue
+            if isinstance(tree, ast.Call) and not tree.args and all(one.arg for one in tree.keywords):
+                try:
+                    given = {one.arg: ast.literal_eval(one.value) for one in tree.keywords}
+                except ValueError:  # something is still to be filled in
+                    break
+                if not any(word in str(value) for value in given.values() for word in NOT_YET):
+                    out.append((tree.func.id, given))
+                at = end
+            break
+    return out
+
+
+def next_calls(some, tries, area="", most=MOST):
+    """What comes next: -> ([(tool, {name: value})], [the demands that have no call]). All who come into one area come in one call, for they look at each other. tries: see demands.next_ones, here each
+    of those that are taken is counted in it"""
+    those = demands.next_ones(some, tries, most)
+    out, folk, without = [], {}, []
+    for one in those:
+        ready = calls(demands.filled(one, tries.get((one.start, one.words), 0), area))
+        without += [] if ready else [one]
+        for tool, given in ready:
+            if tool == "make_person" and "name" not in given and one.kind == "person":
+                if given.get("area") in folk:
+                    folk[given["area"]]["who"] += "\n" + given["who"]
+                    continue
+                folk[given.get("area")] = given
+            if (tool, given) not in out:
+                out.append((tool, given))
+    for one in those:
+        tries[one.start, one.words] = tries.get((one.start, one.words), 0) + 1
+    return out, without
