@@ -26,6 +26,7 @@ import footprint
 import gamesounds
 import hakbox
 import kept
+import looks
 import modeltext
 import module_check
 import online
@@ -425,7 +426,7 @@ class Keeping(unittest.TestCase):
             library.mkdir(parents=True, exist_ok=True)
             (library / "library.py").write_text("", "utf-8")
         (self.lamps / "test_meadow_of_lamps.py").write_text("import test_kept\n\nworld = test_kept.world\n", "utf-8")
-        self.enterContext(mock.patch.multiple(kept, HOME=self.home, HERE=here, APART={"engine": here / "kept"}, elsewhere=lambda case: kept.made(case)))
+        self.enterContext(mock.patch.multiple(kept, HOME=self.home, HERE=here, APART={"engine": here / "kept"}, elsewhere=lambda case, **how: kept.made(case, **how)))
         self.enterContext(mock.patch.object(shelf, "FOLDER", here / "libraries"))
 
     def new(self, name="lamps/meadow", calls=(GREEN, WELL), world="test_meadow_of_lamps.world", **more):
@@ -448,6 +449,7 @@ class Keeping(unittest.TestCase):
         self.assertRegex(case.path.read_text("utf-8"), r"^# A meadow with a well\nworld: test_meadow_of_lamps\.world\ncall: new_area\(.*\ncall: place\(.*\nshows: rooms shelf\.PLANNERS\naccepted: after update 0, \d{4}-\d\d-\d\d, [0-9a-f]{8}: the first one\n---\nsaid 1\n  - Made and saved: green")
         self.assertIn("placeable plc_well: at 15.0 10.0, 0°", case.digest)
         self.assertIn("It would be the same without the library lamps", self.said[-1])
+        self.assertIn("trips.py write. docs/SPEED.md has a line for each", self.said[-1])
         self.assertEqual(self.check(), (True, self.said[0] + "\n" + self.said[-1]))
         self.assertRegex(self.said[0], r"^  green +\d+\.\d s  lamps/meadow$")
 
@@ -529,6 +531,84 @@ class Keeping(unittest.TestCase):
             self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: 0 of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
         self.assertEqual(aurora_mcp.told_along(None), ("", ""))  # and is gone afterwards
 
+    def drawing(self, here=True, **other):
+        """Meanwhile a stand-in for the browser draws the preview of the meadow. other: what is different about that picture. here: whether there is one"""
+        look = looks.Look(seen=5, people=10, tall=36, blocked=7, bright=82, black=0, corner=34, wide=100, high=81)._replace(**other)
+        return mock.patch.multiple(looks, can_be_drawn=lambda: here, taken=lambda server, scenes: {"Green | a meadow": looks.Seen(look, looks.faults(look, True, True), Image.new("RGB", (8, 8)))} if scenes else {})
+
+    def test_how_a_preview_looks_is_kept_too(self):
+        """A room can be what it was, and its preview shows the back of a wall now: only the picture tells that"""
+        shows = 'preview(area="Green")'
+        with self.drawing():
+            case = self.new(calls=(GREEN, shows), draws=True)
+            line = "drawn: Green | a meadow | people 5 of 10, the tallest 36 %, blocked 7 %, bright 82, black 0 %, darkest corner 34, fills 100 x 81 %"
+            self.assertIn(f"\n{line}\nshows: ", case.path.read_text("utf-8"))
+            self.assertEqual(kept.read(case.path), case)
+            self.assertTrue(self.check(only="drawn")[0])
+        self.new("lamps/other")
+        with self.drawing(seen=3, bright=70):
+            good, said = self.check()
+            self.assertTrue(good, "it takes a browser, so nobody looks at that by the way")
+            self.assertIn("2 of 2 kept results are as they were", said)
+            self.assertIn("1 of them also keep how their previews look. Only check --drawn looks at that", said)
+            good, said = self.check(only="drawn")
+            self.assertFalse(good)
+            self.assertIn("  the preview Green | a meadow: how many people are seen: 5 was kept, 3 is it now\n  the preview Green | a meadow: how bright its middle is, of 255: 82 was kept, 70 is it now\n", said)
+            self.assertIn("0 of 1 kept results are as they were", said)
+            self.assertTrue(kept.accept(["lamps/meadow"], "two of them went home", self.said.append))
+            self.assertTrue(self.check(only="drawn")[0])
+        with self.drawing(seen=3, bright=74):  # another browser draws a little differently, and that is no reason to write other numbers
+            self.assertTrue(self.check(only="drawn")[0])
+            kept.accept(["lamps/meadow"], "nothing is different", self.said.append)
+            self.assertIn("Nothing to accept", self.said[-1])
+        self.assertIn("people 3 of 10, the tallest 36 %, blocked 7 %, bright 70, ", kept.read(case.path).drawn[0])
+        self.edit(case, "people 3 of 10", "people 4 of 10")
+        self.assertIn("was changed by hand, and nobody said why", self.check()[1])
+
+    def test_a_preview_that_nobody_can_see_is_never_kept(self):
+        """Whatever the reason. So nobody can accept a dark one with all the rest that is different"""
+        shows = 'preview(area="Green")'
+        with self.drawing(bright=30, blocked=45), self.assertRaisesRegex(ValueError, "so it is mended, not kept:\n  Green | a meadow: it is too dark .*\n  Green | a meadow: a wall is right before the eye"):
+            self.new(calls=(GREEN, shows), draws=True)
+        self.assertFalse((self.lamps / "kept" / "meadow.txt").exists())
+        with self.drawing():
+            case = self.new(calls=(GREEN, shows), draws=True)
+        with self.drawing(bright=30):
+            self.assertIn("the preview Green | a meadow: it is too dark to see much", self.check(only="drawn")[1])
+            with self.assertRaisesRegex(ValueError, "a preview like that helps nobody"):
+                kept.accept(["lamps/meadow"], "it is night there", self.said.append)
+        self.assertEqual(kept.read(case.path), case)
+
+    def test_without_a_browser_it_is_named_and_stays_as_it_was(self):
+        shows = 'preview(area="Green")'
+        with self.drawing():
+            case = self.new(calls=(GREEN, shows), draws=True)
+        with self.drawing(here=False):
+            self.assertEqual(self.check(only="drawn"), (True, self.said[0] + "\n" + self.said[1]))
+            self.assertIn("left out: 1 kept results need a browser that draws unseen, and there is none here: lamps/meadow", self.said[1])
+            self.edit(case, "width=3", "width=4")
+            self.assertTrue(kept.accept(["lamps/meadow"], "meadows are wider now", self.said.append))
+            self.assertIn("How its previews look stays as it was kept, for such results need a browser", self.said[-1])
+            with self.assertRaisesRegex(ValueError, "how its previews look can't be kept here"):
+                self.new("lamps/other", calls=(GREEN, shows), draws=True)
+        self.assertEqual(kept.read(case.path).drawn, case.drawn)
+        with self.drawing():
+            self.assertTrue(self.check(only="drawn")[0])
+
+    def test_it_begins_when_somebody_wants_it(self):
+        with self.drawing():
+            self.new()
+            for only, words in (("drawn", "keep how their previews look. accept NAME"), ("with", "need the installed game")):  # "0 of 0 are as they were" was green
+                with self.assertRaisesRegex(ValueError, f"Nothing was looked at: none of these {words}"):
+                    self.check("lamps/meadow", only=only)
+            with self.assertRaisesRegex(ValueError, "none of its calls shows a preview"):
+                kept.accept(["lamps/meadow"], "it shall stay as good", self.said.append, draws=True)
+            case = self.new("lamps/seen", calls=(GREEN, 'preview(area="Green")'))
+            self.assertEqual(case.drawn, ())
+            self.assertTrue(kept.accept(["lamps/seen"], "it shall stay as good", self.said.append, draws=True))
+            self.assertIn("how it looks isn't kept yet", self.said[-1])
+            self.assertTrue(self.check("lamps/seen", only="drawn")[0])
+
     def test_two_can_share_the_work(self):
         for name in ("lamps/one", "lamps/two", "lamps/three"):
             self.new(name)
@@ -594,7 +674,7 @@ class Keeping(unittest.TestCase):
         self.assertNotIn("AURORA_OIL", os.environ)
 
     def test_what_is_not_steady_is_not_kept(self):
-        with mock.patch.object(kept, "elsewhere", lambda case: kept.made(case)._replace(digest="said 1\n  - Another one")), self.assertRaisesRegex(ValueError, "The same words gave two results"):
+        with mock.patch.object(kept, "elsewhere", lambda case, **how: kept.made(case)._replace(digest="said 1\n  - Another one")), self.assertRaisesRegex(ValueError, "The same words gave two results"):
             self.new()
         with mock.patch.object(kept.time, "strftime", lambda form, *_: "3 x 2 tiles"), self.assertRaisesRegex(ValueError, "it holds the date of today"):
             self.new()

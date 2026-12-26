@@ -5,8 +5,11 @@ call: use_tileset(name="red_desert")
 call: new_area(name="Dunes", tileset="ztf01", width=4, height=4)
 call: place(area="Dunes", things=[{"kind": "building", "what": "Watchtower", "x": 1, "y": 2}, {"kind": "door", "what": "Door", "x": 15, "y": 23}])
 call: change_tileset(base="tkeep", hak="my_things", add=[{"from": "red_desert", "what": ["Watchtower"]}])
+call: preview(area="Dunes")
+drawn: Dunes | people 0 of 0, the tallest 0 %, blocked 0 %, bright 123, black 0 %, darkest corner 50, fills 85 x 74 %
 shows: rooms shelf.PLANNERS, tilesets change_tileset, tilesets make_tileset, tilesets use_tileset
 accepted: after update 231, 2026-12-25, 67af47a0: the first one
+accepted: after update 279, 2026-12-25, 2a7a7623: its preview is shown, too, and how that looks is kept
 ---
 said 1
   - Made red_desert (tileset ztf01), HOME/nwntilemaker/export/red_desert.hak
@@ -39,6 +42,7 @@ said 5
     | #7c6d5e #98836f #98836f #796b5d
     | #8a7866 #9c8570 #9d8671 #877664
     | #675e57 #72655a #706358 #5e554f
+said 6
 module
   dunes.are: "Dunes", tileset ztf01, 4 x 4 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
@@ -92,3 +96,5 @@ hak red_desert
   ztf01palstd.itp
     Features: Watchtower
     Terrain: Floor
+page
+  Dunes: 1 door

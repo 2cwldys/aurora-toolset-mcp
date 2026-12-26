@@ -53,7 +53,7 @@ def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 
     They go into your hak under the same names, so everything that uses them gets sharp, and the originals stay. Without hak: as .png, to paint on or to use in
     Blender. largest: pixels of a side. Look at the picture: old, new, and both from near."""
     names, there = sharper.names_for(what, ([Path(hak).stem] if hak and hakbox.hak_path(hak).is_file() else []) + bench.module_haks())
-    files, left, said, page = sharper.sharpen(names, there, times, largest, as_png=not hak)
+    files, left, said, page = sharper.sharpen(names, there, times, largest, look=0 if bench.hurried() else 4, as_png=not hak)
     if left:
         answer = "\n".join(said)
     elif hak and files:

@@ -35,25 +35,28 @@ class Wishes(NamedTuple):
     made: int     # how many could be made here
     other: list   # [Other]
     left: int     # how many need the installed game
+    looks: str = ""  # what was done about how their previews look, in a sentence
 
 
 def wishes(say=print):
     """Makes them anew, as kept.py check does"""
     import kept
+    import looks
     some, _ = kept.chosen(only="without")
-    out = []
+    out, draws, previews = [], looks.can_be_drawn(), sum(len(case.drawn) for case in some)
     for case in some:
-        words = kept.compared(case)
+        words = kept.compared(case, draws=draws)
         say(f"  {'RED  ' if words else 'green'} {case.name}")
         if words:
             out.append(Other(case.name, case.words, case.path.relative_to(ROOT).as_posix(), words))
             say(kept.red(case, words))
-    return Wishes(len(some), out, sum(case.world == kept.INSTALLED for case in kept.cases()))
+    return Wishes(len(some), out, sum(case.world == kept.INSTALLED for case in kept.cases()), "" if not previews else f"How {previews} of their previews look was measured, too." if draws else
+                  f"How {previews} of their previews look was left out: no browser here draws unseen.")
 
 
 def wanted(base):
     """[(name, what it is, why)] of the old wishes that turn out differently since that commit because somebody wanted it"""
-    out, result = [], lambda text: text.partition("\n---\n")[2]
+    out, result = [], lambda text: (re.findall(r"^drawn: (.+)$", text.partition("\n---\n")[0], re.M), text.partition("\n---\n")[2])
     git = lambda *args: tests_stay.git(*args).decode("utf-8", "replace")
     for path in filter(None, git("diff", "--name-only", "--no-renames", "--diff-filter=M", "-z", base, "HEAD").split("\0")):
         if re.search(r"^aurora_mcp/.*/?kept/.*\.txt$", path):
@@ -87,7 +90,7 @@ def told(made, liked, now, before, gone, bare):
         parts += ["\n".join(["What works already loses its test:", "", *(f"- {clean(one)}" for one in gone)]), "Put it back, or say in a commit message why, on a line of its own: `Tests: test_name is gone, because ...`"]
     if bare:
         parts += ["\n".join(["Code was changed without a test:", "", *(f"- {clean(one)}" for one in bare)]), "Add one that fails without the change, or say why there is none: `Tests: none, because ...`"]
-    parts.append(f"{count(made.made, 'old wish was', 'old wishes were')} made anew. {count(len(now), 'test', 'tests')} now, {before:,} before."
+    parts.append(f"{count(made.made, 'old wish was', 'old wishes were')} made anew. {f'{made.looks} ' if made.looks else ''}{count(len(now), 'test', 'tests')} now, {before:,} before."
                  + (f" {count(made.left, 'more wish needs', 'more wishes need')} the installed game: before each push, a computer that has it makes them." if made.left else ""))
     return answer, "\n\n".join(parts)
 

@@ -43,6 +43,14 @@ class Demands(unittest.TestCase):
         self.of(WISH, lambda wish, so_far: seen.append(so_far) or [], lamps)
         self.assertEqual([[one.words for one in some] for some in seen], [[], ["two red lamps", "red"], ["two red lamps", "red"]])  # also what others hear who come later
 
+    def test_what_belongs_together_is_heard_by_one(self):
+        """A lamp that is only spoken of is none to build, and the words behind it keep their place"""
+        wish = "A keeper who says 'two red lamps', and two red lamps"
+        says = lambda text, so_far: [Demand("says 'two red lamps'", "talk", start=13)]
+        found = lambda text, so_far: [Demand("two red lamps", "thing", 2, start=text.find("two red lamps"))]
+        with mock.patch.object(demands, "WHOLE", [says]):
+            self.assertEqual([(one.words, one.start) for one in self.of(wish, found) if one.kind], [("says 'two red lamps'", 13), ("two red lamps", 39)])
+
     def test_the_same_words_twice(self):
         """A place that is given counts, otherwise it is the first one"""
         wish = "a lamp at the door and a lamp at the well"

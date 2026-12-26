@@ -250,7 +250,7 @@ def settles(wish, some):
             talk.first.insert(0, "Welcome!")
     lines = {one.words: one.how for one in folk if one.how}
     for n, one in enumerate(some):
-        if one.kind == "doing" and one.about in lines:  # the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
+        if one.kind == "doing" and one.about in lines and not ((new := re.search(r'who="the ([^"]+)"', one.how)) and " ".join(new[1].lower().split()[-3:]) not in lines[one.about].lower()):  # "the baker runs away when ..." is said of who is there. the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
             some[n] = one._replace(how=lines[one.about] + ("\n" + demands.way(one, 1) if demands.way(one, 1).startswith("furnish(") else ""))
         elif one.kind == "looks" and one.about in lines and "the name of" in one.how:
             some[n] = one._replace(how=one.how.replace(f"the name of {one.about} who is there", called(who(one.about))))

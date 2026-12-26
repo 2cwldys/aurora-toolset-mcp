@@ -16,7 +16,7 @@ with a taproom, a kitchen and guest rooms.
 
 ## While it works
 - You keep your mouse, keyboard and focus. The agent has its own blue cursor inside the toolset.
-- You can watch, cover the toolset with other windows, or play. Don't minimize it: the agent can't see it then.
+- You can watch, cover the toolset with other windows, minimize it, or play. The work goes on.
 - Don't click in the toolset at the same time. Your click counts there, and gets in its way.
 - The toolset closes when Claude closes, and not before. The agent saves after each finished step, and
   the server saves by itself every two minutes between steps. Both save the agent's copy, never your own module.

@@ -12,6 +12,7 @@ call: place(area="Landing", things=[{"kind": "building", "what": "Boat House", "
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, rooms shelf.PLANNERS, tilesets build_into, tilesets change_tileset, tilesets study_places, tilesets tilebook.ABOUT
 accepted: after update 231, 2026-12-25, c5658043: the first one
+accepted: after update 279, 2026-12-25, a5fcac00: the walls of the small game face the room now, so one sees those behind it, and no longer the backs of those before it
 ---
 said 1
   - tkeep: Keep, indoors. Wall, Floor, Water. 3 buildings and features.
@@ -28,10 +29,10 @@ said 2
   - Keep (tkeep): kinds of places, with a tile of each:
   - Wall beside Floor (14); Wall beside Floor corner (24); Wall beside Floor inner corner (6); Wall beside Floor inner corner, Corridor bend (9); Wall beside Floor inner corner, Corridor end (7); Wall beside Floor, Corridor end (15); Wall beside Water (20); Wall beside Water corner (32); Wall beside Water inner corner (10); Wall beside Water inner corner, Corridor bend (13); Wall beside Water inner corner, Corridor end (11); Water beside Floor (35); Water beside Floor corner (34); Water beside Floor inner corner (37); only Wall (0); only Wall, Corridor (3); only Wall, Corridor bend (2); only Wall, Corridor crossing (5); only Wall, Corridor end (1); only Wall, Corridor fork (4); only Water (38); open Floor (33)
   picture: 1260 x 904
-    | #494544 #726559 #484445 #554e4b
-    | #263d5c #2b5588 #303e54 #4b586a
-    | #5b6069 #24344d #484445 #414043
-    | #544f4c #2f4b6f #57504b #20242f
+    | #5d5652 #74685d #59534f #635a54
+    | #3a4e69 #3b5a80 #414d5f #4e5b6c
+    | #5b6069 #24344d #4d4847 #534e4d
+    | #5a524d #355072 #57504b #20242f
 said 3
   - Water beside Floor in Keep, tile 35.
   - The place is 10 m wide (x -5 to 5) and 10 m deep (y -5 to 5). The front is y -5, z is up.

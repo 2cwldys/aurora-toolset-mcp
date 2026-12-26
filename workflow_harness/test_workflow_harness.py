@@ -44,6 +44,8 @@ class Causes(unittest.TestCase):
 
     def test_what_is_new_says_where_it_goes(self):
         self.assertIn("workflow_harness/causes.py", causes.explained("something nobody has seen"))
+        for said in ("The table lamps.2da is neither in the module's haks nor in the game. Nothing was changed.", "ValueError: The game has no picture 'oil01'. Similar: oil01, oil02"):
+            self.assertIn("needs the installed game", causes.cause_of(said).means)
 
     def test_the_first_failure_is_told_with_what_helps(self):
         said = harness.told("Lamps", RED)
@@ -143,9 +145,15 @@ class Here(unittest.TestCase):
 
     def test_all_kept_results_that_need_the_game_are_made_here(self):
         """GitHub has no game. Two share the work, and none is left out"""
-        parts = [one.command[-1] for one in harness.checks(harness.ROOT) if "aurora_mcp/kept.py" in one.command]
+        parts = [one.command[-1] for one in harness.checks(harness.ROOT) if {"aurora_mcp/kept.py", "--with-game"} <= {*one.command}]
         self.assertGreater(len(parts), 1)
         self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
+
+    def test_how_previews_look_is_measured_when_the_page_changes(self):
+        """Only a browser can tell. So a change of the page alone is reason enough, here as on GitHub"""
+        one, = [one for one in harness.checks(harness.ROOT) if "--drawn" in one.command]
+        self.assertEqual((one.command[-3:], one.jobs, one.game), (["aurora_mcp/kept.py", "check", "--drawn"], ("old",), False))
+        self.assertIn("old", harness.what_changed.choose(harness.what_changed.plan(harness.workflow(harness.ROOT)), ["previewer/page/album.js"]).run)
 
     def test_what_was_skipped_without_the_game_runs_once_more_with_it(self):
         """as_github.py names those tests, and those that only looked for the game: there they may do something else. If one is skipped with the game, too, nobody ever runs it, and that is red"""

@@ -63,7 +63,7 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
     new = [e for e in made.entries if e["group"] >= len(found.groups)] if len(made.groups) > len(found.groups) else []
     text = (f"{'Made' if fresh else 'Changed'} {path} with tileset {code}, {made.title}: {len(made.tiles)} tiles, {len(made.entries)} buildings.\n"
             + "\n".join(notes) + bench.after_hak(path))
-    return [text, bench.picture(tilesense.building_sheet(made, new))] if new else text
+    return [text, bench.picture(tilesense.building_sheet(made, new))] if new and not bench.hurried() else text
 
 
 @here.tool(looks=True)
@@ -117,7 +117,7 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
         trying.update(files)
         return "\n".join(notes)
     path, fresh = hakbox.write(hak, files, backups=bench.data / "backups")
-    return [f"{'Made' if fresh else 'Changed'} {path}, tileset {code}.\n" + "\n".join(notes) + bench.after_hak(path), bench.picture(sheet)]
+    return [f"{'Made' if fresh else 'Changed'} {path}, tileset {code}.\n" + "\n".join(notes) + bench.after_hak(path), *([bench.picture(sheet)] if sheet else [])]
 
 
 @here.tool(whole=True)
@@ -130,8 +130,8 @@ def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, re
     [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and materials called game:NAME
     work here, too."""
     folder, hak, checks = tilesets.make(design, files, repair)
-    return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\nLook at the pictures, then use_tileset({hak.stem!r}).",
-            *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))]
+    return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\n{'Then' if bench.hurried() else 'Look at the pictures, then'} use_tileset({hak.stem!r}).",
+            *(() if bench.hurried() else (Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder)))]
 
 
 @here.tool(whole=True, doing="Puts the tileset {name} into the module")

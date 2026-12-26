@@ -6,11 +6,13 @@ Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 from collections import namedtuple
 import collections
 import contextlib
+import contextvars
 import copy as copying
 import difflib
 import functools
 import inspect
 import io
+import itertools
 import json
 import math
 import os
@@ -267,6 +269,9 @@ def beside_all(own, given, permission, call):
     return [*answer, said] if said and isinstance(answer, list) else f"{answer}{said}" if said else answer
 
 
+in_steps = contextvars.ContextVar("in_steps", default=False)  # whether do_steps calls, which has the lock already
+
+
 def tool(fn, library=None):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
     is only given by guide(its name). library: whose it is, None: the engine's"""
@@ -280,7 +285,7 @@ def tool(fn, library=None):
         given = {**dict(zip(names, args)), **kwargs}
         if own and own.beside:
             return beside_all(own, given, permission, call)
-        with lock, progress.told_to(far(call)), read_once():
+        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once():
             helper, begun = drafts.who.get(), time.time()  # helper: it isn't the user's agent who calls, see drafts.py
             calling = calling if helper else told_along(call)
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
@@ -323,7 +328,7 @@ def tool(fn, library=None):
             try:
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
-                    answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or done_and_handed_on(fn.__name__, given, do)
+                    answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or in_one_trip(fn.__name__, given) or done_and_handed_on(fn.__name__, given, do)
                 except Exception as err:
                     if helper or not (anew := started_anew(fn.__name__, begun)):
                         raise
@@ -343,6 +348,8 @@ def tool(fn, library=None):
                     calm()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
+                if own and own.looks is not True and isinstance(answer, (list, tuple)):  # nobody looks at what a maker shows then
+                    answer = "\n".join(one for one in answer if isinstance(one, str))
             said = meant_so + mishaps().went(fn.__name__, given, answer) + ("" if helper else heard() + saved_by_itself())
             said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(own and own.whole))
             if not only_shown and not helper:
@@ -838,13 +845,14 @@ def finish_opening():
 def fast_mode(on: bool) -> str:
     """Only when the user asks for speed ("quickly", "fast mode", "just get it done"): for that one request. Pauses become very short and
     answers come without pictures; look still gives one. Saving, checks and questions stay. Turn it off when the request is done.
+
     It also ends by itself after three minutes without a step."""
     set_pace(on)
     if not on:
         return "Normal pace again."
     waiting = f" Preview {open_wish().number} is only shown so far: make_it({open_wish().number}) makes it, before anything else." if open_wish() else ""
     return ("Fast mode, for this request only. So: decide yourself where the user left something open, use the one-call tools with everything "
-            "in one call, don't describe your steps, look only if an answer is not OK. Never skip a question that would delete or overwrite "
+            "in one call, and give several of them to one do_steps: [{\"tool\": \"new_area\", ...}, {\"tool\": \"make_person\", ...}], which brings all of it in at once, don't describe your steps, look only if an answer is not OK. Never skip a question that would delete or overwrite "
             f"something. At the end say in short what was done, and call fast_mode(false).{waiting}")
 
 
@@ -1198,26 +1206,81 @@ STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x"
              "button": {"text"}, "cell": {"row"}, "choose": {"path"}, "camera": {"move"}}
 
 
+ALONE = {"do_steps", "make_it", "fast_mode", "mobile_mode", "open_module", "close_toolset"}  # what comes after these depends on their answer
+
+
 @tool
 def do_steps(steps: list[dict[str, Any]]):
-    """Several actions at once, with one picture at the end, when you know each result. Stops at a failure or a word of the user.
-    Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and its fields:
-    [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
+    """Several steps at once. Stops at a failure or a word of the user. Whole tools, in fast mode made in one go: [{"tool":"new_area","name":"Inn"},{"tool":"make_person",...}].
+    Or "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field, camera) and its fields, with one picture at the end:
+    [{"action":"click","x":40,"y":60},{"action":"key","keys":"enter"}].
+
+    At the normal pace whole tools are shown first, each as a step of one preview. Not as a step: make_it, open_module, close_toolset, fast_mode, mobile_mode, do_steps and helpers, for what follows depends on
+    their answer."""
     if not 1 <= len(steps) <= 40:
         raise ToolError("Give 1 to 40 steps")
     for number, step in enumerate(steps, 1):
+        if "tool" in step:
+            name = str(step["tool"])
+            if by_itself(name) or not mcp._tool_manager.get_tool(name):
+                raise ToolError(f"Step {number}: {f'{name} needs a call of its own' if by_itself(name) else f'there is no tool {name}'}. Nothing was done.")
+            try:
+                called_so(name, call_in(step)[1])
+            except (ToolError, ValueError) as err:
+                raise ToolError(f"Step {number}, {name}: {err}\nNothing was done.") from None
+            continue
         needed = STEP_KEYS.get(step.get("action"))
         if needed is None or needed - set(step):
             raise ToolError(f"Step {number} is incomplete or unknown: {step}. Nothing was done.")
-    for number, step in enumerate(steps, 1):
+    n, last, text, pictures = 0, 0, [], []
+
+    def ends(line):
+        return shown("\n".join([*text, line])) if last else ["\n".join([*text, line]), *pictures[-1:]]
+    while n < len(steps):
         try:
-            last = now().act(step["action"], {k: v for k, v in step.items() if k != "action"})
+            if "tool" in steps[n]:
+                many, said = tools_done([call_in(step) for step in itertools.takewhile(lambda step: "tool" in step, steps[n:])])
+                text += [f"Step {k}: " + "\n".join(one for one in part if isinstance(one, str)) for k, part in enumerate(said, n + 1)]
+                pictures += [one for part in said for one in part if not isinstance(one, str)]
+            else:
+                many, last = 1, now().act(steps[n]["action"], {k: v for k, v in steps[n].items() if k != "action"})
+                time.sleep(0.25)
         except Exception as err:
-            return shown(f"STOPPED at step {number} of {len(steps)}: {err}")
-        time.sleep(0.25)
-        if number < len(steps) and (on_the_page or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)):
-            return shown(f"PAUSED after step {number} of {len(steps)}: the user has something to say. The rest was not done.")
-    return shown(f"All {len(steps)} steps done (actions {last - len(steps) + 1} to {last}).")
+            return ends(f"STOPPED at step {n + 1} of {len(steps)}: {err}")
+        n += many
+        if n < len(steps) and (on_the_page or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)):
+            return ends(f"PAUSED after step {n} of {len(steps)}: the user has something to say. The rest was not done.")
+    return ends(f"All {len(steps)} steps done" + ("." if text else f" (actions {last - len(steps) + 1} to {last})."))
+
+
+def by_itself(name):
+    """Whether a tool is no step for do_steps: what follows depends on its answer, or it waits for a helper, and nobody could work meanwhile"""
+    return name in ALONE or bool((own := library_tool(name)) and own.beside)
+
+
+def call_in(step):
+    """A step of do_steps that is a whole tool -> [tool, what it is called with]"""
+    return [str(step["tool"]), {key: value for key, value in step.items() if key != "tool"}]
+
+
+def tools_done(calls):
+    """The first of these calls [[tool, what it is called with]], and in fast mode as many after it as can come into the module together -> (how many, [what to say] for each)"""
+    if hurried() and len(calls) > 1 and its_module() and not open_wish() and not left_over():
+        calls = [*itertools.takewhile(lambda one: not (one[0] in TAGGED and flags.mentioned(one[1])), calls)]
+        steps = [[name, mishaps().meant(name, as_step(given))[0]] for name, given in calls]
+        for _, given in steps:
+            allowed_now(given, False, None)
+        many, said, made = made_together(steps)
+        if many:
+            in_it_now(made)
+            follow_along(steps[many - 1][1])
+            return many, [[*part, *filter(None, [in_the_world(given, name not in LOOKS).strip()])] for part, (name, given) in zip(said, steps)]
+    (name, given), token = calls[0], in_steps.set(True)
+    try:
+        answer = mcp._tool_manager.get_tool(name).fn(**given)
+    finally:
+        in_steps.reset(token)
+    return 1, [answer if isinstance(answer, (list, tuple)) else [answer]]
 
 
 @tool
@@ -2414,7 +2477,7 @@ def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     else:
         path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
         text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
-    return [text, picture(modelbox.sheet(parts, icon=icon))] if parts else text
+    return [text, picture(modelbox.sheet(parts, icon=icon))] if parts and not hurried() else text
 
 
 def table_for(hak, table):
@@ -2715,7 +2778,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm),
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm or hurried()),
                            parts=parts, look=look or {})
 
 
@@ -2765,7 +2828,7 @@ def armed(wears, hak="my_things", later=None, more=None):
             for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
                 phrases[n] = slot + thing.code
             told += [thing.told for thing in things]
-            pictures += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None else []
+            pictures += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None and not hurried() else []
     if later is not None:
         later |= {name[:-4]: data for name, data in prints.items()}
         prints = {}
@@ -2803,8 +2866,8 @@ def that_one(lines, name, stood):
 
 def lines_about(who):
     """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
-    heard = []
-    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in str(who).split("\n"))), heard
+    heard, who = [], life.first(str(who)) if (life := shelf.life()) else str(who)
+    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n"))), heard
 
 
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
@@ -2863,7 +2926,7 @@ def who_lives(lines, name, area, own, together=None):
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
     if f"{home}.git" not in own or not (life := shelf.life()):
-        return lines, {}, [], ""
+        return [life.plain(line) for line in lines] if (life := shelf.life()) else lines, {}, [], ""
     return *life.heard(lines, name, own, home, [] if area else [one for one in jobs().drv.areas() if one != home], together), home
 
 
@@ -2906,7 +2969,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    What they do, too: "the king sits on the throne", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
+    What they do and how they react, too: "the king sits on the throne", "the guard greets dwarves with 'Hail!'", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
     (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
@@ -2924,7 +2987,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     lines = [rooms_named(line, area, home, told=those)[0] for line in lines]  # before what they do is taken out: "the ogre sleeps in the last chamber"
     somebody = are_people(own, haks)
     if odd := [line for line in lines if not name and not somebody(line) and meant.role_of(re.split(r"\s(?:that|which|with|in|on|of|at|by|for|from|next|near|beside)\b|[,.;:]", line)[0])]:  # "a crate that fell open" became an old man
-        lines = [line for line in lines if line not in odd]
+        lines, odd = [line for line in lines if line not in odd], [life.plain(line) if life else line for line in odd]
         those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
         if not lines and not does:
             raise ToolError("\n".join(those))
@@ -2978,7 +3041,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         same = {one.code for one, (told, _) in zip(todo, done) if told is None}
         crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
         todo = [one for one in todo if one.code not in same]
-        if seen := [figure for _, figure in done if figure]:
+        if not hurried() and (seen := [figure for _, figure in done if figure]):
             pictures = [picture(beside_each_other(seen)), *pictures]
         if before := {one.code: there[one.code] for one in todo if not one.base}:
             work.notes += work.renew(before)
@@ -3300,8 +3363,10 @@ def tables_seen(files):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    if life := shelf.life():  # "when it rains they go inside" is about those who are there, and nobody to be shown
+        lines = [line for line in lines if name or life.without(line) is not None]
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    crowd, there = crowd_of([life.without(line) for line in lines] if (life := shelf.life()) else lines, name, own, haks, heard, None, whole)
+    crowd, there = crowd_of([life.without(line) or "" for line in lines] if life else lines, name, own, haks, heard, None, [life.plain(line) for line in whole] if life else whole)
     plan = plans.Plan(own, haks)
     with only_tried() as files:
         crowd, more, prints = prepared(crowd, given, there, hak)
@@ -3316,6 +3381,8 @@ def seen_people(who, name, hak):
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.seen and gift is not None:
                 giver.seen(entry, gift, on)
+    for entry, line in zip(fields, whole if life else ()):
+        life.seen(entry, line)
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 
@@ -3695,6 +3762,11 @@ agreed_until = 0.0  # so long their yes counts for what else belongs to it
 stopped = 0         # the number of a wish that stopped halfway: the user said yes to the rest of it, so that may be done in any way
 
 
+def hurried():
+    """Fast mode: the user wants it done, and nobody looks at anything in between. Then nothing is drawn, played or looked at twice that only shows how far it is"""
+    return bool(fast_until)
+
+
 def looks_first():
     """Whether something new is shown before it is made, and made only after a yes. Not in fast mode, and not for who wants no previews"""
     return not free_to_make()
@@ -4051,6 +4123,48 @@ def handed_on(one, name, given, sure):
     return one, (new, done[0], before), True
 
 
+def in_one_trip(name, given):
+    """Fast mode: a call is played on paper first, with what the libraries make of the rest of its words, and all of that comes into the module at once: one hak is written, the module is closed and
+    opened once and saved once, however many libraries have a part in it. None: it can only be done in the toolset's windows, or not at all, and then the usual way says why"""
+    if not hurried() or isinstance(session, rehearsal.OnStage) or not its_module() or open_wish() or left_over():
+        return None
+    many, said, _ = made_together([[name, as_step(given)]])
+    return "\n".join(said[0]) if many else None
+
+
+def made_together(steps):
+    """Plays these steps [[tool, what it is called with]] on paper, up to the first that can't be played, and brings all they make into the module at once -> (how many, [what to say] for each, as_call of each)"""
+    one, said, many = rehearsal.Rehearsal(0, its_module(), session.front_area() or ""), [], 0
+    for name, given in steps:
+        own = library_tool(name)
+        if len(steps) > 1 and name not in ONLINE and (name in LOOKS or own and own.looks is True or only_looks(name, given, own)):  # it sees what is only on paper so far, and the others go on behind it
+            try:
+                with on_stage(one):
+                    answer = (own.do if own else globals()[name])(**called_so(name, {key: area_file(value) if key in ("area", "to_area") else value for key, value in given.items()}))
+            except (ToolError, ValueError, RuntimeError):
+                break
+            said, many = [*said, answer if isinstance(answer, (list, tuple)) else [answer]], many + 1
+            continue
+        if given.get("plan_only") or only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
+            break
+        try:
+            with rehearsal.in_earnest():
+                more = handed_on(one.twin(), name, given, True) if name in HANDS_ON else joins(one.twin(), name, given, True)
+        except (ToolError, ValueError, RuntimeError):  # done by itself it says why
+            break
+        if not more or more[0].by_hand:
+            break
+        one, (_, words, _), _ = more
+        said, many = [*said, words], many + 1
+    if not one.steps:
+        return many, said, []
+    done, more = at_once(0, one.steps, one)
+    if not done:
+        return 0, [], []
+    said[-1] = [*said[-1], *(line for line in more if not line.startswith("Made as shown: "))]
+    return many, said, one.calls
+
+
 def done_and_handed_on(name, given, do):
     """The same for what is made at once"""
     if name not in HANDS_ON or isinstance(session, rehearsal.OnStage):
@@ -4243,7 +4357,7 @@ def at_once(number, steps, seen=None):
             if more.by_hand:
                 break
             seen = more
-    if not seen.changes:
+    if not seen.changes and (number or not seen.files):  # after a yes each says what it wrote into the hak
         return 0, []
     if seen.files:
         try:
@@ -4252,6 +4366,8 @@ def at_once(number, steps, seen=None):
             return 0, []  # one by one it says why
         work = jobs()  # the toolset opened the module anew for that
         plan, before = work.plan(), own_files()
+        if not seen.changes:  # all of it lies in the hak, such as a tileset
+            return len(seen.steps), [f"Made as shown: {seen.told()}.", in_hak]
     kept, shown, plan.starts = plan.drv.check.kept, {}, {**seen.starts}
     for area, its in seen.rooms.items():  # one by one, for each is written down then
         plan.drv.rooms[area] = its
@@ -4286,12 +4402,13 @@ def at_once(number, steps, seen=None):
         lacks = [file for file, data in seen.changes.items() if not file.endswith(".itp") and (file not in there or file in before and there[file] == before[file] != data)]
         lower = [code for code in shown if f"{code}.utc" in there and levels_of(load_gff(there[f"{code}.utc"])[0]) != levels_of(shown[code])]
         rest = [*([f"these files are missing or as before: {', '.join(lacks)}"] if lacks else []), *([f"these people miss levels: {', '.join(lower)}"] if lower else [])]
-        raise HalfWay(f"The toolset stopped while all of preview {number} came into the module: {brief_of(err)}\n" +
-                      (f"A part of it is there already, in {where_it_is()}, but {'; '.join(rest)}. Do only that, with its own tools: the user's yes counts for it."
+        raise HalfWay(f"The toolset stopped while {f'all of preview {number}' if number else 'all of it'} came into the module: {brief_of(err)}\n" +
+                      (f"A part of it is there already, in {where_it_is()}, but {'; '.join(rest)}. Do only that, with its own tools{': the user\'s yes counts for it' if number else ''}."
                        if rest else f"All its files are there, in {where_it_is()}. Look at it with review_area, and don't make it again.")) from err
     LAST[:] = seen.last or LAST
-    in_it_now(seen.calls, number)
-    follow_along({"area": seen.front})
+    if number:  # else it is a call of its own, and who called it keeps it
+        in_it_now(seen.calls, number)
+        follow_along({"area": seen.front})
     return len(seen.steps), [*said, *work.notes]
 
 
@@ -4753,7 +4870,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
+LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, photographed)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

@@ -4,9 +4,10 @@ import re
 import struct
 import time
 
+import win32con
 import win32gui
 
-from toolset_window import in_one_go, post
+from toolset_window import in_one_go, pid_of, post
 
 BOXES = ("TEdit", "TMemo", "TRichEdit", "TAuroraEdit", "TSpinEdit", "TMaskEdit", "TLabeledEdit")
 
@@ -16,10 +17,19 @@ class Forms:
 
     def form(self):
         """The window that is waiting for input now."""
-        front = self.until(lambda: next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None), 10)  # while a window opens, none takes input for a moment
+        front = self.until(lambda: next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None) or self.put_back(), 10)  # while a window opens, none takes input for a moment
         if not front:
             raise RuntimeError("No toolset window takes input. It is busy: wait, then look.")
         return front
+
+    def put_back(self):
+        """Somebody minimized the toolset: then all its windows are hidden, and none ever takes input. They come back behind all others -> None, for whoever waits looks again.
+        Only what it owns is shown, and it stays minimized itself: brought back whole, the toolset takes the focus from whoever is typing"""
+        for hwnd in self._top_level(minimized=True):
+            if pid_of(hwnd) == self.pid and win32gui.IsIconic(hwnd):
+                ctypes.windll.user32.ShowOwnedPopups(hwnd, True)
+                for one in self.windows():
+                    win32gui.SetWindowPos(one["hwnd"], win32con.HWND_BOTTOM, 0, 0, 0, 0, win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_NOACTIVATE)
 
     def figure(self):
         """The creature as its window shows it, or None"""

@@ -27,6 +27,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Everything takes long in a big module, and nothing on paper shows why** (`module_check.py`): whoever wants to know anything asks for the files of the module (`check.files()`, `own_files()`,
   `module_haks()`), a `make_person` about a hundred times, and each time all of it came from the disk. During one call of a tool it is read once now, and again if its file has changed (`read_once`).
   On paper the module lies in memory, so measure such things with a real file: `test_so_does_every_tool_that_a_client_calls`.
+- **Now and then somebody is level 1 again, though the levels were just made** (`module_check.py`): two saves came within the same tick of the clock, the file had the same size and the same time, and
+  what was read before the second one counted on. What was read of a file younger than 0.1 s isn't kept (`SETTLED`): `test_two_saves_within_the_same_moment_are_told_apart`.
 - **A question about a big module takes seconds, and the same one again takes as long** (`module_check.load_gff`): each area and each blueprint was read anew for everybody who asked, in our kept
   results 28,778 times for 1,208 different files. What was read is put away by the contents of the file (`gfftree.py`, at most 32 MB of files), and each gets a tree of their own:
   `test_whoever_changes_what_he_got_changes_it_for_nobody_else`. Whoever reads them past `load_gff`, with `gff.read`, waits each time.
@@ -83,7 +85,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   before the yes. A step also goes by what lies behind its words (`behind`): the files that it names, what the user said of their world, and what a maker adds with `shelf.Maker.behind`.
   `test_the_same_words_for_another_model_show_it_again`.
 
+- **In fast mode the toolset is closed, opened and imports more often than in the usual way** (`aurora_mcp.py`): after a yes a whole wish came in at once, but in fast mode each call, and each library
+  that took over some of its words, went by itself: six imports for four sailors, three haks for a king and his cook. A call is now played on paper first, `do_steps` takes whole tools and brings all of
+  them in at once, and `trips.py` counts it. `test_no_library_makes_a_trip_too_many` tells when a library gets more.
+
 ## On paper, kept results and tests
+- **A test is green on this computer and red on GitHub, for it needs the game and doesn't say so** (`workflow_harness/as_github.py`): it asked for the picture of a metal, for the hit dice of the
+  classes or for an ogre in the palette, and the message was about the picture, not about the game. `runtime\python.exe workflow_harness\as_github.py . windows FILE` runs one test file without the
+  game: do that with each new test, and make up what it needs (`mock.patch.object`).
 - **Tests that wait until a game is closed are no fault** (`workflow_harness/as_github.py`): those with the real Blender leave themselves out beside a running game, and the harness said "skips tests
   although the game is here". Nothing could be pushed while somebody played. A reason with "game runs" in it now counts as owed: it is noted, told, and done first as soon as no game runs.
 - **A count left out what nothing could make yet** (`hardones.py`): the banners in blue and gold, the thief who kneels, the two guards at the door. So the percentage praised us. Every part of a wish
@@ -140,6 +149,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **On paper each file that is opened costs a little, and together they are the most** (`paper.fence`, `kept.parts`): the hook that hears of each file asked Windows again where the folder for
   temporary files lies, and who hung what up was looked for in the folders of all libraries. Such a look (`allowed.real`, `Path.resolve`) takes 0.2 ms: do it once, before anybody listens (`SHARED`,
   `library.hung`).
+- **"0 of 0 kept results are as they were", and all is green** (`kept.py`): the one that was named needs no game, and `--with-game` was asked for, so nobody looked at anything. Now that is refused,
+  with the reason. `test_it_begins_when_somebody_wants_it`.
+- **A new kept result is there, and `test_every_kept_wish_is_on_it` is red** (`trips.py`): docs/SPEED.md has a line for each of them. `trips.py write` makes the page anew, which takes a few minutes.
+  `kept.py new` says it now.
 
 ## Models and pictures
 - **A painting full of colors that nobody painted** (`libraries/loading/strips.py`): a filter that gives each spot the value that most around it have does so for red, green and blue apart, and mixes
@@ -179,6 +192,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   is shown. Whoever lends `made_for` to a library says whether anybody sees a picture (`tools.pictures`). `test_no_picture_is_drawn_that_nobody_sees`.
 - **A suit of armor takes long, though its pictures are small** (`relief.py`, `glb.py`): for each rivet the whole page was blurred, and each dot of a face was reckoned with sums that are the same for
   its whole row. Measure with cProfile before you look for it. Both must stay the same to the dot: `test_a_blur_is_worked_out_only_where_something_is`, `test_each_dot_is_what_the_plain_sums_say`.
+- **The first picture of a room shows an empty corner, and the page says that all its people are seen** (`test_smallgame.tileset`): the page asks from somebody to the eye whether a wall is between
+  them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.
@@ -390,6 +405,19 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A patrol from one room to another goes around in one of them** (`living.py`): the only floor they knew was that of their own room. Rooms beyond it come as one free spot each, `halls`.
 - **A village has two wells** (`plans.py`): before furniture comes into a room, tiles with things of their own are changed for plain ones, and a well that was planned there went with them, so another one
   was built. What stands there with a name is no furniture. Test: test_a_well_stays_when_furniture_comes.
+- **"If somebody draws a weapon, the guards say 'Put that away!'" made two more guards** (`reacting.py`, `responding.py`): each line of `make_person` was somebody, and what the line said about when was lost.
+  Reactions are taken out of the sentence before anybody reads who it is, and "the guards" of a line go to those of the lines before, or to those who stand there. "everybody" is all of them.
+  Tests: `test_a_weapon_in_the_hall`, `test_who_somebody_is_stays_in_the_sentence`.
+- **"The guard greets dwarves with 'Well met!'" asked for two dwarves and a well** (`demands.py`, `reacted.py`): every library hears its own nouns, also in what somebody says. The words of a reaction are one
+  demand, heard before all others (`demands.WHOLE`), and stand blank for them. Tests: `test_what_belongs_together_is_heard_by_one`, `test_each_of_the_seven_sentences_is_one`.
+- **"The guards attack anyone who draws a weapon" had them attack everybody** (`reacting.py`): "anyone" was understood, and "who draws a weapon" was left over. Whom somebody attacks is only taken when all
+  the words about them are understood, else it is named as not used. Test: `test_what_happens_and_what_they_do_then`.
+- **"The shop is open from eight to six" gave six people a shop** (`reacting.py`): the line before was "at noon they all come to the long table", and a line without a name goes to the one before. It never goes to
+  everybody now, and a shop goes to a trader. Seen only in the real toolset, for the tests said one sentence at a time. Test: `test_whose_shop_it_is`.
+- **"The guards no longer greet dwarves" was answered with "no reactions any more", though they had others** (`responding.py`): the answer told what was asked for, not what is there. It reads the files before
+  and after now, and names what is gone. Test: `test_what_is_taken_away_is_told`.
+- **"Sleeps at night and works at the field from 6 to 18" never slept** (`reacting.py`): the hours belonged to the longest part before them that made sense, and the night went with it. A part with a night of its
+  own isn't taken for hours. Test: `test_rain_hours_and_the_shop`.
 - **A village square is three tiles wide** (`rooms.py`): it was a room as any other. A square has a side of its own, and gets smaller only if the area is. Test: test_a_square_has_room_for_a_market.
 - **"A smithy" isn't understood outdoors, and a market gets bookcases on the grass** (`rooms.py`, `interiors.py`): no tileset for outside has such a building, and a market was taken for a shop. Both are
   ground with furniture now. Tests: test_a_smithy_works_under_the_open_sky, test_a_market_has_tables_with_goods.
@@ -491,6 +519,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
 
 ## The toolset's windows
+- **"No toolset window takes input. It is busy", for ever, in the middle of a job** (`forms.py`): somebody minimized the toolset, and then all its windows are hidden. They are shown again behind all
+  others. Never with ShowWindow on the minimized window: the toolset then takes the focus from whoever is typing. Tried in the real toolset, `test_a_minimized_toolset_works_on_without_the_focus`.
 - **"A module must have at least one area to be valid" comes again and again** (`jobs.py`, `driver.py`, `handover.py`): the toolset never saves a module without an area. Something was imported before
   its first area was there, and from then on each step began with a save that can't work: 55 times the same window, on the user's screen. Without an area `Jobs.imported` writes into the closed module,
   `Driver.save` doesn't press again, and what isn't in the file yet goes along when the toolset is opened anew (`handover.loose`). Haks

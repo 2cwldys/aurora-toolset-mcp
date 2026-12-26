@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 287 | 2026-12-25 | [Two quick saves are told apart](0287-two-quick-saves-are-told-apart.md) |
+| 286 | 2026-12-25 | [Minimize the toolset, and the work goes on](0286-minimize-the-toolset-and-the-work-goes-on.md) |
+| 285 | 2026-12-25 | [In fast mode a whole wish goes into the module in one go](0285-in-fast-mode-a-whole-wish-goes-into-the-module-in.md) |
+| 284 | 2026-12-25 | [The guard greets your dwarf, and the baker remembers you](0284-the-guard-greets-your-dwarf-and-the-baker-remember.md) |
+| 283 | 2026-12-25 | [A preview can't become ugly any more without somebody noticing it](0283-a-preview-can-t-become-ugly-any-more-without-someb.md) |
+| 282 | 2026-12-25 | [Big modules and big haks are answered much faster](0282-big-modules-and-big-haks-are-answered-much-faster.md) |
+| 281 | 2026-12-25 | [An area gets a loading screen of its own](0281-an-area-gets-a-loading-screen-of-its-own.md) |
+| 280 | 2026-12-25 | [After a mend only what was red is checked again](0280-after-a-mend-only-what-was-red-is-checked-again.md) |
 | 279 | 2026-12-25 | [A model that you change in Blender before your yes is shown again](0279-a-model-that-you-change-in-blender-before-your-yes.md) |
 | 278 | 2026-12-25 | [Somebody in own armor who holds a sword gets both](0278-somebody-in-own-armor-who-holds-a-sword-gets-both.md) |
 | 277 | 2026-12-25 | [How well a hard wish came true is counted more strictly](0277-how-well-a-hard-wish-came-true-is-counted-more-str.md) |
