@@ -118,6 +118,21 @@ class Server(unittest.TestCase):
             call()
         self.assertNotIn(self.words[name], str(second.exception))
 
+    def test_what_a_tool_does_not_have_is_told(self):
+        """grade(..., level=5) answered as if it had heeded the level: the check of the arguments leaves unknown keys out without a word, in a list, too"""
+        for name, given, left in (("guide", {"topic": "pitfalls", "level": 5}, "LEFT OVER: level=5. guide has no level, so it was not heeded. It has: topic. Say it with one of these."), ("guide", {"topic": "pitfalls"}, ""),
+                                  ("guide", {"topic": "pitfalls", "level": None, "more": {}, "permission": "yes", "_meta": {"wish": "a crypt"}}, "")):
+            text = asyncio.run(aurora_mcp.mcp._tool_manager.call_tool(name, given, mock.Mock(), convert_result=True)).content[0].text
+            self.assertEqual(text.split("\n")[0] if text.startswith("LEFT") else "", left)
+        things = [{"what": "Barrel", "x": 1, "y": 2, "colour": "red"}, {"what": "Chest", "colour": "blue", "tag": "MINE"}]
+        for given in (things, json.dumps(things)):  # a small model puts a list into quotation marks now and then
+            call, lines = aurora_mcp.all_heard("place", {"area": "inn", "things": given})
+            self.assertEqual((call["things"], len(lines)), (things, 1))
+            self.assertIn("LEFT OVER: colour='red', 'blue'. place has no colour in things, so it was not heeded. It has: what, x, y, next_to", lines[0])
+        steps = [{"tool": "place", "area": "inn", "things": things}, {"tool": "place", "area": "inn", "where": 1, "things": []}, {"action": "click", "x": 1, "y": 2}]
+        self.assertEqual(len(aurora_mcp.all_heard("do_steps", {"steps": steps})[1]), 1)  # what isn't in a list is refused there, before anything is done
+        self.assertEqual(aurora_mcp.all_heard("place", {"area": "inn", "things": [{"what": "Barrel", "room": 4}]}), ({"area": "inn", "things": [{"what": "Barrel in room 4"}]}, []))
+
     def test_a_local_agent_reads_whole_texts(self):
         name = next(iter(aurora_mcp.untold))
         self.assertEqual(toolbox.for_model(sent()[name])["function"]["description"][:60], self.whole[name][:60])

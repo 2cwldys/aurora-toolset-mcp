@@ -568,6 +568,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   changes began something new. Of three waves with one name only the first was changed, nobody found "the chieftain", and undead who came out as skeletons and a zombie could not be called zombie,
   though the preview does. One rule says now who is meant (`which`), and `about` asks with the same rules whether a sentence belongs to an ambush that is there. What a guide promises is tried through
   the whole tool, not with the reading alone. Tests: `test_who_comes_from_where_and_when_can_be_changed`, `test_who_comes_can_be_changed_and_no_second_ambush_is_made`
+- **What a tool doesn't have was left out without a word** (`aurora_mcp.py`): `grade(..., level=5)` answered as if it had heeded the level, and `place` left out a `room` beside a thing, for the check
+  of the arguments drops every key that it doesn't know, in a list, too. Now the answer begins with `LEFT OVER: level=5. grade has no level, so it was not heeded.` and what the tool has instead, and
+  the room of a thing goes into its words. Test: `test_what_a_tool_does_not_have_is_told`, `test_a_room_that_is_a_key_of_its_own`.
 - **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
   first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
 - **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing
@@ -802,6 +805,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Three skeletons were a heap of bones** (`meant.py`): the words for furniture came before the names of the creatures, so a skeleton became "Skeletal Remains" and a cow the sign of an inn. A
+  creature that has just this name is that one now, unless a thing has the same name. Test: `test_a_creature_by_its_own_name_is_nothing_that_looks_alike`.
 - **A new field of a voice would have renamed every line that users have in their haks** (`libraries/speech/casting.py`): the name of a sound is made from all that makes it sound as it does, and so
   from every field of the voice. What was spoken before would count as new. `who` and `born` follow from the same words as the others, so they are left out of it. Test:
   `test_what_was_spoken_before_keeps_its_name`.
@@ -956,6 +961,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A guard "from the inn to the smithy" walked around the smithy, and "no inn is there to patrol to"** (`libraries/life/company.py`): somebody outdoors gets the part of the village around what was
   named, and the inn stood beyond the trees. A patrol finds each building of the village now, and "patrols the village" passes all of them. Test:
   `test_a_patrol_goes_to_a_building_at_the_other_end_of_a_village`.
+- **"Each of the last two chambers" were all of them** (`roomsense.py`): "each of the" was read as "each", and what came after it was a word of the room's name. "Every chamber but the first" put one
+  into the first, too. A sentence that holds another way to say rooms is read from the inside now, see `of_each`. Test: `test_some_of_all_rooms`.
+- **`place` passed over the place in the words** (`aurora_mcp.py`): "a skeleton chieftain in room 4" needed "a place", "three skeletons in the last chamber" stood in another chamber with a note that
+  nobody reads, and "two barrels" was one. `new_area` itself had told agents to say it like that. `where_said` reads place and number out of the words now. x, y and next_to of the call count first,
+  and a name that the palette or the tileset has just so stays a name. Test: `test_place_reads_the_place_in_the_words`.
 - **A coffin with an empty list is not empty** (`hoard.py`): sixty coffins of a crypt were counted as empty, for no item lies in them. The game's own script nw_o2_generallow fills each one when it is
   opened. Empty is what has no item, no list of this library and no script. Test: `test_only_some_of_them_have_loot`.
 - **Those of an ambush looked past the players** (`waves.py`): the way of a spawn point in an encounter is counted from the north, as BioWare's document says, while waypoints and creatures have a

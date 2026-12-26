@@ -175,6 +175,16 @@ class Meant(unittest.TestCase):
         self.assertEqual(([thing["what"] for _, thing in out], lost, [asked["what"] for asked in people]), (["nw_jester01", "nw_jester01"], [], ["old jester"]))
         self.assertIn("There are also: Jester (nw_jester02)", "\n".join(work.notes))
 
+    def test_a_creature_by_its_own_name_is_nothing_that_looks_alike(self):
+        """Three skeletons were a heap of bones, for "skeleton" is a role of the furniture, and a cow was the sign of an inn"""
+        bones = [("Battlefield > Skeletal Remains", "x3_plc_skelwar"), ("Signs > Cow", "sign_cow")]
+        with mock.patch.dict(PALETTE, creature=[*PALETTE["creature"], ("Undead > Skeleton", "nw_skeleton"), ("Animals > Cow", "nw_cow")], placeable=[*PALETTE["placeable"], *bones]):
+            sorting = meant.Sorting(Pretend({"hall.git": an_area()}), "hall")
+            self.assertEqual([sorting.kind_of(what, None) for what in ("a skeleton", "Skeleton", "three skeletons", "skeletal remains", "a corpse")],
+                             [("creature", "nw_skeleton"), ("creature", "nw_skeleton"), ("somebody", ""), ("placeable", "x3_plc_skelwar"), ("placeable", "x3_plc_skelwar")])
+            self.assertEqual(sorting.kind_of("a cow", None)[0], "placeable")  # a thing has just this name as well
+            self.assertEqual(sorting.kind_of("a cow", "creature"), ("creature", "nw_cow"))
+
     def test_what_can_be_placed_is_placed_and_the_rest_is_named(self):
         work = Pretend({"hall.git": an_area()})
         work.trouble["plc_statue1"] = ValueError("(999, 5) m is outside hall, which is 40 x 40 m. Nothing was placed.")
