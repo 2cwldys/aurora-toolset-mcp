@@ -11,7 +11,7 @@ from module_check import load_gff
 from shelf import Hook
 
 HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked three times, and the last answer counts
-CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
+CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell. (MISSING, why, True) is the last word: there is a table, but none with chairs for four
 PLACED = Hook("demands.PLACED", tools=False)  # settles(the wish, [Demand]) -> the same ones, each with the name of the place to which it belongs, and the call for each place: asked once, when all is heard
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
@@ -154,6 +154,9 @@ def checked(some, files, areas):
                 its = check(one, files, areas)
             except Exception:  # a table or picture of the game that isn't there: then nobody has seen it, and it doesn't count
                 continue
+            if its and its[0] in (THERE, WRONG, MISSING) and len(its) > 2:  # this library knows better than all others
+                state, why = its[:2]
+                break
             if its and its[0] in (THERE, WRONG, MISSING):
                 state, why = its if state == OPEN or its[0] == best else (state, why)
                 if its[0] == best:
