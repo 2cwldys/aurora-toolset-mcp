@@ -20,3 +20,4 @@ Put the toolset away and do something else. Nothing comes to the front, and what
 ## Commits in it
 
 - A toolset that you minimize works on, and doesn't take the focus from you
+- The guides say that a minimized toolset works on

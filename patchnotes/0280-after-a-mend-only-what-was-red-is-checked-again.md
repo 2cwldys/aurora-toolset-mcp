@@ -17,8 +17,9 @@ What is ready reaches you sooner, also on an evening when you play.
 - The notes lie in the hidden `.git` folder of this computer, so every working copy of the project knows them, and nobody else gets them.
 - A test that leaves itself out for another reason is still red.
 - **Local agents** gain nothing and lose nothing by it: it is about how this project is checked.
-- **Pitfalls** two are written down in [the list](../docs/PITFALLS.md), with their tests: tests that wait for a closed game, and one red check that cost the time of all of them.
+- **Pitfalls** three are written down in [the list](../docs/PITFALLS.md), with their tests: tests that wait for a closed game, one red check that cost the time of all of them, and tests that need the game without saying so.
 
 ## Commits in it
 
 - After a mend only what was red is checked again, and what a game stops is owed
+- Three test files run without the game, too, and the harness knows what it means when they don't
