@@ -418,6 +418,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"An icy sky" colored the snow below it** (`moods.py`): a color word before "sky" was taken for the light of the place. It says something about the sky only. Test:
+  test_the_color_of_a_sky_is_not_that_of_the_ground
 - **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
   player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
   taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.
@@ -719,6 +721,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## A place, and who and what is in it
 - **The preview showed no sky** (`previewer/page/heaven.js`): nobody saw before the yes what hangs over their area. The page draws the game's own models now, for each time of the day, and the camera
   behind a player may look up. `preview(area="NAME > sky")`. Tests: test_an_area_has_the_sky_that_a_player_sees, test_the_page_shows_the_sky_of_the_hour_and_lets_one_look_up
+- **Players see black behind the last tile of a new area** (`plans.py`, `moods.sky_over`): the toolset gives each area outside the sky of its ground, and a plan gave it none. So an area that was shown
+  first and made after the yes had none either. A plan has the same sky as the toolset now, and it goes with the weather. "No sky" leaves it out. Test: test_outside_there_is_a_sky_from_the_start
 - **"Other music plays there", about the tune that was made for it** (`libraries/sounds/listened.py`): rows were compared with those that the game has for a tavern, and a row of one's own is none of
   these. Whatever stands behind the last row of the game was put there on purpose. `test_listened.py`.
 - **The tune that the user had liked was another one in their crypt** (`libraries/music/playing.py`): "organ music" says no kind of music, so the place helps, and without an area there is no place. If
