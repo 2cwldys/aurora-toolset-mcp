@@ -5383,9 +5383,12 @@ def study_movements(what: str, movements: list[str] | None = None):
 
 @tool
 def model_for_blender(what: str):
-    """Write a model of the game as a .glb to open in Blender, for size, style and fit: "man" or "woman" is the body to model armor and helmets around,
+    """Write a .glb to open in Blender. "a start for new boots" or "the helmet of Sir Aldric": what somebody wears, in its place on the body, with its limits and
+    the materials that take the wearer's colors; the answer says how it comes back. "man" or "woman" is the bare body,
     a creature such as "Troll" comes with its bones to model a monster around, else the name of a model, such as "plc_a02". Only to compare and measure: the
     game's models belong to its makers."""
+    if start := modelbox.begun(what, stage_for()):
+        return [start.said, picture(start.picture)]
     table = hakbox.read_table("appearance", module_haks())[0]
     try:
         row = skeletons.found(table, what)

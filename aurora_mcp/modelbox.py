@@ -5,6 +5,8 @@ import io
 import math
 import re
 import struct
+from pathlib import Path
+from typing import Any, NamedTuple
 
 from nwn import gff
 from nwn.gff import CExoLocString
@@ -1130,6 +1132,23 @@ def for_blender(what, folder):
     path = folder / f"{name}.glb"
     glb.write(path, parts)
     return path, parts
+
+
+class Start(NamedTuple):
+    """What somebody gets who wants to model a thing for a place that a library knows"""
+    path: Path     # the .glb for Blender
+    parts: list    # [glb.Part] of the thing itself, each with the name of its piece
+    around: list   # and of what is there beside it, only to compare
+    said: str      # how one models it, and how it comes back
+    picture: Any   # of both
+
+
+STARTS = shelf.Hook("modelbox.STARTS")  # of libraries that know how one models a thing for its place: starts(words, the Stage) -> a Start, or None if the words are about something else
+
+
+def begun(words, on):
+    """The Start for "the helmet of Sir Aldric" or "a start for new boots", None if no library knows such a thing. ValueError if it knows it and there is nothing to model"""
+    return next(filter(None, (starts(words, on) for starts in STARTS)), None)
 
 
 def put_row(table, key, code, cells):

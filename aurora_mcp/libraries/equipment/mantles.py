@@ -10,6 +10,7 @@ import armorforms as forms
 import armory
 import capes
 import footprint
+import forge
 import glb
 import modelbox
 from module_check import load_gff
@@ -32,6 +33,9 @@ class Order(NamedTuple):
 
     def colors(self):
         out, main = dict(USUAL), self.dyes.get("Cloth 1", "")
+        if self.cape.model:  # it keeps the colors from Blender that no word changes. "A black cloak" means what most of it is made of
+            first = forge.dyelayers.spoken(forge.main_layers(self.cape.model)[0])
+            return out | forge.colors_in(self.cape.model) | {first if layer == "Cloth 1" else layer: color for layer, color in self.dyes.items()}
         if main:
             dark = main in ("black", "ebony", "obsidian", "dark gray", "charcoal")
             out |= {"Cloth 2": "dark gray" if dark else "black"} | ({"Metal 2": "silver"} if dark or main in armory.TINTS else {})
@@ -47,7 +51,7 @@ def words_in(table, low):
 
 def understood(sentence, before=None):
     """-> Order. before: the Order that this changes"""
-    low = " ".join(str(sentence).lower().replace("grey", "gray").split())
+    low, model = forge.without(" ".join(str(sentence).lower().replace("grey", "gray").split()))
     low = re.sub(r"\s+lined (?:in|with) (?:the |an? )?((?:[\w-]+ )*?[\w-]+)(?=$|[,;.]| and | with | on )", r", \1 lining", low)
     was, dyes, unused = before.cape if before else capes.Cape(), dict(before.dyes) if before else {}, []
     gone = [hit[1] for hit in re.finditer(armory.GONE, low)]
@@ -100,12 +104,14 @@ def understood(sentence, before=None):
     if sign and gone and any(re.search(rf"\b(?:{armory.CHEST[sign[0]]}|emblem|crest|sign)\b", one) for one in gone) and not found:
         sign = None
     edge = next((e for e in edges if e != "straight"), "straight" if edges else was.edge if not any(re.search(rf"\b(?:{capes.EDGES[was.edge][0]})\b", one) for one in gone) else "straight")
-    cape = capes.Cape(cut, edge, frozenset(keep | {*extras} - {"clasp"}), sign, bool(re.search(r"\bright (?:shoulder|side|arm)", low)) or was.right and "left" not in low, long, was.seed)
+    cape = capes.Cape(cut, edge, frozenset(keep | {*extras} - {"clasp"}), sign, bool(re.search(r"\bright (?:shoulder|side|arm)", low)) or was.right and "left" not in low, long, was.seed, model or was.model * (not cuts and not edges))
     return Order(cape, dyes, tuple(dict.fromkeys(unused)))
 
 
 def is_about(sentence):
     """Whether it asks for a cloak that the game has no cut for"""
+    if forge.is_about(sentence, ("cloak",)):
+        return True
     low = " ".join(sentence.lower().split())
     first = re.split(r",| with | and | that | which | of ", low)[0]
     if not (noun := re.search(rf"\b{NOUN}\b", first)) or re.search(r"\b(?:in|wearing|wears)\b", first[:noun.start()]) or re.search(r"\b(?:stand|rack|statue|painting|potion|bag)\b", low):
@@ -117,7 +123,7 @@ def is_about(sentence):
 
 def worn_in(text):
     """(the words, only the cloak) of an own cloak in a sentence about somebody: "a knight in plate, with a ragged black cloak with a silver skull on the back and a sword" """
-    for hit in re.finditer(rf"\s*,?\s*\b(?:in|wearing|wears|with|and|has)\s+(?=(?:an? |the |his |her |their )?(?:(?!in |with |and |wearing )[\w'-]+ ){{0,5}}{NOUN}\b)|,\s*(?=(?:an? |the )?(?:(?!in |with |and )[\w'-]+ ){{0,5}}{NOUN}\b)", text, re.I):
+    for hit in re.finditer(rf"^(?=(?:an?|the|his|her|their|my) (?:(?!in |with |and |wearing )[\w'-]+ ){{0,5}}{NOUN}(?:$|,| (?:with|from|in|of|and)\b))|\s*,?\s*\b(?:in|wearing|wears|with|and|has)\s+(?=(?:an? |the |his |her |their )?(?:(?!in |with |and |wearing )[\w'-]+ ){{0,5}}{NOUN}\b)|,\s*(?=(?:an? |the )?(?:(?!in |with |and )[\w'-]+ ){{0,5}}{NOUN}\b)", text, re.I):
         pieces, out, end = re.split(armory.ENDS, text[hit.end():], flags=re.I), "", hit.end()
         for n in range(0, len(pieces), 2):
             more = out + (pieces[n - 1] if n else "") + pieces[n]
@@ -132,6 +138,8 @@ def worn_in(text):
 # ---- making -------------------------------------------------------------------------------------------------------------------
 def told(order):
     cape = order.cape
+    if cape.model:
+        return f"a cloak of your own shape that moves with the body{forge.told_of(cape.model)}. Under it the game hides wings, but not a tail"
     more = [{"fur": "a fur collar", "feathers": "a mantle of feathers", "collar": "a high collar", "hood": "the hood laid back", "border": "a border", "runes": "runes along the hem"}[e] for e in sorted(cape.extras)]
     text = f"a cloak that moves with the body, cut {cape.cut}, {cape.edge} hem" + "".join(f", {one}" for one in more) + (f", a {cape.sign[0]} on the back" if cape.sign else "")
     return text + ". Under it the game hides wings, but not a tail"
@@ -139,6 +147,8 @@ def told(order):
 
 def sides_hidden(cape):
     """Which shoulders of the armor go under the cloth"""
+    if cape.model:
+        return forge.shoulders_under(cape.model)
     half = capes.CUTS[cape.cut].sides != (-1.0, 1.0)
     return {"HIDESHOL": int(not half or not cape.right), "HIDESHOR": int(not half or cape.right)}
 
@@ -190,6 +200,17 @@ def order_of(said):
     return order
 
 
+def title_of(sentence):
+    """What a cloak is called that gets no name"""
+    words = re.sub(r"^(?:an?|the|some) ", "", sentence, flags=re.I)
+    return (forge.named(words, "cloak") if forge.without(words)[1] else re.split(r",| with | and ", words, flags=re.I)[0]).title()
+
+
+def has_name(one):
+    """Whether the title of an armory.Known says more than its words, or it came from Blender: then "the Cloak of the Raven" is this one, and no other with feathers"""
+    return bool(forge.without(one.said[0])[1]) or one.title.lower() != title_of(one.said[0]).lower()
+
+
 def claims(name, sentence, own):
     known = those_of(own, lambda data: load_gff(data)[0])
     return bool(name and armory.called(name, known) or is_about(sentence))
@@ -199,11 +220,11 @@ def made(rows, tools):
     """shelf.Maker.made"""
     files, blueprints, things, known = {}, {}, [], those_of(tools.own, tools.opened)
     for n, (name, sentence) in enumerate(rows):
-        name, clean = " ".join(name.split()), " ".join(sentence.split()).replace(" | ", ", ")
+        name, clean = " ".join(name.split()), forge.kept_in(" ".join(sentence.split()).replace(" | ", ", "), "cloak")
         old = next(iter(armory.called(name, known)), None) or next((one for one in known if one.said == (clean,)), None)
         history = (clean,) if not old or old.said == (clean,) or is_about(clean) else (*old.said, clean)
         order = order_of(history)
-        title = old.title if old else name or re.sub(r"^(?:an?|the|some) ", "", re.split(r",| with | and ", clean, flags=re.I)[0], flags=re.I).title()
+        title = old.title if old else name or title_of(clean)
         code = old.code if old else tools.code(armory.short(title), {*blueprints, *files})
         fields = copy.deepcopy(old.fields) if old else tools.opened(modelbox.original_blueprint(f"{LIKE}.uti"))
         look = None
@@ -218,7 +239,7 @@ def made(rows, tools):
                 then = modelbox.color_fields(numbers_of(order_of(old.said)))
                 looks = {k: v if k not in then or v != then[k] else fields.get(k, v) for k, v in looks.items()}
             fields.update(looks)
-            what = told(order)
+            what = forge.said_before(told(order), history)
         if not old:
             said = lambda text: gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage(modelbox.Language.ENGLISH, modelbox.Gender.MALE): text} if text else {})
             fields.update({"PropertiesList": gff.List([]), "Cost": gff.Dword(0), "AddCost": gff.Dword(0), "Identified": gff.Byte(1), "Description": said(""), "DescIdentified": said(""), "TemplateResRef": gff.ResRef(code),
