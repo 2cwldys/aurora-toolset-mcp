@@ -29,7 +29,7 @@ Files: <area>.are (properties, tiles), .git (objects, sound settings), .gic (com
 | Advanced | PvP (PlayerVsPlayer 0 none, 1 party, 2 full, 3 module default), No Rest (NoRest), Listen/Spot modifiers, Tag, Terrain Type (Flags: 1 interior, 2 underground, 4 natural), Loading Screen (LoadScreenID), Variables |
 
 Interior: set Interior, usually Always Day or Night, no sky, rain or snow. Caves: Interior + Underground + Natural.
-Exterior: Cycle Day and Night, light fog, a skybox. The flags change hearing through walls, map reveal and some feats.
+Exterior: Cycle Day and Night, light fog, a skybox, which `new_area` chooses by the ground and the weather ("no sky" in `mood` leaves it out; `preview(area="NAME > sky")` looks up at it). The flags change hearing through walls, map reveal and some feats.
 Night areas and dungeons need light: per tile lights (Tile_MainLight1/2, source lights) or light placeables.
 Avoid area heartbeat scripts. Note old values before changing them.
 Lights of one tile: `press_button` "Select Terrain", right-click the tile > Tile Properties, `set_field` a light. It has 32 fixed

@@ -21,9 +21,11 @@
 - **Reconnecting** to a toolset that is already open is refused unless its title shows the `_agent` copy.
 - **Pictures show only the toolset**, also when other windows cover it.
 - **Ctrl+Alt+End stops it, and it stays stopped** until you have said how it goes on: go on, take the last step back, or something else. Until then every tool refuses, whatever the agent answers. A "no" or a question of yours lets nothing go on either,
-  and it also holds if the agent's program ends and is started again: the next one finds the stop, and asks you first. See [Using it](USING.md#stop-ctrlaltend).
+  and it also holds if the agent's program ends and is started again: the next one that works on this module finds the stop, and asks you first. It tells you what was made until then, also of a step that was cut off in the middle,
+  and going on makes nothing of it twice. See [Using it](USING.md#stop-ctrlaltend).
 - **Nobody says yes for you.** A yes that an agent passes on doesn't count if it comes faster than anybody could have read what is asked. Do you want more than that? With `yes: button` in `settings.txt` only your own click counts,
-  for everything that changes your module: once for what you saw, and for work by hand for one wish and at most a quarter of an hour. The agent can switch that on, and only you can switch it off.
+  for everything that changes your module: once for what you saw, and for work by hand for one wish and at most a quarter of an hour. Claude's programs don't tell where one wish ends and the next begins, so there it is five minutes at most.
+  The agent can switch that on, and only you can switch it off. A slip in that line, such as `yes: buttons`, counts as the strict choice, and the agent tells you about it.
 - **What this doesn't stop:** an agent that means harm and has other tools besides these, such as a command line. This keeps one in check that hurries, forgets or misunderstands you.
 - **Questions are read, not clicked away.** If the toolset asks something, the agent gets the words and what they mean, and
   nothing else is done until it is answered. It is told to ask you before anything is overwritten or deleted.

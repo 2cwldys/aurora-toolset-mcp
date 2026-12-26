@@ -1,10 +1,1 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
-make_placeable
-make_thing
-model_for_blender
-models
-objects
-repair_model
-sculpt
-sculpting
-things

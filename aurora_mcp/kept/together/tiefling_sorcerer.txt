@@ -2,7 +2,7 @@
 world: installed
 call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
 call: make_person(who="Zarra: a red skinned tiefling sorcerer, level 8, with a long forked tail with a black tip and ram horns, in spiked black plate with a red skull on the chest, with a purplish red glowing axe, who knows Fireball")
-shows: armor shelf.GIVERS 2, bodies shelf.GIVERS, people shelf.FOLK, rooms shelf.PLANNERS, rules shelf.GIVERS, weapons shelf.MAKERS
+shows: bodies shelf.GIVERS, equipment shelf.GIVERS 2, people shelf.FOLK, rooms shelf.PLANNERS, rules shelf.GIVERS, weapons shelf.MAKERS
 accepted: after update 253, 2026-12-25, fe54d128: the first one
 accepted: after update 288, 2026-12-26, f154ee77: a hall without rooms says that it has no floor yet
 ---

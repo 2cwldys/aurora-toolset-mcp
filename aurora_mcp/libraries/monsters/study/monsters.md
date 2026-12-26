@@ -77,7 +77,7 @@ inspect_monsters("Proving Ground")
 
 ## Fights: standing creatures and encounters
 
-A creature you place stands there from the start and does not come back. An **encounter** is a shape on the ground that spawns creatures when a hostile one, usually a player, walks in. It can respawn and picks by the party's level. There is no one-sentence way to draw one yet: the agent does it in the toolset window, choosing an encounter from the palette, drawing its shape and adding spawn points. The guide `encounters` has the settings.
+A creature you place stands there from the start and does not come back. An **encounter** is a shape on the ground that spawns creatures when a hostile one, usually a player, walks in. It can respawn and picks by the party's level. One sentence draws it: *"four goblins ambush the party at the bridge"*, also with creatures of your own, by their name. [Ambushes and waves](../../encounters/study/ambushes.md) shows how, and the guide `encounters` has the settings.
 
 > [!NOTE]
 > Compare challenge rating, not level, with the party. It ignores paralysis, poison, level drain and spell casters, which are far deadlier than the number says at low levels. Play test.

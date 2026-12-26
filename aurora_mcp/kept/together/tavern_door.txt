@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 115, 2026-12-25, f318430f: the first one
 accepted: after update 230, 2026-12-25, ed625bb0: how large a thing is stands in words now, nothing else is different
 accepted: after update 225, 2026-12-25, 17d4c5fd: players begin at the way in that the plan tells, no longer in the middle
+accepted: after update 308, 2026-12-26, 3d8a82ba: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -59,7 +60,7 @@ module
   brown_conjurers.uti
     fields: BaseItem 16, Cloth1Color 3, Cloth2Color 174, Cost 1, Identified 1, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Conjurer's Robe", Metal1Color 35, Metal2Color 35, PaletteID 5, StackSize 1
     ArmorPart: Belt 11, LBicep 8, LFArm 22, LFoot 8, LHand 1, LShin 14, LShoul 11, LThigh 8, Neck 1, Pelvis 3, RBicep 8, RFArm 22, RFoot 8, RHand 1, RShin 14, RShoul 11, RThigh 8, Robe 4, Torso 19
-  millbrook.are: "Millbrook", tileset ttr01, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+  millbrook.are: "Millbrook", tileset ttr01, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
       House 1: at 9 2, turned 3
       House 2: at 9 7, turned 2

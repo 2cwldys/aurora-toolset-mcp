@@ -189,7 +189,7 @@ class Weapons(base.WithToolset):
             rows.append({"path": ["Special", "Widowmaker"], "resref": "old_axe", "tab": "Custom"})
             files, item, made = forge("with a blue glow", "Widowmaker")
             self.assertEqual((made.code, made.title, str(item["Tag"]), int(item["ModelPart3"]), len(item["PropertiesList"])), ("old_axe", "Widowmaker", "WIDOW", 35, 2))
-            self.assertTrue(str(item["Comment"]).startswith("mine\n"))
+            self.assertTrue(str(item["Comment"]).startswith("mine\r\n"))  # as the toolset writes a new line
             self.assertIsNone(smithy.wish_of("Nobody", "with a blue glow", now(), own)[0])
 
     def test_gems_shields_staves_and_arrows(self):

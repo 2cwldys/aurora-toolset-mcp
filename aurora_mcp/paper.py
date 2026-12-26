@@ -592,6 +592,7 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
         aurora_mcp.page.show = lambda scene, *given, **more: (now[0].scenes.append(scene), (None, ""))[1]  # nobody looks at it
         aurora_mcp.page.ask = lambda question, how="": now[0].questions.append(question) or ""
+        aurora_mcp.meanwhile = lambda do: do()  # whoever looks at what was asked finds it at once
         aurora_mcp.held.SOON.update(stop=0, yes=0)  # who answers here needs no time to think
         aurora_mcp.let_go()
         aurora_mcp.hold.over()

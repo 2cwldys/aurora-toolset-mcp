@@ -5,6 +5,8 @@ import math
 from module_check import load_gff
 from terrain import TILE
 
+STEP = TILE / 14  # meters. Shorter than the room that somebody needs (twice walk.ROOM), so no step goes over a fence, and short enough for a doorway. It fits into a tile, so equal tiles are looked at once
+
 
 def entrances(root, code, files, entry=None):
     """Where players come in: at the start of the module, and through doors and transitions from other areas. entry: plans.Plan.entry, where they will begin in the first area of a module. While that
@@ -23,6 +25,13 @@ def entrances(root, code, files, entry=None):
             middle = [sum(float(corner[f"Point{axis}"]) for corner in corners) / len(corners) for axis in "XY"]
             spots.append((float(one["XPosition"]) + middle[0], float(one["YPosition"]) + middle[1]))
     return spots
+
+
+def course(way, at, reach=2.0):
+    """The angle in which a way leads at one of its spots: from so many meters before it to as many behind it, for from one spot to the next it only goes straight or aslant"""
+    far = lambda side: next((spot for spot in side if math.dist(spot, way[at]) >= reach), side[-1] if side else way[at])
+    (x1, y1), (x2, y2) = far(way[:at][::-1]), far(way[at + 1:])
+    return math.atan2(y2 - y1, x2 - x1)
 
 
 def before(files):
@@ -47,7 +56,7 @@ class Ways:
         self.ground, self.starts, self.far, self.back = ground, list(starts), {}, {}
         if not ground:
             return
-        self.step = max(1.0, max(ground.width, ground.height) * TILE / 100)
+        self.step = STEP
         if not self.starts:  # nobody knows where they come from: from the lowest open corner
             self.starts = [spot for x in range(5, int(ground.width * TILE), 5) for y in range(5, int(ground.height * TILE), 5) if ground.stands(*(spot := (float(x), float(y))))][:1]
         self.walk()
@@ -67,10 +76,11 @@ class Ways:
 
     def walk(self):
         free, todo = {}, []
+        around = range(-math.ceil(2.5 / self.step), math.ceil(2.5 / self.step) + 1)  # a door itself stands where nobody walks
         for x, y in self.starts:
             col, row = self.cell(x, y)
-            for a in range(-2, 3):
-                for b in range(-2, 3):
+            for a in around:
+                for b in around:
                     if self.ground.stands(*self.spot((col + a, row + b))):
                         todo.append((math.hypot(a, b) * self.step, (col + a, row + b), ()))
         heapq.heapify(todo)
@@ -103,7 +113,11 @@ class Ways:
         return out[::-1]
 
     def wide(self, x, y, most=6):
-        """How many meters of open ground lie across a spot, at the narrowest"""
+        """How many meters of open ground lie across a spot, at the narrowest. most: so far to each side"""
         col, row = self.cell(x, y)
-        open_ = lambda a, b: next((n for n in range(1, most + 1) if (col + a * n, row + b * n) not in self.far), most + 1) - 1
-        return min(1 + open_(a, b) + open_(-a, -b) for a, b in ((1, 0), (0, 1), (1, 1), (1, -1))) * self.step
+
+        def across(a, b):
+            step = math.hypot(a, b) * self.step
+            open_ = lambda side: next((n for n in range(1, round(most / step) + 1) if (col + side * a * n, row + side * b * n) not in self.far), round(most / step) + 1) - 1
+            return (1 + open_(1) + open_(-1)) * step
+        return min(across(a, b) for a, b in ((1, 0), (0, 1), (1, 1), (1, -1)))

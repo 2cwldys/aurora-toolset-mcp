@@ -25,7 +25,9 @@ A dungeon for level 5 needs more than monsters: chests with things worth that le
 grade("Old Mine", "how hard is it?")
 ```
 
-The answer lists who fights and with what challenge, and what each chest holds. In a mine with one goblin it says: *its fights suit 4 players of level 1.* Without a number of people a party of four is meant.
+The answer lists every fight and how hard it is, and what each chest holds. In a mine with one goblin it says: *its fights suit 4 players of level 1.* Without a number of people a party of four is meant.
+
+Whoever stands close together fights together, so they count together: *4 x Goblin, Ogre at 12, 30: challenge 0.25 to 5, together as hard as one of 5.5*.
 
 ### 2. Make it fit
 ```python
@@ -58,7 +60,7 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 | What | The rule |
 |:--|:--|
-| Fights | A creature with a challenge as high as the level is fair for four. Four more is a boss |
+| Fights | Everybody within 15 m of one another, or all that an encounter brings. Twice as many are two more: four of challenge 3 are as hard as one of 7. As high as the level is fair for four, four more is a boss |
 | Finds | `itemvalue.2da` of the game names the dearest single thing for each level: 5,000 gold at level 5 |
 | Traps | The harm comes from the trap's own script. The weakest of that level shall survive two |
 | Locks | What a rogue of that level opens with time |

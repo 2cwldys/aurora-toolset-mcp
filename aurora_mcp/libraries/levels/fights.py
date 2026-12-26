@@ -1,6 +1,7 @@
 """Encounters for a level: whoever is too weak or too strong in the list makes room for others of the same kind. Who stands somewhere is only measured, never changed. Library "levels"."""
 import collections
 import functools
+import math
 
 from nwn import gff
 
@@ -11,7 +12,7 @@ from module_check import load_gff, with_variables
 
 MARK = "AU_FOES"
 FEW, MANY = 2, 4  # different ones in a list: with fewer than two it gets others, up to four
-LOW, HIGH = 5, 1  # so far below and above a fair fight of one: several come at once, and the game takes the weaker ones for a weak party
+LOW, HIGH = 5, 1  # so far below and above a fair fight of one, if three come at once: the game takes the weaker ones for a weak party
 
 
 class Kind:
@@ -46,9 +47,9 @@ class Kind:
 def fitted(root, level, party, kind, yard, hands):
     """-> ([(name, spot, what becomes of it)], whether something was changed). hands: yardstick.Hands"""
     rows, changed, fair = [], False, yard.fair(level, party)
-    low, high = max(0.0, fair - LOW), max(1.0, fair + HIGH)
     for one in root.get("Encounter List") or ():
-        there, name, at = [*(one.get("CreatureList") or ())], yardstick.name_of(one), yardstick.spot(one)
+        there, name, at, more = [*(one.get("CreatureList") or ())], yardstick.name_of(one), yardstick.spot(one), 2 * math.log2(yardstick.at_a_time(one) / 3)  # six at once have to be weaker than three
+        low, high = max(0.0, fair - LOW - more), max(1.0, fair + HIGH - more)
         good = [who for who in there if low <= float(who.get("CR", 0)) <= high]
         if not there or len(good) == len(there):
             continue
@@ -56,7 +57,7 @@ def fitted(root, level, party, kind, yard, hands):
         bad = [f"{who['ResRef']} {float(who.get('CR', 0)):g}" for who in there if who not in good]
         new = kind.others({str(who["ResRef"]).lower() for who in there}, low, high)
         if not good and not new:
-            rows.append((name, at, f"stays, though it doesn't fit ({', '.join(bad)}): nobody of that kind has a challenge of {low:g} to {high:g}. find_blueprints shows others"))
+            rows.append((name, at, f"stays, though it doesn't fit ({', '.join(bad)}): nobody of that kind has a challenge of {round(low, 1):g} to {round(high, 1):g}. find_blueprints shows others"))
             continue
         middle = (low + high) / 2 + 1
         chosen = sorted(sorted(new, key=lambda row: (abs(row["cr"] - middle), row["resref"]))[:MANY - len(good) if len(good) < FEW else 0], key=lambda row: row["cr"])
@@ -70,8 +71,7 @@ def fitted(root, level, party, kind, yard, hands):
         with_variables(one, {MARK: level})
         rows.append((name, at, told))
         changed = True
-    fights = yardstick.level_there(root, kind.files, party)
-    placed, _ = yardstick.foes(root, kind.files)
-    if wrong := sorted({f"{who.name} ({who.cr:g})" for who in placed if who.cr > fair + 4 or who.cr < fair - 6}):
-        rows += [("Who stands there", placed[0].where, f"isn't changed. Out of line with level {level}: {', '.join(wrong[:8])}. edit_blueprint makes somebody stronger or weaker, together they are for level {fights}")]
+    if wrong := [one for one in yardstick.fights(root, kind.files, yard) if not one.calls and not yardstick.WEAK < one.hard - fair <= yardstick.STRONG]:
+        those = [f"{yardstick.told_fight(one, level, party)[0]} ({round(yardstick.rating(one.hard), 1):g})" for one in wrong]
+        rows += [("Who stands there", wrong[0].where, f"isn't changed. Out of line with level {level}: {'; '.join(dict.fromkeys(those[:8]))}. edit_blueprint makes somebody stronger or weaker")]
     return rows, changed

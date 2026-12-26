@@ -6,11 +6,11 @@ call: make_person(who="Elira: an elf wizard in a blue robe, level 5, who knows I
 call: place(area="Frosthold", things=[{"kind": "placeable", "what": "Barrel", "next_to": "Elira"}])
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 160, 2026-12-25, 8adcd6f4: the first line names the hak that was written into
 accepted: after update 160, 2026-12-25, ae9e2bfa: in the palette people stand among their own, not all under Humans
 accepted: after update 217, 2026-12-25, 96079eb9: levels bring the feats that the game recommends for the class and allows, also on paper
 accepted: after update 225, 2026-12-25, 3d0f809e: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 234, 2026-12-25, b60ad453: two changes came together: the feats that the game recommends, and players begin at the way in
+accepted: after update 308, 2026-12-26, fdbc9572: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -67,7 +67,7 @@ module
     Equip_ItemList: blue_wizards, nw_wdbqs001
     FeatList: 40, 235, 236, 256, 237, 238, 239, 240, 354, 51, 303, 945, 944, 946
     SkillList: 7 is 2, 18 is 2
-  frosthold.are: "Frosthold", tileset ttr01, 8 x 8 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+  frosthold.are: "Frosthold", tileset ttr01, 8 x 8 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
       House 1: at 5 2, turned 0
       House 2: at 1 3, turned 2

@@ -29,6 +29,7 @@ GitHub's computers have no Neverwinter Nights, and waiting there for an answer i
 | `previewer.yml` | the same | Do both servers and the page work, and does a real browser draw a room? |
 | `codeql.yml` | a push to main, a pull request, once a week | GitHub's own scan for security faults |
 | `wiki.yml` | a change of the wiki, once a week | Does each page say what the docs say? |
+| `wiki.yml` | every job of main is green | No question: the wiki is made anew from main, unless somebody's own harness was first. So it follows a merge with the button, too |
 
 **Why is a job skipped?** Under its name each job says what it looks at, in a line `covers`. If none of that changed since the newest commit that was green, it is skipped. When in doubt, everything runs. The patch notes and the secret scan always run.
 

@@ -44,8 +44,8 @@ import turns  # noqa: E402  (who may work now)
 
 TRIAL = "try/next"
 API = "https://api.github.com"
-LONG = "aurora_mcp/test_harness.py"  # it is run in parts
-PARTS = 5
+LONG = "aurora_mcp/test_harness.py"  # the longest one
+PARTS = {LONG: 5, "aurora_mcp/test_kept.py": 3}  # files whose tests are run in so many parts, side by side
 MOST = 300  # seconds for one check
 SOON = 30  # seconds that a test gives at least to what shall be done at once, or to what it waits for
 LITTLE = 10  # percent of the processor. With so little, beside a game, a check may take four times as long
@@ -93,14 +93,19 @@ def tests_in(folder, file):
             for part in one.body if isinstance(part, ast.FunctionDef) and part.name.startswith("test")]
 
 
+def in_parts(folder, file):
+    """[(name, its tests)] of a file that is run in parts. Each test is in one of them"""
+    names, many = tests_in(folder, file) if (folder / file).is_file() else (), PARTS[file]
+    return [(f"{Path(file).stem} {n + 1}/{many}", names[n::many]) for n in range(many) if names[n::many]]
+
+
 def checks(folder, base="origin/main"):
     """Everything the workflows do that can be done here"""
     python, out = [sys.executable, "-X", "utf8", "-W", "ignore"], []
     github = lambda system, file, *names: [*python, str(HERE / "as_github.py"), str(folder), system, file, *names]
-    names = tests_in(folder, LONG)
-    out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}", github("windows", LONG, *names[n::PARTS]), folder, ("windows",), github("here", LONG)) for n in range(PARTS)]
-    out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS} as on Linux", github("linux", LONG, *names[n::PARTS]), folder, ("wine",)) for n in range(PARTS)]
-    out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file != LONG]
+    out += [Check(name, github("windows", file, *some), folder, ("windows",) if file == LONG else what_changed.run_by(workflow(folder), file), github("here", file)) for file in PARTS for name, some in in_parts(folder, file)]
+    out += [Check(f"{name} as on Linux", github("linux", LONG, *some), folder, ("wine",)) for name, some in in_parts(folder, LONG)]
+    out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file not in PARTS]
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
@@ -231,7 +236,7 @@ def run_all(every, most, say=print, longest=0, ended=None):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
     that wait until no game runs])"""
     longest = longest or patience()
-    waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, [], itertools.count()
+    waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "test_kept", "kept results"))), {}, [], itertools.count()
     env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         while waiting or running:

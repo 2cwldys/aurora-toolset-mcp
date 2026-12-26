@@ -2,6 +2,7 @@
 
 Every step still goes through Driver.act, so the stop key, the log and the questions of the toolset work as always."""
 import collections
+import contextlib
 import difflib
 import functools
 import io
@@ -43,6 +44,7 @@ import ways
 import whereto
 import whole
 from copies import back_up
+from driver import Halted
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in, packed
 from palette import FILES
@@ -1028,6 +1030,8 @@ class Jobs:
         area, done, self.new_ones, self.claimed = self.area(area), [], [], []
         todo, lost, self.somebody = meant.Sorting(self, area).sort(things)
         before = getattr(self.drv, "half", None) or ("", [])  # what a call placed that couldn't place all: who sends all of it again means the rest
+        if before[0] == area and before[2:]:  # the user had stopped it, and nothing could be saved any more. What stands there has to be in the file, or the same would be placed once more
+            self.saved()
         before, called = list(before[1]) if before[0] == area else [], {}
         houses = [thing["kind"] == "building" for _, thing in todo]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
@@ -1051,18 +1055,26 @@ class Jobs:
             except ValueError as err:
                 lost.append((asked, str(err)))
             except Exception as err:
+                kept, self.drv.half = "", (area, [asked for asked, *_ in done], "not saved")  # first of all: after a stop saving is refused, too
+                with contextlib.suppress(Exception):
+                    if done:
+                        self.saved()
+                        kept, self.drv.half = " and saved", self.drv.half[:2]
                 if done:
-                    self.saved()
-                    self.drv.half = area, [asked for asked, *_ in done]
-                    raise RuntimeError(f"Placed and saved: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
+                    raise RuntimeError(f"Placed{kept}: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
                 raise
         lost = [(asked, " ".join(why.replace("Nothing was placed.", " ").replace("Nothing was placed there.", " ").split())) for asked, why in lost]
         if lost and not done and not self.somebody:
             raise ValueError("Nothing was placed. " + " ".join(f"{asked.get('what')!r}: {why}" for asked, why in lost))
-        self.drv.half = (area, [asked for asked, *_ in done]) if lost else None
+        rest = (area, [asked for asked, *_ in done]) if lost else None
         if not done:
+            self.drv.half = rest
             return self.not_placed(lost) + self.notes
-        self.saved()
+        self.drv.half = area, [asked for asked, *_ in done], "not saved"  # until it is: the user may stop everything right here, and then all of it stands there and is in no file
+        try:
+            self.saved()
+        except Halted as err:
+            raise Halted(f"Placed: {'; '.join(text for _, _, text, _ in done)}. Then: {err}") from err
         if any([self.put_right(area, *new) for new in self.new_ones]):  # all of them, not only the first
             self.saved()
         gone = [n for n, (*_, check) in enumerate(done) if houses[n] and not check()]
@@ -1071,6 +1083,7 @@ class Jobs:
             for n in gone:
                 done[n] = *done[n][:2], *self.place_one(area, done[n][1])
             self.saved()
+        self.drv.half = rest
         if doors is not None and not any(thing["kind"] == "door" for _, thing in todo):
             if came := [one for one in self.objects(area, "door") if one not in doors]:
                 tag, x, y = came[0]
@@ -1409,7 +1422,7 @@ class Jobs:
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
-        if not best(rows, [name], lambda row: row[:1]):  # nothing is really called "The Bar", so it is about a bar
+        if not best(rows, [name], lambda row: row[:1], as_said=True):  # nothing is really called "The Bar", so it is about a bar
             name = re.sub(r"^\s*(?:the|an?|this|that|my|our|his|her|their)\s+(?=\S)", "", name, flags=re.I)
         asked = set(re.findall(r"\w+", name.lower()))
         hits = best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]  # a long table is a "Table, Long"
@@ -3272,15 +3285,17 @@ def listed(rows, most=40):
     return text + (f"; and {len(rows) - most} more" if len(rows) > most else "")
 
 
-def best(rows, path, names=lambda row: row):
-    """The rows whose end fits the path best: the same words, then the same beginning, then containing it as a word, then as part of one: "King" is no "Crow - Walking"."""
+def best(rows, path, names=lambda row: row, as_said=False):
+    """The rows whose end fits the path best: the same words, then the same beginning, then containing it as a word, then as part of one: "King" is no "Crow - Walking". as_said: with its article, or not
+    at all, for whoever has better words for a thing than the beginning of another one: "the bar" is no barrel"""
     plain = lambda text: " ".join(re.sub(r"0*(\d+)", r" \1 ", text.lower().replace("_", " ")).split())  # Garden01 is Garden 1
     wanted, folders = plain(path[-1]), [plain(p) for p in path[:-1]]
     rows = [r for r in rows if all(f in [plain(n) for n in names(r)[:-1]] for f in folders)]
     for fits in (lambda n: n == wanted, lambda n: n.startswith(wanted + " "), lambda n: f" {wanted} " in f" {n} ", lambda n: f" {wanted}" in f" {n}", lambda n: len(wanted) > 4 and wanted in n):
         if hits := [r for r in rows if fits(plain(names(r)[-1]))]:
             return hits
-    return []
+    bare = re.sub(r"^(?:an?|the|one|some) (?=\D)", "", wanted)  # people say "a cocoon", and it is called Cocoon
+    return best(rows, [bare], names) if bare != wanted and not as_said else []
 
 
 def ready(desk, areas, name, seconds=90):

@@ -843,6 +843,20 @@ def laid(o, step):
         settled(o.data, rel, others, 1.0 if (away or rel != "top" and step.get("flat") and o.name in loose()) and step.get("shape") in ("thing", "star", "heart", "crescent", "plate", "ring", "gem", "crucifix") else 0.5 if any(moved) or away else 0.15)
     if rel == "top" and step.get("shape") == "thing":
         grounded(o, others)
+    if rel == "under" and step.get("to") == "all" and others:
+        o["bears"], high = True, high.z - low.z
+        if A_LITTLE < (gap := air(o, others)) < 0.6 * high:
+            o.data.transform(Matrix.Translation(Vector((0, 0, gap + 0.04 * high))))
+
+
+def air(o, others, many=21):
+    """How far it is from the top of a piece to what is above it. The tail of a raven hangs lower than its belly, but behind the stump. Below zero they are in each other"""
+    (low, high), (a, b), below, above, gaps = box_of([o]), box_of(others), sampled([o])[0], sampled(others)[0], []
+    for n in range(many * many):
+        x, y = (max(low[i], a[i]) + (min(high[i], b[i]) - max(low[i], a[i])) * (k + 0.5) / many for i, k in enumerate(divmod(n, many)))
+        top, foot = below.ray_cast(Vector((x, y, high.z + 1)), Vector((0, 0, -1)))[0], above.ray_cast(Vector((x, y, a.z - 1)), Vector((0, 0, 1)))[0]
+        gaps += [foot.z - top.z] if top and foot else []
+    return min(gaps, default=0.0)
 
 
 def grounded(o, others):
@@ -1490,6 +1504,10 @@ def size(step):
     names = piece(step.get("piece"))
     low, high = box_of(names)
     foot = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    borne = [o for o in piece("all") if o not in names] if len(names) == 1 and names[0].get("bears") else []
+    if borne:  # its middle is that of its top, for the roots of a stump reach to one side
+        top = extent(v.co for v in names[0].data.vertices if v.co.z > high.z - 0.05 * (high.z - low.z))
+        foot.x, foot.y = (top[0].x + top[1].x) / 2, (top[0].y + top[1].y) / 2
     wanted = step.get("size") or (None, None, None)
     much = [w / max(1e-9, high[i] - low[i]) if w else None for i, w in enumerate(wanted)]
     if step.get("axis_share"):
@@ -1501,6 +1519,8 @@ def size(step):
     for o in names:
         for v in o.data.vertices:
             v.co = Vector([foot[i] + (v.co[i] - foot[i]) * (much[i] or 1) for i in range(3)])
+    for o in borne:  # what it bears stays on it
+        o.data.transform(Matrix.Translation(Vector((0, 0, (high.z - low.z) * ((much[2] or 1) - 1)))))
 
 
 def paint(step):
@@ -1742,6 +1762,34 @@ def leant(mesh, side, others):
     mesh.transform(Matrix.Translation(-way * (min(gaps) + A_LITTLE if gaps else (b - a).length)))
 
 
+def rest(some, heavy, most=40):
+    """How it comes to lie when nobody holds it: on three points of its own with the weight between them, the pose that is nearest to this one. heavy: where the load slides to, for there a wheel is
+    missing -> (degrees, the matrix), or None if it would have to turn more than that"""
+    bm, middle, much = bmesh.new(), Vector(), 0.0
+    for o in some:
+        for f in o.data.polygons:
+            middle, much = middle + f.center * f.area, much + f.area
+        for v in o.data.vertices:
+            bm.verts.new(v.co)
+    middle /= max(much, 1e-9)
+    middle.xy += 0.35 * (heavy - middle).xy
+    bmesh.ops.convex_hull(bm, input=[*bm.verts])
+    inside, best = sum((v.co for v in bm.verts), Vector()) / max(len(bm.verts), 1), None
+    for f in bm.faces:
+        corners = [v.co for v in f.verts]
+        way = (corners[1] - corners[0]).cross(corners[2] - corners[0])
+        if way.length < 1e-9:
+            continue
+        way.normalize()
+        if way.dot(corners[0] - inside) < 0:
+            way, corners = -way, corners[::-1]
+        spot, turn = middle + way * way.dot(corners[0] - middle), math.degrees(math.acos(max(-1.0, min(1.0, -way.z))))
+        if turn < min(most, best[0] if best else 360) and all((b - a).cross(spot - a).dot(way) > -1e-5 for a, b in zip(corners, corners[1:] + corners[:1])):
+            best = turn, way.rotation_difference(Vector((0, 0, -1))).to_matrix().to_4x4()
+    bm.free()
+    return best
+
+
 def lose(step):
     """A wheel is gone, and the rest leans to that side until it lies on the ground"""
     side, whole = -1 if step.get("side") == "left" else 1, box_of(piece("all"))
@@ -1762,9 +1810,14 @@ def lose(step):
             bpy.data.objects.remove(o)
         elif gone:
             edited(o, lambda bm, gone=gone: bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index in gone], context="FACES"), False)
-    lean = min(13.0, math.degrees(math.atan2(0.5 * (high.z - low.z), whole[1].x - whole[0].x)))
-    for o in piece("all"):
-        turned(o, (0, side * lean, 0), Vector())
+    if lean := rest(piece("all"), (low + high) / 2):
+        for o in piece("all"):
+            o.data.transform(lean[1])
+        lean = lean[0]
+    else:
+        lean = min(13.0, math.degrees(math.atan2(0.5 * (high.z - low.z), whole[1].x - whole[0].x)))
+        for o in piece("all"):
+            turned(o, (0, side * lean, 0), Vector())
     low, _ = box_of(piece("all"))
     for o in piece("all"):
         o.data.transform(Matrix.Translation((0, 0, whole[0].z - low.z)))
@@ -1929,10 +1982,10 @@ def lifted():
 SEEN = {"bend", "twist", "taper", "swell", "round", "circle", "crack", "rough", "trim", "cut", "hollow", "turn"}  # words for a shape: afterwards it is measured whether something happened
 
 
-def sampled():
-    """What everything looks like now: a tree of its surface, and how large it is"""
+def sampled(some=None):
+    """What everything looks like now, or these pieces: a tree of its surface, and how large it is"""
     spots, faces = [], []
-    for o in piece("all"):
+    for o in some or piece("all"):
         first = len(spots)
         spots += [v.co.copy() for v in o.data.vertices]
         faces += [[first + n for n in f.vertices] for f in o.data.polygons]
