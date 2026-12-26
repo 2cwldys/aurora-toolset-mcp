@@ -413,7 +413,9 @@ def shadows(faces, fields, many=5000):
                     a, b, c = (row[0] for row in rows)
                     there[field][x, y].append((tuple(o + v * (p - o) + w * (q - o) + n * 0.004 * size for o, p, q, n in zip(a, b, c, way)), way))
     asked = [(field, at, spot, way) for field, cells in there.items() for at, row in cells.items() for spot, way in row]
-    seen, every = [0.0] * len(asked), [0.0] * len(asked)
+    seen, every, alike = [0.0] * len(asked), defaultdict(float), defaultdict(list)
+    for k, (_, _, spot, normal) in enumerate(asked):
+        alike[normal].append((k, *spot))  # all spots of a flat side look the same way, so most is worked out once for all of them
     ways, side = 40, 96
     for n in range(ways):  # from everywhere above, and a little light that the ground gives back
         z = 1 - (n + 0.5) / ways * 1.45
@@ -421,7 +423,8 @@ def shadows(faces, fields, many=5000):
         way = r * math.cos(t), r * math.sin(t), z
         right = glb.unit(cross((0, 0, 1), way)) if abs(z) < 0.99 else (1.0, 0.0, 0.0)
         up = cross(way, right)
-        flat = lambda p: (dot(p, right), dot(p, up), dot(p, way))
+        (rx, ry, rz), (ux, uy, uz), (wx, wy, wz) = right, up, way
+        flat = lambda p: (p[0] * rx + p[1] * ry + p[2] * rz, p[0] * ux + p[1] * uy + p[2] * uz, p[0] * wx + p[1] * wy + p[2] * wz)
         ends = [flat(p) for p in ((x, y, z_) for x in (low[0], high[0]) for y in (low[1], high[1]) for z_ in (low[2], high[2]))]
         left, bottom = min(e[0] for e in ends), min(e[1] for e in ends)
         dots = (side - 1) / max(max(e[0] for e in ends) - left, max(e[1] for e in ends) - bottom, 1e-6)
@@ -431,27 +434,34 @@ def shadows(faces, fields, many=5000):
             whole = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
             if abs(whole) < 1e-9:
                 continue
-            for y in range(max(0, math.ceil(min(ay, by, cy))), min(side - 1, math.floor(max(ay, by, cy))) + 1):
-                for x in range(max(0, math.ceil(min(ax, bx, cx))), min(side - 1, math.floor(max(ax, bx, cx))) + 1):
-                    v = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / whole
-                    w = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / whole
+            first, last = max(0, math.ceil(min(ax, bx, cx))), min(side - 1, math.floor(max(ax, bx, cx))) + 1
+            lines = range(max(0, math.ceil(min(ay, by, cy))), min(side - 1, math.floor(max(ay, by, cy))) + 1)
+            bx, by, bz, cx, cy, cz = bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az
+            for y in lines:
+                off, row, inside = y - ay, y * side, False
+                p, q = cx * off, bx * off
+                for x in range(first, last):
+                    v, w = ((x - ax) * cy - p) / whole, (q - (x - ax) * by) / whole
                     if v >= 0 and w >= 0 and v + w <= 1:
-                        far = az + v * (bz - az) + w * (cz - az)
-                        if far > depth[y * side + x]:
-                            depth[y * side + x] = far
+                        inside, far = True, az + v * bz + w * cz
+                        if far > depth[row + x]:
+                            depth[row + x] = far
+                    elif inside:
+                        break  # a triangle has no hole: behind its edge comes nothing more in this row
         near, strong = 1.6 / dots, 1.0 if z > 0 else 0.35
-        for k, (_, _, spot, normal) in enumerate(asked):
+        for normal, row in alike.items():
             much = dot(normal, way)
             if much <= 0.02:
                 continue
-            x, y, far = flat(spot)
-            every[k] += much * strong
-            x, y = round((x - left) * dots), round((y - bottom) * dots)
-            if not (0 <= x < side and 0 <= y < side) or depth[y * side + x] < far + near / max(much, 0.3):
-                seen[k] += much * strong
+            light, room = much * strong, near / max(much, 0.3)
+            every[normal] += light
+            for k, px, py, pz in row:
+                x, y = round((px * rx + py * ry + pz * rz - left) * dots), round((px * ux + py * uy + pz * uz - bottom) * dots)
+                if not (0 <= x < side and 0 <= y < side) or depth[y * side + x] < px * wx + py * wy + pz * wz + room:
+                    seen[k] += light
     values = defaultdict(list)
-    for (field, at, _, _), a, b in zip(asked, seen, every):
-        values[field, at].append(a / b if b else 1.0)
+    for (field, at, _, normal), a in zip(asked, seen):
+        values[field, at].append(a / every[normal] if every[normal] else 1.0)
     out = {}
     for field, (wide, high_) in grids.items():
         rows = {at: sum(values[field, at]) / len(values[field, at]) for at in there[field]}

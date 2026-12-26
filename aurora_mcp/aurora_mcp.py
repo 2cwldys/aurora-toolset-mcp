@@ -4322,7 +4322,7 @@ def seen_words(lines, name, tileset, more):
         if lines and not tileset and one.lower() in (*plan.drv.areas(), *(plan.shown(a).lower() for a in plan.drv.areas())):
             return seen_area(one, "", None, None, None)
         found = tileset_by(tileset) if tileset else tileset_named(one) if re.fullmatch(r"[a-z]\w{2,15}", one.lower()) and one.lower() in tilebook.every(haks) else next(
-            (t for t in map(tileset_named, tilebook.every(haks)) if t.title.lower() == one.lower()), None) if len(one) > 3 else None
+            (tileset_named(file) for file in tilebook.every(haks) if tilebook.title(file, haks).lower() == one.lower()), None) if len(one) > 3 else None
         if found:
             hits = [(line, tilebook.find(found, line)) for line in lines] if tileset else []
             if missed := [line for line, hit in hits if not hit]:
