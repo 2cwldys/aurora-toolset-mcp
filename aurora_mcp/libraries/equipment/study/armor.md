@@ -44,7 +44,19 @@ make_person(who="a knight in the full Frostguard set", area="The Armory")
 make_thing(what="a red plume", name="Frostguard Helmet")
 ```
 
-Boots, gauntlets, belt and ring are only seen as icons: the game shows none of them on the body.
+Not everything that somebody wears is seen on them. For boots, gloves, belts, rings and amulets the game has no model, only a picture in the inventory:
+
+| Where it goes | Seen on the body | What others see |
+|---|---|---|
+| Head, body, back | Yes | The helmet, the armor or robe, the cloak |
+| Right and left hand | Yes | The weapon, the shield, the torch |
+| Feet | No | The shins and feet of the armor |
+| Hands | No | The forearms and hands of the armor |
+| Waist | No | The belt of the armor |
+| Rings, neck | No | Nothing |
+| Arrows, bolts, bullets | Only in flight | There is no quiver |
+
+That is why a set makes its boots, gauntlets and belt from the same look as its armor.
 
 **4. A cloak.** It hangs on the bones of the game's cloaks, so it swings when somebody walks. The sign on the back is seen from behind, so turn the page around.
 
