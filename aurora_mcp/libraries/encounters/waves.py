@@ -214,7 +214,8 @@ def as_trigger(site, number, words, said, bands, strip, dens):
         tags[where] = f"{TAG}{number}_{chr(65 + n)}"
         for spot in den.spots:
             added(site.root, "WaypointList", waypoint(tags[where], f"Ambush {number}: here they appear", *spot))
-    rows = {"AU_SAID": words, "AU_MADE": 1, "AU_GROUPS": len(bands), "AU_MOST": said.most, "AU_EVERY": said.every, "AU_AGAIN": said.again or 0, "AU_ONLY": said.only}
+    rows = {"AU_SAID": words, "AU_MADE": 1, "AU_GROUPS": len(bands), "AU_MOST": said.most, "AU_EVERY": said.every, "AU_AGAIN": said.again or 0, "AU_ONLY": said.only,
+            yardstick.CALLS: round(foes.strength(bands, said.most if said.every else 0), 1) or 0.1}
     if said.until:
         things = named(site, said.until, strip)
         rows["AU_UNTIL"] = str(things[0]["Tag"])
@@ -329,7 +330,7 @@ def level_of(site, said, strip):
         return level, "as that room was made fit for"
     if level := grading.made_for(site.root):
         return level, "as the area was made fit for"
-    if level := yardstick.level_there({**site.root, "Encounter List": by_hand(site.root)}, site.files, said.party):
+    if level := yardstick.level_there({**site.root, "Encounter List": by_hand(site.root), "TriggerList": []}, site.files, said.party, site.folk.kind.yard):
         return level, "which is what the monsters there are for"
     level = next((level for old in reversed(ours(site.root).values()) if (level := ambushes.all_of(old.said.split(NEXT)).level)), 0)
     return level, "as the ambush before it" if level else ""

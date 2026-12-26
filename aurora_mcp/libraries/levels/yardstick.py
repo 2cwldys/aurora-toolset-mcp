@@ -1,5 +1,6 @@
 """What fits a level: how dear a find may be, how strong a fight, how bad a trap, how hard a lock. All of it is read from the tables and scripts of the game or of the module's haks, never guessed here
 where a table knows it. The rest of the library measures with it. Library "levels"."""
+import collections
 import functools
 import math
 import re
@@ -9,10 +10,11 @@ from nwn import gff
 
 import filenames
 import hakbox
+import ratings
 import roomsense
 import store
 import takeover
-from module_check import load_gff
+from module_check import load_gff, variables_of
 from terrain import TILE, found_file
 
 HIGHEST = 40
@@ -41,11 +43,31 @@ class Trap(NamedTuple):
     undo: int
 
 
-class Foe(NamedTuple):
-    name: str
-    cr: float
+class Fight(NamedTuple):
+    foes: tuple      # ((name, challenge), ...) of all who stand there, or of those in the list of an encounter
     where: tuple
-    many: int = 1
+    hard: float      # all of them together, in steps
+    calls: tuple = ()  # the encounters that begin at that spot, or the trigger that calls them. (): they stand there
+
+
+NEAR = 15.0       # meters: whoever stands so near to one another fights together. With 5 or 30 the campaigns of the game come out the same within one level
+CALLS = "AU_HARD"  # a variable on a trigger that calls enemies with a script: how hard that fight is, in steps. Without it nobody could tell that somebody waits there
+WEAK, STRONG = -4, 4  # steps from a fair fight: four more is a boss
+
+
+def steps(cr):
+    """Challenge as steps of the same size: two of a kind are always two steps above one of them"""
+    return cr if cr >= 1 else 1 + 2 * math.log2(max(cr, 0.06))
+
+
+def rating(hard):
+    """The challenge of one creature that is so many steps strong"""
+    return hard if hard >= 1 else 2 ** ((hard - 1) / 2)
+
+
+def at_once(some):
+    """How strong they are together, in steps. some: the steps of each"""
+    return 2 * math.log2(whole) if (whole := sum(2 ** (one / 2) for one in some)) else -math.inf
 
 
 class Yard:
@@ -104,12 +126,13 @@ class Yard:
 
     @staticmethod
     def fair(level, party=PARTY):
-        """The challenge rating of one creature that is a fair fight. Four people of a level manage one of that number, twice as many a little more"""
-        return max(0.25, level + 1.25 * math.log2(party / PARTY))
+        """How hard a fair fight is, in steps. Four people of a level manage one creature with that number as its challenge, twice as many a little more"""
+        return level + 1.25 * math.log2(party / PARTY)
 
     @staticmethod
-    def meant_for(cr, party=PARTY):
-        return max(1, min(HIGHEST, round(cr - 1.25 * math.log2(party / PARTY))))
+    def meant_for(hard, party=PARTY):
+        """The level that such a fight is fair for"""
+        return max(1, min(HIGHEST, round(hard - 1.25 * math.log2(party / PARTY))))
 
     # ---- traps -------------------------------------------------------------------------------------
     @functools.cached_property
@@ -195,22 +218,56 @@ def hostile(files):
     return lambda number: number == 1 or number < len(groups) and takeover.standard(number, groups) == 1
 
 
-def challenge(cr, fields):
-    """How hard somebody is. Whom nobody has saved in the toolset yet still has the challenge of the one they were copied from: 0.25 for a chief of level 8. Of the 647 creatures of the game nobody above level 3
-    has less than a quarter of their levels, and in the middle it is four fifths of them"""
-    levels = sum(int(one.get("ClassLevel", 0)) for one in fields.get("ClassList") or ())
-    return round(0.8 * levels, 2) if levels > 3 and cr < levels / 4 else cr
+def challenge(cr, fields, rate):
+    """How hard somebody is: as it is saved, unless that can't be. Whom nobody has saved in the toolset yet still has the challenge of the one they were copied from: 0.25 for a chief of level 8. Of the 647 creatures
+    of the game only one is worked out to be more than two steps harder than it says. rate: a ratings.Ratings"""
+    known = rate.challenge(fields, hit=max(int(fields.get("HitPoints", 0)), rate.hit_points(fields)[0]))
+    return known if known and steps(known) - steps(cr) > 2 else cr
 
 
-def foes(root, files):
-    """[Foe] of those who stand there and fight the player, [(the encounter, [Foe])]"""
-    fights = hostile(files)
-    there = [Foe(name_of(one), challenge(float(one.get("ChallengeRating", 0)), one), spot(one)) for one in root.get("Creature List") or () if fights(int(one.get("FactionID", 1)))]
-    waiting = []
+def rated(files, yard):
+    """The ratings.Ratings for the people of a module. files: its own, for what they wear"""
+    return ratings.Ratings(yard.tables, lambda code: price_of(code, files, yard) or 0)
+
+
+def beside(some, near=NEAR):
+    """Those [(spot, ...)] in heaps: whoever has somebody of a heap near by belongs to it"""
+    left, heaps = [*some], []
+    while left:
+        heap = [left.pop(0)]
+        for one in heap:  # which grows meanwhile
+            close = [other for other in left if math.dist(other[0], one[0]) <= near]
+            heap += close
+            left = [other for other in left if not any(other is it for it in close)]
+        heaps.append(heap)
+    return heaps
+
+
+def fights(root, files, yard=None):
+    """[Fight]: who fights the player in an area, and who with whom. Four goblins by one fire are harder than one of them, so each by itself says too little: in eight chapters of the game's campaigns single
+    creatures came out three levels below what players have there, in the middle, and whole fights one and a half off. Encounters at one spot begin together"""
+    foe, rate = hostile(files), rated(files, yard or Yard())
+    there = [(spot(one), name_of(one), challenge(float(one.get("ChallengeRating", 0)), one, rate)) for one in root.get("Creature List") or () if foe(int(one.get("FactionID", 1)))]
+    out = [Fight(tuple((name, cr) for _, name, cr in heap), tuple(round(sum(one[0][n] for one in heap) / len(heap), 1) for n in (0, 1)) if len(heap) > 1 else heap[0][0], at_once(steps(cr) for *_, cr in heap)) for heap in beside(there)]
+    begins = collections.defaultdict(list)
     for one in root.get("Encounter List") or ():
         if int(one.get("Active", 1)):
-            waiting.append((one, [Foe(str(who.get("ResRef")), float(who.get("CR", 0)), spot(one)) for who in one.get("CreatureList") or ()]))
-    return there, waiting
+            some = tuple((str(who.get("ResRef")), float(who.get("CR", 0))) for who in one.get("CreatureList") or ())
+            begins[spot(one)].append((some, sum(steps(cr) for _, cr in some) / len(some) + 2 * math.log2(at_a_time(one)) if some else -math.inf, one))
+    out += [Fight(sum((some for some, _, _ in those), ()), at, at_once(hard for _, hard, _ in those), tuple(one for *_, one in those)) for at, those in begins.items()]
+    return out + [Fight((), spot(one), float(hard), (one,)) for one in root.get("TriggerList") or () if (hard := variables_of(one).get(CALLS)) is not None]
+
+
+def at_a_time(encounter):
+    """How many an encounter brings at once, in the middle: the game goes by how strong the party is"""
+    return max(1.0, (int(encounter.get("RecCreatures", 0)) + int(encounter.get("MaxCreatures", 0))) / 2)
+
+
+def hardest(there):
+    """How hard the fights of an area are, in steps, or None if nobody fights there. The easier half doesn't count: they are there to be many"""
+    strong = sorted(one.hard for one in there if one.hard > -math.inf)
+    strong = strong[len(strong) // 2:]
+    return sum(strong) / len(strong) if strong else None
 
 
 def an(word):
@@ -219,19 +276,37 @@ def an(word):
 
 def together(rows):
     """[(name, spot, what is said)] -> a line for all that are alike"""
+    times = lambda many, name: "" if many < 2 else f"{many} times " if name[:1].isdigit() else f"{many} x "
     alike = {}
     for name, at, said in rows:
         alike.setdefault((name, said), []).append(at)
     where = lambda spots: "; ".join(f"{x:g}, {y:g}" for x, y in spots[:4]) + (f" and {len(spots) - 4} more" if len(spots) > 4 else "")
-    return [f"- {f'{len(spots)} x ' if len(spots) > 1 else ''}{name} at {where(spots)}: {said}" for (name, said), spots in alike.items()]
+    return [f"- {times(len(spots), name)}{name} at {where(spots)}: {said}" for (name, said), spots in alike.items()]
 
 
-def level_there(root, files, party=PARTY):
-    """The level that the monsters of an area are for, or None if there are none. The weaker half doesn't count: they are there to be many"""
-    there, waiting = foes(root, files)
-    fights = sorted([one.cr for one in there] + [sum(one.cr for one in some) / len(some) for _, some in waiting if some])
-    strong = fights[len(fights) // 2:]
-    return Yard.meant_for(sum(strong) / len(strong), party) if strong else None
+def level_there(root, files, party=PARTY, yard=None):
+    """The level that the fights of an area are for, or None if there are none"""
+    hard = hardest(fights(root, files, yard))
+    return None if hard is None else Yard.meant_for(hard, party)
+
+
+def told_fight(one, level, party=PARTY):
+    """-> (who, how hard, what is wrong with it for that level or "")"""
+    away, place = one.hard - Yard.fair(level, party), f"at {one.where[0]:g}, {one.where[1]:g}"
+    number, alike = lambda hard: f"{round(rating(hard), 1):g}", collections.Counter(one.foes)
+    who = ", ".join([f"{f'{many} x ' if many > 1 else ''}{name}" for (name, _), many in alike.most_common()][:4]) + (f" and {len(alike) - 4} more" if len(alike) > 4 else "")
+    crs = sorted({cr for _, cr in one.foes})
+    each, most = " to ".join(f"{cr:g}" for cr in dict.fromkeys((crs[0], crs[-1]))) if crs else "", f"a hard fight is up to {number(Yard.fair(level, party) + STRONG)}"
+    if not one.calls:
+        said = f"challenge {each}" if len(one.foes) == 1 else f"challenge {each}{' each' if len(crs) == 1 else ''}, together as hard as one of {number(one.hard)}"
+        wrong = f"{who} {place} has a challenge of {each}: too strong, {most}" if len(one.foes) == 1 else f"{who} {place} together are as hard as one of {number(one.hard)}: too strong, {most}"
+        return who, said + (f", weak for level {level}" if away <= WEAK else ""), wrong if away > STRONG else ""
+    name, out = " and ".join(dict.fromkeys(map(name_of, one.calls))), away > STRONG or -math.inf < away < WEAK - 2
+    if "RecCreatures" not in one.calls[0]:
+        return name, f"calls enemies, together as hard as one of {number(one.hard)}", f"{name} {place} is too {'strong' if away > 0 else 'weak'} for level {level}" if out else ""
+    least, many = (sum(int(its.get(key, 0)) for its in one.calls) for key in ("RecCreatures", "MaxCreatures"))
+    return f"encounter {name}", f"challenge {each}, {least if least == many else f'{least} to {many}'} at once, as hard as one of {number(one.hard)}" if one.foes else "nobody in its list", (
+        f"The encounter {name} is too {'strong' if away > 0 else 'weak'} for level {level}" if out else "")
 
 
 def opened(entry):
@@ -252,27 +327,19 @@ def price_of(resref, files, yard, brought=None):
 
 def report(area, root, files, yard, level=None, party=PARTY):
     """How hard an area is, in lines, and what doesn't fit the level"""
-    own = level_there(root, files, party)
+    there = fights(root, files, yard)
+    own = None if (hard := hardest(there)) is None else yard.meant_for(hard, party)
     level, out, wrong, rows = level or own, [], [], []
-    there, waiting = foes(root, files)
     if not level:
         return [f"{area}: nobody there fights the player, so it has no level of its own. Say for which level it shall be."], []
     whom = "one player" if party == 1 else f"{party} players"
     out.append(f"{area}: its fights suit {whom} of level {own}." if own else f"{area}: nobody there fights the player. Measured for {whom} of level {level}:")
     if own and own != level:
         out[0] += f" Measured for level {level}:"
-    most = yard.fair(level, party)
-    for who in {one.name: one for one in there}.values():
-        many = sum(one.name == who.name for one in there)
-        if who.cr > most + 4:
-            wrong.append(f"{who.name} at {who.where[0]:g}, {who.where[1]:g} has a challenge of {who.cr:g}: too strong, a hard fight is up to {most + 4:g}")
-        out.append(f"- {many} x {who.name}, challenge {who.cr:g}" + (f": weak for level {level}" if who.cr < most - 6 else ""))
-    for one, some in waiting:
-        crs = [who.cr for who in some]
-        rows.append((f"encounter {name_of(one)}", spot(one), f"{f'challenge {min(crs):g} to {max(crs):g}' if crs else 'nobody in its list'}, {int(one.get('RecCreatures', 0))} to {int(one.get('MaxCreatures', 0))} at once"))
-        usual = sum(crs) / len(crs) if crs else most
-        if usual < most - 6 or usual > most + 3:
-            wrong.append(f"The encounter {name_of(one)} is too {'weak' if usual < most else 'strong'} for level {level}")
+    for one in there:
+        who, said, bad = told_fight(one, level, party)
+        rows.append((who, one.where, said))
+        wrong += [bad] if bad else []
     for one in [*(root.get("Placeable List") or ()), *(root.get("Door List") or ()), *(root.get("TriggerList") or ())]:
         what = f"{name_of(one)} at {spot(one)[0]:g}, {spot(one)[1]:g}"
         if opened(one):

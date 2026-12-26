@@ -104,7 +104,7 @@ class Who(unittest.TestCase):
         own = {"grim.utc": base.as_gff(gff.Struct(nothing, TemplateResRef=gff.ResRef("grim"), FirstName=whole.words("Grim"), LastName=whole.words(""), FactionID=gff.Word(1), Appearance_Type=gff.Word(6), ChallengeRating=gff.Float(0.25),
                                                    ClassList=gff.List([gff.Struct(2, Class=gff.Int(8), ClassLevel=gff.Short(8))])), b"UTC ")}
         folk = foes.Folk(own, (), yardstick.Yard(get=(bestiary() | own).get), [*ROWS, {"path": ["Grim"], "resref": "grim", "tab": "Custom", "cr": 0.25}])
-        self.assertEqual((folk.foe("grim").cr, folk.foe("t_goblin").cr), (6.4, 0.25))
+        self.assertEqual((folk.foe("grim").cr, folk.foe("t_goblin").cr), (5, 0.25))
 
     def test_who_is_not_there_is_said(self):
         with self.assertRaisesRegex(ValueError, 'called "kraken"\\. find_blueprints'):
@@ -160,10 +160,12 @@ class Tool(unittest.TestCase):
             self.assertEqual({str(one["CreatureList"][0]["ResRef"]): 0 for one in made}, {"t_goblin": 0, "t_wolf": 0})  # nothing that the game's encounters can't do: no trigger
             self.assertEqual(sum(int(one["MaxCreatures"]) for one in made), 6)
             self.assertFalse(self.root(module).get("TriggerList"))
-            self.say(module, "only at night, and when all are dead a troll comes")
+            self.assertIn(f"is a fight for level {yardstick.level_there(self.root(module), module.files())}, ", said)  # and whoever asks grade is told the same
+            said = self.say(module, "only at night, and when all are dead a troll comes")
             module.yes()
             root = self.root(module)
             self.assertFalse(root.get("Encounter List"))
+            self.assertRegex(said, rf"is a fight for level {yardstick.level_there(root, module.files())}\b")  # no encounter tells it any more, the trigger does
             one = root["TriggerList"][0]
             own = variables_of(one)
             self.assertEqual((str(one["ScriptOnEnter"]), own["AU_ONLY"], own["AU_AGAIN"], own["AU_WHO_3"], own["AU_WHEN_3"]), ("au_ambush", "night", -1, "t_troll*1", "dead"))

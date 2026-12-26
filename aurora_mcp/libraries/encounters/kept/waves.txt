@@ -7,6 +7,7 @@ call: make_encounter(area="Keep", what="which are there?")
 also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 301, 2026-12-26, 57368f95: the first one
+accepted: after update 308, 2026-12-26, d3eac0e2: the trigger of an ambush says how hard its fight is, so whoever measures the area counts it
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -179,7 +180,7 @@ module
       Geometry 2: PointX -2.21, PointY -1.90, PointZ 0.03
       Geometry 3: PointX 0.63, PointY -2.85, PointZ 0.03
       Geometry 4: PointX 2.21, PointY 1.90, PointZ 0.03
-      VarTable: AU_AGAIN -1, AU_FROM_1 AU_AMBUSH_1_A, AU_FROM_2 AU_AMBUSH_1_A, AU_FROM_3 AU_AMBUSH_1_A, AU_GROUPS 3, AU_MADE 1, AU_MOST 3, AU_ONLY night, AU_SAID "two waves of undead in room 3, 20 seconds between them, then a boss, only at night, comes back every night, the first one shouts 'Get them!' | never more than three at once", AU_SAYS_1 "Get them!", AU_WHEN_2 "after 20", AU_WHEN_3 dead, AU_WHO_1 "t_skeleton*4", AU_WHO_2 "t_skeleton*4", AU_WHO_3 "t_zombielord*1"
+      VarTable: AU_AGAIN -1, AU_FROM_1 AU_AMBUSH_1_A, AU_FROM_2 AU_AMBUSH_1_A, AU_FROM_3 AU_AMBUSH_1_A, AU_GROUPS 3, AU_HARD 7.00, AU_MADE 1, AU_MOST 3, AU_ONLY night, AU_SAID "two waves of undead in room 3, 20 seconds between them, then a boss, only at night, comes back every night, the first one shouts 'Get them!' | never more than three at once", AU_SAYS_1 "Get them!", AU_WHEN_2 "after 20", AU_WHEN_3 dead, AU_WHO_1 "t_skeleton*4", AU_WHO_2 "t_skeleton*4", AU_WHO_3 "t_zombielord*1"
     waypoint nw_waypoint001: at 21.8 91.8, 284°, Appearance 1, LocalizedName "Ambush 1: here they appear", Tag AU_AMBUSH_1_A
     waypoint nw_waypoint001: at 23.2 90.4, 292°, Appearance 1, LocalizedName "Ambush 1: here they appear", Tag AU_AMBUSH_1_A
     waypoint nw_waypoint001: at 23.2 93.2, 279°, Appearance 1, LocalizedName "Ambush 1: here they appear", Tag AU_AMBUSH_1_A
