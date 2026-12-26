@@ -105,6 +105,17 @@ function told(what) {
   notice(what.words, 8000, going || news.seen ? null : ['Show me', () => { news.show(what); news.go(); }]);
 }
 
+/** What is read or heard begins below the words at the top, however many lines they take */
+function under() {
+  const { right, bottom } = document.querySelector('header').getBoundingClientRect();
+  for (const list of [$('read'), $('sounds')]) {
+    list.style.top = '';
+    const { left, top, width } = list.getBoundingClientRect();
+    if (width && right > left && bottom + 12 > top) list.style.top = `${Math.ceil(bottom + 12)}px`;
+  }
+}
+addEventListener('resize', under);
+
 function about() {
   document.title = `${scene.title} · Aurora preview`;
   $('title').textContent = scene.title;
@@ -147,6 +158,7 @@ function about() {
   $('tags').replaceChildren(...(scene.tags ?? []).map(([, , , name]) => element('span', name)));
   moves();
   tagged();
+  under();
 }
 
 /** A fact that is a wide picture: a click shows it as large as the window */
