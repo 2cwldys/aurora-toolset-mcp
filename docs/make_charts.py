@@ -61,6 +61,9 @@ TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U000
 SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
          "server": ("\U0001f3f0", "The server", "does it"), "check": ("\U0001f50e", "agent.py", "asks you, checks")}
 
+TABLES = {"game": ("\U0001f4e6", "The game", "its table"), "haks": ("\U0001f5c2\ufe0f", "Haks", "higher wins"), "read": ("\U0001f50e", "read_2da", "what counts"),
+          "yours": ("\u270f\ufe0f", "change_2da", "your hak"), "add": ("\u2795", "add_haks", "on top"), "module": ("\U0001f3f0", "Your module", "reads it")}
+
 TESTS = {"commit": ("\U0001f4be", "A commit", "one thing"), "here": ("\U0001f50e", "harness.py", "all checks here"), "try": ("\U0001f9ea", "try/next", "a branch to try"),
          "hub": ("\U0001f916", "GitHub", "without the game"), "main": ("\U0001f3f0", "main", "for everybody"), "red": ("\U0001f6d1", "Red", "mend it")}
 NEWS = {"change": ("\U0001f528", "A change", "code and test"), "note": ("\U0001f4dd", "Patch note", "numbered"), "pit": ("\U0001f480", "Pitfall", "if it was a mend"),
@@ -181,6 +184,12 @@ CHARTS = {
                   "tall": ((360, 740), {"wish": (130, 50, 130, 72), "box": (130, 170, 164, 84), "model": (130, 300, 150, 84), "calls": (130, 430, 150, 84), "server": (130, 560, 150, 84), "check": (130, 686, 170, 84)}, [
                       ("wish.b", "box.t", "", "right"), ("box.b", "model.t", "tools", "right"), ("model.b", "calls.t", "a call", "right"), ("calls.b", "server.t", "", "right"), ("server.b", "check.t", "answer", "right"),
                       ("check.r", "model.r", "goes|on", (312, 500, "start"))])}),
+    "tables": (TABLES, "A table is read from the haks of your module, the highest first, else from the game. change_2da starts from that version and writes the whole table into a hak of your own. "
+               "With add_haks on top, your module reads yours. The files of the game and of others stay as they are", {
+                   "": ((830, 280), {"game": (86, 74, 130, 84), "haks": (86, 206, 130, 84), "read": (298, 140, 142, 88), "yours": (490, 140, 142, 88), "add": (662, 74, 120, 84), "module": (744, 206, 136, 84)}, [
+                       ("game.r", "read.l-18", "", "over"), ("haks.r", "read.l+18", "", "over"), ("read.r", "yours.l", "", "over"), ("yours.r", "add.l", "", "over"), ("add.r", "module.t", "", "over")]),
+                   "tall": ((360, 620), {"game": (94, 46, 130, 80), "haks": (266, 46, 130, 80), "read": (180, 176, 144, 84), "yours": (180, 302, 144, 84), "add": (180, 428, 130, 80), "module": (180, 550, 144, 80)}, [
+                       ("game.b", "read.l", "", "right"), ("haks.b", "read.r", "", "right"), ("read.b", "yours.t", "", "right"), ("yours.b", "add.t", "", "right"), ("add.b", "module.t", "", "right")])}),
     "tests": (TESTS, "A commit is checked on your computer with the same jobs as on GitHub. Then it goes to a branch to try, GitHub checks it without the game, and only what is green goes to main. What is red is mended and checked again", {
                   "": ((830, 300), {"commit": (72, 74, 112, 88), "here": (240, 74, 136, 88), "try": (420, 74, 136, 88), "hub": (600, 74, 140, 88), "main": (758, 74, 110, 88), "red": (420, 232, 120, 84)}, [
                       ("commit.r", "here.l", "", "over"), ("here.r", "try.l", "green", "over"), ("try.r", "hub.l", "pushed", "over"), ("hub.r", "main.l", "green", "over"),

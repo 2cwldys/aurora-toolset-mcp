@@ -1,6 +1,5 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
 add_haks
-change_2da
 change_script
 check_haks
 compile_script
@@ -20,7 +19,6 @@ make_release
 make_script
 make_thing
 memory
-merge_2da
 model_for_blender
 models
 module
@@ -29,7 +27,6 @@ nwnx_server
 nwscript
 objects
 pitfalls
-read_2da
 read_fields
 recipes
 repair_model
@@ -42,7 +39,6 @@ sharpen_textures
 show_in_game
 store
 story
-study_2da
 things
 think_tank
 verify_custom_content
