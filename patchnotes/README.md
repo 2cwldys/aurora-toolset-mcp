@@ -11,6 +11,15 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 262 | 2026-12-25 | [A sculpture that you change before your yes is shown again](0262-a-sculpture-that-you-change-before-your-yes-is-sho.md) |
+| 261 | 2026-12-25 | [A cloak in another color keeps its magic, its hood and its trim](0261-a-cloak-in-another-color-keeps-its-magic-its-hood.md) |
+| 260 | 2026-12-25 | [A new tileset and the buildings in it are one wish](0260-a-new-tileset-and-the-buildings-in-it-are-one-wish.md) |
+| 259 | 2026-12-25 | [A script that calls something unknown is told what is wrong](0259-a-script-that-calls-something-unknown-is-told-what.md) |
+| 258 | 2026-12-25 | [A tag on somebody stays on them](0258-a-tag-on-somebody-stays-on-them.md) |
+| 257 | 2026-12-25 | [People in a module with tables of its own](0257-people-in-a-module-with-tables-of-its-own.md) |
+| 256 | 2026-12-25 | [Own things and people of other modules can come before the first area](0256-own-things-and-people-of-other-modules-can-come-be.md) |
+| 255 | 2026-12-25 | [Say who and what is in which room](0255-say-who-and-what-is-in-which-room.md) |
+| 254 | 2026-12-25 | [Harder from room to room](0254-harder-from-room-to-room.md) |
 | 253 | 2026-12-25 | [Two swords of one wish keep their own looks after your yes](0253-two-swords-of-one-wish-keep-their-own-looks-after.md) |
 | 252 | 2026-12-25 | [Traps, loot and a level for single rooms](0252-traps-loot-and-a-level-for-single-rooms.md) |
 | 251 | 2026-12-25 | [New things begin with the nearest one of the game](0251-new-things-begin-with-the-nearest-one-of-the-game.md) |
