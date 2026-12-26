@@ -70,8 +70,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   clothes alone only when nobody made in the same wish wears them.
 - **A walk goes along a bare wall** (`viewpoint.tour`, `phone.way_through`): the farthest spot of an area is a corner. The walk begins at the door of the room that matters, goes to its people and ends
   before its heart, and looks at them on the way, but never through a wall.
+- **Numbers cover the picture on the phone** (`phone/index.html`, `Album.seen`): 16 circles lay over a hall, most of them on one another. They begin switched off, those that would touch give way to what is
+  nearer to the eye, and what is behind a wall has none. The user's own tags always show.
 - **An inside on the phone is a black hole** (`Album.lent`, `World.softly`, `World.opened`): candles are too dark for daylight, pure black looks broken, and the black tops of walls and arches lie across the
   rooms from above. The album lifts the light up to what it measured, puts a dark tone of that light behind it, and cuts off what is higher than a door. The area itself stays as it is.
+- **The same preview stands there twice** (`Phone.write`): an earlier step of a wish is no other plan. Only the newest of one number and one name stays, but tags that were set on the earlier one are still read (`older`).
+- **An empty gray box in the list on the phone** (`Phone.with_photos`): nobody takes a small picture of what is only planned. The photo of its preview does it.
 - **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
 
 ## The user's words

@@ -60,9 +60,9 @@ Say "I'm away from the PC", "I'm on my phone" or "mobile mode". It lasts until y
 - **After each change that was saved you get a picture** of what is new, with one line of text. In fast mode there is one at the end.
 - **No page opens on your PC** meanwhile. The pictures are taken by a browser without a window.
 - **Questions are short,** so that yes or no is enough, and the work goes on without waiting where it can.
-- **"Show me" gives you a page for the phone.** Turn the thing with a finger, by day and by night, play its movements, or walk through an area. The last three previews stay there to compare.
-- **Each thing on it has a number.** Tap it to see what it is, and say in the chat: "make #3 bigger".
-- **Set your own tags there.** Press Tag, then tap what you mean: a throne, a left hand, a spot on the floor. The page says what it is, and you can write a few words on it. The flag stays on its thing
+- **"Show me" gives you a page for the phone.** Turn the thing with a finger, by day and by night, play its movements, or walk through an area. A house begins with a look into the room where the people are; its other rooms and the view from above are one tap away. The last three previews stay there to compare.
+- **Each thing on it has a number.** Press Numbers to see them. Tap one to see what it is, and say in the chat: "make #3 bigger".
+- **Set your own tags there.** Press "Tag something", then tap what you mean: a throne, a left hand, a spot on the floor. The page says what it is, and you can write a few words on it. The flag stays on its thing
   while you turn it. Remove takes it away. The numbers are the same for your agent, in the next previews, and at your PC when you are back.
 - **How your agent gets them:** with Claude the page keeps them in its own store in your account, and Claude reads them before it goes on. Else press "Copy for the chat" and paste the line.
 - **With Claude** the page is a private artifact in your own account. Claude puts it up and keeps it up to date. It holds pictures, names, and where things stand in them: no model and no texture of the game leaves your PC.
