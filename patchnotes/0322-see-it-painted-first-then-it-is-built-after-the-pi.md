@@ -40,3 +40,4 @@ You and your agent see the same thing before anything is built. A picture costs 
 - The card that offers something stands at the left, where it covers nothing
 - The wiki shows pictures before models, natural voices, and what can be fetched besides
 - On paper nobody is asked whether they want another program
+- Pictures first: a kept result of its own, dark iron is gray, and the page always gets its list of areas

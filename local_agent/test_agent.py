@@ -209,7 +209,8 @@ class Tests(unittest.TestCase):
                     while time.monotonic() < until and not self.ollama.asked and not any("graphics card" in words for words in read):
                         time.sleep(0.01)
                     painted.append(len(self.ollama.asked))
-            with self.subTest(most), mock.patch.object(turns, "main_folder", lambda: self.folder), mock.patch.object(agent, "PAINTS", most):
+            with self.subTest(most), mock.patch.dict(os.environ), mock.patch.object(turns, "main_folder", lambda: self.folder), mock.patch.object(agent, "PAINTS", most):
+                os.environ.pop(turns.WITHIN, None)  # the harness runs these within its own turn, where nobody waits
                 one = threading.Thread(target=paints)
                 one.start()
                 self.assertTrue(began.wait(30))

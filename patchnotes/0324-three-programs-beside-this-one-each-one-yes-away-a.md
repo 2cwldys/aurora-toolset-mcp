@@ -34,3 +34,4 @@ Three good programs of other people, without searching for them, unpacking or se
 - The server finds the painter by itself, and the checks know the folder tools
 - Moonglow looks over a module by its name, and answers in sentences
 - Moonglow comes in its newest state: GitHub looks every day whether its makers changed something
+- Moonglow opened, saved and read back 39 of our modules, and nothing was lost

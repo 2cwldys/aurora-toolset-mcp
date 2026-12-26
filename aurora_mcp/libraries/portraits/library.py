@@ -17,7 +17,7 @@ shelf.GIVERS.append(Giver(likeness.heard, lambda fields, gift, files, haks, titl
 
 @here.tool(doing="Paints the portrait of {of}", whole=True, looks=lambda given: False)  # it is shown first in any case
 def portrait(of: str, how: str = "", picture: str = "", hak: str = "my_things"):
-    """Paints somebody's portrait as they really look, with their own face, clothes and armor, and gives it to them: players see it when they talk to them. For people who are in the module;
+    """Paints somebody's portrait with their own face, clothes and armor, and gives it to them: players see it when they talk to them. For people who are in the module;
     for a new one say it in make_person: "an old smith with a portrait of his own".
 
     of: a name, several with commas, "everybody in Royal Hall", or "everybody". Of a crowd each gets the picture of their own face.

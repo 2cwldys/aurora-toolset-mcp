@@ -98,13 +98,16 @@ def mean_color(data, name):
 
 
 # ---- by words --------------------------------------------------------------------------
+TRACE = 16  # of 255: with less between its strongest and its weakest part nobody gives a color a name
+
+
 def color_words(rgb):
-    """What people call a color: black, dark brown, light gray, ..."""
+    """What people call a color: black, dark brown, light gray, ... Dark iron is gray: in the dark nobody sees a trace of blue, however large its share is"""
     hue, strong, light = colorsys.rgb_to_hsv(*(v / 255 for v in rgb))
     light = (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]) / 255
     if light < 0.07:
         return "black"
-    if strong < 0.14:
+    if strong < 0.14 or max(rgb) - min(rgb) < TRACE:
         return "white" if light > 0.8 else "light gray" if light > 0.6 else "gray" if light > 0.3 else "dark gray"
     names = ((14, "red"), (40, "brown"), (52, "brown"), (68, "yellow"), (160, "green"), (190, "turquoise"), (255, "blue"), (330, "violet"), (361, "red"))
     name = next(n for most, n in names if hue * 360 < most)

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import test_harness as base  # first: it keeps the tests away from the user's own files
+from PIL import Image
 
 import allowed
 import aurora_mcp
@@ -236,6 +237,9 @@ class Shelf(unittest.TestCase):
 
     def test_birch_wood_is_birch(self):
         """The last word won, so everything of birch wood, walnut wood or gold metal was plain brown wood or gray metal"""
+        self.addCleanup(paintbox.made_of.cache_clear)
+        self.enterContext(mock.patch.object(paintbox, "opened", lambda name: Image.new("RGB", (8, 8), (len(name) * 5, sum(map(ord, name)) % 200, 90))))  # GitHub has no game
+        paintbox.made_of.cache_clear()
         for sort, some in (("wood", ("birch", "pine", "walnut", "mahogany", "ebony", "dark oak")), ("metal", ("brass", "gold", "copper", "black iron")), ("stone", ("marble", "granite", "white marble"))):
             for one in some:
                 with self.subTest(material=one):

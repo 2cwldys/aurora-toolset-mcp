@@ -3857,8 +3857,8 @@ def at_hand():
     if not page.runs or isinstance(session, rehearsal.OnStage):
         return
     try:
-        page.switch()
         hand.after(session, module_haks, open_wish())
+        page.switch()
     except Exception:  # it is being saved just now, or can't be read: the next step has it, and no answer of a tool is lost for a list
         pass
 
