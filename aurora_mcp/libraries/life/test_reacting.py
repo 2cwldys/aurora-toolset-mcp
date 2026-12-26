@@ -1,0 +1,104 @@
+"""Tests of how people react: what the words of a sentence mean, and what is said back as not understood. Neither the game nor the toolset is needed"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
+import find_game  # noqa: F401  must come before nwn.environ is used
+import shelf
+
+shelf.load()
+import reacting  # noqa: E402  the shelf knows where it stands
+from reacting import Reacts  # noqa: E402
+
+
+def read(who):
+    """[(the sentence without its reactions, Reacts)], line by line"""
+    return [reacting.opened(line) for line in reacting.taken(who).split("\n")]
+
+
+class Words(unittest.TestCase):
+    def rows(self, who):
+        return [row for _, reacts in read(who) for row in reacts.rows]
+
+    def test_whom_they_greet(self):
+        for said, rows in {
+            "The guard greets dwarves with 'Well met, cousin!', and women with 'My lady.'": ["sees dwarf | Well met, cousin!", "sees woman | My lady."],
+            "a guard who greets evil wizards of level 10 or more with 'Not here.', everybody else with 'Move along.'": ["sees wizard evil level10+ | Not here.", "sees | Move along."],
+            "a guard who greets elven women with 'My lady.'": ["sees elf woman | My lady."],
+            "a priest who tells elves 'Peace'": ["sees elf | Peace."],
+            "A king. He bows to the queen": ["sees @queen | *bows*"],
+            "Marta: an old woman, greets members of the thieves guild with 'Shh.' and whoever wears a red cloak with 'Nice cloak!'": ["sees member:thieves_guild | Shh.", "sees wears:red_cloak | Nice cloak!"],
+            "a brown dog that barks at strangers": ["sees | *barks*"],
+        }.items():
+            with self.subTest(said):
+                self.assertEqual(self.rows(said), rows)
+
+    def test_what_they_remember(self):
+        (rest, reacts), = read("She remembers the player: the second time she says 'You again!', also after a fight or a theft: 'Thief! Out!'")
+        self.assertEqual((rest, reacts.rows, reacts.keeps), ("", ("sees again | You again!", "sees attacker | Thief! Out!", "sees thief | Thief! Out!"), "visit"))
+        self.assertEqual(read("She remembers the player for ever")[0][1].keeps, "ever")
+        self.assertEqual(read("The guard greets dwarves with 'Hail!'")[0][1].keeps, "")
+
+    def test_what_happens_and_what_they_do_then(self):
+        for said, rows in {
+            "If somebody draws a weapon in the hall, the guards say 'Put that away!', and after ten seconds they attack.": ["weapon | Put that away! | -> attacks after 10"],
+            "The baker runs away and calls the guards when she is attacked or somebody steals.": ["attacked or robbed | -> calls guard | -> runs away"],
+            "The dog follows whoever feeds it": ["fed | -> follows"],
+            "a maid, runs away and calls for help when attacked": ["attacked | -> calls guard | -> runs away"],
+            "when a player comes near, she waves and says 'Hello' or 'Hi there'": ["sees | *waves* | Hello! | Hi there!"],
+            "she says 'Bye' when somebody leaves": ["leaves | Bye."],
+            "When a thief comes in, the guards attack at once": ["sees thief | -> attacks"],
+        }.items():
+            with self.subTest(said):
+                self.assertEqual(self.rows(said), rows)
+
+    def test_whom_they_follow_and_where_they_lead(self):
+        self.assertEqual(read("the squire follows the knight")[0][1].does, ("follow", "near", "knight"))
+        self.assertEqual(read("the old man leads the player to the crypt and waits when they fall behind.")[0][1].does, ("lead", "to", "crypt"))
+
+    def test_rain_hours_and_the_shop(self):
+        self.assertEqual(read("When it rains they go inside"), [("everybody", Reacts(times=(("rain", "stand", "in", "inside"),)))])
+        self.assertEqual(read("at noon they all come to the long table."), [("everybody", Reacts(times=(("12-14", "sit", "at", "long table"),)))])
+        for said, hours in (("The shop is open from eight to six.", "8-18"), ("a trader at the stall, open from 9 to 5", "9-17"), ("a smith, open from 10 am to 8 pm", "10-20")):
+            self.assertEqual(read(said)[0][1].shop, hours, said)
+
+    def test_who_somebody_is_stays_in_the_sentence(self):
+        """The other readers get it without a word of the reaction, and a line about "she" or "they" goes to the right ones"""
+        self.assertEqual(read("a fat baker in a brown dress who bakes at the oven, runs away and calls for help when attacked")[0][0], "a fat baker in a brown dress who bakes at the oven")
+        lines = read("a guard\na baker in a dress\nShe runs away when somebody attacks her\nWhen it rains they go inside")
+        self.assertEqual([(rest, bool(reacts)) for rest, reacts in lines], [("a guard", False), ("a baker in a dress", True), ("everybody", True)])
+
+    def test_what_is_no_reaction_is_left_alone(self):
+        for said in ("an innkeeper who greets visitors with 'Welcome!'", "a knight in armor who says 'A bed?'", "the king sits on the throne", "a cook who works in the kitchen by day and sleeps at night", "a maid\n\na guard at the door"):
+            self.assertEqual(reacting.taken(said), said)
+
+    def test_what_nobody_understands_is_named(self):
+        self.assertEqual(read("a ghost who laughs when nobody looks"), [("a ghost", Reacts(lost=("laughs when nobody looks",)))])
+        self.assertEqual(read("the guard greets plumbers with 'Leaky?'")[0][1].lost, ("greets plumbers with 'Leaky?'",))
+
+    def test_reactions_go_again(self):
+        self.assertEqual(read("the guard no longer greets dwarves"), [("the guard", Reacts(stops=("sees dwarf",)))])
+        self.assertEqual(read("the guard no longer reacts to anything")[0][1].stops, ("all",))
+
+
+class Rows(unittest.TestCase):
+    def test_the_most_exact_one_comes_first(self):
+        """The script does the first one that fits: "everybody" before "dwarves" would be all that anybody hears"""
+        self.assertEqual(reacting.joined(["sees | Move along."], ["sees dwarf | Hail!", "sees dwarf woman | My lady."]), ["sees dwarf woman | My lady.", "sees dwarf | Hail!", "sees | Move along."])
+
+    def test_the_same_beginning_takes_the_place_of_the_old_one(self):
+        old = ["sees dwarf | Hail!", "sees elf | Hm."]
+        self.assertEqual(reacting.joined(old, ["sees dwarf | You!"]), ["sees elf | Hm.", "sees dwarf | You!"])
+        self.assertEqual((reacting.joined(old, [], ["sees elf"]), reacting.joined(old, [], ["all"])), (["sees dwarf | Hail!"], []))
+
+    def test_in_words_for_people(self):
+        for row, words in {"sees dwarf | Well met!": ("Greets dwarves", "Well met!"), "sees dwarf woman | *bows*": ("Sees dwarf women", "*bows*"), "sees wizard evil level10+ | Hm.": ("Greets evil wizards of level 10 or more", "Hm."),
+                           "sees | Hello! | Hi!": ("Greets everybody", "Hello! / Hi!"), "sees @king | *bows*": ("Sees the king", "*bows*"), "sees man | Sir.": ("Greets men", "Sir."), "sees again | You!": ("Greets those it met before", "You!"),
+                           "sees wears:red_cloak | Nice!": ("Greets those with red cloak on", "Nice!"), "leaves | Bye.": ("When somebody leaves", "Bye."), "hour12 | Lunch!": ("At 12 o'clock", "Lunch!"),
+                           "attacked or robbed | -> calls guard | -> runs away": ("When attacked or robbed", "calls guard / runs away")}.items():
+            self.assertEqual(reacting.in_words(row), words)
+
+
+if __name__ == "__main__":
+    unittest.main()
