@@ -102,6 +102,18 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_words_in_a_mood_go_to_who_claims_them(self):
+        """The engine knows no mood of "a red lantern" and would make no area, or pass over the words without a sound if there are others"""
+        shelf.SHELF["lamps"] = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[shelf.Tool(self.setUp, (), False, False, True, "", (), takes=lambda pieces, where: {"what": ", ".join(pieces)} if all("lantern" in one for one in pieces) else None)])
+        for mood, rest, lost in (("candle light, with a lantern", "candle light", ["with a lantern"]), ("candle light and a red lantern", "candle light", ["a red lantern"]), ("a small and red lantern", None, ["a small and red lantern"]),
+                                 ("a lantern", None, ["a lantern"]), ("blue mist", "blue mist", []), ("a duck, blue mist", "a duck, blue mist", [])):
+            its = lambda name, given: (lambda left, theirs: (left, [words for words, _ in theirs]))(*aurora_mcp.without_their_mood(name, given))
+            self.assertEqual(its("new_area", {"name": "Hall", "mood": mood}), ({"name": "Hall"} | ({"mood": rest} if rest else {}), lost), mood)
+            self.assertEqual(its("set_properties", {"what": "Hall", "values": {"Mood": mood}}), ({"what": "Hall", "values": {"Mood": rest}} if rest else None, lost), mood)
+            step = {"do": "raise", "at": [1, 1]}
+            self.assertEqual(its("shape_terrain", {"area": "Hall", "steps": [step, {"do": "mood", "what": mood}]}), ({"area": "Hall", "steps": [step, *([{"do": "mood", "what": rest}] if rest else [])]}, lost), mood)
+        self.assertEqual([aurora_mcp.hands_on(*call) for call in (("set_properties", {"values": {"Mood": "a lantern"}}), ("set_properties", {"values": {"Name": "Hall"}}), ("set_properties", {}), ("new_area", {}))], [True, False, False, True])
+
     def test_who_got_the_words_and_for_which_room(self):
         """What a library's tool is called with stays as small as ever, and who claims the words can ask for more"""
         for name, given, where, room in (("new_area", {"name": "Hall", "rooms": "x"}, {"area": "Hall"}, ""), ("furnish", {"area": "Hall", "where": "last chamber"}, {"area": "Hall"}, "the last chamber"), ("furnish", {"area": "Hall", "where": "3"}, {"area": "Hall"}, "room 3"),
