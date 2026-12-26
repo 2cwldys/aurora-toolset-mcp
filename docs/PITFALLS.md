@@ -470,6 +470,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Ysolde: an old man, deep, slow" made each line a tired one, and [whispers] and [laughs] were lost** (`saying.py` and `speech.py` in `libraries/speech`): "slow" stood among the ways of saying a
+  line, beside "tired", and among the traits of a voice, beside "deep". What was said of all lines then took the place of what each says itself. `OF_ALL` leaves out what is only a pace, and
+  `of_itself` keeps what a line tells in its brackets. A word that stands in two lists needs a test with both meanings. Test: test_what_the_user_says_about_a_voice,
+  test_a_line_that_says_how_it_is_meant_stays_so
 - **"A waterfall, next to the mill" made a mill sound as well, and stood in the middle of the area** (`several` in `libraries/sounds/ambience.py`, `placed_so` in `aurora_mcp.py`): each part between
   commas that has a sound was one sound more, and "mill" has one. `only_where` knows a part that says no more than where. And a sentence compared the words only with the names that stand there, such
   as "Windmill 2x2", while `next_to="mill"` asks the libraries which building is meant. A sentence asks them now, too. Test: test_a_list_of_sounds_is_several_sounds,

@@ -16,7 +16,9 @@ USUAL = Way()
 WAYS = [(r"whisper\w*|under (?:his|her|their) breath|softly|quiet(?:ly)?|secretly", Way(0.4, 0.92, 0.96, "whispers")), (r"mutter\w*|mumbl\w*|murmur\w*", Way(0.55, 1.08, 0.94, "mutters")),
         (r"shout\w*|yell\w*|scream\w*|roar\w*|bellow\w*|loud(?:ly)?|calls? out", Way(1.35, 1.06, 1.12, "shouts")), (r"angr\w+|furious\w*|growl\w*|snarl\w*", Way(1.2, 1.08, 0.94, "angry")),
         (r"laugh\w*|chuckl\w*|giggl\w*|grin\w*|cheer\w*|happ\w+|merr\w+|smil\w*", Way(1.05, 1.07, 1.1, "cheerful")), (r"sad\w*|cr(?:y|ies|ying)|weep\w*|sob\w*|sigh\w*|mourn\w*", Way(0.75, 0.86, 0.93, "sad")),
-        (r"tired\w*|yawn\w*|exhaust\w*|slow\w*|weak\w*|cough\w*", Way(0.75, 0.82, 0.95, "tired")), (r"nervous\w*|afraid|scared|trembl\w*|stammer\w*|panick\w*|hurried\w*|hast\w+", Way(0.9, 1.16, 1.08, "afraid"))]
+        (r"tired\w*|yawn\w*|exhaust\w*|weak\w*|cough\w*", Way(0.75, 0.82, 0.95, "tired")), (r"nervous\w*|afraid|scared|trembl\w*|stammer\w*|panick\w*|hurried\w*|hast\w+", Way(0.9, 1.16, 1.08, "afraid")),
+        (r"slow(?:ly)?|drawl\w*", Way(1.0, 0.8, 1.0, "slowly"))]
+OF_ALL = [(pattern, way) for pattern, way in WAYS if way.name != "slowly"]  # those that can be said of all that somebody says: a slow voice is no way, but its pace (casting.TRAITS)
 ASIDE = re.compile(r"<StartAction>.*?</Start>|<StartCheck>.*?</Start>|\[[^\[\]]*\]|\*[^*\n]+\*|\([^()]*\)", re.I | re.S)  # what is done and not said
 TOKEN = re.compile(r"</?[A-Za-z][\w/ ]*>")  # <FirstName>, <CUSTOM1001>: the game puts something in there that no file can say
 COLOR = re.compile(r"</?(?:c[^>]{0,3}|StartHighlight|Start)>", re.I | re.S)
@@ -28,15 +30,19 @@ class Spoken(NamedTuple):
     lost: tuple  # what only the game knows: ("<FirstName>",)
 
 
-def way_of(words):
+def way_of(words, among=WAYS):
     """The way that these words tell, or None"""
-    return next((way for pattern, way in WAYS if re.search(rf"\b(?:{pattern})\b", words, re.I)), None)
+    return next((way for pattern, way in among if re.search(rf"\b(?:{pattern})\b", words, re.I)), None)
+
+
+def of_itself(line):
+    """The way that a line tells in brackets or a gesture, or None"""
+    return way_of(" ".join(ASIDE.findall(COLOR.sub("", line))))
 
 
 def said(line, names=None, way=None):
     """-> Spoken. names: {"Xvim": "Zvim"}: how a name is said. way: the one that the user wants for this line, else what the line itself tells"""
     text = COLOR.sub("", line)
-    asides = " ".join(ASIDE.findall(text))
     text = ASIDE.sub(" ", text)
     lost = tuple(dict.fromkeys(TOKEN.findall(text)))
     text = re.sub(r"\s*,?\s*<<gone>>", "", TOKEN.sub("<<gone>>", text)) if lost else text  # "Welcome, <FirstName>!" becomes "Welcome!"
@@ -45,7 +51,7 @@ def said(line, names=None, way=None):
         return Spoken("", USUAL, lost)
     letters = [word for word in re.findall(r"[^\W\d_]{2,}", text)]
     cries = len("".join(letters)) > 3 and all(word.isupper() for word in letters)
-    way = way or way_of(asides) or (way_of("shouts") if cries else USUAL)
+    way = way or of_itself(line) or (way_of("shouts") if cries else USUAL)
     text = text.capitalize() if cries else text  # else it is spelled, letter by letter
     for name, sounds in (names or {}).items():
         text = re.sub(rf"\b{re.escape(name)}\b", lambda _: sounds, text, flags=re.I)
