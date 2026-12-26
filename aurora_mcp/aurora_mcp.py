@@ -3946,7 +3946,7 @@ def photographed(area, size, of="", light="day", people=True):
     if people is not True:
         git["Creature List"] = [one for one in git.get("Creature List", ()) if people and people(one)]
     rooms = following.rooms_of(work, code) if found.interior else None
-    scene = stage_for(own=files).area(code, work.shown(code), are, git, found, shot=[*size], strip=strip, rooms=rooms)
+    scene = stage_for(own=files).area(code, work.shown(code), are, git, found, coming=False, shot=[*size], strip=strip, rooms=rooms)  # whoever sees it plays, and an ambush is no surprise then
     try:
         return phone.strip(scene)
     except (RuntimeError, OSError) as err:

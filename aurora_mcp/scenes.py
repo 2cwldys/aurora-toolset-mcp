@@ -8,6 +8,7 @@ import json
 import math
 import struct
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -45,6 +46,7 @@ SUN = [4000, 7000, -4500]  # the game has its sun and its moon at x 4000, y 4500
 OUTSIDE = {"day": {"around": "#323264", "sun": "#ffffff"}, "night": {"around": "#000000", "sun": "#6464c8"}}
 MAIN, SECOND, SOURCE = 4, 14, 3  # rows of lightcolor.2da that new indoor tiles mostly get
 CLOTHES = "nw_cloth001"  # what somebody wears who only shows a helmet or a cloak
+CROWD, TOGETHER = 24, 8  # so many of those who come later are drawn at most, and so many meters are between two groups of them that get words of their own
 number = itertools.count(1)
 
 
@@ -94,6 +96,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 
 AFTER = Hook("scenes.AFTER")  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
+COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
 
 PLANS = Hook("scenes.PLANS")  # libraries that lay out what belongs to somebody, each thing in its place and with its picture: plan(the Stage, their fields) -> what planned() describes, or None
@@ -472,9 +475,9 @@ class Stage:
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
         return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
 
-    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, **words):
+    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, coming=True, **words):
         """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many meters away and so many degrees from above.
-        news: changes.News, what the page marks as new"""
+        news: changes.News, what the page marks as new, coming: whether those are shown, too, who aren't there yet. A player who stands there never sees them"""
         wide, high = int(are["Width"]), int(are["Height"])
         spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
         lights = {spot: tuple(int(tile.get(f"Tile_{word}", 0)) for word in ("MainLight1", "MainLight2", "SrcLight1", "SrcLight2")) for spot, tile in spots}
@@ -486,6 +489,8 @@ class Stage:
                 things.append(self.standing(kind, entry, git.get("Placeable List", ())))
             except (ValueError, KeyError, IndexError) as err:
                 notes.append(f"{palette_name(entry)}: {err}")
+        later, tags, who, broken = self.coming(git) if coming and not stands else ([], [], [], [])
+        things, notes = things + later, notes + broken
         for thing in things:
             if lamp := thing.pop("lamp", None):
                 lamps.append([thing["at"][0] + lamp[0], thing["at"][1] + lamp[1], thing["at"][2] + lamp[2], *lamp[3:]])
@@ -496,13 +501,44 @@ class Stage:
         if news:
             words["news"] = news.for_page(things, tileset.step)
         if words.get("rooms"):
-            words["room"] = main_room(words["rooms"], [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == "creature"])
+            where = lambda kind: [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == kind]
+            words["room"] = main_room(words["rooms"], where("creature") or where("coming"))
+        if tags:
+            words["tags"] = tags
         light, fixed = lights_of(are, tileset)
         for time, dome in self.domes(are).items():
             light[time] = light[time] | {"dome": dome}
         more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
-                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *more[:12]]} | ({"tells": more} if more else {}) | words)
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *[["" if n else "Pale: not there yet", line] for n, line in enumerate(who)], *more[:12]]} | ({"tells": more} if more else {}) | words)
+
+    def coming(self, git):
+        """Who isn't there yet, see COMES -> (the things as the page takes them, [[x, y, z, words]] beside those who come together, [who that is, in a line for each time], [what is wrong])"""
+        groups, looks, things, told, wrong, some = [], {}, [], {}, [], [one for comes in COMES for one in comes(git)]
+        for n, (code, x, y, z, turn, words) in enumerate(some):
+            at, drawn = [round(float(value), 3) for value in (x, y, z)], n < CROWD
+            if code not in looks:
+                fields = self.fields(f"{code}.utc")
+                looks[code] = {"name": palette_name(fields) if fields else code}
+                try:
+                    if not fields:
+                        raise ValueError("no creature has that name")
+                    looks[code] = self.creature(fields, looks[code]["name"], ["pause1", "cpause1"]).thing if drawn else looks[code]
+                except (ValueError, KeyError, IndexError) as err:
+                    wrong.append(f"{looks[code]['name']}, who would come: {err}")
+            its = next((group for group in groups if group[0] == words and any(math.dist(at[:2], other[:2]) < TOGETHER for other in group[2])), None)
+            if not its and drawn:
+                groups.append(its := (words, Counter(), []))
+            for names in (told.setdefault(words, Counter()), *(its or ())[1:2]):
+                names[looks[code]["name"]] += 1
+            if its:
+                its[2].append(at)
+            if drawn and "model" in looks[code]:
+                things.append(looks[code] | {"at": at, "turn": round(turn, 1), "is": ["coming", code, ""], "looks": round(turn) % 360, "comes": words})
+        line = lambda words, names: f"{words}: {', '.join(name if many == 1 else f'{many} × {name}' for name, many in names.items())}"
+        middle = lambda spots: [round(sum(spot[axis] for spot in spots) / len(spots), 2) for axis in range(3)]
+        lines = [line(*one) for one in told.items()]
+        return things, [[*middle(spots), line(words, names)] for words, names, spots in groups], [*lines[:8], *([f"{len(some) - CROWD} of them are not drawn"] if len(some) > CROWD else [])], wrong
 
     def skies(self, are):
         """{day, dusk, night: the name of the model that a player sees as the sky then}, empty if the area has none"""

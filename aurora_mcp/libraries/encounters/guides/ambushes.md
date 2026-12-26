@@ -6,6 +6,7 @@ make_encounter(area="Old Mine", what="an ambush in the second chamber: four gobl
 ```
 It finds the spot where players have to pass and how wide the way is, finds places out of sight for the enemies, picks who comes from the module, its haks and the game, and measures the fight. New ones are shown first: one yes for all.
 Tell the user what the answer says: where it begins, who comes, how hard it is, and each "nobody is called", "too far from there" or "in plain view". It has no players in it yet, so ask them to try the fight.
+On the preview page those who would come are **pale**, also behind rocks and walls, each group with the words when it comes. They aren't there, so no other tool finds them: one more `make_encounter` changes them.
 
 - **The area first.** Rooms, chests and crates have to be there, or part of the same preview.
 - **Or all in one sentence.** `new_area(name="Old Mine", rooms="three chambers, a chest in the last one, four goblins ambush the party in the second one")` makes both, and so do the words of `furnish`, `place` and `make_person`. LEFT OVER in the answer names an ambush that could not be made, and why. `review_area` counts it as one demand of the wish.
@@ -13,17 +14,21 @@ Tell the user what the answer says: where it begins, who comes, how hard it is, 
 - **How they look** is for `make_person`: "a bandit in black leather who ambushes travellers" is somebody of his own. Make him first, without an area, then here by his name.
 
 ## What can be said
-- **Who:** any name in the module or the game, or a kind: bandits, undead, goblin archers, a necromancer, "their leader", "a boss". Nobody said how many? Then so many as fit the level.
-- **Where they wait:** "at the bridge", "at the gate", "in the last chamber", "on the way to the crypt", "in the middle of the graveyard". Not said: where the way through the area is narrowest.
-- **Where they come from:** "behind the rocks", "from the coffins", "from both sides", "from behind". Not said: out of sight, 8 to 28 m on foot. Until a nest, a portal or a grave is gone: out of it.
+- **Who:** any name in the module or the game, or a kind: bandits, undead, goblin archers, a necromancer, "their leader", "a boss". Nobody said how many? Then so many as fit the level. "2-4 wolves" are three.
+- **Where they wait:** "at the bridge", "at the gate", "in the last chamber", "on the way to the crypt", "in the middle of the graveyard", "in the north of the forest". Not said: where the way through the area is narrowest.
+- **Where they come from:** "behind the rocks", "from the coffins", "from both sides", "from behind", "from the left", "from the north", "six goblins, two of them from behind, the others from the front". Left and behind are as players see it who come from where the area begins. Not said: out of sight, 8 to 28 m on foot. Until a nest, a portal or a grave is gone: out of it.
 - **When:** at once when a player walks in ("when the party reaches the bridge" is that, and names the place), "when somebody opens the chest", "when the chest is destroyed", "when the guard dies", "when they raise the alarm", "after 20 seconds", "when all are dead".
 - **Waves:** "three waves of undead, 20 seconds between them, then a boss", "each wave is stronger", "a spider every ten seconds until the nest is destroyed", "never more than five at once".
-- **How often:** once, unless they say "comes back after ten minutes", "every time", "every night". "Only at night", "only when it rains", "from ten to four".
+- **How often:** once, unless they say "comes back after ten minutes", "every time" or "whenever somebody walks by" (a minute after the last one is dead), "every night". "Only at night", "only when it rains", "from ten to four", "from 10 pm to 4 am".
 - **How hard:** "for level 5", "for two players of level 3", "easy", "harder". Not said: the level that the monsters there are for.
 - **What they call:** "the leader shouts 'Your money or your life!'".
 
 ## Change it
-Say it the same way, about the one that is there: "make it harder", "add two wolves to the ambush", "without the archers", "make it six bandits", "the goblins should be skeletons", "move the ambush to the chest", "only at night".
+Say it the same way, about the one that is there: "make it harder", "add two wolves to the ambush", "without the archers", "move the ambush to the chest", "only at night".
+- **Others instead:** "the goblins should be skeletons", "make them wolves", "a troll instead of the mage", "one of them should be a shaman", "make it six bandits", "only two goblins". They come from where and when those came.
+- **From elsewhere, or at another time:** "the archers stand behind the crate", "the leader comes from the altar", "two of them from behind", "the second wave comes when somebody opens the chest", "the mage comes with them".
+
+Call them as the user did or as the answer does: undead who came out as skeletons and a zombie are "the zombie", too. Two changes in one sentence are fine, "another ambush" makes a new one.
 "which are there?" lists them, also those that somebody made by hand, and changes nothing. "remove the ambush at the bridge", "remove all ambushes" only take away our own.
 
 ## What it makes
