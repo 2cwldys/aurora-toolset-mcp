@@ -2,7 +2,7 @@
 heard here: it stays open until a library knows it"""
 import re
 
-import furniture, naming, palette, people, wanted
+import cast, furniture, naming, palette, people, wanted
 from demands import FIRST, SHADES, Demand, number, whole
 from shelf import bench
 
@@ -15,7 +15,11 @@ OWN = re.compile(rf"\b(?:{BODY}|{WORN}|{HELD})\b", re.I)
 COLORS = re.compile(rf"{SHADES}(?:\s+and\s+{SHADES})?\b", re.I)  # "two guards in blue and gold"
 FROM = re.compile(r"\s+(?:from|of)\s+(?:(?:the|an?)\s+)?[\w'’-]+(?=\s+(?:in|with|wearing|dressed|clad|holding|carrying|armed)\b)", re.I)  # "an ambassador from the desert in white"
 # Trades that people.py has no clothes for are somebody all the same: "the harbor master", "a dwarf foreman", "an old beggar woman"
-ALSO = r"(?:officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n)"
+TRADES = r"(?:potters?|[a-z]+mongers?|weavers?|tanners?|cobblers?|shoemakers?|coopers?|tinkers?|carpenters?|masons?|brewers?|glassblowers?|candlemakers?|beekeepers?|ferrym[ae]n|gravediggers?|locksmiths?|roofers?|ropemakers?|dyers?|scribes?)"
+ALSO = rf"(?:{TRADES}|officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n|jugglers?|acrobats?|husbands?|wi(?:fe|ves)|(?<!is )(?<!are )(?<!was )(?:wounded|injured)(?!\s+(?!(?:who|lie|lies|sit|are|is|and|in|on|at)\b)[a-z])|cats?|pupils?|golems?|(?<=\ba )(?:bigger|larger|smaller|older|younger|stronger) one|another(?=\s+[a-z]+s\b))"
+VERBS = re.compile(r"(?:guards?|watch|cooks?|judges?|fools?)$", re.I)  # "a golem guards a door" is no guard
+AFTER = re.compile(r"\s+(?:tracks?|prints?|paws?|dens?|lairs?|hideouts?|camps?|outposts?|pelts?|skins?|furs?|hides?|bones?|meat|eggs?|cage|kennel)\b", re.I)  # what is left of an animal is none
+READS = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\b[^.;!?\n]*\b(?:that|which|how|about|from|of)\b[^.;!?\n]*$", re.I)  # who is only written of
 JOINT = re.compile(r"\s*(?:,\s*|\b)(?:(?:and|with|in|wearing|wears?|dressed in|clad in|holding|holds?|carrying|carr(?:y|ies)|armed with|has|have|who (?:wears?|has|have|holds?|carr(?:y|ies)))\b\s*)*", re.I)
 STOP = re.compile(r"\s*[,.;:!?\n]|\s+(?:and|with|in|at|by|on|near|next|beside|behind|before|who|that|which|while|wearing|holding|carrying|armed|for|from|to|around|sits?|stands?|walks?|serves?|works?|tells?|sells?)\b", re.I)
 NONE = re.compile(r"\b(?:without|no|remove|delete|get rid of|take away)\s+(?:any\s+|the\s+|all\s+)?", re.I)
@@ -41,6 +45,10 @@ def somebodies(wish, creatures):
             of = re.search(rf"(?<![\w'’-])(?!{FIRST}\s)[\w-]+\s+$", text[:hit.start()], re.I) if re.search("master|mistress", hit[0], re.I) else None  # a harbor master is no other one
             found.append((of.start() if of else hit.start(), hit.end()))
     out = []
+    verb = lambda start, end: VERBS.search(wish[start:end]) and re.match(r"\s+(?:the|an?|him|her|them|it|his|their)\b", wish[end:], re.I) and re.search(r"[\w'’-]+\s+$", wish[:start]) and not re.search(rf"(?:^|[.,;:]|\b(?:{FIRST}|and|with|of|old|young))\s+$", re.sub(r"\bone\s+$", "x ", wish[:start]), re.I)
+    said = lambda start, end: furniture.one_of(wish[start:end].lower())
+    found = [(start, end) for start, end in found if not verb(start, end) and not AFTER.match(wish, end) and not READS.search(wish[:start])
+             and not (re.match("['’]", wish[end:]) and any(other[0] != start and said(*other) == said(start, end) for other in found))]
     for start, end in sorted(found):
         if out and wish[out[-1][1]:start].isspace() and wish[out[-1][1]:start].count("\n") == 0:  # "human priests" are a race and a trade of the same ones
             out[-1] = (out[-1][0], end)
@@ -71,13 +79,13 @@ def hears(wish, so_far=()):
     """[Demand] about people"""
     creatures, out, known = rows(), [], set()
     folk = [(whole(wish, start), start + len(what), what) for start, what in somebodies(wish, creatures)]
+    those = {one.start: one for one in cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")])}
     for n, (start, end, what) in enumerate(folk):
         one = furniture.one_of(what.lower())
         again = one in known and re.match(r"(?:the|his|her|their)\s", wish[start:end], re.I)  # who was spoken of already is nobody new
-        if not again:
-            till = folk[n + 1][0] if n + 1 < len(folk) else len(wish)
-            all_of_it = re.sub(r"[\s,]*(?:\b(?:and|with|to|next to|beside|for|at|then)\b[\s,]*)*$", "", re.split(r"[.;:!?\n]", wish[start:till])[0]).replace('"', "'")  # with all that is said of them, up to whoever comes next
-            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start, how=f'make_person(area="AREA", who="{all_of_it}")'))
+        if not again and (figure := those.get(start)):
+            line = figure.line.replace('"', "'").replace("\n", "\\n")  # all that is said of them, whole, see cast.py
+            out.append(Demand(wish[start:end], "person", max(1, figure.many), start=start, place=str(figure.place) if figure.place >= 0 else "", how=f'make_person(area="AREA", who="{line}")' if line else ""))
         known.add(one)
         last = next((old.words for old in out if old.kind == "person" and furniture.one_of(old.words.lower()).endswith(one)), wish[start:end])
         out += looks(wish, end, folk[n + 1][0] if n + 1 < len(folk) else len(wish), last)

@@ -225,6 +225,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   itself, only in the user's words, and what no library understands stays in the list as open. Test: `test_what_no_library_hears_stays_in_the_list`.
 - **The cook of the inn stands out in the snow** (`demands.py`): a wish with three places had one list, and each call went into the area that was made first. A demand has a `place` now, set by
   `demands.PLACED`, and its call goes there. Test: `test_it_is_only_looked_for_where_it_belongs`.
+- **"Six guests, one of them an ambassador" become seven, and nobody sits** (`wishes/cast.py`): a sentence was cut where the next person begins. Each of a wish has one whole line now, with what they do, and in words that
+  somebody can do: who lies wounded sleeps on the ground, who sits around a campfire sits on it. Test: `test_settled.py`.
+- **The prisoner has a dagger** (`wishes/cast.py`): the palette arms whoever it makes. Who is bound or captured comes "without weapons". Test: `test_who_is_bound_has_no_weapon`.
+- **"sells fish" sells nothing, and eight market stalls are a stable** (`wishes/wares.py`): a seller needs a stall, goods, a shop and a talk that opens it. Test: `test_so_many_stalls_and_no_stable`.
+- **They stand, for the table comes after them** (`wishes/props.py`): what somebody sits or works at was made with them, somewhere. It is made before them now. Test: `test_what_they_need_stands_there_before_they_come`.
+- **Of a quest the player only gets the words** (`wishes/telling.py`): a talk needs its conditions, its step in the journal and its reward, and that is one whole call now. Test: `test_a_quest_reaches_the_journal_and_gives_its_reward`.
 - **A wish with an inn, a cave and a pass becomes one meadow** (`rooms/sites.py`): only the first words made an area. Now each place, each level and each way out of a wish has its own `new_area`, in the order in which
   one comes to them, and all that is told after "Below:" or "Inside the mill" belongs there. A place that is only spoken of, such as "at the gate" or what a letter tells of, is none. Test: `test_sites.py`.
 - **Six rooms are furnished in the entrance** (`ready.py`): the calls for them went along with the one that made the area, which had them already. What comes after a new area is counted first.

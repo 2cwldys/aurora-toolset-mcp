@@ -1,0 +1,321 @@
+"""Who plays which part in a wish, one whole sentence for each of them, as make_person reads it: with all that is said of somebody, and only that, who "him" is, which of four guards stand where, that "one of
+them an ambassador" is one of the six, and that the chef "in the kitchen beside the hall" is in the kitchen"""
+import re
+from typing import NamedTuple
+
+import demands
+import furniture
+import naming
+from demands import NUMBER, number
+
+SIDE = r"(?:with|for|to|of|at|by|near|beside|behind|before|around|after|among|over|on|in|from|next to|in front of|against)"
+VERB = (r"(?:guards?|leads?|serves?|watch(?:es)?|helps?|follows?|protects?|loves?|hates?|teach(?:es)?|feeds?|holds?|carr(?:y|ies)|brings?|attacks?|greets?|praises?|hunts?|chases?|looks? after|cares? for|tends?|joins?|meets?|sees?|calls?|orders?|"
+        r"lets?|frees?|judges?|has|have|gives?|tells?|asks?)")
+OBJECT = re.compile(rf"\b(?:{SIDE}|{VERB})\s+$", re.I)  # before somebody who is not the one that the sentence is about
+AMONG = re.compile(rf"(?:,\s*)?(?P<many>{NUMBER.pattern})\s+of\s+(?:them|these|whom|which)\s+(?:(?:is|are)\s+)?$|\bamong (?:them|these|whom)\s+(?:(?:is|are|there (?:is|are))\s+)?$", re.I)
+LEADS = re.compile(r"\bleads?\s+(?:them|the \w+)\b", re.I)
+GENERAL = re.compile(r"\b(?:people|persons|souls|inhabitants|residents|villagers|townsfolk|citizens|locals)$", re.I)
+LIVES = re.compile(r"\s+(?:(?:who|that)\s+)?(?:lives?|dwells?|stays?|are|is)\s+(?:there|here|in it|inside)\b", re.I)
+PART = re.compile(rf"(?:^|(?<=[,.;:])|\band\b)\s*(?P<many>{NUMBER.pattern}|one|another|the others?|the rest)(?:\s+of\s+(?:them|these|those))?\s+(?=(?:{SIDE}|[a-z]+s?\b))", re.I)
+WHO = re.compile(r"\b(?P<him>him|her|them)\b(?!\s+[a-z]+(?:\s+(?:on|in|at|who|with)\b|\s*[,.;]|$))", re.I)  # "her guard" is somebody else
+ITEM = r"(?:(?!(?:and|each|with|who)\b)[\w'-]+\s?){1,3}"
+EACH = re.compile(rf",?\s*\b(?:one\s+)?(?:each\s+)?(?:for|of|from)\s+(?P<list>{ITEM}(?:,\s*{ITEM})+,?\s*\band\s+{ITEM})", re.I)
+DOES = (r"(?:sits?|stands?|plays?|sleeps?|guards?|walks?|works?|patrols?|lies?|lie|kneels?|drinks?|eats?|dances?|sings?|waits?|reads?|prays?|cooks?|talks?|rests?|keeps?|watch(?:es)?|leans?|begs?|wanders?|paces?|sweeps?|serves?|carr(?:y|ies)|holds?|"
+        r"wears?|cleans?|hides?|plays?|fish(?:es)?|mends?|repairs?|argues?|laughs?|snores?)")
+ASKS = re.compile(r"\s*\b(?:asks? (?:for|the|about)|tells?|warns?|says?|complains?|praises?|explains?|speaks? of|gives? the quest)\b.*$", re.I | re.S)
+AWAY = re.compile(r"\b(?:never (?:arrived|came(?: back| home)?|returned)|(?:is|are|was|were) (?:gone|missing|lost)|disappeared|vanished|was (?:kidnapped|abducted|taken))\b", re.I)
+HE_IS = re.compile(r"(?:^|[;,.]|\band\b)\s*(?:he|she|they)\s+(?:is|are)\s+(?P<how>[^.;,!?\n]+)", re.I)
+HURT = re.compile(r"\b(?:wounded|injured|hurt|dying|unconscious|sick|ill)\b", re.I)
+# What people say, and how one says the same so that somebody can stand there and do it
+PLAINER = ((r"\bplay(?P<s>s?)\s+for\s+(?=the\b)", r"play\g<s> beside "),
+           (r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:wounded\s+)?on the (?:ground|floor)\b", r"sleep\g<s> on the ground"), (r"\bin\s+furs?\b(?!\s+(?:coat|cloak|robe|armou?r))", "in a fur coat"), (r"\bplay(?P<s>s?)\s+(?:cards|dice|chess|games?)\s+(?=at\b)", r"sit\g<s> "), (r"\bplay(?P<s>s?)\s+(?:cards|dice|chess)\b", r"sit\g<s> together"), (r"\bkeep(?P<s>s?)\s+the\s+(?P<bar>bar|counter|inn)\b", r"stand\g<s> behind the bar"),
+           (r"\bhaunt(?P<s>s?)\s+the\b", r"wander\g<s> around in the"), (r"\b(?:look|care)(?P<s>s?)\s+(?:after|for)\b|\btend(?P<t>s?)(?:\s+to)?\b(?=\s+(?:the|an?|two|three)\b)", r"stand\g<s> beside"), (r"\bwatch(?P<s>(?:es)?)\s+(?=the\b)", r"guard "),
+           (r"\bsell(?P<s>s?)\s+[^,.;]*?\b(?:at|from|behind)\s+(?:an?|the|his|her)\s+(?=(?:[\w-]+\s+)?(?:stall|stand|booth|counter)\b)", r"stand\g<s> behind the "), (r"\bsell(?P<s>s?)\s+(?:his|her|their|fresh|some)?\s*[\w-]+", r"stand\g<s>"),
+           (r"\bspeak(?P<s>s?)\s+to\b", r"talk\g<s> with"), (r"\b(?:walk|stroll)(?P<s>s?)\s+(?:around|about)\b", r"wander\g<s> around"), (r"\bsit(?P<s>s?)\s+in\s+a\s+cage\b", r"rest\g<s> in the cage"), (r"\bmourn(?P<s>s?)\b", r"pray\g<s>"))
+FROM = re.compile(r"\s*\bfrom\s+the\s+(?P<where>(?:(?:far|high|deep)\s+)?(?:desert|north|south|east|west|mountains|islands|jungle|forest|sea|coast|steppe|swamp|city|capital))\b", re.I)
+LEVEL_OF = r"\blevel (\d+)"
+DROPPED = (r"\s*\bgreets?\s+the\s+players?\b", r"\s*\bleads?\s+(?:them|the \w+)\b", r"\s*\bin\s+(?:chains|shackles|irons|fetters)\b", LIVES.pattern, r"\s+(?:who|which|that)\s+(?:live|lives)\b[^,.;]*")
+
+
+TRADE = re.compile(r"(?:officer|overseer|\w*master|\w*mistress|foreman|foremen|headman|warden|keeper)$", re.I)  # trades that people.py has no clothes for, so that it takes only the other word as their name
+
+
+CAUGHT = r"\bin\s+(?:chains|shackles|irons|fetters|a cage|the cage)\b|\b(?:captured|captive|chained|shackled|imprisoned|prisoner|convict|hostage)s?\b"
+
+
+class Figure(NamedTuple):
+    """Somebody in the wish"""
+    start: int
+    end: int
+    what: str      # "smugglers"
+    many: int
+    line: str      # what make_person gets, "" for nobody new: they are counted among others
+    title: str = ""
+    place: int = -1  # where in the wish it is said where they are, if that is somewhere else
+
+
+ROOMS = re.compile(r"(?:kitchen|hall|room|chamber|library|cellar|corner|middle|cell|tower|garden|yard|store|dungeon|chapel|attic|tent)s?$", re.I)
+
+
+def sentence(wish, at):
+    begin = max((hit.end() for hit in re.finditer(r"[.;!?\n]", wish[:at])), default=0)
+    stop = re.search(r"[.;!?\n]", wish[at:])
+    return begin, at + stop.start() if stop else len(wish)
+
+
+def single(what):
+    """"three old fishermen" -> "fisherman" """
+    return furniture.one_of(what.lower().split()[-1])
+
+
+def spelled(many):
+    return next((word for word in ("one two three four five six seven eight nine ten eleven twelve".split()) if naming.MORE.get(word, 1 if word == "one" else 0) == many), str(many))
+
+
+def trimmed(text):
+    """Without the joints that are left at both ends"""
+    text = re.sub(r"\s+", " ", text).strip(" ,;:")
+    while (short := re.sub(r"^(?:and|but|while|then)\s+|[\s,]*\b(?:and|but|while|with|who|that|which|is|are|to|for|then|gives?|who gives?|at the end|in the middle|among them)$", "", text, flags=re.I).strip(" ,;:")) != text:
+        text = short
+    return text
+
+
+def cut(wish, start, end, gone):
+    """A piece of the wish without what stands in these places"""
+    out = [" " if any(a <= start + n < b for a, b in gone) else letter for n, letter in enumerate(wish[start:end])]
+    return "".join(out)
+
+
+def plainer(line):
+    if (home := FROM.search(line)) and '"' not in line:  # where somebody is from shows in the skin, and they speak of it
+        skin = {"desert": " with tan skin", "jungle": " with dark skin", "south": " with tan skin", "north": " with fair skin"}.get(home["where"].split()[-1].lower(), "")
+        line = f"{line[:home.start()]}{skin}{line[home.end():]}, says 'It is a long way back to the {home['where'].lower()}, and I miss it already.'"
+    for said, better in PLAINER:
+        line = re.sub(said, lambda hit: re.sub(r"\\g<(\w+)>", lambda one: hit[one[1]] or "", better), line, flags=re.I)
+    for said in DROPPED:
+        line = re.sub(said, "", line, flags=re.I)
+    line = re.sub(r"\b(at|beside|near|behind|before|guards?)\s+an?\s+", r"\1 the ", line)
+    line = re.sub(r"(\b(?:in|at)\s+the\s+[\w-]+)\s+with(?:\s+(?:an?|the))?\s+[\w-]+(?:\s+and\s+[\w-]+)?$", r"\1", line)
+    line = re.sub(r"\bguard(s?)\s+the\s+(?:way|path|road|passage|entrance|exit)s?(?:\s+(?:to|out|in|into)\b.*)?$", r"guard\1 the exit", line, flags=re.I)
+    line = re.sub(r"\bguard(s?)\s+the\s+(?=(?:trader|king|queen|lord|lady|man|woman|prisoner|merchant|husband)\b)", r"stand\1 beside the ", line, flags=re.I)
+    if re.match(r"(?:an?|the|one)\s", line, re.I):  # one of three who "stand beside him"
+        line = re.sub(r"(?<!^a )(?<!^A )(?<!^the )\b(stand|sit|wander|walk|sleep|lie|wait|guard|patrol|kneel|work|rest)(?=\s)(?!\s+on the wall)", lambda hit: hit[1] + "s", line, count=1)
+    line = re.sub(r"(\b(?:in|at|into)\s+the\s+[\w-]+)\s+(?:beside|next to|near|behind|above|below)\s+the\s+[\w-]+", r"\1", line)  # "in the kitchen beside the hall" says where the kitchen is
+    line = re.sub(r"\bsit(s?)\s+at\s+desks?\b", r"sit\1 at the desks", line)
+    return trimmed(re.sub(r"\b(sits?|stands?|lies?|works?|kneels?|sleeps?)\s+(at|in|on|beside|near|behind|before)\s+an?\s+", r"\1 \2 the ", line, flags=re.I))
+
+
+def figures(wish, folk, talks=()):
+    """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look"""
+    out, spots, last, crowd = [], [*folk], {}, {}
+    kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
+    objects = [kind(n) for n in range(len(spots))]
+    skip = set()
+    for n, (start, end, what) in enumerate(spots):
+        if n in skip:
+            continue
+        begin, stop = sentence(wish, start)
+        said, many = wish[start:end], number(wish[start:end], what.lower())
+        again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split())), None)
+        if again:
+            one = again
+            if one.title == "" and one.many > 1 and (does := re.match(rf"\s+(?:{DOES}|speaks?)\b[^,.;]*", wish[end:stop], re.I)):  # "the fire teacher speaks to six pupils": one of the four
+                which = [word for word in re.findall(r"[a-z]+", said.lower()) if word not in ("the", "his", "her", "their", single(what))]
+                lines = one.line.split("\n")
+                if which and (k := next((k for k, line in enumerate(lines) if all(word in line.lower() for word in which)), None)) is not None:
+                    act = does[0]
+                    for a, b, noun in [spots[j] for j in range(n + 1, len(spots)) if spots[j][0] < end + does.end()]:
+                        act = re.sub(rf"{re.escape(wish[a:b])}.*$", f"the {noun}", act)
+                    lead = re.search(r"\bin\s+the\s+[\w-]+\s*$", wish[begin:start], re.I)
+                    lines[k] = plainer(f"{lines[k]} {act.strip()} {lead[0].lower().strip() if lead else ''}")
+                    one = again._replace(line="\n".join(lines))
+                    out[out.index(again)] = one
+            last["them" if one.many > 1 else "him"] = one
+            continue
+        follow = [k for k in range(n + 1, len(spots)) if spots[k][0] < stop]
+        title = ""
+        # "the headmistress, an old elf in a purple robe, stands ...", "her husband, a trader, never came": two words for one
+        if follow and re.fullmatch(r"\s*,\s*", wish[end:spots[follow[0]][0]]) and re.match(r"(?:the|his|her|their)\s", said, re.I) and re.match(r"an?\s", wish[spots[follow[0]][0]:], re.I) and many == 1 and "," in wish[spots[follow[0]][1]:stop]:
+            title = re.sub(r"^(?:the|his|her|their)\s+", "", said, flags=re.I)
+            skip.add(follow[0])
+            start_of, (start2, end2, what2) = start, spots[follow[0]]
+            follow = follow[1:]
+        subjects = [spots[k][0] for k in follow if not objects[k]]
+        till = min([*subjects, stop])
+        if objects[n]:  # only what is said of themselves: up to the next verb of the other one
+            whole = wish[end:min([spots[k][0] for k in follow] + [stop])]
+            own = re.match(r"(?:\s+(?:from|of)\s+(?:the\s+)?[\w-]+)?(?:\s+who\s+[^,.;]+|\s*(?:,\s*)?(?:in|with|wearing|holding|who|that)\s+(?:(?!\b(?:at|sits?|stands?)\b)[^,.;])+)?", whole, re.I)
+            own = own if own[0] or not re.match(r"\s+(?:in|with)\b", whole) else re.match("", whole)
+            text = said + (own[0] if own else "")
+            if (group := next((one for one in reversed(out) if "chamber" in one.line and one.start >= begin), None)) and re.search(r"\bthe last\b[^,.;]*$", wish[begin:start], re.I):  # "the last with a shaman"
+                text += f" who stands {group.line.split('stand ')[-1]}"
+            text = text if re.search(r"\s(?:at|in|on|beside|near)\s+(?:the|an?)\s|\bwho\b", text[len(said):]) else f"{text} {here(wish, begin, start)}"
+        else:
+            text, k = wish[start:till] if not title else wish[start2:till], n
+            while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title:  # "three wolves and a bigger one guard him": all of them do
+                k += 1
+            if k > n:
+                more = [spots[j][0] for j in range(k + 1, len(spots)) if spots[j][0] < stop and not objects[j]]
+                text = said + wish[spots[k][1]:min([*more, stop])]
+            if follow and AMONG.search(wish[begin:spots[follow[0]][0]]) and not re.search(rf"\b{DOES}\b", wish[end:spots[follow[0]][0]], re.I) and (does := re.match(rf"[^,.;]*,\s*(?P<does>{DOES}\b[^,;.]*)", wish[spots[follow[0]][1]:stop], re.I)):
+                text, crowd[spots[follow[0]][0]] = f"{trimmed(AMONG.sub('', wish[start:spots[follow[0]][0]]))} {does['does'].strip()}", does["does"].strip()  # "six knights, one of them a squire, stand in the yard"
+            for a, b, noun in [spots[j] for j in follow if objects[j] and spots[j][0] < till and not AMONG.search(wish[begin:spots[j][0]])]:  # of the others only who they are
+                own = re.match(r"(?:\s+(?:in|with|who|that)\s+(?!(?:a|the)\s+map)(?:(?!\b(?:at|near)\b)[^,.;])+)?", wish[b:], re.I)[0]
+                text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) else text.replace(wish[a:b] + own, "", 1)
+            lead = re.search(r"(?:^|[,;:]|\band\b)\s*(?:at|in|inside|on|near|beside|behind)\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
+            text += f" in the {lead[1]}" if lead and ROOMS.search(lead[1]) else ""
+        base = start if not title else start2
+        gone = [(a - base, b - base) for a, b in talks if a >= base]
+        if not objects[n]:
+            text = ASKS.sub("", cut(text, 0, len(text), gone) if text.startswith(wish[base:base + 12]) and len(text) <= till - base else text)
+            text = re.sub(r"\s+:\s.*$", "", text, flags=re.S)  # "asks for help: his flour is gone" is what they say
+        if what.lower().split()[-1] == "one" or said.lower() == "another":  # "a bigger one", "another sleeps"
+            if not (before := next((one for one in reversed(out)), None)):
+                continue
+            text, what = re.sub(r"^another\b", f"another {single(before.what)}", re.sub(r"\bone\b", single(before.what), text, count=1), flags=re.I), single(before.what)
+            if re.match(r"(?:an?|the)\s+(?:bigger|larger|stronger)\b", text, re.I):  # not only by its name: stronger than those it is with
+                text = re.sub(r"\b(?:bigger|larger|stronger)\s+", "", trimmed(text), count=1, flags=re.I) + f", level {2 + int(party[1]) if (party := re.search(LEVEL_OF, wish, re.I)) else 5}"
+        if start in crowd and not re.search(rf"\b{DOES}\b", text, re.I):
+            text = f"{trimmed(text)} {re.sub(r'^([a-z]+)', lambda hit: hit[0] + 's' * (many == 1), crowd[start])}"
+        if many > 1 and not re.match(rf"{NUMBER.pattern}\b|(?:some|many|several|a few|all|both|the|his|her|their|an?)\b", text.strip(), re.I):  # "chickens": two at least
+            text = f"{spelled(many)} {text.strip()}"
+        many, lines, ends = parts(wish, spots, n, many, text, stop, out)
+        if among := re.search(r"\bamong (?:them|these|whom)\b", wish[end:stop], re.I):  # they do what all of them do
+            does = re.search(rf"\b{DOES}\b[^,]*", lines[0] if lines else "", re.I)
+            crowd |= {one[0]: re.sub(r"^(\w+?)s\b", r"\1", plainer(does[0])) for one in spots[n + 1:] if end + among.start() < one[0] < stop} if does else {}
+        lines = in_groups(lines, wish[start:end], what) if many > 2 and demands.GROUPS.search(wish[start:end][:-len(what)]) else lines
+        lines = [called(line, last, out) for line in lines]
+        if title:
+            woman = re.search(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow)$", title, re.I)
+            lines = [f"{title[:1].upper()}{title[1:]}: {re.sub(rf'^((?:an?|the)[ ](?:[a-z-]+[ ])*?)({re.escape(what2)})', lambda hit: hit[0] + (' woman' if woman and not re.search('wom[ae]n', hit[0]) else ''), lines[0], flags=re.I)}"]
+        elif many == 1 and TRADE.search(what) and len(lines) == 1:  # "the harbor master" would be called Harbor
+            title = " ".join(word[:1].upper() + word[1:] for word in re.sub(rf"^(?:(?:{demands.FIRST}|old|young|fat|captured|wounded|tall|little)\s+)+", "", said, flags=re.I).split())
+            lines = [f"{title}: {lines[0]}"]
+        if re.search(LEADS, wish[start:stop]) and (group := next((one for one in reversed(out) if one.many > 1), None)):
+            name = f"{single(group.what).capitalize()} Leader"
+            lines, title = [f"{name}: {one}" for one in lines], name
+        if re.search(CAUGHT, f"{said} {wish[end:min([other[0] for other in spots[n + 1:]] + [stop])]}", re.I):  # nobody leaves a captive a dagger
+            lines = [f"{trimmed(one)}, without weapons" for one in lines]
+        if re.search(r"\b(?:camp ?fire|bonfire)\b", wish, re.I):  # there are no chairs around it, and nobody minds
+            lines = [re.sub(r"\bsit(s?)\s+(?:around|at|by|beside|near)\s+(?:the|a|their)\s+((?:camp ?|bon)?fire)\b", r"sit\1 on the ground around the \2", one, flags=re.I) for one in lines]
+        figure = Figure(start, end, what, many, "\n".join(filter(None, map(plainer, lines))), title)
+        figure = hurt(wish, figure, stop)
+        out.append(figure)
+        last["them" if many > 1 else "him"] = figure
+    return counted(wish, out)
+
+
+def here(wish, begin, start):
+    """Where the sentence is, for those who are only spoken of in it: "sit at the long table" of "six guests sit at the long table, one of them an ambassador" """
+    if AMONG.search(wish[begin:start]) or re.search(r"\bwith\s+$|\band\s+$|,\s*$", wish[begin:start]):
+        hits = [*re.finditer(rf"\b(?:sits?|stands?|plays?|wanders?|walks? around|rests?|kneels?|works?|sleeps?)\b(?:\s+{SIDE}\s+(?:the|an?|his|her|their)\s+(?:[\w-]+\s+)?[\w-]+)?", wish[begin:start], re.I)]
+        if hits:
+            verb, _, rest = hits[-1][0].partition(" ")
+            verb, one = re.sub(r"(?<!s)s$", "", verb), bool(re.match(r"(?:an?|one|the|his|her)\s", wish[start:], re.I))
+            return f"{verb}{'s' * one} {rest}".strip()
+    if hit := re.search(r"\b(?:talks?|speaks?|sits?|stands?|waits?)\s+(?:with|to|beside|near|before)\s+$", wish[begin:start], re.I):
+        after = re.match(r"\s*[\w-]*\s*(?:at|in|near|by|beside)\s+(?:the|an?)\s+[\w-]+", wish[start:][len(re.match(r"\S+\s*\S*", wish[start:])[0]):], re.I)
+        return f"stand {after[0].strip()}" if after else ""
+    return ""
+
+
+def called(text, last, out):
+    """The same with the names of those whom "him", "her" and "them" mean"""
+    def who(hit):
+        said = hit["him"].lower()
+        old = last.get("them" if said == "them" else "him")
+        if said == "her" and (woman := next((one for one in reversed(out) if one.many == 1 and re.search(r"(?:ess|woman|wife|mother|lady|queen|girl|maid)$", one.what, re.I)), None)):
+            old = woman
+        return f"the {old.title or old.what}" if old else hit[0]
+    text = re.sub(r",?\s*with\s+[^,;.]*\b(?:around|beside|near|behind|before)\s+(?:him|her|them)\b", "", text, flags=re.I)  # his own things
+    if (whose := re.match(r"(?:her|his|their)\s+([\w-]+(?:\s+[\w-]+)?)", text, re.I)) and "him" in last:
+        if any(re.search(r"s$|m[ae]n$|children$", word) and furniture.one_of(word) != word and not re.fullmatch(DOES, word) for word in whose[1].split()):
+            return f"two {text.partition(' ')[2]}"
+        return f"a {whose[1].split()[0]} stands beside the {last['him'].title or last['him'].what}"
+    return WHO.sub(who, text)
+
+
+def parts(wish, spots, n, many, text, stop, out):
+    """What is said of some of them: "four guards: two at the door, two beside the throne", or a sentence later "two play cards, one sleeps" -> (how many of them are still to be made by this name, [a line for each
+    part], where that ends)"""
+    start, end, what = spots[n]
+    noun, name = single(what), re.sub(rf"^(?:{demands.FIRST}\s+)+", "", wish[start:end], flags=re.I)
+    after = wish[end:]
+    if each := EACH.search(text):
+        kinds = [part.strip() for part in re.split(r",\s*(?:and\s+)?|\s+and\s+", each["list"]) if part.strip()]
+        if len(kinds) == many:
+            rest = trimmed(text[len(name) + len(wish[start:end]) - len(name):each.start()])
+            return many, [f"{one[:1].upper()}{one[1:]} {noun.capitalize()}: a {noun} of {one} in {hue(one)} robes {rest}".strip() for one in kinds], stop
+    if of := re.match(rf"{re.escape(wish[start:end])}\s+of\s+({NUMBER.pattern})\b", text, re.I):  # "a crowd of ten"
+        many = number(of[1], "x")
+        text, noun, name = f"{of[1]} townsfolk{re.sub(r'^( [a-z]+?)(?:(?<=ch)es|s)( |$)', lambda hit: hit[1] + hit[2], text[of.end():])}", "townsfolk", "townsfolk"
+    named = [spots[k] for k in range(n + 1, len(spots)) if spots[k][0] < stop and AMONG.search(wish[end:spots[k][0]])]
+    if named:  # those who are named are some of them. After "among them" all that follow
+        among = [spots[k] for k in range(n + 1, len(spots)) if named[0][0] <= spots[k][0] < stop] if re.search(r"among (?:them|these)", wish[end:stop], re.I) else named
+        many = max(0, many - sum(number(wish[a:b], c.lower()) for a, b, c in among))
+        text = re.split(rf",?\s*(?:\bamong (?:them|these|whom)|\b{NUMBER.pattern}\s+of\s+(?:them|these|whom|which)|\bone\s+of\s+(?:them|these|whom|which))\b", text, flags=re.I)[0]
+        text = re.sub(rf"^(?:{demands.FIRST}\s+)+", f"{spelled(many)} ", text, flags=re.I)
+        return many, [text] if many else [], stop
+    span = wish[end:stop] if after.lstrip().startswith(":") else ""
+    begin = end
+    if not span and many > 1:  # in one of the next sentences, before there is somebody else to whom it belongs
+        for a, b in [sentence(wish, at) for at in [hit.end() + 1 for hit in re.finditer(r"[.!?\n]", wish[end:]) for hit in [re.compile("").match(wish, end + hit.start())]] if at < len(wish)][:3]:
+            first = re.match(rf"\s*(?P<many>{NUMBER.pattern}|one)\s+(?:of them\s+)?{DOES}\b", wish[a:b], re.I)
+            if first and not any(a <= one[0] < a + first.end() + 12 for one in spots):
+                span, begin = wish[a:b], a
+                break
+    hits = [hit for hit in PART.finditer(span) if re.match(rf"(?:{DOES}|{SIDE})\b", span[hit.end():], re.I) and not any(begin + hit.start("many") <= one[0] < begin + hit.end() + 1 for one in spots)] if span else []
+    if not hits:
+        return many, [text], stop
+    lines, used = [], 0
+    for hit, following in zip(hits, [*hits[1:], None]):
+        count = number(hit["many"], "x") if NUMBER.fullmatch(hit["many"]) else 1
+        does = trimmed(span[hit.end():following.start() if following else len(span)])
+        used += count
+        lines.append(f"{'a' if count == 1 else spelled(count)} {noun if count == 1 else name} {'stands ' if re.match(SIDE, does, re.I) and count == 1 else 'stand ' if re.match(SIDE, does, re.I) else ''}{does}")
+    if used < many:
+        rest = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", LIVES.sub("", trimmed(text)), flags=re.I)
+        lines.insert(0, f"{'a' if many - used == 1 else spelled(many - used)} {noun if many - used == 1 else rest}")
+    looks = re.match(r"\s+((?:in|with)\s+[^:,.;]+)", after)
+    return many, [f"{line} {looks[1]}" if looks and used >= many else line for line in lines], stop
+
+
+ORDINALS = "first second third fourth fifth sixth seventh eighth".split()
+
+
+def in_groups(lines, said, what):
+    """"four groups of goblins, the last with a shaman": each group in a chamber of its own, one after another. In the first one is who comes in, and in the last whoever waits at the end"""
+    groups = min(number(demands.GROUPS.search(said[:-len(what)])["many"] or "two", "x"), 6)
+    return [f"two {what} stand in the {ORDINALS[n + 1]} chamber" for n in range(groups)]
+
+
+def hue(kind):
+    """The color that fits what somebody teaches or serves"""
+    return next((color for words, color in (("fire|flame|sun|war|blood", "red"), ("ice|frost|water|sea|cold|storm|air|sky", "light blue"), ("illusion|dream|mind|enchant|charm", "violet"), ("necromanc|death|undead|shadow|dark|curse", "black"),
+                                            ("nature|earth|plant|healing|life|poison", "green"), ("light|holy|abjur|protect", "white"), ("alchem|gold|divin", "golden")) if re.search(words, kind, re.I)), "gray")
+
+
+def hurt(wish, one, stop):
+    """What a later sentence says of how somebody is: "he is wounded and alive" """
+    away = re.match(rf"(?:,[^,.;]*,)?[^,.;:]*?{AWAY.pattern}", wish[one.end:stop], re.I)
+    if not away:
+        return one
+    for hit in re.finditer(r"\b(?:him|her|them|he|she|they)\b", wish[stop:], re.I):  # where they are found again
+        at = stop + hit.start()
+        a, b = sentence(wish, at)
+        if re.search(rf"\b(?:{VERB})\s+(?:him|her|them)\b", wish[a:b], re.I):
+            how = HE_IS.search(wish[a:min(len(wish), b + 90)])
+            line = re.sub(rf"[\s,]*{AWAY.pattern}", "", one.line, flags=re.I)
+            return one._replace(place=a, line=f"{line} {'sleeps on the ground' if how and HURT.search(how['how']) else 'waits'}")
+    return one
+
+
+def counted(wish, out):
+    """"Twelve people live there" counts all of them: only who isn't named is still to be made"""
+    done = []
+    for one in out:
+        if GENERAL.search(one.what) and LIVES.match(wish[one.end:]):
+            rest = one.many - sum(max(other.many, 1) for other in out if other is not one and not re.search(r"\b(?:dogs?|cats?|horses?|chickens?|animals?|birds?|wol(?:f|ves)|rats?|cows?|pigs?|sheep|goats?|hounds?)$", other.what, re.I))
+            one = one._replace(line=f"{spelled(rest)} townsfolk wander around" if rest > 0 else "")
+        done.append(one)
+    return done
