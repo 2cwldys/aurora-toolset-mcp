@@ -1,4 +1,5 @@
 """Tests of the library sculpting: sentences that become steps, how a model gets its paint, and the way into the module. Where Blender is installed the steps are also done in it"""
+import colorsys
 import contextlib
 import json
 import re
@@ -9,14 +10,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from PIL import Image, ImageStat
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
 import allowed  # noqa: E402
 import begun  # noqa: E402
 import blender  # noqa: E402
+import dress  # noqa: E402
 import glb  # noqa: E402
 import modelbook  # noqa: E402
+import paintbox  # noqa: E402
 import steps  # noqa: E402
 import studio  # noqa: E402
 from shelf import bench  # noqa: E402
@@ -446,6 +451,63 @@ class Sculptures(base.WithToolset):
 
 
 @unittest.skipIf(why_not(), why_not() or "-")
+class Dressed(base.WithToolset):
+    """What a thing of the game is made of. Its pictures are made up here, with the names and the places of the game's own"""
+    def chest(self):
+        wood, side = Image.new("RGBA", (64, 64), (110, 80, 50, 255)), Image.new("RGBA", (100, 100), (150, 140, 140, 255))
+        side.paste((70, 85, 85, 255), (49, 0, 56, 100))
+        side.paste((66, 80, 80, 255), (57, 40, 63, 50))
+        for x in range(0, 64, 8):  # its joints
+            wood.paste((40, 28, 18, 255), (x, 0, x + 1, 64))
+        flat = lambda x, y, w, h, u, v, uw, vh: ([(x, 0, y), (x + w, 0, y), (x + w, 0, y + h), (x, 0, y + h)], [(u, v), (u + uw, v), (u + uw, v + vh), (u, v + vh)])
+        parts, looks = [], {"plc_woodb256": glb.Material("plc_woodb256", (1, 1, 1, 1), wood, False), "plc_rck": glb.Material("plc_rck", (1, 1, 1, 1), side, False)}
+        for picture, name, (spots, laid) in (("plc_woodb256", "body", flat(0, 0, 1, 0.6, 0, 0, 1, 0.6)), ("plc_rck", "body", flat(0, 0.6, 1, 0.1, 0.5, 0, 0.05, 1)), ("plc_rck", "boards", flat(0.4, 0.4, 0.1, 0.1, 0.575, 0.52, 0.04, 0.06))):
+            parts.append(glb.Part(looks[picture], spots, [(0, -1, 0)] * 4, laid, [(0, 1, 2), (0, 2, 3)], name))
+        return dress.told_apart(parts)
+
+    def test_a_chest_is_wood_with_bands_and_a_lock(self):
+        """A chest of black iron was one black box: all of the original got the same material"""
+        parts, kinds = self.chest()
+        self.assertEqual({one.kind for one in kinds.values()}, {"wood", "band", "lock"})
+        self.assertEqual({part.material.name for part in parts}, {*kinds})
+        main, others = dress.main_of(kinds)
+        self.assertEqual(([kinds[code].kind for code in main], {kinds[code].kind for code in others}), (["wood"], {"band", "lock"}))
+        wood = next(one for one in kinds.values() if one.kind == "wood")
+        self.assertAlmostEqual(wood.area, 0.6, places=2)
+        self.assertAlmostEqual(wood.meters[0], 1.0, places=2)
+        self.assertEqual(dress.told(kinds), "wood, bands, lock")
+
+    def test_bands_and_lock_are_still_seen_beside_the_new_material(self):
+        _, kinds = self.chest()
+        by = {one.kind: one for one in kinds.values()}
+        iron, mean = dress.natural("black iron"), lambda page, box=None: ImageStat.Stat(page.crop(box) if box else page).mean
+        new = dress.dressed(by["wood"], iron)
+        self.assertLess(max(mean(new)), 90)
+        joint, board = new.convert("L").getpixel((0, 100)), new.convert("L").getpixel((new.width // 16, 100))
+        self.assertLess(joint, 0.7 * board, "the joints of the boards are still there")
+        self.assertGreater(dress.light(mean(dress.beside(by["band"], iron), (50, 0, 55, 100))), 1.4 * dress.light(iron.mean))
+        lock = mean(dress.beside(by["lock"], iron), (58, 41, 62, 49))
+        self.assertGreater(lock[0] - lock[2], 50, "of brass")
+        self.assertEqual(mean(dress.beside(by["band"], dress.natural("oak")), (50, 0, 55, 100)), [70, 85, 85])
+
+    def test_colors_are_those_of_such_things_in_the_game(self):
+        """Red bricks were as red as a lipstick"""
+        much = lambda words: colorsys.rgb_to_hsv(*(v / 255 for v in dress.natural(words).mean))[1]
+        self.assertLess(much("red brick"), 0.6)
+        self.assertGreater(much("bright red brick"), 0.7)
+        self.assertEqual(dress.natural("oak").mean, paintbox.stuff("oak").mean)
+        self.assertEqual(dress.natural("red velvet").mean, paintbox.stuff("red velvet").mean)
+
+    def test_a_step_paints_what_it_means(self):
+        work = studio.Work({"title": "Iron Chest", "begin": "", "steps": []})
+        work.start, work.kinds = self.chest()
+        work.solid, work.names = False, ["body", "boards"]
+        code = {one.kind: one.code for one in work.kinds.values()}
+        self.assertEqual(work.read(["paint everything black iron", "paint the bands brass", "paint everything completely gold"]), (3, ""))
+        self.assertEqual([(step.get("keep"), step.get("only")) for step in work.todo], [([code["band"], code["lock"]], None), (None, [code["band"]]), (None, None)])
+        self.assertIn("It is made of: wood, bands, lock".lower(), work.read(["paint the cloth red silk"])[1].lower())
+
+
 class InBlender(base.WithToolset):
     """What only the real one can tell"""
     def setUp(self):

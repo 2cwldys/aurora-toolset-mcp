@@ -728,7 +728,7 @@ def cut(step):
         w, d = 2 * r, min(up - math.sqrt(max(r * r - half * half, 0)) + r, 0.96 * (wall[1].z - there[0].z))
         wall = tuple(Vector([there[m][n] if n in (j, 2) else wall[m][n] for n in range(3)]) for m in (0, 1))
     standing = shape in STANDS
-    tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or o.data.materials[0].name, {"even": True, "thick": 0.12 * min(w, d) + 0.01, **(step.get("options") or {})} if shape in ("lattice", "grid", "bars") else step.get("options") or {})
+    tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or mostly(o), {"even": True, "thick": 0.12 * min(w, d) + 0.01, **(step.get("options") or {})} if shape in ("lattice", "grid", "bars") else step.get("options") or {})
     if standing and rel in ("front", "back", "left", "right"):
         if rel in ("left", "right"):
             tool.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
@@ -804,7 +804,7 @@ def trim(step):
         much = step["much"] if step.get("much") else (high[i] - low[i]) * step.get("share", 0.5)
         if not told(o)["open"]:  # as a cut, so that what is hollow stays open
             size = high - low + Vector((1, 1, 1))
-            knife = made("knife", "box", size, o.data.materials[0].name, {})
+            knife = made("knife", "box", size, mostly(o), {})
             spot = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z - size.z) / 2))
             spot[i] = edge - way[i] * much + way[i] * size[i] / 2 - (size.z / 2 if i == 2 else 0)
             knife.data.transform(Matrix.Translation(spot))
@@ -1088,11 +1088,30 @@ def size(step):
 
 
 def paint(step):
+    """What the original is made of stays known behind an @, and what keeps its own material gets a ~ before the new one that it lies beside"""
     for o in piece(step.get("piece")):
+        old = [m.name for m in o.data.materials]
+        first = [f.material_index for f in o.data.polygons]
+        new = []
+        for name in old:
+            base = name.split("@")[-1] if "own" in name else ""
+            if step.get("only") is not None and base not in step["only"] or base in step.get("keep", ()) and name[0] != "~" and "@" in name:
+                new.append(name)  # it was painted by itself before
+            else:
+                new.append(f"~{step['look']}@{base}" if base in step.get("keep", ()) else f"{step['look']}@{base}" if base else step["look"])
         o.data.materials.clear()
-        o.data.materials.append(material(step["look"]))
-        for face in o.data.polygons:
-            face.material_index = 0
+        for name in new or [step["look"]]:
+            o.data.materials.append(material(name))
+        for face, n in zip(o.data.polygons, first):
+            face.material_index = n if new else 0
+
+
+def mostly(o):
+    """The name of the material that most of it has"""
+    much = {}
+    for f in o.data.polygons:
+        much[f.material_index] = much.get(f.material_index, 0.0) + f.area
+    return o.data.materials[max(much, key=much.get)].name
 
 
 def remove(step):
