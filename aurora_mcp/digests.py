@@ -215,7 +215,8 @@ class Teller:
                 x, y, z = (float(next((one[f] for f in fields if f in one), 0)) for fields in (("XPosition", "X"), ("YPosition", "Y"), ("ZPosition", "Z")))
                 turn = math.degrees(float(one["Bearing"]) if "Bearing" in one else math.atan2(-float(one.get("XOrientation", 0)), float(one.get("YOrientation", 1)))) % 360
                 looks = [] if kind in ("sound", "trigger", "encounter", "item") else [f"{round(turn) % 360}°"]
-                out.append(((kind, code, round(x), round(y)), self.struct(f"{kind} {code}", one, usual, PLACES, [f"at {x:.1f} {y:.1f}", *([f"{z:.1f} up"] if abs(z) >= 0.05 else []), *looks])))
+                out.append(((kind, code, round(x), round(y)), self.struct(f"{kind} {code}", one, usual, PLACES, [f"at {x:.1f} {y:.1f}", *([f"{z:.1f} up"] if abs(z) >= 0.05 else []), *looks])
+                            + deeper(row for field, value in usual.items() if field == "Equip_ItemList" for row in self.worn_otherwise(value))))
         around = self.struct("sounds and music", root.get("AreaProperties", {}), whole.SOUND)
         inside = [*(around if around != ["sounds and music"] else []), *(each for _, lines in sorted(out, key=lambda one: one[0]) for each in lines)]
         return [name, *deeper(inside)] if inside else [f"{name}: empty"]
@@ -226,6 +227,14 @@ class Teller:
             return False
         names = lambda rows: [(row.struct_id, str(row.get("EquippedRes") or row.get("InventoryRes") or row.get("TemplateResRef") or "").lower()) for row in rows]
         return all(code for _, code in names(one)) and names(one) == names(other)
+
+    def worn_otherwise(self, things):
+        """What a copy wears that has the name of an item and looks other than it: of a crowd each has the same coat in colors of their own"""
+        for one in things:
+            code = str(one.get("EquippedRes") or one.get("TemplateResRef") or "").lower()
+            item = self.blueprint("item", code) if len(one) > 2 else {}
+            look = {field: value for field, value in one.items() if re.match(r"(?:ArmorPart_|ModelPart|LocalizedName$)|(?!x).*Color$", field) and self.value(value, field) != self.value(item.get(field, 0), field)} if item else {}
+            yield from self.struct(f"wears {code} as", look) if look else ()
 
     def talking(self, name, data):
         def told(lines, depth):

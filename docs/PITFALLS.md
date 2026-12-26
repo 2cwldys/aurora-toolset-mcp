@@ -84,6 +84,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_the_same_words_for_another_model_show_it_again`.
 
 ## On paper, kept results and tests
+- **A kept result said nothing about the clothes of a crowd** (`digests.py`): each of eight villagers wore the coat of the first one in colors and pieces of their own, and a copy was compared by the
+  name of the item alone. What differs is told as "wears coat as: ..." now.
 - **Tests that wait until a game is closed are no fault** (`workflow_harness/as_github.py`): those with the real Blender leave themselves out beside a running game, and the harness said "skips tests
   although the game is here". Nothing could be pushed while somebody played. A reason with "game runs" in it now counts as owed: it is noted, told, and done first as soon as no game runs.
 - **A count left out what nothing could make yet** (`hardones.py`): the banners in blue and gold, the thief who kneels, the two guards at the door. So the percentage praised us. Every part of a wish

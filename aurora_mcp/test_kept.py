@@ -339,6 +339,16 @@ class Digests(unittest.TestCase):
         self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
 
+    def test_who_wears_the_same_in_other_colors_is_told(self):
+        """Eight villagers had eight outfits, and their kept result said nothing about the clothes of the men: each was a copy of the first coat by its name"""
+        coat = {"LocalizedName": whole.words("Brown Coat"), "Cloth1Color": gff.Byte(5), "Leather1Color": gff.Byte(3), "ArmorPart_Torso": gff.Byte(1)}
+        wears = lambda **other: gff.List([gff.Struct(2, EquippedRes=gff.ResRef("coat"), **{**coat, **other})])
+        person = lambda **other: gff.Struct(4, TemplateResRef=gff.ResRef("man"), XPosition=gff.Float(1), YPosition=gff.Float(2), Equip_ItemList=wears(**other))
+        files = {"man.utc": packed(gff.Struct(0xFFFFFFFF, FirstName=whole.words("Man"), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("coat"))])), FileMagic(b"UTC ")), "coat.uti": packed(gff.Struct(0xFFFFFFFF, **coat), FileMagic(b"UTI "))}
+        told = lambda **other: self.told("hall.git", packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([person(**other)])}), FileMagic(b"GIT ")), files=files)
+        self.assertEqual(told(), ["hall.git", "  creature man: at 1.0 2.0, 0°"])
+        self.assertEqual(told(Cloth1Color=gff.Byte(9), LocalizedName=whole.words("Red Coat")), ["hall.git", "  creature man: at 1.0 2.0, 0°", '    wears coat as: Cloth1Color 9, LocalizedName "Red Coat"'])
+
     def test_the_palette_of_a_tileset_tells_what_one_can_build(self):
         """A building that is hidden is gone from there and nowhere else. The palettes of blueprints tell nothing: those are told themselves"""
         entry, folder = lambda **more: gff.Struct(0, RESREF=gff.ResRef("a"), **more), lambda name, *its: gff.Struct(0, NAME=gff.CExoString(name), LIST=gff.List([*its]))
