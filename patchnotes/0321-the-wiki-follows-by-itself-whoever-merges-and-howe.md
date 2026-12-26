@@ -25,3 +25,4 @@ The pages that you read are those of the program that you have.
 - The wiki follows main by itself, also after a merge with the button on GitHub
 - The wiki says that a place is found by the word that one would use
 - A page counts as its library's under the short name of the folder, too, and tests here get such a name as on GitHub
+- The folder with a short name is removed by another program, for a test's guards refuse that
