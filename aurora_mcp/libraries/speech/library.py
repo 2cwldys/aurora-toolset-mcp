@@ -24,3 +24,4 @@ def give_voice(who: str, area: str = "", hak: str = "my_things"):
 
 
 shelf.LOOSE.append(speech.loose)
+shelf.ALOUD.append(speech.aloud)

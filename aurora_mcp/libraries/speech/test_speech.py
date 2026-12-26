@@ -15,6 +15,7 @@ import dialogs  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
 import saying  # noqa: E402
+import shelf  # noqa: E402
 import shelving  # noqa: E402
 import speaker  # noqa: E402
 import speech  # noqa: E402
@@ -197,6 +198,20 @@ class InAModule(unittest.TestCase):
         told = self.said(module, "give_voice", who="Zoe\nsay Eat as Eet")
         self.assertIn("NOBODY with a conversation is called 'Zoe'. There are: Bess", told)
         self.assertIn("Eat is said 'Eet' from now on", told)
+
+    def test_what_is_said_in_passing_has_the_same_voice(self):
+        module = self.opened()
+        self.said(module, "make_person", who="Bess: a cook who says 'Eat!'", area="Royal Hall", x=20, y=20)
+        bess = lambda: speech.load_gff(next(data for name, data in module.files().items() if name.endswith(".utc")))[0]
+        self.assertEqual(shelf.aloud("bess", bess(), ["Eat!"]), {})  # she has no voice yet
+        self.said(module, "give_voice", who="Bess")
+        said = shelf.aloud("bess", bess(), ["Eat!", "*yawns*", "[whispers] Not that one."])
+        self.assertEqual(list(said), ["Eat!", "[whispers] Not that one."])
+        hak = module.haks()["my_things"]
+        self.assertIn(said["Eat!"][1], hak.values())  # as she says it in her conversation
+        self.assertTrue(all(len(name) <= 16 and data[:4] == b"RIFF" for name, data in said.values()))
+        with mock.patch.object(speaker, "SPEAKERS", []):
+            self.assertEqual(shelf.aloud("bess", bess(), ["Eat!"]), {})
 
     def test_it_is_heard_first(self):
         """A page with each line and two other voices, and nothing in the module before the yes. What was heard is what is made"""

@@ -161,7 +161,7 @@ class Plan:
         kept = casting.merged(had, order.traits, order.number)
         if order.way and not order.line:
             self.told.append(f"{one.title}: each line {order.way.name}")
-        voice = casting.voice(one.title, kept, about, int(one.fields.get("Race", 6)), int(one.fields["Gender"]) if "Gender" in one.fields else None)
+        voice = fitting(one, kept, about)
         if one.code and not order.silent:
             self.kept[one.code] = kept
         self.voices[one.title, one.talk] = "" if order.silent else casting.told(kept, voice)
@@ -263,7 +263,7 @@ def others(plan):
             for number in range(1, casting.MANY + 1):
                 if number != line.voice.number:
                     kept = casting.merged(plan.kept.get(line.who.code, ""), [], number)
-                    voice = casting.voice(line.who.title, kept, about, int(line.who.fields.get("Race", 6)), int(line.who.fields["Gender"]) if "Gender" in line.who.fields else None)
+                    voice = fitting(line.who, kept, about)
                     out.append(line._replace(voice=voice, name=dialogs.sound_name(line.who.talk, line.spoken.text, voice, line.spoken.way, speaker.now().name)))
     return out
 
@@ -305,6 +305,23 @@ def seen(who, area="", hak="my_things"):
     title = f"Voices of {', '.join(titles[:3])}{f' and {len(titles) - 3} more' if len(titles) > 3 else ''}" if titles else "No voices"
     said = ["The user can listen to each line there, and to two other voices for each person: ask which they like", *plan.told, *hard(plan.lines, sounds, before)] if parts else plan.told
     return on.written("voices", {"title": title, "said": " ".join(who.split()), "read": parts or [{"text": line} for line in plan.told], "state": "preview", "number": bench.next_preview()}), title, said
+
+
+def aloud(code, fields, lines):
+    """shelf.ALOUD: what somebody says in passing, if they have a voice"""
+    kept = str(variables_of(fields).get(HAS, ""))
+    if not kept or not (one := speaker.now()):
+        return {}
+    who, names = Person(creatures.called(fields) or code, code, fields, code), said_so()
+    voice = fitting(who, kept, str(fields.get("Comment", "")))
+    spoken = [Line(who, n, line, its, dialogs.sound_name(code, its.text, voice, its.way, one.name), "", voice) for n, line in enumerate(lines) if (its := saying.said(line, names)).text]
+    sounds = sound_of(spoken)
+    return {line.text: (line.name, sounds[line.name]) for line in spoken}
+
+
+def fitting(who, kept, about):
+    """The casting.Voice of a Person"""
+    return casting.voice(who.title, kept, about, int(who.fields.get("Race", 6)), int(who.fields["Gender"]) if "Gender" in who.fields else None)
 
 
 def loose(files):
