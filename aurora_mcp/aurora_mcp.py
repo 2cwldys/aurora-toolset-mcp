@@ -4005,7 +4005,7 @@ def there_already(line, on):
     said = line.strip().lower()
     for kind, ending in (("creature", "utc"), ("placeable", "utp"), ("item", "uti"), ("door", "utd")):
         rows = palette.rows(kind, own_files(), module_haks())
-        if hit := next((r for r in rows if r["resref"].lower() == said), None) or next((r for r in rows if r["path"][-1].lower() == said), None):
+        if hit := palette.called(rows, said):
             return ending, hit["resref"].lower(), hit["path"][-1]
         if f"{said}.{ending}" in own_files():
             return ending, said, ""

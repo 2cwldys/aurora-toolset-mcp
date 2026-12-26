@@ -3806,6 +3806,15 @@ endnode
         self.assertEqual(palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})[0]["path"], ["Chests", "Old Chest"])
         self.assertEqual(palette.rows_of.cache_info().misses, read)
 
+    def test_of_several_with_one_name_the_plainest_counts(self):
+        """"Like a chest" went by one that is half buried in sand, for that is the first of the fifteen that the game calls "Chest" """
+        rows = [{"path": ["x", name], "resref": code, "tab": "Standard"} for code, name in (("nw_plc_chestburd", "Chest"), ("x3_plc_chest001", "Chest"), ("plc_chest1", "Chest"), ("plc_chest2", "Chest"),
+                ("plc_throneevil", "Throne"), ("x0_thronewood", "Throne"), ("nw_plc_seatable", "Table"), ("plc_table", "Table"))]
+        found = lambda name: (palette.called(rows, name) or {}).get("resref")
+        self.assertEqual([found(name) for name in ("Chest", " chest ", "throne", "table", "PLC_CHEST2", "chests")], ["plc_chest1", "plc_chest1", "plc_throneevil", "plc_table", "plc_chest2", None])
+        rows.append({"path": ["y", "Chest"], "resref": "my_gilded_chest", "tab": "Custom"})
+        self.assertEqual(found("chest"), "my_gilded_chest")
+
     def test_clicks_stay_in_the_area_they_were_meant_for(self):
         front, asked = ["area1"], []
         self.desk.area_tabs = lambda areas: (["area1", "area2"], front[0])

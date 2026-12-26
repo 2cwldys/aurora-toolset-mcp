@@ -1,5 +1,6 @@
 """The names in the toolset's palettes, read from the game's files: instant, where reading the screen row by row takes a minute."""
 import functools
+import re
 import struct
 from pathlib import Path
 
@@ -77,6 +78,19 @@ def rows(kind, files, haks=()):
             continue
         out += [{**row, "path": [*row["path"]], "tab": tab} for row in rows_of(data, own)]
     return out
+
+
+def called(rows, name):
+    """The row with this file name or this name that people see, or None. Do several have it, then the user's own, and after that the plainest: the game has fifteen placeables called "Chest", and the
+    first of them is half buried in sand"""
+    said = name.strip().lower()
+    hits = [row for row in rows if row["resref"].lower() == said] or [row for row in rows if row["path"][-1].lower() == said]
+
+    def far(row):
+        code = row["resref"].lower()
+        plainly = re.sub(r"^(?:nw_|x\d_)?(?:plc_|it_)?|\d+$", "", code) == re.sub(r"\W", "", said)  # plc_chest1, and not nw_plc_chestburd
+        return row["tab"] != "Custom", not plainly, len(code) if plainly else 0
+    return min(hits, key=far, default=None)
 
 
 @functools.lru_cache(maxsize=40)
