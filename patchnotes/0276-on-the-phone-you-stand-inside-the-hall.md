@@ -31,3 +31,4 @@ You see on your phone what a player will see, and can say what should be differe
 - A walk begins at the door of the room that matters, passes its people and ends before its heart
 - Pictures for the phone are light enough, have no black around them, and from above a house is open like a doll's house
 - The page for the phone is calm: a large picture, one main button, numbers only when wanted, and no preview twice
+- The page for the phone says the names of people once, and a thing without a picture shows its first letter
