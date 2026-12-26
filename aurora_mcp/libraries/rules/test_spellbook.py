@@ -417,6 +417,17 @@ class Tool(Made):
         self.assertEqual((giver.told(gift), giver.told(None), giver.heard("an old smith", ())), ("will know Fireball", "", ("an old smith", None)))
 
 
+class Nothing(Made):
+    def test_what_speaks_of_no_spell_becomes_none(self):
+        """Each of these became the spell Arcane Bolt, with a script and a scroll"""
+        for line in ("I want a new icon for the longsword", "a new item property value", "the inn should have a cellar"):
+            with self.subTest(line=line), self.assertRaisesRegex(ValueError, "no word of it speaks of a spell.*Nothing was made"):
+                self.make(line)
+        for line in ("a ball of blue fire", "something with lightning", "Zap: a nice surprise", "a spell that hurts", "makes everybody faster", "for wizards, level 3"):
+            with self.subTest(line=line):
+                self.assertTrue(self.make(line).files)
+
+
 class Others(Made):
     """What another library knows, such as the numbers in the game's own tables, goes to it through the same tool: rules.ASKED"""
     def setUp(self):

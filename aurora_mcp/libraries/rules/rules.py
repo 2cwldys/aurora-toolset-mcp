@@ -106,7 +106,10 @@ def made(what, name, hak, tables, own, haks=(), tlk="", info=None):
     palette.own = lambda n: str(talk.texts[n - owntext.FIRST]) if owntext.FIRST <= n < owntext.FIRST + len(talk.texts) else before(n) if before else ""  # one line can speak of what another one makes
     try:
         for line in lines:
-            what_kind, person = kind_of(line, haks) or "spell", ""
+            what_kind, person = kind_of(line, haks), ""
+            if not what_kind and not name and spellbook.says_nothing(line, haks):
+                raise ValueError(f'"{line}": no word of it speaks of a spell, feat, class or race. A new one is said like "Ice Burst: a ball of blue fire, wizard 3", and for anything else look_up finds the tool. Nothing was made.')
+            what_kind = what_kind or "spell"
             if name and what_kind == "spell" and (same := there_as(name, tables)):
                 raise ValueError(f"{name} is a {same}, and those are made anew when they change: say all of it again with the change, such as \"a {same}: ...\". The row and the names stay the same. Nothing was made.")
             mine = own | {f"{n}.nss": text.encode("cp1252", "replace") for n, text in scripts.items()}

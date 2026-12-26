@@ -75,6 +75,7 @@ class Spell:
     code: str = ""
     notes: list = dataclasses.field(default_factory=list)
     unused: list = dataclasses.field(default_factory=list)
+    empty: bool = False  # no word of the sentence spoke of what it does, how it looks or who casts it: all of it is guessed
 
     @property
     def harms(self):
@@ -201,6 +202,11 @@ def is_spell(text, haks=()):
     dice, works = re.search(r"\d+d\d+", low), re.search(r"\b(?:damage|heals?|per (?:caster )?level|reflex|will (?:save|half|negates)|fortitude|cone|ball|bolt|ray)\b", low)
     return bool(re.search(r"\b(?:spell|cantrip|incantation)s?\b", low) or dice and works or re.search(r"\b(?:reflex|will|fortitude)\b.{0,12}\b(?:half|negates?|saves?)\b", low)
                 or re.search(r"^\s*(?:an? |the )?(?:\w+ )?(?:curse|blessing|enchantment)\b(?! (?:man|woman|knight|chest))", low))
+
+
+def says_nothing(text, haks=()):
+    """Whether no word of a sentence without a name in front speaks of a spell, such as "a new icon for the longsword": it would become one that is guessed from beginning to end"""
+    return not name_in(str(text).strip())[0] and understood(text, haks=haks).empty
 
 
 def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=None):
@@ -383,6 +389,7 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
         spell.damage = [(dice, seen if seen in DAMAGE else kind) for dice, kind in spell.damage[:1]] + spell.damage[1:]
     elif spell.copy_of < 0 and not (spell.heal or spell.does or spell.cures or spell.summons or spell.teleports or spell.damage):
         spell.guess = True
+        spell.empty = not (before or spell.levels or spell.level > 0 or spell.school or spell.range or spell.way or spell.power or spell.tone or spell.radius or spell.save or spell.seconds or spell.leaves or spell.noise or spell.who or spell.smoke)
     left = [w for w in re.findall(r"[a-z][a-z'-]+", words.text) if w not in IDLE]
     spell.unused = list(dict.fromkeys(left))
     return completed(spell, rules)
