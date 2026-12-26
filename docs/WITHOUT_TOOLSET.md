@@ -42,7 +42,7 @@ All else that they do works. A row without a name belongs to the tool above it.
 |---|---|---|---|---|---|
 | do_steps | engine | clicks and keys | `aurora_mcp.py:1291` `do_steps: now().act(steps[n]["action"], {k: v for k, v in steps[n].items() if k != "action"})` | Clicks, keys and texts in one go, one after the other | no: they are steps of the tools for hands, and each of those says what does its work |
 | edit_blueprint | engine | name, price and effects of an item, though the answer says that it is | `jobs.py:359` `Jobs.blueprint: self.choose_blueprint(kind, copy_of or name` | An item gets its name, its price and its magic | yes: these fields are written already. Only what is shown first doesn't know them yet, and loses them |
-| link_areas | engine | with a trigger instead of a door | `plans.py:378` `Plan.link: next(one for one in root["Door List"] if str(one["Tag"]) == mine)` | Triggers get their goal in the window for it, and a waypoint where players arrive | yes: it is two fields of a trigger, as of a door, and the waypoint. What is there knows only doors |
+| link_areas | engine | with a trigger instead of a door | `plans.py:382` `Plan.link: next(one for one in root["Door List"] if str(one["Tag"]) == mine)` | Triggers get their goal in the window for it, and a waypoint where players arrive | yes: it is two fields of a trigger, as of a door, and the waypoint. What is there knows only doors |
 
 ## Needs a toolset
 
@@ -192,32 +192,32 @@ The code has a way to these, too. None of the calls came to them, so the last co
 | The line that wants a window | When |
 |---|---|
 | `jobs.py:200` `Jobs.free_creatures: self.view(area)` | only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files saves it, and nobody is moved |
-| `jobs.py:2300` `Jobs.expect: self.desk.until(` | only while a second script is opened in the script editor. In the editor for files a script is opened by its name |
+| `jobs.py:2308` `Jobs.expect: self.desk.until(` | only while a second script is opened in the script editor. In the editor for files a script is opened by its name |
 
 ## What the editor for files does in the toolset's place
 
 | In `byfiles.py` | What is done | The toolset's own way | What is less than there | Tools |
 |---|---|---|---|---|
-| `Work.by_import` | New things come into the module, through an import | `jobs.py:2590` `Jobs.by_import: self.do("menu", command="fileimport")` |  | 16 |
-| `Work.handed` | Changed areas come into the module. They are closed for that and opened again | `jobs.py:2817` `Jobs.handed: self.do("tab", tab=area, then="Close")` |  | 14 |
-| `Work.slipped_in` | Scripts come into the folder where the toolset has the module unpacked | `jobs.py:2804` `Jobs.slipped_in: handover.put(folder, files)` |  | 2 |
-| `Work.renewed` | The module is closed, its file is changed, and it is opened again | `jobs.py:1779` `Jobs.renewed: self.drv.anew(between)` |  | 5 |
-| `Work.haks_by_window` | Haks come into the list of the module | `jobs.py:2525` `Jobs.haks_by_window: self.do("menu", command="module properties")` |  | 1 |
-| `Work.start_at` | Players begin there | `jobs.py:1793` `Jobs.start_at: self.do("button", text="Paint Start Location")` |  | 1 |
+| `Work.by_import` | New things come into the module, through an import | `jobs.py:2598` `Jobs.by_import: self.do("menu", command="fileimport")` |  | 16 |
+| `Work.handed` | Changed areas come into the module. They are closed for that and opened again | `jobs.py:2825` `Jobs.handed: self.do("tab", tab=area, then="Close")` |  | 14 |
+| `Work.slipped_in` | Scripts come into the folder where the toolset has the module unpacked | `jobs.py:2812` `Jobs.slipped_in: handover.put(folder, files)` |  | 2 |
+| `Work.renewed` | The module is closed, its file is changed, and it is opened again | `jobs.py:1787` `Jobs.renewed: self.drv.anew(between)` |  | 5 |
+| `Work.haks_by_window` | Haks come into the list of the module | `jobs.py:2533` `Jobs.haks_by_window: self.do("menu", command="module properties")` |  | 1 |
+| `Work.start_at` | Players begin there | `jobs.py:1801` `Jobs.start_at: self.do("button", text="Paint Start Location")` |  | 1 |
 | `Work.choose_blueprint` | A blueprint is chosen in the palette, and the window for it or for a copy of it is opened | `jobs.py:359` `Jobs.blueprint: self.choose_blueprint(kind, copy_of or name` |  | 3 |
-| `Work.renew` | All copies become like their blueprint | `jobs.py:626` `Jobs.renew: self.choose_blueprint(kind, code, then="Update Instances")` |  | 5 |
+| `Work.renew` | All copies become like their blueprint | `jobs.py:634` `Jobs.renew: self.choose_blueprint(kind, code, then="Update Instances")` |  | 5 |
 | `Work.trained` | People get their levels and templates, and what follows from these: hit points, skills, spells, how hard they are | `jobs.py:439` `Jobs.trained: self.choose_blueprint("creature", code, then="Edit")` |  | 2 |
-| `Work.put_down` | A thing is clicked into an area | `jobs.py:1191` `Jobs.put_down: self.click(area, lambda: self.choose_blueprint(kind, what)` |  | 4 |
-| `Work.build` | A building is clicked into an area | `jobs.py:1183` `Jobs.build: self.click(area, lambda: self.choose_building(entry)` |  | 1 |
-| `Work.shape_as` | Ground is painted | `jobs.py:2071` `Jobs.shape_as: self.do("button", text="sbTerrain")` |  | 2 |
-| `Work.atmosphere` | Light, fog, weather and sounds are set | `jobs.py:1896` `Jobs.atmosphere: self.mood_window(area, mood)` |  | 1 |
-| `Work.window_of` | The window for the settings of the module, or of an area, is opened | `jobs.py:2207` `Jobs.window_of: self.do("menu", command=f"{what} properties")` |  | 1 |
-| `Work.find_object` | A thing that stands in an area is looked for in the toolset's list | `jobs.py:2255` `Jobs.find_object: self.desk.branch_rows(self.tree(True), path)` |  | 1 |
-| `Work.edit` | The window for the settings of a thing is opened | `jobs.py:2284` `Jobs.edit: self.do("choose", path=path, then="Properties"` |  | 1 |
-| `Work.locate` | A thing gets another place, turn or size in a window of its own | `jobs.py:1261` `Jobs.locate: self.do("choose", **where, then="Adjust Location")` |  | 1 |
-| `Work.fill` | Settings are filled into the boxes of a window by their names, on whatever page they are, and OK is pressed | `jobs.py:2398` `Jobs.fill: ` |  | 4 |
-| `Work.effects` | An item gets its magic from two lists | `jobs.py:985` `Jobs.effects: self.do("button", text="bAdd")` |  | 1 |
-| `Work.link` | Two doors lead to each other | `jobs.py:3051` `Jobs.link: self.do("button", text="Setup Area Transition")` |  | 1 |
+| `Work.put_down` | A thing is clicked into an area | `jobs.py:1199` `Jobs.put_down: self.click(area, lambda: self.choose_blueprint(kind, what)` |  | 4 |
+| `Work.build` | A building is clicked into an area | `jobs.py:1191` `Jobs.build: self.click(area, lambda: self.choose_building(entry)` |  | 1 |
+| `Work.shape_as` | Ground is painted | `jobs.py:2079` `Jobs.shape_as: self.do("button", text="sbTerrain")` |  | 2 |
+| `Work.atmosphere` | Light, fog, weather and sounds are set | `jobs.py:1904` `Jobs.atmosphere: self.mood_window(area, mood)` |  | 1 |
+| `Work.window_of` | The window for the settings of the module, or of an area, is opened | `jobs.py:2215` `Jobs.window_of: self.do("menu", command=f"{what} properties")` |  | 1 |
+| `Work.find_object` | A thing that stands in an area is looked for in the toolset's list | `jobs.py:2263` `Jobs.find_object: self.desk.branch_rows(self.tree(True), path)` |  | 1 |
+| `Work.edit` | The window for the settings of a thing is opened | `jobs.py:2292` `Jobs.edit: self.do("choose", path=path, then="Properties"` |  | 1 |
+| `Work.locate` | A thing gets another place, turn or size in a window of its own | `jobs.py:1269` `Jobs.locate: self.do("choose", **where, then="Adjust Location")` |  | 1 |
+| `Work.fill` | Settings are filled into the boxes of a window by their names, on whatever page they are, and OK is pressed | `jobs.py:2406` `Jobs.fill: ` |  | 4 |
+| `Work.effects` | An item gets its magic from two lists | `jobs.py:993` `Jobs.effects: self.do("button", text="bAdd")` |  | 1 |
+| `Work.link` | Two doors lead to each other | `jobs.py:3059` `Jobs.link: self.do("button", text="Setup Area Transition")` |  | 1 |
 | `Open.edits` | Scripts are written and compiled in the script editor. Here the game's own compiler does it | `aurora_mcp.py:1582` `open_script: work.do("menu", command="script editor")` |  | 5 |
 | `Open.save` | The module is saved | `driver.py:406` `Driver.save: self.act("save", {})` |  | 14 |
 
@@ -242,14 +242,15 @@ All lines that start a program or ask the internet. They are read and not measur
 
 A person has written this part, the program only keeps its line numbers right. The most important comes first. *Small* is a few lines, *medium* is a part of its own with a table and tests.
 
-1. **Nobody has played such a module yet.** `checkup.py` finds nothing wrong with any of them, at each pace, and what a window would set is in the files as the toolset itself writes it: that was compared, setting by setting.
-   But these are programs, too. *Small:* somebody plays one, and somebody saves one in the toolset, for which `roundtrip.py BEFORE.mod AFTER.mod` says what is other afterwards.
+1. **Nobody has played such a module yet.** The real toolset has opened one, shown its three areas, changed one thing of each kind in its own windows, built it with its own command ("No errors found") and saved it.
+   What it wrote otherwise is only another form of the same: `MAY` in `roundtrip.py` names each of these forms, and `roundtrip.py BEFORE.mod AFTER.mod` says it if anything else is other. *Small:* somebody
+   plays one.
 2. **An item that is new and shown first loses its name, its price and its magic,** with the toolset, too: `aurora_mcp.py:3596` `changed_look: elif kind == "item":` only takes what one can see. An item that is there already gets
-   all of it, and so does each one when previews are off. *Small:* `sheets.py:237` `item_as_wanted: can = itemeffects.Effects(item, book).changed(add, remove)` makes that file, and the stage has to ask it.
+   all of it, and so does each one when previews are off. *Small:* `sheets.py:238` `item_as_wanted: can = itemeffects.Effects(item, book).changed(add, remove)` makes that file, and the stage has to ask it.
 3. **New ground may come under somebody, and then they stand in a wall.** The toolset doesn't save such an area, and `jobs.py:200` `Jobs.free_creatures: self.view(area)` moves them to the nearest free tile, in its windows. Here nobody
    moves them and nobody says it, only `checkup.py` does. *Small:* the same with the walk map of the files (`walk.py`), each time an area has changed.
 4. **Triggers and encounters.** `jobs.py:55` `jobs: KINDS = {"creature": ("tbCreatures", "Creatures")` has neither, so no tool paints one: no ambush, no script where somebody walks, no way to another area without a door. The settings of
-   those that are there can be changed. Two triggers can't be linked: `plans.py:378` `Plan.link: door = next(one for one in root["Door List"]` knows only doors, and stumbles. *Medium:* two more kinds for `place`, with an outline.
+   those that are there can be changed. Two triggers can't be linked: `plans.py:382` `Plan.link: door = next(one for one in root["Door List"]` knows only doors, and stumbles. *Medium:* two more kinds for `place`, with an outline.
    How a trigger is written shows `libraries/levels/snares.py:180` `trigger: entry["Geometry"] = gff.List(`, which makes traps. An encounter has spawn points besides.
 5. **What one call brings comes in one after the other.** Each step writes the module anew, as the toolset does, where fast mode brings all of it at once: `aurora_mcp.py:4201` `in_one_trip: if not hurried()`. That is only slower, and
    nobody has to wait for windows here. *Small,* once an item keeps all that it is on the way (2).
