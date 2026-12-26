@@ -498,6 +498,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A place lost half of what its people do** (`rooms.py`, `phrases.py`): the words for a new area were cut at every "and" and every comma, so of "an innkeeper who sells ale and wine" the wine was
+  gone, "and sings" of a cook was left over, and a king who says 'Come into the kitchen and sit down' got a kitchen. What stands in quotes, and what a library hears as one piece (`demands.apart`), is
+  one sign now while a sentence is parted (`phrases.sealed`), and "and sings" goes on about the cook before it (`phrases.goes_on`). Test: test_what_somebody_says_and_does_is_one_piece
 - **"A snowy pass with pines and rocks" left all three over** (`libraries/rooms/rooms.py` hear, lies_around): outdoors only clearings, roads, water and buildings were known, so the answer named a wood
   that stood there as missing, and the pass was a clearing with one way in. Now the land itself is a word ("a pass", "a glen", "a moor"), and a pass has two ends. Trees of any kind are the wood of the
   tileset, if it has one. What lies on the ground, such as rocks, is shared out over the clearings that aren't empty, else over the ways out, and those keep the bushes that their tiles have. "A meadow

@@ -2,6 +2,7 @@
 import re
 from typing import NamedTuple
 
+import furniture
 import roomsense
 
 HAS = r"(?:has|have|had|holds?|contains?|gets?|got|houses|shows|is home to|is guarded by|is (?:filled|full) (?:with|of)|with)"
@@ -108,6 +109,29 @@ def so_many(bare, thing):
     return f"{many} {head}{rest}"
 
 
+SIGN = 0xE300
+QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'(?:[^']|(?<=\w)'(?=\w))*'(?!\w)")
+# "And sings", behind somebody who does something already. "And barrels" stand there
+GOES_ON = re.compile(r"(?:(?:then|also|never|always|often|sometimes|now) )*(?!(?:this|its|his|as|us|always)\b)(?P<does>[a-z]*[^\W\ds]s)\b(?P<what> (?:the|an?|his|her|their|its|it|them|him|to|at|with|in|on)\b)?")
+
+
+def sealed(text, spans=()):
+    """The words with one sign for each of these spans and for all that stands in quotes, so that nothing in there begins a new part or is taken for a room: "a king who says 'Come in and sit down', two guards"
+    -> (they, what gives back the words of any piece of them)"""
+    kept, spans = [], [*spans]
+    spans += [hit.span() for hit in QUOTED.finditer(text) if not any(start < hit.end() and hit.start() < end for start, end in spans)]
+    for start, end in sorted(spans, reverse=True):
+        kept.append(text[start:end])
+        text = f"{text[:start]}{chr(SIGN + len(kept) - 1)}{text[end:]}"
+    return text, lambda piece: re.sub("[\ue300-\ue3ff]", lambda hit: kept[ord(hit[0]) - SIGN], piece)
+
+
+def goes_on(before, part, people, others):
+    """Whether these words say what somebody does besides: "a cook who stirs the soup" and "sings in the kitchen" """
+    does = re.search(r"\bwho\b", before) and people(before) and GOES_ON.match(part)
+    return bool(does) and not any(other(part) for other in others) and not furniture.spans(does["does"]) and (does["what"] or not people(does["does"]))
+
+
 def parted(text, room, way, layout, people, crowd=lambda part: False, fits=lambda part: True):
     """-> [Said]. In "a table and two chairs in the last chamber" both are there, and in "the last chamber has a table, two chairs" as well. room(part): it names a room or the whole place, way(part): a
     way in, layout(part): it says how the rooms lie, or how large they are, people(part): it names somebody. crowd, fits: see in_full"""
@@ -124,6 +148,10 @@ def parted(text, room, way, layout, people, crowd=lambda part: False, fits=lambd
             part = f"{so_many(place.what, out[-1].place.what if out[-1].place else out[-1].text)} in {place.room}"  # "a chest in each, three in the last": three chests
             place = place_in(part)
         core = place.what if place else part
+        if out and joint == "and" and goes_on(out[-1].text, core, people, (room, way, layout)):
+            whole = f"{out[-1].text} and {part}"
+            out[-1] = out[-1]._replace(text=whole, place=out[-1].place or place_in(whole))
+            continue
         thing = not room(core) and not way(core) and not layout(core)
         if out and THE_ONE.match(part) and people(out[-1].text):  # "the first has a halberd" is about one of them
             out[-1] = out[-1]._replace(text=f"{out[-1].text}, {part}")

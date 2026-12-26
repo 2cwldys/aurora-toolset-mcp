@@ -12,6 +12,7 @@ import re
 import zlib
 from typing import NamedTuple
 
+import demands
 import furniture
 import interiors
 import phrases
@@ -229,7 +230,8 @@ def set_pieces(tileset, solid):
 class Wish:
     """What the words ask for"""
     def __init__(self, words, tileset, tiles):
-        text = self.words = " ".join(re.sub(r"\bwithout (?:an? |any )?", ", no ", str(words).lower().replace("-", " ")).split())
+        apart, back = phrases.sealed(str(words), [(one.start, one.end) for one in demands.apart(str(words))[0]])  # what somebody says, and what is the work of one library, is one piece
+        self.words, text = (" ".join(re.sub(r"\bwithout (?:an? |any )?", ", no ", said.lower().replace("-", " ")).split()) for said in (str(words), apart))
         text = re.sub(r"\b(hidden|secret|concealed) (?:stores?|stash(?:es)?|cache|hoard|storage)\b(?! ?rooms?)", r"\1 storage room", text)  # nobody sells there
         text = re.sub(r"\b(?:deeper |further )?(?:in|into|through) the (?:caves?|caverns?|mines?|dungeon|house|rock)\b", " ", text)  # "a passage deeper into the cave" is no second cave
         text = re.sub(r"\b((?:[a-z]+ )?(?:cave|cavern)) (entrance|mouth)s?\b", r"\2, \1 chamber", text)  # one comes in, and into something
@@ -351,6 +353,9 @@ class Wish:
         for number, room in enumerate(r for r in self.rooms if r.get("ground") == self.whole and self.whole):
             named = [e for e in self.pieces if any(word in room["said"].split() for word in plain(e["path"][-1]).split() if word != "room")]
             room["feature"] = (named or self.pieces)[number % len(named or self.pieces)]
+        self.people, self.unknown, self.later = [back(one) for one in self.people], [back(one) for one in self.unknown], [(asks, place, back(said)) for asks, place, said in self.later]
+        for room in self.rooms:
+            room["said"] = back(room["said"])
 
     def ordinary(self, text, tiles):
         """As many rooms as such an area mostly has, if nobody names any"""

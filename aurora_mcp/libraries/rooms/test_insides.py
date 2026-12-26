@@ -15,6 +15,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
 
+import demands
 import gameplay
 import housing
 import insides
@@ -778,6 +779,23 @@ class Insides(unittest.TestCase):
         self.assertGreater(len(some("an old crypt, two cooks in the kitchen")), 2)  # there is more than the kitchen
         said = rooms.Wish("a cave with three chambers, harder from chamber to chamber, level 3 to 8, loot in the last chamber", CAVE, 200)
         self.assertEqual(said.unknown, ["harder from chamber to chamber", "level 3 to 8", "loot in the last chamber"])  # whole, for the library whose work it is
+
+    def test_what_somebody_says_and_does_is_one_piece(self):
+        """Of "an innkeeper who sells ale and wine" the wine was gone, of "a cook who stirs the soup and sings" the cook only stirred, and a king who says 'Come into the Kitchen and sit down' got a kitchen"""
+        trade = lambda wish, before=(): [demands.Demand(hit[0], "talk", start=hit.start()) for hit in re.finditer(r"who sells? \w+ and \w+", wish)]
+        with mock.patch.object(demands, "WHOLE", [trade]):
+            for words, who, lost, many in (
+                    ("a king who says 'Come into the Kitchen, my friend, and sit down', two guards", ["a king who says 'Come into the Kitchen, my friend, and sit down'", "two guards"], [], 3),
+                    ("an innkeeper who sells ale and wine, two guards in the last chamber", ["an innkeeper who sells ale and wine", "two guards in the last chamber"], [], 3),
+                    ("a cook who stirs the soup and sings in the last chamber", ["a cook who stirs the soup and sings in the last chamber"], [], 3),
+                    ("a guard who has a halberd and wears chain mail and three guards", ["a guard who has a halberd and wears chain mail", "three guards"], [], 3),
+                    ("a guard who sleeps and barrels", ["a guard who sleeps"], [], 3), ("a king who sits there and guards", ["a king who sits there", "guards"], [], 3),
+                    ("a guard who sleeps and a kitchen", ["a guard who sleeps"], [], 4), ("a guard who sleeps and stairs down", ["a guard who sleeps"], [], 3)):
+                wish = rooms.Wish(f"a cave with three chambers, {words}", CAVE, 200)
+                self.assertEqual((wish.people, wish.unknown, len(wish.rooms)), (who, lost, many), words)
+        self.assertEqual(phrases.sealed("a guard's dog and the dogs' food, says \"No.\" and 'It's late.'")[0], "a guard's dog and the dogs' food, says \ue301 and \ue300")
+        text, back = phrases.sealed("a king who says 'Come in.', two guards", [(7, 26)])  # what lies inside of a span is in there already
+        self.assertEqual((text, back(text)), ("a king \ue300, two guards", "a king who says 'Come in.', two guards"))
 
     def test_everything_comes_into_the_room_it_was_said_for(self):
         plan, _, said = self.planned("a crypt with four chambers, a king on his throne in the last chamber, two guards with halberds in the first, a chest and two barrels in the second chamber, a zeppelin in the last one", 14, 14)
