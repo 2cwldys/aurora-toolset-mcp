@@ -3416,7 +3416,7 @@ endnode
                                   ("a guard next to the campfires", "a guard", {"next_to": "campfires"}), ("a desk with a candle next to it", "a desk with a candle next to it", {})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6), None, lines), (rest, place), text)
         person = (-0.5, -0.5, 0.5, 0.5)
-        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, indoors=lambda code: {}, room_meant=lambda code: lambda words: None, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
+        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, called_so=lambda area, name, rows: [("Windmill 2x2", (9, 9, 0, person))] if name == "mill" else [], indoors=lambda code: {}, room_meant=lambda code: lambda words: None, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
         work.drv.areas = lambda: list(areas)
         with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "")), mock.patch.object(aurora_mcp, "LAST", [("inn", 9, 9)]):
             there, table, place_of = whereto.THERE, ["a table"], lambda place: place and Where(*place)
@@ -3428,6 +3428,8 @@ endnode
             self.assertEqual((lines, wheres), (["a table", "two chairs", "a mug"], [Where("inn", 5, 5), Where("inn", next_to=(0, "table")), ()]))
             self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it, at 5, 5 in the old inn"])[:2], (["a table", "four chairs"], [Where("inn", 5, 5), Where("inn", next_to=(0, "it"), around=True)]))
             self.assertEqual(lost, ["Not placed: nothing in inn is called 'fountain'. There are: Stone Well."])
+            # what libraries know by another name, or what furnish calls so, is found by a sentence as next_to= finds it
+            self.assertEqual(aurora_mcp.places_of(["a miller next to the mill in the old inn"]), (["a miller"], [Where("inn", next_to="mill")], []))
         for line, parts in (("a king with two guards next to him", ["a king", "two guards next to him"]), ("Zariel: a tiefling with a red axe and two guards next to her", ["Zariel: a tiefling with a red axe", "two guards next to her"]),
                             ("a man with a cloak around him", None), ("a table with a candle on it", None), ("an oak table and four chairs around it at 40, 30", ["an oak table at 40, 30", "four chairs around it"])):
             self.assertEqual(whereto.apart([line]), parts or [line])

@@ -461,6 +461,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A waterfall, next to the mill" made a mill sound as well, and stood in the middle of the area** (`several` in `libraries/sounds/ambience.py`, `placed_so` in `aurora_mcp.py`): each part between
+  commas that has a sound was one sound more, and "mill" has one. `only_where` knows a part that says no more than where. And a sentence compared the words only with the names that stand there, such
+  as "Windmill 2x2", while `next_to="mill"` asks the libraries which building is meant. A sentence asks them now, too. Test: test_a_list_of_sounds_is_several_sounds,
+  test_the_place_is_taken_out_of_the_sentence
 - **After a power cut every tool failed, with a `UnicodeDecodeError`** (`left_by` in `held.py`): bytes that are no text stood in the file of a stop. Whatever stands in it, it counts as a stop, and the
   user is asked.
 - **A tool ended with the one word "panic"** (`stopped_there` in `aurora_mcp.py`): on the stage, where a wish is only planned, there are no windows, so there is no stop key of a toolset, and whoever
