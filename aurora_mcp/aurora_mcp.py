@@ -1194,7 +1194,8 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     session = Driver(window, target, DATA)
     session.anew, session.opening_mended = reopened, "" if create or attach else mended
     window.fast = bool(fast_until)
-    note = f"Made {target.name}, a new and empty module of the user's own. Make its first area now, with new_area." if create else f"Working on {target.name}."
+    waits = wish and wish.steps and wish.module is None  # a thing that was shown before there was a module
+    note = f"Made {target.name}, a new and empty module of the user's own.{'' if waits else ' Make its first area now, with new_area.'}" if create else f"Working on {target.name}."
     if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     if session.opening_mended:
@@ -1248,6 +1249,15 @@ def put_back(copy, data, when):
     return [said, *answer] if isinstance(answer, list) else f"{said} {answer}"
 
 
+def goes_on_here():
+    """What was shown while no module was open goes on in the one that is opened now, for it only goes into a hak -> a line for the agent, or "" """
+    if not (wish and wish.steps and wish.module is None and its_module()):
+        return ""
+    wish.module = its_module()
+    recipes.note(wish.number, module=str(wish.module))
+    return f"\nSHOWN ONLY. {UNASKED} Preview {wish.number} was shown before, and goes on in this module: {wish.told()}. All that you add joins it. Add no area unless the user asked for one."
+
+
 def finish_opening():
     drv = now()
     if ready(drv.desktop, len(drv.areas()), drv.module.stem):
@@ -1255,7 +1265,7 @@ def finish_opening():
         if hidden := ingame.hiding(module_haks()):
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
-        return shown(f"{note} It is ready. {area_list()}{known_of_it()}")
+        return shown(f"{note} It is ready. {area_list()}{known_of_it()}{goes_on_here()}")
     asked = drv.question()
     if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
         # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
@@ -3276,8 +3286,8 @@ def beside_each_other(pictures, high=430, most=6):
 
 
 def own_files():
-    """The files of the module that is open, or {}"""
-    return session.check.files() if its_module() else {}
+    """The files of the module that is open, or {}. On a stage also what is only shown so far, whether a module is open or not"""
+    return session.check.files() if its_module() or isinstance(session, rehearsal.OnStage) else {}
 
 
 def item_rows():
@@ -4576,6 +4586,11 @@ def first_in_any_case(name, given, own):
     return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and not own.looks(given))
 
 
+def only_for_hak(name, given, own):
+    """Whether what this makes goes into a hak and nowhere else, so that it can be shown and made while no module is open"""
+    return name in FOR_HAK or bool(own and own.in_hak) or name == "make_thing" and all(given.get(key) in (None, "") for key in ("area", "x", "y", "next_to"))
+
+
 def comes_along(one, name, given):
     """Whether this only adds haks that come into the module with this wish anyway"""
     return name == "add_haks" and bool(one.steps) and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks()
@@ -4598,7 +4613,7 @@ def shown_first(name, given, do):
     always = first_in_any_case(name, given, own) or bool(place_first(name, given)) or held.only_click() and may_be_step(name)
     if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
-    if not (its_module() or name in FOR_HAK or own and own.in_hak):
+    if not (its_module() or only_for_hak(name, given, own)):
         return None  # the tool itself says which module to open
     given = as_step(given)
     if time.time() < agreed_until and not one:
@@ -5075,7 +5090,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False, by=""):
     if hold.on:  # planning it may have taken a while
         raise Halted("The user stopped you.")
     shot, told, number = None, [], one.number
-    how, hurry = "" if phone.on else settings.of("preview"), bool(getattr(session.desktop, "fast", False))
+    how, hurry = "" if phone.on else settings.of("preview"), bool(session and getattr(session.desktop, "fast", False))
     own = library_tool(one.steps[-1][0])
     its_own = bool(own and own.sees and not own.in_hak and by == one.steps[-1][0])  # voices are heard on a page of their own, and in the hall nothing looks different
     with on_stage(one) as stage:
@@ -5312,7 +5327,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     if not one:
         other = "" if number or not (last := recipes.get()) else f" (Another program showed preview {last['number']}, {last['title']!r}: make_it({last['number']}) makes that one, if the user means it.)"
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.{other}")
-    if its_module() and one.get("module", str(its_module())) != str(its_module()):
+    if its_module() and (shown_for := one.get("module", "")) and shown_for != str(its_module()):  # without one, it was shown while none was open
         raise ToolError(f"Preview {one['number']} was shown for {Path(one['module']).stem.removesuffix('_agent')}, and {its_module().stem.removesuffix('_agent')} is open now, so nothing was made. Do they want it here, too? "
                         "Then call its tools once more, so that they see it in this module.")
     if done := not_again(one, area):
@@ -5408,10 +5423,11 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
     recipes.note(number, made=True, own=False)  # their click was for this once, and one more of it is another wish
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
-    page.made(one["scene"], where_it_is(), area_file(new) if new else "")
+    there = where_it_is() if its_module() else f"{' and '.join(f'{hak}.hak' for hak in dict.fromkeys(WRITTEN))}, and no module has it yet: say which one shall have it"
+    page.made(one["scene"], there, area_file(new) if new else "")
     theirs = " ".join(str(values.get("what")) for name, values in steps if getattr(library_tool(name), "takes", None))  # what the engine's step left over, a library made
     text = [told_without(str(one), {words for some in lost_in(str(one)) for words in some if words in theirs}) for one in text]
-    return "\n".join([*(said_first(WRITTEN) if not text or not text[0].startswith("Written into") else []), *text, f"It is in {where_it_is()}."])
+    return "\n".join([*(said_first(WRITTEN) if not text or not text[0].startswith("Written into") else []), *text, f"It is in {there}."])
 
 
 @tool

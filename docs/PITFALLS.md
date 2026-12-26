@@ -103,6 +103,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **With no module open a new sword is in the user's hak before anybody has seen it** (`only_for_hak`): what is made was only shown first while a module was open. For the makers from Blender it should
+  have been shown, but the page asked a toolset that wasn't there: "'NoneType' object has no attribute 'desktop'". Whatever goes into a hak only is shown on a stage without a module now, says after
+  the yes that no module has it yet, and goes on in the module that is opened meanwhile (`goes_on_here`). `test_before_any_module_is_open_it_is_shown_first_too`.
 - **Each preview of a sentence takes three seconds before anything is made** (`aurora_mcp.py`, `seen_words`): to find out whether the sentence is the name of a tileset, all of them were read, three
   dozen in the real game, and the cache holds sixteen. `tilebook.title()` knows the name after the first lines of the file. Only the one that was named is read whole.
 - **The page stays without its list of areas** (`aurora_mcp.py`, `at_hand`): the switch for image help was sent before the list, and when reading the switch failed, the list never came. What everybody

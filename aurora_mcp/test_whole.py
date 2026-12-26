@@ -148,6 +148,36 @@ class Empty(unittest.TestCase):
         self.assertEqual(made[0], made[1])
         self.assertEqual((len(made[1][1]), made[1][2:]), (1, (1, [])))
 
+    def test_before_any_module_is_open_it_is_shown_first_too(self):
+        """A war hammer was written into the user's hak at once, and nobody had seen it: what goes into a hak only was shown first while a module was open, and for the makers from Blender not even that worked"""
+        import test_smallgame
+        sword = ("make_thing", dict(what="a black longsword with gold trim", name="Nightfall"))
+        tower = ("make_placeable", dict(hak="my_things", code="my_tower", name="Watchtower", model="tower.glb"))
+        for tool, values in (sword, tower):
+            with self.subTest(tool), paper.opened(test_smallgame.world(), looks_first=True) as module:
+                with mock.patch.object(aurora_mcp, "session", None):
+                    self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 1:", module.call(tool, **values)[0])
+                    self.assertEqual((module.haks(), len(module.scenes)), ({}, 1))
+                    said = str(module.yes()[0])
+                self.assertIn("No module is open: open_module, then add_haks(['my_things'], on_top=True)", said)
+                self.assertRegex(said, r"\nIt is in my_things\.hak, and no module has it yet: say which one shall have it\.$")
+                self.assertEqual([*module.haks()], ["my_things"])
+
+    def test_what_was_shown_before_goes_on_in_the_module_that_is_opened(self):
+        """Else the preview was gone with the first module, and the agent believed that the sword was on its way"""
+        import test_smallgame
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            with mock.patch.object(aurora_mcp, "session", None):
+                module.call("make_thing", what="a black longsword with gold trim", name="Nightfall")
+                self.assertEqual(aurora_mcp.goes_on_here(), "")
+            self.assertIsNone(aurora_mcp.open_wish())
+            self.assertRegex(aurora_mcp.goes_on_here(), r"^\nSHOWN ONLY\. NOTHING WAS MADE YET\. Preview 1 was shown before, and goes on in this module: 1\. thing Nightfall")
+            self.assertEqual((aurora_mcp.goes_on_here(), aurora_mcp.open_wish().number), ("", 1))
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            said = str(module.yes()[0])
+            self.assertIn("Made as shown: 1. thing Nightfall", said)
+            self.assertEqual(([name for name in module.files() if name.endswith(".uti")], module.areas(), "my_things" in str(aurora_mcp.module_haks())), (["nightfall.uti"], ["hall"], True))
+
     def test_somebody_of_another_module_comes_before_the_first_area(self):
         import test_store
         town = test_store.world()
