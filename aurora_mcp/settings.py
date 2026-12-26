@@ -45,18 +45,36 @@ def written():
     return data.decode("latin1")
 
 
-def said():
-    """{name: choice} that stands in the file. What nobody knows is left out"""
-    text = written()
-    lines = [re.match(r"\s*([\w ]+?)\s*[:=]\s*(.+?)\s*(?:#.*)?$", line) for line in text.splitlines()]
+LINE = re.compile(r"\s*([\w ]+?)\s*[:=]\s*(.+?)\s*(?:#.*)?$")
+
+
+def said(odd=None):
+    """{name: choice} that stands in the file. odd: a list that gets each line whose choice nobody knows. Of what an agent may not take back such a line counts as the stricter choice: "yes: buttons" was
+    written by somebody who wants to click"""
     out = {}
-    for name, choice in ((line[1].lower(), line[2]) for line in lines if line):
+    for name, choice in ((line[1].lower(), line[2]) for line in map(LINE.match, written().splitlines()) if line):
         choices = KNOWN.get(name, ((),))[0]
-        if isinstance(choices, str) and re.fullmatch(choices, choice):
-            out[name] = choice
-        elif choice.lower() in choices and not isinstance(choices, str):
-            out[name] = choice.lower()
+        if isinstance(choices, str):
+            if re.fullmatch(choices, choice):
+                out[name] = choice
+        elif (plain := choice.strip(" .,;\"'").lower()) in choices:
+            out[name] = plain
+        elif name in KNOWN:
+            if name in HOLDS:
+                out[name] = HOLDS[name]
+            if odd is not None:
+                odd.append(f"{name}: {choice}")
     return out
+
+
+def not_understood():
+    """What the agent tells the user about lines of theirs that nobody understands, or \"\""""
+    try:
+        counts = said(odd := [])
+    except Unread:
+        return ""
+    return " ".join(f"In {FILE.name} stands {line!r}, and there is no such choice: {', '.join(KNOWN[name][0])}. {name}: {counts.get(name) or usual(KNOWN[name][0])} counts until it is put right. Tell the user."
+                    for line in odd for name in (line.partition(":")[0],))
 
 
 def of(name):
@@ -89,7 +107,7 @@ def put(name, choice):
             raise ValueError(f"{choice!r} can't be the {name}")
     elif (choice := choice.lower()) not in choices:
         raise ValueError(f"{name} is one of " + "; ".join(f"{one} ({means})" for one, means in choices.items()))
-    before = said()
+    before = said(odd := [])
     if name in HOLDS and before.get(name) == HOLDS[name] != choice:
         raise ValueError(f"Only the user takes that back: in {FILE.name}, in the line {name}: {HOLDS[name]}. That is what it is for")
     if (name, choice) == ("preview", "off") and of("yes") == "button":
@@ -97,9 +115,12 @@ def put(name, choice):
     now, text = {**before, name: choice}, "# What you like. Change it here, or tell the agent.\n"
     if (name, choice) == ("yes", "button") and before.get("preview") == "off":
         now["preview"] = "browser"
+    theirs = {line.partition(":")[0]: line for line in odd}
     for key, (some, about) in KNOWN.items():
         if key not in BY_HAND or now.get(key):
-            text += f"\n# {about}" + ("" if isinstance(some, str) else ": " + "; ".join(f"{one} = {means}" for one, means in some.items())) + f"\n{key}: {now.get(key) or usual(some)}\n"
+            line = theirs[key] if key in theirs and key != name else f"{key}: {now.get(key) or usual(some)}"  # what nobody understands stays as they wrote it, until they put it right
+            text += f"\n# {about}" + ("" if isinstance(some, str) else ": " + "; ".join(f"{one} = {means}" for one, means in some.items())) + f"\n{line}\n"
+    text += "".join(f"\n{line}\n" for line in written().splitlines() if (its := LINE.match(line)) and its[1].lower() not in KNOWN)  # of another version, or a word of their own
     part = FILE.with_name(f"{FILE.name}.{os.getpid()}.partial")
     try:  # whole or not at all: another agent may read it at this very moment
         part.write_text(text, "utf-8")

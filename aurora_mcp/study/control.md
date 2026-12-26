@@ -11,7 +11,9 @@ It is your module. An agent that builds in it can misunderstand you, be too quic
 | "Wait, the inn should be larger" | It hears that before its next step and goes on with it. Nothing has to be stopped for this |
 | "Stop" in the chat | It stops after the step that it is just doing |
 | "Go on" | Only now a stopped agent works again. No key does that, so it never starts by accident |
-| "No", "wait", or "what did you just change?" | Nothing goes on. It answers you, and stays stopped |
+| "No", "wait", "pause", or "what did you just change?" | Nothing goes on. It answers you, and stays stopped |
+| "Go on, but without the barrels" | It does it your way. Your yes to what isn't made yet is over, so you are asked once more before the rest is made |
+| "Go on when I say so" | It waits for that |
 | "No, take that back" | The copy of your module is again as it was before the last step |
 | "Only my own click counts as a yes" | From now on nothing in your module changes without a button that you press yourself |
 | "Go back to how it was half an hour ago", or "at 14:30" | Its copy of your module is again as it was then. How it is now is kept, too |
@@ -27,7 +29,7 @@ Both. **Ctrl+Alt+End stops everything that moves:** the click that is just being
 
 | Button | What happens |
 |---|---|
-| **Go on** | It goes on at the step where it was cut off. What was made before stays |
+| **Go on** | It goes on at the step where it was cut off, and makes only what is missing of it. What was made before stays |
 | **Take the last step back** | The copy is again exactly as it was before that step. The program does that itself, before the agent says anything. How it was until then is kept beside it. Did the step come from a preview, then it is only a preview again, and waits for your yes |
 | **Something else** | What you write comes first. What is right stays |
 
@@ -42,8 +44,10 @@ Your module lies there as it was saved last, and the toolset stays open:
   <img src="../../docs/images/flow_stop.svg" alt="You press Ctrl+Alt+End and everything stops. Then you say what comes next: go on, do it another way, take the last step back, or leave it. Only a new message from you lets the agent work again" width="100%">
 </picture>
 
-- **You changed your mind?** Press the keys once more. What you had said until then counts no longer, and it stands still again.
-- **It holds, whatever happens to the program.** Did your agent's program end, or did you close it? The next one that you open finds the stop, stands still, and asks you first. Only after a whole day without an answer it is over.
+- **You changed your mind?** Press the keys once more. What you had said until then counts no longer, and it stands still again. Have you only just asked for the last step back, and want to keep it after all? Write *"no, keep it"*.
+- **It was in the middle of something?** Two of three tables stand there already: the agent tells you that, and *Go on* places the third. Nothing is ever made twice because you stopped it.
+- **It holds, whatever happens to the program.** Did your agent's program end, or did you close it? The next one that opens this module finds the stop, stands still, and asks you first. An agent that works on another module isn't meant, and goes on. Only after a
+  whole day without an answer it is over.
 - **What you see is what goes back.** Were several steps saved together, the card names them all, for they go back together. Have you done something yourself in the toolset and not saved it, the card says that, too: it would go back with them. What you have saved yourself is never taken back by it.
 
 ## Step by step
@@ -73,7 +77,7 @@ Your module lies there as it was saved last, and the toolset stays open:
 |---|---|---|
 | Something new | shown first; the button or your words in the chat | shown first; only the button |
 | Small things, settings, repairs of what you agreed to | made at once | shown first; only the button |
-| Work by hand in the toolset, scripts, haks | done at once | you are asked once for each wish, and again after a quarter of an hour |
+| Work by hand in the toolset, scripts, haks | done at once | you are asked once for each wish, and again after a quarter of an hour. Claude's programs don't tell where a wish ends: there it is after five minutes, or after one without work |
 | Fast mode | asks nothing | asks for the button all the same |
 | After a stop | a button, or your words | only a button |
 | Your own module, going back, closing without saving | your words | a click each time |
@@ -101,6 +105,9 @@ Your module lies there as it was saved last, and the toolset stays open:
 | "That did not work" after *Take the last step back* | The module's file was held by another program | It stays stopped. Close that program, and say it once more |
 | You pressed a button, and nothing goes on | The agent had ended its turn already | Tell it in the chat: any word will do. It finds your answer there |
 | It stopped, and you never pressed the key | Another program uses the same keys, or you did it in passing | Say *"go on"* |
+| "That could not be kept just now. Press it once more." | Another program looked through the page's files at that very moment | Press it once more. Nothing is lost |
+| "It has just become more. Look once more, and then press Make it." | A larger picture was still being drawn when you pressed, so you saw the one before it | Look at the new one, and press the button if you like it |
+| Your agent says that it doesn't understand a line in `settings.txt` | A slip, such as `yes: buttons` | Put it right. Until then the strict choice counts, and your line stays as you wrote it |
 | "The toolset asks about recovery" after a stop | The toolset was closed halfway through something | Let the agent open the module again: it looks which of the two is whole, and tells you |
 | You are not sure what it did | | Ask *"what did you change since 14:00?"*, or open *Everything*: what is new stands first |
 
@@ -132,6 +139,14 @@ resume(user_said="no, take that back, it is much too dark")
 ```
 
 - **Read its answer.** *Go on*: where you were. *Something else*: that comes first, and an earlier yes to what isn't made yet is over, so ask again. *Taken back*: it is done already, so don't do it once more in the same way.
+- **You were in the middle of a step?** The refusal says how far it came: *"Step 2 was at work, and a part of it is there already"*. Tell the user that, and never "nothing was made". After their *go on* call the same `make_it` again. `place` and scripts make only the rest by
+  themselves. For any other tool you hear what is there: look at it, and do what is missing.
+
+```python
+make_it(4)      # the same preview once more: it goes on at the step where it was stopped
+```
+
+- **An answer begins with "In case your program had given up waiting"?** Then the user has said something that you never heard. It comes first.
 - **"No", "wait" and a question are no answer.** You get them with the refusal. Answer in words, change nothing, and wait for how it goes on.
 - **They want only their own click to count?** Keep it. From then on ask, end your turn, and call the same tool again after their next message:
 

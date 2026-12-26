@@ -57,6 +57,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **All previews of all agents were gone** (`browser.py`, `Recipes.all`): another program held `shown.json` for a moment, that counted as an empty list, and the list was written with one row. "It
+  can't be read" never means "there is nothing": whoever writes afterwards reads with `sure`, waits up to three seconds, and changes nothing if it stays like that.
+- **Make it was pressed under the small hall, and the large one was made** (`browser.py`, `since`): the time in which a click may still mean the picture before began with the drawing, and a large
+  picture takes longer than that. It begins when the page has said that the new one is drawn.
+- **Asked about a hall of 3 x 3, made one of 12 x 12** (`aurora_mcp.py`, `asked_about`): while they were asked, only the number of its steps was kept. All of its steps are now, anew with each
+  question, for a program may give up on one.
+- **Their "no" ended no yes after a new start** (`aurora_mcp.py`, `called_off`): no module was open yet, so none of the previews was its own. The stop knows in which module it was. If nobody knows
+  that, every yes ends: one question too many does less harm. A script that had begun counted as agreed as well (`halfway`), and `run_skill(start=3)` went on with it.
+- **`make_it()` made the dragon pit of another agent** (`browser.py`, `Recipes.get`): what was shown while no module was open fitted into every module. Such a row says which server showed it, and only
+  that one finds it without its number.
+- **One click for work by hand counted for the next wish as well** (`held.py`, `UNTOLD`): a local agent tells the server what is wished, Claude's programs don't. There such a click ends after a minute
+  without work, and after five in any case.
+- **It was stopped while it was still being planned, and then stood on the page with a button** (`aurora_mcp.py`, `shown_so_far`): the plan of a large area takes a second or more. After it, the server
+  looks once more whether it was stopped.
 - **One more of it somewhere else: "multiple values for keyword argument 'area'"** (`aurora_mcp.py`, `made_so`): what was shown at a place has that place in its step, and `make_it(2, area=...)` added
   the new one to it. The new place replaces the old one now. What only puts things of the game somewhere would do the same again at the same spot: that is refused before anybody is asked for a click
   (`not_again`).
@@ -331,6 +345,32 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Nothing of it is made", and two of three tables stood there** (`aurora_mcp.py`, `make_it`; `jobs.py`, `place`): a stop in the middle of a step was told like one before it, and "go on" did all of
+  that step once more. The files from before the step are compared with those after it now. `place` and a script keep in mind what of them is there, and make only the rest. Of any other tool the agent
+  hears what is there, and does what is missing. After a stop nothing can be saved either, so whatever is placed counts as "not saved" until it is. Tests:
+  `test_what_a_stopped_step_has_placed_is_told_and_not_placed_twice`, `test_a_script_that_was_stopped_goes_on_at_its_step`.
+- **"Go on, not the cellar", and the cellar was made** (`held.py`, `ON`, `LATER`): twenty letters could stand behind "go on" without being looked at. Only words that add nothing may now. "Later" and
+  "when I say so" wait, and anything else is a wish of its own. In a hurry people leave the question mark out, and write "pause" or "let me look first": those wait, too. Such words are read one after
+  another (`stays`): one expression for all of them has two ways for "wait a moment", and a long line took for ever. A hundred new sentences show more than the ten that one thought of.
+- **A line of only "?", and no button of the page did anything any more** (`browser.py`, `listen`): `meant` found no word in it, and that error ended the thread that hears the page, while the page
+  still said "Your agent hears it". Each line is heard on its own now. If one goes wrong, the page says so, and the next one counts.
+- **"No, keep it! I was wrong", and it was taken back** (`held.py`, `both`): of two words the more careful one counts, and "take it back" was held for that. It changes more than any other. What they
+  write after it replaces it, and "wait" or a question asks them again. Only a mere button doesn't, for it is that of a second page that still shows the question.
+- **The step could not be taken back, and the second try knew of none** (`aurora_mcp.py`, `stepped_back`): the first one had closed the toolset already when another program held the module's file.
+  Which step it is, is noted before anything is touched (`Before.going`), and forgotten when it is done or when they want something else.
+- **A local agent that was started again said "go on" for its user** (`local_agent/agent.py`): whatever they typed first ended the stop, also "wait, don't touch anything yet". Only a line that says
+  how it goes on is passed on, letter by letter. After any other one its program asks.
+- **Two agents, and the wrong one stood still** (`held.py`, `Stop.look`): whoever called something first took over the stop of a program that had ended. The module stands in its file now, and only who
+  has that one open takes it. Without an open module nobody knows, so that one stands still and leaves the file for the other. It is written down before the old file is deleted: in between it stood
+  nowhere.
+- **"Without the barrels", they had said, and nobody ever heard it** (`aurora_mcp.py`, `holds`): the program of the agent had given up waiting for `resume`, and the agent called something else, which
+  cleared the answer. If `resume` had waited longer than `held.LATE`, its answer comes along with whatever is called next.
+- **The tone of the stop key came seconds late** (`aurora_mcp.py`, `meanwhile`): everything stood still at once, but the page was told first, and it was drawing. Whoever heard nothing pressed again. A
+  thread of its own tells the page.
+- **All of it was made, and the agent heard only "The user stopped you"** (`aurora_mcp.py`, `where_it_is`): it asked `now()` for the open module, and that ends whatever is at work as soon as
+  everything is stopped. What only tells something doesn't go through `now()`.
+- **`yes: buttons`, and no button was asked for** (`settings.py`, `said`): a choice that nobody knows fell back to the usual one, nobody was told, and the next thing that an agent kept wrote `yes:
+  chat` over the line. Of what an agent may not loosen, such a line counts as the strict choice now. It stays as it was written, and the agent tells the user about it.
 - **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
   player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
   taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.

@@ -813,8 +813,8 @@ class Agent:
             self.screen.trouble(f"The call failed: {err}"[:300])
             return f"The call failed: {err}", [], False
         text = written()
-        if HOLDS in text and EARLIER in text and self.wished and not self.held:  # they stopped it, closed all, and began anew: what they wished here is later than that, and their own word
-            back = await self.goes_on_so(self.wished if held.meant(self.wished).ends else "go on")
+        if HOLDS in text and EARLIER in text and self.wished and not self.held and held.meant(self.wished).ends:  # they stopped it, closed all, and began anew: what they wished here is later than that, and
+            back = await self.goes_on_so(self.wished)  # their own word. "Wait, don't touch anything yet" is none that lets it go on: then they are asked as after any stop
             return (f"{back}\nTheir wish is part of that. " if back else "") + "The user goes on with this wish, so nothing is stopped any more. Call it once more.", [], False
         if HOLDS in text and not self.held:
             self.held = True
@@ -1142,6 +1142,8 @@ class Agent:
             self.screen.status()
             self.screen.lines[:0], self.later = self.later, []
             self.busy = False
+            if self.held and not self.stop.is_set():  # only the server knew of it, such as after a new start. The model has said what it liked about that, and this is what counts
+                self.screen.asks("You stopped everything, and it is still stopped. How shall it go on?", HOW_ON, "or what shall be different")
 
     def set_aside(self):
         """What waited in line when they stopped it was typed before that"""

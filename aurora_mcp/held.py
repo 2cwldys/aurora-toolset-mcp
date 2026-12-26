@@ -26,6 +26,8 @@ TRIES = 3  # so often an agent may bring words too soon. After that only the use
 WAITS = 50  # seconds that a tool waits for a click. Some programs give a tool a minute
 PAUSE = 240  # seconds: so long a click counts for work by hand that goes on
 WORK = 900  # and no longer than this in all: after that it is another wish, or one that nobody looks at any more
+UNTOLD = 60, 300  # seconds: the same two where the user's program doesn't tell what they wish, as Claude's. There another wish may begin at any moment
+LATE = 20  # seconds: a program that waited so long for resume may have given up, and then its answer went to nobody
 DAY = 86400  # seconds: so long a stop waits for its answer, also if the program that heard it has ended meanwhile
 AGO = 600  # seconds: whoever begins so long after a stop is likely a new talk, and the user has said in it what they want before anybody heard of the stop
 ANSWERS = {"on": "Go on", "back": "Take the last step back", "other": "Something else"}
@@ -42,13 +44,48 @@ ELSEWHERE = r" (?:to|into|in|at|on|onto|from|under|behind|with)\b(?! (?:how|what
 BACK = re.compile(rf"(?:(?:take|put|bring|give|turn|roll)\b(?:(?!{THE_BACK}|{AWAY}).){{0,30}}\bback\b(?! ?(?:room|door|wall|yard|row|side)s?\b)(?!{ELSEWHERE})|undo\b|revert\b|reverse (?:it|that|the)\b|"
                   r"(?:(?:go|it|that|this|all|everything) ){0,2}back to (?:how|what|the way) it was\b)", re.I)
 THEN = re.compile(r"\b(?:\d{1,2}[:.]\d\d|(?:\d+|an?|half an|some|few|two|three|five|ten|twenty|thirty) (?:seconds?|minutes?|hours?|days?)|yesterday|this morning|o'?clock)\b", re.I)  # that is further back than one step
+NO_BACK = re.compile(r"(?:no|not|without|never)(?: an?| any)? (?:undo(?:ing)?|revert(?:ing)?|(?:going|taking) (?:it |that |anything )?back)(?: please)?\W*$", re.I)  # "no undo", but not "no undo it"
 WISH = re.compile(r"(?:add|make|build|create|put|place|give|let|change|write|turn|move|set|remove|delete|draw|show|try|use|start|finish|leave|keep|replace|forget|i (?:want|need|would like|'?d like))\b", re.I)
-ON = re.compile(r"\s*(?:ok(?:ay)?|yes|yep|sure|fine|please|now|alright|go|carry|keep|just|you|may|can|\W)*\b(?:go on|continue|carry on|keep going|proceed|resume|go ahead|as before)\b[\s.!,a-z]{0,20}$", re.I)
-STAY = re.compile(r"(?:no+|nope|nah|never|stop(?: (?:it|that|everything|all(?: of it)?|now|here|there|right there))*|halt|wait(?: (?:a )?(?:moment|minute|second|sec|bit))?|hold (?:on|it)|not (?:yet|now)|(?:just )?(?:one|an?) (?:moment|minute|second|sec)|"
-                  r"(?:stay|keep|remain) (?:stopped|there|put|still|quiet)|stand still|do nothing|nothing|(?:do not|don'?t|never) (?:go on|continue|proceed|resume|move|start|do anything|(?:do|make|build|touch|change) (?:it|that|this|anything|(?:any ?)?more)))"
-                  r"(?: (?:please|yet|now|again|any ?more|for now|until\b.*|till\b.*))*", re.I)  # nothing shall go on
+GO = r"(?:go on|continue|carry on|keep going|proceed|resume|go ahead|as before)\b"
+ON = re.compile(rf"\s*(?:ok(?:ay)?|yes|yep|sure|fine|please|now|alright|go|carry|keep|just|you|may|can|\W)*\b{GO}(?:\W*(?:please|now|then|thanks|thank you|again|with (?:it|that|this|the rest|everything)|(?:from )?there|"
+                r"(?:from )?where you (?:were|stopped)|(?:just )?(?:as|like) (?:before|planned|that|you were)|(?:it(?:'s| is)|that(?:'s| is)|everything is|all is) (?:fine|ok(?:ay)?|good)|all good|good|fine|ok(?:ay)?|yes)\b)*\W*$",
+                re.I)  # nothing else may stand behind it: "go on, not the cellar" is another wish
+LATER = re.compile(rf"(?:\W*(?:ok(?:ay)?|yes|sure|fine|please|you|may|can|but|only|just|and|then)\b)*\W*{GO}(?:\W*(?:but|only|just|and|please|maybe|perhaps)\b)*\W*(?:when|whenever|once|later|tomorrow|tonight|until|till|after|if|"
+                   r"unless|as soon as|soon|not (?:now|yet|before|until|till)|in (?:an?|one|some|two|five|ten|half|\d+)\b|at \d)", re.I)  # they will say when
+MOMENT = r"(?:just )?(?:(?:an?|one|some|two|five|ten|\d+) )?(?:moment|minutes?|mins?|seconds?|secs?|hours?|bit|while)"
+STAYS = re.compile(rf"(?:(?:no|not|without) (?:undo(?:ing)?|revert(?:ing)?|(?:going|taking) (?:it |that |anything )?back)|no more|no,? (?:thanks|thank you|thx)|no+|nope|nah|not (?:yet|now|sure|so fast)|too fast|slow down|"
+                   r"(?:do not|don'?t|never) (?:go on|continue|proceed|resume|move|start|do anything|(?:do|make|build|touch|change) (?:it|that|this|anything|(?:any ?)?more))|do not|don'?t|never|pause|later|cancel|abort|quit|"
+                   rf"(?:(?:that|it)(?:'s| is) )?enough|hang on(?: {MOMENT})?|whoa|oops|hey|hello|hi|stop(?: (?:it|that|everything|all of it|all|now|here|there|right there)\b)*|halt|(?:wait|hold (?:on|it))(?: {MOMENT})?|{MOMENT}|brb|afk|"
+                   r"be right back|(?:(?:stay|keep|remain)|leave (?:it|that|everything|all)) (?:stopped|there|put|still|quiet)|stand still|do nothing|nothing(?: (?:more|else))?)\b", re.I)  # nothing shall go on. The longer before the shorter
+SMALL = re.compile(r"(?:(?:until|till)\b.*|please|yet|again|any ?more|for now|now|first|ok(?:ay)?|just|oh|ugh|sorry|but|and|so|well)\b", re.I)  # what may stand around it
+
+
+def stays(part):
+    """Whether this says only that nothing shall go on, also three times over: "no no no". One piece after another, for one expression for all of it takes minutes for a long line"""
+    at, some = 0, False
+    while at < len(part):
+        hit = STAYS.match(part, at)
+        some = some or bool(hit)
+        if not (hit := hit or SMALL.match(part, at)):
+            return False
+        at = hit.end() + (part[hit.end():hit.end() + 1] == " ")
+    return some
+
+
 MINE = re.compile(r"(?:i(?:'m| am| need|'ll| will| have to)\b|let me\b|until\b|till\b|give me\b).*", re.I)  # why, or how long
-ASKS = re.compile(r"(?:what(?! (?:about|if)\b)|why(?! (?:not|don'?t)\b)|how(?! about\b)|where|when|who|which|whose|did|do|does|is|are|was|were|has|have|had|tell me|explain|(?:can|could|would|will) you (?:please )?(?:tell|explain))\b", re.I)
+BUSY = re.compile(r"(?:i(?:'m| am) (?:not (?:sure|done|ready|finished)|looking|thinking|reading|checking|busy|away|coming|still|on the phone)\b|i(?:'ll| will) (?:look|think|check|be|tell|let you|come|read)\b|"
+                  r"i (?:need|have|want) to (?:look|think|check|read|go|leave|sleep|eat|ask)\b|i (?:need|want) (?:an? |some |more |a bit more )?(?:break|pause|moment|minute|time)(?: please| first| now)*$|"
+                  r"let me (?:look|see|think|check|read|try|ask|finish)\b|i (?:do not|don'?t) know\b|"
+                  r"give me (?:an?|one|some|two|five|ten|\d+) ?(?:moment|minutes?|mins?|seconds?|secs?|hours?|bit|break)\b|give me (?:some )?time\b).*", re.I)  # the same, and nothing before it. "I need a cellar" is a wish
+ASKS = re.compile(r"(?:what(?! (?:about an?|if)\b)|why(?! (?:not|don'?t)\b)|how(?! about\b)|where|when|who|which|whose|did|do|does|is|are|was|were|has|have|had|tell me|explain|(?:can|could|would|will) you (?:please )?(?:tell|explain|show me (?:what|which|where|how|why)))\b", re.I)
+DOES = r"(?:did|do|does|am|is|are|was|were|has|have|had)"
+WONDERS = re.compile(rf"(?:(?:what|why|how|where|when|who|which)(?: (?:{DOES}|happened|went|the (?:hell|heck)|on earth|now|next|else)\b.*)?|why(?! (?:not|don'?t)\b)\b.*|who (?:made|put|told|said|built|placed|changed|deleted|removed|wrote|asked)\b.*|how (?:come|much|many|far|long|often|big|large)\b.*|what'?s\b.*|huh|eh|hm+|wtf|"
+                     rf"(?:what|which)(?! (?:i|we|you|they|he|she|it)\b)(?: \w+){{1,2}} {DOES}\b.*|"  # "which step was that". "What I want is a mill" is none
+                     r"(?:did|have|are|were) you\b.*|(?:tell|show) me (?:what|why|how|where|who|which)\b.*|explain\b.*)", re.I)  # who asks in a hurry leaves the ? out
+FINE = re.compile(r"(?:all(?: is|'s)? (?:good|fine|ok(?:ay)?|well|right)|(?:(?:it|that|this|everything|all) )?(?:looks?|is|seems?|was) (?:all )?(?:good|fine|ok(?:ay)?|right|great|nice|perfect)(?: (?:to me|now|so far|like that))*|"
+                  r"(?:it|that)'s (?:all )?(?:good|fine|ok(?:ay)?|right|great|nice|perfect)|(?:oh |oops |ah )?sorry|oops|whoops|my (?:mistake|bad|fault)|false alarm|never ?mind|good|great|nice|perfect|cool|lovely|thanks|thank you|yes|yep|ok(?:ay)?|alright|"
+                  r"i(?:'ve| have)? (?:looked|checked|seen|saw|read)(?: at)?(?: it| that| everything| all)*|i was wrong|wrong (?:key|keys|button)|(?:that was )?(?:an accident|by accident|a mistake|me)|no (?:problem|worries)|nothing(?: is| was)? wrong)", re.I)  # before "go on", and no wish
+REMOVES = re.compile(r"(?:remove|delete|get rid of|throw away) (?:that|it|this|them|all of (?:that|it))(?: again| at once| now)*", re.I)  # with "take it back" behind it. Alone it is a wish
 YES = re.compile(r"\W*(?:(?:y|yes|yep|yeah|yup|sure|ok|okay|fine|please|do (?:it|that|so)|right|correct|exactly)\b\W*)+$", re.I)  # to what an agent asked them, and only that agent knows what it was
 
 
@@ -86,12 +123,22 @@ def meant(words):
         return Word("wait", said)
     if ON.match(said):
         return Word("on", said)
-    parts = [part.strip() for part in re.split(r"[.!?;:]+(?=\s|$)|,|\s[-\u2013\u2014]\s", said) if part.strip(" .!?;:,-")]
-    if said.rstrip(" !.").endswith("?") and all(STAY.fullmatch(part) for part in parts[:-1]) and ASKS.match(parts[-1][OPENS.match(parts[-1]).end():] or parts[-1]):
-        return Word("ask", said)
-    if STAY.fullmatch(parts[0]) and all(STAY.fullmatch(part) or MINE.fullmatch(part) or OPENS.fullmatch(part) for part in parts):
+    if LATER.match(said):
         return Word("wait", said)
-    for part in parts if not THEN.search(said) else ():
+    parts = [part.strip() for part in re.split(r"[.!?;:]+(?=\s|$)|,|\s[-\u2013\u2014]\s", said) if re.search(r"\w", part)]
+    if not parts:  # only "?" or "..."
+        return Word("ask" if "?" in said else "wait", said)
+    if any(on := [bool(ON.match(part)) for part in parts]) and all(one or FINE.fullmatch(part) for one, part in zip(on, parts)):
+        return Word("on", said)
+    bare = [part[OPENS.match(part).end():] or part for part in parts]
+    waits = [bool(stays(part) or BUSY.fullmatch(part) or OPENS.fullmatch(part)) for part in parts]
+    if all(waits[:-1]) and (WONDERS.fullmatch(bare[-1]) or said.rstrip(" !.").endswith("?") and ASKS.match(bare[-1])) or all(one or bool(WONDERS.fullmatch(part)) for one, part in zip(waits, bare)) and not all(waits):
+        return Word("ask", said)
+    if any(stays(part) or BUSY.fullmatch(part) for part in parts) and all(one or MINE.fullmatch(part) for one, part in zip(waits, parts)):
+        return Word("wait", said)
+    for part, still in zip(parts, waits) if not THEN.search(said) else ():
+        if still or NO_BACK.match(part) or REMOVES.fullmatch(part):
+            continue
         part = part[OPENS.match(part).end():]
         if BACK.match(part):
             return Word("back", said)
@@ -100,18 +147,23 @@ def meant(words):
     return Word("other", said)
 
 
-def both(old, new):
-    """Somebody has said something, and now something else, before anybody heard the first -> the Word that counts. The more careful one does, whatever was said to it: who goes on by mistake ruins more
-    than who waits. None: they said go on, and take that back"""
+def both(old, new, own=True):
+    """Somebody has said something, and now something else, before anybody heard the first -> the Word that counts. The more careful one does: who goes on by mistake ruins more than who waits. None: they
+    are asked again. own: it is the user's own word. What an agent says that they said changes no button that they pressed, except to more care"""
     if not old or not new:
         one = new or old
         return one if one and one.ends else None
     words = " ".join(dict.fromkeys(filter(None, (old.words, new.words))))
-    if not new.ends:
-        return None if old.choice == "on" else old._replace(words=words)
+    if not new.ends:  # "wait", or a question: they have thought better of it, whatever it was
+        return None if own or old.choice == "on" else old
+    if old.choice == "back" and own and new.words and (new.choice == "on" or KEEPS.search(new.words)):  # "no, keep it! I was wrong". A mere button is that of a second page, which still showed the question
+        return new
     if "back" in (old.choice, new.choice):
         return Word("back", words)
     return Word("other", words) if "other" in (old.choice, new.choice) else old
+
+
+KEEPS = re.compile(r"\b(?:keep|leave|stay|stays|never ?mind|i was wrong|my mistake|(?:it|that)(?:'s| is| was) (?:fine|ok(?:ay)?|good|right)|(?:do not|don'?t|not|no need to|no) (?:take|undo|revert|put|go))\b", re.I)  # of what they wanted taken back
 
 
 class Hurry:
@@ -142,10 +194,13 @@ class Hurry:
 class Stop:
     """Whether the user has stopped everything, and what they said since. home: is called for the folder where it is written down, or None. For a program may end before they have answered, and the next
     one would know nothing of it"""
-    def __init__(self, home=None):
+    def __init__(self, home=None, module=lambda: ""):
+        """module: is called for the name of the module that this program has open, "" for none"""
         self.on, self.during, self.word, self.hurry, self.told, self.came = False, "", None, Hurry("stop"), False, threading.Event()
         self.when, self.aside, self.before = 0.0, [], False  # when: of the clock. aside: what they wrote since that says nothing about how it goes on. before: another program heard the key
-        self.home, self.kept, self.began, self.looked = home, None, time.time(), False
+        self.home, self.kept, self.began, self.looked, self.taken = home, None, time.time(), set(), set()  # looked: for which modules it need not look any more. taken: names of files whose stop is its own now
+        self.lent = []  # files that lie there still, for the one that opens their module, until the user has answered here
+        self.open, self.module = module, ""  # module: the one that was open when everything was stopped
         self.hears = []  # each is called when it begins, and when the user has said how it goes on: hears(self)
 
     def begin(self, during="", again=False):
@@ -153,6 +208,7 @@ class Stop:
         if self.on and not again:
             self.during = self.during or during
             return
+        self.module = str(self.open() or "") or (self.module if self.on else "")
         self.on, self.during, self.word, self.hurry, self.told = True, during or (self.during if self.on else ""), None, Hurry("stop"), False
         self.when, self.aside, self.before = time.time(), [], False
         self.came.clear()
@@ -168,8 +224,8 @@ class Stop:
         if choice in ANSWERS and not (choice == "other" and said and not word.ends):  # Enter in the line of the card is "something else", also for "wait" and "what did you do?"
             word = Word(choice, said)
         before, self.word = self.word, both(self.word, word if word.ends or self.word else None)
-        if not word.ends and not self.word:
-            self.aside.append(said)
+        if not self.word:  # they are asked again, and nothing that they wrote until then is lost
+            self.aside += [one for one in dict.fromkeys((before.words if before else "", said)) if one]
         if self.word == before and word.ends:
             return False
         (self.came.set if self.word else self.came.clear)()
@@ -186,7 +242,7 @@ class Stop:
                 self.word = None
                 self.came.clear()
             return why
-        self.word = both(self.word, word)
+        self.word = both(self.word, word, own=False)
         return "" if self.word else (f"{word.words!r}: they ask you something. Answer that in words first." if word.choice == "ask" else
                                      f"{word.words!r} doesn't say how it goes on." if word.choice == "wait" else "They said go on first, and now they don't.")
 
@@ -195,7 +251,7 @@ class Stop:
         if not self.told:
             self.told = True
             self.hurry.heard()
-        where = f", in the middle of {self.during}" if self.during else ""
+        where = f"{f', in {self.module}' if self.module and self.before else ''}{f', in the middle of {self.during}' if self.during else ''}"
         since = f" at {time.strftime('%H:%M', time.localtime(self.when))}, before this program began" if self.before else ""
         return (f"STOPPED: the user stopped you{since}{where}. "
                 f"{f'{tool} was not done, and nothing' if tool else 'Nothing'} else is, by no other way either, until they "
@@ -223,50 +279,83 @@ class Stop:
         with contextlib.suppress(OSError):
             (folder := Path(self.home())).mkdir(parents=True, exist_ok=True)
             file = (folder / f"{os.getpid()}-{time.time_ns()}.json").open("w+", encoding="utf-8")
-            file.write(json.dumps({"when": self.when, "during": self.during}))
+            file.write(json.dumps({"when": self.when, "during": self.during, "module": self.module}))
             file.flush()
             turns.lock(file)
             self.kept = file
 
     def forget(self):
-        file, self.kept = self.kept, None
+        (file, self.kept), (lent, self.lent) = (self.kept, None), (self.lent, [])
+        for path in lent:
+            with contextlib.suppress(OSError):
+                path.unlink(missing_ok=True)
         if file:
             with contextlib.suppress(OSError):
                 file.close()
             with contextlib.suppress(OSError):
                 Path(file.name).unlink(missing_ok=True)
 
-    def look(self):
-        """Another program stood still and has ended before the user answered: this one takes its place, so it stands still, too. Asked for when it begins, and for a while after that, for the other one
-        may only just be ending. What was stopped after this one began isn't its matter: it heard the key itself"""
-        if self.on or self.looked or not self.home:
+    def look(self, opens=""):
+        """Another program stood still and has ended before the user answered: this one takes its place, so it stands still, too, if it is about the same module. Asked for when it begins, and for a while
+        after that, for the other one may only just be ending. What was stopped after this one began isn't its matter: it heard the key itself. opens: the module that this call opens"""
+        mine = str(opens or self.open() or "")
+        if self.on or mine in self.looked or not self.home:
             return
-        self.looked, found = time.time() - self.began > 60, []
+        found, sure = [], True
         with contextlib.suppress(OSError):
             for path in sorted(Path(self.home()).glob("*.json")):
                 try:
-                    with path.open("r+", encoding="utf-8") as file:
-                        turns.lock(file)  # an error: its program still runs, and waits for its own answer
-                        file.seek(0)
-                        text, when = file.read(), path.stat().st_mtime
-                except OSError:
+                    left = None if path.name in self.taken else left_by(path)
+                except OSError:  # somebody looks through all files just now: the next call sees what is in it
+                    sure = False
                     continue
-                try:
-                    what = json.loads(text)
-                    when, during = float(what["when"]), str(what["during"])
-                except (ValueError, KeyError, TypeError):  # it was cut off while it wrote: stopped is stopped
-                    during = ""
-                if when > self.began:
-                    continue
+                if left and left[0] <= self.began and (time.time() - left[0] >= DAY or not (left[2] and mine) or left[2] == mine):
+                    found.append((*left, path))
+        if sure and time.time() - self.began > 60:
+            self.looked.add(mine)
+        waits = [one for one in found if time.time() - one[0] < DAY]  # nobody waits for an older one any more
+        if waits:
+            when, during, module, _ = max(waits)
+            self.on, self.during, self.word, self.hurry, self.told, self.aside = True, during, None, Hurry("stop"), False, []
+            self.when, self.module, self.before = when, module or mine, True
+            self.came.clear()
+            self.write()  # first of all, or a stop would be lost if this one ended right now
+        for when, _, module, path in found:
+            self.taken.add(path.name)
+            if module and not mine and time.time() - when < DAY:  # no module is open here, so nobody knows whether this is the agent that was meant. Whoever opens that one hears of it as well
+                self.lent.append(path)
+                continue
+            with contextlib.suppress(OSError):
                 path.unlink(missing_ok=True)
-                if time.time() - when < DAY:
-                    found.append((when, during))
-        if found:
-            when, during = max(found)
-            self.begin(during)
-            self.when, self.before = when, True
-            self.write()
+        if waits:
             self.tell()
+
+
+def left_by(path):
+    """What a program that has ended left in its file -> (when it was stopped, what was at work, in which module), None if it still runs. OSError if nobody can tell just now"""
+    runs, trouble = False, None
+    for _ in range(5):
+        try:
+            with path.open("r+", encoding="utf-8") as file:
+                runs = True
+                turns.lock(file)  # an error: its program still runs, and waits for its own answer. Or another one that begins looks at it at this very moment
+                file.seek(0)
+                text, when = file.read(), path.stat().st_mtime
+                break
+        except FileNotFoundError:
+            return None
+        except OSError as err:
+            trouble = err
+        time.sleep(0.01)
+    else:
+        if runs:
+            return None
+        raise trouble
+    try:
+        what = json.loads(text)
+        return float(what["when"]), str(what["during"]), str(what.get("module", ""))
+    except (ValueError, KeyError, TypeError):  # it was cut off while it wrote: stopped is stopped
+        return when, "", ""
 
 
 class Step(NamedTuple):
@@ -296,6 +385,7 @@ class Before:
     """How the module was before the last step that changed it, for a user who takes it back. One file beside its backups. folder: is called for where they are"""
     def __init__(self, folder):
         self.folder, self.next, self.last, self.seen = folder, None, None, None  # seen: (the module, its stamp) after our last call
+        self.going = None  # the step that the user wants back, until that is done: the toolset may be closed already, and then nobody could tell any more which one it was
 
     def file(self, module, ending="mod"):
         return Path(self.folder()) / f"{Path(module).stem}_before.{ending}"
@@ -308,7 +398,7 @@ class Before:
 
     def begins(self, module, what, number=0, theirs=False):
         """A step begins that may change the module. theirs: something is not saved that isn't ours"""
-        now = stamp(module)
+        now, self.going = stamp(module), None
         if self.seen != (module, now):  # another one is open, or somebody else has saved it, such as the user themself: nothing of theirs is ever taken back
             self.last = self.next = None
         same = self.next and self.next[:2] == (module, now)  # not saved since the last step: then that one goes back, too, and is named
@@ -335,10 +425,12 @@ class Before:
     def there(self, module):
         """The step that can be taken back, or None"""
         with contextlib.suppress(OSError):
+            if self.going and self.file(self.going.module).is_file():
+                return self.going
             if self.last and self.last.module == module and self.file(module).is_file() and self.seen == (module, stamp(module)):
                 return self.last
         return None
 
     def taken(self):
         """It was taken back: there is none before it"""
-        self.last = self.next = self.seen = None
+        self.last = self.next = self.seen = self.going = None

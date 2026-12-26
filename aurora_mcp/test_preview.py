@@ -952,6 +952,47 @@ class Pages(Tried):
         self.assertIsNone(page.answer(120, ends=lambda: True))  # it was said in another way meanwhile
         self.assertLess(time.monotonic() - waits, 60)
 
+    def told_by_the_page(self, *lines, heard=None):
+        """A page that says these lines, one after another -> (it, what it was told to show)"""
+        page, told = browser.Browser(self.folder, heard or (lambda *said: None)), []
+        page.tell, page.server = lambda **what: told.append(what), types.SimpleNamespace(poll=lambda: None)
+        page.listen(types.SimpleNamespace(stdout=[json.dumps(line).encode() for line in lines]), threading.Event())
+        return page, told
+
+    def test_after_a_click_that_goes_wrong_the_next_one_is_heard(self):
+        """A line of only "?" ended whoever listened. The page still said "Your agent hears it", and no button of it did anything, not even Go on"""
+        said = []
+
+        def heard(words, yes, scene):
+            said.append(words)
+            if words in ("?", "yes"):
+                raise {"?": IndexError("list index out of range"), "yes": PermissionError(13, "Permission denied")}[words]
+        with mock.patch.object(sys, "stderr", io.StringIO()) as log:
+            page, told = self.told_by_the_page({"pages": 1}, {"said": "?", "yes": False, "scene": "a-1"}, {"said": "yes", "yes": True, "scene": "a-1"}, {"said": "smaller", "yes": False, "scene": "a-1"}, heard=heard)
+        self.assertEqual(said, ["?", "yes", "smaller"])
+        notices = [what["notice"] for what in told if "notice" in what]
+        self.assertEqual((len(notices), "Tell your agent in the chat" in notices[0], "Press it once more" in notices[1]), (2, True, True))
+        self.assertIn("IndexError", log.getvalue())
+        self.assertEqual(page.answer(0.1), ("smaller", False))
+
+    def test_a_picture_is_seen_once_it_is_drawn_and_not_before(self):
+        """The time ran from the moment the drawing began. While a large picture loads, the one before it is still there, with its button"""
+        page, _ = self.told_by_the_page({"pages": 1})
+        page.scene, page.since = "a-1", 5.0
+        page.follow("a-2")
+        self.assertEqual((page.scene, page.since), ("a-2", float("inf")))
+        page.hears({"picture": str(self.folder / "x.jpg"), "scene": "a-1"}, threading.Event())  # it was still drawing that one
+        self.assertEqual(page.since, float("inf"))
+        page.hears({"picture": str(self.folder / "x.jpg"), "scene": "a-2"}, threading.Event())
+        self.assertLess(page.since, time.monotonic() + 1)
+        seen = page.since
+        page.follow("a-2")  # the same once more
+        page.hears({"picture": str(self.folder / "x.jpg"), "scene": "a-2"}, threading.Event())
+        self.assertEqual(page.since, seen)
+        page.follow("a-3")
+        page.hears({"trouble": "no light", "scene": "a-3"}, threading.Event())  # what can't be drawn is never seen, and its button counts all the same
+        self.assertLess(page.since, time.monotonic() + 1)
+
     def test_an_open_page_follows_but_a_question_stays(self):
         page = self.browser(opens=lambda url: self.reader(url) or True)
         (self.folder / "scenes").mkdir(parents=True, exist_ok=True)
@@ -1599,7 +1640,7 @@ class Tools(Tried):
         folder.mkdir()
         (folder / "mill.mod").write_bytes(b"")
         for module, words in (("mill_agent", "the working copy mill_agent.mod. Your mill.mod is unchanged"), ("lone_agent", "the working copy lone_agent.mod"), ("inn", "inn.mod, your new module")):
-            with mock.patch.object(aurora_mcp, "now", lambda: types.SimpleNamespace(module=folder / f"{module}.mod")):
+            with mock.patch.object(aurora_mcp, "session", types.SimpleNamespace(module=folder / f"{module}.mod")):
                 self.assertEqual(aurora_mcp.where_it_is(), words)
 
     def test_a_tool_that_is_only_tried_gets_the_same_checks(self):
@@ -1646,8 +1687,48 @@ class Tools(Tried):
             thread.join(120)
         self.assertEqual({row["number"]: row.get("yes") for row in one.all()}, {1: None, 3: None, **dict.fromkeys(range(10, 40), "yes")})
         self.assertEqual((one.get(module="a.mod")["title"], one.get(module="b.mod")["title"]), ("A hall", "A mill"))  # the last one of its own module
-        self.assertEqual((one.call_off("b.mod"), sorted(one.call_off("c.mod"))), ([], [*range(10, 40)]))
+        self.assertEqual((one.call_off(lambda its: its == "b.mod"), sorted(one.call_off(lambda its: its == "c.mod"))), ([], [*range(10, 40)]))
         self.assertEqual({row.get("yes") for row in other.all()}, {None, ""})
+
+    def test_a_list_that_can_not_be_read_is_not_taken_for_an_empty_one(self):
+        """Another program held the file for a moment, while a preview was added. All previews of all servers were gone: before [1, 2, 3, 4, 5, 6], after [7]"""
+        path = self.dir / "r.json"
+        kept = browser.Recipes(path)
+        for n in range(1, 7):
+            kept.add(n, f"s{n}", "x", [])
+        real, held = Path.read_text, [40]  # so many times it can't be read, one hundredth of a second after another
+
+        def held_by_another(file, *given, **how):
+            if file == path and held[0]:
+                held[0] -= 1
+                raise PermissionError(13, "Permission denied")
+            return real(file, *given, **how)
+        with mock.patch.object(Path, "read_text", held_by_another):
+            kept.add(7, "s7", "x", [])
+            self.assertEqual([one["number"] for one in kept.all()], [*range(1, 8)])
+            held[0] = 10 ** 6
+            with mock.patch.object(browser.time, "sleep"):
+                for change in (lambda: kept.add(8, "s8", "x", []), lambda: kept.note(1, yes="yes"), kept.next, kept.call_off):
+                    with self.assertRaisesRegex(OSError, "is held by another program. Nothing was changed"):
+                        change()
+            held[0] = 0
+        self.assertEqual([one["number"] for one in kept.all()], [*range(1, 8)])
+        path.write_text("[{\"numb", "utf-8")  # and one that was cut off long ago
+        with mock.patch.object(browser.time, "sleep"):
+            kept.add(9, "s9", "x", [])
+        self.assertEqual(([one["number"] for one in kept.all()], path.with_suffix(".damaged").read_text("utf-8")), ([9], "[{\"numb"))
+
+    def test_make_it_under_the_picture_before_it_does_not_count_for_the_new_one(self):
+        """It took two seconds to draw the larger one. Meanwhile they pressed the button under the smaller one, and the larger one was made"""
+        self.recipes.add(2, "hall-2", "A hall and a cellar", [], scenes=["hall-1", "hall-2"])
+        said = []
+        with mock.patch.multiple(aurora_mcp.page, scene="hall-2", since=float("inf"), says=said.append):
+            aurora_mcp.on_page("", True, "hall-1")
+            self.assertEqual((len(said), self.recipes.get(2).get("own")), (1, None))
+            with mock.patch.object(aurora_mcp.page, "since", time.monotonic() - aurora_mcp.SEEN - 1):  # they see it, and their page sends the other name a moment late
+                aurora_mcp.on_page("", True, "hall-1")
+            self.assertEqual((len(said), self.recipes.get(2)["own"]), (1, True))
+        aurora_mcp.heard()
 
     def test_fast_mode_opens_no_page(self):
         with mock.patch.multiple(aurora_mcp, seen_words=lambda *_: ("a-1", "A", ["A thing"], []), module_haks=lambda: []):
