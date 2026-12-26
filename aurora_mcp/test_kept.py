@@ -111,6 +111,34 @@ class OnPaper(unittest.TestCase):
             make("Larger Beast")
             self.assertEqual([named(files) for files in (hakbox.contents(hak), module.files())], ["Larger Beast"] * 2)
 
+    def test_what_a_hak_has_from_before_is_made_anew_there_too_when_a_whole_wish_comes_in(self):
+        """After the yes the module had the tall tower and the hak still the small one, and that is the one the game takes"""
+        named = lambda files: next(iter(module_check.load_gff(files["my_tower.utp"])[0]["LocName"].entries.values()))
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            for name in ("Small Tower", "Tall Tower"):
+                module.call("make_placeable", hak="zz_towers", code="my_tower", name=name, model="tower.glb")
+                self.assertIn(f"Made as shown: 1. placeable {name}", str(module.yes()[0]))
+                hak = hakbox.contents(hakbox.hak_path("zz_towers"))
+                self.assertEqual((named(module.files()), "my_tower.utp" in hak and named(hak)), (name, name == "Tall Tower" and name))
+                hakbox.write("zz_towers", {"my_tower.utp": module.files()["my_tower.utp"]})  # as an earlier version left it
+
+    def test_an_own_sword_that_is_made_once_more_keeps_its_look_and_its_magic(self):
+        """After a yes its blueprint lies in the module, and only the hak was asked for it. So it got another number, those who had it kept the short blade, and its magic was gone"""
+        sword, fire = {"hak": "zz_towers", "code": "my_sword", "model": "tower.glb", "base": "longsword"}, gff.Struct(0, PropertyName=gff.Word(16), Subtype=gff.Word(10), CostTable=gff.Byte(4), CostValue=gff.Word(6))
+        look = lambda module: (fields := module_check.load_gff(module.files()["my_sword.uti"])[0], next(iter(fields["LocalizedName"].entries.values())))
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("make_item", **sword, name="Short Sword")
+            module.yes()
+            fields, name = look(module)
+            module.take({"my_sword.uti": packed(gff.Struct(fields.struct_id, **{**fields, "PropertiesList": gff.List([fire]), "AddCost": gff.Dword(500)}), FileMagic(b"UTI "))})
+            module.call("make_item", **sword, name="Long Sword", height=2)
+            module.yes()
+            again, now = look(module)
+            self.assertEqual((name, now, again["ModelPart1"], again["AddCost"], [dict(one) for one in again["PropertiesList"]]), ("Short Sword", "Long Sword", fields["ModelPart1"], 500, [dict(fire)]))
+            self.assertEqual(len([file for file in hakbox.contents(hakbox.hak_path("zz_towers")) if file.startswith("wswls_m_")]), 1)
+            with self.assertRaisesRegex(ToolError, r"zz_towers already uses the code my_sword for something else \(my_sword\.uti\)"):  # the pictures of both would have the same names
+                module.call("make_placeable", hak="zz_towers", code="my_sword", name="Tower", model="tower.glb")
+
     def test_paper_hides_what_the_toolset_hides(self):
         """A blueprint whose folder of the palette doesn't exist is shown nowhere there. On paper it stood at the top, so nobody noticed"""
         small = world()

@@ -1237,6 +1237,10 @@ class Tests(WithToolset):
             self.assertEqual([round(v, 3) for v in moves.rotated((0, -0.6, 0), shut["lid"][1])], [0, -0.6, 0])
             self.assertIn("lid 90°", " ".join(moves.studied(bones, moves.found_in("my_box", None))))
         self.assertEqual((blueprint["Static"], blueprint["Useable"], blueprint["AnimationState"], str(blueprint["OnUsed"])), (0, 1, 2, "x2_plc_used_opn"))
+        for script, runs in (("my_lock", "my_lock"), ("x2_plc_used_act", "x2_plc_used_opn")):  # made once more: a script of theirs stays, and one of the game is the one that fits now
+            was = gff.Struct(0, **{**blueprint, "OnUsed": gff.ResRef(script), "Tag": gff.CExoString("THEIRS"), "PortraitId": gff.Word(9)})
+            _, told, _, again, _ = self.thing(path, wanted={"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}, "hinges": {"lid": "back bottom"}}, was=was)
+            self.assertEqual((str(again["OnUsed"]), again["Tag"], again["PortraitId"], "ActionPlayAnimation" in told), (runs, "THEIRS", 9, runs == "my_lock"))
         noises = hakbox.Table(files["placeableobjsnds.2da"])
         self.assertEqual(noises.rows[2], ["my_box", "wood", "as_creak", "my_box_c", "br", None, "lk"])
         self.assertEqual(files["my_box_c.wav"][:4], b"RIFF")
@@ -1323,6 +1327,13 @@ class Tests(WithToolset):
             self.addCleanup((HOME / "hak" / "sticks.hak").unlink)
             self.assertIn("wswls_m_021.mdl", modelbox.item("stick", "Stick", path, "longsword", "sticks", table=table)[0])  # the same number again
             self.assertIn("wswls_m_031.mdl", modelbox.item("stick2", "Stick", path, "longsword", "sticks", table=table)[0])
+            magic = gff.List([gff.Struct(0, PropertyName=gff.Word(16))])
+            theirs = gff.Struct(0, **{**blueprint, "PropertiesList": magic, "Tag": gff.CExoString("THEIRS"), "AddCost": gff.Dword(9), "xModelPart1": gff.Word(21), "Description": gff.CExoLocString(7, {})})
+            for look, kept, base, number in ((21, True, "longsword", 21), (11, True, "longsword", 31), (21, False, "miscmedium", 2)):  # 11 is one of the game, and nobody wants to change that
+                was = gff.Struct(0, **{**theirs, "ModelPart1": gff.Byte(look), "xModelPart1": gff.Word(look)})
+                again = gff.read(io.BytesIO(modelbox.item("stick", "Long Stick", path, base, "sticks", table=table, was=was)[0]["stick.uti"]))[0]
+                self.assertEqual(([dict(one) for one in again["PropertiesList"]], again["Tag"], again["AddCost"], again.get("xModelPart1", 0)), (([dict(magic[0])], "THEIRS", 9, number) if kept else ([], "STICK", 0, 0)))
+                self.assertEqual((again["ModelPart1"], next(iter(again["LocalizedName"].entries.values())), again.get("Description") == theirs["Description"]), (number, "Long Stick", kept))
 
             files, *_ = modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
             self.assertEqual(sorted(files), ["hat.uti", "helm_002.mdl", "helm_002.plt", "ihelm_002.plt"])  # one picture, named like the model, and all that is worn can be dyed
@@ -1442,6 +1453,12 @@ class Tests(WithToolset):
             self.assertEqual([blueprint[f"ArmorPart_{p}"] for p in ("Torso", "LHand", "Belt")] + [blueprint["Metal1Color"]], [180, 180, 4, 7])
             self.assertIn("belt 4", " ".join(said))
             self.assertEqual((icon.size, icon.getextrema()[3][1]), ((64, 128), 255))
+            hakbox.write("vests", files)
+            self.addCleanup((HOME / "hak" / "vests.hak").unlink)
+            for base, tag, belt in ((16, "THEIRS", 4), (17, "VEST", 4)):  # made once more: what it got since stays, and a part that isn't modeled is as on the armor it is made over. A helmet of that name is no armor
+                was = gff.Struct(0, **{**blueprint, "BaseItem": gff.Int(base), "Tag": gff.CExoString("THEIRS"), "ArmorPart_Belt": gff.Byte(180), "AddCost": gff.Dword(9)})
+                again = gff.read(io.BytesIO(modelbox.armor("vest", "Vest", path, "vests", ac=4, tables=table, was=was)[0]["vest.uti"]))[0]
+                self.assertEqual((again["BaseItem"], again["Tag"], again["ArmorPart_Belt"], again["ArmorPart_Torso"], again["AddCost"]), (16, tag, belt, 180, 9 if tag == "THEIRS" else 0))
             with mock.patch.object(glb, "read", lambda path: (parts := named(path), setattr(parts[0], "name", "hat"))[0]):
                 with self.assertRaisesRegex(ValueError, "Which part of the body are these objects for: hat"):
                     modelbox.armor("vest", "Vest", path, "vests", tables=table)

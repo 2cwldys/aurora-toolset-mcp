@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 288 | 2026-12-25 | [Your own swords, towers and monsters can be changed, and keep what they got](0288-your-own-swords-towers-and-monsters-can-be-changed.md) |
 | 287 | 2026-12-25 | [Two quick saves are told apart](0287-two-quick-saves-are-told-apart.md) |
 | 286 | 2026-12-25 | [Minimize the toolset, and the work goes on](0286-minimize-the-toolset-and-the-work-goes-on.md) |
 | 285 | 2026-12-25 | [In fast mode a whole wish goes into the module in one go](0285-in-fast-mode-a-whole-wish-goes-into-the-module-in.md) |

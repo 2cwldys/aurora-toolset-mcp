@@ -2,6 +2,8 @@
 import functools
 from typing import Any
 
+import hakbox
+import modelbox
 import monsters
 from shelf import Library, bench
 
@@ -31,6 +33,7 @@ def make_monster(hak: str, code: str, name: str, moves_like: str = "", model: st
     cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
     says which; repair=false leaves them."""
     files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(bench.table_for, hak), None, textures,
-                                                      movements, sounds, movements_file, repair)
+                                                      movements, sounds, movements_file, repair, modelbox.made_before(hak, code, bench.own_files(), "utc"),
+                                                      hakbox.all_files(hak, like=rf"po_{code.lower()}_h\.tga$").get(f"po_{code.lower()}_h.tga", b""))
     mine = {file: files.pop(file) for file in [*files] if file.endswith(".utc")}  # a blueprint in a hak can't be opened in the toolset, nor changed with edit_blueprint
     return bench.into_hak(hak, files, said, parts, face, mine) + ([bench.picture(film)] if film else [])

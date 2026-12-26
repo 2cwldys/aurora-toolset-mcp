@@ -18,8 +18,12 @@ import modelbox  # noqa: E402
 import monsters  # noqa: E402
 import moves  # noqa: E402
 import palette  # noqa: E402
+import paper  # noqa: E402
 import shelf  # noqa: E402
 import skeletons  # noqa: E402
+import test_smallgame  # noqa: E402
+from hakfile import Hak  # noqa: E402
+from module_check import load_gff, packed  # noqa: E402
 from test_harness import HOME, glb_of, template  # noqa: E402
 
 
@@ -140,6 +144,32 @@ class Monsters(base.WithToolset):
         with mock.patch.object(monsters, "monster", lambda *_: (dict(made), ["Like a wolf."], "parts", "face", None)), mock.patch.object(aurora_mcp, "into_hak", return_value=["In."]) as into:
             self.assertEqual(shelf.called("make_monster").do(hak="zz_beasts", code="my_beast", name="My Beast", moves_like="Wolf"), ["In."])
         self.assertEqual(into.call_args.args, ("zz_beasts", {"my_beast.mdl": b"m", "appearance.2da": b"a"}, ["Like a wolf."], "parts", "face", {"my_beast.utc": b"c"}))
+
+    def test_made_once_more_it_stays_the_same_monster(self):
+        """Its level, its talk and what it does were gone as soon as it was made larger, and so was the portrait that somebody had painted for it: both have the same file names"""
+        wolf = {"hak": "zz_beasts", "code": "my_wolf", "moves_like": "Wolf"}
+        now = lambda module: load_gff(module.files()["my_wolf.utc"])
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("make_monster", **wolf, name="Gray Wolf")
+            module.yes()
+            fields, kind = now(module)
+            fields.update(Tag=gff.CExoString("PACK_LEADER"), MaxHitPoints=gff.Short(99), Conversation=gff.ResRef("wolf_talk"), PortraitId=gff.Word(77), LastName=gff.CExoLocString(gff.Dword(7), {}))
+            module.take({"my_wolf.utc": packed(fields, kind)})
+            said = str(module.call("make_monster", **wolf, name="Old Wolf", size=1.5)[0])
+            self.assertIn("Blueprint my_wolf: all but its look and its name stays as it was, also abilities, attacks and hit points. Change them with edit_blueprint.", said)
+            module.yes()
+            after = now(module)[0]
+            self.assertEqual({field for field in {*fields, *after} if fields.get(field) != after.get(field)}, {"FirstName"})
+            self.assertEqual(next(iter(after["FirstName"].entries.values())), "Old Wolf")
+            for color, stays in (((0x17, 0x19, 0x1F), False), ((90, 20, 20), True)):  # one of ours, as each version drew it, shows the new body, and what somebody gave it stays
+                page = modelbox.tga(Image.new("RGB", (256, 512), color))
+                hakbox.write("zz_beasts", {f"po_my_wolf_{letter}.tga": page for letter in "hlmst"})
+                said = str(module.call("make_monster", **wolf, name="Old Wolf", size=2)[0])
+                module.yes()
+                files = Hak(hakbox.hak_path("zz_beasts"))
+                self.assertEqual(([files[f"po_my_wolf_{letter}.tga"] == page for letter in "hlmst"], "Its portrait stays: somebody gave it one of its own." in said), ([stays] * 5, stays))
+            module.take(paper.prints("creature", {"my_wolf": "Miller"}))  # somebody else of that name is not the one who is made once more
+            self.assertIn("Blueprint my_wolf: abilities, attacks and hit points are those of ", str(module.call("make_monster", **wolf, name="Old Wolf")[0]))
 
 
 if __name__ == "__main__":

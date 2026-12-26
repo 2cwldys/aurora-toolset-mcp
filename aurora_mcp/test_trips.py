@@ -13,6 +13,7 @@ import module_check
 import paper
 import shelf
 import test_kept
+import test_smallgame
 import trips
 
 
@@ -45,9 +46,9 @@ class Counted(unittest.TestCase):
 
 class InOneDoSteps(unittest.TestCase):
     """do_steps with whole tools: in fast mode all of it comes into the module in one go"""
-    def steps(self, *steps, fast=True):
+    def steps(self, *steps, fast=True, world=None):
         out = []
-        with paper.opened(test_kept.world(), looks_first=not fast) as module, trips.counted() as counts:
+        with paper.opened(world or test_kept.world(), looks_first=not fast) as module, trips.counted() as counts:
             if fast:
                 module.call("fast_mode", on=True)
             for some in steps:
@@ -70,6 +71,15 @@ class InOneDoSteps(unittest.TestCase):
         (text,), counts, _ = self.steps([self.AREA, {"tool": "area_map", "area": "Green"}, self.WELL])
         self.assertIn("All 3 steps done.", text)
         self.assertEqual((counts["opened"], counts["import"]), (1, 0))  # and the way in one go isn't lost by it
+
+    def test_a_hak_that_is_added_between_them_costs_no_trip(self):
+        """The guide says make your models, then add_haks, then place. All before it came in alone, and what follows was one more opening"""
+        tower = {"tool": "make_placeable", "hak": "my_things", "code": "my_tower", "name": "Small Tower", "model": "tower.glb"}
+        hall, stands = {"tool": "new_area", "name": "Hall", "tileset": "tkeep", "width": 4, "height": 4, "rooms": "an empty hall"}, {"tool": "place", "area": "Hall", "things": [{"kind": "placeable", "what": "Small Tower", "x": 15, "y": 25}]}
+        for haks, trip in ((["my_things"], (1, 2, 1)), (["others"], (1, 2, 1))):
+            (text,), counts, _ = self.steps([hall, tower, {"tool": "add_haks", "haks": haks, "on_top": True}, stands], world=test_smallgame.world())
+            self.assertRegex(text, r"(?s)Step 3: Nothing to do: that hak comes into the module with these steps\.\nStep 4: .*All 4 steps done" if haks == ["my_things"] else r"(?s)STOPPED at step 3 of 4: .*Not in the game's hak folder: others")
+            self.assertEqual(tuple(counts[way] for way in ("hak", "opened", "import")), trip)
 
     def test_in_the_usual_way_it_is_one_wish_that_waits_for_a_yes(self):
         (text,), counts, _ = self.steps([self.AREA, self.WELL], fast=False)

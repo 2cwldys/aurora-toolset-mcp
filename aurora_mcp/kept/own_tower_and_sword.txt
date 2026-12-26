@@ -1,0 +1,119 @@
+# A tower and a sword from a model, made before their hak was in the module. With it they go into the module itself, and there the sword gets a longer blade
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_placeable(hak="my_things", code="my_tower", name="Small Tower", model="tower.glb", height=3)
+call: make_item(hak="my_things", code="my_sword", name="Tower Sword", model="tower.glb", base="longsword", height=1)
+call: add_haks(haks=["my_things"], on_top=True)
+call: place(area="Hall", things=[{"kind": "placeable", "what": "Small Tower", "x": 15, "y": 25}])
+call: make_item(hak="my_things", code="my_sword", name="Long Tower Sword", model="tower.glb", base="longsword", height=2)
+call: add_haks(haks=["my_things"])
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, rooms shelf.PLANNERS
+accepted: after update 287, 2026-12-25, a3ffbd18: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made HOME/hak/my_things.hak.
+  - Size 1.50 x 1.50 x 3.00 m (wide, deep, tall), 10 triangles.
+  - People walk around it.
+  - placeables.2da row 210, blueprint my_tower, static.
+  - The module doesn't use it yet: add_haks(['my_things']). With on_top=True it wins over the haks the module has. Its new blueprints go into the module itself then.
+  picture: 1200 x 300
+    | #5f5d61 #5e5d61 #666567 #666567
+    | #6a6565 #6a6565 #757271 #757271
+    | #6a6565 #6a6565 #757271 #757271
+    | #545358 #545358 #666567 #666567
+said 3
+  - Changed HOME/hak/my_things.hak.
+  - Size 0.50 x 0.50 x 1.00 m (wide, deep, tall), 20 triangles.
+  - Repaired: 10 triangles seen from both sides got a back.
+  - A longsword (base item 1), look 31, 1 x 2 squares in the inventory, blueprint my_sword.
+  - On the ground it is the same model.
+  - The module doesn't use it yet: add_haks(['my_things']). With on_top=True it wins over the haks the module has. Its new blueprints go into the module itself then.
+  picture: 1500 x 300
+    | #56565c #6a6769 #716e6e #423c37
+    | #605d60 #78726f #827d79 #514a43
+    | #605d60 #78726f #827d79 #514a43
+    | #4d4e55 #626062 #716e6e #423c37
+said 4
+  - Added and saved: my_things. In the module itself now, where they can be changed: my_sword, my_tower
+said 5
+  - OK: placeable Small Tower at (15, 25) m
+said 6
+  - Changed HOME/hak/my_things.hak.
+  - Size 1.00 x 1.00 x 2.00 m (wide, deep, tall), 20 triangles.
+  - Repaired: 10 triangles seen from both sides got a back.
+  - LOOK: it is 2.00 m long, and the game's own (longsword) are 1.00 to 1.05. Wanted? It stays so; height sets another size.
+  - A longsword (base item 1), look 31, 1 x 2 squares in the inventory, blueprint my_sword.
+  - On the ground it is the same model.
+  - The toolset still shows the old version: close_toolset, then open_module, to see the change. Then add_haks(['my_things']) for the new blueprints.
+  picture: 1500 x 300
+    | #56565c #6a6769 #716e6e #423c37
+    | #605d60 #78726f #827d79 #514a43
+    | #605d60 #78726f #827d79 #514a43
+    | #4d4e55 #626062 #716e6e #423c37
+said 7
+  - The module uses them already. In the module itself now, where they can be changed: my_sword
+module
+  au_barred.nss: as in libraries/life/scripts
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable my_tower: at 15.0 25.0, 0°
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  my_sword.uti: BaseItem 1, Identified 1, LocalizedName "Long Tower Sword", ModelPart1 31, ModelPart2 31, ModelPart3 31
+  my_tower.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Small Tower", Static 1
+hak my_things
+  iwswls_b_031.tga: 32 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  iwswls_m_031.tga: 32 x 64, ~15 % see-through
+    | #a09385 #b8aa99 #b8aa99 #a09385
+    | #ac9e90 #c7b7a5 #c7b7a5 #ac9e90
+    | #ac9e90 #c7b7a5 #c7b7a5 #ac9e90
+    | #a09385 #b8aa99 #b8aa99 #a09385
+  iwswls_t_031.tga: 32 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  my_sword.dds: 16 x 16
+    | #cebaad #cebaad #cebaad #cebaad
+    | #cebaad #cebaad #cebaad #cebaad
+    | #cebaad #cebaad #cebaad #cebaad
+    | #cebaad #cebaad #cebaad #cebaad
+  my_tower.dds: 16 x 16
+    | #cebaad #cebaad #cebaad #cebaad
+    | #cebaad #cebaad #cebaad #cebaad
+    | #cebaad #cebaad #cebaad #cebaad
+    | #cebaad #cebaad #cebaad #cebaad
+  my_tower.mdl: 10 triangles, 1.50 x 1.50 x 3.00 m
+    pictures: my_tower 10 triangles
+  my_tower.pwk: 2 triangles, 1.50 x 1.50 x 0.00 m, ground 7 2 triangles
+  placeables.2da: 211 rows
+    row 210, new: Label "Small Tower", ModelName my_tower
+  wswls_b_031.mdl: 0 triangles
+  wswls_m_031.mdl: 20 triangles, 1.00 x 2.00 x 1.00 m
+    pictures: my_sword 20 triangles
+  wswls_t_031.mdl: 0 triangles
