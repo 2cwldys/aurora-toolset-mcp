@@ -80,5 +80,10 @@ class Wished(unittest.TestCase):
             self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "thing" and "pillar" not in one.words], wish)
 
 
+    def test_what_stands_or_lies_somewhere_is_a_thing_without_a_list_too(self):
+        for wish, things in (("On three pedestals stand a jeweled crown and a ledger.", ["three pedestals", "a jeweled crown", "a ledger"]), ("A broken staff lies there.", ["A broken staff"]), ("An army lies before the gate.", []), ("a room with a stage", ["a stage"])):
+            self.assertEqual(sorted(one.words for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"), sorted(things), wish)
+
+
 if __name__ == "__main__":
     unittest.main()
