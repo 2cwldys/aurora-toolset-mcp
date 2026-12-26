@@ -3,7 +3,9 @@ what it stands on, where that is in meters, in which room, on which side and how
 (The Tag among the properties of an object is something else.)"""
 import json
 import math
+import os
 import re
+import threading
 import time
 from pathlib import Path
 from typing import NamedTuple
@@ -82,11 +84,20 @@ def file_of(folder, scene):
     return Path(folder) / "scenes" / f"{scene}.json"
 
 
-def changed(folder, scene, **what):
-    """Writes into a scene that is there -> whether it is there"""
+WRITES = threading.Lock()  # the page sends its tags while a tool writes something else into the same scene
+latest = 0  # when the last one was written, in nanoseconds
+
+
+def changed(folder, scene, newest=True, **what):
+    """Writes into a scene that is there -> whether it is there. The file that was written last is the newest preview: for what must not change that, newest is False"""
+    global latest
     path = file_of(folder, scene)
     try:
-        keep(path, json.dumps(json.loads(path.read_text("utf-8")) | what, ensure_ascii=False), same=False)
+        with WRITES:
+            before = path.stat().st_mtime_ns
+            keep(path, json.dumps(json.loads(path.read_text("utf-8")) | what, ensure_ascii=False), same=False)
+            latest = max(path.stat().st_mtime_ns, latest + 1000) if newest else latest  # the clock of Windows gives two quick ones the same time
+            os.utime(path, ns=(latest, latest) if newest else (before, before))
         return True
     except (OSError, ValueError):
         return False  # it was tidied away

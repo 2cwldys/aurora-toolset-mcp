@@ -2,7 +2,8 @@
 Phone tags scene-1 | #4 Throne {make it darker} [day.12.512.433 35.2,14.1,0.9] | #5 removed
 In the square brackets: which sheet, which of its pictures, where in it (0 to 9999, from the left and from above), and the point in the area in meters. Without them it is only new words for a number that
 was there already. The words stand in braces, for quotes change on their way: JSON masks them, and a phone bends them.
-What the user only wants to see comes the same way: Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456. The number is when they asked. It is never a yes to anything."""
+What the user only wants to see comes the same way: Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456. The number is when they asked. It is never a yes to anything.
+And what they cross out of the list of what they asked for: Phone leaves out scene-1 | {a dog} 1766650000123"""
 import json
 import re
 from pathlib import Path
@@ -16,6 +17,7 @@ NUMBER = r"(-?\d{1,5}(?:\.\d{1,3})?)"
 ONE = re.compile(rf"\|\s*#(\d{{1,2}})\s+(removed\b|[^\"\[\]{{}}|\\]{{0,90}}?)\s*(?:\{{([^{{}}]*)\}}\s*)?(?:\[([a-z]\w{{0,20}})\.(\d{{1,3}})\.(\d{{1,4}})\.(\d{{1,4}})(?: {NUMBER},{NUMBER},{NUMBER})?\])?(?:(?<=[\]}}])|(?<=\}}\s)|(?<=removed)|(?=\s*(?:\||$|\\|\")))", re.M | re.A)
 WISHES = re.compile(r"Phone wishes((?:\s*\|\s*\{[^{}]{1,200}\}\s*\d{8,15})+)", re.A)
 WISH = re.compile(r"\{([^{}]+)\}\s*(\d+)", re.A)
+OUTS = re.compile(r"Phone leaves out ([\w-]{1,60})((?:\s*\|\s*\{[^{}]{1,200}\}\s*\d{8,15})+)", re.A)
 KEPT = 400  # lines that are remembered, so that one that was read twice changes nothing
 
 
@@ -39,6 +41,11 @@ def unmasked(text):
 def wishes(text):
     """{when: what they want to see, as preview takes it} in the same text"""
     return {int(when): " ".join(words.replace("\\", "").split()) for line in WISHES.findall(unmasked(text)) for words, when in WISH.findall(line)}
+
+
+def left_out(text):
+    """{when: (the id of a scene, the words that they crossed out there)} in the same text"""
+    return {int(when): (scene, " ".join(words.replace("\\", "").replace('"', "").split())) for scene, line in OUTS.findall(unmasked(text)) for words, when in WISH.findall(line)}
 
 
 def read(text):

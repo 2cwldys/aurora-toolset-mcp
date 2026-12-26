@@ -94,7 +94,7 @@ FAST_NOTE = "\n(Fast mode for this request: decide yourself what I left open, pu
 AWAY = re.compile(r"\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?(?:away|leaving now|on (?:my|the) (?:phone|mobile|bus|train|road))\b|\baway from (?:the|my) (?:pc|computer|desk|keyboard)\b", re.I)
 BACK = re.compile(r"\bmobile mode\b[^.,;!?]{0,6}\boff\b|\b(?:no|not|stop|end|leave|disable|off|without)\b[^.,;!?]{0,20}\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?back\b|\bback (?:at|on) (?:the|my) (?:pc|computer|desk)\b", re.I)
 AWAY_NOTE = "\n(I am on my phone now: answer in one or two short sentences, ask only what yes or no answers, and go on with all that needs no answer. \"#3\" is tag 3 for your tools.)"
-PHONE_TAGS = re.compile(r"(?:Phone tags [\w-]{1,60}(?:\s*\|\s*#\d{1,2} (?:removed\b|[^{}\[\]|\n]{0,90}(?:\{[^{}\n]*\}(?: \[[^\[\]\n]*\])?|\[[^\[\]\n]*\])))+\s*|Phone wishes(?:\s*\|\s*\{[^{}\n]*\}\s*\d{8,15})+\s*)+", re.A)  # what the user copied from the page for the phone
+PHONE_TAGS = re.compile(r"(?:Phone tags [\w-]{1,60}(?:\s*\|\s*#\d{1,2} (?:removed\b|[^{}\[\]|\n]{0,90}(?:\{[^{}\n]*\}(?: \[[^\[\]\n]*\])?|\[[^\[\]\n]*\])))+\s*|Phone (?:wishes|leaves out [\w-]{1,60})(?:\s*\|\s*\{[^{}\n]*\}\s*\d{8,15})+\s*)+", re.A)  # what the user copied from the page for the phone
 FOR_PHONE = re.compile(r"(?m)^PHONE(?P<page> PAGE in)?:? (?P<text>.*)\n?")  # what mobile mode adds to an answer
 ASK = {"close_toolset": "close the toolset", "install_custom_content": "copy custom content into the game's folders",
        "show_in_game now": "let your game use these haks at once, in every module", "show_in_game every module": "let your game always use these haks, in every module"}
@@ -954,7 +954,8 @@ class Agent:
                 answer = await self.client.call_tool("look_at_tags", {"from_phone": lines[0].strip()})
                 about = "\n(" + "\n".join(c.text for c in answer.content if c.type == "text") + ")"
                 pictures = [c.data for c in answer.content if c.type == "image"]
-                words = " ".join(PHONE_TAGS.sub(" ", words).split()) or ("Look at the tags that I set on my phone, and do what I wrote on them." if "#" in lines[0] else "Show me what I asked to see on my phone. Make nothing for it.")
+                words = " ".join(PHONE_TAGS.sub(" ", words).split()) or ("Look at the tags that I set on my phone, and do what I wrote on them." if "Phone tags" in lines[0] else
+                                                                        "Show me what I asked to see on my phone. Make nothing for it." if "Phone wishes" in lines[0] else "Leave out what I crossed out on my phone.")
         elif TAGS.search(words) and "look_at_tags" in self.names:
             numbers = set(re.findall(r"\d+", words))
             with contextlib.suppress(Exception):

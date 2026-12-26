@@ -228,7 +228,8 @@ class Tests(unittest.TestCase):
     def test_wishes_from_the_phone_are_read_by_the_program(self):
         line = "Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456"
         tags = "Phone tags inn-1 | #4 Throne {gold}"
-        for wish, given, left in ((line, line, "Show me what I asked to see"), (f"{tags} {line}", f"{tags} {line}", "Look at the tags"), (f"{line} and the inn", line, "and the inn")):
+        for wish, given, left in ((line, line, "Show me what I asked to see"), (f"{tags} {line}", f"{tags} {line}", "Look at the tags"), (f"{line} and the inn", line, "and the inn"),
+                                  (out := "Phone leaves out inn-1 | {a dog} 1766650000123", out, "Leave out what I crossed out"), (f"{line} {out}", f"{line} {out}", "Show me what I asked to see")):
             it = self.make([[words("Done.")]], more=["look_at_tags"])
             asyncio.run(it.work(wish))
             self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [{"from_phone": given}], wish)

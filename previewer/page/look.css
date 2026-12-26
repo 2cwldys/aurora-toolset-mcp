@@ -99,6 +99,18 @@ dd .portrait.small { display: inline-block; width: 40px; margin: 0 0 0 10px; bor
 dd:first-child:has(.portrait) { grid-column: 1 / -1; }
 dl:has(.small) { align-items: center; }
 dd i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; border: 1px solid rgb(255 255 255 / 35%); vertical-align: -1px; }
+.asks h2 { display: flex; justify-content: space-between; gap: 10px; }
+.asks h2 b { color: var(--ink); font: 13px/1.7 "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.asks ul { margin: 0; padding: 0; list-style: none; }
+.asks li { display: grid; grid-template-columns: 16px 1fr auto; gap: 7px; align-items: start; padding: 3px 0; overflow-wrap: anywhere; }
+.asks i { font-style: normal; font-weight: 700; text-align: center; color: var(--soft); }
+.asks small, .asks p { color: var(--soft); font-size: 12.5px; }
+.asks p { margin: 0; }
+.asks [data-state=there] i { color: #8fce8b; }
+.asks [data-state=wrong] i, .asks [data-state=missing] i { color: #f0a08c; }
+.asks [data-state="crossed out"] span { text-decoration: line-through; color: var(--soft); }
+.asks button { padding: 1px 7px; color: var(--soft); font-size: 12.5px; }
+.asks summary { padding: 5px 0; color: var(--soft); cursor: pointer; }
 #notes ul { margin: 0; padding-left: 17px; color: #d3d0c7; }
 #notes li + li { margin-top: 4px; }
 

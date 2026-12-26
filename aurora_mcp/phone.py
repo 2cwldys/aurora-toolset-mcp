@@ -30,6 +30,7 @@ from module_check import load_gff
 
 PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
 READING = PAGE.parents[1] / "page" / "reading.js"  # draws what is read, here as there
+ASKED = READING.with_name("asked.js")  # what was asked for with its ticks, the same
 TITLE = "Aurora preview"
 WAIT = 2  # seconds that the answer to a save waits for its picture. A later one comes with the next answer
 ALBUM = 60  # seconds for all sheets of a preview
@@ -50,8 +51,8 @@ SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 - Write one or two short sentences. Ask one short question at a time that yes or no answers, and go on with all that doesn't need the answer. Small things you decide yourself, and tell it.
 - "#3" is a number on these pictures: say "tag 3" to the tools. They say it as the page does, "the conversation Ann (mill.dlg)" or "preview 47"? preview(what=these words) shows it.
 - The user can also set tags on that page. New page: after you have published it, declare_capabilities with {{"db": {{"rules": [{{"path": "", "read": "owner", "write": "owner"}}]}}}}; updates keep that. An older page
-  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ..." or "Phone wishes ..." in a message? Hand that over the same way.
-- What they want to see comes with their tags. Show it, and make nothing because of it.
+  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ...", "Phone wishes ..." or "Phone leaves out ..." in a message? Hand that over the same way.
+- What they want to see comes with their tags. Show it, and make nothing because of it. What they crossed out there comes the same way: leave it out.
 - They are back: mobile_mode(false)."""
 
 
@@ -66,6 +67,12 @@ def tied(process):
         win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
         win32job.AssignProcessToJobObject(job, win32api.OpenProcess(0x0101, False, process.pid))
         return job
+
+
+def whole(data="{data}"):
+    """The page with all that it needs to draw"""
+    code = "const { ticks } = (() => {\n" + ASKED.read_text("utf-8").replace("export ", "") + "\nreturn { ticks };\n})();"
+    return PAGE.read_text("utf-8").replace("/*asked.js*/", code).replace("{data}", data)
 
 
 def way_through(walker, begin=None):
@@ -265,12 +272,17 @@ class Phone:
     # ---- the tags that the user set on the phone ---------------------------------------------------------------------------
     def tags(self, text):
         """Takes them out of what the agent read in the store of the page, or the user pasted -> ([(the id of a scene, a number)] of those that are new or different, [what to tell])"""
-        some, asked = phonetags.read(text), phonetags.wishes(text)
-        if not some and not asked:
+        some, asked, outs = phonetags.read(text), phonetags.wishes(text), phonetags.left_out(text)
+        if not some and not asked and not outs:
             return [], ["No tag of the phone page is in that. Each is a line such as: Phone tags scene-1 | #4 Throne {darker} [day.12.512.433 35.2,14.1,0.9]"]
         new = phonetags.Kept(self.page.folder).fresh(asked)
         wants = [f"The user would like to see: {'; '.join(new.values())}. Show each: preview(what=\"{next(iter(new.values()))}\"). They only want to look, and that is no yes to make anything."] if new else \
             [f"Before that they asked to see: {'; '.join(asked.values())}. Did you not show it yet? Then preview(what=...) does."] if asked else []
+        if outs:
+            gone = phonetags.Kept(self.page.folder).fresh(outs)
+            for scene in dict.fromkeys(scene for scene, _ in gone.values()):  # as if they had said it at the PC, with the next answer
+                self.page.heard(" ".join(f'Leave out: "{words}"' for its, words in gone.values() if its == scene), False, scene)
+            wants += [f"{'The user crossed out, so leave it out' if gone else 'Crossed out before'}: {'; '.join(dict.fromkeys(words for _, words in (gone or outs).values()))}."]
         if not some:
             self.sure = None
             return [], wants
@@ -440,7 +452,7 @@ class Phone:
         there = lambda name: bool(name) and (self.folder / name).is_file()
         previews = [preview] * bool(preview) + [one for one in has["previews"] if not preview or one["scene"] != preview["scene"]]
         rows = [built] * bool(built) + has["built"]
-        previews = [{**one, "state": self.state_of(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
+        previews = [{**one, **self.now(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
         rows = [one for one in rows if there(one["file"])][:KEPT]
         self.folder.mkdir(parents=True, exist_ok=True)
         everything, sheets = self.everything()
@@ -453,7 +465,7 @@ class Phone:
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
         data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything, "time": int(time.time()), "heard": phonetags.Kept(self.page.folder).heard}, ensure_ascii=False).replace("<", "\\u003c")
-        stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
+        stage.keep(self.folder / "index.html", whole(data), same=False)
         return ["index.html", *files()]
 
     def everything(self):
@@ -490,8 +502,13 @@ class Phone:
                 "read": read, "clips": clips, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
                 "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names
 
-    def state_of(self, one):
-        """A preview may be made by now"""
-        with contextlib.suppress(OSError, ValueError):
-            return json.loads(flags.file_of(self.page.folder, one["scene"]).read_text("utf-8")).get("state", "")
-        return one["state"]
+    def now(self, one):
+        """A preview may be made by now, and what was asked for is known only after its picture"""
+        about = self.page.about(one["scene"])
+        return {"state": about.get("state", "") if about else one["state"], "asked": about.get("asked") or one.get("asked") or []}
+
+    def ticked(self, scenes):
+        """What was asked for is new in these scenes: the page has it before the agent sends its files"""
+        if self.on and any(one["scene"] in scenes for one in self.shelved()["previews"]):
+            with self.turn:
+                self.write()

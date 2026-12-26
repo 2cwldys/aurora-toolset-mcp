@@ -59,9 +59,12 @@ async function packed() {
 
 const DOT = 'data:image/gif;base64,R0lGODlhAQABAIAAAFVmd////yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
 const sheet = (name, more) => ({ name, kind: 'around', word: name, frames: 4, columns: 2, rows: 2, size: [720, 576], file: DOT, tags: [{ n: 1, at: [[0.1, 0.1], 0, 0, 0] }, { n: 2, at: [[0.9, 0.1], 0, 0, 0] }], ...more });
-const preview = { scene: 'hall-1', title: 'Hall', said: '', number: 1, state: 'preview', photo: DOT, tags: [{ n: 1, what: 'Lamp' }, { n: 2, what: 'Chest', words: 'from the PC', own: true }], names: ['Throne', 'Wall rug'],
+const asked = ['a tall throne', 'a rug', 'a lamp', 'two chests', 'a bench', 'four pillars', 'a banner', 'a priest', 'a cook'].map((words) => ({ words, state: 'there', why: '', area: 'hall', about: '' }));
+asked.push({ words: 'blue', state: 'wrong', why: "Guard 2: outfit isn't <b>blue</b>", area: 'hall', about: 'two guards' }, { words: 'a dog', state: 'missing', why: '', area: '', about: '' }, { words: 'it "sings"', state: 'open', why: 'no library knows', area: '', about: '' },
+  { words: 'a cat', state: 'crossed out', why: '', area: '', about: '' }, { words: 'scary', state: 'for your eyes', why: '', area: '', about: '' });
+const preview = { asked, scene: 'hall-1', title: 'Hall', said: '', number: 1, state: 'preview', photo: DOT, tags: [{ n: 1, what: 'Lamp' }, { n: 2, what: 'Chest', words: 'from the PC', own: true }], names: ['Throne', 'Wall rug'],
   inside: true, ground: true, places: [], facts: [], notes: [], sheets: [sheet('day', { scan: await packed() }), sheet('night', { scan: 'day' }), sheet('move1', { kind: 'move', seconds: 1, scan: await packed(), tags: [] })] };
-const page = readFileSync(join(folder, 'page.html'), 'utf8').replace('{data}', () => JSON.stringify({ previews: [preview, { ...preview, scene: 'hall-0', title: 'Before', sheets: [sheet('day', { tags: [{ n: 3, at: [0, 0, 0, 0] }], scan: undefined })], tags: [{ n: 3, what: 'Door' }] }], built: [], all: null }).replace(/</g, '\\u003c'));
+const page = readFileSync(join(folder, 'page.html'), 'utf8').replace('{data}', () => JSON.stringify({ previews: [preview, { ...preview, scene: 'hall-0', asked: [], title: 'Before', sheets: [sheet('day', { tags: [{ n: 3, at: [0, 0, 0, 0] }], scan: undefined })], tags: [{ n: 3, what: 'Door' }] }], built: [], all: null }).replace(/</g, '\\u003c'));
 // what claude.ai gives a page that has a store. The real one is slow, tells each change again, and its answers are frozen
 const STORE = `<script>{ const docs = new Map(JSON.parse(localStorage.getItem('store') ?? '[]')); let next; window.writes = []; window.docs = docs;
 const tell = () => { localStorage.setItem('store', JSON.stringify([...docs])); setTimeout(() => next?.({ docs: [...docs].map(([id, body]) => ({ id, exists: true, data: () => Object.freeze(JSON.parse(body)) })), metadata: { fromCache: false } }), 40); };
@@ -124,6 +127,24 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   for (const theme of ['light', 'dark']) { await run(`document.documentElement.dataset.theme = '${theme}'`); await shot(theme); }
   await open('alone.html');
   out.again = await run('return $("mine").innerText'); // after a reload
+  // the list of what was asked for: what is there waits behind a tap, and what is crossed out can be taken back until the agent has read it
+  const asks = () => run('return [$("asks").querySelector("b").textContent, [...$("asks").querySelectorAll(":scope > ul > li")].map((one) => [one.dataset.state, one.innerText.replace(/\\s+/g, " ")]), $("asks").querySelector("summary").textContent]');
+  const leave = (words) => run(`[...document.querySelectorAll('#asks li')].find((one) => one.querySelector('span').textContent === '${words}').querySelector('button').click()`);
+  out.asks = await asks();
+  await leave('a dog');
+  await leave('scary');
+  await leave('scary');
+  await run('$("asks").querySelector("details").open = true');
+  await leave('a cook');
+  out.left = [await asks(), await run('return $("asks").querySelector("details").open')];
+  await run('$("outs").querySelector("button").click()');
+  await sleep(100);
+  out.outs = await run('return [$("outs").querySelector("textarea").value, $("outs").innerText]');
+  await run('$("asks").scrollIntoView()');
+  for (const theme of ['light', 'dark']) { await run(`document.documentElement.dataset.theme = '${theme}'`); await shot(`asked_${theme}`); }
+  out.asks_low = await run('return [...document.querySelectorAll("#asks button, #asks summary, #outs button")].filter((one) => one.getBoundingClientRect().height < 44).length + document.documentElement.scrollWidth - 390');
+  await open('alone.html');
+  out.outs_stay = (await asks())[0];
   await run('localStorage.clear()');
 
   await open('store.html');
@@ -156,5 +177,10 @@ await drive(async ({ call, run, until, touch, shot, open: go }) => {
   await until('[...document.querySelectorAll(".tag.own")].some((one) => one.n === 12)');
   await sleep(200);
   out.mouse = await newest();
+  await leave('a dog');
+  await until('[...docs.keys()].some((id) => id.startsWith("out-"))');
+  out.outs_kept = await run('return [JSON.parse([...docs].find(([id]) => id.startsWith("out-"))[1]).line, $("outs").innerText]');
+  await leave('a dog');
+  await until('![...docs.keys()].some((id) => id.startsWith("out-"))');
   return out;
 });

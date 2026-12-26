@@ -281,6 +281,13 @@ class Browser:
         if self.pages and self.scene == scene and self.server and self.server.poll() is None:
             self.tell(show=scene)
 
+    def asked(self, one):
+        """What the user asked for goes from the row of a preview into its scenes, for the pages read those. The row comes after the picture, so a page that is open hears of it -> [the scenes where it is new]"""
+        new = [scene for scene in dict.fromkeys((one["scene"], *one.get("scenes", ()))) if scene and self.about(scene).get("asked", []) != one["asked"] and flags.changed(self.folder, scene, newest=False, asked=one["asked"])]
+        for scene in new if self.runs else ():
+            self.tell(asked=scene)
+        return new
+
     def answer(self, seconds):
         """Waits for what the user says on the page -> (words, said yes), or None"""
         until = time.time() + seconds
@@ -309,6 +316,7 @@ class Recipes:
     """What it takes to make each preview, so that nobody sends it twice. In a file: the user may come back to one tomorrow"""
     def __init__(self, path, most=60):
         self.path, self.most, self.now = Path(path), most, 0  # now: the number of a wish that goes on
+        self.told = lambda one: None  # is called with a preview whose list of what was asked for is new
 
     def all(self):
         try:
@@ -327,6 +335,8 @@ class Recipes:
         rows = [one for one in self.all() if one["number"] != number] + [{"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()),
                                                                           **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {}), **({"asked": [*asked]} if asked else {})}]
         self.path.write_text(json.dumps(rows[-self.most:], ensure_ascii=False), "utf-8")
+        if rows[-1].get("asked"):
+            self.told(rows[-1])
 
     def agree(self, number, words=""):
         """The user said yes to this one"""
@@ -336,6 +346,8 @@ class Recipes:
     def note(self, number, **what):
         """Writes down what became of it: done, so many of its steps are made, or made, all of them"""
         self.path.write_text(json.dumps([{**one, **what} if one["number"] == number else one for one in self.all()], ensure_ascii=False), "utf-8")
+        if "asked" in what and (one := self.get(number)):
+            self.told(one)
 
     def get(self, number=0, scene=""):
         """The one with this number or scene, or the last one. None if there is none"""
