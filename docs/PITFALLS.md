@@ -47,6 +47,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   come into the module it lies there. So it counted as a new one: with another number, and with a plain blueprint in place of the one that somebody had changed. A thing of another kind could take its
   code, too, and its pictures with it. `made_before(hak, code, own)` asks the module first, and `blueprint(..., was=...)` changes only what the call says;
   `test_an_own_sword_that_is_made_once_more_keeps_its_look_and_its_magic`.
+- **An own chest is made once more without a lid, and its blueprint still opens it** (`modelbox.placeable`): what a blueprint got since stays when its thing is made anew, and so did the script and the
+  first state that had come with the lid. What comes with a movement goes with it; `test_a_placeable_opens`.
 - **A sword that got magic later is sold and found without it, or edit_blueprint takes it for one of the game** (`guests.py`): it was made before its hak was in the module, so its blueprint lay in the
   hak, and there it stayed. The toolset changes the one of the module, and the game takes the one of the hak. It is only a guest there now: with `add_haks` it goes into the module itself, and the hak
   lets go of it; `test_a_sword_that_got_magic_later_is_sold_and_found_with_it`.

@@ -398,13 +398,16 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     files["placeables.2da"] = table.data()
     say = {"static": (1, 0, 0), "usable": (0, 1, 0), "container": (0, 1, 1)}[use]
     how, theirs = {"Comment": comment} if comment else {}, str((was or {}).get("OnUsed", "")).lower() not in ("", *moving.SCRIPTS.values())
+    fit = (*((2, 1) if opens else ()), *((5, 4) if switches else ())) or (0,)  # the states it can begin with, see scenes.STATES
+    if (moved or was) and (was or {}).get("AnimationState") not in fit:
+        how["AnimationState"] = fit[0]
+    if was and not theirs:  # what it could do before: a lid may be gone
+        how["OnUsed"] = ""
     if moved:  # what is static stands still in the game
         say = 0, say[1], say[2]
         if use == "static":
             how["Plot"] = 1
             said.append("Its blueprint is not static, since static things don't move, and it can't be destroyed.")
-        if opens or switches:
-            how["AnimationState"] = 2 if opens else 5
         if use == "usable" and (opens or switches) and not theirs:
             how["OnUsed"] = moving.SCRIPTS["open" if opens else "on"]
             said.append(f"A click {'opens it, the next closes it' if opens else 'switches it on, the next off'} (OnUsed: {how['OnUsed']}, a script of the game).")

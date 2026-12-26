@@ -1241,6 +1241,10 @@ class Tests(WithToolset):
             was = gff.Struct(0, **{**blueprint, "OnUsed": gff.ResRef(script), "Tag": gff.CExoString("THEIRS"), "PortraitId": gff.Word(9)})
             _, told, _, again, _ = self.thing(path, wanted={"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}, "hinges": {"lid": "back bottom"}}, was=was)
             self.assertEqual((str(again["OnUsed"]), again["Tag"], again["PortraitId"], "ActionPlayAnimation" in told), (runs, "THEIRS", 9, runs == "my_lock"))
+            for use, begins, state, moves_it in (("static", 2, 0, {}), ("container", 1, 1, {"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}})):  # its lid no longer moves, or the game moves it
+                was["AnimationState"] = gff.Byte(begins)
+                again = self.thing(path, use, wanted=moves_it, was=was)[3]
+                self.assertEqual((str(again["OnUsed"]), again["AnimationState"]), ("my_lock" if script == "my_lock" else "", state))
         noises = hakbox.Table(files["placeableobjsnds.2da"])
         self.assertEqual(noises.rows[2], ["my_box", "wood", "as_creak", "my_box_c", "br", None, "lk"])
         self.assertEqual(files["my_box_c.wav"][:4], b"RIFF")
