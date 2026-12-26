@@ -1293,7 +1293,8 @@ class Agent:
         self.messages[-1]["content"] += warning
         for _ in range(STEPS):
             await self.shorten()
-            first, held = True, []
+            first, held, aloud = True, [], []
+            with_call = {name for name in self.names if "_" in name}  # "look" and "place" are words, too
 
             def line(text):
                 nonlocal first
@@ -1301,7 +1302,11 @@ class Agent:
                     return held.append(text)
                 if self.stop.is_set() or first and not text.strip():
                     return
-                (self.screen.answer if first else self.screen.more)(text)
+                if (left := closing.spoken(text, with_call)) != text:  # it talks to itself
+                    aloud.append(text)
+                    if not left:
+                        return
+                (self.screen.answer if first else self.screen.more)(left)
                 first = False
             self.screen.status("Thinking")
             began = time.time()
@@ -1321,7 +1326,7 @@ class Agent:
             garbled = 0
             self.messages.append(answer)
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
-            if calls and (said := " ".join(" ".join(held).split())):
+            if calls and (said := closing.spoken(" ".join(" ".join(held).split()), with_call)):
                 self.screen.note(f"  {said[:200]}")
             at_once = {}  # {id of a call: its answer} of those that were done together with one before
             for call in calls:
@@ -1411,6 +1416,9 @@ class Agent:
                 self.messages.append({"role": "user", "content": "(You only said what you will do. Do it now: call the tool.)" if answer["content"] else
                                       "(That was an empty answer. Do the next step now with a call, or say in one sentence what is done.)"})
                 continue
+            for text in aloud if first and not job.did & BUILT else ():  # it said nothing else
+                (self.screen.answer if first else self.screen.more)(text)
+                first = False
             if not job.checked and (asks := job.check(answer["content"], await self.reviewed(job))):
                 job.checked = True
                 answer["content"] = "Done." if job.did & BUILT else answer["content"]  # or it reads its own claims again and believes them

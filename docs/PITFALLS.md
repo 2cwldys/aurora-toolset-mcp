@@ -1032,6 +1032,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **"The user has taken the second picture. Now I need to .."** stands in the window of the local agent (`closing.spoken`): a small model writes down what it thinks, for nobody, and names tools. These
+  sentences are left out, and only shown if it says nothing else. The talk keeps them, or the model loses its thread. `test_what_it_says_to_itself_is_not_said_to_the_user`.
 - **"I don't see the setup script", and it lies right there** (`local_agent/setup_stable_diffusion.cmd`): as `install_pictures.cmd` it said what it is good for and not what it is. People look for the
   name that they know, beside its like: `setup_ollama.cmd`, `setup_stable_diffusion.cmd`.
 - **The short text of a tool breaks off within brackets** (`toolroom.py`): "a difficult place of a tileset (cliff, castle wall." It was cut at the last space that fits. If that lies within brackets or

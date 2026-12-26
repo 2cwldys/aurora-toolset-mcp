@@ -917,6 +917,21 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a pond"))
         self.assertEqual(len(self.ollama.asked), 1 + agent.NUDGES)
 
+    def test_what_it_says_to_itself_is_not_said_to_the_user(self):
+        """"The user has taken the second picture. Now I need to build it after the picture. I'll use make_thing" stood in the window, for the user to read. The words are from a talk of qwen3.5:9b"""
+        for said, left in (("The user has taken the second picture of the dwarven war hammer. Now I need to build it after the picture they selected.", ""), ("The hall is there. I'll need to create an area first. Let me do that.", "The hall is there. Let me do that."),
+                           ("I'll use make_thing to create this weapon in the user's module.", ""), ("Based on the guide, I should first show what was built.", ""), ("Okay, now I have to open the module.", ""), ("Since no module is open, I need to create one.", ""),
+                           ("Let me place the guards.", "Let me place the guards."), ("Should I add a well?", "Should I add a well?"), ("I should add a well, or would you like a fountain?", "I should add a well, or would you like a fountain?"),
+                           ("The hammer is on the altar.  It glows blue.", "The hammer is on the altar.  It glows blue."), ("- a guard\n- a well", "- a guard\n- a well"), ("I must say, it looks grand!", "")):
+            self.assertEqual(closing.spoken(said, {"make_thing", "new_area"}), left, said)
+        it = self.make([[words("The user wants a look at it. I need to call the tool.\nI look at it now.\n"), use("look", a=1)], [words("The user has seen it.")]])
+        asyncio.run(it.work("a pond"))
+        shown = self.out.getvalue()
+        self.assertIn("I look at it now.", shown)
+        self.assertNotIn("The user wants a look", shown)
+        self.assertIn("The user has seen it.", shown)  # it said nothing else, and silence would be worse
+        self.assertIn("The user wants a look at it.", json.dumps(it.messages))  # the model itself keeps its thread
+
     def test_no_part_of_a_wish_is_forgotten(self):
         king = "I want to make a dining hall filled with the king and his loyal servants. Do their dialogue and clothes, and make it a castle interior."
         more = ("new_area", "make_person", "write_conversation", "review_area", "preview", "make_it")
