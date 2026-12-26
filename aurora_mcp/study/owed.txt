@@ -6,14 +6,12 @@ change_tileset
 check_haks
 compile_script
 custom_content
-encounters
 events
 find_sounds
 find_textures
 grade
 haks
 helper
-inspect_monsters
 install_custom_content
 items
 levels
@@ -26,7 +24,6 @@ look_up
 loot
 make_hak
 make_item
-make_monster
 make_placeable
 make_release
 make_rule
@@ -39,8 +36,6 @@ merge_2da
 model_for_blender
 models
 module
-monsters
-new_monsters
 nwnx
 nwnx_server
 nwscript
@@ -64,13 +59,11 @@ spells
 store
 story
 study_2da
-study_movements
 study_places
 things
 think_tank
 tilesets
 use_tileset
-verify_creature
 verify_custom_content
 verify_loot
 web
