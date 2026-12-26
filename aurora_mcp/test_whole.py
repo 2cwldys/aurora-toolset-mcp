@@ -213,6 +213,18 @@ class Empty(unittest.TestCase):
             self.assertNotEqual(int(made["Metal1Color"]), int(made["Metal2Color"]))  # black, and gold
             self.assertIn("Dusk", str(made["LocalizedName"].entries))
 
+    def test_a_weapon_of_ones_own_is_asked_for_by_its_file_and_not_by_the_words_of_its_name(self):
+        """The toolset gave "King's Frost" its red glow. The preview before that said that no shape is known in "king's frost with a red glow", and named all that it knows"""
+        import test_smallgame
+        for name, code in (("King's Frost", "kings_frost"), ("The Old Frost", "old_frost")):
+            with self.subTest(name), paper.opened(test_smallgame.world(), looks_first=True) as module:
+                module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+                module.call("edit_blueprint", name=name, kind="item", copy_of="nw_wswls001", values={"Glow": "blue"})
+                self.assertRegex(str(module.call("edit_blueprint", name=name, values={"Glow": "red"})), r"Shown: .*from Longsword: glow in red")
+                self.assertEqual([one for one in aurora_mcp.wish.changes if one.endswith(".uti")], [f"{code}.uti"])
+                module.yes()
+                self.assertEqual({one: name in load_gff(data)[0]["LocalizedName"].entries.values() for one, data in module.files().items() if one.endswith(".uti")}, {f"{code}.uti": True})
+
     def test_blueprints_come_into_its_file_while_it_is_closed(self):
         import test_smallgame
         with paper.opened(test_smallgame.world()) as module:

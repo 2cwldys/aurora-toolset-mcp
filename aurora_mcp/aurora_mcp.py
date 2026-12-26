@@ -4078,8 +4078,9 @@ def changed_look(name, values, plan):
         title = str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " ")))
         if look:
             same = [r for r in item_rows() if r["path"][-1].lower() == row["path"][-1].lower()]
-            _, _, sentence = new_look(wishes, row["path"][-1] if len(same) == 1 else code)
-            made = crafted([sentence], title, "my_things", trying=True)
+            # the user's own one is asked for by its file name, with nothing but what changes: "the old frost with a red glow" is no weapon that anybody knows
+            _, _, sentence = new_look(wishes, "" if not values.get("copy_of") else row["path"][-1] if len(same) == 1 else code)
+            made = crafted([sentence], title if values.get("copy_of") or wishes.get("Item Name") else code, "my_things", trying=True)
             files, row = made.files, {"resref": made.things[0].code}
             new = row["resref"].lower()  # as the tool itself names it, see forge
             plan.drv.check.kept.update(made.blueprints)
