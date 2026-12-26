@@ -3893,6 +3893,11 @@ def first_in_any_case(name, given, own):
     return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and not own.looks(given))
 
 
+def comes_along(one, name, given):
+    """Whether this only adds haks that come into the module with this wish anyway"""
+    return name == "add_haks" and bool(one.steps) and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks()
+
+
 def shown_first(name, given, do):
     """Something new is played through and shown, but not made yet -> the answer. None: it is made at once, for nobody has to see it first, the user has said yes, or they want no previews.
     One yes counts for a whole wish: what comes after its first step joins it, and tools that only look see it as if it was there. do: does it in earnest"""
@@ -3905,7 +3910,7 @@ def shown_first(name, given, do):
             answer = do()
         note = f"(As preview {one.number} shows it. Nothing of that is made yet.)\n"
         return [note + answer[0], *answer[1:]] if isinstance(answer, list) else note + answer
-    if one and name == "add_haks" and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks():
+    if one and comes_along(one, name, given):
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
     always = first_in_any_case(name, given, own) or bool(place_first(name, given))
     if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
@@ -4129,6 +4134,9 @@ def made_together(steps):
             except (ToolError, ValueError, RuntimeError):
                 break
             said, many = [*said, answer if isinstance(answer, (list, tuple)) else [answer]], many + 1
+            continue
+        if comes_along(one, name, given):
+            said, many = [*said, ["Nothing to do: that hak comes into the module with these steps."]], many + 1
             continue
         if given.get("plan_only") or only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
             break

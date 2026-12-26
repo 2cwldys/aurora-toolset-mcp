@@ -95,6 +95,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **In fast mode the toolset is closed, opened and imports more often than in the usual way** (`aurora_mcp.py`): after a yes a whole wish came in at once, but in fast mode each call, and each library
   that took over some of its words, went by itself: six imports for four sailors, three haks for a king and his cook. A call is now played on paper first, `do_steps` takes whole tools and brings all of
   them in at once, and `trips.py` counts it. `test_no_library_makes_a_trip_too_many` tells when a library gets more.
+- **In fast mode a wish that was one `do_steps` opens the module twice** (`made_together` in `aurora_mcp.py`): all steps up to the first one that can't be played on paper come in together, and what
+  follows is another trip. `add_haks` between the models and `place` was such a step, though its hak came along anyway, and the guides say to do it in this order. `trips.py` counts the trips;
+  `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
 - **A test is green on this computer and red on GitHub, for it needs the game and doesn't say so** (`workflow_harness/as_github.py`): it asked for the picture of a metal, for the hit dice of the
