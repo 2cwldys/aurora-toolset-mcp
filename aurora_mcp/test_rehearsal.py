@@ -722,6 +722,22 @@ class Wishes(Stage):
         self.assertEqual((self.pages, self.recipes.get()["title"]), (["light of blue fire"], "Ice Burst"))
         self.untouched()
 
+    def test_of_what_an_area_has_only_one_the_last_counts(self):
+        """Each other way to paint its loading screen was one more step of the wish, and all of them would have been made"""
+        def screen(area, how=""):
+            aurora_mcp.dry[f"{area}.tga"] = how.encode()
+            return f"{area}: painted {how}"
+        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True)
+        self.camp()
+        with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "screen" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
+            do = lambda **given: aurora_mcp.shown_first("screen", given, lambda: "in earnest")
+            for how in ("by day", "by night"):
+                do(area="area1", how=how)
+            do(area="Goblin Camp", how="sepia")
+            do(area="Old Yard", how="closer")
+        self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
+        self.assertEqual(self.pages[-1], "Old Yard closer")
+
     def test_what_goes_through_the_work_of_the_user_is_always_shown(self):
         """A tool of a library with looks: one that only measures sees the stage, one that changes a single variable is shown all the same"""
         def grade(area, what="", more=1):

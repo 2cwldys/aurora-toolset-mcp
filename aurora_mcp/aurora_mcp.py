@@ -3863,11 +3863,20 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
-    again = one.has_area(given["name"]) if name == "new_area" else 0
+    again, own = one.has_area(given["name"]) if name == "new_area" else 0, library_tool(name)
+    if own and own.instead:
+        code = lambda had: rehearsal.code_of(area_file(had.get("area") or ""))
+        again = next((n for n, (tool, had) in enumerate(one.steps, 1) if tool == name and code(had) == code(given)), 0)
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         again = one.steps.index([name, given]) + 1
         if one.behind.get(again) in (None, behind(name, given)):
             raise ToolError(f"That is step {again} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
+    if again and own and own.instead:  # it comes last, so it goes by all that is there now
+        if again == len(one.steps) and one.earlier:
+            anew = one.earlier.twin()
+        else:
+            replayed(anew := rehearsal.Rehearsal(one.number, one.module), [step for n, step in enumerate(one.steps, 1) if n != again])
+        return anew, joined(anew, name, given, sure=True), True
     if again:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
