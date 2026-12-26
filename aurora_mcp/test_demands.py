@@ -50,6 +50,10 @@ class Demands(unittest.TestCase):
         found = lambda text, so_far: [Demand("two red lamps", "thing", 2, start=text.find("two red lamps"))]
         with mock.patch.object(demands, "WHOLE", [says]):
             self.assertEqual([(one.words, one.start) for one in self.of(wish, found) if one.kind], [("says 'two red lamps'", 13), ("two red lamps", 39)])
+            some, left = demands.apart(wish)  # for whoever looks into a wish without asking the libraries
+            self.assertEqual(([one.words for one in some], left), (["says 'two red lamps'"], "A keeper who" + " " * 21 + ", and two red lamps"))
+        with mock.patch.object(demands, "WHOLE", [mock.Mock(side_effect=KeyError("wick"))]):
+            self.assertEqual(demands.apart(wish), ([], wish))
 
     def test_the_same_words_twice(self):
         """A place that is given counts, otherwise it is the first one"""

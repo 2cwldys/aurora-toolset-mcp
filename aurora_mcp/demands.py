@@ -15,7 +15,7 @@ WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before al
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
-KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "way", "quest")
+KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "fight", "way", "quest")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
 UNHEARD = "no library knows how to check this"
 ASKED = "What was asked for:"  # so begins the count in the answer of a preview
@@ -84,21 +84,35 @@ def heard(wish):
 
 def each_heard(wish, before):
     """What the libraries hear, each once, in the user's own words"""
-    out, left = [], wish
-    for hears in [*WHOLE, *HEARS]:
-        alone = any(hears is one for one in WHOLE)
-        try:
-            found = [*hears(wish if alone else left, before)]
-        except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
-            continue
-        for one in found:
-            start = one.start if one.start >= 0 and wish.startswith(one.words, one.start) else wish.find(one.words)
-            if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in out):
-                continue  # words that the user never said are no demand of theirs
-            out.append(one._replace(start=start))
-            if alone:  # every other word keeps its place
-                left = left[:start] + " " * len(one.words) + left[start + len(one.words):]
+    out, left = apart(wish, before)
+    for hears in HEARS:
+        for one in heard_by(hears, left, before, wish, out):
+            out.append(one)
     return out
+
+
+def apart(wish, before=()):
+    """What a library hears as a whole, and the wish without it -> ([Demand], the wish, where every other word keeps its place). Whoever looks for people and things in a wish by itself looks into that one:
+    of "four goblins ambush the party" nobody stands there"""
+    out, left = [], wish
+    for hears in WHOLE:
+        for one in heard_by(hears, wish, before, wish, out):
+            out.append(one)
+            left = left[:one.start] + " " * len(one.words) + left[one.end:]
+    return out, left
+
+
+def heard_by(hears, text, before, wish, so_far):
+    """What one library hears in this text, each with its place in the wish"""
+    try:
+        found = [*hears(text, before)]
+    except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
+        return
+    for one in found:
+        start = one.start if one.start >= 0 and wish.startswith(one.words, one.start) else wish.find(one.words)
+        if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in so_far):
+            continue  # words that the user never said are no demand of theirs
+        yield one._replace(start=start)
 
 
 def unheard(wish, some):
@@ -208,7 +222,7 @@ def gap(some, area="", most=5):
 
 # In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
 PARTS = (("The place, in one new_area call with rooms and mood", ("world", "area", "room", "way", "mood")), ("What stands there", ("thing",)), ("Who is there, all in one make_person call with a line for each, dressed and busy as I said", ("person",)),
-         ("What they say", ("talk", "quest")), ("What lies and waits there", ("loot", "trap")), ("And also", ("",)))
+         ("What they say", ("talk", "quest")), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("",)))
 LONG = 12  # demands: a shorter wish needs no order
 
 
