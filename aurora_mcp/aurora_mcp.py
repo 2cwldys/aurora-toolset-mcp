@@ -4086,6 +4086,9 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         stands = viewpoint.skyward(ground, on.data_of(f"{[*skies.values()][0]}.mdl"), way)
         down, more["behind"] = viewpoint.SKYWARD, viewpoint.BACK
         text.append(f"The sky as a player sees it who stands at {stands[0]:g}, {stands[1]:g} and looks {list(COMPASS)[round(stands[3] / 45) % 8]}")
+    elif seen and (drawn := next((got for one in scenes.LINES if (got := one(seen, files, module_haks(), area)) is not None), None)):  # "patrols": seen from above, with the ways that a library draws
+        text += drawn[1]
+        more |= scenes.lined(drawn[0], are)
     elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])

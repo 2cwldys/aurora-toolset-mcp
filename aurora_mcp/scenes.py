@@ -95,7 +95,23 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
+LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
+# ([{"who", "said", "night", "stops": [[x, y, z, words, the way it points if that counts]], "ways": [[[x, y, z]]], "gaps": the same for where no way leads, "lost": [[x, y, z, words]]}], [what to say])
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+
+
+def lined(lines, are, room=12.0, least=40.0):
+    """What the page needs for an area with such lines on it: seen from above, and as near as all of them allow. are: the fields of the area"""
+    spots = [spot[:2] for one in lines for way in (one["stops"], one["lost"], *one["ways"], *one["gaps"]) for spot in way]
+    if not spots:
+        return {}
+    box = []
+    for n, side in enumerate((int(are["Width"]) * TILE, int(are["Height"]) * TILE)):
+        low, high = min(spot[n] for spot in spots) - room, max(spot[n] for spot in spots) + room
+        low, high = (low, high) if high - low >= least else ((low + high - least) / 2, (low + high + least) / 2)
+        box.append((max(0.0, low), min(float(side), high)))
+    return {"lines": lines, "view": [12, 62], "shot": [1100, 760], "size": [[box[0][0], box[1][0], 0], [box[0][1], box[1][1], 6.0]]}
+
 
 PLANS = Hook("scenes.PLANS")  # libraries that lay out what belongs to somebody, each thing in its place and with its picture: plan(the Stage, their fields) -> what planned() describes, or None
 
@@ -498,6 +514,7 @@ class Stage:
         if words.get("rooms"):
             where = lambda kind: [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == kind]
             words["room"] = main_room(words["rooms"], where("creature") or where("coming"))
+        tags = tags + [stop[:4] for one in words.get("lines", ()) for stop in (*one["stops"], *one["lost"])]
         if tags:
             words["tags"] = tags
         light, fixed = lights_of(are, tileset)

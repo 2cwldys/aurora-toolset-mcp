@@ -121,7 +121,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |
-| `ways.py` | Where one comes into an area, and how far each spot is from there on foot. So rooms have an order: the first, the second, the last. `before(files)` says the same of areas |
+| `ways.py` | Where one comes into an area, and how far each spot is from there on foot. So rooms have an order: the first, the second, the last. `before(files)` says the same of areas, and `between(...)` is the way from one spot to another, as straight as the walls let it be |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
 | `stage.py` | Writes a model of the game as `.glb` for the page, with its movements, flames and lamps |
@@ -355,6 +355,9 @@ tools know them; those of the user go first. The page never holds more than thre
 Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 600 KB at most (a seventh of that on its way), scripts last, and `reading.js` with them, which draws them at the PC as
 well. The page loads that file with the first tap, so it opens as quickly as before. Lines of a conversation that were spoken here are small files of their own beside it (`reading.spoken`), 40 at most.
 What a row is called in the chat, `switcher.called` says, and `preview` understands exactly these words.
+
+**Ways over an area** (`scenes.LINES`). A library gives lists of spots, each with a name, and `routes.js` draws them: bands on the ground in seven colors that the color-blind can tell apart, stations with their numbers, and a light that goes along them at the pace of the game. They are seen through walls, for they are asked for to
+see where they lead. `scenes.lined` says how near the camera goes.
 
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
 a sheet, and night needs none of its own. With it and the place of the camera the page reckons which point a finger touched, what it is called, and where it is in the other pictures, or that something hides it.

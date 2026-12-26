@@ -34,6 +34,55 @@ def course(way, at, reach=2.0):
     return math.atan2(y2 - y1, x2 - x1)
 
 
+def between(ground, start, goal, known=None, reach=2.5):
+    """The spots at which somebody turns who walks from one place to another, both with it: as straight as the walls let them. [] if no way leads there. ground: a walk.Walk, known: {} that several such questions
+    share, so each spot of the ground is looked at once. reach: whoever is sent to a spot in a wall goes as near to it as that"""
+    known, cell, spot = {} if known is None else known, lambda at: (int(at[0] // STEP), int(at[1] // STEP)), lambda one: ((one[0] + 0.5) * STEP, (one[1] + 0.5) * STEP)
+
+    def open_(one):
+        if one not in known:
+            known[one] = ground.stands(*spot(one)) is not False
+        return known[one]
+
+    def beside(at):
+        (col, row), many = cell(at), math.ceil(reach / STEP)
+        around = sorted((math.dist(spot((col + a, row + b)), at), (col + a, row + b)) for a in range(-many, many + 1) for b in range(-many, many + 1))
+        return next((one for far, one in around if far <= reach and open_(one)), None)
+
+    def clear(a, b):
+        steps = math.ceil(math.dist(a, b) / STEP * 2) or 1
+        return all(open_(cell((a[0] + (b[0] - a[0]) * n / steps, a[1] + (b[1] - a[1]) * n / steps))) for n in range(1, steps))
+    begin, end = beside(start), beside(goal)
+    if not begin or not end:
+        return []
+    left = lambda one: (max(dx := abs(one[0] - end[0]), dy := abs(one[1] - end[1])) + (math.sqrt(2) - 1) * min(dx, dy))
+    todo, far, back = [(left(begin), begin)], {begin: 0.0}, {begin: None}
+    done = set()
+    while todo:
+        _, here = heapq.heappop(todo)
+        if here == end:
+            break
+        if here in done:
+            continue
+        done.add(here)
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            there, so_far = (here[0] + a, here[1] + b), far[here] + math.hypot(a, b)
+            if so_far < far.get(there, math.inf) and open_(there):
+                far[there], back[there] = so_far, here
+                heapq.heappush(todo, (so_far + left(there), there))
+    else:
+        return []
+    steps = []
+    while end:
+        steps.append(spot(end))
+        end = back[end]
+    steps, out = [*steps[::-1], goal if clear(steps[0], goal) else steps[0]], [start if clear(steps[-1], start) else steps[-1]]
+    for before, after in zip(steps, steps[1:]):  # a corner stays only where the straight way would go through something
+        if not clear(out[-1], after) and before != out[-1]:
+            out.append(before)
+    return [*out, steps[-1]] if steps[-1] != out[-1] else out
+
+
 def before(files):
     """{area: how many areas lie between it and the beginning}, along its doors and transitions. Where no way leads is not in it. It begins where players do, or in the first area while the module names none"""
     codes = [name[:-4] for name in files if name.endswith(".git")]
