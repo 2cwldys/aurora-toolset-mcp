@@ -1,22 +1,10 @@
 # Guides and tools that have no study page yet, one on each line. The list only gets shorter: whoever writes a page takes its lines out, and nothing new comes in.
-find_textures
-helper
-life
 make_placeable
 make_thing
-memory
 model_for_blender
 models
-nwnx
-nwnx_server
 objects
-pitfalls
-read_fields
 repair_model
-save_note
 sculpt
 sculpting
-sharpen_textures
-story
 things
-think_tank
