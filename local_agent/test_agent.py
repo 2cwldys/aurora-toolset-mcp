@@ -1661,6 +1661,7 @@ class Trials(unittest.TestCase):
         good = one(0, worn={2: "a robe", 16: "Halberd"}, says="My ship is lost.", fields={"Equip_ItemList": [robe], "VarTable": [{"Name": "AU_DO", "Value": "patrol"}], "Race": 1, "Gender": 1, "ClassList": [{"ClassLevel": 3}, {"ClassLevel": 2}], "FactionID": 1})
         bad, built = one(9, fields={"Race": 6}), self.saved.Built()
         built.areas = {"a": {}}
+        self.enterContext(mock.patch.object(hard, "git", lambda *_: {}))  # no waypoints there
         with mock.patch.object(hard.colors, "seen", lambda layer, haks: [(20, 20, 20), (200, 20, 20), (40, 60, 220)]):
             for check in (hard.color("red"), hard.wears("robe"), hard.holds("Halberd"), hard.moves, hard.says("ship"), hard.woman, hard.race(1), hard.level(5, 5), hard.foe):
                 self.assertEqual((bool(check(built, good)), bool(check(built, bad))), (True, False))
