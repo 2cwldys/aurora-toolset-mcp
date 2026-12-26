@@ -8,13 +8,14 @@ wrong(module) -> [a sentence for each fault]. It looks at
     its parts      each can be read, is of the kind that its ending says, and is there once
     module.ifo     it lists each area that is there and no other, players begin inside of one, its haks are installed
     each area      its three files belong together, it has as many tiles as it is large, each is one of its tileset and fits to its neighbors, all things stand inside of it and nobody in a
-                   wall, and what people wear and hold is whole
+                   wall or inside of somebody else, and what people wear and hold is whole
     all pointers   doors to doors, lines of a talk to their answers, palettes to blueprints and back, people to their faction, everything else to scripts, sounds and tables that are there
     all fields     each is of the type that it has in the game's own modules
     all scripts    each is compiled. What their code names isn't looked for: it may ask first whether that is there
 
 What only looks odd is no fault here, such as a door that leads nowhere or an empty chest: verify_transitions, verify_loot and review_area tell that. Of a module whose areas lie in a hak,
 as with three of the game's own, it only says that they are missing. Engine."""
+import math
 import re
 import struct
 import sys
@@ -169,6 +170,8 @@ def of_an_area(area, files, read, haks):
                 yield f"{area} has tiles that don't fit to their neighbors, at the corners {some(clashes)}"
             paths = walk.Walk(files[f"{area}.are"], tileset, haks)
             spots = [(str(one.get("Tag", "")), (float(one["XPosition"]), float(one["YPosition"]))) for one in stands.get("Creature List", ())]
+            if twice := [f"{tag} and {other}" for n, (tag, spot) in enumerate(spots) for other, there in spots[:n] if math.dist(spot, there) < 0.05]:
+                yield f"two stand on one and the same spot of {area}: {some(twice)}"
             if stuck := [tag for tag, spot in spots if paths.stands(*spot) is False and paths.up(*spot, free=True) is None]:  # None of stands: nobody knows
                 yield f"these stand in {area} where nobody can walk, and the toolset never saves such an area: {some(stuck)}"
     if notes is None:

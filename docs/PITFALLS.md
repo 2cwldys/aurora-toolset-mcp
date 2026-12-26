@@ -595,6 +595,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two people of one wish stand inside each other beside the well** (`aurora_mcp.settled`, `jobs.spots_for`): each line of `make_person` that says what somebody does asked by itself for a free spot
+  beside it, and nobody of this call stood there yet. They ask one after the other with the same ground now, which knows who was given a spot already. `checkup.py` says it if two stand on one spot.
+  Tests: `test_two_lines_beside_one_thing_get_two_spots`, `test_two_on_one_spot_are_said`.
 - **Two servants sweep on one side of the hall, and on the other one after the toolset has saved it** (`company.py` in `life`): four spots before the throne are equally near to where they shall be,
   and the last digits decided. The toolset writes a turn of 270 degrees as one of -90, and those have other last digits. Distances are rounded before they are compared, and of two that are equal the
   first one is taken. Test: `test_the_middle_is_the_same_however_the_turn_of_the_throne_is_written`.

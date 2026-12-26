@@ -487,11 +487,11 @@ class Jobs:
             self.as_wanted(load_gff(self.drv.check.files()[f"{code}.utc"])[0], puts, dyes, climb)
         return out
 
-    def spots_for(self, wishes):
+    def spots_for(self, wishes, grounds=None):
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
-        not placed yet. What needs no room, such as a sound, is right where the other thing is"""
-        grounds, out, before, gits = {}, [], set(), {}
+        not placed yet. What needs no room, such as a sound, is right where the other thing is. grounds: the same dict for calls after each other, of which nothing is placed yet"""
+        grounds, out, before, gits = {} if grounds is None else grounds, [], set(), {}
         for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])

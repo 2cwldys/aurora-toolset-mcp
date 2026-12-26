@@ -94,6 +94,10 @@ class Checkup(unittest.TestCase):
             self.assertEqual(put(29, 19), ["these stand in hall where nobody can walk, and the toolset never saves such an area: GUARD_1"])
         self.assertEqual(put(29, 19), [])  # the tiles of this made-up game have no walk map, so nobody knows
 
+    def test_two_on_one_spot_are_said(self):
+        double = lambda stands: stands.update({"Creature List": gff.List([*stands["Creature List"], gff.Struct(4, **{**stands["Creature List"][0], "Tag": gff.CExoString("TOM")})])})
+        self.assertIn("two stand on one and the same spot of hall: TOM and GUARD_1", self.with_other("hall.git", double))
+
     def test_a_file_that_is_missing_or_no_file_at_all_is_said(self):
         without = lambda name: {file: data for file, data in self.files.items() if file != name}
         for files, said in ((without("cellar.git"), "cellar.git is missing"), (without("hall.gic"), "hall.gic is missing"), (without("lever.ncs"), "lever.nss isn't compiled"),

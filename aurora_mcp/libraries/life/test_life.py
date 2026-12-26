@@ -866,6 +866,13 @@ class Calls(World):
         self.assertEqual((self.lines, self.lived), (["a king with a scepter who sits on the throne"], []))
         self.assertIn("king.utc", self.plan.drv.check.kept)
 
+    def test_two_lines_beside_one_thing_get_two_spots(self):
+        """Old Tom mended his nets by the well, and a fisherman stood inside of him: each line got the first free spot beside it, for nobody of this call was there yet"""
+        self.call("a jester who dances\ntwo guards who talk with each other", next_to="the throne")
+        spots = [spot_of(one) for one in self.root["Creature List"]]
+        self.assertEqual(len(spots), 3)
+        self.assertGreater(min(math.dist(one, other) for n, one in enumerate(spots) for other in spots[:n]), 0.5, spots)
+
     def test_one_call_fills_a_hall(self):
         there = self.call("a king with a scepter who sits on the throne\ntwo guards at the door\na jester who dances")
         self.assertEqual((self.lines, self.lived, self.placed), (["a king with a scepter", "two guards", "a jester"], [(self.area, 3)], []))

@@ -2995,7 +2995,7 @@ def who_lives(lines, name, area, own, together=None):
 
 def settled(work, crowd, wheres, lives, known, home):
     """Those of the crowd who do something get their places -> (the numbers of those, [what to say]). wheres: the places that were said. "next to him" becomes a spot there"""
-    homes, done, own = {}, {}, own_files()
+    homes, done, own, grounds = {}, {}, own_files(), {}
     for its, wish in known:
         homes.setdefault(its, []).append(wish)
     for n, wish in lives.items():
@@ -3009,7 +3009,7 @@ def settled(work, crowd, wheres, lives, known, home):
         if those[its] and not new:
             wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
         else:
-            wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
+            wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)], grounds)[0]) if exact else ())
         homes.setdefault(its, []).extend([wish._replace(title=one.title, rooms=(room,), many=many) for room, many in halls.items()] if halls and not wish.entries else [wish._replace(title=one.title, rooms=tuple(halls))])
         done[n] = its
     text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *shelf.life().lived(work, its, wishes))]
