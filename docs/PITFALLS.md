@@ -363,6 +363,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **On paper it works, and on a computer the hak is in use** (`test_guests.py`): the game or another program may have it open, and on paper nobody has. A test of blueprints that leave a hak stayed
   green although they never left it. Whoever tests what is written into the hak of an open module holds it open, as `setUp` does there. The toolset itself doesn't keep the haks of its module open:
   that was tried in the real one, and it can be replaced under it.
+- **A test of the page is red on GitHub and green here: "...shins and feetBack to Tom"** (`page_plan.mjs`): it clicked, and asked the page in a second step what it says. On a quick computer the thing alone was there before that
+  second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
 - **Dark iron is called blue** (`gamepictures.py`): a color got its name by how large the share of its strongest part is, and in a dark gray a trace of blue is a large share. An agent that builds
@@ -1027,6 +1029,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"'setup.cmd' is not recognized as an internal or external command", and it lies right there** (`install_pictures.cmd` and five others): begun with a double click they found it, begun by an agent
+  they didn't. Claude Code sets `NoDefaultCurrentDirectoryInExePath`, and with that Windows doesn't look for a program in the folder it is in. A script calls its neighbor by the whole path, `call
+  "%~dp0..\setup.cmd"`. The workflow harness found it, for its copy of the project has no `runtime` yet. `test_each_script_finds_setup_whoever_begins_it`.
 - **"No module named 'engine'", and nobody was ever asked about image help** (`tools/extra_pictures.py`): the server knows its own folder and those of its libraries, not `local_agent`. The tests put
   that folder   on the path themselves, so all of them were green. A file in `tools` imports `extras` first, which says where the others lie, and `test_extras.py` opens each of them as the server
   does: in a new Python, with   `aurora_mcp` alone.
