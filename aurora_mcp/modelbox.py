@@ -31,6 +31,7 @@ MOST = 20000  # triangles
 EASY = 5000  # what a model with more than that is made of after the repair
 HUGE = 400000  # that would take minutes
 STEP = 1.8  # m: what hangs higher than this is no obstacle
+BONES = 4  # that move one corner of a mesh: a compiled model has room for no more. Of five the last one is left out, and its share is missing
 
 
 def short(name, most=13):  # its pictures get _1, _2 behind it, and 16 is the most the game takes
@@ -227,6 +228,14 @@ def rows(table):
     return list(kept), at
 
 
+def strongest(links, most=BONES):
+    """The bones that one corner follows in the game, together 1. links: {bone: its share}"""
+    if len(links) <= most:
+        return links
+    kept = sorted(links.items(), key=lambda one: -one[1])[:most]
+    return {bone: much / sum(share for _, share in kept) for bone, much in kept}
+
+
 def mesh(part, name, parent, bitmap, more=(), seen=True):
     """One node of a model as text, after bones if the part has links, swinging by itself if it is soft. seen false: only its shadow is there"""
     keys, corner, moves, swings = {}, [], {}, {}
@@ -238,7 +247,7 @@ def mesh(part, name, parent, bitmap, more=(), seen=True):
     for spot, normal in zip(part.spots, part.normals):  # corners stay apart where the surface has an edge
         corner.append(keys.setdefault((tuple(round(v, 5) for v in spot), tuple(round(v, 1) for v in normal)), len(keys)))
     for n, links in zip(corner, part.links or ()):
-        moves.setdefault(n, " " + " ".join(f"{bone} {brief(much, 4)}" for bone, much in links.items()))
+        moves.setdefault(n, " " + " ".join(f"{bone} {brief(much, 4)}" for bone, much in strongest(links).items()))
     for n, much in zip(corner, part.soft or ()):
         swings[n] = min(much, swings.get(n, 1))  # what is held in one face is held in all
     laid, picture = rows(part.laid)

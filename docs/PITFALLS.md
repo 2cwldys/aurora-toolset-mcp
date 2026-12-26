@@ -402,6 +402,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **The cloth of a robe hung on five bones, and the hips had no hold on it** (`modelbox.mesh`): a compiled model has room for four bones at each corner. `robes.py` took the four nearest of the legs
+  and wrote the hips behind them, so just   their share was left out by the game, and what stays isn't a whole any more. Nothing here saw it: our own pictures use all five. Moonglow's check named it
+  in a second. The engine keeps the `strongest()` four of whatever a library hands over, and shares the rest out.
 - **An arch at the right side of a tower looked to the front and hung in the air** (`chisel.py`): what is made standing is made as seen from the front, and only flat shapes were turned to their side.
   An arch turns now, leans as   the wall does (`against()`), and stands on the ground if somebody can walk through it. In a sentence "on the left side of" means the wall, and "on the left of" the
   ground beside it.
