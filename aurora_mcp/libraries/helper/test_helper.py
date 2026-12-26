@@ -189,7 +189,7 @@ class Jobs(Lent):
 
     def test_a_game_that_starts_gets_the_graphics_card_at_once(self):
         self.allowed()
-        self.model([3.0, words("Too late.")])
+        self.model([60.0, words("Too late.")], [60.0, words("Too late.")])
         self.fine("helper", task="look for barrels")
         until = time.monotonic() + 30
         while errands.jobs[0].now != "Thinks" and time.monotonic() < until:
@@ -202,6 +202,10 @@ class Jobs(Lent):
                 time.sleep(0.02)
             self.assertIsNone(lending.loan.model)
             self.assertIn("A game is running", self.call("think_tank", about="three ideas")[1])
+        begins = iter(("", ""))
+        with mock.patch.object(lending.turns, "game", lambda: next(begins, "nwmain.exe")):  # it begins while the think tank is at it
+            self.assertIn("A game is running (nwmain.exe)", self.call("think_tank", about="three ideas")[1])
+        self.assertLess(time.monotonic(), until)  # and not after a minute, when the model says its next word
 
     def test_without_a_model_the_agent_hears_why(self):
         self.allowed()

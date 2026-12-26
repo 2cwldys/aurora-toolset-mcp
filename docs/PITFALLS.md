@@ -335,6 +335,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_stream_is_water_and_a_bridge_leads_to_its_other_side`.
 
 ## Local models and other clients
+- **A game begins, and the model keeps the graphics card for another minute** (`agent.py`): "stop" was only looked at between two words. While Ollama loads a model or reads a long talk nothing comes
+  at all, and `asyncio` waits for the thread that reads. Now whoever reads looks for the stop ten times a second and hangs up, and Ollama stops as well. On Windows, closing or shutting down the socket
+  from another thread does not wake somebody who waits in `recv`. Tests: `test_panic_stops_a_tool_and_a_thought`, `test_a_game_that_starts_gets_the_graphics_card_at_once`.
 - **"make_it(1) goes on with step 1" is followed for ever** (`make_it`): advice that names the next call must name the end as well. A step that the rest needs is never left out, so after the second
   time the answer says that nobody shall call it again, and a third call touches nothing in the toolset, until something has changed or the user says so.
 - **A model says that all is done, and the cook is missing** (`agent.py`): it was told once what was missing, all in one long line, and did a part of that. Now the program asks for what the files don't

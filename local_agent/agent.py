@@ -20,7 +20,9 @@ import http.client
 import json
 import os
 import re
+import select
 import shutil
+import socket
 import sys
 import threading
 import time
@@ -195,6 +197,34 @@ class Garbled(Problem):
     """An answer that broke off or that nobody can read. The model may simply try again."""
 
 
+class Wire(urllib.request.HTTPHandler):
+    """Asks Ollama and hangs up as soon as stop is set, also while nothing comes: an answer begins only when the model is loaded and has read everything. Then Ollama stops, too, and the graphics
+    card is free. Whoever reads looks for it, for on Windows nobody else can wake them"""
+    def __init__(self, stop):
+        super().__init__()
+        self.stop = stop
+
+    def http_open(self, request):
+        stop = self.stop
+
+        class Listening(socket.socket):
+            def recv_into(self, *into):
+                until = time.monotonic() + self.gettimeout()
+                while not stop.is_set():
+                    if select.select([self], [], [], 0.1)[0]:
+                        return super().recv_into(*into)
+                    if time.monotonic() > until:
+                        raise TimeoutError("timed out")
+                raise Stopped
+
+        class Connection(http.client.HTTPConnection):
+            def connect(self):
+                super().connect()
+                self.sock = Listening(fileno=self.sock.detach())
+                self.sock.settimeout(self.timeout)
+        return self.do_open(Connection, request)
+
+
 class Model:
     def __init__(self, name, host):
         self.name, self.host, self.sees = name, host.rstrip("/"), True
@@ -203,26 +233,26 @@ class Model:
         self.wrote = self.read = 0  # tokens, as Ollama counts them
         self.holds = next((tokens for _, known, _, tokens, _ in SIZES if known == name), 32768)
 
-    def open(self, path, data=None, timeout=900):
+    def open(self, path, data=None, timeout=900, stop=None):
         body = json.dumps(data).encode() if data is not None else None
         request = urllib.request.Request(self.host + path, body, {"Content-Type": "application/json"})
         try:
-            return urllib.request.urlopen(request, timeout=timeout)
+            return (urllib.request.build_opener(Wire(stop)).open if stop else urllib.request.urlopen)(request, timeout=timeout)
         except urllib.error.HTTPError as err:
             raise Problem(f"Ollama says: {err.read().decode('utf-8', 'replace')[:400]}") from err
         except (urllib.error.URLError, OSError) as err:
             raise NotThere(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
 
-    def ask(self, path, data=None, timeout=900):
-        with self.open(path, data, timeout) as answer:
+    def ask(self, path, data=None, timeout=900, stop=None):
+        with self.open(path, data, timeout, stop) as answer:
             return json.load(answer)
 
-    def parts(self, path, data):
+    def parts(self, path, data, stop=None):
         """The pieces of an answer that comes bit by bit. Ollama breaks off now and then before it began, after loading or when the graphics memory is short: then it is asked again, with some time between"""
         for wait in (*WAITS, None):
             came = False
             try:
-                for piece in self.pieces(path, data):
+                for piece in self.pieces(path, data, stop):
                     came = True
                     yield piece
                 return
@@ -231,8 +261,8 @@ class Model:
                     raise
                 time.sleep(wait)
 
-    def pieces(self, path, data):
-        with self.open(path, data) as answer:
+    def pieces(self, path, data, stop=None):
+        with self.open(path, data, stop=stop) as answer:
             try:
                 for line in answer:
                     piece = json.loads(line)
@@ -255,10 +285,10 @@ class Model:
         self.sees = not able or "vision" in able
         self.can_think = "thinking" in able
 
-    def choose(self, question, choices, picture=None):
+    def choose(self, question, choices, picture=None, stop=None):
         """One of these, to a small question of its own, apart from the long talk -> (the choice, or what else it wrote, why)"""
         said = self.ask("/api/chat", {**self.question([{"role": "user", "content": question, **({"images": [picture]} if picture and self.sees else {})}], [], temperature=0, num_predict=200), "stream": False, **({"think": False} if self.can_think else {}),
-                        "format": {"type": "object", "properties": {"why": {"type": "string", "maxLength": 160}, "button": {"type": "string", "enum": list(choices)}}, "required": ["why", "button"]}}, 120)
+                        "format": {"type": "object", "properties": {"why": {"type": "string", "maxLength": 160}, "button": {"type": "string", "enum": list(choices)}}, "required": ["why", "button"]}}, 120, stop)
         text = str((said.get("message") or {}).get("content") or "")
         try:
             told = json.loads(text)
@@ -285,9 +315,9 @@ class Model:
         text, shown, calls, own, trouble = "", 0, [], b"", None
         asked = self.question(messages, tools, **({"temperature": min(0.2 + 0.2 * tries, 1)} if tries else {}))
         try:
-            for piece in self.parts("/api/chat", {**asked, "logprobs": True}):
+            for piece in self.parts("/api/chat", {**asked, "logprobs": True}, stop):
                 if stop.is_set():
-                    raise Stopped  # closing the connection makes Ollama stop as well
+                    raise Stopped
                 message = piece.get("message") or {}
                 text += message.get("content") or ""
                 calls += message.get("tool_calls") or []
@@ -807,7 +837,7 @@ class Agent:
         choice, why = "", ""
         for _ in range(2):
             with contextlib.suppress(Problem):
-                said, why = await asyncio.to_thread(self.model.choose, window.question(doing, wish), window.buttons, next(iter(pictures), None))
+                said, why = await asyncio.to_thread(self.model.choose, window.question(doing, wish), window.buttons, next(iter(pictures), None), self.stop)
                 if choice := window.named(said):
                     break
         if not choice:

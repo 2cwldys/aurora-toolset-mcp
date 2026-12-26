@@ -52,6 +52,13 @@ def free():
         raise program().Problem(GAME.replace("{game}", game))
 
 
+class AGame:
+    """What stops the model in the middle of its thoughts"""
+    @staticmethod
+    def is_set():
+        return bool(turns.game())
+
+
 class Loan:
     """One model for all who need it here"""
     def __init__(self):

@@ -62,9 +62,12 @@ class Ollama:
                     self.send_response(500)
                     self.end_headers()
                     return self.wfile.write(json.dumps({"error": reply}).encode())
-                self.send_response(200)
-                self.end_headers()
                 try:
+                    while reply and isinstance(reply[0], float):  # as the real one while it loads the model or reads a long talk: not even a header comes before the first word
+                        time.sleep(reply[0])
+                        reply = reply[1:]
+                    self.send_response(200)
+                    self.end_headers()
                     for piece in reply:
                         if isinstance(piece, float):
                             time.sleep(piece)
@@ -304,15 +307,13 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("go on"))
         self.assertIn(("resume", {}), self.tools.did)
 
-        it = self.make([[words("a"), 3.0, words("b")]])
-        threading.Timer(0.3, it.stop.set).start()
-        began = time.time()
-
-        async def go():
-            await it.work("think")
-            return time.time() - began
-        self.assertLess(asyncio.run(go()), 5)
-        self.assertIn("Stopped", self.out.getvalue())
+        for reply in ([words("a"), 60.0, words("b")], [60.0, words("b")]):  # between two words, and before the first: then not even a header has come
+            it = self.make([reply])
+            threading.Timer(0.3, it.stop.set).start()
+            began = time.time()
+            asyncio.run(it.work("think"))  # which also waits for the thread that reads: Ollama goes on for as long as somebody listens
+            self.assertLess(time.time() - began, 30)
+            self.assertIn("Stopped", self.out.getvalue())
 
     def answers(self, line):
         """The user types this as soon as they are asked."""
