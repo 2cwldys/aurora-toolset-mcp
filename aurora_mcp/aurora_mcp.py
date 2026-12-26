@@ -2563,12 +2563,12 @@ def update_original(module: str, user_said: str | None = None) -> str:
 @tool
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts and what the latest save changed. With an area's name: what stands
-    there, with positions in meters. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
+    there, with positions in meters. With somebody's name: what they wear, place by place. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
     read_script."""
     check = now().check
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
         return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
-    return check.inspect(name)
+    return name and "." not in name and gameplay.gear(name, check.files(), tuple(module_haks())) or check.inspect(name)
 
 
 @tool

@@ -50,13 +50,8 @@ def creature(fields, on, wanted=None):
     look = on.row("appearance", number)
     if not look.get("RACE"):
         raise ValueError(f"appearance.2da has no look {number}")
-    worn = {}
-    for entry in fields.get("Equip_ItemList", []):
-        code = str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower()
-        if item := entry if "BaseItem" in entry else on.item(code):
-            worn[entry.struct_id] = item if item is entry else {**item, **{name: value for name, value in entry.items() if name != "EquippedRes"}}  # one of a crowd has it in a color of their own
-        elif code:
-            notes.append(f"The item {code} was not found")
+    worn, lost = wardrobe.worn_by(fields, on.item)
+    notes += [f"The item {code} was not found" for code in lost]
     if is_whole(look):
         base, names = pictures.model(look["RACE"]), None if wanted in (None, "all") else set(wanted)
     else:

@@ -153,7 +153,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `leftovers.py` | Removes the temp folders of our own sessions |
 | `toolset_window.py` | Shared window code, and the optional real-mouse mode |
 | `terrain.py` | Map positions to clicks, reading terrain back, door slots |
-| `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures |
+| `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures, and what somebody wears in each place |
 | `content.py` | Haks, tlks and the CEP |
 | `inbox.py` | What the user says while the agent works, with `local_agent\tell.cmd` or with a button of the preview page |
 | `ownscripts.py` | The user's own scripts in `workspace\scripts`: calls with names to fill in, checked whole before the first step |
