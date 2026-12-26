@@ -17,7 +17,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 272, there were **1,923 tests** that look at 7,366 things, and **46 kept results**.
+On 2026-12-25, after update 273, there were **1,924 tests** that look at 7,367 things, and **46 kept results**.
 <!-- /counted -->
 
 On GitHub the page of each run begins with the answers to what everybody asks first: does it keep the rule of engine and libraries? Is anything slower? Does everything old still come out as it
