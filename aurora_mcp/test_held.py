@@ -24,6 +24,7 @@ import inbox  # noqa: E402
 import panic  # noqa: E402
 import paper  # noqa: E402
 import progress  # noqa: E402
+import rehearsal  # noqa: E402
 import settings  # noqa: E402
 import shelf  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -281,10 +282,14 @@ class Kept(unittest.TestCase):
         self.assertEqual((second.on, self.files()), (False, 1))
 
     def test_one_that_can_not_be_read_counts_and_an_old_one_does_not(self):
-        self.ended(first := self.stop())
-        Path(first.kept.name).write_text('{"when": 17', "utf-8")  # it was cut off while it wrote
-        second = self.next()
-        self.assertTrue(second.on)
+        for left in (b"", b"\0" * 40, b'{"during": "a caf\xe9"}', b'{"when": 17'):  # it was cut off while it wrote, or the power went
+            with self.subTest(left):
+                self.ended(first := self.stop())
+                Path(first.kept.name).write_bytes(left)
+                second = self.next()
+                self.assertTrue(second.on)
+                if left != b'{"when": 17':
+                    second.over()
         with mock.patch.object(held.time, "time", lambda: 1000.0):
             second.begin(again=True)
         self.ended(second)
@@ -766,8 +771,15 @@ class Settings(unittest.TestCase):
                     settings.put("web", "offline")  # whatever is kept later leaves their lines as they are
                 self.assertIn("my own: words", text := settings.FILE.read_text("utf-8"))
                 self.assertIn(line if odd else "yes: button", text)
-        settings.FILE.write_text("yes: chat\n", "utf-8")
-        self.assertEqual((held.only_click(), settings.not_understood()), (False, ""))
+        for line, told in (("yes - button", ""), ("yes button  # only me", ""), ("  Yes -> BUTTON", ""), ("yes, only me", "yes: , only me")):  # a colon is soon forgotten
+            with self.subTest(line):
+                settings.FILE.write_text(f"{line}\njust a word of mine\n", "utf-8")
+                self.assertEqual((held.only_click(), told in settings.not_understood(), bool(settings.not_understood())), (True, True, bool(told)))
+                settings.put("web", "offline")
+                self.assertEqual((held.only_click(), "\njust a word of mine\n" in settings.FILE.read_text("utf-8")), (True, True))
+        for line in ("yes: chat", "yes chat", "yesterday it was button", "# yes: button", "yes"):
+            settings.FILE.write_text(f"{line}\n", "utf-8")
+            self.assertEqual((held.only_click(), settings.not_understood()), (False, ""), line)
 
     def test_a_file_that_can_not_be_read_loosens_nothing(self):
         """Another program held it for a moment. Then "yes: button" counted no longer, and whatever was kept in that moment wrote "yes: chat" into it"""
@@ -874,6 +886,21 @@ class OnPaper(unittest.TestCase):
             aurora_mcp.hold.begin()
             module.call("resume", user_said="no, without the barrels")
             self.assertIsNone(aurora_mcp.step_before.going)  # they don't want it back any more
+
+    def test_a_tool_may_call_another_one_on_the_stage(self):
+        """No window is there, so no stop key of a toolset either. Whoever asked for one there ended with the one word "panic", as sculpt did with its place"""
+        with keep() as module:
+            self.new_area(module)
+            module.yes()
+            with aurora_mcp.on_stage(rehearsal.Rehearsal(0, module.module, "")):
+                self.assertFalse(aurora_mcp.stopped_there())
+                aurora_mcp.let_go()
+                self.assertIn(self.tileset(), aurora_mcp.tools_done([["list_tilesets", {}]])[1][0][0])
+                aurora_mcp.hold.begin()  # the user's own key counts there as well
+                with self.assertRaisesRegex(ToolError, "^STOPPED: the user stopped you"):
+                    aurora_mcp.tools_done([["place", {"area": "oldhall", "things": [{"what": "Keep Table", "x": 15, "y": 15}]}]])
+            self.assertTrue(aurora_mcp.hold.on)
+            aurora_mcp.hold.over()
 
     def test_a_wish_that_was_stopped_goes_on_where_it_was(self):
         with keep() as module:

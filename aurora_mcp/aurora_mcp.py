@@ -312,9 +312,14 @@ clicked_for = 0.0, ""  # when they clicked for that, and what they had wished, i
 in_call = contextvars.ContextVar("in_call", default="")  # the tool that runs here
 
 
+def its_key():
+    """The stop key of the toolset that is open. None if none is, and on the stage, where no windows are"""
+    return getattr(getattr(session, "desktop", None), "panic", None)
+
+
 def stopped_there():
     """Whether the toolset itself was stopped: by the key, or by the mouse in a corner"""
-    return bool(session) and (session.halted is True or getattr(session.desktop.panic, "pressed", None) is not None and session.desktop.panic.pressed.is_set() is True)
+    return bool(session) and (session.halted is True or (pressed := getattr(its_key(), "pressed", None)) is not None and pressed.is_set() is True)
 
 
 def holds(name="", given=None):
@@ -368,7 +373,7 @@ progress.ENDS.append(ends_here)
 
 def let_go():
     """The toolset obeys again"""
-    for key in {*panic.WATCHED[-1:], *([session.desktop.panic] if session else ())}:
+    for key in {*panic.WATCHED[-1:], its_key()} - {None}:
         key.clear()
     if session:
         session.halted = False

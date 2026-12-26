@@ -336,7 +336,7 @@ def left_by(path):
     runs, trouble = False, None
     for _ in range(5):
         try:
-            with path.open("r+", encoding="utf-8") as file:
+            with path.open("r+", encoding="utf-8", errors="replace") as file:  # after a power cut anything may stand in it
                 runs = True
                 turns.lock(file)  # an error: its program still runs, and waits for its own answer. Or another one that begins looks at it at this very moment
                 file.seek(0)

@@ -345,6 +345,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **After a power cut every tool failed, with a `UnicodeDecodeError`** (`left_by` in `held.py`): bytes that are no text stood in the file of a stop. Whatever stands in it, it counts as a stop, and the
+  user is asked.
+- **A tool ended with the one word "panic"** (`stopped_there` in `aurora_mcp.py`): on the stage, where a wish is only planned, there are no windows, so there is no stop key of a toolset, and whoever
+  asked for one failed. That happened when one tool called another one there. Ask with `its_key()`: it says None where none is.
 - **"Nothing of it is made", and two of three tables stood there** (`aurora_mcp.py`, `make_it`; `jobs.py`, `place`): a stop in the middle of a step was told like one before it, and "go on" did all of
   that step once more. The files from before the step are compared with those after it now. `place` and a script keep in mind what of them is there, and make only the rest. Of any other tool the agent
   hears what is there, and does what is missing. After a stop nothing can be saved either, so whatever is placed counts as "not saved" until it is. Tests:
@@ -371,6 +375,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   everything is stopped. What only tells something doesn't go through `now()`.
 - **`yes: buttons`, and no button was asked for** (`settings.py`, `said`): a choice that nobody knows fell back to the usual one, nobody was told, and the next thing that an agent kept wrote `yes:
   chat` over the line. Of what an agent may not loosen, such a line counts as the strict choice now. It stays as it was written, and the agent tells the user about it.
+  "yes button", without its colon, was read by nobody at all: a name that is known needs none now.
 - **The next wish undid the hall that was just made** (`local_agent/agent.py`): after a yes, every line of the user went along with `resume` as an answer to a stop that there never was, and "the
   player shall bring it back" was read as "take it back". Their line goes along only after a stop. `held.meant` looks at how a sentence begins, and what it doesn't know is something else: nothing is
   taken back in doubt. Tests: `test_a_wish_takes_nothing_back`.
