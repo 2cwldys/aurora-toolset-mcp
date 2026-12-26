@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **What two people made the same came twice, or two of a thing became one** (`merging.py`): both copies put the same bed into a room, each behind another neighbor. What is new is counted over the whole
+  list: the very same thing on both sides is one, but whoever put down two barrels keeps two. The same goes for rows of a table (`apart`). Kept away by `test_it_doesnt_matter_who_does_it`, 400 areas at random.
+- **A number that counts something is a question that nobody can answer** (`talk` in `merging.py`): both added lines to a conversation, and "NumWords: 41 or 38?" came up. Such fields are left out and counted at the end.
 - **"No coat", and the armor still has it** (`armor` in `modelbox.py`): made once more, a thing keeps what it has and gets what is new. The game's older armors have no field for a coat at all, so
   nothing said that the coat is off, and the one from before stayed. A piece that neither the new one nor its model names is 0 now. `test_made_once_more_it_keeps_its_look_and_what_it_got_since`.
 - **A 0 that was never written** (`libraries/loading/waiting.py`): when the toolset saves an area, it adds fields such as `SunFogAmount` with a 0. Compared with what was planned, each area looked
