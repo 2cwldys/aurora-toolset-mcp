@@ -158,6 +158,11 @@ def put(entry, x, y, z):
     return entry
 
 
+def from_north(turn):
+    """The way somebody looks as an encounter has it: counted from the north, against the clock, while waypoints, creatures and the mathematics count from the east"""
+    return math.remainder(turn - math.pi / 2, 2 * math.pi)
+
+
 def encounter(number, foe, many, strip, spots, again):
     empty = {name: gff.ResRef("") for name in ("OnExit", "OnExhausted", "OnHeartbeat", "OnUserDefined", "TemplateResRef")}
     return put(gff.Struct(7, **empty, Tag=gff.CExoString(f"{TAG}{number}"), LocalizedName=whole.words(f"Ambush {number}: {foe.name}"), Active=gff.Byte(1), Difficulty=gff.Int(2), DifficultyIndex=gff.Int(2), Faction=gff.Dword(1),
@@ -165,7 +170,7 @@ def encounter(number, foe, many, strip, spots, again):
                           Reset=gff.Byte(bool(again)), ResetTime=gff.Int(again or 60), Respawns=gff.Int(-1 if again else 0), SpawnOption=gff.Int(0 if again else 1),  # as the game's own have it
                           CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(foe.looks), CR=gff.Float(foe.cr), ResRef=gff.ResRef(foe.code), SingleSpawn=gff.Byte(0))]),
                           Geometry=gff.List([gff.Struct(1, X=gff.Float(a), Y=gff.Float(b), Z=gff.Float(0.025)) for a, b in strip.corners]),
-                          SpawnPointList=gff.List([gff.Struct(2, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(z), Orientation=gff.Float(turn)) for x, y, z, turn in spots])), strip.x, strip.y, strip.z)
+                          SpawnPointList=gff.List([gff.Struct(2, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(z), Orientation=gff.Float(from_north(turn))) for x, y, z, turn in spots])), strip.x, strip.y, strip.z)
 
 
 def trigger(number, strip, variables):

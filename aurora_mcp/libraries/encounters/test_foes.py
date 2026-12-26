@@ -1,4 +1,5 @@
 """Tests of the library encounters: who comes for which words and which level, what is written into an area, and the tool itself in a small made-up game. The words are in test_ambushes.py, the script in test_waves.py"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -139,6 +140,15 @@ class Written(unittest.TestCase):
             self.assertEqual(", ".join(f"{field} {type(value).__name__}" for field, value in sorted(one.items())), self.SHAPES[name], name)
 
 
+    def test_whoever_comes_looks_to_the_players(self):
+        """An encounter counts the way of its spawn points from the north, a waypoint from the east. Both counted from the east, so those of an encounter looked past the players"""
+        strip, west = lairs.Strip(5.0, 5.0, 0.0, ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0)), ((5.0, 5.0),), ""), (15.0, 5.0, 0.0, math.pi)  # they stand in the east of it
+        point = waves.encounter(1, foes.Foe("wolf", "Wolf", 1.0, 7, True), 1, strip, [west], 0)["SpawnPointList"][0]
+        mark = waves.waypoint("DEN", "Here", *west)
+        self.assertAlmostEqual(float(point["Orientation"]), math.pi / 2, 5)
+        self.assertEqual((round(float(mark["XOrientation"])), round(float(mark["YOrientation"]))), (-1, 0))
+
+
 class Tool(unittest.TestCase):
     """The tool in the small game, from the preview to the yes"""
     def say(self, module, what, area="Keep"):
@@ -159,6 +169,9 @@ class Tool(unittest.TestCase):
             made = self.root(module)["Encounter List"]
             self.assertEqual({str(one["CreatureList"][0]["ResRef"]): 0 for one in made}, {"t_goblin": 0, "t_wolf": 0})  # nothing that the game's encounters can't do: no trigger
             self.assertEqual(sum(int(one["MaxCreatures"]) for one in made), 6)
+            for one, point in [(one, point) for one in made for point in one["SpawnPointList"]]:
+                turn, (x, y) = float(point["Orientation"]), yardstick.spot(one)
+                self.assertGreater((x - float(point["X"])) * -math.sin(turn) + (y - float(point["Y"])) * math.cos(turn), 0)  # each of them looks to where the players walk in
             self.assertFalse(self.root(module).get("TriggerList"))
             self.assertIn(f"is a fight for level {yardstick.level_there(self.root(module), module.files())}, ", said)  # and whoever asks grade is told the same
             said = self.say(module, "only at night, and when all are dead a troll comes")
