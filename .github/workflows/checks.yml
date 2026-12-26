@@ -91,7 +91,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
   old:
-    # covers: aurora_mcp local_agent window previewer patchnotes/*.py nwntilemaker/tools vendor *.cmd !aurora_mcp/*study/*.md
+    # covers: aurora_mcp local_agent tools window previewer patchnotes/*.py nwntilemaker/tools vendor *.cmd !aurora_mcp/*study/*.md
     name: Nothing old breaks
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'old')
@@ -114,12 +114,16 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
+    # covers: aurora_mcp local_agent tools window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
     name: Windows setup and tests
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false  # what the other half finds is wanted, too
+      matrix:
+        part: ["1/2", "2/2"]  # two computers share the tests. One alone needed 14 of its 15 minutes, and was cut off on a slow day
     steps:
       - uses: actions/checkout@v7
         with:
@@ -128,11 +132,11 @@ jobs:
         shell: cmd
         run: call setup.cmd --quiet
       - name: Compile all Python files
-        run: runtime\python.exe -m compileall -q aurora_mcp local_agent window docs patchnotes upscaler vendor workflow_harness nwntilemaker/tools
+        run: runtime\python.exe -m compileall -q aurora_mcp local_agent tools window docs patchnotes upscaler vendor workflow_harness nwntilemaker/tools
       - name: Tests
         shell: pwsh
         run: |
-          cmd /c .\test.cmd 2>&1 | Tee-Object tests.txt
+          cmd /c .\test.cmd --part ${{ matrix.part }} 2>&1 | Tee-Object tests.txt
           if ($LASTEXITCODE) {
             # GitHub cuts long messages off: start with the first test that failed
             $lines = Get-Content tests.txt
@@ -160,7 +164,7 @@ jobs:
       - name: It shows this computer only, and a page in it has no rights
         run: runtime\python.exe window\test_window.py --electron window\electron\program\electron.exe
   docs:
-    # covers: docs patchnotes *.md LICENSE aurora_mcp local_agent nwntilemaker submodules .gitmodules
+    # covers: docs patchnotes *.md LICENSE aurora_mcp local_agent tools nwntilemaker submodules .gitmodules
     name: Docs and wiki
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'docs')
@@ -172,6 +176,9 @@ jobs:
           persist-credentials: false
       - name: Links in the docs, and the wiki
         run: python3 -m compileall -q docs && python3 docs/make_wiki.py --check
+      - name: Moonglow in the state that this project names, for the next step reads it
+        if: always()
+        run: git submodule update --init --depth 1 submodules/moonglow-toolset || echo "::warning::Moonglow can't be fetched now, so nobody looked whether its findings can still be read"
       - name: Cards, buttons and flow charts, and each page of the wiki
         if: always()
         run: python3 workflow_harness/test_docs.py
@@ -245,13 +252,17 @@ jobs:
       - name: Every example is a valid design
         run: node tools/tileforge.js list
   wine:
-    # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
+    # covers: aurora_mcp local_agent tools window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
     name: Linux through Wine (experimental)
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'wine')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/2", "2/2"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -271,7 +282,7 @@ jobs:
         run: xvfb-run -a linux/aurora.sh setup
       - name: Tests
         run: |
-          if ! xvfb-run -a linux/aurora.sh test > tests.txt 2>&1; then
+          if ! xvfb-run -a linux/aurora.sh test --part ${{ matrix.part }} > tests.txt 2>&1; then
             cat tests.txt
             grep -qE '^(FAIL|ERROR): ' tests.txt && sed -nE '/^(FAIL|ERROR): /,$p' tests.txt | head -n 60 > said.txt || tail -n 50 tests.txt > said.txt
             echo "::error title=Failed tests::$(tr -d '\r' < said.txt | sed ':a;N;$!ba;s/\n/%0A/g')"

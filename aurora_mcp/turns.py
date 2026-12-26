@@ -145,6 +145,15 @@ def turn(kind, who, say=None, patience=3600):
             pass
 
 
+def others(kind):
+    """Who has a place of this kind just now, or waits for one -> their names"""
+    folder = main_folder() / "aurora_mcp" / "agent_data" / "turns" / kind.replace(" ", "_")
+    if not folder.is_dir():
+        return []
+    with door(folder):
+        return [ticket.stem[9:] for ticket in line(folder)]
+
+
 # ---- a game that runs ----------------------------------------------------------------------------------------------------
 class Entry(ctypes.Structure):
     _fields_ = [("size", ctypes.c_uint32), ("usage", ctypes.c_uint32), ("pid", ctypes.c_uint32), ("heap", ctypes.c_void_p), ("module", ctypes.c_uint32), ("threads", ctypes.c_uint32), ("parent", ctypes.c_uint32),

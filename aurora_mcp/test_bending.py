@@ -44,6 +44,15 @@ class Bending(unittest.TestCase):
         self.assertEqual({len(shares) for shares in skeletons.bound([(0, 0, 0)], many, most=2)}, {2})
         self.assertEqual(skeletons.bound([(0, 0, 1)], {"dot": ((0, 0, 0), (0, 0, 0))}), [{"dot": 1}])  # a bone without length
 
+    def test_of_five_bones_the_weakest_gives_its_share_to_the_others(self):
+        """A robe's cloth hung on four bones of the legs, and the hips came last: the game had no room for them. Moonglow's check found it"""
+        row = node(flap(links=[{"thigh_l": 0.38, "thigh_r": 0.37, "shin_l": 0.05, "shin_r": 0.06, "hips": 0.14}] * 6)).tables["weights"][0]
+        shares = {bone: float(much) for bone, much in zip(row[::2], row[1::2])}
+        self.assertEqual({*shares}, {"thigh_l", "thigh_r", "shin_r", "hips"})
+        self.assertAlmostEqual(sum(shares.values()), 1, 3)
+        self.assertAlmostEqual(shares["hips"], 0.14 / 0.95, 3)
+        self.assertEqual(node(flap(links=[{"m": 0.25, "flap": 0.75}] * 6)).tables["weights"][0], ["m", 0.25, "flap", 0.75])  # fewer stay as they are
+
     def test_a_soft_mesh_says_how_it_swings(self):
         got = node(flap(soft=[0, 0, 1, 0, 0.5, 1], sway=(6, 4, 0.02)))
         self.assertEqual((got.kind, [[float(v) for v in row] for row in got.tables["constraints"]]), ("danglymesh", [[0], [0], [128], [255]]))  # the shared corner is held as in the tighter face

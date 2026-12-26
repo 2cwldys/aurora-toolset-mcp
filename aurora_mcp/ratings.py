@@ -55,7 +55,7 @@ def risen(fields, levels, rate, feats=()):
 class Ratings:
     def __init__(self, table, price=lambda code: 0):
         """table(name) -> a hakbox.Table or None, price(code) -> what an item costs in gold"""
-        self.table, self.price = functools.cache(table), functools.cache(price)
+        self.table, self.price, self.pace_once = functools.cache(table), functools.cache(price), functools.cache(self.pace)  # who climbs is asked for forty levels in a row
 
     def word(self, table, row, column):
         """What a table says there, or "" if it, the row or the column isn't there: a hak may lack one of them"""
@@ -100,9 +100,12 @@ class Ratings:
     # ---- how hard ---------------------------------------------------------------------------------
     def walks(self, fields):
         """How fast somebody walks, as a part of how fast players do"""
-        row, speeds = int(fields.get("WalkRate", AS_ITS_BODY)), self.table("creaturespeed")
+        return self.pace_once(int(fields.get("WalkRate", AS_ITS_BODY)), int(fields.get("Appearance_Type", 0)))
+
+    def pace(self, row, look):
+        speeds = self.table("creaturespeed")
         if row == AS_ITS_BODY and speeds:
-            body = self.word("appearance", int(fields.get("Appearance_Type", 0)), "MOVERATE").upper()
+            body = self.word("appearance", look, "MOVERATE").upper()
             row = next((n for n, one in enumerate(speeds.rows) if str(one[speeds.column("2DAName")]).upper() == body), 0)
         return self.cell("creaturespeed", row, "WALKRATE", 1.0) / self.cell("creaturespeed", 0, "WALKRATE", 1.0)
 

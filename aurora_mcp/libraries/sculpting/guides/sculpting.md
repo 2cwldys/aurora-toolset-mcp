@@ -45,7 +45,8 @@ sculpt(name="Iron Chest", begin="from scratch", steps=[
 - **Size:** `1 x 0.6 x 0.45 m` is wide x deep x high. Or `0.4 m wide, 2 m high`, `0.3 m across`, `4 cm thick`. A person is 1.9 m high, a door 2.2 m, a chest 1 m wide.
 - **Place:** `on top of`, `under`, `inside`, `around`, `behind`, `in front of`, `left of`, `right of` a piece; `on the front of`, `on the left side of` it; `under the corners of` it. Then `0.1 m up` or `0.2 m to the left` to
   correct. Or `at 0, -0.3, 1.2`: x to the right, y to the back, z up, for the middle of its foot. Without a place it stands on the ground in the middle.
-- **Material:** any that `make_thing` knows: black iron, old oak, white marble, bricks, dark red leather, glowing blue light. `with studs`, `with runes` adds a pattern.
+- **An arch or a doorway** opens to the side that it is put on. From 1.6 m on it stands on the ground there, a smaller one stays in the wall as a window. `on the left side of` is the wall, `left of` is the ground beside it.
+- **Material:** any that `make_thing` knows: black iron, birch wood, old oak, white marble, bricks, dark red leather, glowing blue light. `with studs`, `with runes` adds a pattern.
 - **A thing of the game as a piece:** `add three swords on the front of the rack`, `add a spear in the right hand`, `add a skull on top of the back`, `add a ballista on top`. It comes as the game has it, in its own size and colors.
 - **Several:** `four legs under the corners of`, `6 studs in a row across the front of`, `8 spikes in a circle around`.
 

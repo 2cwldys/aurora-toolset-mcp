@@ -4,3 +4,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # Moonglow is read here for what its makers found out about the game, so its newest state counts. The other projects stay as they are:
+  # NWNX belongs to one build of the game, and the rest changes nothing that is used
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: submodules/moonglow-toolset

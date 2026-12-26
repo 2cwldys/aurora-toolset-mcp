@@ -91,6 +91,7 @@ Say yes, or what should be different. Then only that changes, and you are asked 
   If the toolset refuses a step, the agent does that one another way or leaves it out, and tells you.
   Your own module changes only after you tested the copy and agreed to that as well.
 - **Tag it:** point at what you mean, see below.
+- **What somebody wears** stands around them, each thing with its picture and its name. Click on one, and the page shows it alone and says what it does.
 - **Watch:** leave the page open, and it shows what the agent builds, see below.
 - **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
   on empty ground anew; ground, roads, buildings and everything placed are as you saw them.
@@ -103,6 +104,17 @@ to have no page and no question at all: then everything is made at once. That is
 **"Only my own click counts as a yes":** say that once, or write `yes: button` into `settings.txt`. From then on nothing in your module changes without a button that you press yourself, on the page or in the question that your
 program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
 One click makes it once. For work by hand, which can't be shown first, one click is for one wish. Claude's programs don't tell where a wish ends: there it counts for five minutes at most, and for one minute in which nothing happens.
+
+### Image help: see some pictures first
+You want a sword *"like the one of an old king who fell in the snow"*? Before it is built, a painter on your own computer can paint three pictures of it. You take the one that comes closest, and your agent builds after it.
+
+- **It is your choice.** It is off at first. The page asks once in a talk, in a small card beside the preview: *Yes, paint some*, *Not now*, *Don't ask again*. It never lies over what you look at.
+- **You said no, and now you want it?** The switch **Image help** stays at the top of the page. Or say "turn image help on". Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+- **None of them is right?** Press *Paint others*, or say what should be different.
+- **It knows this world:** how dwarves forge and elves build, and what stone and light fit the place where it shall stand. "Like the chest there" gives the painter that chest to go by.
+- **In fast mode** nobody asks. If it is on, one picture is painted and taken.
+
+It needs a graphics card with 4 GB or more, and gets the painter once after your yes. Your words and the pictures stay on your computer. More in [The local agent](LOCAL_AGENT.md#image-help-pictures-before-models).
 
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
@@ -385,8 +397,9 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 - **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
   them in the toolset: right click on the area, Properties, Variables.
 - **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
-- **In one go:** "a cave with three chests and traps for level 5" is one preview and one yes.
-- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
+- **Monsters:** goblins that came with the same wish get levels until their fight is fair, or somebody stronger of their kind takes the place. Those who stood there before stay, until you say "also the goblins".
+- **In one go:** "a cave with three chests, four goblins and traps for level 5" is one preview and one yes.
+- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it.
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 
@@ -486,8 +499,14 @@ guards don't sound alike. You hear every line on the page before anything is mad
 - **A name sounds wrong?** "Say Xvim as Zvim", once for all.
 - **You changed a conversation?** Say "speak the new lines". Those you had stay. "Marta: silent" takes her voice away, and a line that already has a sound of your own keeps it.
 
-The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
-Players need your hak to hear it: about 0.2 MB for five seconds.
+**Plain or natural?** At first the voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Natural ones are one yes away.
+
+- **Turn them on** with the switch **Natural voices** on the preview page, or say "turn natural voices on". The page also asks once in a talk, in a small card. They are fetched once, 379 MB.
+- **Everybody gets a voice of their own,** mixed from 27 of them: a giant a deep one, a goblin a high one. It stays with that person. They speak English only.
+- **You have spoken lines already?** "Give everybody a voice" speaks them anew with the natural ones. Until then they stay as they are.
+- **Back to the plain ones:** "turn natural voices off", or the same switch.
+
+Everything is made on your computer, and nothing leaves it. Players need your hak to hear it: about 0.2 MB for five seconds.
 
 ## Working together
 Two or more people build the same module, each with an agent of their own. To begin, everybody needs the same module: give the others a copy of it.

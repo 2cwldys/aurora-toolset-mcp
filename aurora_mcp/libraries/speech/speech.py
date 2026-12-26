@@ -274,6 +274,8 @@ def others(plan):
 
 def given(who, area="", hak="my_things"):
     """The tool -> what to say"""
+    if speaker.lacking():
+        return speaker.fetched()
     if not speaker.now():
         return speaker.silence()
     plan = Plan(who, area)

@@ -129,6 +129,8 @@ class Browser:
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
         self.captured = lambda what: None  # what a hidden page took for the phone
         self.clicked = lambda ask, answer, words: None  # which button of the question ask() the user pressed
+        self.question = None  # the one that lies there, see ask()
+        self.switches, self.switched = lambda: [], []  # the switches of what the user can turn on, see offers.py, and those that the pages have
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
@@ -171,6 +173,8 @@ class Browser:
         if not ready.wait(15):
             self.close()
             raise RuntimeError("The preview page didn't start")
+        self.switched = []
+        self.switch()
 
     def listen(self, server, ready):
         """Hears all that the page says, until it ends. Whatever goes wrong with one click, the next one is heard: a page whose buttons do nothing looks like any other"""
@@ -272,9 +276,16 @@ class Browser:
         with self.turn:
             if question and how in ("browser", "address"):
                 self.start()
+            self.question = question
             if self.runs:
                 self.tell(ask=question)
             return self.comes(how)[1] if question and self.runs and not self.pages and how else ""
+
+    def switch(self):
+        """The pages get the switches as they stand now, if something has changed"""
+        if self.runs and (now := self.switches()) != self.switched:
+            self.switched = now
+            self.tell(switches=now)
 
     def as_it_is(self, scene):
         """The file of a scene that is a picture itself, such as a loading screen: nobody has to draw it. Several are put below each other. None for any other"""

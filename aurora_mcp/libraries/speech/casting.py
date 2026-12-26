@@ -1,6 +1,7 @@
 """Which voice somebody has: from what they are, from the words that made them, and from what the user says about it. A new word is one more line in TRAITS.
 All of these voices are made up: they are the voice of a program, made higher, larger or rougher. Nobody real is copied, and none of the game's speakers"""
 import hashlib
+import math
 import re
 from typing import NamedTuple
 
@@ -18,6 +19,12 @@ class Voice(NamedTuple):
     fast: float = 1.0
     rough: float = 0.0  # 0 to 1
     number: int = 1     # which of the voices of the program
+    who: str = ""       # tells one person from another, for a speaker with many voices: it stays when they get deeper or older
+    born: float = 1.0   # how high it is by nature, before the user asked for deeper or higher
+
+    def __repr__(self):
+        """A line on the disk is called after this (dialogs.sound_name). who and born follow from the same words as all others, so they need no part in it, and what was spoken before they came keeps its name"""
+        return f"Voice({', '.join(f'{name}={value!r}' for name, value in zip(self._fields[:6], self))})"
 
 
 class Trait(NamedTuple):
@@ -102,7 +109,7 @@ def voice(name, kept, about="", race=6, sex=None):
     its = chosen["sex"].name if "sex" in chosen and (sex is None or "sex" in {by[word].group for word in words}) else WOMAN if sex == 1 else MAN
     its = CHILD if CHILD in {trait.name for trait in chosen.values()} else its
     out[1] = out[1] if its == MAN else max(SMALL, out[1])
-    return Voice(its, *(round(value, 3) for value in out), int(which))
+    return Voice(its, *(round(value, 3) for value in out), int(which), dice.hex()[:12], round(math.prod(trait.high for trait in chosen.values()), 3))
 
 
 def told(kept, one):

@@ -1,0 +1,252 @@
+# Somebody who is in the module already is shown on the page, and around them stands what they wear: each thing with its picture, what it does, and the places that are empty
+world: test_outfits.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_person(who="Aldric: a human knight in silver plate with a winged helmet, clawed gauntlets, boots with spurs, a ring of protection +1 and a longsword", area="Hall")
+call: preview(what="the creature Aldric")
+also: shown first, and made after a yes
+shows: equipment scenes.PLANS, equipment shelf.GIVERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 321, 2026-12-26, f4da372d: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Aldric', blueprint aldric: Human man, Fighter 5, True Neutral. Chosen or said: head 1; skin tan; hair blond; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Winged Helmet, Aldric's Plate, Boots with Spurs, Clawed Gauntlets, Longsword, Ring of Protection +1. Own things: aldrics_plate, winged_helmet, clawed_gauntl, boots_spurs and ringprotect_1. Others see gauntlets only as the hands of the armor and boots only as its shins and feet, so I gave the armor the same look there. Nobody sees a ring on the body: it has a picture of its own in the inventory. To change one: make_thing(name='Clawed Gauntlets', what='black instead'), all of them: name="Aldric's outfit".
+  - In hall and saved, nothing more to do:
+  - Aldric: stand guard at the door, (23.2, 15.6)
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 3
+  - Aldric: is there already, nothing was made.
+module
+  aldric.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Aldric", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 5
+    Equip_ItemList: winged_helmet, aldrics_plate, boots_spurs, clawed_gauntl, nw_wswls001, ringprotect_1
+    FeatList: 0, 2
+    SkillList
+  aldrics_plate.uti
+    fields: BaseItem 2, Cloth1Color 45, Cloth2Color 103, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Aldric's Plate", Metal2Color 9, ModelPart1 11
+    ArmorPart: Belt 180, LBicep 180, LFArm 180, LFoot 180, LHand 180, LShin 180, LShoul 180, LThigh 180, Neck 180, Pelvis 180, RBicep 180, RFArm 180, RFoot 180, RHand 180, RShin 180, RShoul 180, RThigh 180, Torso 180
+  au_barred.nss: as in libraries/life/scripts
+  boots_spurs.uti: BaseItem 9, Cost 900, Description "Boots with Spurs.", Identified 1, LocalizedName "Boots with Spurs", ModelPart1 11, ModelPart2 11, ModelPart3 11
+  clawed_gauntl.uti: BaseItem 10, Cost 900, Description "Clawed Gauntlets.", Identified 1, LocalizedName "Clawed Gauntlets", ModelPart1 1
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature aldric: at 23.2 15.6, 0°
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    waypoint nw_waypoint001: at 23.2 15.6, 0°, Appearance 1, LocalizedName "POST_ALDRIC", Tag POST_ALDRIC
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  ringprotect_1.uti: BaseItem 13, Cost 900, Identified 1, LocalizedName "Ring of Protection +1", ModelPart1 1
+  winged_helmet.uti: BaseItem 4, Cloth1Color 45, Cloth2Color 103, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Winged Helmet", Metal2Color 9, ModelPart1 1
+hak my_things
+  clawed_gauntl.dds: 128 x 256
+    | #a32c35 #a52c35 #a42c35 #a22c34
+    | #ac282d #aa272d #953644 #933544
+    | #c61c1b #187ebb #8c1410 #8c1410
+    | #8c1410 #8c1410 #8c1410 #8c1410
+  helm_001.mdl: 606 triangles, 0.39 x 0.39 x 0.50 m
+    pictures: helm_001 606 triangles
+  helm_001.plt: 256 x 512, skin ~38 %, metal 1 ~47 %, metal 2 ~16 %
+  ihelm_001.plt: 32 x 64, metal 1 ~26 %, metal 2 ~12 %
+  iit_boots_b_011.tga: 64 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  iit_boots_m_011.tga: 64 x 64, ~47 % see-through
+    | #6c1b1f #721c22 #7b1e24 #4b191e
+    | #691f27 #681c23 #761f26 #44181c
+    | #781217 #5d2736 #71222d #372b3e
+    | #731217 #551c25 #6b1920 #271b2b
+  iit_boots_t_011.tga: 64 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  iit_glove_001.tga: 64 x 32, ~43 % see-through
+    | #3a1313 #670f17 #52232e #000000
+    | #9f1919 #a01c1f #9d1b1c #392737
+    | #8c1515 #a91a1a #a41919 #401e29
+    | #510e0e #411218 #661214 #202531
+  iit_ring_001.tga: 32 x 32, ~52 % see-through
+    | #133952 #175c86 #144f74 #0f0f0f
+    | #124666 #14486b #134a6d #103e5c
+    | #103c58 #144e72 #16567d #103c58
+    | #0f0f0f #144b6f #15537a #0c2639
+  ipf_belt180.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, leather 1 ~1 %
+  ipf_chest180.plt: 64 x 128, metal 1 ~4 %, metal 2 ~1 %, leather 1 ~0 %
+  ipf_pelvis180.plt: 64 x 128, metal 1 ~5 %, metal 2 ~1 %, cloth 1 ~0 %, cloth 2 ~1 %
+  ipf_shol180.plt: 64 x 128, metal 1 ~3 %, metal 2 ~0 %
+  ipf_shor180.plt: 64 x 128, metal 1 ~4 %, metal 2 ~0 %
+  ipm_belt180.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, leather 1 ~1 %
+  ipm_chest180.plt: 64 x 128, metal 1 ~4 %, metal 2 ~1 %, leather 1 ~0 %
+  ipm_pelvis180.plt: 64 x 128, metal 1 ~5 %, metal 2 ~1 %, cloth 1 ~0 %, cloth 2 ~1 %
+  ipm_shol180.plt: 64 x 128, metal 1 ~3 %, metal 2 ~0 %
+  ipm_shor180.plt: 64 x 128, metal 1 ~4 %, metal 2 ~0 %
+  it_glove_001.mdl: 892 triangles, 0.35 x 0.07 x 0.15 m
+    pictures: clawed_gauntl 892 triangles
+  it_ring_001.mdl: 384 triangles, 0.02 x 0.02 x 0.02 m
+    pictures: ringprotect_1 384 triangles
+  parts_belt.2da and its like: 10 files, 201 rows
+    row 180, changed: ACBONUS 0.01
+    each: belt, bicep, foot, forearm, hand, legs, neck, pelvis, shin, shoulder
+  parts_chest.2da: 201 rows
+    row 180, changed: ACBONUS 8.00
+  pfh0_belt180.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pfh0_belt180 144 triangles
+  pfh0_belt180.plt: 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, leather 1 ~19 %, leather 2 ~5 %
+  pfh0_bicepl180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_bicepl180 216 triangles
+  pfh0_bicepl180.plt and its like: 4 files, 128 x 128, metal 1 ~93 %, metal 2 ~7 %
+    each: pfh0_bicepl180, pfh0_bicepr180, pmh0_bicepl180, pmh0_bicepr180
+  pfh0_bicepr180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_bicepr180 216 triangles
+  pfh0_chest180.mdl: 520 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pfh0_chest180 520 triangles
+  pfh0_chest180.plt: 512 x 256, metal 1 ~71 %, metal 2 ~26 %, leather 1 ~3 %
+  pfh0_footl180.mdl: 552 triangles, 0.25 x 0.23 x 0.29 m
+    pictures: pfh0_footl180 552 triangles
+  pfh0_footl180.plt and its like: 4 files, 128 x 256, skin ~12 %, metal 1 ~42 %, metal 2 ~33 %, leather 1 ~12 %
+    each: pfh0_footl180, pfh0_footr180, pmh0_footl180, pmh0_footr180
+  pfh0_footr180.mdl: 552 triangles, 0.25 x 0.23 x 0.29 m
+    pictures: pfh0_footr180 552 triangles
+  pfh0_forel180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pfh0_forel180 264 triangles
+  pfh0_forel180.plt and its like: 4 files, 128 x 128, metal 1 ~92 %, metal 2 ~8 %
+    each: pfh0_forel180, pfh0_forer180, pmh0_forel180, pmh0_forer180
+  pfh0_forer180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pfh0_forer180 264 triangles
+  pfh0_handl180.mdl: 498 triangles, 0.25 x 0.22 x 0.37 m
+    pictures: pfh0_handl180 498 triangles
+  pfh0_handl180.plt and its like: 4 files, 128 x 128, skin ~12 %, metal 1 ~39 %, metal 2 ~23 %, leather 2 ~25 %
+    each: pfh0_handl180, pfh0_handr180, pmh0_handl180, pmh0_handr180
+  pfh0_handr180.mdl: 498 triangles, 0.25 x 0.22 x 0.37 m
+    pictures: pfh0_handr180 498 triangles
+  pfh0_legl180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_legl180 252 triangles
+  pfh0_legl180.plt and its like: 4 files, 128 x 128, metal 1 ~67 %, metal 2 ~7 %, cloth 1 ~20 %, cloth 2 ~6 %
+    each: pfh0_legl180, pfh0_legr180, pmh0_legl180, pmh0_legr180
+  pfh0_legr180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_legr180 252 triangles
+  pfh0_neck180.mdl: 106 triangles, 0.27 x 0.21 x 0.25 m
+    pictures: pfh0_neck180 106 triangles
+  pfh0_neck180.plt: 128 x 128, skin ~50 %, metal 1 ~48 %, metal 2 ~2 %
+  pfh0_pelvis180.mdl: 396 triangles, 0.29 x 0.24 x 0.36 m
+    pictures: pfh0_pelvis180 396 triangles
+  pfh0_pelvis180.plt: 256 x 128, metal 1 ~61 %, metal 2 ~21 %, cloth 1 ~6 %, cloth 2 ~12 %
+  pfh0_shinl180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pfh0_shinl180 252 triangles
+  pfh0_shinl180.plt and its like: 4 files, 128 x 128, metal 1 ~88 %, metal 2 ~9 %, cloth 1 ~2 %, cloth 2 ~2 %
+    each: pfh0_shinl180, pfh0_shinr180, pmh0_shinl180, pmh0_shinr180
+  pfh0_shinr180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pfh0_shinr180 252 triangles
+  pfh0_shol180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pfh0_shol180 384 triangles
+  pfh0_shol180.plt and its like: 4 files, 128 x 256, metal 1 ~82 %, metal 2 ~18 %
+    each: pfh0_shol180, pfh0_shor180, pmh0_shol180, pmh0_shor180
+  pfh0_shor180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pfh0_shor180 384 triangles
+  pmd2_belt180.mdl: 144 triangles, 0.24 x 0.20 x 0.09 m
+    pictures: pmh0_belt180 144 triangles
+  pmd2_bicepl180.mdl: 216 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_bicepl180 216 triangles
+  pmd2_bicepr180.mdl: 216 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_bicepr180 216 triangles
+  pmd2_chest180.mdl: 520 triangles, 0.25 x 0.21 x 0.18 m
+    pictures: pmh0_chest180 520 triangles
+  pmd2_footl180.mdl: 552 triangles, 0.24 x 0.22 x 0.22 m
+    pictures: pmh0_footl180 552 triangles
+  pmd2_footr180.mdl: 552 triangles, 0.24 x 0.22 x 0.22 m
+    pictures: pmh0_footr180 552 triangles
+  pmd2_forel180.mdl: 264 triangles, 0.26 x 0.22 x 0.18 m
+    pictures: pmh0_forel180 264 triangles
+  pmd2_forer180.mdl: 264 triangles, 0.26 x 0.22 x 0.18 m
+    pictures: pmh0_forer180 264 triangles
+  pmd2_handl180.mdl: 498 triangles, 0.24 x 0.21 x 0.28 m
+    pictures: pmh0_handl180 498 triangles
+  pmd2_handr180.mdl: 498 triangles, 0.24 x 0.21 x 0.28 m
+    pictures: pmh0_handr180 498 triangles
+  pmd2_legl180.mdl: 252 triangles, 0.23 x 0.19 x 0.19 m
+    pictures: pmh0_legl180 252 triangles
+  pmd2_legr180.mdl: 252 triangles, 0.23 x 0.19 x 0.19 m
+    pictures: pmh0_legr180 252 triangles
+  pmd2_neck180.mdl: 106 triangles, 0.26 x 0.21 x 0.19 m
+    pictures: pmh0_neck180 106 triangles
+  pmd2_pelvis180.mdl: 396 triangles, 0.29 x 0.24 x 0.27 m
+    pictures: pmh0_pelvis180 396 triangles
+  pmd2_shinl180.mdl: 252 triangles, 0.26 x 0.22 x 0.23 m
+    pictures: pmh0_shinl180 252 triangles
+  pmd2_shinr180.mdl: 252 triangles, 0.26 x 0.22 x 0.23 m
+    pictures: pmh0_shinr180 252 triangles
+  pmd2_shol180.mdl: 384 triangles, 0.25 x 0.22 x 0.21 m
+    pictures: pmh0_shol180 384 triangles
+  pmd2_shor180.mdl: 384 triangles, 0.25 x 0.22 x 0.21 m
+    pictures: pmh0_shor180 384 triangles
+  pmh0_belt180.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pmh0_belt180 144 triangles
+  pmh0_belt180.plt: 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, leather 1 ~19 %, leather 2 ~5 %
+  pmh0_bicepl180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_bicepl180 216 triangles
+  pmh0_bicepr180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_bicepr180 216 triangles
+  pmh0_chest180.mdl: 520 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pmh0_chest180 520 triangles
+  pmh0_chest180.plt: 512 x 256, metal 1 ~71 %, metal 2 ~26 %, leather 1 ~3 %
+  pmh0_footl180.mdl: 552 triangles, 0.25 x 0.23 x 0.29 m
+    pictures: pmh0_footl180 552 triangles
+  pmh0_footr180.mdl: 552 triangles, 0.25 x 0.23 x 0.29 m
+    pictures: pmh0_footr180 552 triangles
+  pmh0_forel180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pmh0_forel180 264 triangles
+  pmh0_forer180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pmh0_forer180 264 triangles
+  pmh0_handl180.mdl: 498 triangles, 0.25 x 0.22 x 0.37 m
+    pictures: pmh0_handl180 498 triangles
+  pmh0_handr180.mdl: 498 triangles, 0.25 x 0.22 x 0.37 m
+    pictures: pmh0_handr180 498 triangles
+  pmh0_legl180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_legl180 252 triangles
+  pmh0_legr180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_legr180 252 triangles
+  pmh0_neck180.mdl: 106 triangles, 0.27 x 0.21 x 0.25 m
+    pictures: pmh0_neck180 106 triangles
+  pmh0_neck180.plt: 128 x 128, skin ~50 %, metal 1 ~48 %, metal 2 ~2 %
+  pmh0_pelvis180.mdl: 396 triangles, 0.29 x 0.24 x 0.36 m
+    pictures: pmh0_pelvis180 396 triangles
+  pmh0_pelvis180.plt: 256 x 128, metal 1 ~61 %, metal 2 ~21 %, cloth 1 ~6 %, cloth 2 ~12 %
+  pmh0_shinl180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pmh0_shinl180 252 triangles
+  pmh0_shinr180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pmh0_shinr180 252 triangles
+  pmh0_shol180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pmh0_shol180 384 triangles
+  pmh0_shor180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pmh0_shor180 384 triangles
+  ringprotect_1.dds: 64 x 64
+    | #187cb8 #1879b3 #1879b3 #197ab5
+    | #1671a9 #1675ae #1875ae #1873ac
+    | #1672aa #1876b0 #1874ad #1776b0
+    | #166ea4 #1875ad #1875ae #1771a9
+page
+  Aldric: 1 other thing
+    What they wear: Head Winged Helmet, Body Aldric's Plate, Feet Boots with Spurs, Hands Clawed Gauntlets, Right hand Longsword, Left ring Ring of Protection +1, nothing in 8 other places

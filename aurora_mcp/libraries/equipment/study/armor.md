@@ -15,6 +15,7 @@ Say what somebody wears, and it is built: plate with a skull on the chest, a lon
 | A helmet | *"a great helm with horns"* |
 | A whole set | *"the Frostguard set: heavy ice blue plate with runes, for a paladin"* |
 | It on somebody | *"a knight in the full Frostguard set"* |
+| All that they wear | *"a knight in silver plate with a winged helmet, clawed gauntlets, boots with spurs and a ring with a ruby"* |
 | Another color later | *"swap the trim to gold"* |
 
 ## Step by step
@@ -58,7 +59,38 @@ Not everything that somebody wears is seen on them. For boots, gloves, belts, ri
 
 That is why a set makes its boots, gauntlets and belt from the same look as its armor.
 
-**4. A cloak.** It hangs on the bones of the game's cloaks, so it swings when somebody walks. The sign on the back is seen from behind, so turn the page around.
+**4. A whole outfit.** Name each thing in one sentence, and each place is filled. Everything gets a picture of its own, and the armor gets the same feet, hands and belt, so others see them.
+
+<img src="../../../../docs/images/armor_outfit.webp" alt="A knight in silver plate with golden wings on the helmet and a blue cloak, and beside him the pictures of his things: winged helmet, clawed gauntlets, boots with spurs, belt with pouches, ring with a sapphire, amulet like a sun" width="100%">
+
+```python
+make_person(who="Aldric: a knight in silver plate with a winged helmet, a blue cloak, clawed gauntlets, boots with spurs, a belt with pouches, a ring with a sapphire, an amulet like a sun and a longbow", area="The Armory")
+make_thing(what="black instead", name="Boots with Spurs")
+inspect_module(name="Aldric")
+```
+
+The second line makes the boots black, and the feet of the armor with them. The third one tells what Aldric wears, place by place. Clothes of the game stay as they are: a farmer in a brown shirt who gets boots with spurs keeps the shirt, and only the feet are new.
+
+**See all of it at a glance.** On the preview page everything that somebody wears stands around them, with its picture and its name, and the empty places are gray. Click on a thing: the page shows it alone, and says what it does. An empty place says what you could ask for. It works for whoever stands in your module already, too. In a small window the things lie beside them instead, as in the game's own inventory, and on the page for the phone they have numbers.
+
+<img src="../../../../docs/images/armor_plan.webp" alt="A knight in silver plate on the preview page. At the left stand the pictures of his winged helmet, amulet, armor, belt, sword, gold ring and boots, at the right those of his cloak, gauntlets, shield and ruby ring, and the gray places for arrows, bolts and bullets" width="100%">
+
+One click on the helmet later:
+
+<img src="../../../../docs/images/armor_plan_click.webp" alt="The winged helmet alone on a plain man, with its colors, the words 'Winged Helmet, without magic, made here for Aldric's outfit', and the button that leads back to Aldric" width="72%">
+
+You can also make a thing first and give it away later: "black boots with spurs, call them Boots of the Night", then "give Tom the Boots of the Night". His clothes show them. If you make the boots red after that, they turn red on everybody who wears them.
+
+| Thing | What you can say of it |
+|---|---|
+| Gauntlets, gloves | Claws, spikes, fur |
+| Boots | Spurs, wings, spikes, fur |
+| Belt | Pouches, bottles, chains, a sign on the buckle |
+| Ring | A stone, or a signet with a sign |
+| Amulet | A sign such as a sun or a wolf, a stone, pearls, on a leather cord |
+| Each of them | A color, a trim, leather or iron, runes |
+
+**5. A cloak.** It hangs on the bones of the game's cloaks, so it swings when somebody walks. The sign on the back is seen from behind, so turn the page around.
 
 <img src="../../../../docs/images/armor_cloak.webp" alt="Seen from behind: a red coat with a gold edge, and beside it a ragged red cloak with a pale dragon head on it" width="80%">
 
@@ -66,7 +98,7 @@ That is why a set makes its boots, gauntlets and belt from the same look as its 
 make_thing(what="a ragged black cloak with a silver skull on the back and a fur collar")
 ```
 
-**5. Single pieces of the game.** Armor in this game is put together from pieces, and each can be changed alone: `armor_pieces` shows every look of one with its number, and `change_armor` puts it on.
+**6. Single pieces of the game.** Armor in this game is put together from pieces, and each can be changed alone: `armor_pieces` shows every look of one with its number, and `change_armor` puts it on.
 
 <img src="../../../../docs/images/armor_shoulders.webp" alt="A sheet of numbered shoulder pieces of the game, from plain leather to spiked black and gold" width="100%">
 
@@ -82,12 +114,12 @@ edit_blueprint(name="spikyguard", values={"Metal 2": "gold"})
 
 | What you see | Why | What helps |
 |---|---|---|
-| Somebody is not wearing your changed piece: "Not used: ..." | A sentence about a person knows sets and words, not the file name of a blueprint | Dress them with `edit_blueprint(name="brann", wears=["spikyguard"])` |
+| Nobody sees the boots, the gloves or the belt | A long robe hides what is under it, and a goblin is one whole model | The answer says so. Take trousers, or a coat that is open in front |
 | Two parts came out in one color | Both wanted the same field | The answer says which. Name the other field |
 | A shin shows beside a long coat in a wide step | The cloth goes along with the legs, as the game's robes do | Say "knee-length", or take plate |
 | Wings are gone under a cloak | The game hides them under a cloak | Leave the cloak away |
 | The toolset shows no cloak on a person | It draws none | Look on the preview page or in the game |
-| A blueprint is there twice after a color change | A color changed on an item can leave a second copy beside it | Delete the one that nobody wears |
+| White gloves look brown in the toolset | It has never heard of colors for a single piece, and leaves them out when it saves an area | Your agent puts them back after each of its own steps. If you saved in the toolset yourself, let your agent do anything in that area once more |
 
 ## For agents
 
@@ -95,6 +127,7 @@ edit_blueprint(name="spikyguard", values={"Metal 2": "gold"})
 - `make_person` for somebody who wears it, `make_thing` for the thing alone. `make_armor` is only for a shape from a 3D model of your own (read `guide("models")` first).
 - `color_chart` and `pick_color` are for when words are not exact enough: `pick_color` clicks a square in the open color window of the toolset.
 - One piece of a set is changed by its own name. The set's name changes suit, helmet and the small pieces together.
+- "What does Aldric wear?" is `inspect_module(name="Aldric")`. "In the spikyguard armor" puts on an armor of yours by its name.
 
 ```python
 color_chart(what="cloth")

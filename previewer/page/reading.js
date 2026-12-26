@@ -34,7 +34,15 @@ function listen(part, hear, moved) {
   return button;
 }
 
-function piece(part, place, has, go, fold, hear) {
+/** One of several pictures can be taken: [what the agent hears, the words of the button] */
+function choice([which, words], take) {
+  const button = element('button', words, { type: 'button', className: 'take' });
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', () => take(which, button));
+  return button;
+}
+
+function piece(part, place, has, go, fold, hear, take) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
   const sheet = part.picture && part.hear && hear ? element('div', undefined, { className: 'sheet' }) : null; // the notes of a tune: a line goes along while it plays
@@ -46,6 +54,7 @@ function piece(part, place, has, go, fold, hear) {
     row.append(sheet ?? picture);
   }
   if (part.text) row.append(element('p', part.text));
+  if (part.take && take) row.append(choice(part.take, take));
   if (part.marks) {
     const marks = element('div', undefined, { className: 'marks' });
     marks.append(...part.marks.map((one) => mark(one, place, has, go)));
@@ -65,13 +74,13 @@ function piece(part, place, has, go, fold, hear) {
   const head = element('summary');
   head.append(row);
   const below = element('div', undefined, { className: 'below' });
-  below.append(...part.below.map((one) => piece(one, place, has, go, fold, hear)));
+  below.append(...part.below.map((one) => piece(one, place, has, go, fold, hear, take)));
   more.append(head, below);
   return more;
 }
 
-/** has(key): whether the list has that row, go(key): shows it. fold: a small screen shows what comes after an answer, and a long script, only on a tap. hear(button, file): plays a line that has a voice */
-export function read(place, parts, has, go, fold = false, hear = null) {
-  place.replaceChildren(...parts.map((part) => piece(part, place, has, go, fold, hear)));
+/** has(key): whether the list has that row, go(key): shows it. fold: a small screen shows what comes after an answer, and a long script, only on a tap. hear(button, file): plays a line that has a voice. take(which, button): one of several pictures was taken */
+export function read(place, parts, has, go, fold = false, hear = null, take = null) {
+  place.replaceChildren(...parts.map((part) => piece(part, place, has, go, fold, hear, take)));
   place.scrollTop = 0;
 }

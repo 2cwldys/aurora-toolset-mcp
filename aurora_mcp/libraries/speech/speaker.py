@@ -1,5 +1,6 @@
 """The door to whatever speaks. A Speaker gets lines and gives sounds, and nothing else here knows which program that is, so a better one is one more entry in SPEAKERS.
-Until there is one, the voices speak that Windows or Linux has itself: plain ones, but free of any download. Nothing leaves this computer"""
+Natural voices come from Kokoro, once the user wants them (tools/extra_voices.py). Until then the voices speak that Windows or Linux has itself: plain ones, but free of any download. Nothing leaves this
+computer"""
 import array
 import html
 import json
@@ -12,11 +13,16 @@ import tempfile
 from pathlib import Path
 from typing import Callable, NamedTuple
 
+import allowed
+import fetching
 import outside
 import progress
+import settings
 import turns
 import wavebox
 
+SETTING, UPDATES, NET = "natural voices", "voice updates", "speaker"
+NATURAL = fetching.Fetched("voices", NET, UPDATES)
 RATE = 22050      # samples a second, as most sounds of the game
 LONGEST = 60.0    # seconds of one line
 LOUD = 0.16       # how loud a line is in the usual way, see wavebox.fitted
@@ -116,6 +122,55 @@ def by_espeak(lines):
     return out
 
 
+def by_kokoro(lines):
+    """Each person has a voice of their own, mixed from two. Who is deep by nature gets deep ones"""
+    voices, wanted = NATURAL.it, []
+    for line in lines:
+        high, fast = tuned(line)
+        voice = voices.mixed(line.voice.sex, line.voice.who, line.voice.born, line.way.name == "whispers")
+        wanted.append({"text": line.text, "voice": voice, "high": high / voices.nature(voice, line.voice.born), "fast": fast})
+    return [wavebox.read(data) for data in voices.speak(wanted)]
+
+
+def natural():
+    """Whether the natural voices speak: they are here and work, and the user hasn't turned them off"""
+    return settings.of(SETTING) != "off" and NATURAL.it.installed() and not NATURAL.it.notes().get("fault")
+
+
+# ---- natural voices, if the user wants them ----
+given_up = []  # why they didn't come in this talk: then the plain one speaks
+
+
+def offered(tool, given):
+    """shelf.Offer.fits: what the card on the page says"""
+    if tool != "give_voice" or not NATURAL.lacks():
+        return ""
+    return (f"The plain voice of this computer speaks here. There are more natural ones, another one for each person, in English. They speak on your own computer, too. For the first time they are fetched: "
+            f"{NATURAL.costs()}. They look there once a week for newer programs.")
+
+
+def wanted(tool, given):
+    """shelf.Offer.then: they said yes on the page. If the card named what is fetched, that was allowed, too"""
+    given_up.clear()
+    if tool and NATURAL.lacks():
+        allowed.go_online(NET, True)
+    return "The user has turned natural voices on. Call give_voice again with the same words: they are fetched then, and speak everything from now on."
+
+
+def lacking():
+    """The user wants the natural voices, and they aren't here yet"""
+    return settings.of(SETTING) == "on" and NATURAL.lacks() and not given_up
+
+
+def fetched():
+    """They are fetched beside the talk -> what to say about it"""
+    said = NATURAL.meanwhile()
+    if said and not NATURAL.download:
+        given_up.append(said)
+        return f"{said}\nUntil that works, the plain voice of this computer speaks: call this again with the same words."
+    return said or "The natural voices are here now. Call this again with the same words, and the user hears them."
+
+
 def heard(file, why):
     try:
         return wavebox.read(file.read_bytes())
@@ -123,7 +178,9 @@ def heard(file, why):
         raise RuntimeError(f"The voice of this computer said nothing: {' '.join(str(why).split())[-300:] or 'no file came'}") from None
 
 
-SPEAKERS = [Speaker("Windows", "the plain voices of Windows", lambda: os.name == "nt" and not outside.here() and bool(shutil.which("powershell")), by_windows, windows_hears, "a part of Windows"),
+SPEAKERS = [Speaker("Kokoro", "natural voices, made on this computer by the small model Kokoro", natural, by_kokoro, None,  # nobody listens: the ear of Windows only knows clear American English, and misses half of what a natural British voice says well
+                    "Apache-2.0, with espeak-ng under GPL-3.0-or-later. All of it is fetched after the user's yes"),
+            Speaker("Windows", "the plain voices of Windows", lambda: os.name == "nt" and not outside.here() and bool(shutil.which("powershell")), by_windows, windows_hears, "a part of Windows"),
             Speaker("espeak", "the plain voices of espeak-ng", lambda: outside.here() and bool(outside.which("espeak-ng", "espeak")), by_espeak, None, "GPL-3.0-or-later, a program of its own that the user installs")]  # the first that is there speaks, so a better one stands in front
 
 
@@ -171,6 +228,8 @@ def spoken(lines, speaker=None):
         progress.say("Lines are spoken", begin, len(lines))
         some = lines[begin:begin + AT_ONCE]
         out += [wavebox.written(made(sound, line)) for sound, line in zip(speaker.speak(some), some, strict=True)]
+    if speaker.name == "Kokoro":
+        NATURAL.keeps_up()
     return out
 
 

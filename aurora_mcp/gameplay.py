@@ -1,7 +1,11 @@
 """Checks what makes areas playable: transitions, loot, creature levels and gear. Reads the SAVED module only."""
+import re
+
 import palette
 import ratings
+import wardrobe
 import whereto
+import whole
 from module_check import load_gff
 
 SLOTS = {1: "head", 2: "chest", 4: "boots", 8: "arms", 16: "right hand", 32: "left hand", 64: "cloak",
@@ -104,6 +108,46 @@ def creature(obj):
             "challenge_rating": round(float(obj.get("ChallengeRating", 0)), 2),
             "max_hp": int(obj.get("MaxHitPoints", 0)), "faction_id": int(obj.get("FactionID", 0)), "equipped": gear,
             "carried": [str(i.get("InventoryRes") or i.get("TemplateResRef") or "?") for i in obj.get("ItemList", [])]}
+
+
+BODY = ("head", "neck", "chest", "cloak", "arms", "left ring", "right ring", "belt", "boots", "right hand", "left hand", "arrows", "bolts", "bullets")  # from head to foot, then what they fight with
+
+
+def called(one):
+    """All that somebody may be called, in small letters"""
+    first, last = (palette.spoken(one.get(name)) for name in ("FirstName", "LastName"))
+    return {" ".join(words.lower().split()) for words in (first, f"{first} {last}", str(one.get("Tag", "")), str(one.get("TemplateResRef", "")))} - {""}
+
+
+def gear(name, files, haks=()):
+    """What those wear and carry who go by this name, tag or file name, place by place, as text, or "" if there is nobody. Whoever was placed has things of their own, so each of them is looked at"""
+    low = re.sub(r"^the |\.utc$", "", " ".join(name.lower().split()))
+    people = [(f"blueprint {file[:-4]}", load_gff(data)[0]) for file, data in files.items() if file.endswith(".utc")]
+    people += [(f"in {area} at {float(one['XPosition']):.1f}, {float(one['YPosition']):.1f}", one) for area, git in areas(files).items() for one in git.get("Creature List", [])]
+    those = [one for one in people if low in called(one[1])] or [one for one in people if any(re.search(rf"\b{re.escape(low)}\b", words) for words in called(one[1]))]
+    told, find = {}, whole.finder(files, haks)
+    for where, one in those:
+        told.setdefault((" ".join(f"{palette.spoken(one.get('FirstName'))} {palette.spoken(one.get('LastName'))}".split()) or low, "\n".join(worn(one, find, haks))), []).append(where)
+    return "\n".join(f"{who}, {'; '.join(where[:9])}{f'; and {len(where) - 9} more' if len(where) > 9 else ''}, from head to foot:\n{things}" for (who, things), where in told.items())
+
+
+def worn(one, find, haks=()):
+    """[a line for each place in which somebody has something, and one for those that are empty]. find: see whole.finder"""
+    codes = {entry.struct_id: str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower() for entry in one.get("Equip_ItemList", []) if not whole.is_empty(entry)}
+    things, out = wardrobe.worn_by(one, lambda code: find(f"{code}.uti"))[0], []
+    for place in (*BODY, *(name for name in SLOTS.values() if name not in BODY)):
+        number = wardrobe.SLOTS[place][1]
+        if number in codes and (thing := things.get(number)):
+            thing = {**(find(f"{codes[number]}.uti") or {}), **thing}  # an area keeps no note of how a thing was made
+            title, kind = palette.spoken(thing.get("LocalizedName")) or codes[number], wardrobe.kind_of(thing, haks)[0]
+            what = f" ({codes[number]}{f', {kind}' if place.endswith('hand') and kind not in re.sub(r'[^a-z]', '', title.lower()) else ''})"
+            more = [", ".join(wardrobe.magic_of(thing, haks)), *(tells(place, thing, haks) for tells in wardrobe.TELLS)]
+            out.append(f"- {place}: {title}{what}{''.join('. ' + words for words in more if words)}")
+        elif number in codes:
+            out.append(f"- {place}: {codes[number]}, which is NOT THERE: neither in the module, nor in its haks, nor in the game")
+    empty = [place for place in BODY if wardrobe.SLOTS[place][1] not in codes]
+    bag = [str(thing.get("InventoryRes") or thing.get("TemplateResRef") or "?").lower() for thing in one.get("ItemList", [])]
+    return [*out, *([f"- nothing: {', '.join(empty)}"] if empty else []), *([f"- in the pack: {', '.join(bag)}"] if bag else [])]
 
 
 def git_of(files, area):

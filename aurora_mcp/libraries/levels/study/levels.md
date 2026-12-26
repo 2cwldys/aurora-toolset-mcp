@@ -12,7 +12,8 @@ A dungeon for level 5 needs more than monsters: chests with things worth that le
 | You say | What happens |
 |---|---|
 | *"How hard is the Old Mine?"* | It measures the fights and tells for whom they are. Nothing changes |
-| *"Make this fit for a level 5 party of four"* | Chests draw from lists for level 5 |
+| *"Make this fit for a level 5 party of four"* | Chests draw from lists for level 5, and the monsters of the same wish get levels until their fights are fair |
+| *"Make this fit for level 5, also the goblins"* | Those who stood there before get levels, too |
 | *"Three traps in the first two chambers and one on the last chest"* | Traps across the way and on a chest |
 | *"Harder from chamber to chamber, level 3 to 8"* | Each room gets a level of its own, as one comes to them |
 | *"Better loot, the chest at the back is the best one"* | The good things lie far from the way in |
@@ -34,7 +35,7 @@ Whoever stands close together fights together, so they count together: *4 x Gobl
 grade("Old Mine", "make this fit for a level 5 party of four, three traps in the first two chambers and one on the last chest")
 ```
 
-The answer is a table of every container and every trap, with the harm on average and what it takes to find and undo it. Read it.
+The answer is a table of everybody who fights there, every container and every trap, with the harm on average and what it takes to find and undo it. Read it.
 
 <div align="center">
 <img src="../../../../docs/images/levels_mine.webp" alt="The mine from above: rooms of bare rock with a chamber full of chests at the far end" width="100%">
@@ -42,10 +43,24 @@ The answer is a table of every container and every trap, with the harm on averag
 
 The containers draw from three lists of the game's own things, common, good and best, when someone opens or smashes them. Behind a lock, far from the entrance, and a chest rather than a barrel get the better ones.
 
-### 3. Name rooms as you would
+### 3. The monsters, too
+
+Goblins as the game has them suit players of level 1, whatever lies in the chests beside them. So whoever came with the same wish gets levels, or somebody stronger of the same kind takes the place. This is what became of a goblin lair:
+
+| Who | As the game has them | For a level 5 party of four |
+|:--|:--|:--|
+| Four goblins by one fire | level 1, challenge 1/4 | level 2, each has learned to fight: challenge 1 |
+| Their chief, in a room of its own | level 1, challenge 1/4 | level 10: challenge 7, a fight a little harder than the rest |
+| A Goblin from the palette | challenge 1/4 | the game's own Goblin Elite takes the place, where that one fits |
+
+- **Who stood there before your wish stays.** They may be your own work, so the answer only names them. *"Also the goblins"* changes them, too.
+- **A level that you named stays**: *"a level 3 goblin"*. So does *"leave the chief as it is"*.
+- Nothing in the palette is changed: whoever gets levels is a blueprint of its own, such as `goblin_2`.
+
+### 4. Name rooms as you would
 *"The last chamber"*, *"the first two"*, *"the northern one"*, *"the kitchen"*. A room that is not there changes nothing, and the answer lists the ones that are. *"Leave the chapel as it is"* keeps a room out.
 
-### 4. Check what is saved
+### 5. Check what is saved
 ```python
 verify_loot("Old Mine")
 ```
@@ -68,7 +83,8 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 ## When it goes wrong
 
 - **Far more chests than you want.** A treasure chamber furnishes itself with many, as long as you say no number. A number holds: *"a chest in each, three in the last"* are one in each and three in the last.
-- **An encounter is too strong or too weak.** Whoever in an encounter is far too weak or too strong makes room for others of the same race. Who stands somewhere is never changed, only named.
+- **An encounter is too strong or too weak.** Whoever in an encounter is far too weak or too strong makes room for others of the same race.
+- **The goblins stay as they are.** They stood there before this wish, or you want no previews: then each step is a wish of its own, and nobody can tell who is new. *"Make this fit for level 5, also the goblins and the chief."*
 - **A trap you asked for is refused.** A kind that is too strong for the level is not set. The answer says from which level on it fits.
 - **You set things by hand and they would change.** The answer says *made by hand, and changed by this* before anything is made. Say what to leave alone.
 
@@ -76,4 +92,5 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 - `guide('levels')` before you grade. Say which level was taken if the user named only one end.
 - Grading measures what is only shown, too, and joins the open preview: cave, chests and traps, then one yes.
+- Tell the user who got levels, and who stays because they stood there before. In fast mode name whom you have just placed: `grade(area, "make this fit for level 5, also the goblins")`.
 - These numbers say what is likely, not how a fight plays: ask the user to try it.
