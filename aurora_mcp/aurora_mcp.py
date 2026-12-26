@@ -1067,6 +1067,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
 
     {"Z": 0.9} lifts a placed object to that height in meters.
+    Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
     An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""
     if not values and not wears:
@@ -1172,7 +1173,7 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
     """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
     so one without comes last. Each line is {"text": .., "replies": [..]}: after an NPC's line the player's choices, after a player's line what
     the NPC says next. Optional: "if", "do": scripts that make_script made, no invented names, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
-    "quest_entry", "sound": "a_wav".
+    "quest_entry" (set_properties "journal > TAG" makes it), "sound": "a_wav".
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 

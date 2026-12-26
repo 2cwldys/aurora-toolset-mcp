@@ -1,0 +1,216 @@
+"""The two books of a module: its journal with the quests (module.jrl), and its factions with what each thinks of the others (repute.fac). The toolset has a window for each, which knows no names that a program
+could set. Here both are changed as files, by the names that people see, whoever has the module open. Where the toolset has it, they go in while it is closed (jobs.Jobs.while_closed).
+
+    changed("journal", "ratcellar", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "The rats are dead."}, files)   -> ({"module.jrl": bytes}, [what was set])
+    changed("faction", "Orcs", {"Parent": "Hostile", "Commoner": "neutral", "Orcs > Merchant": 60}, files)
+    entry_of("Rats in the cellar", 10, files)   -> ("ratcellar", 10), as a line of a conversation names an entry of the journal
+
+Engine."""
+import re
+
+from nwn import gff
+from nwn.types import FileMagic
+
+import creatures
+import newmodule
+import palette
+from module_check import load_gff, packed
+
+NOBODY = 0xFFFFFFFF
+PRIORITIES = ("highest", "high", "medium", "low", "lowest")
+VIEWS = {"hostile": 0, "enemy": 0, "enemies": 0, "neutral": 50, "friendly": 100, "friend": 100, "friends": 100, "ally": 100, "allies": 100}
+MISSING = 100  # what the toolset takes for a pair that isn't written down
+OWN = 5        # from this number on it is a faction that somebody made
+GONE = ("", "none", "nothing", "null", "remove", "delete")
+YES, NO = ("true", "yes", "1", "on"), ("false", "no", "0", "off")
+plain = lambda text: re.sub(r"[\W_]", "", str(text)).lower()
+
+
+def whole(said, least, most, what):
+    if not re.fullmatch(r"\s*\d+\s*", str(said)) or not least <= int(said) <= most:
+        raise ValueError(f"{what} is a whole number from {least} to {most}, not {said!r}. Nothing was changed.")
+    return int(said)
+
+
+def numbered(rows):
+    return gff.List([gff.Struct(n, **one) for n, one in enumerate(rows)])
+
+
+def changed(book, name, values, files):
+    """book: "journal" or "faction", name: of the quest or the faction. One that isn't there is made -> ({its file: bytes}, [what was set]). A ValueError changes nothing"""
+    if not name.strip():
+        raise ValueError(f"Which {'quest' if book == 'journal' else 'faction'}? {there(files, book)}. \"{book} > NAME\" changes one, and makes it if there is none of this name. Nothing was changed.")
+    return (quest if book == "journal" else faction)(name.strip(), dict(values), files)
+
+
+def there(files, book):
+    if book == "journal":
+        return "The journal has: " + (", ".join(f"{one.get('Tag')} ({palette.spoken(one.get('Name'))})" for one in quests(files)) or "no quest yet")
+    return "There are: " + ", ".join(creatures.factions(files))
+
+
+def quests(files):
+    return load_gff(files["module.jrl"])[0].get("Categories", ()) if "module.jrl" in files else ()
+
+
+# ---- the journal ----------------------------------------------------------------------------------
+def quest(name, values, files):
+    """A quest by its tag, or by the name that players read. "10": the text of entry 10, "20 end": of one that ends it"""
+    root, kind = load_gff(files["module.jrl"]) if "module.jrl" in files else (gff.Struct(NOBODY), FileMagic(b"JRL "))
+    rows, told, removes = list(root.get("Categories", ())), [], next((key for key in values if plain(key) in ("remove", "delete")), None)
+    hits = [one for one in rows if str(one.get("Tag", "")).lower() == name.lower()] or [one for one in rows if palette.spoken(one.get("Name")).lower() == name.lower()]
+    if removes and str(values[removes]).strip().lower() in YES:
+        if len(hits) != 1:
+            raise ValueError(f"{len(hits)} quests are called {name!r}. {there(files, 'journal')}. Nothing was changed.")
+        root["Categories"] = numbered(one for one in rows if one is not hits[0])
+        return {"module.jrl": packed(root, kind)}, [f"the quest {hits[0]['Tag']} is gone"]
+    if len(hits) > 1:
+        raise ValueError(f"{len(hits)} quests are called {name!r}: say which by its tag. {there(files, 'journal')}. Nothing was changed.")
+    if hits:
+        one = hits[0]
+    else:
+        one = gff.Struct(len(rows), Name=creatures.text(name), XP=gff.Dword(0), Priority=gff.Dword(2), Picture=gff.Word(0xFFFF), Comment=gff.CExoString(""), Tag=gff.CExoString(tag_of(name)), EntryList=gff.List())
+        rows.append(one)
+        told.append(f"new quest {one['Tag']}")
+    entries = {int(entry["ID"]): entry for entry in one.get("EntryList", ())}
+    in_order = [*entries] == sorted(entries)
+    for key, value in values.items():
+        short, said = plain(key), str(value).strip()
+        if number := re.fullmatch(r"\s*(?:entry\s*|id\s*)?(\d+)\s*[-,:(]?\s*(end|ends|finish|finishes|finished|last|done)?\s*\)?\s*", str(key), re.I):
+            n = whole(number[1], 0, 0x7FFFFFFF, "The number of an entry")
+            if said.lower() in GONE:
+                if n not in entries:
+                    raise ValueError(f"The quest {one['Tag']} has no entry {n}. It has: {', '.join(map(str, sorted(entries))) or 'none'}. Nothing was changed.")
+                del entries[n]
+                told.append(f"entry {n} is gone")
+                continue
+            entries[n] = gff.Struct(0, ID=gff.Dword(n), End=gff.Word(1 if number[2] else int(entries[n]["End"]) if n in entries else 0), Text=creatures.text("\n".join(said.splitlines())))
+            told.append(f"entry {n}{', which ends it' if entries[n]['End'] else ''}")
+        elif short in ("name", "title"):
+            one["Name"] = creatures.text(said)
+            told.append(f"{key} = {said}")
+        elif short == "tag":
+            if any(plain(other.get("Tag", "")) == plain(tag_of(said)) for other in rows if other is not one):
+                raise ValueError(f"Another quest has the tag {tag_of(said)} already. {there(files, 'journal')}. Nothing was changed.")
+            one["Tag"] = gff.CExoString(tag_of(said))
+            told.append(f"{key} = {one['Tag']}")
+        elif short == "priority":
+            if said.lower() not in PRIORITIES and said not in "01234":
+                raise ValueError(f"The priority of a quest is one of {', '.join(PRIORITIES)}, not {value!r}. Nothing was changed.")
+            one["Priority"] = gff.Dword(PRIORITIES.index(said.lower()) if said.lower() in PRIORITIES else int(said))
+            told.append(f"{key} = {said}")
+        elif short in ("xp", "xpvalue", "experience"):
+            one["XP"] = gff.Dword(whole(value, 0, 1000000, key))
+            told.append(f"{key} = {said}")
+        elif short in ("comment", "comments"):
+            one["Comment"] = gff.CExoString("\r\n".join(said.splitlines()))
+            told.append(f"{key} = {said}")
+        elif key != removes:
+            raise ValueError(f"A quest has no {key!r}. Nothing was changed. There are: Name, Tag, Priority ({', '.join(PRIORITIES)}), XP, Comments, Remove, and its entries by their numbers: "
+                             "{\"10\": \"Kill the rats.\", \"20 end\": \"The rats are dead.\"}, {\"10\": \"none\"} takes one away.")
+    one["EntryList"] = numbered(entries[n] for n in (sorted(entries) if in_order else entries))
+    root["Categories"] = numbered(rows)
+    return {"module.jrl": packed(root, kind)}, told
+
+
+def entry_of(name, number, files):
+    """Which entry of the journal somebody means: a quest by its tag or its name, and the number of the entry -> (its tag, that number)"""
+    said = str(name).strip().lower()
+    hits = [one for one in quests(files) if str(one.get("Tag", "")).lower() == said] or [one for one in quests(files) if palette.spoken(one.get("Name")).lower() == said]
+    if len(hits) != 1:
+        raise ValueError(f"{len(hits) or 'No'} quest{'s are' if len(hits) > 1 else ' is'} called {name!r}. {there(files, 'journal')}. set_properties(\"journal > {tag_like(name)}\", {{\"Name\": \"...\", \"10\": \"what the player "
+                         "reads\"}) makes one. Nothing was changed.")
+    has = [int(entry["ID"]) for entry in hits[0].get("EntryList", ())]
+    if not str(number if number is not None else "").strip().isdigit() or int(number) not in has:
+        raise ValueError(f"Say with \"quest_entry\" which entry of the quest {hits[0]['Tag']} it is, not {number!r}. It has: {', '.join(map(str, sorted(has))) or 'none yet'}. set_properties(\"journal > {hits[0]['Tag']}\", "
+                         "{\"10\": \"what the player reads\"}) makes one. Nothing was changed.")
+    return str(hits[0]["Tag"]), int(number)
+
+
+def tag_like(name):
+    return re.sub(r"\W", "", str(name), flags=re.ASCII)[:32] or "TAG"
+
+
+def tag_of(name):
+    """By which scripts and lines of a conversation find a quest"""
+    tag = re.sub(r"\W", "", str(name), flags=re.ASCII)
+    if not 1 <= len(tag) <= 32:
+        raise ValueError(f"The tag of a quest has 1 to 32 letters, digits and _, and {name!r} makes {tag!r}. \"journal > SHORT_TAG\" with {{\"Name\": {name!r}}} makes it. Nothing was changed.")
+    return tag
+
+
+# ---- the factions ---------------------------------------------------------------------------------
+def view(said):
+    text = str(said).strip().lower()
+    if text in VIEWS:
+        return VIEWS[text]
+    if re.fullmatch(r"\d+(?:\.0)?", text) and float(text) <= 100:
+        return int(float(text))
+    raise ValueError(f"What a faction thinks of another is hostile (0 to 10), neutral (11 to 89) or friendly (90 to 100), not {said!r}. Nothing was changed.")
+
+
+def faction(name, values, files):
+    """A faction by its name. {"Commoner": "hostile"}: both think so of each other, "Orcs > Commoner": only what the orcs think"""
+    root, kind = load_gff(files["repute.fac"] if "repute.fac" in files else newmodule.files("x")["repute.fac"])
+    rows, told = list(root["FactionList"]), []
+    known = {plain(one["FactionName"]): n for n, one in enumerate(rows)}
+    thinks = {(int(one["FactionID2"]), int(one["FactionID1"])): one for one in root.get("RepList", ())}  # {(who, of whom): its entry}
+
+    def number(said):
+        if plain(said) not in known:
+            raise ValueError(f"There is no faction {said!r}. {there(files, 'faction')}. Nothing was changed.")
+        return known[plain(said)]
+
+    def feels(who, whom, value):
+        if (who, whom) in thinks:
+            thinks[who, whom]["FactionRep"] = gff.Dword(value)
+        else:
+            thinks[who, whom] = gff.Struct(0, FactionID1=gff.Dword(whom), FactionID2=gff.Dword(who), FactionRep=gff.Dword(value))
+    setting = {plain(key): key for key in values}
+    parent = next((values[setting[key]] for key in ("parent", "parentfaction") if key in setting), None)
+    if (me := known.get(plain(name))) is None:
+        if parent is None:
+            raise ValueError(f"There is no faction {name!r} yet. A new one begins with all that another one thinks and is thought of: say which with {{\"Parent\": \"Hostile\"}}. {there(files, 'faction')}. Nothing was changed.")
+        if len(name) > 32 or not plain(name):
+            raise ValueError(f"The name of a faction has 1 to 32 letters, not {name!r}. Nothing was changed.")
+        me, like = len(rows), number(parent)
+        if not like:
+            raise ValueError("PC is the faction of the players, and no other comes from it. Nothing was changed.")
+        before = {pair: int(one["FactionRep"]) for pair, one in thinks.items()}
+        rows.append(gff.Struct(me, FactionParentID=gff.Dword(like), FactionName=gff.CExoString(name), FactionGlobal=gff.Word(1)))
+        known[plain(name)] = me
+        for other in range(me):  # it thinks like the one it comes from, and is thought of like that one
+            for who, whom, old in ((me, other, (like, other)), (other, me, (other, like))):
+                if who:  # what the players think isn't written down
+                    feels(who, whom, before.get(old, MISSING))
+        feels(me, me, before.get((like, like), MISSING))
+        told.append(f"new faction {name}, which thinks like {rows[like]['FactionName']}")
+    elif parent is not None:
+        raise ValueError(f"{rows[me]['FactionName']} is there already, and the toolset asks only once which faction another one comes from. Say what it thinks of each: {{\"Commoner\": \"hostile\"}}. Nothing was changed.")
+    for key, value in values.items():
+        short = plain(key)
+        if short in ("parent", "parentfaction"):
+            continue
+        if short == "name":
+            if me < OWN:
+                raise ValueError(f"{rows[me]['FactionName']} is one of the game's own factions, which keep their names. Nothing was changed.")
+            if known.get(plain(value), me) != me or not plain(value) or len(str(value)) > 32:
+                raise ValueError(f"A faction can't be called {value!r}: its name has 1 to 32 letters, and no other has it. {there(files, 'faction')}. Nothing was changed.")
+            rows[me]["FactionName"] = gff.CExoString(str(value))
+        elif short in ("global", "globaleffect"):
+            if str(value).strip().lower() not in YES + NO:
+                raise ValueError(f"{key} is yes or no, not {value!r}. Nothing was changed.")
+            rows[me]["FactionGlobal"] = gff.Word(str(value).strip().lower() in YES)
+        elif short in ("remove", "delete"):
+            raise ValueError("A faction is only taken away in the Aurora toolset (choose_menu \"faction editor\"): all that is in a later one gets another number then. Nothing was changed.")
+        else:
+            who, _, whom = (part.strip() for part in key.partition(">"))
+            pairs = [(number(who), number(whom))] if whom else [(me, number(who)), (number(who), me)]
+            for one, other in pairs:
+                if one:
+                    feels(one, other, view(value))
+                elif whom:
+                    raise ValueError("What the players think of others is up to them. Nothing was changed.")
+        told.append(f"{key} = {value}")
+    root["FactionList"], root["RepList"] = numbered(rows), numbered(thinks.values())
+    return {"repute.fac": packed(root, kind)}, told

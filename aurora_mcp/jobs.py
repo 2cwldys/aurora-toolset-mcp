@@ -13,6 +13,7 @@ import time
 from nwn import erf, gff
 from nwn.types import FileMagic
 
+import books
 import colors
 import content
 import creatures
@@ -2144,9 +2145,11 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
-            if not self.drv.areas():
-                raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
-            self.do("menu", command="module properties")
+            self.window_of("module")
+        elif (book := what.partition(">")[0].strip().lower()) in ("journal", "faction") and book not in self.drv.areas():
+            new, told = books.changed(book, what.partition(">")[2], values, self.drv.check.files())
+            self.while_closed(new)
+            return told
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
             for step in ("size", "mood"):  # these two are more than a setting in its window
@@ -2156,7 +2159,7 @@ class Jobs:
                         return told
                     self.notes += told
             self.drv.show_area(area)
-            self.do("menu", command="area properties")
+            self.window_of("area")
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
@@ -2197,9 +2200,19 @@ class Jobs:
             return done
         return self.fill(values, save=True)
 
+    def window_of(self, what):
+        """Opens the settings of the module, or of the area that is in front"""
+        if what == "module" and not self.drv.areas():
+            raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
+        self.do("menu", command=f"{what} properties")
+
+    def while_closed(self, files):
+        """Files that the toolset holds in its memory as long as it has the module open, such as the journal, go in while it is closed"""
+        self.renewed(lambda: handover.into_module(self.drv.module, files))
+
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""
-        if ">" in what or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
+        if ">" in what or what.strip().lower() in ("journal", "faction") or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
             return what
         homes = [area for area in self.drv.areas() if any(said.lower() in (str(one.get("Tag", "")).lower(), *names_of(one)) for name in LISTS for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get(name, []))]
         if len(homes) != 1:
@@ -2210,7 +2223,7 @@ class Jobs:
     def fields_of(self, what):
         """The saved fields of a placed object, {} for the module or an area"""
         area, _, tag = self.in_full(what).partition(">")
-        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag else {}
+        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in ("journal", "faction") else {}
 
     def placed(self, area, tag):
         """The fields of the object with this tag in the saved area"""
@@ -2862,6 +2875,9 @@ class Jobs:
         """Writes a whole conversation in one go and gives it to its speaker. lines as in write_conversation, speaker: who says it, by name, tag or blueprint"""
         files, haks = self.drv.check.files(), self.haks()
         lines, said = dialogs.understood(lines)
+        for line in dialogs.every(lines):
+            if line.get("quest") or line.get("quest_entry"):
+                line["quest"], line["quest_entry"] = books.entry_of(line.get("quest") or "", line.get("quest_entry"), files)
         gone = {}
         for line in dialogs.every(lines):
             for key in ("if", "do"):
@@ -2959,7 +2975,7 @@ class Jobs:
         return f"There are: {', '.join(f'{name} {spot}' for name, spot in list(out.items())[:14])}" if out else "There is nobody yet: make_person makes people"
 
     def in_the_editor(self, name, lines):
-        """What only the toolset's own editor can do: some gestures, and entries of the journal"""
+        """What only the toolset's own editor may know: another gesture. It lists those that there are"""
         self.do("menu", command="conversation editor")
         self.waiting()
         try:

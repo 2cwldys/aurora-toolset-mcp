@@ -361,6 +361,7 @@ class Staged(Jobs):
 
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files
+    while_closed = imported
 
     def people(self, wanted, look=True, more=None):
         out = self.by_plan("people", wanted)

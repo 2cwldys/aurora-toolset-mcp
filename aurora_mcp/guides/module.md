@@ -39,7 +39,8 @@ toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor",
   If you replace one, keep its behaviour or players may be unable to respawn.
 - Tag-based item scripts (x2 system) need the standard x2_mod_def_* module scripts (unconfirmed): read existing names first.
 
-## Factions (Faction Editor; also Edit Factions on a creature's Advanced tab), repute.fac
+## Factions, repute.fac
+`set_properties("faction > Wolves", {"Parent": "Hostile"})` makes one, see guide conversations. By hand: the Faction Editor, or Edit Factions on a creature's Advanced tab.
 Standard: 0 PC, 1 Hostile, 2 Commoner, 3 Merchant, 4 Defender. New factions copy a parent (FactionParentID).
 FactionList: FactionName, FactionGlobal. RepList: FactionID1, FactionID2, FactionRep = how faction 2 sees faction 1:
 0-10 hostile, 11-89 neutral, 90-100 friendly. Feelings can be one-way.
@@ -47,7 +48,8 @@ FactionList: FactionName, FactionGlobal. RepList: FactionID1, FactionID2, Factio
 - A monster group that should fight another monster group needs its own faction set hostile both ways.
 - Commoners attacked nearby bring Defenders in. Don't put friendly NPCs in Hostile.
 
-## Journal (Journal Editor), module.jrl
+## Journal, module.jrl
+`set_properties("journal > QUEST_TAG", {"Name": "...", "10": "...", "20 end": "..."})` makes a quest, see guide conversations. By hand: the Journal Editor.
 Category: Name, Tag (32, unique), Priority (0 highest to 4 lowest), XP (given when a finishing entry is reached).
 Entry: ID (unique number inside the category; use 10, 20, 30 to leave gaps), Text, Finish Category (End).
 Fields: Categories[Tag, Name, Priority, XP, EntryList[ID, Text, End]].
