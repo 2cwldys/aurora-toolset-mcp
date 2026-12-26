@@ -63,7 +63,7 @@ def region_of(picture, laid):
     return (0, 0, 1, 1), kind
 
 
-def told_apart(parts):
+def told_apart(parts, first=0):
     """-> (the parts, each of one material, whose name is that of its Kind; {code: Kind}). What brings no picture stays as it is"""
     groups, out = {}, []  # {(picture, region): [kind, material, [(part, faces)]]}
     for part in parts:
@@ -75,7 +75,7 @@ def told_apart(parts):
             group = groups.setdefault((part.material.name, id(part.material), box), [kind, part.material, {}])
             group[2].setdefault(id(part), (part, []))[1].append(face)
     kinds = {}
-    for n, ((name, _, box), (kind, source, some)) in enumerate(groups.items()):
+    for n, ((name, _, box), (kind, source, some)) in enumerate(groups.items(), first):
         rows = [(part, face) for part, faces in some.values() for face in faces]
         area, meters = measured(rows)
         kinds[f"own{n}"] = one = Kind(f"own{n}", kind, source, box, (), area, meters)
@@ -150,6 +150,8 @@ def natural(words):
     if kind not in ("brick", "stone", "wood", "metal") or stuff.glows or re.search(LOUD, text) or "#" in text or not (limits := usual(kind)):
         return stuff
     named = paintbox.color_in(text)[0]
+    if any((found := pattern.search(text)) and paintbox.color_in(found[0])[0] for pattern, *_ in paintbox.known().stuff):  # "black iron" is a material of its own, and no iron that somebody painted
+        named = None
     color = stuff.mean
     if named and (plain := paintbox.color_in(text)[1]) and paintbox.materials_in(plain):
         own = paintbox.stuff(plain).mean

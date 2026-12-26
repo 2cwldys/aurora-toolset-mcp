@@ -27,6 +27,7 @@ sculpt(name="Iron Chest", begin="from scratch", steps=[
 - **Place:** `on top of`, `under`, `inside`, `around`, `behind`, `in front of`, `left of`, `right of` a piece; `on the front of`, `on the left side of` it; `under the corners of` it. Then `0.1 m up` or `0.2 m to the left` to
   correct. Or `at 0, -0.3, 1.2`: x to the right, y to the back, z up, for the middle of its foot. Without a place it stands on the ground in the middle.
 - **Material:** any that `make_thing` knows: black iron, old oak, white marble, bricks, dark red leather, glowing blue light. `with studs`, `with runes` adds a pattern.
+- **A thing of the game as a piece:** `add three swords on the front of the rack`, `add a spear in the right hand`, `add a skull on top of the back`, `add a ballista on top`. It comes as the game has it, in its own size and colors.
 - **Several:** `four legs under the corners of`, `6 studs in a row across the front of`, `8 spikes in a circle around`.
 
 | Step | Example |
@@ -35,10 +36,10 @@ sculpt(name="Iron Chest", begin="from scratch", steps=[
 | a shape of your own | `a rod from 0,0,0 to 0,0,1.6 to 0,-0.4,2, 6 cm thick, brass`; `an outline 0,0 1,0 0.5,0.8, 10 cm thick` seen from the front; `a profile 0.3,0 0.1,0.2 0.4,0.6` (radius, height), turned around |
 | cut | `cut a hole 0.2 m across through the front of the body`, `cut a doorway 0.8 m wide and 1.8 m high into the front of the wall`, `cut the ball out of the body` (another piece as the knife), `cut off the top 0.1 m of the vase` |
 | hollow | `hollow out the vase, walls 3 cm, open on top` |
-| form | `bend the horn 40 degrees to the left`, `twist the shaft 180 degrees`, `taper the top of the shaft to 60%`, `swell the shaft to 130%`, `round the edges of the lid by 2 cm`, `smooth the rock`, `make the rock rough by 3 cm` |
+| form | `bend the horn 40 degrees to the left`, `twist the shaft 180 degrees`, `taper the top of the shaft to 60%`, `swell the shaft to 130%`, `round the edges of the lid by 2 cm`, `make the body round` (seen from above), `smooth the rock`, `make the rock rough by 3 cm` |
 | place and size | `move the lid 0.1 m up`, `put the lid on top of the body`, `turn the lid 45 degrees`, `tilt the lid 20 degrees to the back`, `make the lid 0.8 m wide`, `make the lid 1.2 times larger` |
 | more of it | `repeat the post 5 times to the right, 0.4 m apart`, `mirror the horn from left to right` |
-| the rest | `paint the lid old oak`, `paint the bands brass` (also lock, wood, stone, cloth: what the original is made of), `add moss to the lid` (also rust, snow, blood, dirt), `add cracks to the body` (an uneven surface), `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
+| the rest | `paint the lid old oak`, `paint the bands brass` (also lock, wood, stone, cloth: what the original is made of), `add moss to the lid` (also rust, snow, blood, dirt), `add two cracks to the body` (dark, jagged grooves), `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
 | movement | `the lid opens at the back`, `the door opens at the left`, `the wheel turns around y` |
 
 ## Change a thing that is there
@@ -53,5 +54,5 @@ yourself, `begin` is a placeable by its name or blueprint, a model such as `plc_
 - **Thin things vanish:** less than 2 cm is not seen in the game.
 - **Triangles:** 300 to 2000 are good, 5000 the most. Rough and smooth make many: use them on one piece.
 - **A lid that opens** takes along what was put on it. Say it after everything lies on it.
-- **NOT DONE** means only that step and those after it. Give them again, said another way. All before it stays.
+- **NOT DONE** means that step, and those that the line names. Give them again, said another way. All else stays.
 - **No Blender here?** The answer says what the user can install. Until then `make_thing` with `parts` does much of it, see guide('things').
