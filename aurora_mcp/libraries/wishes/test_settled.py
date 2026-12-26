@@ -203,7 +203,7 @@ class Settled(unittest.TestCase):
         self.assertEqual(self.lines("Two bards sit there. Odilia, a woman in blue, sings, and Ruprecht, an old man in black, listens."), ["Odilia: a woman bard in blue, sings", "Ruprecht: an old man bard in black, listens"])
 
     def test_some_of_them_are_among_those_who_were_named_before(self):
-        self.assertEqual(self.lines("Six sailors sit at the table. Two of them are dwarves."), ["four sailors sit at the table", "two dwarf sailors sit at the table"])
+        self.assertEqual(self.lines("Six sailors sit at the table. Two of them are dwarves."), ["four sailors sit at the table", "two dwarf sailors called Sailor sit at the table"])
 
     def test_each_has_one(self):
         self.assertEqual(self.lines("A guard stands beside each door"), ["A guard stands beside the door"] * 2)
@@ -212,6 +212,12 @@ class Settled(unittest.TestCase):
     def test_whoever_is_wounded_or_dead_lies_there(self):
         for wish, line in (("A wounded sailor and a nurse", "a wounded sailor sleeps on the ground"), ("A dead orc lies in the snow, and tracks lead to the hills", "a dead orc sleeps on the ground"), ("A sick boy lies in a tent", "a sick boy sleeps on the ground")):
             self.assertIn(line, [one.lower() for one in self.lines(wish)], wish)
+
+    def test_one_place_is_enough_for_somebody(self):
+        self.assertEqual(self.lines("A cook stirs a big pot in front of the inn"), ["A cook stands beside the pot"])
+
+    def test_the_dead_are_not_made_again_because_they_lie_somewhere(self):
+        self.assertEqual({call[1]["who"] for call in self.calls("A dead troll lies in the field", "doing")}, {"A dead troll sleeps on the ground"})
 
     def test_whose_they_are_takes_nothing_from_what_they_do_and_wear(self):
         self.assertIn("a wife in a gray dress dances", self.lines("An innkeeper stands behind the bar. His wife in a gray dress dances"))

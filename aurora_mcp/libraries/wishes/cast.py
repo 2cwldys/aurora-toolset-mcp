@@ -119,6 +119,7 @@ def plainer(line):
     if re.match(r"(?:[A-Z][\w' ]*:\s*)?(?:an?|the|one)\s", line, re.I):  # one of three who "stand beside him"
         line = re.sub(r"(?<!^a )(?<!^A )(?<!^the )\b(stand|sit|wander|walk|sleep|lie|wait|guard|patrol|kneel|work|rest)(?=\s)(?!\s+on the wall)", lambda hit: hit[1] + "s", line, count=1)
     line = re.sub(r"(\b(?:in|at|into)\s+the\s+[\w-]+)\s+(?:beside|next to|near|behind|above|below)\s+the\s+[\w-]+", r"\1", line)  # "in the kitchen beside the hall" says where the kitchen is
+    line = re.sub(r"(\b(?:beside|behind|at)\s+the\s+[\w-]+)\s+(?:in front of|before|behind|near|beside|next to)\s+(?:the|an?)\s+[\w-]+", r"\1", line)  # one place is enough: "beside the cauldron in front of the hut"
     line = re.sub(r"\bsit(s?)\s+at\s+desks?\b", r"sit\1 at the desks", line)
     return trimmed(re.sub(r"\b(sits?|stands?|lies?|works?|kneels?|sleeps?)\s+(at|in|on|beside|near|behind|before)\s+an?\s+", r"\1 \2 the ", line, flags=re.I))
 
@@ -252,7 +253,7 @@ def some_are(wish, out):
             lines = lines[:-few]
         kind = trimmed(re.sub(r"^(?:an?|the)\s+", "", hit["kind"], flags=re.I))
         does = tail if few > 1 or not re.search(rf"\b{DOES}\b", one.line, re.I) else ""
-        own = one.line if few == 1 else f"{spelled(few)} {single(kind)} {all_.what}"
+        own = one.line if few == 1 else f"{spelled(few)} {single(kind)} {all_.what} called {noun.title()}"
         done[whole] = all_._replace(line="\n".join(lines), many=all_.many - few)
         done[n] = one._replace(line=f"{f'Old {noun}'.title() if few == 1 and re.search('old', kind, re.I) else noun.title()}: {own}{tail}" if few == 1 and does else f"{own}{tail}", many=few)
     return done

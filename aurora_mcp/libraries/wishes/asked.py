@@ -95,6 +95,8 @@ def looks(wish, start, end, about):
         piece = joint.end()
         stop = STOP.search(wish, piece, end)
         own = [*OWN.finditer(wish, piece, stop.start() if stop else end)]
+        if own and re.search(r"\b(?:gives?|free|when|if)\b", wish[piece:own[-1].start()], re.I):  # "gives the boy free when one brings her the staff"
+            break
         shade = COLORS.match(wish, piece, end) if re.search(r"\b(?:in|wear\w*)\s*$", joint[0], re.I) else None
         if not own and not shade or re.match(r"(?:do|make|give|put|choose|add)\b", wish[piece:], re.I):  # "a cook, and do their clothes"
             break

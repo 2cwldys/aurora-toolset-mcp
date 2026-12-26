@@ -34,7 +34,7 @@ class Asked(unittest.TestCase):
     def test_what_they_wear_and_hold(self):
         for wish, looks in (("Two guards in blue with halberds stand at the gate", ["blue", "halberds"]), ("the general in red plate and a red cloak talks to a bard", ["red plate", "a red cloak"]),
                             ("a king with a white beard and a golden crown", ["a white beard", "a golden crown"]), ("a priestess in white prays", ["white"]), ("an elf in green and gold", ["green and gold"]),
-                            ("an ambassador from the desert in white", ["white"]), ("a smith with a hammer, who sings", ["a hammer"]), ("a guard with a dog", []), ("give the king a red cloak", ["a red cloak"]), ("a maid in the kitchen", [])):
+                            ("an ambassador from the desert in white", ["white"]), ("a smith with a hammer, who sings", ["a hammer"]), ("a guard with a dog", []), ("A hag gives the boy free when one brings her the staff", []), ("give the king a red cloak", ["a red cloak"]), ("a maid in the kitchen", [])):
             self.assertEqual([words for words, _, about in self.heard(wish) if about], looks, wish)
         self.assertEqual(self.heard("two maids in white")[1], ("white", 1, "two maids"))
 
