@@ -170,5 +170,17 @@ class Settled(unittest.TestCase):
         self.assertFalse(re.search("Traceback", str(self.of("a stall"))))
 
 
+    def test_what_one_of_them_does_is_said_of_one(self):
+        self.assertEqual(self.lines("Four guards in blue play dice, and one sleeps on the floor"), ["three guards in blue sit together", "a guard in blue sleeps on the floor"])
+        self.assertEqual(self.lines("Two guards play dice, a third one walks around"), ["two guards sit together", "a guard wanders around"])
+
+    def test_what_they_wear_stands_with_who_they_are(self):
+        self.assertEqual(self.lines("Three nuns in white robes live there: two pray in the chapel, one works at the desk"), ["two nuns in white robes pray in the chapel", "a nun in white robes works at the desk"])
+
+    def test_what_nobody_can_do_becomes_the_nearest_thing(self):
+        for wish, line in (("Two men chop wood", "two men work"), ("A priest hands out soup from a kettle", "a priest stands beside the kettle"), ("Four students hide behind a cart", "four students stand behind the cart"), ("A boy runs from tent to tent", "a boy wanders around")):
+            self.assertEqual([one.lower() for one in self.lines(wish)], [line], wish)
+
+
 if __name__ == "__main__":
     unittest.main()
