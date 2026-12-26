@@ -233,6 +233,9 @@ class Shelf(unittest.TestCase):
         wrong = ["libraries/night_lamps/study/night_lamps.md has 0 pictures", "make_night_lamps has no study page", "make_rule has no study page", "libraries/rules/study/rules.md has 1 pictures"]
         with mock.patch.object(study, "files", lambda home: [page.path]), mock.patch.object(study, "wrong", lambda home: wrong):
             self.assertEqual(shelving.unexplained("night_lamps"), wrong[:2])
+            page.path.write_text("It lies in C:" + "/Users/" + "anna/lamps", "utf-8")
+            self.assertEqual([one.split(",")[0] for one in shelving.unexplained("night_lamps")], ["study/night_lamps.md holds something private", *wrong[:2]])
+            self.assertEqual(shelving.check("night_lamps", self.dir), [])  # it doesn't open the page: on GitHub these tests don't run when only that has changed
         self.assertEqual(shelving.unexplained("nobody"), [])
 
     def test_who_makes_one_hears_of_kept_results(self):
