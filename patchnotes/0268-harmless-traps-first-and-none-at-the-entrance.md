@@ -20,3 +20,4 @@ Players learn on a small trap what waits for them later. Nobody dies in the door
 ## Commits in it
 
 - Traps get harder the deeper they lie, and stay away from the entrance, when the user says so
+- The kept result of rising levels has the worse trap of a room deeper inside

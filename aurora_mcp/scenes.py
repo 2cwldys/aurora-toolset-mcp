@@ -19,6 +19,7 @@ import doll
 import flags
 import gamesounds
 import hakbox
+import loadpane
 import modeltext
 import palette
 import stage
@@ -27,6 +28,7 @@ import tilebook
 import tilesense
 import wardrobe
 import wavebox
+from gamepictures import read_picture
 from module_check import load_gff
 from shelf import Hook
 from terrain import TILE
@@ -237,6 +239,23 @@ class Stage:
             return ""
         look = next((look for size in "hlm" if (look := self.pictures.look(f"po_{name}{size}"))), None) if name else None
         return f"pictures/{look.file}" if look else ""
+
+    def flat(self, picture):
+        """A picture as it is, for the page: as {"picture": ...} among what can be read there, or in a fact -> its file"""
+        picture = picture.convert("RGB")
+        file = f"{hashlib.sha1(repr(picture.size).encode() + picture.tobytes()).hexdigest()[:20]}.jpg"
+        if not (self.pictures.folder / file).exists():
+            stage.saved(picture, self.pictures.folder / file, "JPEG", quality=92)
+        return f"pictures/{file}"
+
+    def waiting(self, are):
+        """The fact that tells what players see while an area loads, or none where the game takes any of its own. are: the fields of its .are"""
+        try:
+            name = str(self.row("loadscreens", int(are.get("LoadScreenID", 0))).get("BMPRESREF") or "").lower()
+        except ValueError:  # a made-up game without that table
+            return []
+        file = next((file for ending in ("dds", "tga") if name and self.pictures.find(file := f"{name}.{ending}")), "")
+        return [["Loading screen", "", "", self.flat(loadpane.unfolded(read_picture(self.pictures.find(file), file))), "wide"]] if file else []
 
     def placeable(self, fields, name=""):
         cells = self.row("placeables", int(fields.get("Appearance", 0)))
@@ -461,7 +480,7 @@ class Stage:
         light, fixed = lights_of(are, tileset)
         more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
-                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *more[:12]]} | ({"tells": more} if more else {}) | words)
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *more[:12]]} | ({"tells": more} if more else {}) | words)
 
     def standing(self, kind, entry, around=()):
         """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""

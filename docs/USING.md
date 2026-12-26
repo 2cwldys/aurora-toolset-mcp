@@ -377,6 +377,16 @@ Ask "how hard is the old mine?", and the agent measures it: the fights, what lie
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
 
+## Loading screens
+While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
+
+- **What it shows:** "of the throne", "by night", "at dusk", "without people", "closer". Enemies are left out unless you want them: they shall be a surprise.
+- **How it looks:** "like an old painting", "sepia", "black and white", "darker", "with its name".
+- **Or your own picture,** or one of the game's: "use Castle03". "The game's own again" takes it back.
+- **At once with the area:** "a hall with a throne, with a loading screen of its own by night".
+
+Players need your hak for it, about three quarters of a megabyte for each area.
+
 ## Sounds
 Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".
 

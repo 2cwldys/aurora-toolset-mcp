@@ -48,15 +48,12 @@ import tempfile
 import time
 import traceback
 import zlib
-from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
 APART = {"engine": HERE / "kept", "together": HERE / "kept" / "together"}  # the cases that belong to no single library
-# These libraries had no kept results yet when each thing that a library adds began to need one. The list only gets shorter (test_kept.py)
-STILL = {"armor"}
 INSTALLED, NONE = "installed", "none"
 MEASURE = ("kept.py", "paper.py", "digests.py")  # what makes and compares a result
 SAME = {"true": True, "false": False, "null": None}  # as clients write them
@@ -83,6 +80,10 @@ class Made(NamedTuple):
     digest: str
     ran: frozenset   # the parts of libraries that ran for it
     pictures: tuple  # (title, picture) of all there is to see, if somebody wants to look
+
+
+class Enough(Exception):
+    """An answer is another one already, so nobody needs the rest"""
 
 
 # ---- their files -----------------------------------------------------------------------------
@@ -139,13 +140,10 @@ def parts():
     import paper
     import shelf
     out = {f"{library.name} {tool.do.__name__}": Part(library.name, None, tool, (tool.do,)) for library in shelf.SHELF.values() for tool in library.tools}
-    many = Counter()
-    for name, hook in shelf.HOOKS.items():
-        for entry in hook if getattr(hook, "tools", True) else ():  # what only the page asks for is in no answer of a tool
-            does = tuple(paper.functions(entry))
-            if library := next((found for one in does if (found := shelf.of(one))), None):  # the engine hangs up some, too
-                many[library.name, name] += 1
-                number = many[library.name, name]
+    for library in shelf.SHELF.values():
+        for name, entries in library.hung.items():
+            hook, some = shelf.HOOKS[name], [(entry, does) for entry in entries if (does := tuple(paper.functions(entry)))]  # a plain word can't run
+            for number, (entry, does) in enumerate(some if getattr(hook, "tools", True) else (), 1):  # what only the page asks for is in no answer of a tool
                 out[f"{library.name} {name}" + (f" {number}" if number > 1 else "")] = Part(library.name, hook, entry, does)
     return out
 
@@ -257,8 +255,9 @@ def says(server, words):
 
 
 @leaves_nothing()
-def made(case, look=False, without=None, shown_first=False):
-    """What it becomes with today's code. look: with pictures. without: the name of a part of a library that isn't there this time. shown_first: all of it is only shown, and then made after a yes"""
+def made(case, look=False, without=None, shown_first=False, until=""):
+    """What it becomes with today's code. look: with pictures. without: the name of a part of a library that isn't there this time. shown_first: all of it is only shown, and then made after a yes.
+    until: its digest. As soon as an answer isn't the one that stands there: Enough"""
     import allowed
     import aurora_mcp
     import content
@@ -293,6 +292,8 @@ def made(case, look=False, without=None, shown_first=False):
             for number, call in enumerate(case.calls, 1):
                 tool, values = meant(call)
                 answered(number, tool, functools.partial(module.call, tool, **values))
+                if until and digests.compare("\n".join(until.splitlines()[:len(out)]), "\n".join(out)):
+                    raise Enough
             if shown_first:
                 if early := [*sorted(name for name, data in module.files().items() if before.get(name) != data), *(f"{name}.hak" for name in module.haks())]:
                     out.append(f"{BROKE} the promise\n  - made before the user had said yes: {', '.join(early[:8])}")
@@ -335,13 +336,13 @@ def matters(case, first, name):
     if parts()[name].hook is None:
         return True  # a tool that it calls
     try:
-        return bool(digests.compare(first.digest, made(case, without=name).digest))
-    except Exception:  # without it nothing comes of it at all
+        return bool(digests.compare(first.digest, made(case, without=name, until=first.digest).digest))
+    except Exception:  # without it nothing comes of it at all, or its first answer tells it
         return True
 
 
 def shown(case, first, believed=(), settled=()):
-    """The parts of libraries without which it would become something else, as they stand in its file. Each costs one more making, but for those that are believed, for it showed them before,
+    """The parts of libraries without which it would become something else, as they stand in its file. Each costs one more making, up to the first answer that is another one, but for those that are believed, for it showed them before,
     and those that are settled, for another result shows them"""
     return tuple(name for name in sorted(first.ran) if name in believed or name not in settled and matters(case, first, name))
 

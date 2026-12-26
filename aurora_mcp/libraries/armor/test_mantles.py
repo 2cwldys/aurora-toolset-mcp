@@ -55,6 +55,10 @@ class Words(unittest.TestCase):
             self.assertEqual(got[1], words)
             self.assertEqual(" ".join(line.replace(got[0], " ", 1).split()), rest)
         self.assertIsNone(mantles.worn_in("a guard in a red cloak"))
+        for more in ("a sword", "a hammer", "a golden crown", "red eyes"):  # it was painted onto the cloak, and the hand stayed empty
+            for joint in (" and ", ", ", ", with "):
+                self.assertEqual(mantles.worn_in(f"a knight in plate with a ragged black cloak{joint}{more}")[1], "a ragged black cloak")
+        self.assertEqual(mantles.worn_in("a knight with a ragged black cloak with a sword on the back and a sword")[1], "a ragged black cloak with a sword on the back")
 
 
 @unittest.skipUnless(GAME, "needs the bones of the game's cloaks")

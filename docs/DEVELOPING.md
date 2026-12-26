@@ -124,10 +124,14 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 | `runtime\python.exe workflow_harness\harness.py ...` | What it does |
 |---|---|
 | `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. Then what needs the game, or only looked for it, with the one of this computer. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
+| `owed` | The tests that could not be done while a game ran. `check` does them by itself, too, once no game runs |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
 | `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
+
+**After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
+game: tests that say so (`self.skipTest("A game runs, ...")`) turn nothing red. They are noted as owed, and are done first as soon as no game runs.
 
 You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
@@ -159,7 +163,7 @@ goes over one, shorten its first lines, for that is what a local model reads.
 modules of its own. `local_agent\trials.py proven` lists every tool and library with the wish that proved that a local model can use it, or `not proven yet`. It counts from the talks that stay
 on this computer, so what you add stands in the list by itself.
 
-`local_agent\hardones.py` has ten hard wishes with 24 to 50 demands each, and by hand what must be true of the saved module then. They run only when you name them: `local_agent\trials.py court`.
+`local_agent\hardones.py` has ten hard wishes with 29 to 57 demands each, and by hand what must be true of the saved module then. They run only when you name them: `local_agent\trials.py court`.
 `local_agent\trials.py count court "C:\...\X.mod"` counts a module that anybody else has built, with any model or none, in the same way: `31 of 32, 96 %. Missing: ...`. Of two of them only the count is
 told: whoever mends for what was missing there has no wish left that shows how it does with a new one. Below it stands what the libraries themselves hear in that wish and find of it (`demands.py`).
 

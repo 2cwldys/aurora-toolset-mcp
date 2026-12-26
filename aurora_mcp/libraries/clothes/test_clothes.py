@@ -32,6 +32,7 @@ class Clothes(base.WithToolset):
         self.assertEqual(look("cloak of stars")[0], 15)
         self.assertEqual([look(w) for w in ("cloak of protection", "full plate")], [None] * 2)
         again = cloaks.changed("Red Cloak", cloaks.understood("cloak: dark blue with gold trim"), 1)  # the plain cut has no trim, another one has
+        self.assertEqual(look("a runed black cloak"), (2, "black", "", "Runed Black Cloak"))
         self.assertEqual((again.title, again.look, cloaks.changed(again.title, cloaks.understood("cloak: dark blue with gold trim"), 6)), ("Dark Blue Cloak with Gold Trim", 6, again))
         kept = cloaks.changed("Red Cloak", cloaks.understood("cloak: green"), 3)  # somebody chose another cut by hand
         self.assertEqual((kept.title, kept.look, kept.dyes["Cloth 1"], kept.dyes["Leather 1"]), ("Green Cloak", 3, "green", "green"))

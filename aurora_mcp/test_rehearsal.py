@@ -14,6 +14,8 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import aurora_mcp
 import browser
+import glb
+import modeltext
 import module_check
 import paper
 import plans
@@ -51,6 +53,8 @@ class News(unittest.TestCase):
         self.assertTrue(rehearsal.news(before, area("barrel", *["crate"] * 4)))
         self.assertTrue(rehearsal.news(before, area("barrel", SunFogColor=gff.Dword(5))).ground)
         self.assertFalse(rehearsal.news(before, area("barrel", Comments=gff.CExoString("a note"))).ground)
+        self.assertFalse(rehearsal.news(before, area("barrel", LoadScreenID=gff.Word(334), Comments=gff.CExoString("a note"))))  # nobody sees that in the area
+        self.assertTrue(rehearsal.news(before, area("barrel", LoadScreenID=gff.Word(334), SunFogColor=gff.Dword(5))))
         new = rehearsal.news(before, {**before, "hall.are": b"", **{"hall" + name[4:]: data for name, data in area("table").items()}}, "yard")
         self.assertEqual((new.areas, new.ground, new.unknown, new.placed), (("hall",), True, True, 1))
 
@@ -718,6 +722,22 @@ class Wishes(Stage):
         self.assertEqual((self.pages, self.recipes.get()["title"]), (["light of blue fire"], "Ice Burst"))
         self.untouched()
 
+    def test_of_what_an_area_has_only_one_the_last_counts(self):
+        """Each other way to paint its loading screen was one more step of the wish, and all of them would have been made"""
+        def screen(area, how=""):
+            aurora_mcp.dry[f"{area}.tga"] = how.encode()
+            return f"{area}: painted {how}"
+        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True)
+        self.camp()
+        with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "screen" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
+            do = lambda **given: aurora_mcp.shown_first("screen", given, lambda: "in earnest")
+            for how in ("by day", "by night"):
+                do(area="area1", how=how)
+            do(area="Goblin Camp", how="sepia")
+            do(area="Old Yard", how="closer")
+        self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
+        self.assertEqual(self.pages[-1], "Old Yard closer")
+
     def test_what_goes_through_the_work_of_the_user_is_always_shown(self):
         """A tool of a library with looks: one that only measures sees the stage, one that changes a single variable is shown all the same"""
         def grade(area, what="", more=1):
@@ -801,6 +821,29 @@ class OwnLooks(unittest.TestCase):
         self.assertEqual({int(module_check.load_gff(files[f"{code}.uti"])[0]["ModelPart3"]) for code in ("black_longswo", "red_longsword")}, {15, 16})
         self.assertEqual(sum(bool(re.fullmatch(r"wswls_t_\d+\.mdl", name)) for name in hak), 2)
         self.assertEqual([name for name in sorted(hak) if name.endswith((".utp", ".wav"))], ["growl_1.wav", "growl_2.wav", "growl_22.wav", "growl_3.wav", "stool_2.utp", "wooden_stool.utp"])
+
+    def test_the_same_words_for_another_model_show_it_again(self):
+        """Who changes a model in Blender saves it under its old name. The same call was refused then, as step 1 of the preview, which is there already, and nobody saw the new shape before the yes"""
+        tower = dict(hak="my_things", code="my_tower", name="Watchtower", model="tower.glb")
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            say = lambda tool, **values: "\n".join(one for one in module.call(tool, **values) if isinstance(one, str))
+            self.assertIn("4.00 x 4.00 x 8.00 m", say("make_placeable", **tower))
+            say("make_thing", what="a stool")
+            for tool, values in (("make_placeable", tower), ("make_thing", {"what": "a stool"})):
+                with self.assertRaisesRegex(Exception, "That is step . of preview 1 already, so nothing was added"):
+                    say(tool, **values)
+            path = module.home / "workspace" / "tower.glb"
+            glb.write(path, [part.moved(lambda p: (p[0], p[1], p[2] / 2)) for part in glb.read(path)])
+            told = say("make_placeable", **tower)
+            self.assertIn("4.00 x 4.00 x 4.00 m", told)
+            self.assertIn("1. placeable Watchtower; 2. thing a stool", told)
+            say("world", says="dark oak and black iron")
+            self.assertIn("what it is made of from 'dark oak and black iron'", say("make_thing", what="a stool"))
+            with self.assertRaisesRegex(Exception, "That is step 1 of preview 1 already"):
+                say("make_placeable", **tower)
+            module.yes()
+            corners = [spot for node in modeltext.read(module.haks()["my_things"]["my_tower.mdl"]).nodes for spot in node.tables.get("verts", ())]
+            self.assertEqual(max(float(spot[2]) for spot in corners), 4)  # what they saw last
 
     def test_nobody_who_makes_something_asks_the_disk_alone(self):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""

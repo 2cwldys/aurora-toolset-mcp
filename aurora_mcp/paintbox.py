@@ -668,6 +668,7 @@ def spiral(relief, unit, around):
     relief.bars([((-w, h * (n - 1) / turns), (2 * w, h * (n + 2) / turns)) for n in range(-2, turns + 2)], unit * 0.35, 0.55, True)
 
 
+RUNED = r"rune(?:d|[- ](?:covered|carved|etched|marked|engraved|inscribed))|runic"  # said of a thing that has runes. A color beside it is that of the thing: "a runed black sword"
 PATTERNS = (  # what people call it; the larger things first, for what is drawn last lies on top
     ("planks", r"planks?|planked|boards?|slats?|staves?|floorboards?", planks), ("bricks", r"bricks?", functools.partial(blocks, high=0.3, long=0.8)),
     ("blocks", r"blocks?|masonry|ashlar|stones", blocks), ("tiles", r"tiles?|tiled", tiles), ("checker", r"checke?r(ed|board)?|chess(board)?", checker), ("stripes", r"stripes?|striped", stripes), ("books", r"books?|book ?backs?", books), ("swirl", r"swirls?|whirls?|vortex", swirl), ("flames", r"flames?", flames),
@@ -675,7 +676,7 @@ PATTERNS = (  # what people call it; the larger things first, for what is drawn 
     ("grid", r"grid|squares?|waffle|bars|mesh", grid), ("lattice", r"(x[- ]?)?lattices?|latticework|diamonds?|trellis|criss[- ]?cross(ed)?|cross[- ]?hatch(ed|ing)?|diagonals?|x's|xs", lattice),
     ("cross", r"x|x[- ]?brace[ds]?|cross(ed|es)?|cross[- ]brac(es?|ed|ing)|saltire|big x", cross_), ("spiral", r"spirals?|spiral(l?ed|ling)|twist(ed)?|winding", spiral),
     ("bands", r"bands?|banded|straps?|strapped|hoops?|hooped|bound", bands), ("meander", r"meanders?|greek key|key pattern|ornaments?|ornate|knotwork|knots?", meander),
-    ("runes", r"runes?|runic|glyphs?|symbols|inscriptions?|letters|writing", runes), ("frame", r"frames?|framed|borders?|rims?|edges?|edged|trim(med)?", frame),
+    ("runes", rf"runes?|{RUNED}|glyphs?|symbols|inscriptions?|letters|writing", runes), ("frame", r"frames?|framed|borders?|rims?|edges?|edged|trim(med)?", frame),
     ("studs", r"studs?|studded|rivets?|riveted|nails?|nailed|knobs?", studs), ("text", r"(?!)", lettered))  # text comes from says, never from a word for it
 PLAIN = r"plain|none|no pattern|smooth|simple|nothing|"
 

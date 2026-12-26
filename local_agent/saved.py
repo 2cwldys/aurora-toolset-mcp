@@ -78,10 +78,10 @@ class Built:
 
     def who(self, words):
         """words: a pattern, for the beginning of a word in the name, the tag or the blueprint"""
-        return [one for one in self.people if re.search(rf"\b(?:{words})", one["words"])]
+        return [one for one in self.people if re.search(rf"(?:^|\b)(?:{words})", one["words"])]
 
     def what(self, words):
-        return [one for one in self.things if re.search(rf"\b(?:{words})", one["words"])]
+        return [one for one in self.things if re.search(rf"(?:^|\b)(?:{words})", one["words"])]
 
     def inside(self, area):
         return bool(self.plan.tileset(area).interior)
