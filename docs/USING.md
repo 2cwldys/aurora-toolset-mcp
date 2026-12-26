@@ -431,6 +431,16 @@ Say who lies in wait. The rest is worked out from your area: the spot where ever
 It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
 [Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
 
+## Patrols, and notes on the map
+"Show me who walks where in the Old Crypt." Each guard's way is drawn over the ground in a color of its own, with a light that walks along it, and what is wrong is red. The list beside the page has a tab for it, with every area in which somebody walks.
+
+- **Give somebody a way:** "a guard who patrols from the inn to the smithy and the well", "the cook patrols between the table and the door", "a guard who patrols the village" for a way past all houses.
+- **"Why doesn't the guard walk?"** The game says nothing if one flag is numbered wrong, or if no script lets him go. Here you get the reason, and what puts it right. It is looked for in every area that is looked over, also in modules that somebody else made.
+- **Notes on the map:** "a note on the map at the door of the inn that says 'The Gilded Oak'". It says exactly what you wrote. "A hidden note 'Secret vault' in the last chamber" comes to light when a script or a conversation shows it.
+- **All ways out:** "put notes on the map at all ways out" names each door after the area behind it.
+
+[Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
+
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
 

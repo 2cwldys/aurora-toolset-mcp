@@ -40,7 +40,7 @@ The engine is always first. If a library needs something that others could use a
 
 | What for | Libraries |
 |---|---|
-| Places | `rooms`, `villages`, `tilesets`, `levels`, `scaling`, `loading` |
+| Places | `rooms`, `villages`, `tilesets`, `levels`, `scaling`, `waypoints`, `loading` |
 | People and creatures | `people`, `equipment`, `bodies`, `life`, `speech`, `portraits`, `monsters` |
 | Things | `things`, `weapons`, `sculpting`, `textures`, `sounds` |
 | Rules and scripts | `rules`, `scripts`, `nwnx` |
