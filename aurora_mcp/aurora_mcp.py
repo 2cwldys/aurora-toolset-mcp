@@ -1030,7 +1030,8 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
     their strength). For place: what = the name, or the blueprint name if several have the same name."""
     rows = jobs().blueprints(kind)
     found = [r for r in rows if contains.lower() in " > ".join(r["path"]).lower() or contains.lower() in r["resref"].lower()]
-    return listed(found, 80) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
+    other = guests.whose(module_haks(), own_files(), contains, [ENDINGS[kind]], part=True).strip() if its_module() else ""
+    return "\n".join(filter(None, [listed(found, 80), other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
         "with kind building and the name. Folders: " + ", ".join(sorted({' > '.join(r['path'][:-1]) for r in rows}))
 
 
@@ -2482,10 +2483,13 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
 def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
     kinds, names, own = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}, hakbox.all_names(hak), own_files()
+    away = guests.elsewhere(hak, own)
     for ending, code in kinds.items():  # the pictures of both would have the same names
-        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own}  # the module has the blueprint, and the hak its pictures
+        there = names if f"{code}{ending}" in own or not any(n in names and not n.endswith(".2da") for n in files) else {*names, *own, *away}  # a module has the blueprint, and the hak its pictures
         if other := [n for n in there if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
+        if own and (theirs := away.get(f"{code}{ending}")):
+            said = [*said, f"LOOK: {next(iter(guests.called({f'{code}{ending}': theirs})))}, made for {theirs[1] or 'another module'}, has the same code in {hak}.hak, so it looks like this from now on, too. If this is another thing: once more with a code of its own."]
     if dry is not None:
         dry.update(files | (blueprints or {}))
         return ["\n".join(said)]
@@ -2535,16 +2539,18 @@ def goes_into(steps):
     return list(dict.fromkeys(str(name).lower().removesuffix(".hak") for name in names if name and name is not inspect.Parameter.empty))
 
 
-def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
+def brought_in(hak, files, blueprints=None, meanwhile=None, later=None, belong=None):
     """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
-    blueprints: {file: bytes} that go into the module itself. later: those that the caller brings into it afterwards. meanwhile: is called with the module while no program has it open"""
+    blueprints: {file: bytes} that go into the module itself. later: those that the caller brings into it afterwards. meanwhile: is called with the module while no program has it open.
+    belong: {blueprint: [those of the files that were made with it]}, else all belong to each of the blueprints"""
     if dry is not None:
+        said = []
         if dry is terrain.over:
-            session.added(files, blueprints)
+            said = session.added(files, blueprints)
             session.alone |= bool(meanwhile)
         else:
             dry.update(files | (blueprints or {}))
-        return ""
+        return "\n".join(said)
     def write(into):
         done = into(hak, files, DATA / "backups")
         WRITTEN.append(done[0].stem)
@@ -2554,19 +2560,22 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
         path, fresh = write(guests.put)
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
     # One that this hak has from before is changed there, too: the toolset takes that of the module, and the game that of the hak (nwn.wiki, "Content Load Order"; not tried in the game yet)
-    mine, waits = {**(later or {}), **(blueprints or {})}, guests.waiting(hak)
+    mine, waits, name = {**(later or {}), **(blueprints or {})}, guests.waiting(hak), session.module.stem.removesuffix("_agent")
+    was = {file: own_files()[file] for file in blueprints or () if file in own_files()}
+    belong = {file: [*files] for file in blueprints or ()} if belong is None else belong
     files = files | {file: mine[file] for file in (hakbox.files_of(hakbox.hak_path(hak), missing=()) if mine else ()) if file in mine and file not in waits}
     if not files:
         jobs().imported(blueprints, DATA / "import")
-        guests.arrived(hak, mine)
-        return "The blueprint is in the module and in the palette under Custom. It needed no hak."
+        guests.arrived(hak, mine, name)
+        return "\n".join(["The blueprint is in the module and in the palette under Custom. It needed no hak.", *jobs().go_along(was)])
     blueprints = {file: data for file, data in guests.due(hak, own_files()).items() if file not in mine} | (blueprints or {})  # those that wait in the hak come along
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
     bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
     close_toolset(True)
     try:
         path, _ = write(guests.leave)
-        guests.arrived(hak, mine)  # nobody needs what was made under these names before
+        guests.arrived(hak, mine, name)  # nobody needs what was made under these names before
+        guests.at_home(hak, {file: mine[file] for file in belong if file in mine}, belong, name)
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
@@ -2586,7 +2595,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None):
     if blueprints and not bare:
         jobs().imported(blueprints, DATA / "import")
     jobs().show_blueprints(DATA / "import")
-    return f"{path} {how}. New things are in the palette under Custom."
+    return "\n".join([f"{path} {how}. New things are in the palette under Custom.", *jobs().go_along(was)])
 
 
 def brought_whole(new):
@@ -2780,7 +2789,7 @@ def made_by(maker, rows, tools):
 def forge(maker, title, sentence, hak="my_things"):
     """A new look for an item, from the library that has one -> (its code, [what to say], [pictures])"""
     own = own_files()
-    files, blueprints, made = made_by(maker, [(title, sentence)], made_for(hak, own, without=maker))
+    files, blueprints, made = made_by(maker, [(title, sentence)], made_for(hak, without=maker))
     return made[0].code, [*(one.told for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(one.picture) for one in made if one.picture]
 
 
@@ -2813,7 +2822,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
     also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
     also, held = {**terrain.over} if also is None else also, {}
-    own, haks, tables = own_files() if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
+    own, haks, tables = guests.at_hand(hak, own_files()) if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
 
     def table(name):
         if (data := also.get(f"{name}.2da")) is None:
@@ -3146,7 +3155,7 @@ Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file:
 
 def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, also=None, **look):
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
-    own, tables, asked = own_files(), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
+    own, tables, asked = guests.at_hand(hak, own_files()), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
     extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
     out, todo = Crafted({}, {}, [], {}, []), {}
@@ -3903,7 +3912,7 @@ def acted(name, values):
             with only_tried() as files:
                 said = (own.do if own else globals()[name])(**values)
             prints = {file: data for file, data in files.items() if file[-4:] in (".utp", ".uti", ".utc")}
-            session.added({file: data for file, data in files.items() if file not in prints}, prints)
+            said = [*([said] if isinstance(said, str) else said), *session.added({file: data for file, data in files.items() if file not in prints}, prints)]
         else:
             said = (own.do if own else globals()[name])(**values)
     return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
@@ -4450,7 +4459,7 @@ def at_once(number, steps, seen=None):
         return 0, []
     if seen.files:
         try:
-            in_hak = brought_in(*seen.into, {**seen.files}, later=seen.changes)
+            in_hak = brought_in(*seen.into, {**seen.files}, later=seen.changes, belong=seen.belong)
         except (ToolError, ValueError, RuntimeError):
             return 0, []  # one by one it says why
         work = jobs()  # the toolset opened the module anew for that
@@ -4702,14 +4711,17 @@ def add_haks(haks: list[str], on_top: bool = False) -> str:
     What you made before its hak was in the module goes into the module itself with that, where edit_blueprint finds it. After you renewed a hak that the module
     has, and opened the module again, it does the same, and brings new blueprints into the palette.
     A tileset in one of them can then be used with new_area, a blueprint with place."""
-    came, stay = guests.sorted_out([hak.lower().removesuffix(".hak") for hak in (*haks, *module_haks())], own_files())
+    before = own_files()
+    came, stay = guests.sorted_out([hak.lower().removesuffix(".hak") for hak in (*haks, *module_haks())], before)
     new = jobs().add_haks(haks, on_top)
     shown_now = [name for name in jobs().show_blueprints(DATA / "import") if name not in came]
     came = [name for name in came if name in own_files()]  # without an area they still wait
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
             + (f". In the module itself now, where they can be changed: {', '.join(name[:-4] for name in came)}" if came else "")
             + (f". The module has its own, which stay (edit_blueprint changes them): {', '.join(name[:-4] for name in stay)}" if stay else "")
-            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks)))
+            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks))
+            + "".join(f"\n{line}" for line in jobs().go_along({name: before[name] for name in came if name in before}))
+            + "".join(f"\n{line}" for hak in haks if (line := guests.told_of(hak, own_files(), now().module.stem.removesuffix("_agent")))))
 
 
 def without_words(hak):

@@ -199,9 +199,8 @@ def why_not():
 def world():
     """For kept results: the small game, and a played Blender. Without pictures: sizes and counts tell enough there"""
     import test_smallgame
-    small, no_picture = test_smallgame.world(), lambda *a, **k: None
-    return small._replace(files=small.files | {"placeableobjsnds.2da": b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest_large a b c **** d wood\n"},
-                          instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
+    no_picture = lambda *a, **k: None
+    return test_smallgame.with_lids()._replace(instead=((blender, "at_work", Played().at_work), (studio, "picture_of", no_picture), (studio.workshop, "picture_of", no_picture)))
 
 
 def step(line, *names):
@@ -610,7 +609,26 @@ class OnPaper(unittest.TestCase):
             with self.assertRaisesRegex(Exception, "That is step 1 of preview 1 already"):
                 say("make_thing", what="sculpted Old Oak")
             module.yes()
-            self.assertEqual([one for one in module.haks()["my_things"] if one.startswith("old_oak") and one.endswith(".utp")], ["old_oak.utp"])
+            self.assertEqual([one for one in module.files() if one.startswith("old_oak")], ["old_oak.utp"])
+
+    def test_with_another_shape_it_keeps_what_it_got(self):
+        """Its blueprint lay in the hak, where the toolset can't open it. A lock and a name of its own were gone with the next shape"""
+        import paper
+        import whole
+        from module_check import load_gff, packed
+        from nwn import gff
+        with paper.opened(world()) as module:
+            for size in (0.5, 0.7):
+                module.call("sculpt", name="Old Oak", begin="nothing", steps=[f"add a box called body, 1 x 0.6 x {size} m, black iron"])
+                said = str(module.call("make_thing", what="sculpted Old Oak", use="container")[0])
+                fields, kind = load_gff(module.files()["old_oak.utp"])
+                if size == 0.5:
+                    self.assertIn("Made 'Old Oak', blueprint old_oak, a container", said)
+                    fields |= {"Locked": gff.Byte(1), "LocName": whole.words("Grandma's Chest")}
+                    module.take({"old_oak.utp": packed(fields, kind)})
+            self.assertIn("Changed \"Grandma's Chest\", blueprint old_oak, a container, 1.00 x 0.60 x 0.70 m", said)
+            self.assertEqual((fields["Locked"], [*fields["LocName"].entries.values()]), (1, ["Grandma's Chest"]))
+            self.assertEqual([one for one in module.haks()["my_things"] if one.endswith(".utp")], [])
 
     def test_one_called_like_a_sword_gets_files_of_its_own(self):
         """It took no notice of what its own hak holds, so the pictures of the sword could become those of the statue. Shown first it had another name than made at once"""
@@ -621,7 +639,7 @@ class OnPaper(unittest.TestCase):
                 module.call("sculpt", name="Thorn", begin="nothing", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron"])
                 module.call("make_thing", what="sculpted Thorn")
                 module.yes()
-                self.assertEqual([one for one in sorted(module.haks()["my_things"]) if one.endswith((".utp", ".pwk")) or one == "thorn_1.dds"], ["thorn2.pwk", "thorn2.utp", "thorn_1.dds"])
+                self.assertEqual([one for one in sorted({**module.haks()["my_things"], **module.files()}) if one.endswith((".utp", ".pwk")) or one == "thorn_1.dds"], ["thorn2.pwk", "thorn2.utp", "thorn_1.dds"])
 
 
 @unittest.skipIf(why_not(), why_not() or "-")

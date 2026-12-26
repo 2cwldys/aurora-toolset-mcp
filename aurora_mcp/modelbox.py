@@ -11,10 +11,12 @@ from nwn.gff import CExoLocString
 from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
+import footprint
 import gamemodels
 import dyelayers
 import gamesounds
 import glb
+import guests
 import hakbox
 import mender
 import modeltext
@@ -397,14 +399,17 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
                                              "BodyBag": 0, "LowGore": None, "Static": 1, **(cells or {})})
     files["placeables.2da"] = table.data()
     say = {"static": (1, 0, 0), "usable": (0, 1, 0), "container": (0, 1, 1)}[use]
-    how, theirs = {"Comment": comment} if comment else {}, str((was or {}).get("OnUsed", "")).lower() not in ("", *moving.SCRIPTS.values())
+    how, theirs = {"Comment": footprint.with_wish((was or {}).get("Comment", ""), comment)} if comment else {}, str((was or {}).get("OnUsed", "")).lower() not in ("", *moving.SCRIPTS.values())
+    fit = (*((2, 1) if opens else ()), *((5, 4) if switches else ())) or (0,)  # the states it can begin with, see scenes.STATES
+    if (moved or was) and (was or {}).get("AnimationState") not in fit:
+        how["AnimationState"] = fit[0]
+    if was and not theirs:  # what it could do before: a lid may be gone
+        how["OnUsed"] = ""
     if moved:  # what is static stands still in the game
         say = 0, say[1], say[2]
         if use == "static":
             how["Plot"] = 1
             said.append("Its blueprint is not static, since static things don't move, and it can't be destroyed.")
-        if opens or switches:
-            how["AnimationState"] = 2 if opens else 5
         if use == "usable" and (opens or switches) and not theirs:
             how["OnUsed"] = moving.SCRIPTS["open" if opens else "on"]
             said.append(f"A click {'opens it, the next closes it' if opens else 'switches it on, the next off'} (OnUsed: {how['OnUsed']}, a script of the game).")
@@ -573,8 +578,8 @@ def taken(hak, haks):
 
 
 def made_before(hak, code, own=(), ending="uti"):
-    """The fields of the blueprint that has this name already, or None: the module's, or the one that lies in our hak. own: {file: bytes} of the module"""
-    file = f"{code}.{ending}"
+    """The fields of the blueprint that has this name already, or None: the module's, or the one that lies in our hak. own: {file: bytes} of the module, see guests.at_hand"""
+    file, own = f"{code}.{ending}", guests.at_hand(hak, own)
     data = own[file] if file in own else hakbox.all_files(hak, like=rf"{re.escape(file)}$").get(file)
     return load_gff(data)[0] if data else None
 

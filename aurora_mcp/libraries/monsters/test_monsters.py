@@ -24,6 +24,7 @@ import skeletons  # noqa: E402
 import test_smallgame  # noqa: E402
 from hakfile import Hak  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
+from test_guests import hall  # noqa: E402
 from test_harness import HOME, glb_of, template  # noqa: E402
 
 
@@ -150,7 +151,10 @@ class Monsters(base.WithToolset):
         wolf = {"hak": "zz_beasts", "code": "my_wolf", "moves_like": "Wolf"}
         now = lambda module: load_gff(module.files()["my_wolf.utc"])
         with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            hall(module)
             module.call("make_monster", **wolf, name="Gray Wolf")
+            module.yes()
+            module.call("place", area="Hall", things=[{"kind": "creature", "what": "Gray Wolf", "x": 15, "y": 25}])
             module.yes()
             fields, kind = now(module)
             fields.update(Tag=gff.CExoString("PACK_LEADER"), MaxHitPoints=gff.Short(99), Conversation=gff.ResRef("wolf_talk"), PortraitId=gff.Word(77), LastName=gff.CExoLocString(gff.Dword(7), {}))
@@ -160,7 +164,8 @@ class Monsters(base.WithToolset):
             module.yes()
             after = now(module)[0]
             self.assertEqual({field for field in {*fields, *after} if fields.get(field) != after.get(field)}, {"FirstName"})
-            self.assertEqual(next(iter(after["FirstName"].entries.values())), "Old Wolf")
+            stands, = load_gff(module.files()["hall.git"])[0]["Creature List"]  # and so is the one in the hall
+            self.assertEqual([next(iter(one["FirstName"].entries.values())) for one in (after, stands)], ["Old Wolf"] * 2)
             for color, stays in (((0x17, 0x19, 0x1F), False), ((90, 20, 20), True)):  # one of ours, as each version drew it, shows the new body, and what somebody gave it stays
                 page = modelbox.tga(Image.new("RGB", (256, 512), color))
                 hakbox.write("zz_beasts", {f"po_my_wolf_{letter}.tga": page for letter in "hlmst"})

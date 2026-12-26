@@ -48,7 +48,7 @@ a wooden sign called "The Crooked Goose"
 ## Read the answer
 - It says what was understood. "I did not use these words" names the rest: say it another way, or give `material`, `pattern`, `trim`, `size=[wide, deep, high]` in meters, `use`.
 - An unknown shape gives the whole list and changes nothing. Take the nearest shape, or build it from parts.
-- **To change it,** call it again with the same `name` and a new sentence. All places where it stands show the new one. A new name makes a second thing.
+- **To change it,** call it again with the same `name` and a new sentence. All places where it stands show the new one, and what it got since stays: its lock, its script, its tag (`edit_blueprint` gives them, for its blueprint lies in the module). A new name makes a second thing.
 - The hak is `my_things` unless you name another. Players need it, too.
 
 ## Larger things from parts
