@@ -46,6 +46,10 @@
 <a href="patchnotes/README.md"><img src="docs/images/button_patch_notes.svg" alt="📰 Patch notes" height="44"></a>
 <!-- /buttons -->
 
+<br>
+
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/wiki"><img src="docs/images/wiki_book.webp" alt="Wiki: a giant book with a ruby of twenty sides, a golden goblet with rubies, scrolls, ink and quill, and coins" title="Open the wiki" width="600"></a>
+
 </div>
 
 <br>
