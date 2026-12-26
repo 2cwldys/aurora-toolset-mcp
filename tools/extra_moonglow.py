@@ -14,6 +14,7 @@ import turns
 from extras import NotThere, Piece, Problem
 
 PATIENCE = 600  # seconds for one check: a module with many large haks takes a while
+MOST = 40  # lines of one sort in an answer for people
 
 
 class Moonglow(extras.Extra):
@@ -70,8 +71,32 @@ class Moonglow(extras.Extra):
         self.ask("checks", folder=folder, timeout=120)
         return time.monotonic() - began
 
+    def module(self, name):
+        """A module by its whole path, or by its name in the user's own folder of the game"""
+        own = Path(os.environ.get("NWN_HOME") or ".", "modules")
+        for one in (Path(name), own / name, own / f"{name}.mod"):
+            if one.is_file():
+                return one.resolve()
+        raise Problem(f"There is no module '{name}' in {own}. Give its name as the toolset shows it, or its whole path.")
+
     def used(self, words):
-        return json.dumps(self.verify(Path(words)), indent=1, ensure_ascii=False)[:6000]
+        import find_game  # noqa: F401  it looks for the game and the user's own folder, and tells places() by the environment
+        return plainly(self.verify(module := self.module(words)), module.name)
+
+
+def plainly(found, module):
+    """The answer of a check, for somebody who reads it: what is wrong first, each in a line of its own"""
+    rows = [(one["severity"] == "error", f"{one['resource']}{', ' + one['at'] if one.get('at') else ''}: {one['message']}") for one in found.get("findings", ())]
+    rows += [(one["severity"] == "error", f"{one['from']}{', ' + one['path'] if one.get('path') else ''}: {one['target']} is missing") for one in found.get("missing", ())]
+    if not rows:
+        return f"Moonglow found nothing wrong in {module}."
+    faults = sorted({text for bad, text in rows if bad})
+    hints = sorted({text for bad, text in rows if not bad} - {*faults})
+    out = [f"Moonglow read {module}: {len(faults) or 'no'} fault{'s' * (len(faults) != 1)}, {len(hints) or 'no'} hint{'s' * (len(hints) != 1)}."]
+    for title, some in (("What is wrong", faults), ("What may be wrong", hints)):
+        if some:
+            out += [f"{title}:", *(f"  - {text}" for text in some[:MOST])] + ([f"  ... and {len(some) - MOST} more"] if len(some) > MOST else [])
+    return "\n".join(out)
 
 
 here = Moonglow()

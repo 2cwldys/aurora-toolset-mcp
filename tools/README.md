@@ -6,7 +6,7 @@ You don't need any of this. The Aurora toolset MCP works as it is. These three p
 |---|---|---|---|---|
 | 🎨 **The painter** | Paints pictures from your words before something is modeled. You take the one you like, and your agent builds after it | `install_pictures.cmd` | 7.2 GB, or 5.3 GB for a graphics card with less than 10 GB | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 \[klein\] 4B (Apache 2.0) |
 | 🗣️ **Natural voices** | The people of your module speak their conversations, each with a voice of their own, in English | `install_voices.cmd` | 379 MB | [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache 2.0), with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
-| 🌙 **Moonglow** | A second toolset looks over your module and names what is missing or can't be right, without opening a window. So far through its script: `install_moonglow.cmd --try "MY MODULE.mod"` | `install_moonglow.cmd` | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) (GPLv3) |
+| 🌙 **Moonglow** | A second toolset looks over your module and names what is missing or can't be right, without opening a window. So far through its script: `install_moonglow.cmd --try "MY MODULE"` | `install_moonglow.cmd` | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) (GPLv3) |
 
 ## Three ways to get one
 

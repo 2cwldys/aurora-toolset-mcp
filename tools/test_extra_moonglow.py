@@ -49,6 +49,23 @@ class Moonglow(unittest.TestCase):
         self.assertEqual((str(module) in command, inside), (False, [b"a module"]))
         self.assertFalse(Path(command[-1]).exists())  # and it is gone again
 
+    def test_a_person_names_the_module_and_reads_sentences(self):
+        """As tools/install_moonglow.cmd --try uses it: a name is enough, and nobody has to read JSON"""
+        (own := self.home / "own" / "modules").mkdir(parents=True)
+        (own / "The Inn.mod").write_bytes(b"a module")
+        self.answer = {"errors": 2, "warnings": 1, "missing": [{"severity": "error", "from": "cellar.git", "path": "Placeable List[2]", "kind": "script", "target": "at_lever.ncs"}],
+                       "findings": [{"severity": "warning", "check": "tag-unique", "source": "module", "resource": "inn.git", "at": "Door List[0]", "message": "Two doors have the tag INN_DOOR"},
+                                    {"severity": "error", "check": "2da-row", "source": "my.hak", "resource": "placeables.2da", "at": "", "message": "Row 12 has no model"}]}
+        with mock.patch.dict(os.environ, {"NWN_HOME": str(own.parent)}):
+            for name in ("The Inn", "The Inn.mod", str(own / "The Inn.mod")):
+                self.assertEqual(self.moonglow.used(name), "Moonglow read The Inn.mod: 2 faults, 1 hint.\nWhat is wrong:\n  - cellar.git, Placeable List[2]: at_lever.ncs is missing\n"
+                                                           "  - placeables.2da: Row 12 has no model\nWhat may be wrong:\n  - inn.git, Door List[0]: Two doors have the tag INN_DOOR")
+            self.assertEqual(self.asked[-1][0][-2:], ["verify", str((own / "The Inn.mod").resolve())])
+            self.answer = {"errors": 0, "warnings": 0, "missing": [], "findings": []}
+            self.assertEqual(self.moonglow.used("The Inn"), "Moonglow found nothing wrong in The Inn.mod.")
+            with self.assertRaisesRegex(extras.Problem, "There is no module 'The Barn' in .*modules. Give its name"):
+                self.moonglow.used("The Barn")
+
     def test_an_answer_that_is_none_is_told(self):
         for said, words in (({"error": "this is no module"}, "Moonglow: this is no module"), ("Usage: mg", "Moonglow gave no answer: no such rule")):
             self.answer = said

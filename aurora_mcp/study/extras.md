@@ -49,6 +49,27 @@ You need no steps: a yes on the page is enough. Do you want it before you talk t
 
 On Linux the scripts end with `.sh`, and `linux/aurora.sh extras voices` does the same. That works through Wine, and nobody has tried it on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
 
+## Let Moonglow look over your module
+
+```
+tools\install_moonglow.cmd --try "The Inn"
+```
+
+The name is enough if the module lies in your folder `modules`. It is only read, and the answer comes in sentences, what is wrong first:
+
+```
+Moonglow read The Inn.mod: 1 fault, 1 hint.
+What is wrong:
+  - feat.2da, row 1116, FEAT: string 16777238 doesn't exist: the module has no custom talk table ("Bad Strref")
+What may be wrong:
+  - perin04.utc, /ScriptRested: nw_ch_aca is missing
+```
+
+The fault is one: a new feat without its name. The hint is none here, for that script is missing in the game's own example companions, too, and all that happens is that it isn't run. Show the answer to your agent, and ask what of it matters.
+
+**It looked over our own work first.** On its first day here Moonglow read 39 modules that were built with this MCP, in ten seconds. 37 of them had no fault. In the robes it noticed something that nobody had seen: some corners of the cloth
+hung on five bones, and the game has room for four. Since then no model leaves this workshop with more.
+
 ## What happens to your computer
 
 - **All of it stays in one folder:** `tools\pictures`, `tools\voices` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
@@ -66,7 +87,7 @@ Once a week, while they are in use, the painter and the voices look for a newer 
 
 The **models** change only with an update of this project. With another one everybody in your module would suddenly sound different.
 
-Moonglow comes twice: as this program, and as its source in `submodules/moonglow-toolset`, where your agent reads how the game really behaves. A small helper on GitHub looks every day whether its makers have changed something, and puts that here once all checks are green.
+Moonglow comes twice: as this program, and as its source in `submodules/moonglow-toolset`, where your agent reads how the game really behaves. A small helper on GitHub looks every day whether its makers have changed something, and offers that as a change of its own. All checks run on it by themselves, and one press on *Merge* takes it in.
 
 ## When it goes wrong
 
@@ -84,7 +105,7 @@ Moonglow comes twice: as this program, and as its source in `submodules/moonglow
 |---|---|---|
 | Painter | `prefer("image help", "on")` | `imagine("a dwarven war hammer with glowing runes")`, `guide("pictures")` |
 | Voices | `prefer("natural voices", "on")` | `give_voice("the innkeeper")`, `guide("speech")` |
-| Moonglow | The user starts `tools\install_moonglow.cmd` | No tool uses it yet. With `--try "MODULE.mod"` its script prints what it found |
+| Moonglow | The user starts `tools\install_moonglow.cmd` | No tool uses it yet. The user calls `tools\install_moonglow.cmd --try "MODULE"` and shows you what it says. A fault is one; a hint may be the game's own |
 
 - **You never start a script for them.** The first call fetches what is missing and says how far it is. Go on with something else, and call it again after a few minutes. Never wait in a loop.
 - **Offer it where it helps, and once:** in your own words, with its size. The page may have asked already, and the answer to your call tells you so.
