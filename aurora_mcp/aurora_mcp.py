@@ -4102,7 +4102,7 @@ def changed_look(name, values, plan):
         with only_tried() as files:
             wears, *_ = armed(values.get("wears"), later=made)
         plan.made = made
-        plan.people([(new, wishes, code if values.get("copy_of") else "", wears)])
+        plan.people([(new, wishes, code if values.get("copy_of") else "", wears)], exactly=True)
         file = f"{new}.utc"
     elif kind == "item":
         row, look = plan.choice("item", code), new_look(wishes)
@@ -5116,13 +5116,15 @@ def at_once(number, steps, seen=None):
     for area, its in seen.rooms.items():  # one by one, for each is written down then
         plan.drv.rooms[area] = its
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
-    todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
+    todo = [(code, one.left | one.said if one.climb else one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
     for code, _, climb, *_ in todo:
         line = footprint.found(kept[f"{code}.utc"])
         fields, kind = load_gff(kept[f"{code}.utc"])
         shown[code] = gff.Struct(fields.struct_id, **fields)
         if climb:  # it climbs from where it was, or it would miss what each level gives
             fields["ClassList"] = seen.undone[code].classes
+            if (hit := seen.undone[code].hit) is not None:
+                fields["HitPoints"] = fields["CurrentHitPoints"] = gff.Short(hit)
             plan.kept(f"{code}.utc", fields, kind)
             kept[f"{code}.utc"] = footprint.with_line(f"{code}.utc", kept[f"{code}.utc"], line, True) if line else kept[f"{code}.utc"]
     said = [line for words in seen.words for line in words] if again else [f"Made as shown: {seen.told()}."]  # what each step says was told then

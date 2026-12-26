@@ -9,6 +9,7 @@ import zlib
 from nwn import gff
 from nwn.types import FileMagic
 
+import creatures
 import editors
 import gameplay
 import jobs
@@ -25,7 +26,9 @@ from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
 from terrain import TILE, door_slots, found_file
 
-Undone = collections.namedtuple("Undone", "classes left climb puts dyes")  # what the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted
+# What the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted. said: {setting: value} of what levels change and somebody asked for by its number, hit: the
+# hit points before, for what is only shown has at least one for each level already
+Undone = collections.namedtuple("Undone", "classes left climb puts dyes said hit", defaults=({}, None))
 LISTS = {"creature": "Creature List", "placeable": "Placeable List", "door": "Door List", "item": "List", "waypoint": "WaypointList", "sound": "SoundList", "merchant": "StoreList"}
 LIGHTS = (4, 14, 3, 3)  # rows of lightcolor.2da for the two main and the two source lights of a new tile inside
 NOBODY = 0xFFFFFFFF
@@ -80,12 +83,13 @@ class Plan(Jobs):
         self.drv.check.kept[name] = out.getvalue()
 
     # ---- people ----------------------------------------------------------------------------
-    def people(self, wanted, look=False, more=None):
+    def people(self, wanted, look=False, more=None, exactly=False):
         """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone. more: other files that
-        come with them, such as what they say"""
-        ready, later = self.drafted(wanted)
+        come with them, such as what they say. exactly: what was said is what they have with their levels. Else these add to it"""
+        (ready, later), asked = self.drafted(wanted), {code: values for code, values, *_ in wanted}
         self.bring_in(ready | (more or {}))
-        self.undone |= {code: Undone(load_gff(ready[f"{code}.utc"])[0].get("ClassList"), left, climb, puts, dyes) for code, left, climb, puts, dyes in later if left is not None}
+        self.undone |= {code: Undone(now.get("ClassList"), left, climb, puts, dyes, creatures.raised(asked[code], self.haks()) if exactly or not climb else {}, int(now.get("HitPoints", 0)))
+                        for code, left, climb, puts, dyes in later if left is not None for now in (load_gff(ready[f"{code}.utc"])[0],)}
         return self.trained(later, ready, {})
 
     def trained(self, later, ready, files, look=False, go_on=False):

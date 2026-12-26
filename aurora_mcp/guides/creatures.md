@@ -84,7 +84,7 @@ The last page before Finish is "Review Statistics". The result is a blueprint in
 - Special abilities: one entry per daily use (unlimited is SpellFlags bit 4). Caster level in game is capped at 15.
 
 ## Levelling by hand: the Levelup Wizard
-`"Classes": "Fighter 6"` does all of this. By hand: Classes > choose Package (decides the feats, skills, spells and raised ability) > Levelup Wizard > set classes and levels.
+`"Classes": "Fighter 6"` does all of this, and abilities, skills and feats that `edit_blueprint` gets along with it are what somebody has in the end. By hand: Classes > choose Package (decides the feats, skills, spells and raised ability) > Levelup Wizard > set classes and levels.
 It adds hit points (average die), an ability point every 4th level, skills, feats and spells. A level typed straight into the Classes boxes adds none of them.
 The wizard only adds levels, shifts alignment to fit a class, and refuses a prestige class until its skills and feats are there. Otherwise the toolset
 allows illegal feats, HP and abilities.

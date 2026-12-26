@@ -132,6 +132,12 @@ def at_home(fields):
         fields["PaletteID"] = gff.Byte(PEOPLE[min(int(fields["Race"]), 7)])
 
 
+def raised(values, haks=()):
+    """{setting: value} of those that levels change, too: abilities, skills and feats"""
+    named = levels.cells([name for name in values if plain(name) not in (*TEXTS, *WORDS, *PARTS)], haks)
+    return {name: value for name, value in values.items() if plain(name) in SCORES or name in named}
+
+
 def written(fields, kind, code, values, climb, puts, items, files, haks=()):
     """-> (the file, {setting: value} that only the toolset's window can do). fields: of the blueprint it begins with; climb: the plan for its levels or None;
     puts: {slot: file name of an item or None}, items: gives the fields of an item by its file name"""

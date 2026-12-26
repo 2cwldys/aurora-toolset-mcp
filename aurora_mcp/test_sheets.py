@@ -5,6 +5,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
@@ -425,6 +426,22 @@ class People(Tools):
         self.assertEqual((int(mage["Int"]), int(mage["SkillList"][0]["Rank"]), [int(one["ClassLevel"]) for one in mage["ClassList"]]), (30, 2, [8]))
         _, other = self.made("other", copy_of="nw_commale", values={"Classes": "Wizard 8"})
         self.assertEqual(int(other["Int"]), 12, "Two of eight levels bring a point each")
+
+    def test_whichever_way_it_comes_in_it_becomes_the_same(self):
+        """Directly, all at once, or shown first and then a yes. Somebody of level 8 had two points more than was said, as soon as they were shown first: the levels came on top of it"""
+        calls = [dict(name="mage", copy_of="nw_commale", values={"Classes": "Wizard 8", "Intelligence": 30, "Hide": 2, "OnSpawn": "mage_wakes"}), dict(name="mage", values={"Strength": 14, "Hair": "red"}),
+                 dict(name="other", copy_of="nw_commale", values={"Intelligence": 15}), dict(name="other", values={"Classes": "Commoner 4"})]
+        ways, heard = [], []
+        for looks_first, at_once in ((False, False), (False, True), (True, False)):
+            with paper.opened(world(), looks_first=looks_first) as home, mock.patch.object(paper.Paper, "in_one_go", at_once):
+                heard.append("\n".join(str(one) for call in calls for one in home.call("edit_blueprint", **call)) + "\n".join(map(str, home.yes())))
+                ways.append([{key: repr(value) for key, value in load_gff(home.files()[file])[0].items() if key != "Comment"} for file in ("mage.utc", "other.utc")])
+        self.assertEqual((ways[0][0]["Int"], ways[0][0]["Str"], ways[0][1]["Int"]), (repr(Byte(30)), repr(Byte(14)), repr(Byte(16))), "What was said together with levels holds, and later ones add to it")
+        for way in ways[1:]:
+            self.assertEqual(way, ways[0])
+        for text in heard:
+            self.assertIn("There is no script mage_wakes yet: write_script makes it", text)
+        self.assertIn("Saved mage: Strength = 14", heard[1], "Whoever sees nothing first has to read what is set now")
 
     def test_what_they_wear_already_stays_to_the_last_scratch(self):
         self.made("tom", copy_of="nw_commale", values={}, wears=["armor: quilted shirt"])

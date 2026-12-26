@@ -156,7 +156,8 @@ class Rehearsal:
         self.heed += [one for line in words if line.startswith(HEED) and (one := line.removeprefix(HEED)) not in self.heed]
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
-            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
+            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes,
+                                                                    undone.said if undone.climb else had.said | undone.said, had.hit)  # new levels add to what was said before them
         self.gifts += stage.gifts
         self.pages = [*stage.pages]
         planned = getattr(stage.plan.shaped, "way_in", None)  # an area that was all wall gets its rooms in a later step, and only that one knows the way in

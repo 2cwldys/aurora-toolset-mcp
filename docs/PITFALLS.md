@@ -129,6 +129,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A wizard of level 8 with an intelligence of 30 had 32, and one who was changed once more before the yes had hit points for two** (`plans.py`, `rehearsal.py`), in the toolset, too: somebody who is
+  only shown gets their levels after the yes, and these came on top of what was said. In its window it is the other way round. And what is shown has at least one hit point for each level already, so
+  the climb has to begin with those from before. What is written on the stage and finished later is compared with the direct way, field by field: `test_whichever_way_it_comes_in_it_becomes_the_same`.
 - **"No shape is known in 'king's frost with a red glow'"** (`changed_look` in `aurora_mcp.py`): the preview made a sentence of an item's own name and of what changes, and the weapons only understood
   it if that name was a word for a weapon. The toolset itself asks for the file and says only what changes, so after a yes it would have worked. Both do the same now. A name is no description: what is
   the user's own is asked for by its file. Seen in the real toolset, for on paper the item was called Frostbite. Test:

@@ -469,7 +469,6 @@ class Jobs:
                 new = [name[:-4] for name in ready if name not in files]
                 raise type(err)(f"{str(err).replace('Nothing was changed.', '').strip().rstrip('.')}. " + (f"Still as before: {', '.join(n[:-4] for n in old)}. " if old else "") + (
                     f"Not finished, but in the palette: {', '.join(new)}. make_person with the name changes them." if new else "")) from None
-            self.notes = kept
             if same:
                 first[same] = code, now, told
             out.append((told, self.seen))
