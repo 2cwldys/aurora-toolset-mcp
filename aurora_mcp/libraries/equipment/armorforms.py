@@ -199,10 +199,62 @@ def ribbon(points, wide):
 
 MANE = [star(15, 1.0, 0.72, 90, (0, 0.02)), star(13, 0.84, 0.6, 104, (0, 0.02))]
 WING = [[(0.1, 0.2), (0.35, 0.55), (0.75, 0.85), (1.0, 0.8), (0.86, 0.6), (0.96, 0.42), (0.76, 0.32), (0.82, 0.1), (0.6, 0.08), (0.6, -0.14), (0.4, -0.08), (0.34, -0.28), (0.1, -0.2)]]
+
+
+def bent(start, end, much=0.12, steps=8):
+    """The middle line of a feather, bent upwards"""
+    (a, b), (c, d) = start, end
+    m = (a + c) / 2 - (d - b) * much, (b + d) / 2 + (c - a) * much
+    return [((1 - t) ** 2 * a + 2 * t * (1 - t) * m[0] + t * t * c, (1 - t) ** 2 * b + 2 * t * (1 - t) * m[1] + t * t * d) for t in (k / steps for k in range(steps + 1))]
+
+
+def feather(line, wide):
+    """The shape of a feather around its middle line"""
+    left, right, last = [], [], len(line) - 1
+    for k, (x, y) in enumerate(line):
+        (a, b), (c, d) = line[max(0, k - 1)], line[min(last, k + 1)]
+        long, t = math.dist((a, b), (c, d)), k / last
+        w = wide * (0.6 + 0.5 * t) * (1 if t < 0.85 else 0.62 if t < 0.99 else 0.0) / long
+        left.append((x - (d - b) * w, y + (c - a) * w))
+        right.append((x + (d - b) * w, y - (c - a) * w))
+    return left + right[::-1]
+
+
+FEATHERS = [bent(*one) for one in (((-0.7, 0.2), (0.06, 1.0)), ((-0.7, 0.06), (0.46, 0.86)), ((-0.69, -0.1), (0.76, 0.6)), ((-0.67, -0.26), (0.93, 0.28)), ((-0.65, -0.42), (0.96, -0.06)), ((-0.62, -0.58), (0.84, -0.38)),
+                                   ((-0.6, -0.74), (0.58, -0.68)))]  # of a wing seen from its side, in a square from -1 to 1: it grows out below and in front
+
+
+def wing_shape():
+    """The outline of that wing: its arm in front, and behind it a step for each feather"""
+    out = [(-0.72, -0.96), (-0.92, -0.6), (-0.96, -0.1), (-0.86, 0.3), (-0.6, 0.66), (-0.28, 0.9)]
+    for k, line in enumerate(FEATHERS):
+        (a, b), (c, d) = line[-2:]
+        long = math.dist((a, b), (c, d))
+        x, y = (c - a) / long, (d - b) / long
+        out += [(c - x * 0.08 - y * 0.085, d - y * 0.08 + x * 0.085)] * (k > 0) + [(c, d), (c - x * 0.09 + y * 0.085, d - y * 0.09 - x * 0.085)]
+        if k + 1 < len(FEATHERS):
+            e, f = FEATHERS[k + 1][-1]
+            out.append(((c + e) / 2 - x * 0.3, (d + f) / 2 - y * 0.3))
+    return [*out, (0.1, -0.78), (-0.5, -0.98)]
+
+
+def paired(shape, middle=0.06):
+    """Such a shape and its mirror image, side by side in the same square"""
+    return both([(middle + (x + 1) / 2 * (1 - middle), y * 0.8) for x, y in shape])
+
+
+def smaller(shapes, much):
+    return [[(x * much, y * much) for x, y in shape] for shape in shapes]
+
+
+SKULL = [oval(0, 0.28, 0.72, 0.66), [(-0.5, 0.0), (-0.42, -0.5), (0.42, -0.5), (0.5, 0.0)]]
+HOLLOWS = [*both([(0.1, 0.12), (0.2, 0.32), (0.44, 0.34), (0.56, 0.16), (0.46, -0.04), (0.2, -0.02)]), [(0, 0.02), (-0.11, -0.2), (0.11, -0.2)]]
+TEETH = [[(x - 0.075, -0.4), (x + 0.075, -0.4), (x + 0.06, -0.72 + abs(x) * 0.25), (x - 0.06, -0.72 + abs(x) * 0.25)] for x in (-0.36, -0.18, 0, 0.18, 0.36)]
 SIGNS = {  # name: (words, [("up" or "cut", height, shapes)])
-    "skull": (r"skulls?|death'?s? heads?|bones", [("up", 70, [oval(0, 0.28, 0.72, 0.66), [(-0.5, 0.0), (-0.42, -0.5), (0.42, -0.5), (0.5, 0.0)]]), ("up", 25, [oval(0, 0.5, 0.42, 0.3), *both(oval(0.52, -0.02, 0.16, 0.1))]),
-                                                  ("cut", 120, [*both([(0.1, 0.12), (0.2, 0.32), (0.44, 0.34), (0.56, 0.16), (0.46, -0.04), (0.2, -0.02)]), [(0, 0.02), (-0.11, -0.2), (0.11, -0.2)]]),
-                                                  ("up", 60, [[(x - 0.075, -0.4), (x + 0.075, -0.4), (x + 0.06, -0.72 + abs(x) * 0.25), (x - 0.06, -0.72 + abs(x) * 0.25)] for x in (-0.36, -0.18, 0, 0.18, 0.36)])]),
+    "winged skull": (r"winged skulls?|skulls? with wings", [("up", 45, [*paired(wing_shape(), 0.3), *smaller(SKULL, 0.7)]), ("cut", 45, [one for line in FEATHERS for one in paired(ribbon(line[2:], 0.09), 0.3)]), ("up", 60, smaller(SKULL, 0.7)),
+                                                            ("cut", 120, smaller(HOLLOWS, 0.7)), ("up", 60, smaller(TEETH, 0.7))]),
+    "wings": (r"(?:pair of |two |spread |angel'?s? |eagle'?s? )?wings", [("up", 60, paired(wing_shape())), ("cut", 45, [one for line in FEATHERS for one in paired(ribbon(line[2:], 0.09))])]),
+    "skull": (r"skulls?|death'?s? heads?|bones", [("up", 70, SKULL), ("up", 25, [oval(0, 0.5, 0.42, 0.3), *both(oval(0.52, -0.02, 0.16, 0.1))]), ("cut", 120, HOLLOWS), ("up", 60, TEETH)]),
     "lion": (r"lions?(?: heads?)?", [("up", 40, [MANE[0]]), ("up", 35, [MANE[1]]), ("up", 45, [[(-0.42, 0.46), (0.42, 0.46), (0.5, 0.05), (0.3, -0.5), (0, -0.66), (-0.3, -0.5), (-0.5, 0.05)], *both(oval(0.46, 0.5, 0.16))]),
                                      ("up", 50, [[(-0.13, 0.4), (0.13, 0.4), (0.24, -0.16), (0.3, -0.34), (0, -0.46), (-0.3, -0.34), (-0.24, -0.16)]]),
                                      ("cut", 100, [*both([(0.18, 0.16), (0.42, 0.26), (0.38, 0.1), (0.22, 0.06)]), [(-0.15, -0.12), (0.15, -0.12), (0, -0.27)], [(-0.24, -0.42), (0.24, -0.42), (0.14, -0.54), (-0.14, -0.54)]]),
@@ -419,6 +471,9 @@ class Look(NamedTuple):
     glow: tuple | None = None  # (red, green, blue) of the runes
     seed: int = 3
     robe: Any = None  # a robes.Robe: a cloth from the belt down that moves with the legs
+    more: dict[str, frozenset] = {}  # what only one thing of an outfit has: {"gloves": {"claws"}, "boots": {"spurs"}}, see ornaments.EXTRAS
+    stones: dict[str, tuple] = {}  # {"ring", "amulet": (red, green, blue)}
+    own: dict[str, Any] = {}  # {piece: the Look of a thing that others see there}: boots of leather under a suit of plate, see outfits.py
 
     def form(self, part):
         return self.forms.get(part) or KINDS[self.kind].forms.get(part, "")
@@ -819,6 +874,25 @@ def thorn_paint(dye="metal2"):
     return r
 
 
+def wings(place, half, sides=(-1, 1), dye="metal2"):
+    """A pair of wings with feathers, each cut out of a sheet. place(which side, how far up, how far back, both from 0 to 1) -> the spot; half: half of its height, in meters"""
+    r = Relief(128, 128, (2 * half, 2 * half), dye, 112, 1.0)
+    at = lambda shape: [((x + 1) / 2, (y + 1) / 2) for x, y in shape]
+    for line in reversed(FEATHERS):
+        r.put(r.area(at(feather(line, 0.13))), dye, 26, half * 0.02, 122, 1.0, 1.0, half * 0.05)
+        r.put(r.line(at(line[1:]), half * 0.035), None, -45, half * 0.01, None, None, 0)
+    for line in reversed(FEATHERS):  # the short ones, over them
+        r.put(r.area(at(feather([(x * 0.45 + line[0][0] * 0.55, y * 0.45 + line[0][1] * 0.55) for x, y in line], 0.12))), dye, 30, half * 0.02, 134, 1.0, 1.0, half * 0.05)
+    r.put(r.line(at([(-0.62, -0.92), (-0.82, -0.5), (-0.84, -0.05), (-0.72, 0.3), (-0.45, 0.62)]), (half * 0.34, half * 0.16)), dye, 46, half * 0.05, 140, 1.0, 1.0, half * 0.05)
+
+    def sheet(s):
+        def spot(x, y, d):
+            a, b, c = place(s, (y + 1) / 2, (x + 1) / 2)
+            return a - d, b, c
+        return shells.cut_out([wing_shape()], spot, half * 0.06)
+    return [sheet(s) for s in sides], r, None
+
+
 def hand(body, look):
     glove = KINDS[look.kind].glove if look.kind != "cloth" else "skin"
     if look.covers.get("glove") == "bare":
@@ -957,13 +1031,21 @@ def head(body, look, middle, radii, known, big):
 PIECES = {"chest": chest, "pelvis": pelvis, "belt": belt, "hand": hand, **{part: limb(part) for part in ("neck", "bicep", "fore", "leg", "shin", "foot")}}
 
 
+ADDED = []  # added(body, part, look) -> more layers of a part. ornaments.py puts one here, for it needs this file
+
+
+def with_more(name, layers, body, look):
+    return [*layers, *(layer for added in ADDED for layer in added(body, name, look))] if look.more else layers
+
+
 def suit(body, look, parts=None):
     """{part of modelbox.BODY: (Part, Part that shines or None)} for one body. parts: only these"""
     out = {}
     for name, make in PIECES.items():
         if parts and name not in parts:
             continue
-        ready = shells.packed(make(body, look))
+        mine = look.own.get(name, look)
+        ready = shells.packed(with_more(name, make(body, mine), body, mine))
         if name in ("chest", "pelvis", "belt", "neck"):
             out[name] = ready
         else:
@@ -1055,16 +1137,10 @@ def helmet(look, form="knight", extras=(), big=1.0):
         c = Relief(128, 64, fan.real, "cloth2" if soft_ else "metal2", 122, 0.0 if soft_ else 1.0)
         (COVERS["fur"] if soft_ else COVERS["plate"]).paint(c, c.band(0, 1))
         layers.append((fan, c, None))
-    if "horns" in extras or "wings" in extras:
-        horned, grids = "horns" in extras, []
-        for s in (-1, 1):
-            base = (s * 0.104 * big, 0.02 * big, 0.17 * big)
-            if horned:
-                grids.append(shells.cone(base, (s * 0.2 * big, 0.05 * big, 0.36 * big), 0.026 * big, 8, (s * 0.035 * big, 0.0, -0.02 * big), 6))
-            else:
-                for k in range(4):
-                    grids.append(shells.cone((s * 0.112 * big, (0.01 - k * 0.018) * big, (0.13 + 0.012 * k) * big), (s * 0.135 * big, (-0.05 - 0.05 * k) * big, (0.36 - 0.035 * k) * big), 0.03 * big, 6, (s * 0.012, 0, 0), 5, 0.3))
-        layers.append((grids, thorn_paint(), None))
+    if "horns" in extras:
+        layers.append(([shells.cone((s * 0.104 * big, 0.02 * big, 0.17 * big), (s * 0.2 * big, 0.05 * big, 0.36 * big), 0.026 * big, 8, (s * 0.035 * big, 0.0, -0.02 * big), 6) for s in (-1, 1)], thorn_paint(), None))
+    if "wings" in extras:  # on the temples: up, back, and away from the head
+        layers.append(wings(lambda s, up, back: (s * (0.12 + 0.055 * up ** 1.5 + 0.03 * back) * big, (0.05 - 0.25 * back) * big, (0.105 + 0.3 * up) * big), 0.14 * big))
     return layers
 
 
@@ -1088,5 +1164,5 @@ def small_things(body, look):
     """{"boots", "gloves", "belt": layers}: the pieces of the suit as things of their own"""
     look = look._replace(extras=look.extras - {"spikes"})
     way = [p - q for p, q in zip(body.joints["rfoot_g"], body.joints["rshin_g"])]
-    foot = [(shells.Grid([[tuple(p + q for p, q in zip(spot, way)) for spot in row] for row in grid.rows], grid.closed, grid.back), *more) for grid, *more in limb("foot")(body, look)]
-    return {"boots": [*limb("shin")(body, look), *foot], "gloves": hand(body, look), "belt": belt(body, look)}
+    foot = [(shells.moved(grid, way), *more) for grid, *more in with_more("foot", limb("foot")(body, look), body, look)]
+    return {"boots": [*with_more("shin", limb("shin")(body, look), body, look), *foot], "gloves": hand(body, look), "belt": with_more("belt", belt(body, look), body, look)}

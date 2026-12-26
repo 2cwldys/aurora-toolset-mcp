@@ -215,6 +215,19 @@ def cone(base, tip, radius, sides=6, bend=(0, 0, 0), steps=3, flat=1.0):
     return Grid(out)
 
 
+def tube(path, radii, sides=8, up=(0, 1, 0), flat=1.0, ends=True):
+    """A Grid around a line of spots: a chain, a finger, the neck of a bottle. radii: one for each spot, or a function of the part of its length; up: a direction that the line never takes, flat: how thick
+    it is in that direction for its width"""
+    out, last = [], len(path) - 1
+    far = [radii(k / last) for k in range(last + 1)] if callable(radii) else radii
+    for k, (spot, r) in enumerate(zip(path, far)):
+        along = glb.unit(tuple(q - p for p, q in zip(path[max(0, k - 1)], path[min(last, k + 1)])))
+        side = glb.unit(cross(along, up))
+        over = cross(side, along)
+        out.append([tuple(m + r * (x * a + y * b * flat) for m, a, b in zip(spot, side, over)) for x, y in (way(-n / sides) for n in range(sides))])
+    return Grid([[path[0]] * sides, *out, [path[-1]] * sides] if ends else out)
+
+
 def plate(middle, half, thick, way_=(0.0, 1.0), sides=(3, 2)):
     """A Grid of a flat box that looks to way_: a buckle, a bag. half: half its width and its height. Its picture is its front, the last dots of it go around the edges"""
     (x, y), (a, b) = way_, half
@@ -224,6 +237,48 @@ def plate(middle, half, thick, way_=(0.0, 1.0), sides=(3, 2)):
     for t, edge in ((-1.0, True), (-0.94, False), *((-1 + 2 * n / sides[1], False) for n in range(1, sides[1])), (0.94, False), (1.0, True)):
         out.append([put(s, t, -thick if edge or n in (0, len(across) - 1) else thick * (0.25 if abs(s) == 1 else 0.5)) for n, s in enumerate(across)])
     return Grid(out, False)
+
+
+def filled(shape):
+    """[three numbers of its corners] for a flat shape without holes, one ear cut off after the other. shape: [(x, y)], in any direction and with any dents"""
+    turn = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    left, out = [n for n, p in enumerate(shape) if math.dist(p, shape[n - 1]) > 1e-6], []
+    if sum(turn((0, 0), shape[left[k - 1]], shape[left[k]]) for k in range(len(left))) < 0:
+        left.reverse()
+    while len(left) > 2:
+        for k in range(len(left)):
+            a, b, c = (shape[left[n]] for n in (k - 1, k, (k + 1) % len(left)))
+            if turn(a, b, c) > 1e-9 and not any(turn(a, b, p) > -1e-9 and turn(b, c, p) > -1e-9 and turn(c, a, p) > -1e-9 for p in (shape[n] for n in left) if p not in (a, b, c)):
+                break
+        else:
+            k = 0  # flat, or it goes through itself: what is left of it is no more to see
+        out += [(left[k - 1], left[k], left[(k + 1) % len(left)])]
+        left.pop(k)
+    return out
+
+
+def cut_out(shapes, place, thick=0.0):
+    """What packed() takes for a Grid: flat shapes in a square from -1 to 1, cut out of a sheet, whose picture lies on them from front and back. place(x, y, d) -> the spot d meters in front of its middle"""
+    def make(at):
+        out, on = glb.Part(None, [], [], [], []), lambda p, much=1.0: at((p[0] * much + 1) / 2, (p[1] * much + 1) / 2)
+        for shape in shapes:
+            faces = filled(shape)
+            for side in (1, -1) if thick else (1,):
+                first = len(out.spots)
+                out.spots += [place(*p, side * thick / 2) for p in shape]
+                out.laid += [on(p) for p in shape]
+                out.faces += [tuple(k + first for k in (f if side > 0 else f[::-1])) for f in faces]
+            if thick:  # its edge takes the color of what lies just inside
+                turned = sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(shape, (*shape[1:], shape[0]))) < 0
+                for p, q in zip(shape, (*shape[1:], shape[0])):
+                    if math.dist(p, q) > 1e-6:
+                        first = len(out.spots)
+                        out.spots += [place(*p, thick / 2), place(*q, thick / 2), place(*q, -thick / 2), place(*p, -thick / 2)]
+                        out.laid += [on(p, 0.93), on(q, 0.93), on(q, 0.93), on(p, 0.93)]
+                        out.faces += [(first, first + 1, first + 2), (first, first + 2, first + 3)] if turned else [(first, first + 2, first + 1), (first, first + 3, first + 2)]
+        out.normals = modelbox.normals_of(out.spots, out.faces)
+        return out
+    return make
 
 
 def between(far, u):
@@ -280,6 +335,25 @@ def packed(layers, most=512):
     whole.material = glb.Material("sheet", (1, 1, 1, 1), Image.merge("RGBA", (light, light, light, Image.new("L", light.size, 255))), False)
     whole.material.numbers = numbers
     return whole, bright
+
+
+def turned(grids, put):
+    """The same surfaces, what packed() takes for them, with every spot put somewhere else. put may turn, but not mirror"""
+    if isinstance(grids, list):
+        return [turned(one, put) for one in grids]
+    if isinstance(grids, Grid):
+        return Grid([[put(spot) for spot in row] for row in grids.rows], grids.closed, grids.back)
+
+    def make(at):
+        part = grids(at)
+        part.spots = [put(spot) for spot in part.spots]
+        part.normals = modelbox.normals_of(part.spots, part.faces)
+        return part
+    return make
+
+
+def moved(grids, by):
+    return turned(grids, lambda spot: tuple(p + q for p, q in zip(spot, by)))
 
 
 def joined(whole, part):

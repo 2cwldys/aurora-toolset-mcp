@@ -356,6 +356,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   at: hardly any difference in it, and it is none.
 - **The painter writes over the pictures of the last round** (`tools/extra_pictures.py`): `picture_%d.png` begins at 0 in each run. It is told where to begin with `--output-begin-idx`, and only what
   is new in the folder counts.
+- **Black boots on a silver armor have no place in its six colors** (`equipment/outfits.py`): an armor has two colors each of metal, cloth and leather for all of it. Since the Enhanced Edition each
+  piece may have six of its own, in the fields `APart_N_Col_M` (N: the place in `doll.PLACES`, M: that in `doll.CLOTH`, 255: none), as `ITEM_APPR_TYPE_ARMOR_COLOR` in `nwscript.nss` tells. The preview
+  shows them, and the windows of the toolset do not know them: `dyes_of`, `test_boots_and_the_feet_of_the_armor_change_together`.
 - **`TypeError: can only concatenate str` after a monster was written into the hak** (`into_hak` in `aurora_mcp.py`): in fast mode, with no module open, it gave a text instead of a list, and the tool
   added its film to it. For whoever hands it a model it is a list in any case now, and a text for all others. Test: `test_fast_and_with_no_module_open_it_answers_too`.
 - **Torn black clouds came out violet** (`libraries/skies/brush.py`): a color that is nearly black still has a hue, and the sky took over that hue. Whatever is darker than an eighth counts as black
@@ -500,6 +503,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
+  first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
+- **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing
+  of its own goes to that thing: `outfits.speaks`, `test_boots_with_fur_leave_the_suit_as_it_is`.
 - **After a power cut every tool failed, with a `UnicodeDecodeError`** (`left_by` in `held.py`): bytes that are no text stood in the file of a stop. Whatever stands in it, it counts as a stop, and the
   user is asked.
 - **A tool ended with the one word "panic"** (`stopped_there` in `aurora_mcp.py`): on the stage, where a wish is only planned, there are no windows, so there is no stop key of a toolset, and whoever
@@ -733,6 +740,26 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new field of a voice would have renamed every line that users have in their haks** (`libraries/speech/casting.py`): the name of a sound is made from all that makes it sound as it does, and so
   from every field of the voice. What was spoken before would count as new. `who` and `born` follow from the same words as the others, so they are left out of it. Test:
   `test_what_was_spoken_before_keeps_its_name`.
+- **The second one with "white gloves" has brown hands** (`equipment/outfits.py`, `equipment/dressing.py`): the palette had "White Gloves" since the first one, so the words were taken for that name,
+  and a thing with a name is left to the wardrobe, which only puts it on. Small things that were made here are no names for a sentence any more (`rows_of`), and one that the user gave a name, "the
+  Boots of the Night", goes by its file name (`by_code`): whoever gets it, by sentence or by `wears=[...]`, has it on the clothes as well (`once_more`), and a later change of it reaches the clothes of
+  all who wear it (`worn_with`). Tests: `test_everybody_with_white_gloves_shows_them`, `test_boots_that_were_made_alone_are_seen_on_whoever_gets_them`. Whoever stands in an area has the things themselves in the file and not only
+  their names, so there it is `TemplateResRef` that names the clothes (`code_of`).
+- **`edit_blueprint` puts boots on somebody, and nobody sees them** (`armed` in `aurora_mcp.py`): what a library does for whoever gets something by a sentence, `shelf.Giver.before`, was asked by
+  `make_person` alone, so clothes got the feet of such boots there and nowhere else. `edit_blueprint`, `set_properties` and their previews ask it, too:
+  `test_a_library_sees_what_somebody_gets_by_its_name`.
+- **Somebody gets another shirt, and nobody sees their own boots any more** (`equipment/dressing.py`): the boots were still worn, but the game shows them only as the feet of what is on the body, and
+  the new shirt has feet of its own. New clothes get the pieces for the boots, gloves and belt that are kept, and no model is made again: `once_more`, `test_another_shirt_keeps_the_boots`.
+- **"Two daggers" are those that a henchman of the game wants back** (`wardrobe.py`): the palette of the game has two things with the name "Dagger", and the first one lies under "Plot Item", so nobody
+  can sell it. What such a henchman looks for (`nw_hen_...`) is only taken if nothing else has that name: `wardrobe.found`, `test_a_dagger_is_no_henchmans`.
+- **"Black instead" for the boots of one changes the armor of two** (`equipment/outfits.py`): both had "Boots with Spurs", and a name that means several things was taken for the name of a whole set. A
+  thing gets the name of its wearer in front now if that name is there already, and several of one name are changed one by one: `test_the_boots_of_two_are_told_apart`.
+- **"White gloves" are not used, or worn and nobody sees them** (`equipment/dressing.py`): the game shows boots, gloves, bracers and a belt only as pieces of what somebody wears on the body, and that
+  kept its own hands. The pieces of the game that show such a thing are put into those clothes now, only they in that color, and it needs no model: `in_its_color`,
+  `test_white_gloves_are_seen_without_a_new_model`.
+- **"A man in the spikyguard armor" wears the plate of the game** (`equipment/dressing.py`): the armor is called "Spikyguard", and nothing is called "spikyguard armor", so the words went on to those
+  who know the armor of the game. A word behind the name of a thing of this module that only says what kind of thing it is counts as part of its name now: `by_name`,
+  `test_an_armor_is_worn_by_its_name`.
 - **A chief of level 8 was measured as a commoner** (`yardstick.py` of levels): the challenge of a creature is worked out by the toolset when it is saved there. Whoever was just made, or was made
   without the toolset, still has the 0.25 of the blueprint they were copied from. So fights with them counted as easy. `ratings.py` works it out as the toolset does, by BioWare's own description of the
   file, and whoever comes out more than two steps harder than their file says counts like that (`yardstick.challenge`): of the 647 creatures of the game that is a single one. Tests:
@@ -988,6 +1015,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## The toolset's windows
+- **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their
+  price, 1441 gold. The toolset works out what each copy costs, so every copy differed from its blueprint, and black boots stayed brown on whoever stood in an area. The price of a copy counts no more,
+  and what we make costs what the toolset would say. Tests: `test_copies_of_every_kind_follow`, `test_a_model_becomes_an_item`.
+- **White gloves on the page, and brown ones on whoever was placed** (`left_out` in `handover.py`, `give_back` in `jobs.py`): the colors of single pieces of an armor stand in `APart_N_Col_M`. The game
+  has these words in it, `nwtoolset.exe` hasn't: it leaves them out of each blueprint that its own window changes, and of what people wear in each area that it saves. Nobody can write into the module
+  while it is open, not even past its end. So they go into the toolset's folder after a save, and once after each call that saved something one more save packs that folder: an area that is open and
+  unchanged since then it takes as it lies there. Test: `test_the_colors_of_single_pieces_come_back_after_each_save`.
 - **Ctrl+Alt+End did nothing while the agent only planned** (`panic.py`): the key was watched only while a toolset was open, and a large area is planned for a minute before that. It is watched from
   the start of the program now, without taking the key from other programs before a toolset is open. Tests: `test_the_key_works_before_a_toolset_is_open`,
   `test_it_holds_without_any_module_and_while_nothing_is_at_work`.

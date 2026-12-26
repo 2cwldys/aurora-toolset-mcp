@@ -58,6 +58,7 @@ LAYERED, THREE, ARMOR = 1, 2, 3  # ModelType of baseitems.2da: six dyes; three p
 
 
 FINE = Hook("wardrobe.FINE")  # what libraries take fine words for: (a compiled pattern, what stands there instead). "royal robes" may be purple ones with gold trim
+TELLS = Hook("wardrobe.TELLS")  # of libraries that know more of a thing that somebody wears than its name and its magic: tells(place, its fields, haks) -> words, or ""
 CUTS = Hook("wardrobe.CUTS")  # of libraries that make clothes which the palette has none of: see Cut
 
 
@@ -98,10 +99,10 @@ def slot_of(words):
 
 
 def found(words, rows):
-    """The palette's row for a blueprint name or a name in the palette, the module's own first"""
+    """The palette's row for a blueprint name or a name in the palette, the module's own first, and what a henchman of the game looks for last"""
     words = COMMON.get(words, words).lower()
     hits = [r for r in rows if r["resref"].lower() == words] or [r for r in rows if r["path"][-1].lower() == words]
-    return next((r for r in hits if r["tab"] == "Custom"), hits[0] if hits else None)
+    return min(hits, key=lambda r: (r["tab"] != "Custom", r["resref"].lower().startswith("nw_hen_")), default=None)
 
 
 def spaced(text, rows):
@@ -274,6 +275,36 @@ def base_items(haks=()):
 def blueprint(resref, files, haks=()):
     """The fields of an item's blueprint, of the module or the game"""
     return load_gff(files.get(f"{resref.lower()}.uti") or found_file(f"{resref.lower()}.uti", haks)[0])[0]
+
+
+def worn_by(fields, item):
+    """What somebody wears and holds -> ({number of the place: the fields of the thing}, [codes that were not found]). item(code) -> the fields of a blueprint, or None"""
+    worn, lost = {}, []
+    for entry in fields.get("Equip_ItemList", []):
+        code = str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower()
+        if found := entry if "BaseItem" in entry else item(code):
+            worn[entry.struct_id] = found if found is entry else {**found, **{name: value for name, value in entry.items() if name != "EquippedRes"}}  # one of a crowd has it in a color of their own
+        elif code:
+            lost.append(code)
+    return worn, lost
+
+
+def magic_of(item, haks=()):
+    """What its properties do, in the words of the game: ["Armor Bonus: +1", "Damage Bonus: Sonic 2d6 Damage"]"""
+    def cell(table, row, column):
+        try:
+            rows = hakbox.read_table(table.lower(), haks)[0]
+            return rows.rows[int(row)][rows.column(column)] or ""
+        except (ValueError, IndexError):  # a small game has no such table
+            return ""
+    said = lambda table, row, column="Name": " ".join(text_of(int(number)).split()) if table and (number := cell(table, row, column)).isdigit() else ""
+    out = []
+    for one in item.get("PropertiesList", []):
+        row, extra = int(one["PropertyName"]), int(one.get("Param1", 255))
+        out.append(" ".join(filter(None, (said("itempropdef", row, "GameStrRef") or said("itempropdef", row), said(cell("itempropdef", row, "SubTypeResRef"), one["Subtype"]),
+                                          said(cell("iprp_costtable", one["CostTable"], "Name"), one["CostValue"]) if cell("itempropdef", row, "CostTableResRef") else "",
+                                          said(cell("iprp_paramtable", extra, "TableResRef"), one["Param1Value"]) if extra != 255 else ""))))
+    return [one for one in out if one]
 
 
 def kind_of(item, haks=()):

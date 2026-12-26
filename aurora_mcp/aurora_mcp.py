@@ -737,6 +737,9 @@ def tool(fn, library=None):
                 if not helper:
                     doing, at_work = "", time.monotonic()
                     step_ended()
+            if isinstance(session, Driver) and session.last_save > begun and not (helper or hold.on or in_steps.get()):
+                with contextlib.suppress(Exception):  # the work is done and saved. What fails here comes with the next call
+                    jobs().give_back()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
                 if own and own.looks is not True and isinstance(answer, (list, tuple)):  # nobody looks at what a maker shows then
@@ -1548,7 +1551,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
         raise ToolError("Give values, or wears for a creature")
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
         values, wears = meant.worn(values, wears)
-    wears, forged, pictures = armed(wears)
+    wears, forged, pictures = armed(wears, who=(what.rpartition(">")[2].strip(), lambda: jobs().fields_of(what)))
     work = jobs()
     done = work.properties(what, values or {}, wears)
     done = done if any(len(part) > 200 for part in done) else ["Set and saved: " + ", ".join(done)]
@@ -1602,7 +1605,7 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     if heard:
         done = edit_blueprint(name, kind, values, copy_of, effects, remove_effects, wears) if any((values, copy_of, effects, remove_effects, wears)) else [""]
         return ["\n".join(filter(None, [done[0] if isinstance(done, list) else done, *sounding(kind, name, heard)])), *(done[1:] if isinstance(done, list) else ())]
-    wears, forged, pictures = armed(wears)
+    wears, forged, pictures = armed(wears, who=(name, lambda: jobs().source(kind, copy_of or name)))
     if kind == "item" and (look := new_look(values, copy_of or "")):  # {"Glow": "green"}
         title = str((values or {}).get("Item Name") or (copy_of and wardrobe.titled(name.replace("_", " "))) or name)
         name, forged, pictures = forge(look[0], title, look[2])
@@ -2678,12 +2681,12 @@ def update_original(module: str, user_said: str | None = None) -> str:
 @tool
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts and what the latest save changed. With an area's name: what stands
-    there, with positions in meters. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
+    there, with positions in meters. With somebody's name: what they wear, place by place. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
     read_script."""
     check = now().check
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
         return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
-    return check.inspect(name)
+    return name and "." not in name and gameplay.gear(name, check.files(), tuple(module_haks())) or check.inspect(name)
 
 
 @tool
@@ -3369,11 +3372,17 @@ def prepared(crowd, given, before, hak):
     return out, files, blueprints
 
 
-def armed(wears, hak="my_things", later=None, more=None):
+def armed(wears, hak="my_things", later=None, more=None, who=None):
     """What somebody shall wear, after weapons and shields that the editor alone can't make were forged -> (the phrases, [what to say], [pictures]).
-    later: a dict that gets the blueprints instead of the module, for whoever brings them in with others. more: files that go into the hak in the same step"""
+    later: a dict that gets the blueprints instead of the module, for whoever brings them in with others. more: files that go into the hak in the same step. who: (file name, what reads the fields) of
+    somebody who is there: what libraries do for whoever gets something by a sentence they do here, too, for others see boots only on the clothes"""
     phrases, more, told, pictures = [wears] if isinstance(wears, str) else list(wears or ()), dict(more or {}), [], []
     prints, items, haks, done = {}, item_rows() if wears else [], tuple(module_haks()), set()
+    if who and phrases:
+        code, fields = who[0].lower(), who[1]()
+        called = " ".join(filter(None, (palette.spoken(fields.get(name)) for name in ("FirstName", "LastName"))))
+        (one,), files, prints = prepared([shelf.Person(code, called, "", {}, phrases, 1, [], [])], [(None,) * len(shelf.GIVERS)], {code: fields}, hak)
+        phrases, told, more = [*one.wears], [*one.told], more | {name: data for name, data in files.items() if terrain.over.get(name) is not data}
     for maker in makers() if phrases else ():
         own, mine = own_files() | prints, []
         for n, phrase in enumerate(phrases):
@@ -4135,7 +4144,7 @@ def changed_look(name, values, plan):
     if kind == "creature":
         made = {}
         with only_tried() as files:
-            wears, *_ = armed(values.get("wears"), later=made)
+            wears, *_ = armed(values.get("wears"), later=made, who=(new, lambda: plan.source(kind, code)))
         plan.made = made
         plan.people([(new, wishes, code if values.get("copy_of") else "", wears)])
         file = f"{new}.utc"

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import allowed
 import copies
+import handover
 import health
 import online
 import pitfalls
@@ -63,6 +64,7 @@ class Driver:
         self.bare = 0.0  # when the toolset last refused to save, for the module has no area yet
         self.pitfalls.helped("a new start of the toolset")  # the last session ended after one
         self.opening = None  # what to say once the module is open, while it isn't yet
+        self.owed = {}  # {name: bytes} of what the toolset left out of its last save and gets with the next one
         self.codes, self.seen, self.view, self.view_area, self.halted = {}, {}, None, None, False  # seen: what was saved when code was entered
 
     # ---- acting --------------------------------------------------------
@@ -398,6 +400,7 @@ class Driver:
         if time.time() - self.bare < 20 and not self.areas():  # it would only show the same window again
             return False, popups.advice("A module must have at least one area to be valid.")
         self.check.before_save()
+        were = {**self.check.files(), **self.check.took} if self.module.exists() else {}
         unmarked = self.module.exists() and self.nothing_to_save()  # saved anyway, but without waiting long for it
         old, before, again = self.stamp(), self.stumbles, True
         self.act("save", {})
@@ -430,6 +433,10 @@ class Driver:
             return False, refused
         self.whole()
         self.check.after_save()
+        now = self.check.files()
+        if (lost := handover.left_out(were, now)) and (folder := handover.folder_of(self.module, now)):
+            handover.put(folder, lost)  # nobody can write into the module while it is open. The next save packs what lies there, see Jobs.give_back
+        self.owed = lost
         self.last_save, self.done = time.time(), {}
         self.pitfalls.helped("closing the message")
         said = "" if self.desktop.takes_mouse else self.desktop.output()
