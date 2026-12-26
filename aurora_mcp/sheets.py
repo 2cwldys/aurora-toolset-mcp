@@ -217,25 +217,9 @@ class Sheets(plans.Plan):
                 holder[name] = gff.List(sorted(holder[name], key=lambda one: shown(table, column, int(one[field]))))
 
     def set_item(self, new, values, on):
-        """The settings of an item, and its price -> what was set"""
-        done, self.dyes = item_set(new, values, on, self.book())
+        """The settings of an item, its dyes too, and what it costs then -> what was set"""
+        self.dyes, others = colors.numbers(values, on.haks, colors.WORN)
+        new |= {SAVED[layer]: gff.Byte(number) for layer, number in self.dyes.items()}
+        done = fieldbook.set_in("item", new, {label: values[label] for label in others}, on)
+        reckoning.priced(new, self.book())
         return [*done, *colors.told(self.dyes, on.haks)]
-
-
-def item_set(item, values, on, book):
-    """Changes the fields of an item by the names in its window, its dyes too, and reckons out what it costs -> (what was set, {layer: number of its dye})"""
-    dyes, others = colors.numbers(values, on.haks, colors.WORN)
-    item |= {SAVED[layer]: gff.Byte(number) for layer, number in dyes.items()}
-    done = fieldbook.set_in("item", item, {label: values[label] for label in others}, on)
-    reckoning.priced(item, book)
-    return done, dyes
-
-
-def item_as_wanted(item, values, add, remove, files, haks):
-    """The fields of an item as its window would leave them, for whoever only shows it so far: what no picture shows, such as its name, its price and its magic, is in it as well then -> (what was set, what it
-    can do now, what the user should hear about it)"""
-    on, book = fieldbook.On(files, haks), reckoning.Book(haks)
-    can = itemeffects.Effects(item, book).changed(add, remove)
-    done, dyes = item_set(item, values, on, book)
-    fieldbook.closed("item", item, on)
-    return [*done, *colors.told(dyes, on.haks)], can, on.notes
