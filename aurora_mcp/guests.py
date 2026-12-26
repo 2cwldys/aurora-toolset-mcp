@@ -139,6 +139,12 @@ def elsewhere(hak, own=()):
     return {file: (path.read_bytes(), its.get("module", "")) for file, path in known(hak, HOME).items() if file not in there and file not in own and there.intersection((its := about(hak, file)).get("files", ()))}
 
 
+def at_hand(hak, own):
+    """{file: bytes} that whoever makes something for this hak goes by: own, those of the module that is open. While none is, the blueprints that live in one, as they were made: who makes one of them once more
+    means that one, and it keeps its number"""
+    return own or {file: data for file, (data, _) in elsewhere(hak).items()}
+
+
 def few(names, most=8):
     return ", ".join(names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
 

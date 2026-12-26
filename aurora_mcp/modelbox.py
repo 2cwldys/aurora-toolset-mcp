@@ -15,6 +15,7 @@ import gamemodels
 import dyelayers
 import gamesounds
 import glb
+import guests
 import hakbox
 import mender
 import modeltext
@@ -576,8 +577,8 @@ def taken(hak, haks):
 
 
 def made_before(hak, code, own=(), ending="uti"):
-    """The fields of the blueprint that has this name already, or None: the module's, or the one that lies in our hak. own: {file: bytes} of the module"""
-    file = f"{code}.{ending}"
+    """The fields of the blueprint that has this name already, or None: the module's, or the one that lies in our hak. own: {file: bytes} of the module, see guests.at_hand"""
+    file, own = f"{code}.{ending}", guests.at_hand(hak, own)
     data = own[file] if file in own else hakbox.all_files(hak, like=rf"{re.escape(file)}$").get(file)
     return load_gff(data)[0] if data else None
 

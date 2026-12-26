@@ -189,6 +189,28 @@ class Guests(unittest.TestCase):
                 found.append((after, {**Hak(hakbox.hak_path("my_things"))}))
         self.assertEqual(*found)
 
+    def test_made_once_more_while_no_module_is_open_it_is_still_the_same_one(self):
+        """Its blueprint lives in the module, and nobody asked there. So the sword got another number, and whoever had it kept the short blade. A sentence with the same name made a second sword"""
+        look = lambda data: {field: value for field, value in load_gff(data)[0].items() if field in ("Appearance", "ArmorPart_Torso") or field.startswith("ModelPart")}
+        blade = lambda module, what: re.search(r"blueprint (\w+)", str(module.call("make_thing", what=what, name="My Blade")[0]))[1]
+        with paper.opened(world()) as module:
+            hall(module)
+            for code in TOOLS:
+                make(module, code)
+            add(module)
+            code = blade(module, "a black longsword with gold trim")
+            before = in_module()
+            with nobody_opened_one():
+                for one in TOOLS:
+                    make(module, one, "Another Name", **({} if one == "my_vest" else {"height": 2}))
+                self.assertEqual(blade(module, "a dark red longsword with silver trim"), code)
+            now = in_hak()
+            self.assertEqual({name: look(data) for name, data in now.items()}, {name: look(before[name]) for name in now})
+            self.assertEqual((sorted(now), [*in_module()]), (sorted(before), [*before]))
+            add(module)
+            self.close()
+            self.assertEqual((in_hak(), {named(data) for data in in_module().values()}), ({}, {"Another Name", "My Blade"}))
+
     def test_what_somebody_changed_meanwhile_stays(self):
         """Made once more at once, and before the module read the hak anew somebody changed the tower in there"""
         with paper.opened(world()) as module:
