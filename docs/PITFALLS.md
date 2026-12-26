@@ -251,6 +251,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   itself, only in the user's words, and what no library understands stays in the list as open. Test: `test_what_no_library_hears_stays_in_the_list`.
 - **The cook of the inn stands out in the snow** (`demands.py`): a wish with three places had one list, and each call went into the area that was made first. A demand has a `place` now, set by
   `demands.PLACED`, and its call goes there. Test: `test_it_is_only_looked_for_where_it_belongs`.
+- **"A place of that name is there" is not seen, so its furniture is made and it never is** (`demands.py`): a place that no library has a check for stayed "nobody can tell", and what belongs in it was tried first. Now an area of that name is the proof. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
 - **"War drums" are there, and nobody hears them** (`sounds/listened.py`): the background "a battle" met the word. Drums, bells, drops and howls count only as a placed sound. Test: `test_no_background_of_the_game_plays_drums`.
 - **A letter that somebody named lies in no chest** (`levels/stash.py`): `grade` filled chests only for a level. What is said of one chest, its lock and its key, comes by the same call. Test: `test_stash.py`.
 - **"Loot: there", though the chest is empty of what was asked** (`levels/spoils.py`): any filled chest met it. A check that knows less must not answer for one that knows more, for the first "there" counts.

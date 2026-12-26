@@ -65,6 +65,13 @@ class Places(unittest.TestCase):
             demands.checked(some, files, ("one", "two", "three"))
         self.assertEqual(seen, [("wine", ("two",)), ("a bar", ("one", "two", "three")), ("a cat", ("one", "two", "three"))])  # nobody made an attic yet
 
+    def test_a_place_that_no_library_knows_is_known_by_its_name(self):
+        one = Demand("a school", "area", place="School of Magic", how='new_area(name="School of Magic")')
+        with mock.patch.object(demands, "CHECKS", []):
+            for name, state in (("Village", MISSING), ("School of Magic", THERE)):
+                self.assertEqual(demands.checked([one], {"a.are": area(name)}, ("a",))[0].state, state)
+            self.assertEqual(demands.checked([one._replace(place="")], {"a.are": area("Village")}, ("a",))[0].state, demands.OPEN)
+
     def test_the_call_goes_to_its_place(self):
         one = Demand("wine", "thing", place="Cellar", how='furnish(area="AREA", what="wine")')
         self.assertEqual(demands.filled(one, area="tavern"), 'furnish(area="Cellar", what="wine")')
