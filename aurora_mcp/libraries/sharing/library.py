@@ -4,9 +4,14 @@ import shelf
 import sharing
 from shelf import Library
 
+PLAYERS = r"(?![^.!?\n]*\bplayers?\b)"  # "pack it for my players" wants a release, and that is make_release
+BEGINS = r"(?:^|[.!?,;:\n]\s*|\b(?:and|then|please|also|now|just|you|to)\s+)"  # before a verb: in "a pack of wolves waits for travelers" and "a sword in his hand" it is none
+
 here = Library(__file__, "1.0", "several people on the same module: work handed over in a pack, and theirs taken in",
-               words=r"\b(?:hand (?:it |this |that )?over|pack (?:it|this|that|the|all|everything|my)\b|share|together with|co-?workers?|team|merge|who works where|(?:i|i'm|i am) work(?:ing)? on|(?:her|his|their) (?:version|work|pack|changes))\b",
-               parts=[["a pack for somebody", r"\b(?:pack|hand)\b.*\bfor\b", "share_work(\"pack the harbor for Anna\")"]],
+               words=rf"\b(?:hand (?:(?:it|this|that|(?:the|my|our) (?:\w+ )?\w+|\w+) )?over|pack (?:it|this|that|the|all|everything|my)\b{PLAYERS}|share\b{PLAYERS}|work\w* together|"
+                     r"together with (?:me|us|my|others?|(?:a|two|three|some) (?:friends?|others?)|somebody|someone)|co-?workers?|team|merge|who works where|(?:i|i'm|i am) work(?:ing)? on|"
+                     r"(?:her|his|their) (?:version|work|pack|changes))\b",
+               parts=[["a pack for somebody", rf"{BEGINS}(?:pack (?!of\b)[^.!?\n]*\bfor\b{PLAYERS}|hand [^.!?\n]*\bover\b)", "share_work(\"pack the harbor for Anna\")"]],
                settings={"my name": (r"[^\n<>|]{0,40}", "How you are called in what you hand over to others who work on the same module. Empty: without a name"),
                          "shared folder": (r"[^\n<>|]{0,300}", "A folder that all who work on the module reach, such as one in the network or a cloud folder: packs go there, and the list of who works where. Empty: none")},
                start='Several people on one module: share_work("pack the harbor for Anna"), and share_work("take in anna.zip") brings hers in. share_work("I work on the harbor") tells the others, once they share a folder.',

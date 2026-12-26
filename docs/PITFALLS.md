@@ -766,6 +766,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **"Pack it for my players" also opened the tools for working together, and "a pack of wolves that waits for travelers" was told as a pack for somebody that is still missing**
+  (`libraries/sharing/library.py`): the words of a library were taken from its own examples only, and `pack ... for` stands in other wishes, too. Now a verb has to begin a part of the sentence, and
+  what is for players is left to make_release. When a library gets new words, play them against the sentences of the others: `Parity.test_words_open_the_right_groups`. Test:
+  test_its_words_are_not_those_of_a_release_or_of_wolves
 - **A question that is sent to the open pages is not on a page that opens later** (`pageserver.py`, `server.mjs`): somebody stops everything and only then opens the page to see what is there. Both
   servers keep it until it is answered. Test: `test_a_question_waits_on_each_page_until_it_is_answered`.
 - **The stop key stood for all agents of the user, also for those that rested** (`pressed_now` in `aurora_mcp.py`): an hour later they refused everything, and nobody knew why. It means those that
