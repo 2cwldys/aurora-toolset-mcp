@@ -118,7 +118,7 @@ A store is a toolset-only object (`"StoreList"` in the .git, blueprint .utm) tha
 - Standard general store values: MarkUp 150, MarkDown 35, identify 100, unlimited gold. Keep MarkDown well under MarkUp.
   The BioWare PDF's wording for these two is swapped; go by the dialog labels.
 - Advanced: resref, OnOpenStore, OnStoreClosed, Update instances. Restrictions: "will NOT buy" or "will ONLY buy" item types.
-- Inventory: drag items; tick Infinite for goods that never run out. StoreList struct ids are the panels: 0 armor, 1 misc,
+- Inventory: drag items; tick Infinite for goods that never run out. Without the toolset: `edit_blueprint("my_shop", copy_of="nw_storegen001", values={"Inventory": "Torch (infinite), Longsword x2"})`. StoreList struct ids are the panels: 0 armor, 1 misc,
   2 potions, 3 rings, 4 weapons; items are in each one's ItemList with Infinite.
 - Stores keep their stock during a game, including what players sell to them (unconfirmed).
 

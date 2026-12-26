@@ -11,6 +11,9 @@ Before changing a value, note the old one with `read_fields("module.ifo")` and t
 Modules are also built without it: the editor for files changes the files in the module by itself. It is taken where the toolset isn't installed, and `open_module` says so. The user wants it though the
 toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor", "files")`, and `prefer("editor", "aurora")` back. It counts from the next `open_module` on, for the same NAME_agent.mod.
 - All that works in one call works there, too: areas, terrain, things, people, conversations, scripts, haks, tilesets. Each step is saved at once, with a new file beside the old one.
+- All settings have the names that they have in its windows: `set_properties`, `edit_blueprint`. What takes the mouse there is one more setting here: `{"Inventory": "Torch x2, Tide Blade"}` for a chest, a
+  person or a shop (`Torch (infinite)` never runs out in a shop, `Dagger (drops)` is left behind by who dies), `"Add Items"`, `"Remove Items"`, and `{"Variables": "nDoor = 1, sName = 'Bob'"}`.
+- Not there yet: painting a trigger or an encounter.
 - Tools for its windows (`click`, `read_form`, `choose_menu`, `set_field` ...) are refused there, and the answer names the call that does the same. So don't read guide windows.
 - The user has the copy open in the toolset by themselves: only one of the two may write into it. Ask them to close it there.
 
