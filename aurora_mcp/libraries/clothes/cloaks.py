@@ -11,6 +11,7 @@ import colors
 import glb
 import hakbox
 import modelbox
+import paintbox
 import wardrobe
 from terrain import found_file
 
@@ -21,7 +22,7 @@ LOOKS = {5: (r"hood(?:ed)?|cowl(?:ed)?|travell?er'?s?|travell?ing|ranger'?s?|rog
          14: (r"dragons?|draconic", "Cloth 1|Cloth 2", "Leather 1|Leather 2"), 11: (r"skulls?|cyric|evil|blackguard'?s?", "Cloth 1|Cloth 2", "Leather 1|Leather 2"),
          12: (r"helm|fists?|paladin'?s?|gauntlets?", "Cloth 1|Cloth 2", "Leather 1|Leather 2"), 13: (r"torm|(?:a )?hand|crusader'?s?", "Cloth 1|Cloth 2", "Leather 1|Leather 2"),
          15: (r"stars?|starry|starred|night sky|astral", "Cloth 2", "Cloth 1|Leather 1|Leather 2|Metal 1|Metal 2"), 9: (r"wizard'?s?|mage'?s?|magic(?:al)?|mystic(?:al)?|sorcerer'?s?|archmage'?s?", "Cloth 2", "Cloth 1|Leather 1|Leather 2"),
-         2: (r"runes?|runic|arcane|letters|script|inscribed|writing", "Cloth 1|Cloth 2", "Metal 1|Metal 2"), 4: (r"ornate|embroider(?:ed|y)|decorated|patterned|fine|rich", "Cloth 1", "Leather 1|Leather 2|Metal 2"),
+         2: (rf"runes?|{paintbox.RUNED}|arcane|letters|script|inscribed|writing", "Cloth 1|Cloth 2", "Metal 1|Metal 2"), 4: (r"ornate|embroider(?:ed|y)|decorated|patterned|fine|rich", "Cloth 1", "Leather 1|Leather 2|Metal 2"),
          3: (r"great|heavy|thick|winter|warm|big|large|wool(?:len)?", "Cloth 1", "Leather 1|Leather 2"), 8: (r"el(?:f|ven|vish)", "Cloth 2", "Cloth 1|Metal 1"),
          7: (r"elegant|royal|king'?s?|queen'?s?|vines?|flowers?|silk(?:en)?|velvet", "Cloth 2", "Cloth 1|Leather 2"), 6: (r"fancy|noble|noblem[ae]n'?s?|lord'?s?|lady'?s?|collar(?:ed)?|trimmed", "Cloth 2", "Cloth 1|Leather 2"),
          10: (r"jewel(?:l?ed|s)?|gems?|scal(?:y|ed|es)|fur(?:red|ry)?|feather(?:ed|s|y)?|beaded", "Cloth 1|Cloth 2", "Metal 1|Metal 2|Leather 1|Leather 2"), 16: (r"wide collar|scholar'?s?", "Cloth 2", "Cloth 1|Leather 1|Leather 2"),

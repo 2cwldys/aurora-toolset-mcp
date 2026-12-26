@@ -536,22 +536,39 @@ def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None, even=
             (ua, va), (ub, vb), (uc, vc) = (part.laid[i] for i in face)
             dense = abs((ub - ua) * (vc - va) - (uc - ua) * (vb - va)) * sizes[0][0][0] * sizes[0][0][1] / -whole  # dots of the picture for each dot drawn
             (across, down), pixels = sizes[min(len(sizes) - 1, max(0, round(math.log(max(dense, 1e-9), 4)))) if soft else 0]
-            for y in range(max(0, math.ceil(min(ay, by, gy) - 0.5)), min(height - 1, math.floor(max(ay, by, gy) - 0.5)) + 1):
-                for x in range(max(0, math.ceil(min(ax, bx, gx) - 0.5)), min(width - 1, math.floor(max(ax, bx, gx) - 0.5)) + 1):
-                    px, py = x + 0.5, y + 0.5
-                    v = ((px - ax) * (gy - ay) - (gx - ax) * (py - ay)) / whole
-                    w = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / whole
-                    if v < 0 or w < 0 or v + w > 1:
+            # these loops run for millions of dots: what is the same for a face or a row is worked out once, and behind its far edge a row is done
+            columns = [(x, x + 0.5 - ax) for x in range(max(0, math.ceil(min(ax, bx, gx) - 0.5)), min(width - 1, math.floor(max(ax, bx, gx) - 0.5)) + 1)]
+            rows = range(max(0, math.ceil(min(ay, by, gy) - 0.5)), min(height - 1, math.floor(max(ay, by, gy) - 0.5)) + 1)
+            bx, by, bz, gx, gy, gz, ub, vb, uc, vc = bx - ax, by - ay, bz - az, gx - ax, gy - ay, gz - az, ub - ua, vb - va, uc - ua, vc - va  # from the first corner on
+            flat, lamp = la == lb == lc, part.material.shines
+            for y in rows:
+                dy, row = y + 0.5 - ay, y * width
+                over, under = gx * dy, bx * dy
+                for x, dx in columns:
+                    v = (dx * gy - over) / whole
+                    if v < 0:
+                        if gy > 0:
+                            break
                         continue
-                    z = az + v * (bz - az) + w * (gz - az)
-                    at = y * width + x
+                    w = (under - dx * by) / whole
+                    if w < 0:
+                        if by < 0:
+                            break
+                        continue
+                    if v + w > 1:
+                        continue
+                    z = az + v * bz + w * gz
+                    at = row + x
                     if z <= depth[at]:
                         continue
-                    r, g, b, a = pixels[int((1 - (va + v * (vb - va) + w * (vc - va))) % 1 * down) % down * across + int((ua + v * (ub - ua) + w * (uc - ua)) % 1 * across) % across]
+                    r, g, b, a = pixels[int((1 - (va + v * vb + w * vc)) % 1 * down) % down * across + int((ua + v * ub + w * uc) % 1 * across) % across]
                     if a > 90:
-                        light = la + v * (lb - la) + w * (lc - la)
-                        (lit.add if part.material.shines else lit.discard)(at)
-                        depth[at], dots[at] = z, (min(255, int(r * light)), min(255, int(g * light)), min(255, int(b * light)), 255)
+                        if not flat:
+                            light = la + v * (lb - la) + w * (lc - la)
+                        r, g, b = int(r * light), int(g * light), int(b * light)
+                        depth[at], dots[at] = z, (r if r < 255 else 255, g if g < 255 else 255, b if b < 255 else 255, 255)
+                        if even:
+                            (lit.add if lamp else lit.discard)(at)
     page = Image.new("RGBA", (width, height))
     page.putdata(dots)
     page = page.resize(size, Image.Resampling.LANCZOS if soft else Image.Resampling.NEAREST)

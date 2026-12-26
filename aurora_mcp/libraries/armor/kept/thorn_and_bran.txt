@@ -1,0 +1,540 @@
+# A suit of an own shape, a knight in runed plate and a ragged cloak who holds a sword, a king in royal robes; then the suit in another color, and the cloak with fur and another lining
+world: test_armory.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_thing(what="Thorn: spiked black plate with a red skull on the chest")
+call: make_person(who="Sir Bran: an old knight in runed steel plate with a sword, with a ragged black cloak with a silver skull on the back\nOdo: an old king in royal robes", area="Hall")
+call: make_thing(what="dark red, without spikes", name="Thorn")
+call: make_thing(what="with a red lining and a fur collar", name="Ragged Black Cloak")
+also: shown first, and made after a yes
+shows: armor shelf.GIVERS, armor shelf.GIVERS 2, armor shelf.MAKERS, armor shelf.MAKERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 262, 2026-12-25, 386253e8: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Thorn', blueprint thorn: plate, armor class 8; shoulders round; a skull on the chest; spikes; colors metal 1 black, metal 2 silver, cloth 1 dark gray, cloth 2 red, leather 1 black, leather 2 dark gray.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['thorn']. To change it: make_thing again with name='Thorn'.
+  picture: 544 x 400
+    | #625134 #46413f #74572d #3b3c43
+    | #6f5430 #50443a #8c5d27 #353a46
+    | #5e4f38 #3e3e42 #685232 #343a48
+    | #544e3b #3a3c44 #5a4c38 #343a48
+said 3
+  - Made 'Sir Bran', blueprint sir_bran: Human man, Fighter 5, True Neutral. Chosen or said: head 22; skin tan; hair gray; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Runed Steel Plate, Longsword, Ragged Black Cloak. Made 'Ragged Black Cloak', blueprint raggedb_cloak: a cloak that moves with the body, cut long, ragged hem, a skull on the back. Under it the game hides wings, but not a tail. Made 'Runed Steel Plate', blueprint runedst_plate: plate, armor class 8; shoulders round; runes; colors metal 1 steel, metal 2 gold, cloth 1 dark gray, cloth 2 dark red, leather 1 dark brown, leather 2 brown.
+  - Made 'Odo', blueprint odo: Human man, Commoner 1, True Neutral. Chosen or said: head 22; skin normal; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Robe. Made 'Robe', blueprint my_robe: cloth, armor class 0; shoulders none; a robe that moves with the legs; scrolls; colors metal 1 steel, metal 2 gold, cloth 1 dark blue, cloth 2 gold, leather 1 dark brown, leather 2 brown.
+  - In hall and saved, nothing more to do:
+  - Sir Bran: stand guard at the door, (23.2, 15.6)
+  - Odo: stand in the open, (12.9, 24.9)
+  - NOT as said: no free seat for Odo: stands instead. furnish(area, 'chairs') brings some
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 4
+  - Changed 'Thorn', blueprint thorn: plate, armor class 8; shoulders round; a skull on the chest; colors metal 1 dark red, metal 2 gold, cloth 1 dark gray, cloth 2 red, leather 1 dark brown, leather 2 brown.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['thorn']. To change it: make_thing again with name='Thorn'.
+  picture: 544 x 400
+    | #243358 #2c374e #1f315e #303949
+    | #293e5c #2c3650 #223865 #333948
+    | #2a3858 #30384a #253559 #343a48
+    | #2a3552 #31394a #273656 #343a48
+said 5
+  - Changed 'Ragged Black Cloak', blueprint raggedb_cloak: a cloak that moves with the body, cut long, ragged hem, a fur collar, a skull on the back. Under it the game hides wings, but not a tail.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - 1 placed copy of raggedb_cloak changed, too
+  - To give it to somebody: edit_blueprint or set_properties with wears=['raggedb_cloak']. To change it: make_thing again with name='Ragged Black Cloak'.
+  picture: 544 x 400
+    | #4e5634 #373e45 #3b5939 #2e514e
+    | #6b6f26 #40493b #26865e #353b46
+    | #566a27 #334e39 #199769 #343b48
+    | #4e5635 #343e43 #47673f #343b48
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature odo: at 12.9 24.9, 296°, ScriptHeartbeat au_life
+      VarTable: AU_DO talk, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "The roads must be safe before winter.", AU_SAY_3 "Drink, my friends! Tonight nobody speaks of war.", AU_SAY_4 "Tell me, how does the harvest look?"
+    creature sir_bran: at 23.2 15.6, 0°
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    waypoint nw_waypoint001: at 23.2 15.6, 0°, Appearance 1, LocalizedName "POST_SIR_BRAN", Tag POST_SIR_BRAN
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  my_robe.uti
+    fields: BaseItem 2, Cloth1Color 25, Cloth2Color 58, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Robe", Metal1Color 1, Metal2Color 9, ModelPart1 11
+    ArmorPart: Belt 178, LBicep 178, LFArm 178, LFoot 178, LHand 178, LShin 178, LShoul 178, LThigh 178, Neck 178, Pelvis 178, RBicep 178, RFArm 178, RFoot 178, RHand 178, RShin 178, RShoul 178, RThigh 178, Robe 178, Torso 178
+  odo.utc
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Odo", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: my_robe
+    FeatList: 0
+    SkillList
+  raggedb_cloak.uti: BaseItem 7, Cloth1Color 23, Cloth2Color 37, Identified 1, Leather1Color 174, Leather2Color 21, LocalizedName "Ragged Black Cloak", Metal1Color 1, ModelPart1 17
+  runedst_plate.uti
+    fields: BaseItem 2, Cloth1Color 45, Cloth2Color 103, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Runed Steel Plate", Metal1Color 1, Metal2Color 9, ModelPart1 11
+    ArmorPart: Belt 179, LBicep 179, LFArm 179, LFoot 179, LHand 179, LShin 179, LShoul 179, LThigh 179, Neck 179, Pelvis 179, RBicep 179, RFArm 179, RFoot 179, RHand 179, RShin 179, RShoul 179, RThigh 179, Torso 179
+  sir_bran.utc
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Sir Bran", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 5
+    Equip_ItemList: runedst_plate, nw_wswls001, raggedb_cloak
+    FeatList: 0, 2
+    SkillList
+  thorn.uti
+    fields: BaseItem 2, Cloth1Color 45, Cloth2Color 37, Identified 1, Leather1Color 174, Leather2Color 3, LocalizedName "Thorn", Metal1Color 90, Metal2Color 9, ModelPart1 11
+    ArmorPart: Belt 180, LBicep 180, LFArm 180, LFoot 180, LHand 180, LShin 180, LShoul 180, LThigh 180, Neck 180, Pelvis 180, RBicep 180, RFArm 180, RFoot 180, RHand 180, RShin 180, RShoul 180, RThigh 180, Torso 180
+hak my_things
+  cloak_254.plt: 512 x 1024, skin ~43 %, metal 1 ~0 %, metal 2 ~1 %, cloth 1 ~49 %, cloth 2 ~3 %, leather 2 ~3 %
+  cloakmodel.2da: 18 rows
+    row 17, new: LABEL raggedb_cloak, MODEL 254, TEXTURE 254, ICON 254, HIDEWING 1, HIDETAIL 0, HIDESHOL 1, HIDESHOR 1, ENVMAP default
+  icloak_m_254.plt: 64 x 96, metal 1 ~7 %, metal 2 ~2 %, cloth 1 ~56 %, cloth 2 ~0 %, leather 2 ~3 %
+  ipf_belt178.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, cloth 1 ~0 %, cloth 2 ~0 %
+  ipf_belt179.plt and its like: 4 files, 64 x 128, metal 1 ~1 %, metal 2 ~0 %, leather 1 ~1 %
+    each: ipf_belt179, ipf_belt180, ipm_belt179, ipm_belt180
+  ipf_chest178.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, cloth 1 ~1 %, cloth 2 ~0 %
+  ipf_chest179.plt: 64 x 128, metal 1 ~4 %, metal 2 ~1 %, leather 1 ~0 %
+  ipf_chest180.plt: 64 x 128, metal 1 ~3 %, metal 2 ~1 %, cloth 2 ~1 %, leather 1 ~0 %
+  ipf_pelvis178.plt: 64 x 128, metal 1 ~1 %, leather 1 ~3 %
+  ipf_pelvis179.plt and its like: 4 files, 64 x 128, metal 1 ~5 %, metal 2 ~1 %, cloth 1 ~0 %, cloth 2 ~1 %
+    each: ipf_pelvis179, ipf_pelvis180, ipm_pelvis179, ipm_pelvis180
+  ipf_robe178.plt: 64 x 128, metal 1 ~2 %, cloth 1 ~20 %, cloth 2 ~1 %
+  ipf_shol178.plt and its like: 4 files, 64 x 128
+    each: ipf_shol178, ipf_shor178, ipm_shol178, ipm_shor178
+  ipf_shol179.plt and its like: 6 files, 64 x 128, metal 1 ~3 %, metal 2 ~0 %
+    each: ipf_shol179, ipf_shol180, ipf_shor179, ipm_shol179, ipm_shol180, ipm_shor179
+  ipf_shor180.plt: 64 x 128, metal 1 ~4 %, metal 2 ~0 %
+  ipm_belt178.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, cloth 1 ~0 %, cloth 2 ~0 %
+  ipm_chest178.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, cloth 1 ~1 %, cloth 2 ~0 %
+  ipm_chest179.plt: 64 x 128, metal 1 ~4 %, metal 2 ~1 %, leather 1 ~0 %
+  ipm_chest180.plt: 64 x 128, metal 1 ~3 %, metal 2 ~1 %, cloth 2 ~1 %, leather 1 ~0 %
+  ipm_pelvis178.plt: 64 x 128, metal 1 ~1 %, leather 1 ~3 %
+  ipm_robe178.plt: 64 x 128, metal 1 ~2 %, cloth 1 ~20 %, cloth 2 ~1 %
+  ipm_shor180.plt: 64 x 128, metal 1 ~4 %, metal 2 ~0 %
+  parts_belt.2da and its like: 10 files, 201 rows
+    row 178, changed: ACBONUS 0.01
+    row 179, changed: ACBONUS 0.01
+    row 180, changed: ACBONUS 0.01
+    each: belt, bicep, foot, forearm, hand, legs, neck, pelvis, shin, shoulder
+  parts_chest.2da: 201 rows
+    row 178, changed: ACBONUS 0.00
+    row 179, changed: ACBONUS 8.00
+    row 180, changed: ACBONUS 8.00
+  parts_robe.2da: 201 rows
+    row 178, changed
+      fields: ACBONUS 0.01, HIDEFOOTR 0, HIDEFOOTL 0, HIDESHINR 0, HIDESHINL 0, HIDELEGR 1, HIDELEGL 1, HIDEPELVIS 1, HIDECHEST 0, HIDEBELT 0, HIDENECK 0, HIDEFORER 0, HIDEFOREL 0, HIDEBICEPR 0, HIDEBICEPL 0, HIDESHOR 0, HIDESHOL 0, HIDEHANDR 0, HIDEHANDL 0, HIDEHEAD 0
+  pfh0_belt178.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pfh0_belt178 144 triangles
+  pfh0_belt178.plt: 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, cloth 1 ~17 %, cloth 2 ~7 %
+  pfh0_belt179.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pfh0_belt179 144 triangles
+  pfh0_belt179.plt and its like: 4 files, 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, leather 1 ~19 %, leather 2 ~5 %
+    each: pfh0_belt179, pfh0_belt180, pmh0_belt179, pmh0_belt180
+  pfh0_belt180.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pfh0_belt180 144 triangles
+  pfh0_bicepl178.mdl: 144 triangles, 0.23 x 0.17 x 0.25 m
+    pictures: pfh0_bicepl178 144 triangles
+  pfh0_bicepl178.plt and its like: 4 files, 128 x 128, metal 1 ~45 %, cloth 1 ~52 %, cloth 2 ~4 %
+    each: pfh0_bicepl178, pfh0_bicepr178, pmh0_bicepl178, pmh0_bicepr178
+  pfh0_bicepl179.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_bicepl179 216 triangles
+  pfh0_bicepl179.plt and its like: 8 files, 128 x 128, metal 1 ~93 %, metal 2 ~7 %
+    each: pfh0_bicepl179, pfh0_bicepl180, pfh0_bicepr179, pfh0_bicepr180, pmh0_bicepl179, pmh0_bicepl180, pmh0_bicepr179, pmh0_bicepr180
+  pfh0_bicepl180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_bicepl180 216 triangles
+  pfh0_bicepr178.mdl: 144 triangles, 0.23 x 0.17 x 0.25 m
+    pictures: pfh0_bicepr178 144 triangles
+  pfh0_bicepr179.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_bicepr179 216 triangles
+  pfh0_bicepr180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_bicepr180 216 triangles
+  pfh0_chest178.mdl: 320 triangles, 0.23 x 0.18 x 0.25 m
+    pictures: pfh0_chest178 320 triangles
+  pfh0_chest178.plt: 512 x 256, metal 2 ~9 %, cloth 1 ~73 %, cloth 2 ~18 %
+  pfh0_chest179.mdl: 520 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pfh0_chest179 520 triangles
+  pfh0_chest179.plt: 512 x 256, metal 1 ~68 %, metal 2 ~29 %, leather 1 ~3 %
+  pfh0_chest180.mdl: 520 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pfh0_chest180 520 triangles
+  pfh0_chest180.plt: 512 x 256, metal 1 ~65 %, metal 2 ~22 %, cloth 2 ~11 %, leather 1 ~3 %
+  pfh0_cloak_254.mdl: 2464 triangles, 0.78 x 0.36 x 1.39 m, moves like pfh0
+    pictures: cloak_254 2464 triangles
+    besides: 1 skins
+  pfh0_footl178.mdl: 168 triangles, 0.23 x 0.14 x 0.26 m
+    pictures: pfh0_footl178 168 triangles
+  pfh0_footl178.plt and its like: 4 files, 128 x 128, metal 1 ~62 %, cloth 1 ~34 %, cloth 2 ~5 %
+    each: pfh0_footl178, pfh0_footr178, pmh0_footl178, pmh0_footr178
+  pfh0_footl179.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pfh0_footl179 264 triangles
+  pfh0_footl179.plt and its like: 8 files, 128 x 128, metal 1 ~83 %, metal 2 ~17 %
+    each: pfh0_footl179, pfh0_footl180, pfh0_footr179, pfh0_footr180, pmh0_footl179, pmh0_footl180, pmh0_footr179, pmh0_footr180
+  pfh0_footl180.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pfh0_footl180 264 triangles
+  pfh0_footr178.mdl: 168 triangles, 0.23 x 0.14 x 0.26 m
+    pictures: pfh0_footr178 168 triangles
+  pfh0_footr179.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pfh0_footr179 264 triangles
+  pfh0_footr180.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pfh0_footr180 264 triangles
+  pfh0_forel178.mdl: 144 triangles, 0.25 x 0.19 x 0.24 m
+    pictures: pfh0_forel178 144 triangles
+  pfh0_forel178.plt and its like: 4 files, 128 x 128, metal 1 ~47 %, cloth 1 ~49 %, cloth 2 ~4 %
+    each: pfh0_forel178, pfh0_forer178, pmh0_forel178, pmh0_forer178
+  pfh0_forel179.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pfh0_forel179 264 triangles
+  pfh0_forel179.plt and its like: 4 files, 128 x 128, metal 1 ~89 %, metal 2 ~11 %
+    each: pfh0_forel179, pfh0_forer179, pmh0_forel179, pmh0_forer179
+  pfh0_forel180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pfh0_forel180 264 triangles
+  pfh0_forel180.plt and its like: 4 files, 128 x 128, metal 1 ~92 %, metal 2 ~8 %
+    each: pfh0_forel180, pfh0_forer180, pmh0_forel180, pmh0_forer180
+  pfh0_forer178.mdl: 144 triangles, 0.25 x 0.19 x 0.24 m
+    pictures: pfh0_forer178 144 triangles
+  pfh0_forer179.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pfh0_forer179 264 triangles
+  pfh0_forer180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pfh0_forer180 264 triangles
+  pfh0_handl178.mdl: 10 triangles, 0.20 x 0.15 x 0.25 m
+    pictures: pfh0_handl178 10 triangles
+  pfh0_handl178.plt and its like: 4 files, 64 x 64, skin ~100 %
+    each: pfh0_handl178, pfh0_handr178, pmh0_handl178, pmh0_handr178
+  pfh0_handl179.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pfh0_handl179 210 triangles
+  pfh0_handl179.plt and its like: 8 files, 128 x 128, skin ~38 %, metal 1 ~27 %, metal 2 ~11 %, leather 2 ~25 %
+    each: pfh0_handl179, pfh0_handl180, pfh0_handr179, pfh0_handr180, pmh0_handl179, pmh0_handl180, pmh0_handr179, pmh0_handr180
+  pfh0_handl180.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pfh0_handl180 210 triangles
+  pfh0_handr178.mdl: 10 triangles, 0.20 x 0.15 x 0.25 m
+    pictures: pfh0_handr178 10 triangles
+  pfh0_handr179.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pfh0_handr179 210 triangles
+  pfh0_handr180.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pfh0_handr180 210 triangles
+  pfh0_legl178.mdl: 168 triangles, 0.22 x 0.17 x 0.25 m
+    pictures: pfh0_legl178 168 triangles
+  pfh0_legl178.plt and its like: 4 files, 128 x 128, metal 1 ~45 %, leather 1 ~52 %, leather 2 ~4 %
+    each: pfh0_legl178, pfh0_legr178, pmh0_legl178, pmh0_legr178
+  pfh0_legl179.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_legl179 252 triangles
+  pfh0_legl179.plt and its like: 8 files, 128 x 128, metal 1 ~67 %, metal 2 ~7 %, cloth 1 ~20 %, cloth 2 ~6 %
+    each: pfh0_legl179, pfh0_legl180, pfh0_legr179, pfh0_legr180, pmh0_legl179, pmh0_legl180, pmh0_legr179, pmh0_legr180
+  pfh0_legl180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_legl180 252 triangles
+  pfh0_legr178.mdl: 168 triangles, 0.22 x 0.17 x 0.25 m
+    pictures: pfh0_legr178 168 triangles
+  pfh0_legr179.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_legr179 252 triangles
+  pfh0_legr180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_legr180 252 triangles
+  pfh0_neck178.mdl: 82 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pfh0_neck178 82 triangles
+  pfh0_neck178.plt: 128 x 128, skin ~50 %, metal 1 ~32 %, cloth 1 ~16 %, cloth 2 ~2 %
+  pfh0_neck179.mdl: 106 triangles, 0.27 x 0.21 x 0.25 m
+    pictures: pfh0_neck179 106 triangles
+  pfh0_neck179.plt and its like: 4 files, 128 x 128, skin ~50 %, metal 1 ~48 %, metal 2 ~2 %
+    each: pfh0_neck179, pfh0_neck180, pmh0_neck179, pmh0_neck180
+  pfh0_neck180.mdl: 106 triangles, 0.27 x 0.21 x 0.25 m
+    pictures: pfh0_neck180 106 triangles
+  pfh0_pelvis178.mdl: 216 triangles, 0.22 x 0.17 x 0.36 m
+    pictures: pfh0_pelvis178 216 triangles
+  pfh0_pelvis178.plt: 256 x 128, leather 1 ~100 %
+  pfh0_pelvis179.mdl: 396 triangles, 0.29 x 0.24 x 0.36 m
+    pictures: pfh0_pelvis179 396 triangles
+  pfh0_pelvis179.plt and its like: 4 files, 256 x 128, metal 1 ~61 %, metal 2 ~21 %, cloth 1 ~6 %, cloth 2 ~12 %
+    each: pfh0_pelvis179, pfh0_pelvis180, pmh0_pelvis179, pmh0_pelvis180
+  pfh0_pelvis180.mdl: 396 triangles, 0.29 x 0.24 x 0.36 m
+    pictures: pfh0_pelvis180 396 triangles
+  pfh0_robe178.mdl: 960 triangles, 0.66 x 0.46 x 1.03 m, moves like pfh0
+    pictures: pfh0_robe178 960 triangles
+    besides: 1 skins
+  pfh0_robe178.plt: 512 x 512, skin ~44 %, metal 2 ~1 %, cloth 1 ~47 %, cloth 2 ~8 %
+  pfh0_shinl178.mdl: 216 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pfh0_shinl178 216 triangles
+  pfh0_shinl178.plt and its like: 4 files, 128 x 128, metal 1 ~40 %, metal 2 ~1 %, cloth 1 ~25 %, cloth 2 ~6 %, leather 1 ~12 %, leather 2 ~16 %
+    each: pfh0_shinl178, pfh0_shinr178, pmh0_shinl178, pmh0_shinr178
+  pfh0_shinl179.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pfh0_shinl179 252 triangles
+  pfh0_shinl179.plt and its like: 4 files, 128 x 128, metal 1 ~85 %, metal 2 ~12 %, cloth 1 ~2 %, cloth 2 ~2 %
+    each: pfh0_shinl179, pfh0_shinr179, pmh0_shinl179, pmh0_shinr179
+  pfh0_shinl180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pfh0_shinl180 252 triangles
+  pfh0_shinl180.plt and its like: 4 files, 128 x 128, metal 1 ~88 %, metal 2 ~9 %, cloth 1 ~2 %, cloth 2 ~2 %
+    each: pfh0_shinl180, pfh0_shinr180, pmh0_shinl180, pmh0_shinr180
+  pfh0_shinr178.mdl: 216 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pfh0_shinr178 216 triangles
+  pfh0_shinr179.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pfh0_shinr179 252 triangles
+  pfh0_shinr180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pfh0_shinr180 252 triangles
+  pfh0_shol178.mdl: 8 triangles, 0.01 x 0.01 x 0.01 m
+    pictures: pfh0_shol178 8 triangles
+  pfh0_shol178.plt and its like: 4 files, 32 x 16, skin ~50 %, leather 1 ~50 %
+    each: pfh0_shol178, pfh0_shor178, pmh0_shol178, pmh0_shor178
+  pfh0_shol179.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pfh0_shol179 384 triangles
+  pfh0_shol179.plt and its like: 4 files, 128 x 256, metal 1 ~80 %, metal 2 ~20 %
+    each: pfh0_shol179, pfh0_shor179, pmh0_shol179, pmh0_shor179
+  pfh0_shol180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pfh0_shol180 384 triangles
+  pfh0_shol180.plt and its like: 4 files, 128 x 256, metal 1 ~82 %, metal 2 ~18 %
+    each: pfh0_shol180, pfh0_shor180, pmh0_shol180, pmh0_shor180
+  pfh0_shor178.mdl: 8 triangles, 0.01 x 0.01 x 0.01 m
+    pictures: pfh0_shor178 8 triangles
+  pfh0_shor179.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pfh0_shor179 384 triangles
+  pfh0_shor180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pfh0_shor180 384 triangles
+  pmd2_belt178.mdl: 144 triangles, 0.24 x 0.20 x 0.09 m
+    pictures: pmh0_belt178 144 triangles
+  pmd2_belt179.mdl: 144 triangles, 0.24 x 0.20 x 0.09 m
+    pictures: pmh0_belt179 144 triangles
+  pmd2_belt180.mdl: 144 triangles, 0.24 x 0.20 x 0.09 m
+    pictures: pmh0_belt180 144 triangles
+  pmd2_bicepl178.mdl: 144 triangles, 0.22 x 0.17 x 0.19 m
+    pictures: pmh0_bicepl178 144 triangles
+  pmd2_bicepl179.mdl: 216 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_bicepl179 216 triangles
+  pmd2_bicepl180.mdl: 216 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_bicepl180 216 triangles
+  pmd2_bicepr178.mdl: 144 triangles, 0.22 x 0.17 x 0.19 m
+    pictures: pmh0_bicepr178 144 triangles
+  pmd2_bicepr179.mdl: 216 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_bicepr179 216 triangles
+  pmd2_bicepr180.mdl: 216 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_bicepr180 216 triangles
+  pmd2_chest178.mdl: 320 triangles, 0.22 x 0.17 x 0.18 m
+    pictures: pmh0_chest178 320 triangles
+  pmd2_chest179.mdl: 520 triangles, 0.25 x 0.21 x 0.18 m
+    pictures: pmh0_chest179 520 triangles
+  pmd2_chest180.mdl: 520 triangles, 0.25 x 0.21 x 0.18 m
+    pictures: pmh0_chest180 520 triangles
+  pmd2_cloak_254.mdl: 2464 triangles, 0.59 x 0.27 x 1.04 m, moves like pmd2
+    pictures: cloak_254 2464 triangles
+    besides: 1 skins
+  pmd2_footl178.mdl: 168 triangles, 0.22 x 0.14 x 0.19 m
+    pictures: pmh0_footl178 168 triangles
+  pmd2_footl179.mdl: 264 triangles, 0.23 x 0.14 x 0.20 m
+    pictures: pmh0_footl179 264 triangles
+  pmd2_footl180.mdl: 264 triangles, 0.23 x 0.14 x 0.20 m
+    pictures: pmh0_footl180 264 triangles
+  pmd2_footr178.mdl: 168 triangles, 0.22 x 0.14 x 0.19 m
+    pictures: pmh0_footr178 168 triangles
+  pmd2_footr179.mdl: 264 triangles, 0.23 x 0.14 x 0.20 m
+    pictures: pmh0_footr179 264 triangles
+  pmd2_footr180.mdl: 264 triangles, 0.23 x 0.14 x 0.20 m
+    pictures: pmh0_footr180 264 triangles
+  pmd2_forel178.mdl: 144 triangles, 0.24 x 0.19 x 0.18 m
+    pictures: pmh0_forel178 144 triangles
+  pmd2_forel179.mdl: 264 triangles, 0.26 x 0.22 x 0.18 m
+    pictures: pmh0_forel179 264 triangles
+  pmd2_forel180.mdl: 264 triangles, 0.26 x 0.22 x 0.18 m
+    pictures: pmh0_forel180 264 triangles
+  pmd2_forer178.mdl: 144 triangles, 0.24 x 0.19 x 0.18 m
+    pictures: pmh0_forer178 144 triangles
+  pmd2_forer179.mdl: 264 triangles, 0.26 x 0.22 x 0.18 m
+    pictures: pmh0_forer179 264 triangles
+  pmd2_forer180.mdl: 264 triangles, 0.26 x 0.22 x 0.18 m
+    pictures: pmh0_forer180 264 triangles
+  pmd2_handl178.mdl: 10 triangles, 0.20 x 0.15 x 0.19 m
+    pictures: pmh0_handl178 10 triangles
+  pmd2_handl179.mdl: 210 triangles, 0.24 x 0.21 x 0.21 m
+    pictures: pmh0_handl179 210 triangles
+  pmd2_handl180.mdl: 210 triangles, 0.24 x 0.21 x 0.21 m
+    pictures: pmh0_handl180 210 triangles
+  pmd2_handr178.mdl: 10 triangles, 0.20 x 0.15 x 0.19 m
+    pictures: pmh0_handr178 10 triangles
+  pmd2_handr179.mdl: 210 triangles, 0.24 x 0.21 x 0.21 m
+    pictures: pmh0_handr179 210 triangles
+  pmd2_handr180.mdl: 210 triangles, 0.24 x 0.21 x 0.21 m
+    pictures: pmh0_handr180 210 triangles
+  pmd2_legl178.mdl: 168 triangles, 0.21 x 0.17 x 0.19 m
+    pictures: pmh0_legl178 168 triangles
+  pmd2_legl179.mdl: 252 triangles, 0.23 x 0.19 x 0.19 m
+    pictures: pmh0_legl179 252 triangles
+  pmd2_legl180.mdl: 252 triangles, 0.23 x 0.19 x 0.19 m
+    pictures: pmh0_legl180 252 triangles
+  pmd2_legr178.mdl: 168 triangles, 0.21 x 0.17 x 0.19 m
+    pictures: pmh0_legr178 168 triangles
+  pmd2_legr179.mdl: 252 triangles, 0.23 x 0.19 x 0.19 m
+    pictures: pmh0_legr179 252 triangles
+  pmd2_legr180.mdl: 252 triangles, 0.23 x 0.19 x 0.19 m
+    pictures: pmh0_legr180 252 triangles
+  pmd2_neck178.mdl: 82 triangles, 0.24 x 0.19 x 0.19 m
+    pictures: pmh0_neck178 82 triangles
+  pmd2_neck179.mdl: 106 triangles, 0.26 x 0.21 x 0.19 m
+    pictures: pmh0_neck179 106 triangles
+  pmd2_neck180.mdl: 106 triangles, 0.26 x 0.21 x 0.19 m
+    pictures: pmh0_neck180 106 triangles
+  pmd2_pelvis178.mdl: 216 triangles, 0.21 x 0.16 x 0.27 m
+    pictures: pmh0_pelvis178 216 triangles
+  pmd2_pelvis179.mdl: 396 triangles, 0.29 x 0.24 x 0.27 m
+    pictures: pmh0_pelvis179 396 triangles
+  pmd2_pelvis180.mdl: 396 triangles, 0.29 x 0.24 x 0.27 m
+    pictures: pmh0_pelvis180 396 triangles
+  pmd2_robe178.mdl: 960 triangles, 0.54 x 0.38 x 0.77 m, moves like pmd0
+    pictures: pmh0_robe178 960 triangles
+    besides: 1 skins
+  pmd2_shinl178.mdl: 216 triangles, 0.25 x 0.20 x 0.19 m
+    pictures: pmh0_shinl178 216 triangles
+  pmd2_shinl179.mdl: 252 triangles, 0.26 x 0.22 x 0.23 m
+    pictures: pmh0_shinl179 252 triangles
+  pmd2_shinl180.mdl: 252 triangles, 0.26 x 0.22 x 0.23 m
+    pictures: pmh0_shinl180 252 triangles
+  pmd2_shinr178.mdl: 216 triangles, 0.25 x 0.20 x 0.19 m
+    pictures: pmh0_shinr178 216 triangles
+  pmd2_shinr179.mdl: 252 triangles, 0.26 x 0.22 x 0.23 m
+    pictures: pmh0_shinr179 252 triangles
+  pmd2_shinr180.mdl: 252 triangles, 0.26 x 0.22 x 0.23 m
+    pictures: pmh0_shinr180 252 triangles
+  pmd2_shol178.mdl: 8 triangles, 0.01 x 0.01 x 0.01 m
+    pictures: pmh0_shol178 8 triangles
+  pmd2_shol179.mdl: 384 triangles, 0.25 x 0.22 x 0.21 m
+    pictures: pmh0_shol179 384 triangles
+  pmd2_shol180.mdl: 384 triangles, 0.25 x 0.22 x 0.21 m
+    pictures: pmh0_shol180 384 triangles
+  pmd2_shor178.mdl: 8 triangles, 0.01 x 0.01 x 0.01 m
+    pictures: pmh0_shor178 8 triangles
+  pmd2_shor179.mdl: 384 triangles, 0.25 x 0.22 x 0.21 m
+    pictures: pmh0_shor179 384 triangles
+  pmd2_shor180.mdl: 384 triangles, 0.25 x 0.22 x 0.21 m
+    pictures: pmh0_shor180 384 triangles
+  pmh0_belt178.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pmh0_belt178 144 triangles
+  pmh0_belt178.plt: 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, cloth 1 ~17 %, cloth 2 ~7 %
+  pmh0_belt179.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pmh0_belt179 144 triangles
+  pmh0_belt180.mdl: 144 triangles, 0.24 x 0.20 x 0.12 m
+    pictures: pmh0_belt180 144 triangles
+  pmh0_bicepl178.mdl: 144 triangles, 0.23 x 0.17 x 0.25 m
+    pictures: pmh0_bicepl178 144 triangles
+  pmh0_bicepl179.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_bicepl179 216 triangles
+  pmh0_bicepl180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_bicepl180 216 triangles
+  pmh0_bicepr178.mdl: 144 triangles, 0.23 x 0.17 x 0.25 m
+    pictures: pmh0_bicepr178 144 triangles
+  pmh0_bicepr179.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_bicepr179 216 triangles
+  pmh0_bicepr180.mdl: 216 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_bicepr180 216 triangles
+  pmh0_chest178.mdl: 320 triangles, 0.23 x 0.18 x 0.25 m
+    pictures: pmh0_chest178 320 triangles
+  pmh0_chest178.plt: 512 x 256, metal 2 ~9 %, cloth 1 ~73 %, cloth 2 ~18 %
+  pmh0_chest179.mdl: 520 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pmh0_chest179 520 triangles
+  pmh0_chest179.plt: 512 x 256, metal 1 ~68 %, metal 2 ~29 %, leather 1 ~3 %
+  pmh0_chest180.mdl: 520 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pmh0_chest180 520 triangles
+  pmh0_chest180.plt: 512 x 256, metal 1 ~65 %, metal 2 ~22 %, cloth 2 ~11 %, leather 1 ~3 %
+  pmh0_cloak_254.mdl: 2464 triangles, 0.78 x 0.36 x 1.39 m, moves like pmh0
+    pictures: cloak_254 2464 triangles
+    besides: 1 skins
+  pmh0_footl178.mdl: 168 triangles, 0.23 x 0.14 x 0.26 m
+    pictures: pmh0_footl178 168 triangles
+  pmh0_footl179.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pmh0_footl179 264 triangles
+  pmh0_footl180.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pmh0_footl180 264 triangles
+  pmh0_footr178.mdl: 168 triangles, 0.23 x 0.14 x 0.26 m
+    pictures: pmh0_footr178 168 triangles
+  pmh0_footr179.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pmh0_footr179 264 triangles
+  pmh0_footr180.mdl: 264 triangles, 0.24 x 0.14 x 0.27 m
+    pictures: pmh0_footr180 264 triangles
+  pmh0_forel178.mdl: 144 triangles, 0.25 x 0.19 x 0.24 m
+    pictures: pmh0_forel178 144 triangles
+  pmh0_forel179.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pmh0_forel179 264 triangles
+  pmh0_forel180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pmh0_forel180 264 triangles
+  pmh0_forer178.mdl: 144 triangles, 0.25 x 0.19 x 0.24 m
+    pictures: pmh0_forer178 144 triangles
+  pmh0_forer179.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pmh0_forer179 264 triangles
+  pmh0_forer180.mdl: 264 triangles, 0.27 x 0.23 x 0.24 m
+    pictures: pmh0_forer180 264 triangles
+  pmh0_handl178.mdl: 10 triangles, 0.20 x 0.15 x 0.25 m
+    pictures: pmh0_handl178 10 triangles
+  pmh0_handl179.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pmh0_handl179 210 triangles
+  pmh0_handl180.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pmh0_handl180 210 triangles
+  pmh0_handr178.mdl: 10 triangles, 0.20 x 0.15 x 0.25 m
+    pictures: pmh0_handr178 10 triangles
+  pmh0_handr179.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pmh0_handr179 210 triangles
+  pmh0_handr180.mdl: 210 triangles, 0.25 x 0.22 x 0.28 m
+    pictures: pmh0_handr180 210 triangles
+  pmh0_legl178.mdl: 168 triangles, 0.22 x 0.17 x 0.25 m
+    pictures: pmh0_legl178 168 triangles
+  pmh0_legl179.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_legl179 252 triangles
+  pmh0_legl180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_legl180 252 triangles
+  pmh0_legr178.mdl: 168 triangles, 0.22 x 0.17 x 0.25 m
+    pictures: pmh0_legr178 168 triangles
+  pmh0_legr179.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_legr179 252 triangles
+  pmh0_legr180.mdl: 252 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_legr180 252 triangles
+  pmh0_neck178.mdl: 82 triangles, 0.24 x 0.19 x 0.25 m
+    pictures: pmh0_neck178 82 triangles
+  pmh0_neck178.plt: 128 x 128, skin ~50 %, metal 1 ~32 %, cloth 1 ~16 %, cloth 2 ~2 %
+  pmh0_neck179.mdl: 106 triangles, 0.27 x 0.21 x 0.25 m
+    pictures: pmh0_neck179 106 triangles
+  pmh0_neck180.mdl: 106 triangles, 0.27 x 0.21 x 0.25 m
+    pictures: pmh0_neck180 106 triangles
+  pmh0_pelvis178.mdl: 216 triangles, 0.22 x 0.17 x 0.36 m
+    pictures: pmh0_pelvis178 216 triangles
+  pmh0_pelvis178.plt: 256 x 128, leather 1 ~100 %
+  pmh0_pelvis179.mdl: 396 triangles, 0.29 x 0.24 x 0.36 m
+    pictures: pmh0_pelvis179 396 triangles
+  pmh0_pelvis180.mdl: 396 triangles, 0.29 x 0.24 x 0.36 m
+    pictures: pmh0_pelvis180 396 triangles
+  pmh0_robe178.mdl: 960 triangles, 0.66 x 0.46 x 1.03 m, moves like pmh0
+    pictures: pmh0_robe178 960 triangles
+    besides: 1 skins
+  pmh0_robe178.plt: 512 x 512, skin ~44 %, metal 2 ~1 %, cloth 1 ~47 %, cloth 2 ~8 %
+  pmh0_shinl178.mdl: 216 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pmh0_shinl178 216 triangles
+  pmh0_shinl179.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pmh0_shinl179 252 triangles
+  pmh0_shinl180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pmh0_shinl180 252 triangles
+  pmh0_shinr178.mdl: 216 triangles, 0.26 x 0.21 x 0.25 m
+    pictures: pmh0_shinr178 216 triangles
+  pmh0_shinr179.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pmh0_shinr179 252 triangles
+  pmh0_shinr180.mdl: 252 triangles, 0.27 x 0.23 x 0.30 m
+    pictures: pmh0_shinr180 252 triangles
+  pmh0_shol178.mdl: 8 triangles, 0.01 x 0.01 x 0.01 m
+    pictures: pmh0_shol178 8 triangles
+  pmh0_shol179.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pmh0_shol179 384 triangles
+  pmh0_shol180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pmh0_shol180 384 triangles
+  pmh0_shor178.mdl: 8 triangles, 0.01 x 0.01 x 0.01 m
+    pictures: pmh0_shor178 8 triangles
+  pmh0_shor179.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pmh0_shor179 384 triangles
+  pmh0_shor180.mdl: 384 triangles, 0.25 x 0.23 x 0.28 m
+    pictures: pmh0_shor180 384 triangles

@@ -120,7 +120,7 @@ def worn_in(text):
         pieces, out, end = re.split(armory.ENDS, text[hit.end():], flags=re.I), "", hit.end()
         for n in range(0, len(pieces), 2):
             more = out + (pieces[n - 1] if n else "") + pieces[n]
-            if len(understood(more).unused) > len(understood(out).unused if out else ()) + (n == 0) or n and re.search(rf"\b{NOUN}\b", pieces[n], re.I):
+            if len(understood(more).unused) > len(understood(out).unused if out else ()) + (n == 0) or n and (re.search(rf"\b{NOUN}\b", pieces[n], re.I) or armory.is_theirs(more[:len(more) - len(pieces[n])].lower(), pieces[n].lower())):
                 break
             out, end = more, hit.end() + len(more)
         if out and is_about(out):

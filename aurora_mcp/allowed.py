@@ -1,6 +1,7 @@
 """Where the agent may go. Always: the toolset's own windows, this project with its submodules, tools and workspace, the user's Neverwinter Nights folder, and the
 game's folder for reading. Any other folder, and the internet, only after the user said yes. The question goes to the user and past the model, and permissions.txt keeps
 the answer: git ignores that file, the user may change it, and the agent has no tool for it."""
+import glob
 import os
 import re
 import sys
@@ -213,6 +214,26 @@ def named_in(value):
     if isinstance(value, dict):
         return [path for one in value.values() for path in named_in(one)]
     return [path for one in value for path in named_in(one)] if isinstance(value, (list, tuple, set)) else []
+
+
+def texts_in(value):
+    """All texts among the arguments of a tool, however deep they are"""
+    if isinstance(value, str):
+        return [value]
+    return [text for one in (value.values() if isinstance(value, dict) else value) for text in texts_in(one)] if isinstance(value, (dict, list, tuple, set)) else []
+
+
+def stamps(value):
+    """{file: when it was changed last, and its size} of the user's files that the arguments of a tool name, by their whole path or as they are called in the workspace, with what lies in the same folder
+    under the same name: whoever changes a model in Blender saves it under its old name"""
+    out = {}
+    for text in texts_in(value):
+        try:
+            if len(text) < 260 and not text.strip().startswith(("\\\\", "//")) and (path := place(text)).is_file() and may(path):  # nobody asks another computer because of a mere text
+                out |= {str(one): (one.stat().st_mtime_ns, one.stat().st_size) for one in (path, *path.parent.glob(f"{glob.escape(path.stem)}.*"))}
+        except (OSError, ValueError):  # a text that can't be a name, or somebody saves it right now
+            pass
+    return out
 
 
 def question_online(words, what):

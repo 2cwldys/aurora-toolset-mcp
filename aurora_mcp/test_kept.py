@@ -74,13 +74,9 @@ class Results(unittest.TestCase):
 
     def test_each_library_shows_what_it_adds(self):
         every = kept.cases()
-        self.assertLessEqual(kept.STILL, {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "tilesets", "wishes"}, "A new library keeps a result for each thing that it adds")
         for name in shelf.SHELF:
             missing = kept.lacks(name, every)
-            if name in kept.STILL:
-                self.assertTrue(missing, f"{name} shows all that it adds: take it out of STILL in kept.py")
-            else:
-                self.assertFalse(missing, "\n  ".join([f"The library {name}:", *missing]))
+            self.assertFalse(missing, "\n  ".join([f"The library {name}:", *missing]))
 
     def test_a_process_of_its_own_makes_the_same(self):
         case, = kept.cases(["engine/meadow"])
@@ -476,13 +472,23 @@ class Keeping(unittest.TestCase):
         self.assertFalse(kept.check((), "", self.said.append, thorough=True))
         self.assertIn("it would be the same without villages jobs.MORE by now, so it shows that no longer", self.said[-2])
         asked = []
-        with mock.patch.object(kept, "made", lambda case, look=False, without=None, real=kept.made: asked.append(without) or real(case, look, without)):
+        with mock.patch.object(kept, "made", lambda case, look=False, without=None, real=kept.made, **more: asked.append(without) or real(case, look, without, **more)):
             kept.accept(["lamps/meadow"], "nothing is different", self.said.append)
             self.assertIn("Nothing to accept", self.said[-1])
             self.assertEqual(asked, [None, "life jobs.FINISHES"])  # what no other result shows
             kept.accept(["lamps/meadow"], "nothing is different", self.said.append, thorough=True)
         self.assertEqual(kept.read(case.path).shows, ("rooms shelf.PLANNERS",))
         self.assertIn("is as it was kept, and shows rooms shelf.PLANNERS", self.said[-1])
+
+    def test_the_first_other_answer_is_enough(self):
+        """To find out what a wish shows it is made once more without each part that ran. A knight in own armor took more than ten minutes: all of it was made to the end, though his first answer was another one"""
+        case, asked = self.new(), []
+        first = kept.made(case)
+        with mock.patch.object(paper.Module, "call", lambda module, tool, real=paper.Module.call, /, **values: asked.append(tool) or real(module, tool, **values)):
+            self.assertTrue(kept.matters(case, first, "rooms shelf.PLANNERS"))
+            self.assertEqual(asked, ["new_area"])
+            self.assertFalse(kept.matters(case, first, "life jobs.FINISHES"))
+            self.assertEqual(asked, ["new_area", "new_area", "place"])  # only at the end one knows that nothing is different
 
     def test_what_is_shown_is_what_is_made(self):
         """A case can be played both ways: at once, and only shown first and made after a yes. The files must be the same, and nothing is there before the yes"""

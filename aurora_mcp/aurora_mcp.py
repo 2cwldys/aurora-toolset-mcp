@@ -2672,9 +2672,9 @@ def makers(without=None):
 
 
 def behind(name, given):
-    """What the makers go by for this call besides its words, see shelf.Maker.behind"""
-    said = str(given.get("what") or "") if name == "make_thing" else ""
-    return [found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None]
+    """What this call goes by besides its words: the user's files that it names, as they are now, what the user said of their world, and what the makers go by, see shelf.Maker.behind"""
+    said, module = str(given.get("what") or "") if name == "make_thing" else "", worlds.named[-1]()
+    return [allowed.stamps(given), worlds.read(module).lines if module else [], *(found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None)]
 
 
 def new_look(values, what=""):
@@ -2725,7 +2725,9 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak, {**own_files()}, also=files)
+                if tools is None:
+                    tools = made_for(hak, {**own_files()}, also=files)
+                    tools.pictures = False  # they are shown when they wear it, not each thing before that
                 with footprint.by(shelf.of(giver.before), counts=False):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
@@ -3842,7 +3844,7 @@ def joins(one, name, given, sure=False, changes=False):
     again = one.has_area(given["name"]) if name == "new_area" else 0
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
         again = one.steps.index([name, given]) + 1
-        if one.behind.get(again, []) == behind(name, given):
+        if one.behind.get(again) in (None, behind(name, given)):
             raise ToolError(f"That is step {again} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)

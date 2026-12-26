@@ -60,6 +60,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"No picture: nothing is called ..." for what a tool of a library has just taken out, though its words are right** (`aurora_mcp.py`): a library draws its last step by doing it once more, and on the
   stage it was done already. `shown_so_far` calls `sees` on `one.earlier`, the wish without its last step. A fault in the drawing costs the picture and not the wish; kept results and tests still see
   it (`rehearsal.strict`).
+- **A model was changed in Blender, and "That is step 1 of preview 1 already"** (`aurora_mcp.py`): it is saved under its old name, so the call was the same to the letter, and nobody saw the new shape
+  before the yes. A step also goes by what lies behind its words (`behind`): the files that it names, what the user said of their world, and what a maker adds with `shelf.Maker.behind`.
+  `test_the_same_words_for_another_model_show_it_again`.
 
 ## On paper, kept results and tests
 - **A count left out what nothing could make yet** (`hardones.py`): the banners in blue and gold, the thief who kneels, the two guards at the door. So the percentage praised us. Every part of a wish
@@ -111,6 +114,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   script.
 - **Every test and kept result of a tool is green, and with the preview on it only answers with an error** (`kept.py`): it was never shown first, and that is the usual way. A library that draws a tool
   itself (`sees`) needs a kept result with `--shown-first`; `kept.lacks` and the check of the library name the tool that has none.
+- **Keeping a new result is stopped after ten minutes, and half a file is left** (`kept.py`): to find out what it shows, all of it was made once more for each part of a library that ran, to its very
+  end. Now the first answer that is another one is enough. A wish with two suits of armor still takes five minutes: keep it to what it has to show. `test_the_first_other_answer_is_enough`.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
@@ -144,6 +149,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"There is no building in the file: every object is called place_, door ..." though only the name of the model was wrong** (`hardplaces.py`): `modelbox.of_game` has an empty list for a name that
   the game does not know, and the next check was meant for a .glb with nothing but helps in it. Whoever asks it for a name that somebody typed raises `modelbox.not_there(name)`, which names similar
   ones (test_a_building_is_set_into_a_cliff).
+- **People in own armor take long in fast mode, and part of it goes into pictures that nobody gets** (`aurora_mcp.py`): each piece was drawn from both sides before he wore it, and only he himself
+  is shown. Whoever lends `made_for` to a library says whether anybody sees a picture (`tools.pictures`). `test_no_picture_is_drawn_that_nobody_sees`.
+- **A suit of armor takes long, though its pictures are small** (`relief.py`, `glb.py`): for each rivet the whole page was blurred, and each dot of a face was reckoned with sums that are the same for
+  its whole row. Measure with cProfile before you look for it. Both must stay the same to the dot: `test_a_blur_is_worked_out_only_where_something_is`, `test_each_dot_is_what_the_plain_sums_say`.
 
 ## Models from Blender
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.
@@ -279,6 +288,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
 - **"The deeper the harder" gave traps in any order** (`snares.py`): a part of a sentence that a reader does not know was passed over without a word. Now they are sorted by harm along the way, and
   "never on the way in" keeps more ground free. (Test: test_the_deeper_the_harder.)
+- **"A knight in spiked black plate with a sword" wears the plate of the game** (`armory.py`): a sword is also a sign of ours for the chest, so the armor was about a sword, and then it was no armor.
+  "With a ragged cloak and a sword" had the sword on the cloak and nothing in the hand, "with blue eyes" an eye on the chest. What somebody can also hold, wear or have is an emblem only where the
+  words say so (`is_theirs`); new signs of that sort belong into `BESIDE`.
+- **A knight "in runed steel plate" wears the plate of the game, dyed, and "a jeweled longsword" is a plain one** (`armory.py`, `smithy.py`): our own names say "Runed", "Jeweled" and "Gold Trimmed",
+  and nobody had looked whether these words are understood when somebody says them back. Tests give each name back to the library that made it; `paintbox.RUNED` is the one list of such words for
+  runes.
 
 ## People and their things
 - **"Cook Marta" and "Old Marta: an innkeeper" are men, "Captain Elsbeth" is an Elsbeth Captain, and a captain without a name a Stranger** (`people.py`, `first_name`, `titled`): a name such as Marta

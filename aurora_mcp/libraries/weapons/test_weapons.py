@@ -61,6 +61,20 @@ class Weapons(base.WithToolset):
         wish = smithy.understood(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), rows)
         self.assertEqual((wish.row["resref"], wish.looks, shade(wish.glow[1])), ("nw_wswls001", {"main": "gold"}, "light green"))
 
+    def test_what_our_own_names_say_is_understood(self):
+        """A longsword that is called "Runed Longsword" has runes, and "a runed longsword" had none: the word was left out"""
+        with paper.opened(test_smallgame.world()):
+            rows = palette.rows("item", {}, ())
+            for sentence, looks, title in (
+                    ("a longsword with runes", {"runes": "silver"}, "Runed Longsword"), ("a longsword with a ruby", {"gem": "ruby"}, "Jeweled Longsword"), ("a longsword with gold trim", {"trim": "gold"}, "Gold Trimmed Longsword"),
+                    ("a longsword with a red grip", {"grip": "red"}, "Red Bound Longsword"), ("a rune-covered black longsword", {"runes": "silver", "main": "black"}, "Rune-covered Black Longsword"),
+                    ("a dark red-trimmed black longsword", {"trim": "dark red", "main": "black"}, "Dark Red-trimmed Black Longsword"), ("an emerald-studded longsword", {"gem": "emerald"}, "Emerald-studded Longsword"),
+                    ("a leather-bound longsword", {"grip": "leather"}, "Leather-bound Longsword")):
+                wish = smithy.understood(sentence, rows)
+                self.assertEqual((wish.looks, wish.unused, wish.title), (looks, [], title))
+                self.assertEqual(smithy.understood(f"a {title.lower()}", rows).looks, looks, title)
+            self.assertEqual(smithy.understood("a bound longsword", rows).unused, ["bound"])  # in what?
+
     def test_light_is_meant_however_it_is_said(self):
         """A staff that shines, a holy glow, a faint blue shimmer: each was left out, or painted the weapon itself"""
         for words, meant in (("holy light", (5, "", "")), ("holy glow", (5, "", "")), ("radiating holy light", (5, "", "")), ("evil energy", (6, "", "")), ("evil purple glow", ("glow", "purple", "")), ("shines", ("glow", "", "")),

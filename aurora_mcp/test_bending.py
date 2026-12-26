@@ -1,4 +1,5 @@
 """Tests of meshes that follow bones or swing by themselves: skeletons.bound and modelbox.mesh. Without the game"""
+import random
 import sys
 import unittest
 from pathlib import Path
@@ -84,6 +85,29 @@ class Drawn(unittest.TestCase):
         self.assertLess(max(dots) - min(dots), 40)
         dyes = {p[0] for p in glb.draw([side], (24, 24), glb.angle(0, 0), soft=False).get_flattened_data() if p[3] == 255}
         self.assertEqual(len(dyes), 2)  # the numbers of dyes are never mixed: an icon got specks of cloth that nobody wears
+
+    def test_each_dot_is_what_the_plain_sums_say(self):
+        """Pictures take long, so the loops leave out what a dot doesn't need, and the rest of a row behind the far edge of a face. Every dot must still be that of the nearest face it lies in"""
+        chance, (wide, high) = random.Random(4), (80, 60)
+        corner = lambda: (chance.randrange(-40, 700) / 8, chance.randrange(-40, 520) / 8, chance.randrange(80) / 8)
+        faces = [((corner(), corner(), corner()), (9 * n, 250 - 9 * n, 90, 255)) for n in range(26)]
+        parts = [glb.Part(glb.Material("plain", (1, 1, 1, 1), Image.new("RGBA", (8, 8), color), True), [*spots], [(0, 0, 1)] * 3, [(0, 0)] * 3, [(0, 1, 2)]) for spots, color in faces]
+        with mock.patch.object(Image.Image, "resize", lambda image, *_: image):  # it is drawn twice as large, and each dot of that counts here
+            page = glb.draw(parts, (wide // 2, high // 2), lambda p: p, margin=0, frame=(0, wide, 0, high), soft=False)
+        nobody = 0
+        for x in range(wide):
+            for y in range(high):
+                depth, color = -1e9, (0, 0, 0, 0)
+                for ((ax, ay, az), (bx, by, bz), (cx, cy, cz)), its in faces:
+                    ay, by, cy, px, py = high - ay, high - by, high - cy, x + 0.5, y + 0.5
+                    whole = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+                    if whole < 0:  # it looks to the eye
+                        v, w = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / whole, ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / whole
+                        if v >= 0 and w >= 0 and v + w <= 1 and (z := az + v * (bz - az) + w * (cz - az)) > depth:
+                            depth, color = z, its
+                nobody += not color[3]
+                self.assertEqual(page.getpixel((x, y)), color, (x, y))
+        self.assertGreater(nobody, 50)  # some dots lie in no face
 
     def test_what_shines_is_round_and_has_a_halo(self):
         ways = [glb.unit((x, -1, 0.0)) for x in (-1, 1, 1, -1)]
