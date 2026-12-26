@@ -7,7 +7,6 @@ check_haks
 compile_script
 custom_content
 events
-find_sounds
 find_textures
 grade
 haks
@@ -28,7 +27,6 @@ make_placeable
 make_release
 make_rule
 make_script
-make_sound
 make_thing
 make_tileset
 memory
@@ -54,7 +52,6 @@ sculpt
 sculpting
 sharpen_textures
 show_in_game
-sounds
 spells
 store
 story
