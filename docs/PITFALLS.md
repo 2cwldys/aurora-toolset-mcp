@@ -677,6 +677,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A level below is much larger than its few rooms** (`plans.py`): since it grows with its rooms it was measured anew each time, with air around them. It keeps its usual size now wherever they fit,
+  and is measured only where they don't. Test: `test_the_level_below_is_as_large_as_its_rooms_need`.
 - **"A road to the gate" lies in a corner of the wood, and the gate stands in the grass** (`villages/hamlet.py`): the road took the largest piece of open ground, and a gate the first spot where it
   fits. A road begins where people come in now and has a branch to each building, the wood gives way to it, and the gate stands over it near the way in. What is shaped after the rooms also forgot the
   way in, so players began in the middle: `built()` puts it back. Test: `test_a_road_begins_where_people_come_in`.

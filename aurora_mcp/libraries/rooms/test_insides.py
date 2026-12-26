@@ -469,6 +469,9 @@ class Insides(unittest.TestCase):
         plan.begin("Old Cave", inside_of="village > Cave", rooms="a cave with four chambers, stairs down")
         below, _ = plan.begin("Deep Cave", inside_of="oldcave > Stairs Down", rooms="a cave with nine chambers")
         self.assertGreaterEqual(len(plan.indoors(below)), 9)
+        with mock.patch.object(plan, "tried"), mock.patch.object(plan, "roomy", side_effect=AssertionError("measured for nothing")):  # where they fit it stays as large as such a place is
+            plan.begin("Deeper Cave", inside_of="deepcave > Stairs Down", rooms="a cave with two chambers") if any("Stairs Down" in one["name"] for one in plan.standing(below)) else plan.begin(
+                "Other Cave", inside_of="village > House at 5, 2", rooms="a cellar with one room")
 
     def test_behind_a_door_is_no_meadow(self):
         plan = self.village()

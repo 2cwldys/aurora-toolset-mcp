@@ -166,8 +166,11 @@ class Plan(Jobs):
             wide, deep, rooms_in = 5, 4, ""
         usual = "" if light.startswith("like ") else light  # like the level where the stairs begin
         if plan and not width and not height:  # the usual size is for the usual rooms: six chambers of the next level don't fit into the three tiles of the first one
-            side = self.roomy(name, file, plan)
-            wide, deep = max(wide, side), max(deep, side)
+            try:
+                self.tried(name, file, wide, deep, [{"do": "rooms", "what": plan}])
+            except ValueError:
+                side = self.roomy(name, file, plan)
+                wide, deep = max(wide, side), max(deep, side)
         wide, deep, rooms_in, light = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or usual and worlds.now(name).light(True) or light
         if not plan and not whole and len(ways) >= len(those) > 0:
             rooms_in += f", plan {len(ways) // len(those) + 1}"
