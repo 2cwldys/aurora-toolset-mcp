@@ -125,6 +125,20 @@ class People(base.WithToolset):
             self.assertNotRegex(" ".join(one.wears).lower(), "without|helm|cloak|shield")
         self.assertEqual((who("an archer without a bow").wears, who("an archer without an axe").wears), (["leather armor"], ["leather armor", "longbow", "Arrow"]))  # nor what such a one has without being told
 
+    def test_an_archer_of_any_people_has_a_bow(self):
+        """A goblin archer came with a morningstar and a gnoll archer with a battleaxe, for each kept what the creature of the game has in its hand"""
+        who = self.society()
+        for sentence, base_, wears in (("a goblin archer", "nw_goblinb", []), ("a goblin", "nw_goblina", []), ("a goblin guard", "nw_goblina", []), ("a gnoll archer", "nw_gnoll001", ["longbow", "Arrow"]), ("a gnoll", "nw_gnoll001", []),
+                                       ("a gnoll archer with a dagger", "nw_gnoll001", ["dagger"]), ("a gnoll archer without a bow", "nw_gnoll001", []), ("a goblin with a dagger", "nw_goblina", ["dagger"])):
+            one = who(sentence)
+            self.assertEqual((one.base, one.wears, one.unused), (base_, wears, []), sentence)
+        self.assertEqual((who("a halfling archer").wears[1:], who("a human archer").wears[1:]), (["shortbow", "Arrow"], ["longbow", "Arrow"]))  # a longbow is too large for the small
+        for sentence, base_, title in (("a lizardfolk archer", "nw_oldwarra", "Lizardfolk Archer"), ("a lizardfolk", "nw_oldwarra", "Lizardfolk"), ("a lizardfolk shaman", "nw_oldmaga", "Lizardfolk Shaman")):  # the game has none that is called only that: it became a man
+            one = who(sentence)
+            self.assertEqual((one.base, one.title, one.unused), (base_, title, []), sentence)
+        self.assertIn("too large", " ".join(who("a halfling with a longbow").told))
+        self.assertNotIn("too large", " ".join(who("a human with a longbow").told))
+
     def test_a_name_stays_in_one_piece(self):
         who = self.society()
         for name in ("Fire and Ice", "Blade without Mercy", "Doom, the Last One"):

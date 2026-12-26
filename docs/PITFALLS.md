@@ -712,6 +712,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A goblin archer had a morningstar, a gnoll archer a battleaxe, and a lizardfolk archer was a man** (`people/people.py`): somebody of the bestiary keeps what its blueprint holds, and the trade only
+  gave its name. A trade that is called by its weapon (archer, crossbowman, swordsman) takes the creature of the same name that holds one, the game has a goblin and an orc with a bow, else it gets the
+  weapon. A longbow is a large weapon: who is small gets a short one, and is told so where the user named the long one. A lizardfolk is in the game only as warrior, shaman and chieftain, so the word
+  alone was not known. Test: test_an_archer_of_any_people_has_a_bow
 - **A halfling bard, a man, speaks like a woman** (`voices` in `libraries/people/faces.py`): row 162 of the game's own `soundset.2da` is called "Halfling, Female, Typical", and its column GENDER says
   man. A word in the name of a sound set counts more than that number now. The game's tables have mistakes of their own: where two columns say the same thing, compare them once over all rows. Test:
   test_a_man_has_the_voice_of_a_man

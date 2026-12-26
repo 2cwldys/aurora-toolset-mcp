@@ -175,6 +175,8 @@ ROBES = {"Cleric": "Cleric's Robe", "Sorcerer": "Sorcerer's Robe", "Wizard": "Wi
 OFF = {"helmet": {"helmet", "helm", "hat", "headgear"}, "cloak": {"cloak", "cape", "mantle"}, "shield": {"shield"}, "weapon": {"weapon", "arm"}, "armor": {"armor", "armour", "clothe", "cloth", "clothing"}, "gloves": {"glove", "gauntlet"},
        "boots": {"boot", "shoe"}, "belt": {"belt"}, "ring": {"ring"}, "amulet": {"amulet", "necklace"}}  # what can be taken off again
 AMMO = {"bow": "Arrow", "crossbow": "Bolt", "sling": "Bullet"}
+BY_ARMS = {"bow": r"archers?|bowm[ae]n|marksm[ae]n|snipers?", "crossbow": r"crossbowm[ae]n", "sword": r"swordsm[ae]n|swordswom[ae]n"}  # trades that are called by what they hold: a goblin archer has a bow
+SMALLER = {"longbow": "shortbow", "greatsword": "longsword", "greataxe": "battleaxe"}  # nobody uses a weapon that is two sizes larger than they are
 ASKED = (r"^(?:(?:hey|hi|hello|ok|okay|please|now|and|then|so|claude|can you|could you|would you|will you|i want|i need|i would like|i'd like|we need|let's have|let there be|there is|give me|build|make|create|add|place|put|design|generate|get me|show me|it is|"
          r"it's|he is|she is|they are|he's|she's|me|us|him|her|them|npcs?|character|creature|person|who is|which is|to be|also|just|new|of|as)\s*[:,]?\s+)+")
 JOINT = (r"(?:and|but|plus|also|with|in|wearing|wears?|wielding|wields?|holding|holds?|carrying|carr(?:y|ies)|armed with|equipped with|dressed (?:all )?in|dressed as|clad in|clothed in|having|has|have|"
@@ -304,6 +306,7 @@ class Reader:
         self.items, self.creatures, self.files, self.haks = [r for r in items if r["path"][0] != "Creature Items"], creatures, files, haks
         self.ranked = self.scale = self.text = self.race = self.kind = self.subrace = self.tint = self.skin = self.hair = self.tattoo = self.side = self.deity = self.wings = self.tail = self.called = ""
         self.job = self.level = self.head = self.beast = None
+        self.kin = ""  # what a creature of the palette is called whose name there says its trade, too: "lizardfolk"
         self.classes, self.rank, self.align, self.stout = [], 0, ("", ""), False
         self.tags, self.without, self.unused, self.things = set(), set(), [], []
 
@@ -321,6 +324,27 @@ class Reader:
             if row := wardrobe.found(words, self.items) or wardrobe.plain(words, self.items):
                 return row, words
         return None, ""
+
+    def in_hand(self, row):
+        """What a creature of the palette holds: "shortbow", or "" """
+        try:
+            held = {one.struct_id: str(one.get("EquippedRes") or "") for one in self.fields_of(row).get("Equip_ItemList", [])}.get(wardrobe.SLOTS["right hand"][1])
+            return wardrobe.kind_of(wardrobe.blueprint(held, self.files, self.haks), self.haks)[0].lower() if held else ""
+        except (KeyError, ValueError):  # its item is nowhere
+            return ""
+
+    def fields_of(self, row):
+        return load_gff(self.files.get(f"{row['resref'].lower()}.utc") or found_file(f"{row['resref'].lower()}.utc", self.haks)[0])[0]
+
+    @staticmethod
+    def is_such(held, arms):
+        """Whether a weapon is one of this kind: a crossbow is no bow"""
+        return bool(arms) and arms in held and (arms != "bow" or "cross" not in held)
+
+    def armed_so(self, row):
+        """The game has several goblins, and one of them has a bow: that is the goblin archer. Else this one"""
+        arms = next((arms for arms, said in BY_ARMS.items() if re.search(rf"(?<![\w-])(?:{said})(?![\w-])", self.text)), "")
+        return next((one for one in self.creatures if arms and one["path"] == row["path"] and self.is_such(self.in_hand(one), arms)), row)
 
     def thing_in(self, piece):
         """-> Thing, or None. Its noun ends the piece: a "purplish red glowing axe" is one, an "axe fighter" is not"""
@@ -425,7 +449,7 @@ class Reader:
         self.text = f" {piece} "
         who = who_ends(self.text)
         if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for k in KINDS.values()] + list(RACES.values()))})\b", self.text[:who]) and (hit := self.monster()) and hit[0].start() < who:
-            self.beast = hit[1]  # first of all, for a black bear has no black skin and an orc shaman is no druid
+            self.beast = self.armed_so(hit[1])  # first of all, for a black bear has no black skin and an orc shaman is no druid
             who = min(who, does_what(self.text, hit[0]) or who)  # "a troll guards the bridge" is no guard
             self.blank(*hit[0].span())
         if hit := self.take(r"head (?:number |no\.? |#)?(\d{1,3})"):
@@ -558,6 +582,8 @@ class Reader:
                 row = named.get(said) or named.get(singular(said))
                 if not row and not re.search(rf"\b(?:{trades})$", said):  # "red dragon": the adult one
                     row = next((named[name] for name in sorted(named, key=lambda name: ("adult" not in name, len(name))) if name.endswith(f" {singular(said)}") and len(said) > 3), None)
+                    if not row and len(said) > 3 and len(kin := [name for name in named if re.fullmatch(rf"{re.escape(singular(said))} (?:{trades})", name)]) > 1:  # a lizardfolk: the game has a warrior, a shaman and a chieftain of them
+                        row, self.kin = named[next((name for name in kin if name.endswith("warrior")), kin[0])], singular(said)
                 if row:
                     return re.compile(re.escape(self.text[span[0]:span[1]])).search(self.text, span[0]), row
         return None
@@ -904,7 +930,7 @@ class Sentence:
         kin = re.search(rf"(?<![\w-])(?:{KIN})(?![\w'’-])", self.heads, re.I)  # his wife is a wife, and no woman
         does = read.called or next((name for name, _ in read.classes), "").lower() or (singular(kin[0].lower()) if kin else "woman" if self.female else "man" if self.sexed else "")
         if read.beast:
-            what, does = "child" if self.many > 1 and not self.sexed and read.beast["resref"].lower() in crowds.KIDS else read.beast["path"][-1].lower(), read.called
+            what, does = "child" if self.many > 1 and not self.sexed and read.beast["resref"].lower() in crowds.KIDS else read.kin or read.beast["path"][-1].lower(), read.called
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
         elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
@@ -1067,9 +1093,10 @@ class Sentence:
             read.unused += [] if ours and worn and n == 0 else [out[n]]
             plain = self.usual(cls) if worn and n == 0 else None
             out[n:n + 1] = [instead] if plain and self.fits(instead := self.dressed(plain, cls)) else []
-        if fresh and not arms and read.job and not read.without & {"weapon"} and not (read.classes and read.classes[-1][0] != read.job.cls and read.job.cls == "Commoner"):
+        by_arms = next((kind for kind, said in BY_ARMS.items() if re.fullmatch(said, read.called or "")), "") if read.beast and not self.old else ""  # a gnoll archer has a bow, and a gnoll guard keeps what a gnoll has
+        if (fresh or by_arms and not read.is_such(read.in_hand(read.beast), by_arms)) and not arms and read.job and not read.without & {"weapon"} and not (read.classes and read.classes[-1][0] != read.job.cls and read.job.cls == "Commoner"):
             shield = any(t.kind == "shield" for t in read.things) or "shield" in read.without
-            for what in read.job.arms:
+            for what in map(self.fitting, read.job.arms):
                 if any(word in what for word in read.without):  # "a wizard without a staff"
                     continue
                 row, _ = read.row_of(what)
@@ -1086,6 +1113,8 @@ class Sentence:
             out = [p for p in out if p not in left]
             self.told.append(f"no {' and no '.join(p.removeprefix('left hand: ') for p in left)}: the {arms[0].what} takes both hands")
         for thing in arms:
+            if (instead := self.fitting(thing.what)) != thing.what:
+                self.told.append(f"the {thing.what} is too large for somebody so small: nobody uses a weapon that is two sizes larger than they are. A {instead} would fit")
             if not self.old and not any(t.kind == "ammo" for t in read.things) and (row := read.row_of(thing.what)[0]):
                 word = next((w for w in ("crossbow", "bow", "sling") if w in f"{thing.what} {row['path'][-1]}".lower()), "")
                 out += [AMMO[word]] if word else []
@@ -1098,10 +1127,24 @@ class Sentence:
         except ValueError:
             return False
 
+    def size(self):
+        """2 small, 3 medium, 4 large"""
+        if self.read.beast:
+            return wardrobe.body(self.read.fields_of(self.read.beast), {}, self.haks)[2]
+        return 2 if self.race in ("Gnome", "Halfling") else 3
+
     def both(self, what):
         row, _ = self.read.row_of(what)
-        size = 2 if self.race in ("Gnome", "Halfling") else 3
-        return bool(row) and wardrobe.both_hands(wardrobe.blueprint(row["resref"], self.files, self.haks), size, self.haks)
+        return bool(row) and wardrobe.both_hands(wardrobe.blueprint(row["resref"], self.files, self.haks), self.size(), self.haks)
+
+    def fitting(self, what):
+        """The same weapon as small as they need it: a longbow is too large for a halfling, and a shortbow isn't"""
+        row, _ = self.read.row_of(what)
+        if not row or self.read.kind_of(row) != "weapon":
+            return what
+        base = wardrobe.base_items(self.haks).get(int(wardrobe.blueprint(row["resref"], self.files, self.haks).get("BaseItem", -1)), {})
+        smaller = SMALLER.get(str(base.get("label")).lower(), "")
+        return smaller if str(base.get("WeaponSize")).isdigit() and int(base["WeaponSize"]) > self.size() + 1 and smaller and self.read.row_of(smaller)[0] else what
 
     def is_shield(self, phrase):
         thing = self.read.thing_in(phrase)

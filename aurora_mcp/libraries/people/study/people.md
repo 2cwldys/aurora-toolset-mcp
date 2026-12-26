@@ -25,7 +25,7 @@ That is Saltmarsh Quay. One sentence asked for the place, and four for its peopl
 
 A sentence names a few things. A person needs many more, and the rest is chosen to fit:
 
-- **Trade or class** (smith, bard, queen, ranger, blackguard) brings clothes, weapons, faction, sound set and a portrait of the game that fits.
+- **Trade or class** (smith, bard, queen, ranger, blackguard) brings clothes, weapons, faction, sound set and a portrait of the game that fits. A goblin, gnoll or ogre archer has a bow as well, and a halfling a short one, for a longbow is too large for them.
 - **Looks in words**: hair and beard forms, scars, war paint, a crown, an eye patch, skin colors, wings, tails and horns. Where the game has no head for them, one is made and put into your own hak.
 - **Clothes** are chosen or put together from pieces of the game in the colors you named. Weapons and shields in a color or with a glow that the game lacks are made on the way.
 
