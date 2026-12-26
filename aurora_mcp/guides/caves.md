@@ -26,7 +26,7 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 - What it did not understand it says. Look at the names and numbers of the rooms in the answer: `light` takes the number, `place` the meters.
 
 ## Which room? In the user's own words
-All that puts something somewhere knows them: `rooms` of a new area, `make_person`, `make_thing`, `make_sound`, `furnish`, and `place` with next_to.
+All that puts something somewhere knows them: `rooms` of a new area, `make_person`, `make_thing`, `make_sound`, `furnish`, and `place`: `place("Old Crypt", [{"what": "a skeleton chieftain in the last chamber"}, {"what": "a torch in each room"}])`.
 - **By order:** "the first chamber", "the third room", "the last one but one", "the last cave". One counts as one comes to them on foot, without stairs and exits.
 - **By size, side or kind:** "the largest hall", "the smallest room", "the northern chamber", "the kitchen", "the second cell". **By number:** "room 3", "rooms 2, 3 and 5".
 - **Several:** "a prisoner in each cell", "two torches in every room": so many in each. "Four guards in the kitchen and the last chamber": two and two. "The first and last room" works, too.

@@ -915,6 +915,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## A place, and who and what is in it
 - **"Each of the last two chambers" were all of them** (`roomsense.py`): "each of the" was read as "each", and what came after it was a word of the room's name. "Every chamber but the first" put one
   into the first, too. A sentence that holds another way to say rooms is read from the inside now, see `of_each`. Test: `test_some_of_all_rooms`.
+- **`place` passed over the place in the words** (`aurora_mcp.py`): "a skeleton chieftain in room 4" needed "a place", "three skeletons in the last chamber" stood in another chamber with a note that
+  nobody reads, and "two barrels" was one. `new_area` itself had told agents to say it like that. `where_said` reads place and number out of the words now. x, y and next_to of the call count first,
+  and a name that the palette or the tileset has just so stays a name. Test: `test_place_reads_the_place_in_the_words`.
 - **A coffin with an empty list is not empty** (`hoard.py`): sixty coffins of a crypt were counted as empty, for no item lies in them. The game's own script nw_o2_generallow fills each one when it is
   opened. Empty is what has no item, no list of this library and no script. Test: `test_only_some_of_them_have_loot`.
 - **"At the bar" led to a barrel again** (`jobs.py`): once `best` took the article away by itself, "the bar" was found as the beginning of Barrel, before anybody asked for what furnish calls a bar.

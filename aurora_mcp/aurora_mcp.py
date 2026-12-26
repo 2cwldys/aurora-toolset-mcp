@@ -1449,7 +1449,11 @@ def place(area: str, things: list[Thing]):
     is 10 m). next_to, instead of x and y, puts an object beside something there, by name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
     "Well"}. A door goes to the nearest free doorway of a placed building."""
     work = jobs()
-    text, wishes = work.place(area, things), [(thing, whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
+    things, wheres, said = where_said(work, area, things)
+    if not things:
+        raise ToolError(" ".join(said).replace("NOT PLACED", "Nothing was placed", 1))
+    text = work.place(area, things) + said
+    wishes = [(thing, wheres.get(id(thing)) or whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
     if not wishes:
         return shown("\n".join(text))
     try:  # nobody in the palette is called so
@@ -3220,6 +3224,54 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
     if (next_to or x is not None) and not (area := area or front):
         raise ToolError("In which area? No area is open. Give area, too. Nothing was made.")
     return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up, said.get("rooms", ()), said.get("lies", ""), said.get("among", False)) if area else None
+
+
+SAYS_WHERE = re.compile(rf"{whereto.BESIDE}|\b(?:in|inside|into|within|on|of|behind|before|under|over|between|outside|each|every)\s", re.I)
+
+
+def where_said(work, area, things):
+    """The things of place() with what only their words say, which it passed over: the place of "a chieftain in the last chamber", "a chest beside the well" or "a torch in each room", and the number of
+    "two barrels". What the call says beside the words counts first, and what the palette or the tileset calls just so is a name -> (those, {id of one whom the palette doesn't have: its whereto.Where},
+    [what to say])"""
+    out, wheres, said, spread, sorting, name, area = [], {}, [], [], None, area, ""
+    for thing in things:
+        what, placed = str(thing.get("what") or "").strip(), bool(thing.get("next_to")) or thing.get("x") is not None or thing.get("y") is not None
+        many, lost, told = naming.how_many(what)[0], [], []
+        if thing.get("made") or ">" in what or many == 1 and not SAYS_WHERE.search(what):
+            out.append(thing)
+            continue
+        area = area or work.area(name)
+        text, where = placed_so(what, area, lost=lost, told=told)
+        if many == 1 and not lost and not (where and (where.next_to or where.x is not None or where.rooms)):  # "a knight in chainmail"
+            out.append(thing)
+            continue
+        sorting = sorting or meant.Sorting(work, area)
+        if sorting.is_building(what, False) or any(sorting.exact(kind, what) for kind in ("placeable", "creature", "door", "item", "merchant", "waypoint", "sound")):
+            out.append(thing)
+            continue
+        if placed:  # the numbers count, and the words for a place are no part of its name either
+            text, where, told = text if where else what, whereto.of_thing(area, thing), []
+        kind, code = sorting.kind_of(naming.how_many(text)[1], thing.get("kind")) if text.strip() else ("building", "")
+        if not (kind == "creature" and many == 1) and sorting.kind_of(what, thing.get("kind"))[0] == "somebody":  # three skeletons are nothing that the palette has
+            kind = "somebody"
+        if kind == "building" or (not (where.next_to or where.x is not None or where.rooms) if where else not lost):  # a building finds its place by itself
+            out.append(thing)
+        elif not where:
+            said.append(f"NOT PLACED: {what!r}: {' '.join(lost)}")
+        else:
+            thing = {**thing, "what": text if kind == "somebody" else naming.how_many(text)[1]} | ({"facing": where.facing} if where.facing and "facing" not in thing else {})
+            said += [line for line in told if line not in said]
+            if kind == "somebody":
+                wheres[id(thing)] = where
+            elif where.rooms or many > 1:  # one becomes several, each with a spot of its own
+                spread.append((len(out), (where, many, work.room_of(kind, code), kind == "creature", *([code] if kind == "placeable" else []))))
+            else:
+                thing |= {"next_to": where.next_to} if where.next_to else {"x": where.x, "y": where.y}
+            out.append(thing)
+    for (n, _), spots in zip(spread[::-1], work.spots_for([wish for _, wish in spread])[::-1] if spread else ()):  # from behind, so the numbers before stay right
+        bare = {key: value for key, value in out[n].items() if key != "next_to"}
+        out[n:n + 1] = [{**bare, "x": x, "y": y} | ({"facing": facing} if facing not in (None, "") and "facing" not in bare else {}) for x, y, facing in spots]
+    return out, wheres, said
 
 
 Put = namedtuple("Put", "kind code title many room again tag", defaults=("",))  # again: another one of it may be wanted

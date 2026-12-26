@@ -15,6 +15,7 @@ import paper
 import roomsense
 import test_smallgame
 import whereto
+from mcp.server.mcpserver.exceptions import ToolError
 from terrain import TILE
 from whereto import Where
 
@@ -252,6 +253,29 @@ class OnPaper(unittest.TestCase):
         said = self.said("place", things=[{"kind": "placeable", "what": chest, "next_to": "the last chamber"}])
         self.assertRegex(said, r"OK: placeable .+ at \(")
         self.assertEqual(self.room(*map(float, re.search(r"at \(([\d.]+), ([\d.]+)\) m", said).groups())), 6)
+
+    def spots(self, *things, **more):
+        """In which rooms place() puts these -> ([the room of each], what it says)"""
+        said = self.said("place", things=[{"what": one, **more} if isinstance(one, str) else one for one in things])
+        return [self.room(float(x), float(y)) for x, y in re.findall(r"\(([\d.]+), ([\d.]+)\)(?= m|,)", "\n".join(line for line in said.split("\n") if "OK:" in line))], said
+
+    def test_place_reads_the_place_in_the_words(self):
+        """"a skeleton chieftain in room 4" needed "a place", and "three skeletons in the last chamber" stood in another one"""
+        chest = next(code for code, role in furniture.ROLE_OF.items() if role == "chest")
+        for things, rooms in ((["a chest in the last chamber"], [6]), (["two chests in the corner of room 4"], [4, 4]), (["a chest in room 3", {"what": chest, "next_to": "room 5"}, "two wolves in room 2"], [3, 5, 2, 2]),
+                              (["a chest in each of rooms 3 and 6"], [3, 6]), (["a chest in every chamber but the last"], [2, 3, 4, 5]), (["a wolf in room 5"], [5]), (["a wolf called Fang in the last chamber"], [6]), (["an old guard in the last chamber"], [6]),
+                              ([{"what": "a chest in the last chamber", "x": 20, "y": 40}], [4]), ([{"what": "three chests", "x": 20, "y": 40}], [4, 4, 4])):  # the numbers of a call count before its words
+            with self.subTest(things):
+                self.assertEqual(sorted(self.spots(*things)[0]), sorted(rooms))
+        self.assertIn("'the last chamber' is room 6 at 110, 15 m", self.spots("a chest in the last chamber")[1])
+        self.assertIn('{"facing": "south"}', self.spots("a chest in room 4 facing south")[1])
+
+    def test_a_room_that_is_not_there_gets_nothing(self):
+        with self.assertRaisesRegex(ToolError, r"^Nothing was placed: 'a chest in the ninth chamber': Old Keep has no ninth chamber\. Rooms, their middle in meters: 1 exit at 45, 115"):
+            self.said("place", things=[{"what": "a chest in the ninth chamber"}])
+        rooms, said = self.spots("a chest in the ninth chamber", "a chest in room 3")
+        self.assertEqual(rooms, [3])
+        self.assertIn("NOT PLACED: 'a chest in the ninth chamber': Old Keep has no ninth chamber.", said)
 
     def test_the_answer_says_which_room_it_was(self):
         told, lost = [], []
