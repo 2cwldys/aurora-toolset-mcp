@@ -11,6 +11,7 @@ from PIL import Image
 import armorforms as forms
 import colors
 import dyelayers
+import footprint
 import glb
 import hakbox
 import modelbox
@@ -482,8 +483,9 @@ def those_of(own, opened):
     for file, data in (own or {}).items():
         if file.endswith(".uti") and MARK.encode() in data:
             fields = opened(data)
-            piece, group, *said = str(fields.get("Comment", "")).split(MARK)[-1].split(" | ")
-            out.append(Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), piece, "" if group == "-" else group, tuple(said), fields))
+            piece, group, *said = noted if len(noted := footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")) > 2 else ("", "")
+            if said:  # else somebody wrote something else there
+                out.append(Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), piece, "" if group == "-" else group, tuple(said), fields))
     return out
 
 
@@ -583,7 +585,7 @@ def made(rows, tools):
 
     def one(line, order, piece, title, history, group, old=None):
         code, unused = old.code if old else tools.code(short(title), {*blueprints, *files}), f" Not used: {', '.join(map(repr, order.unused))}." if order.unused and line >= 0 else ""
-        note, dyed = gff.CExoString(f"{MARK}{piece} | {group or '-'} | {' | '.join(history)}"), {}
+        note, dyed = gff.CExoString(footprint.with_wish(old.fields.get("Comment", "") if old else "", f"{piece} | {group or '-'} | {' | '.join(history)}", MARK)), {}
         if old and piece in ("armor", "helmet"):
             before = order_of(old.said, piece)
             now, then = modelbox.color_fields(numbers_of(order)), modelbox.color_fields(numbers_of(before))

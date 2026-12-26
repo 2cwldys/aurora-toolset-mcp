@@ -131,6 +131,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
+| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | Ambushes with their own spawn points |
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
@@ -651,6 +652,7 @@ You listen in your browser and take the one you like. They come from three place
 - **Monsters and things:** what a wolf sounds like when it attacks, or a chest when it opens.
 - **Only free ones:** public domain, or free with the author's name, which is kept in your hak.
 - **You are asked first.** You see the words that go out to the internet, and nothing else goes out.
+- **Music of its own:** *"a merry fiddle by day, a quiet harp by night"* is composed here, and you hear it first ([more](docs/USING.md#music-of-your-own)).
 - **Conversations can be spoken aloud:** *"give the king and his servants a voice"*. You choose between three for each person, and all of it is made on your computer ([more](docs/USING.md#voices)).
 - **It remembers what you prefer:** *"always look online for sounds"* or *"never go online"*.
 

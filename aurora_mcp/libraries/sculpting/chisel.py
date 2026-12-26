@@ -289,8 +289,49 @@ def crucifix(bm, w, d, h, **_):
     prism(bm, [(-t / 2, 0), (t / 2, 0), (t / 2, low), (a, low), (a, low + t), (t / 2, low + t), (t / 2, h), (-t / 2, h), (-t / 2, low + t), (-a, low + t), (-a, low), (-t / 2, low)], -d / 2, d / 2, "y")
 
 
+def crown(bm, w, d, h, sides=32, **_):
+    """A band with eight points"""
+    rows, points = [], (1.0, 0.72, 0.5, 0.72)
+    for share in (1.0, 0.92):
+        turn = [2 * math.pi * n / sides for n in range(sides)]
+        rows.append([[bm.verts.new((w / 2 * share * math.cos(t), d / 2 * share * math.sin(t), z * h * (points[n % 4] if z else 0))) for n, t in enumerate(turn)] for z in (0, 1)])
+    (low, high), (low_, high_) = rows
+    for one, two in ((low, high), (high, high_), (high_, low_), (low_, low)):
+        for n in range(sides):
+            bm.faces.new((one[n], one[(n + 1) % sides], two[(n + 1) % sides], two[n]))
+
+
+def flame(bm, w, d, h, **_):
+    """Three tongues, the middle one the highest"""
+    for x, y, wide, high, lean in ((0, 0, 0.62, 1.0, 0.1), (-0.22, 0.08, 0.42, 0.68, -0.16), (0.2, -0.1, 0.42, 0.58, 0.2)):
+        rows = [(0.45, 0), (0.85, 0.12), (1, 0.27), (0.8, 0.48), (0.45, 0.7), (0.16, 0.88), (0, 1)]
+        many = len(bm.verts)
+        lathe(bm, [(r / 2 * wide, z * h * high) for r, z in rows], 8, w, d)
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts[many:]:
+            up = v.co.z / (h * high)
+            v.co += Vector((w * (x + lean * math.sin(2.6 * up)), d * y, 0))
+    low, high = extent(v.co for v in bm.verts)
+    for v in bm.verts:
+        v.co = Vector([(v.co[i] - (low[i] + high[i]) / 2) * size / (high[i] - low[i]) for i, size in ((0, w), (1, d))] + [v.co.z])
+
+
+def cushion(bm, w, d, h, many=8, **_):
+    """Thick in its middle and thin at its seams"""
+    full = lambda u, v: h * (0.12 + 0.38 * ((1 - abs(u) ** 3) * (1 - abs(v) ** 3)) ** 0.5)
+    at = [2 * n / many - 1 for n in range(many + 1)]
+    sheets = [[[bm.verts.new((w / 2 * u * (1 - 0.05 * (1 - v * v)), d / 2 * v * (1 - 0.05 * (1 - u * u)), h / 2 + side * full(u, v))) for v in at] for u in at] for side in (-1, 1)]
+    for side, rows in zip((-1, 1), sheets):
+        for a in range(many):
+            for b in range(many):
+                bm.faces.new([rows[a][b], rows[a + 1][b], rows[a + 1][b + 1], rows[a][b + 1]][::side])
+    edge = [(n, 0) for n in range(many)] + [(many, n) for n in range(many)] + [(many - n, many) for n in range(many)] + [(0, many - n) for n in range(many)]
+    for (a, b), (c, e) in zip(edge, edge[1:] + edge[:1]):
+        bm.faces.new((sheets[0][a][b], sheets[0][c][e], sheets[1][c][e], sheets[1][a][b]))
+
+
 SHAPES = {
-    "candle": candle, "crucifix": crucifix,
+    "crown": crown, "flame": flame, "cushion": cushion, "candle": candle, "crucifix": crucifix,
     "canopy": canopy, "bucket": bucket,
     "box": box, "cylinder": round_([(1, 0), (1, 1)]), "cone": round_([(1, 0), (0, 1)]), "stump": round_([(1, 0), (0.6, 1)]), "ball": ball, "dome": lambda *a, **k: ball(*a, **{**k, "part": (0.5, 1.0)}),
     "bowl": lambda *a, **k: ball(*a, **{**k, "part": (0.0, 0.5)}), "egg": round_([(0, 0), (0.55, 0.05), (0.85, 0.18), (1, 0.38), (0.93, 0.58), (0.7, 0.79), (0.38, 0.94), (0, 1)]),
@@ -373,6 +414,10 @@ def whole_thing(name, size, options):
     if options.get("upright"):
         mesh.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
     low, high = box_of([o])
+    if options.get("lies") and high.x - low.x < high.z - low.z:
+        mesh.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
+        size = [size[2], size[1], size[0]]
+        low, high = box_of([o])
     if options.get("faces") and high.x - low.x < 0.6 * (high.y - low.y):  # a shield is made for an arm, and looks sideways. Its outside goes to the front
         mesh.transform(Matrix.Rotation(math.pi / 2 if options["faces"] == "left" else -math.pi / 2, 4, "Z"))
         size = [size[1], size[0], size[2]]
@@ -604,6 +649,11 @@ def placed(o, step, inwards=0.0):
         bm.to_mesh(o.data)
         bm.free()
         return
+    if rel == "rim":  # in front, a little to the side, where one sees it
+        top = [v.co for p in others for v in p.data.vertices if v.co.z > b.z - 0.06 * (b.z - a.z)]
+        at = max(top, key=lambda p: (p.x - middle.x) * 0.5 - (p.y - middle.y) * 0.87)
+        o.data.transform(Matrix.Translation(Vector((middle.x + 0.96 * (at.x - middle.x) - own.x, middle.y + 0.96 * (at.y - middle.y) - own.y, at.z - low.z - 0.06 * 2 * half.z)) + moved))
+        return
     if rel in ("above", "over"):
         o.data.transform(Matrix.Translation(Vector((middle.x - own.x, middle.y - own.y, a.z - low.z if rel == "above" else b.z - low.z + 0.04)) + moved))
         return
@@ -631,6 +681,16 @@ def placed(o, step, inwards=0.0):
         spot.z = b.z - high.z - 0.02
     elif rel == "bottom":  # inside, on its ground
         spot.z = a.z - low.z + (step.get("wall") or 0.0)
+    if rel == "under" and step["shape"] == "thing":  # it stands on the middle of what is flat there, and the roots of a stump reach to one side
+        top = extent(v.co for v in o.data.vertices if v.co.z > high.z - 0.05 * (high.z - low.z))
+        spot.x, spot.y = middle.x - (top[0].x + top[1].x) / 2, middle.y - (top[0].y + top[1].y) / 2
+    if rel == "top" and step["shape"] == "crown":  # on a head it sits around it, and on a lid it lies
+        head = extent(v.co for p in others for v in p.data.vertices if v.co.z > b.z - half.z)
+        wide = max(head[1].x - head[0].x, head[1].y - head[0].y)
+        if 0.02 < wide < 2.7 * half.x:
+            o.data.transform(Matrix.Translation(Vector((own.x, own.y, low.z))) @ Matrix.Scale(1.1 * wide / (2 * half.x), 4) @ Matrix.Translation(-Vector((own.x, own.y, low.z))))
+            spot = Vector(((head[0].x + head[1].x) / 2 - own.x, (head[0].y + head[1].y) / 2 - own.y, spot.z - 0.8 * wide / (2 * half.x) * half.z))
+            step["worn"] = True
     o.data.transform(Matrix.Translation(spot + moved))
 
 
@@ -771,14 +831,14 @@ def closed(o):
 def laid(o, step):
     """What was put to a side touches it, also where that is round or bent"""
     rel, moved = step.get("rel"), step.get("moved") or (0, 0, 0)
-    if rel not in SIDES or step.get("low") or step.get("at") is not None or any(a and b for a, b in zip(moved, SIDES[rel])):
+    if rel not in SIDES or step.get("worn") or step.get("low") or step.get("at") is not None or any(a and b for a, b in zip(moved, SIDES[rel])):
         return
     others = [p for p in piece(step.get("to")) if p is not o]
     if rel == "top" and step.get("shape") in ("lattice", "grid", "bars", "frame") and others and not any(moved) and draped(o, others):
         return
     (low, high), (a, b) = box_of([o]), box_of(others)
     small = low.x < high.x and all(high[i] - low[i] < 0.4 * (b[i] - a[i]) for i in range(3) if not SIDES[rel][i])  # what is large lies on its rim, and not in what is hollow
-    away = rel == "top" and o.name in loose()
+    away = (rel == "top" or step.get("flat")) and o.name in loose()
     if any(moved) or small or away:
         settled(o.data, rel, others, 1.0 if (away or rel != "top" and step.get("flat") and o.name in loose()) and step.get("shape") in ("thing", "star", "heart", "crescent", "plate", "ring", "gem", "crucifix") else 0.5 if any(moved) or away else 0.15)
     if rel == "top" and step.get("shape") == "thing":
@@ -1120,6 +1180,8 @@ def twist(step):
             continue
         (a, b), corner = shafts_[o.name]
         low, high = box_of([o])
+        if high.z - b > 0.02:  # its head has four sides, and stands as it stood when the shaft comes round to one of them. The slab on it is often a piece of its own, and gaps were seen under it
+            angle = math.copysign(math.pi / 2 * max(1, math.ceil(abs(angle) / (math.pi / 2) - 0.01)), angle)
         spot = (low + high) / 2
 
         def turned_(bm):
@@ -1542,6 +1604,52 @@ def bare(step):
     return "What hung on it is gone."
 
 
+def breaks(step):
+    """A jagged hole in the side of something thin, a little before its middle, where boards are gone"""
+    others = piece(step.get("piece"))
+    low, high = box_of(others)
+    size, chance = high - low, random.Random(7)
+    long, across = (0, 1) if size.x >= size.y else (1, 0)
+    side = -1 if across == 1 else 1  # the side that one sees in the picture
+    at, r = (low + high) / 2, min(0.3 * size[long], 0.34 * size.z)
+    at[long] += (-0.12 if across == 1 else 0.12) * size[long]
+    at.z = low.z + 0.62 * size.z
+    hits = [hit for o in others for hit in [BVHTree.FromPolygons([v.co for v in o.data.vertices], [f.vertices for f in o.data.polygons]).ray_cast(at + Vector([side * size[across] if i == across else 0 for i in range(3)]), Vector([-side if i == across else 0 for i in range(3)]))[0]] if hit]
+    if not hits:
+        raise Wrong("nothing thin is there that could break")
+    at[across] = max(hits, key=lambda p: p[across] * side)[across]
+    edge, gone = [chance.uniform(0.7, 1.25) for _ in range(14)], 0
+    for o in others:
+        def change(bm):
+            nonlocal gone
+            near = [f for f in bm.faces if (bmesh.geometry.intersect_face_point(f, at) or min((v.co - at).length for v in f.verts) < 3 * r or f.calc_area() > r * r)]
+            for _ in range(5):
+                long_ = [e for e in {e for f in near if f.is_valid for e in f.edges} if e.calc_length() > 0.28 * r]
+                if not long_:
+                    break
+                made_ = bmesh.ops.subdivide_edges(bm, edges=long_, cuts=1, use_grid_fill=True)
+                bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+                near = [f for f in bm.faces if (f.calc_center_median() - at).length < 1.8 * r]
+            lost = []
+            for f in bm.faces:
+                away = f.calc_center_median() - at
+                turn = math.atan2(away.z, away[long]) / (2 * math.pi) % 1
+                if abs(away[across]) < 0.3 * size[across] and math.hypot(away[long] / 1.5, away.z) < r * edge[int(turn * 14)]:
+                    lost.append(f)
+            gone += len(lost)
+            bmesh.ops.delete(bm, geom=lost, context="FACES")
+            if lost:  # one looks inside, and the walls have a back
+                bm.normal_update()
+                copy = bmesh.ops.duplicate(bm, geom=[*bm.verts, *bm.edges, *bm.faces])["geom"]
+                for v in (one for one in copy if isinstance(one, bmesh.types.BMVert)):
+                    v.co -= 0.012 * v.normal
+                bmesh.ops.reverse_faces(bm, faces=[f for f in copy if isinstance(f, bmesh.types.BMFace)])
+        edited(o, change, False)
+    if not gone:
+        raise Wrong("nothing thin is there that could break")
+    return "A hole is broken into its side."
+
+
 def plated(step):
     """Plates that follow the walls of a thing on both sides, with rivets"""
     o, mesh, bm = one_piece(step["piece"]), bpy.data.meshes.new(step["name"]), bmesh.new()
@@ -1692,7 +1800,7 @@ def count(step):
     return f"There are {step['many']} now instead of {len(groups)}."
 
 
-VERBS = {"fittings": fittings, "bare": bare, "plated": plated, "bands": bands, "lose": lose, "count": count, "add": add, "cut": cut, "hollow": hollow, "trim": trim, "bend": bend, "twist": twist, "taper": taper, "swell": swell, "round": soften, "smooth": smooth, "rough": rough, "crack": crack, "circle": circle, "repeat": repeat,
+VERBS = {"fittings": fittings, "bare": bare, "break": breaks, "plated": plated, "bands": bands, "lose": lose, "count": count, "add": add, "cut": cut, "hollow": hollow, "trim": trim, "bend": bend, "twist": twist, "taper": taper, "swell": swell, "round": soften, "smooth": smooth, "rough": rough, "crack": crack, "circle": circle, "repeat": repeat,
          "mirror": mirror, "move": move, "turn": turn, "size": size, "paint": paint, "remove": remove, "rename": rename, "simpler": simpler, "split": split}
 
 
@@ -1753,6 +1861,13 @@ def loose(whole=()):
             continue
         held.add(n)
         todo += [m for m in range(len(some)) if m not in held and meets(some[n], some[m])]
+    own = {n for n, one in enumerate(some) if bpy.data.objects[one[0]].get("game")}  # what hangs in the original hangs there as its makers wanted it, and holds what is put on it
+    new, todo = {*own}, [*own]
+    while todo:
+        n = todo.pop()
+        todo += (more := [m for m in range(len(some)) if m not in new and m not in held and meets(some[n], some[m])])
+        new |= {*more}
+    held |= new - own
     good = {some[n][0] for n in held} & {*whole}
     return sorted({one[0] for n, one in enumerate(some) if n not in held} - good)
 
@@ -1793,6 +1908,8 @@ def begun():
             mesh = o.data
             bpy.data.objects.remove(o)
             mesh.name = name
+        else:
+            o["game"] = True
 
 
 def emptied():

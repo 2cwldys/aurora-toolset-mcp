@@ -14,7 +14,6 @@ from shelf import bench
 
 MOST = 6  # areas at a time: each takes some seconds to draw, and players load three quarters of a megabyte for it
 NOTE = re.compile(r"Loading screen: ([^\r\n]*?)(?: #([0-9a-f]{8}))?[ \t]*(?:\r?\n|\Z)")
-EVERYWHERE = re.compile(r"(?:all|every|each)(?: (?:of them|(?:of )?(?:the |my )?(?:areas?|places?|one)))?|every(?:where|thing)|the whole module", re.I)
 OWN_PICTURE = "a picture of the user's"
 GAMES = "the game's"
 LOOKS = ("Appearance", "BodyPart_", "ArmorPart_", "Color_", "Gender", "Phenotype", "Wings", "Tail")
@@ -22,20 +21,6 @@ AIR = re.compile(r"(?:Sun|Moon)\w+(?:Color|Amount)|SkyBox|DayNightCycle|IsNight"
 KINDS = ("Creature List", "Placeable List", "Door List")
 TAKEN = {}  # {what was to be seen: its picture}: what the user has seen is what is made
 FEW = 12  # pictures that are kept in mind
-
-
-def named(words):
-    """The areas that are meant by "Castle Hall, the crypt" or "everywhere": [file name]"""
-    work = bench.jobs()
-    if EVERYWHERE.fullmatch(words.strip(" .!")):
-        return [name[:-4] for name in sorted(bench.own_files()) if name.endswith(".are")]
-    try:
-        return [work.area(words)]
-    except ValueError:
-        parts = [one for one in re.split(r"\s*[,;\n]\s*(?:and\s+)?|\s+and\s+", words) if one.strip()]
-        if len(parts) < 2:
-            raise
-        return list(dict.fromkeys(work.area(re.sub(r"^the\s+", "", one, flags=re.I)) for one in parts))
 
 
 def enemies(own):
@@ -94,7 +79,7 @@ def painted(area, how, own):
 
 def planned(area, how="", picture="", hak="my_things"):
     """What a call would do -> ([(area, the name people see, its row or None, the strip or None, what the note says, its mark)], {file: bytes} for the hak, the table, [what to say])"""
-    codes, own, (wish, unused) = named(area), bench.own_files(), strips.how_of(how)
+    codes, own, (wish, unused) = bench.jobs().several(area), bench.own_files(), strips.how_of(how)
     if not codes:
         raise ValueError("The module has no area yet. Nothing was changed.")
     words, on, table = " ".join(how.split()), bench.stage_for(), bench.table_for(hak, "loadscreens")

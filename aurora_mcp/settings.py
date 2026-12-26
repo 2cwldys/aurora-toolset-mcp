@@ -48,7 +48,7 @@ def written():
 def said():
     """{name: choice} that stands in the file. What nobody knows is left out"""
     text = written()
-    lines = [re.match(r"\s*([\w ]+?)\s*[:=]\s*(.+?)\s*(?:#.*)?$", line) for line in text.splitlines()]
+    lines = [re.match(r"\s*([\w ]+?)\s*[:=]\s*([^\s#].*?)\s*(?:#.*)?$", line) for line in text.splitlines()]
     out = {}
     for name, choice in ((line[1].lower(), line[2]) for line in lines if line):
         choices = KNOWN.get(name, ((),))[0]

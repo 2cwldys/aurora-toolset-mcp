@@ -48,6 +48,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
 | `takeover.py` | Parts of another module for the open one: whose they are, free names, factions, doors, haks, and what can't come along |
+| `merging.py` | Two versions of the same file become one: thing by thing, line by line, and only what both changed is a question |
+| `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
@@ -61,7 +63,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
-| `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them |
+| `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them. A second module with that hak is told what lives in the first, and gets it with one call |
 | `release.py` | A module made ready for others: what it points to, what is missing, folder, text and .zip |
 | `ingame.py` | Haks for the user's own game: the folder `development` and `userpatch.ini`, with a list of what was put there |
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
@@ -86,8 +88,11 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
+| `tracks.py` | Music as the game wants it: an .mp3 with a steady 128 kbit a second behind the mark of a .bmu file |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence. `listened.py` hears sounds and music in a wish and says whether they are there |
+| `libraries/music` | Music of one's own for areas. `styles.py` reads from words what kind of tune is meant and `dayparts.py` when it plays, `composer.py` writes its notes, `sheet.py` draws them for the page, `instruments.py` plays them, `playing.py` brings it into the areas. `musical.py` knows how people speak of music, and `hoped.py` hears of it in a wish. A file of the user's becomes what the game wants in `tracks.py` of the engine |
 | `libraries/speech` | Conversations spoken aloud. `speech.py` knows who says what and what is new, `casting.py` which voice fits somebody, `saying.py` what of a line is read and how, `speaker.py` what speaks: a better voice is one more entry in `SPEAKERS` |
+| `libraries/sharing` | Several people on one module: `sharing.py` knows which part "the harbor" or "all since monday" is, writes the page beside a pack, and asks what both have changed. How two versions become one is `exchange.py`. `crew.py` keeps who works where, in a folder that all of them share |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), the game's heads, portraits and voices in words, so that they fit (`faces.py`), and a crowd from one sentence: men and women, young and old, each in clothes of their own (`crowds.py`). Several people in one sentence are taken apart first: "a bandit chief and five of his men", "an old couple" (`groups.py`) |
 | `libraries/pictures` | Pictures of how something could look, before it is made. `wording.py` turns the user's words into words for the painter: how such a thing is shown, how the peoples of this world build and forge. `painting.py` has them painted on this computer, lets the user take one and keeps the painter up to date, `glimpse.py` says in words and numbers what is on it, also for a model that sees nothing. It is off until the user turns it on |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |

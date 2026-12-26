@@ -4,9 +4,11 @@ call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
 call: make_person(who="Zarra: a red skinned tiefling sorcerer, level 8, with a long forked tail with a black tip and ram horns, in spiked black plate with a red skull on the chest, with a purplish red glowing axe, who knows Fireball")
 shows: armor shelf.GIVERS 2, bodies shelf.GIVERS, people shelf.FOLK, rooms shelf.PLANNERS, rules shelf.GIVERS, weapons shelf.MAKERS
 accepted: after update 253, 2026-12-25, fe54d128: the first one
+accepted: after update 288, 2026-12-26, f154ee77: a hall without rooms says that it has no floor yet
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
   - Made 'Zarra', blueprint zarra: Human woman, Tiefling, Sorcerer 8, True Neutral. Chosen or said: head 200; skin red; hair dark blond; tail Tail, forked black tip long skin 102; faction Commoner; portrait hu_f_31_; sound set Human, Female, Young, Pleasant. Wears: Spiked Black Plate, Purplish Red Glowing Axe. Made 'Spiked Black Plate', blueprint spikedb_plate: plate, armor class 8; shoulders round; a skull on the chest; spikes; colors metal 1 black, metal 2 silver, cloth 1 dark gray, cloth 2 red, leather 1 black, leather 2 dark gray. Its tail is forked, in the color of its skin, the points black. It has ram horns, of bone, which made the new head 200.

@@ -3,6 +3,7 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
@@ -10,6 +11,7 @@ from nwn import gff
 
 import creatures
 import demands
+import moods
 import shelf
 
 shelf.load()
@@ -43,12 +45,15 @@ class Listened(unittest.TestCase):
         self.assertEqual([one.how for one in demands.heard("dripping water") if one.kind == "mood"], ['make_sound(area="AREA", what="dripping water, everywhere")'])
 
     def test_music(self):
+        self.enterContext(mock.patch.object(moods, "table", lambda name, haks=(): [{}] * 91))  # as many as the game has
         self.assertEqual(self.state("soft music", area()), [MISSING])
         self.assertEqual(self.state("soft music", area(MusicDay=25)), [THERE])
         self.assertEqual(self.state("tavern music", area(MusicDay=25)), [WRONG])
         self.assertEqual(self.state("tavern music", area(MusicDay=22)), [THERE])
         self.assertEqual(self.state("no music", area(MusicDay=22)), [WRONG])
         self.assertEqual(self.state("no music", area()), [THERE])
+        self.assertEqual(self.state("tavern music", area(MusicDay=91)), [THERE])  # a tune of their own, in a row behind those of the game
+        self.assertEqual(self.state("no music", area(MusicDay=91)), [WRONG])
 
     def test_sounds_in_the_background_and_placed_ones(self):
         self.assertEqual(self.state("hear gulls and waves", area(AmbientSndDay=108)), [MISSING, THERE])

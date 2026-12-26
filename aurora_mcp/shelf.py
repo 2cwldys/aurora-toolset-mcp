@@ -82,6 +82,7 @@ LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library tha
 NEWS = Hook("shelf.NEWS", tools=False)  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 MADE = Hook("shelf.MADE", tools=False)  # made(Made): this step is in the open module now. It tells nothing, and a fault in it stops nobody
 OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk should know about the module that is open now, in few characters: each talk pays for them
+TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that a step changes, the tool) -> [what the user should know of them, a line each]: that somebody else works there. Asked at each step, so it is quick
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
@@ -106,7 +107,8 @@ class Tool(NamedTuple):
     takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
     # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own. It is a Where, which knows more than that
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
-    instead: bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before
+    instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
+    # instead(given) -> what there is only one of, if that is no area
 
 
 class Offer(NamedTuple):

@@ -44,6 +44,8 @@ MUSIC = ((r"no music|silent|silence", 0, 0, None), (r"tavern|inn|taproom", 22, 2
          (r"hell\w*|infern\w*", 68, 68, 73), ("castle|keep|throne|palace", 50, 50, 41), (r"rich|noble\w*|wealthy", 25, 25, 41), ("shop|store", 26, 26, 40), ("market", 20, 21, 40), (r"harbou?r|docks?|port", 17, 18, 42),
          ("slums?", 15, 16, 42), ("village|rural|farm|meadows?|countryside", 1, 3, 34), (r"forest|woods?", 4, 6, 35), ("desert|dunes?", 58, 61, 57), (r"winter|snow\w*|ic[ey]|frozen", 59, 59, 60), ("city|street", 19, 21, 40), ("dungeon", 7, 7, 37))
 SKIES = ((r"ic[ey] sky|aurora|northern lights", 5), (r"winter\w*|snow\w*", 4), (r"desert|dunes?", 3), (r"storm\w*|thunder\w*", 2), (r"starry|stars|clear sky|sunny", 1), (r"black sky|void", 6))
+NIGHT, DAY = r"nights?|midnight|moonlit|starry|night ?time", r"always day|noon|midday|day ?time|by day"
+EVERY = (*(row[0] for row in (*LIGHTS, *WEATHER, *SKIES, *SOUNDS, *MUSIC)), *COLORS, *SELF, FOG, GLOW)  # all words that say something about what one sees and hears
 # the field of the file: the control in the window "Customize Environment"
 WINDOW = {"SunAmbientColor": "pSunAmbientColor", "SunDiffuseColor": "pSunDiffuseColor", "SunFogAmount": "eSunFogAmount", "SunFogColor": "pSunFogColor", "SunShadows": "xbSunShadows",
           "MoonAmbientColor": "pMoonAmbientColor", "MoonDiffuseColor": "pMoonDiffuseColor", "MoonFogAmount": "eMoonFogAmount", "MoonFogColor": "pMoonFogColor", "MoonShadows": "xbMoonShadows",
@@ -173,7 +175,7 @@ def mood(words, outside, now=None, haks=(), place=""):
     for pattern, o, i in LIGHTS:
         hit(pattern)
     weather = [(pattern, n) for pattern, n in WEATHER if hit(pattern)]
-    night, day = hit(r"nights?|midnight|moonlit|starry|night ?time"), hit(r"always day|noon|midday|day ?time|by day")
+    night, day = hit(NIGHT), hit(DAY)
     fog, own = hit(FOG), next((color for name, color in SELF.items() if hit(name)), None)
     base = (row[0] if outside else row[1]) if row else (weather[0][1] if weather and outside else 7 if fog and outside and not night else None)
     if base is not None:
@@ -235,7 +237,7 @@ def mood(words, outside, now=None, haks=(), place=""):
             out.sounds |= {kind: n for kind, n in zip(kinds, chosen) if n is not None and n < len(there)}
             out.told.append(f"{'background sound' if name == 'ambientsound' else 'music'} {there[chosen[0]]['Resource'] if chosen[0] else 'none'}")
     left = list(text)
-    for pattern in (*(row[0] for row in (*LIGHTS, *WEATHER, *SKIES, *SOUNDS, *MUSIC)), *COLORS, *SELF, FOG, GLOW):  # another word came first, but this one is known
+    for pattern in EVERY:  # another word came first, but this one is known
         used += [found.span() for found in re.finditer(rf"\b(?:{pattern})\b", text)]
     for a, b in used:
         left[a:b] = "," * (b - a)
@@ -244,6 +246,11 @@ def mood(words, outside, now=None, haks=(), place=""):
     if not out.fields and not out.sounds and not out.lights and out.scheme is None:
         raise ValueError(f"No mood is known for {words!r}. Words such as: dark, torchlight, cold, magical, evil, sunset, rain, storm, snow, thick green fog, blue glow, night, dripping, wind, haunted, tavern, silent")
     return out
+
+
+def known(words):
+    """Whether these words say anything about the mood of a place"""
+    return any(re.search(rf"\b(?:{pattern})\b", str(words).lower().replace("-", " ")) for pattern in (*EVERY, NIGHT, DAY, "like|as in"))
 
 
 def packed_sum(color):

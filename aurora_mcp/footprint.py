@@ -101,6 +101,32 @@ def of_others(data):
     return hit[1] if hit and not hit["own"] else ""
 
 
+def own_words(comment):
+    """A comment without the note of the module that the thing came from. A name like "Red Keep" in there is no wish for red, and no keep"""
+    return re.sub(rf"\s*{ORIGIN.pattern}", "", str(comment))
+
+
+def wish_in(comment, mark=""):
+    """The one line of a comment that says what a library was asked for, without the mark that it begins with. All else in there is somebody's own, and nothing that was wished for"""
+    return parted(comment, mark)[1]
+
+
+def with_wish(comment, wish, mark=""):
+    """The comment with other words in that line. What somebody wrote there stays, and so does the note of the module that the thing came from"""
+    before, _, after = parted(comment, mark)
+    return "\r\n".join(filter(None, (before, mark + wish, after)))
+
+
+def parted(comment, mark):
+    """-> (what stands before that line, the line without its mark, what stands behind it)"""
+    text, note = own_words(comment), ORIGIN.search(str(comment))
+    before, _, rest = text.rpartition(mark) if mark else ("", "", text)
+    if mark and mark not in text:
+        before, rest = text, ""
+    wish, _, after = rest.partition("\n")
+    return before.strip(), wish.strip(), "\r\n".join(filter(None, (after.strip(), note and note[0])))
+
+
 def said(module):
     """The name of a module as it stands in a note"""
     return re.sub(r"[^ -=?-{}~]", "", module)[:60].strip() or "another module"

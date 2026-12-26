@@ -303,6 +303,9 @@ class Held(base.WithToolset):
         self.enterContext(mock.patch.object(aurora_mcp.page, "ask", lambda question, how="": (self.asked.append(question), self.opens.append(how)) and ""))
         self.enterContext(mock.patch.object(panic, "SAME", -1))  # here the user presses faster than anybody can
         self.asked, self.opens = [], []
+        aurora_mcp.unheard.clear()  # what the user said in the test before
+        self.enterContext(mock.patch.dict(os.environ))
+        os.environ.pop("AURORA_PREVIEW", None)  # whoever runs the tests may have set it
 
     def press(self):
         self.desk.panic.stop_now()

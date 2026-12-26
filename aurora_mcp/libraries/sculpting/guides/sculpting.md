@@ -6,9 +6,11 @@ look different. Blender works on this computer without a window. Nothing of the 
 
 ## The way
 1. `sculpt(name="a black marble throne with gold trim and a skull on each armrest")`: all of the user's words for the thing, and no steps. They are made of these words, on the nearest thing of the game, which stays whole:
-   what it is made of, what comes on it, what is gone or broken, how large it is. The answer calls it "Black Marble Throne".
+   what it is made of, what comes on it, what is gone or broken, how large it is. The answer calls it "Black Marble Throne". The nearest thing is one that is the same: for a tomb a sarcophagus, never a death knight. What the
+   game has nothing like (an empty shelf, a wine rack, a stack of crates, a pile of coins, a bust, a crown) is built from plain shapes and things of the game, and the answer says so.
 2. Look at the picture and read LEFT OUT: the game has no such thing, or the original no place for it that can be measured. Tell the user, and add nothing of your own instead. A thing with four fifths of the wish is good; something torn or extra is not.
-3. `make_thing("sculpted Black Marble Throne", next_to="the well")` shows it in the area, and makes it after the user's yes.
+3. With the place in the words ("a throne room with a black marble throne") it is brought into that area by the same call: IT IS BROUGHT INTO names it. Without one:
+   `make_thing("sculpted Black Marble Throne", next_to="the well")` shows it in the area, and makes it after the user's yes.
 4. Only if the user wants a change: `sculpt(name="Black Marble Throne", steps=["make the skull 1.2 times larger"])`. `"undo"` takes the last step back. NOT DONE and LOOK name what went wrong, with the step that mends it.
 
 What such a wish can say:
@@ -18,7 +20,9 @@ What such a wish can say:
 | of dark oak, black iron, a red and white tent | the material goes to what it is mostly made of. Bands, locks, holes and books stay as they are |
 | tall, small, huge, round, twisted, leaning, bent, cracked, broken | its shape or size really changes. For a broken wagon the game has a ruin |
 | with gold trim, brass corners, iron bands, moss | the original's own trim or bands, or fittings on its corners |
-| with a candle and a book on it, a crystal on top | they stand on it, side by side |
+| with a candle and a book on it, a crystal on top, a skull on the rim | they stand on it, side by side, or on its edge |
+| a cushion, a crown, a blue flame, green potions, a blanket | made of what such a thing is made of, in this color. A crown sits around a head and lies on a lid |
+| tied with rope, on a tree stump | bands around all of it; the stump comes under it |
 | a skull on each armrest, who holds a shield and a spear | on the two ledges beside the seat, in the hands of the figure |
 | that holds three swords, with eight candles | so many, and what hung there before is gone |
 | that lost a wheel, without its head | that piece is gone, and a cart leans to that side |
@@ -47,14 +51,14 @@ sculpt(name="Iron Chest", begin="from scratch", steps=[
 
 | Step | Example |
 |---|---|
-| add | box, plate, cylinder, disc, cone, ball, dome, bowl, egg, vase, ring, tube, x lattice, grid, bars, frame, spike, roof, wedge, arch, stairs, star, heart, crescent, gem, crystal, horn, spiral, rock, wheel |
+| add | box, plate, cylinder, disc, cone, ball, dome, bowl, egg, vase, ring, tube, x lattice, grid, bars, frame, spike, roof, wedge, arch, stairs, star, heart, crescent, gem, crystal, horn, spiral, rock, wheel, crown, cushion, flame |
 | a shape of your own | `a rod from 0,0,0 to 0,0,1.6 to 0,-0.4,2, 6 cm thick, brass`; `an outline 0,0 1,0 0.5,0.8, 10 cm thick` seen from the front; `a profile 0.3,0 0.1,0.2 0.4,0.6` (radius, height), turned around |
 | cut | `cut a hole 0.2 m across through the front of the body`, `cut a doorway 0.8 m wide and 1.8 m high into the front of the wall`, `cut the ball out of the body` (another piece as the knife), `cut off the top 0.1 m of the vase` |
 | hollow | `hollow out the vase, walls 3 cm, open on top` |
 | form | `bend the horn 40 degrees to the left`, `twist the shaft 180 degrees`, `taper the top of the shaft to 60%`, `swell the shaft to 130%`, `round the edges of the lid by 2 cm`, `make the body round` (seen from above), `smooth the rock`, `make the rock rough by 3 cm` |
 | place and size | `move the lid 0.1 m up`, `put the lid on top of the body`, `turn the lid 45 degrees`, `tilt the lid 20 degrees to the back`, `make the lid 0.8 m wide`, `make the lid 1.2 times larger` |
 | more of it | `repeat the post 5 times to the right, 0.4 m apart`, `mirror the horn from left to right` |
-| the rest | `paint the lid old oak`, `paint the bands brass` (also lock, wood, stone, cloth: what the original is made of), `add moss to the lid` (also rust, snow, blood, dirt), `add two cracks to the body` (dark, jagged grooves), `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
+| the rest | `paint the lid old oak`, `paint the bands brass` (also lock, wood, stone, cloth: what the original is made of), `add moss to the lid` (also rust, snow, blood, dirt), `add two cracks to the body` (dark, jagged grooves), `break a hole into the body` (boards are gone), `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
 | movement | `the lid opens at the back`, `the door opens at the left`, `the wheel turns around y` |
 
 ## Change a thing that is there

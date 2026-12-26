@@ -2,7 +2,7 @@
 the names in the palettes, the module's own ones too. It reads the saved files, and changes nothing."""
 import math
 import re
-import furniture, jobs, palette, people, shelf
+import footprint, furniture, jobs, palette, people, shelf
 from creatures import called
 from module_check import load_gff
 
@@ -70,7 +70,7 @@ def there(git, files):
     def about(thing, end):
         code = str(thing.get("TemplateResRef", "")).lower()
         own = load_gff(files[f"{code}.{end}"])[0] if f"{code}.{end}" in files else {}
-        return " ".join((called(thing), str(thing.get("Tag", "")), called(own) if own else "", str(own.get("Comment", "")))).lower().replace("_", " "), code
+        return " ".join((called(thing), str(thing.get("Tag", "")), called(own) if own else "", footprint.own_words(own.get("Comment", "")))).lower().replace("_", " "), code
     return [about(one, "utc")[0] for one in root.get("Creature List", ())], [about(one, "utp") for one in root.get("Placeable List", ())]
 
 

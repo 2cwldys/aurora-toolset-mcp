@@ -1,6 +1,7 @@
 """How often a wish goes the slow ways (trips.py): that it is counted right, and that docs/SPEED.md has every wish that is kept"""
 import unittest
 from collections import Counter
+from types import SimpleNamespace
 
 import find_game  # noqa: F401  must come before nwn.environ is used
 
@@ -110,6 +111,17 @@ class ThePage(unittest.TestCase):
         page = {"inn/a": {way: "1 / 3 / 2" if way == "import" else "" for way, _ in trips.WAYS}}
         with mock.patch.object(trips, "of_case", lambda name, how: [trips.Went("do_steps", Counter({"import": 3}), 0, "")]):
             self.assertEqual([one.split(".")[0] for one in trips.too_many("inn", page)], ["inn/a: imports 2 in one do_steps, and only 1 in the usual way", "inn/a: imports 3 in one do_steps, the page says 2"])
+
+    def test_an_answer_of_the_user_is_a_trip_of_its_own(self):
+        """What asks the user something is only shown in the usual way, and the call with their answer takes its place"""
+        own = SimpleNamespace(instead=lambda given: given["what"].split(":")[0])
+        take = lambda *said: [("take_in", {"what": what}) for what in said]
+        page = {"inn/a": {way: "1 / 2 / 2" if way == "opened" else "" for way, _ in trips.WAYS}}
+        with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "take_in" else None):
+            self.assertEqual([trips.answers(calls) for calls in (take("his", "his: yes"), take("his", "hers"), [("place", {"what": "his"})] * 2, [])], [1, 0, 0, 0])
+            for said, told in ((("his", "his: yes"), 0), (("his", "hers"), 1)):
+                with mock.patch.multiple(trips, calls_of=lambda name, said=said: take(*said), of_case=lambda name, how: [trips.Went("do_steps", Counter({"opened": 2}), 0, "")]):
+                    self.assertEqual(len(trips.too_many("inn", page)), told, said)
 
     def test_every_kept_wish_is_on_it(self):
         self.assertEqual(sorted(trips.on_page()), sorted(case.name for case in trips.cases()), "trips.py write makes docs/SPEED.md anew")

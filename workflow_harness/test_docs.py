@@ -214,10 +214,14 @@ class Pages(unittest.TestCase):
         self.assertIn("Where: (`doors.py`): no oil. Now there is.", page)
 
     def test_the_pages_of_a_part_have_an_order(self):
-        """Whoever reads the backend from its beginning gets the way of a wish first, and no name in the list is of a page that is gone"""
+        """Whoever reads the backend from its beginning gets the way of a wish first, and among what one can build come first the preview, then the land, who lives there, what they wear, and what one meets"""
         there = study.pages()
-        self.assertEqual([name for name, page in there.items() if page.kind == "system"][:3], [*study.ORDER[:3]])
-        self.assertEqual({*study.ORDER} - {*there}, set())
+        of_kind = lambda kind: [name for name, page in there.items() if page.kind == kind]
+        self.assertEqual(of_kind("system")[:3], ["sentence", "driving", "module_files"])
+        self.assertEqual(of_kind("feature")[:3], ["previewer", "control", "world"])
+        self.assertLess(of_kind("feature").index("people"), of_kind("feature").index("armor"))
+        self.assertEqual({*study.ORDER} - {*there}, set(), "study.ORDER names a page that is gone")
+        self.assertEqual({*there} - {*study.ORDER}, set(), "put the page into study.ORDER, where a reader would look for it")
 
     def test_a_page_knows_its_updates(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(make_wiki, "NOTES", Path(folder)):
