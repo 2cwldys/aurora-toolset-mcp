@@ -1,5 +1,6 @@
 """What somebody says of an ambush, a nest or waves of enemies -> who comes, how many, from where and when. Only their words: whom these mean in this module foes.py finds out, and which spots lairs.py.
 A new word is one more line in a table here. What nobody understands is kept in lost, for the answer has to name it. Library "encounters"."""
+import contextlib
 import re
 from typing import NamedTuple
 
@@ -81,8 +82,11 @@ MOST = tuple(re.compile(said, re.I) for said in (
 TOTAL = re.compile(rf"\b{THEY}(?:there\s+(?:are|should\s+be)\s+)?{ROUGH}(?P<n>{N})\s+(?:of\s+them(?:\s+(?:in\s+)?(?:total|all\s+together|altogether|in\s+all))?|in\s+(?:total|all)|altogether|all\s+together)\b", re.I)
 STRONGER = re.compile(r"\b(?:(?:and|but|that|which|who|they|each|every|the|one|wave|group|time|of|them|is|are|gets?|getting|becom(?:es?|ing)|grows?|growing|a|bit|little|always|with|then)\s+)*(?:stronger|harder|tougher|deadlier|more\s+(?:dangerous|difficult))"
                       r"(?:\s+(?:(?:each|every)\s+(?:time|wave|round)|than\s+(?:the\s+)?(?:last|one\s+before|previous|before)(?:\s+(?:one|wave))?|with\s+(?:each|every)\s+(?:wave|time|round)|and\s+(?:stronger|harder|tougher)|from\s+(?:wave|time)\s+to\s+(?:wave|time)))*", re.I)
+VERY = r"(?:(?:very|really|quite|rather|pretty|all)\s+)*"
+EASY, HARD = rf"{VERY}(?:easy|weak|simple|harmless)", rf"{VERY}(?:hard|tough|difficult|dangerous|deadly|strong|challenging)"
 TOO = ((-2, re.compile(r"\b(?:(?:and|but|that|they|is|are|it|a|bit|little|much|far|still|now|make|get|gets)\s+)*(?:easier|weaker|less\s+(?:hard|difficult|dangerous|deadly)|too\s+(?:hard|strong|difficult|dangerous|deadly|tough))\b(?!\s+(?:to|for\s+them\s+to)\b)", re.I)),
-       (2, re.compile(r"\b(?:(?:and|but|that|they|is|are|it|a|bit|little|much|far|still|now)\s+)*too\s+(?:easy|weak|simple|boring)\b", re.I)))
+       (2, re.compile(r"\b(?:(?:and|but|that|they|is|are|it|a|bit|little|much|far|still|now)\s+)*too\s+(?:easy|weak|simple|boring)\b", re.I)),
+       (-2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{EASY}\b", re.I)), (2, re.compile(rf"\b(?:make|keep)\s+(?:it|them|this|that|the\s+[\w'-]+)\s+{HARD}\b", re.I)))
 SEA = r"(?!\s+(?:of|on|from)\s+the\s+(?:sea|ocean|lake|water|shore|beach))"  # those waves are water
 WAVES = re.compile(rf"\bwave\s+(?:after|upon)\s+wave(?:\s+of)?\b|\b(?:in\s+|with\s+|as\s+)?(?:(?P<n>{N})\s+)?(?:(?:big|small|separate|different|enemy)\s+)?(?:waves?|rounds){SEA}\b{SEA}(?:\s+(?:of|with))?", re.I)
 PAUSE = re.compile(rf"\b(?:(?:and|with|every|each)\s+)*(?:(?:a|an)\s+(?:break|pause|delay|gap)\s+of\s+)?{TIME}\s+(?:in\s+between|between|apart|after\s+(?:each|one\s+an)other)(?:\s+(?:them|each(?:\s+(?:one|wave|group|of\s+them))?|(?:the\s+)?(?:waves|groups|two)))?", re.I)
@@ -336,7 +340,7 @@ def somebody(words):
     if hit := re.fullmatch(rf"(?P<who>.+?)\s+(?P<group>{'|'.join(GROUPS)})", words, re.I):  # "a skeleton army"
         words, before = hit["who"], hit["group"].lower()
         many = max(many, 1) * GROUPS[before]
-    words = re.sub(r"(?:(?:^|\s+)(?:in|to|of|at|on|for|from|by|a|an|the|so|are|is))+$", "", words)
+    words = re.sub(r"(?:(?:^|\s+)(?:in|to|of|at|on|for|from|by|a|an|the|so|are|is|be|shall|should|must|will|would|can|may))+$", "", words)
     return " ".join(words.split()), many, boss, more, left
 
 
@@ -448,14 +452,37 @@ def in_waves(groups, waves, pause):
 
 
 # ---- what is said of an ambush that is there ---------------------------------------------------------------------------
-SOON = r"^\W*(?:(?:and|but|please|now|then|ok(?:ay)?|hey|better|rather|also)\s+)*"
+SOON = r"^\W*(?:(?:and|but|please|now|then|ok(?:ay)?|hey|better|rather|also|so|no|oh|actually|maybe|perhaps|(?:can|could|would|will)\s+you|let's)[\s,]+)*"
+WISH = r"(?:(?:i|we)(?:'d|\s+would)?\s+(?:want|like|prefer|need|wish)\s+)?"
 SCENES = r"(?:ambush(?:es)?|encounters?|nests?|spawners?|fights?|waves?|attacks?)"
+A_SCENE = re.compile(rf"\b(?:an?|one|some|another)\s+(?:[\w'-]+\s+){{0,2}}?{SCENES}\b", re.I)
 FOLLOWS = re.compile(rf"^\W*(?:and|also|then|plus|additionally|in\s+addition|add|with|but)\b|\b(?:add|put|send|bring|give)\b.+\b(?:to|into|in)\s+(?:the|that|this|our)\s+(?:[\w'-]+\s+){{0,2}}?{SCENES}\b"
                      rf"|\b(?:the|that|this|our)\s+(?:[\w'-]+\s+){{0,2}}?{SCENES}\b.*\b(?:gets?|needs?|has|have|shall|should|must)\b", re.I)
-WITHOUT = re.compile(rf"{SOON}(?:without|no|leave\s+out|remove|delete|drop|take(?:\s+(?:out|away))?|get\s+rid\s+of)\s+(?:the\s+|any\s+)?(?P<who>(?!(?:more|ones?|it|them|that|this|those|these|all|everything|everybody)\b)(?:(?!{SCENES}\b)[\w'-]+)(?:\s+(?!{SCENES}\b|from\b|out\b|in\b|at\b)[\w'-]+){{0,3}})(?:\s+(?:from|out\s+of|in|at)\s+.*)?\W*$", re.I)
-INSTEAD = re.compile(rf"{SOON}(?:make\s+(?:it|them|that|those)|(?:it|there|they|those)\s+(?:shall|should|must)\s+be)\s+(?P<rest>(?={N}\s)(?!a\s+(?:bit|little)\b).+|[\w'-]+\s+instead\W*)$", re.I)
-OTHERS = re.compile(rf"{SOON}(?:(?:make|turn)\s+(?:it|them|those|the\s+(?P<whom>[\w'-]+))(?:\s+into)?|(?:they|those|the\s+(?P<they>[\w'-]+))\s+(?:are|(?:shall|should|must)\s+be))\s+(?:all\s+|real\s+)?(?P<rest>[\w' -]+?)(?:\s+instead)?\W*$", re.I)
-MOVED = re.compile(rf"{SOON}(?:move|shift|put|set|take)\s+(?P<which>it|that|(?:the|this|that|our)\s+.*?\b{SCENES}\b.*?)\s+(?P<to>(?:to|at|in|on|near|by|beside|before|behind)\s+.+?)\W*$", re.I)
+TURNS = ("first", "second", "third", "fourth", "fifth", "sixth")
+A_WAVE = rf"(?:{'|'.join(TURNS)}|last|final)\s+(?:waves?|groups?|rounds?)"
+WITHOUT = re.compile(rf"{SOON}(?:without|no|leave\s+out|remove|delete|drop|take(?:\s+(?:out|away))?|get\s+rid\s+of)\s+(?:the\s+|any\s+)?(?P<who>{A_WAVE}|(?!(?:more|ones?|it|them|that|this|those|these|all|everything|everybody)\b)(?:(?!{SCENES}\b)[\w'-]+)(?:\s+(?!{SCENES}\b|from\b|out\b|in\b|at\b)[\w'-]+){{0,3}})(?:\s+(?:from|out\s+of|in|at)\s+.*)?\W*$", re.I)
+THE_SCENE = r"(?P<which>it|that|(?:the|this|that|our)\s+.*?\b(?:ambush(?:es)?|encounters?|nests?|spawners?|fights?)\b.*?)"
+MOVES = tuple(re.compile(rf"{SOON}{said}\s+.+?)\W*$", re.I) for said in (
+    rf"(?:move|shift|put|set|take)\s+{THE_SCENE}\s+(?P<to>(?:to|at|in|on|near|by|beside|before|behind)", rf"(?:make|have|let)\s+{THE_SCENE}\s+(?:(?:be|happen|start|begin|lie)\s+)?(?P<to>(?:at|in|on|near|by|beside|before|behind)",
+    rf"{THE_SCENE}\s+(?:shall|should|must)\s+(?:be|happen|start|begin|lie)\s+(?P<to>(?:at|in|on|near|by|beside|before|behind)"))
+# Who of them is meant
+THE = r"\b(?:the|these|those|our|my|their|its)\s+"
+EACH = rf"(?:(?:(?:all|both|each|every\s+one)\s+of\s+)?(?:them|those|these)(?:\s+all)?|they(?:\s+all)?|it|that|all|every(?:body|one)|(?:all\s+)?(?:the|these|those)\s+(?:enem(?:y|ies)|monsters?|creatures?|attackers?|foes?|guys)|(?:the|this|that|our)\s+{SCENES})"
+ONE = r"(?:(?:that|this|the)\s+one|him|her|he|she)"
+SOME = re.compile(rf"(?P<n>{N})\s+of\s+(?P<whom>.+)", re.I)  # "one of the goblins"
+BE = r"(?:(?:shall|should|must|could|can|will|would|may)\s+(?:(?:all|both|rather|better|now|really|also|instead|actually|just|only)\s+)*(?:be|become|turn\s+into)|to\s+be|are|is|become)"
+# Others come instead: who goes, and who comes. In the last but one nobody says where one name ends, "make the goblin archers wolves"
+SWAPS = tuple(re.compile(rf"{SOON}{WISH}{said}(?:\s+instead)?\W*$", re.I) for said in (
+    r"(?:(?:replace|swap(?:\s+out)?|exchange|trade|substitute)\s+(?P<whom>[^;:]+?)\s+(?:with|by|for|against)|(?:change|turn|make)\s+(?P<what>[^;:]+?)\s+(?:into|to))\s+(?P<new>.+?)", r"(?P<new>.+?)\s+(?:instead|in\s+place)\s+of\s+(?P<whom>.+?)",
+    r"(?:instead|in\s+place)\s+of\s+(?P<whom>[^;:]+?)\s*(?:[,:]\s*|(?=\b(?:i|we|use|take|have|put|send|there|let|make)\b))(?P<new>.+?)", rf"(?P<whom>[^;:]+?)\s+{BE}\s+(?P<new>.+?)", r"(?:make|have|let)\s+(?P<both>.+?)",
+    r"(?P<new>.+?)\s+(?P<whom>instead)"))
+HOW_MANY = (re.compile(rf"{SOON}{WISH}(?:(?:add|put|send|use|have|with|make\s+it|there\s+(?:should|shall|must)\s+be)\s+)*(?:(?P<n>{N})\s+)?(?P<how>more|extra|additional|further|fewer|less)\s+(?P<who>[\w' -]+?)\W*$", re.I),
+            re.compile(rf"{SOON}(?:(?P<n>{N})\s+)(?P<who>[\w' -]+?)\s+(?P<how>more|fewer|less)\W*$", re.I), re.compile(rf"{SOON}{WISH}(?:make\s+it\s+)?(?P<how>only|just)\s+(?P<n>{N})\s+(?P<who>[\w' -]+?)\W*$", re.I))
+FELLOWS = "fellows"  # what they are called while a sentence about all of them, or about a wave, is read: "they come from both sides"
+THEY_DO = re.compile(rf"{SOON}(?P<lead>(?:let|have|make|put|move|send|place)\s+)?(?P<whom>(?!(?:it|that)\b){EACH}|{THE}{A_WAVE})\s+(?=\S)", re.I)
+PUTS = re.compile(rf"{SOON}(?:put|move|place|send|station|post|shift|set|bring)\b", re.I)
+AT_THE_START = re.compile(r"\b(?:at\s+once|(?:right|straight)\s+away|immediately|at\s+the\s+same\s+time(?:\s+as\s+(?:them|the\s+(?:others|rest)))?|(?:together\s+)?with\s+(?:them|the\s+(?:others|rest))|from\s+the\s+(?:very\s+)?(?:start|beginning))\b", re.I)
+PARTS = re.compile(r"\s*(?:[,;.]\s*(?:(?:and|but|then)\s+)?|\b(?:and|but|then)\s+)(?=(?:(?:please|also|then|now)\s+)?(?:the|these|those|they|it|there|make|move|put|let|have|without|replace|change|turn|swap|only|no|remove|one|two|three|instead)\b)", re.I)
 
 
 def alike(one, other):
@@ -463,41 +490,264 @@ def alike(one, other):
     return last(one) == last(other) != ""
 
 
-def others(before, words):
-    """"make them goblin archers", "the goblins should be skeletons" -> (which of the groups that is, who comes instead), or None if it was about something else"""
-    hit = OTHERS.match(words)
-    now = read(hit["rest"], True) if hit else None
-    if not hit or now.lost or len(now.groups) != 1 or not now.groups[0].who or now._replace(groups=()) != Said():
+def named(groups):
+    return ", ".join(dict.fromkeys(group.who or "the leader" for group in groups if group.who or group.boss)) or "those who fight there anyway"
+
+
+def heaps(groups):
+    """Who comes together -> [[0, 1], [2]]"""
+    out = []
+    for n, group in enumerate(groups):
+        if group.when or not n:
+            out.append([])
+        out[-1].append(n)
+    return out
+
+
+def which(groups, whom):
+    """Who of an ambush somebody means with "them", "the archers", "the leader" or "the second wave" -> the numbers of these groups, none if nobody there is called so"""
+    every, whom = range(len(groups)), " ".join(whom.split())
+    if re.fullmatch(EACH, whom, re.I):
+        return [n for n in every if not groups[n].boss] or [*every]
+    if re.fullmatch(ONE, whom, re.I):
+        some = [n for n in every if groups[n].boss] or [n for n in every if groups[n].many == 1] or [*every]
+        if len(some) != 1:
+            raise ValueError(f"Who is \"{whom}\"? There come {named(groups)}. Nothing was changed.")
+        return some
+    if len(names := re.split(r"\s*(?:,|\band\b)\s*", whom)) > 1:  # "the goblins and the archers"
+        some = [which(groups, name) for name in names]
+        return sorted({n for each in some for n in each}) if all(some) else []
+    if hit := re.fullmatch(rf"(?:(?P<who>.+?)\s+(?:of|in|from)\s+)?(?:{THE})?(?P<turn>\w+)\s+(?:waves?|groups?|rounds?)", whom, re.I):
+        waves, turn = heaps(groups), hit["turn"].lower()
+        at = TURNS.index(turn) if turn in TURNS else len(waves) - 1 if turn in ("last", "final") else len(waves)
+        return [n for n in (waves[at] if at < len(waves) else ()) if not hit["who"] or n in which(groups, hit["who"])]
+    name = re.sub(rf"^(?:(?:all|both)\s+(?:of\s+)?)?(?:{THE})?(?:{N}\s+)?", "", place_of(whom)[2], flags=re.I).strip()
+    if not name or re.search(rf"\b{STOP}\b|\s(?:an?|the|{N})\s", name, re.I):  # part of a longer sentence
+        return []
+    if BOSS.search(name):
+        led, name = [n for n in every if groups[n].boss], BOSS.sub(" ", name)
+        return [n for n in led if alike(groups[n].who, name)] or led
+    word = naming.singular(name.lower().split()[-1])
+    some = [n for n in every if alike(groups[n].who, name)] or [n for n in every if word in map(naming.singular, groups[n].who.lower().split())]
+    return [n for n in some if not groups[n].boss] or some or [n for n in every if not (groups[n].who or groups[n].boss)]  # whoever nobody has named can be anybody
+
+
+def less(groups, at):
+    """Without some of them. Who would have come with those comes when they would have"""
+    out = []
+    for heap in heaps(groups):
+        left, head = [groups[n] for n in heap if n not in at], groups[heap[0]]
+        out += [left[0]._replace(when=head.when, seconds=head.seconds, what=head.what), *left[1:]] if left else []
+    if out and out[0].when in ("dead", "after"):  # nobody is there before the first ones
+        out[0] = out[0]._replace(when="", seconds=0)
+    return out
+
+
+def taking(old, new):
+    """A group with what is said of it now, and with what was said before where nothing is"""
+    when = {"when": new.when, "seconds": new.seconds, "what": new.what} if new.when else {}
+    return old._replace(who=new.who or old.who, many=new.many or old.many, where=new.where or old.where, says=new.says or old.says, boss=new.boss or old.boss, maybe=old.maybe and not new.who, **when)
+
+
+def swapped(groups, at, new):
+    """Others come instead of some, from where and when those came. A number of them, or several, stand for all of those together, unless these were one wave after the other of the same"""
+    own = at if len(new) == 1 and not new[0].many or len({(groups[n].who.lower(), groups[n].many) for n in at}) == 1 else at[:1]
+    out, gone = [], []
+    for n, old in enumerate(groups):
+        if n in own:
+            first = taking(old, new[0])
+            out += [first, *(one._replace(where=one.where or first.where) for one in new[1:])]
+        else:
+            gone += [len(out)] if n in at else []
+            out.append(old)
+    return less(out, gone)
+
+
+def counted(groups, words):
+    """"more goblins", "one archer less", "only two wolves" -> the groups then, or None"""
+    hit = next(filter(None, (pattern.match(words) for pattern in HOW_MANY)), None)
+    at = which(groups, hit["who"]) if hit else []
+    if not any(groups[n].who for n in at):  # "two more wolves", and none were there: these come in addition
         return None
-    at = next((n for n, one in enumerate(before.groups) if alike(one.who, hit["whom"] or hit["they"] or now.groups[0].who)), None)
-    return None if at is None else (at, now.groups[0])
+    how, by, out = hit["how"].lower(), number(hit["n"] or ""), list(groups)
+    for n in at:
+        many = groups[n].many or 4
+        out[n] = groups[n]._replace(many=by if how in ("only", "just") else max(1, many - (by or many // 2)) if how in ("fewer", "less") else many + (by or max(1, many // 2)))
+    return out
+
+
+def swap(groups, words):
+    """"make them ghouls", "the mage should be a troll", "wolves instead of the goblins" -> (the groups then, what else is said), or None if the words are about something else"""
+    if some := counted(groups, words):
+        return some, Said()
+    for pattern in SWAPS if not re.match(r"\W*(?:it|that)\s+is\b", words, re.I) else ():
+        if not (hit := pattern.match(words)):
+            continue
+        if "both" not in pattern.groupindex:
+            pairs = [(hit["whom"] or hit["what"], hit["new"])]
+        elif each := re.match(rf"({EACH}|{ONE})\s+(.+)", hit["both"], re.I):
+            pairs = [each.groups()]
+        else:
+            said, ends = hit["both"].split() if re.match(THE, hit["both"], re.I) else [], {word for group in groups for word in group.who.lower().split()[-1:]}
+            pairs = [(" ".join(said[:n]), " ".join(said[n:])) for n in sorted(range(min(len(said) - 1, 5), 0, -1), key=lambda n: said[n - 1].lower() not in ends)]  # first the name as it was said before
+        for whom, new in pairs:
+            if out := put_in(groups, whom, new):
+                return out
+    return None
+
+
+def put_in(groups, whom, new):
+    """swap for one pair of names: who goes, and who comes"""
+    some, there = SOME.fullmatch(whom) if not re.fullmatch(EACH, whom, re.I) else None, re.fullmatch(rf"there|{N}", whom, re.I)
+    if re.match(rf"(?:{STOP}|{DEAD}|or)\b", new, re.I) or not (some or there) and re.match(rf"(?:an?|{N})\s", whom, re.I):  # "make four goblins and two wolves attack" begins something new
+        return None
+    many = re.fullmatch(rf"{ROUGH}(?P<n>{N})(?:\s+of\s+them)?", new, re.I)
+    now = Said(groups=(Group(many=number(many["n"])),)) if many else read(new, True)
+    if not now.groups or not all(many or group.who or group.boss for group in now.groups) or re.fullmatch(rf"{SCENES}|{EASY}|{HARD}", now.groups[0].who, re.I):  # "make it a nest", "make it hard"
+        return None
+    first, rest = now.groups[0]._replace(where=now.groups[0].where or now.place), now._replace(groups=(), place="")
+    if there:  # "there should be six goblins", "three archers instead of two"
+        at = which(groups, first.who) or [0] * (len(groups) == 1) if first.who else []
+    else:
+        at = which(groups, "them" if whom.lower() == "instead" else some["whom"] if some else whom)
+    if len(now.groups) == 1 and re.fullmatch(EACH, whom, re.I):  # "make them goblin archers" is about the archers, if there are some
+        at = [n for n in at if alike(groups[n].who, first.who) and (first.many or len(first.who.split()) > len(groups[n].who.split()))] or at
+    if not at and BOSS.search(whom) and not re.search(rf"\b{STOP}\b", whom, re.I) and not any(group.boss for group in groups):  # they had no leader yet
+        return [*groups, first._replace(many=first.many or 1, boss=True), *now.groups[1:]], rest
+    if some and at and groups[at[0]].many not in range(1, number(some["n"]) + 1):
+        old, n = groups[at[0]], number(some["n"])
+        return [*groups[:at[0]], old._replace(many=max(0, old.many - n)), first._replace(many=first.many or n, where=first.where or old.where), *groups[at[0] + 1:]], rest
+    return (swapped(groups, at, [first, *now.groups[1:]]), rest) if at else None
+
+
+def moves(words):
+    """"move it to the chest", "it should be at the chest" -> (which ambush, what is said of it then), or None"""
+    for pattern in MOVES if not WITHOUT.match(words) else ():
+        if hit := pattern.match(words):
+            to = re.sub(r"^(?:to|into)\b", "at", hit["to"], flags=re.I)
+            now = read(to, True)
+            if now.place or pattern is MOVES[0]:
+                return hit["which"], now._replace(place=now.place or to)
+    return None
+
+
+def heard(words):
+    """A sentence about somebody who comes -> (what is said, whether it says that they come at once, the THEY_DO if it is about all of them or a wave, the words that were read)"""
+    if they := THEY_DO.match(words):
+        words = f"{they['lead'] or ''}the {FELLOWS} {words[they.end():]}"
+    words, at_once = PUTS.sub("put", words), []
+    if not re.search(rf"\b(?:{WHEN}|{N}\s+(?:of\s+(?:them|those|these)\s+)?at\s)", words, re.I):  # "never more than four at once"
+        at_once, words = cut(AT_THE_START, words)
+    return read(words, True), bool(at_once), they, words
+
+
+def firm(words, group):
+    """Whether somebody speaks of them as of those one knows: "the archers", not "four archers" """
+    return bool(re.search(rf"{THE}(?:{N}\s+)?(?:(?!{N}\b)[\w'-]+\s+){{0,2}}?{re.escape(group.who)}(?![\w'-])", words, re.I) if group.who else group.boss and re.search(rf"{THE}(?:[\w'-]+\s+)?{BOSS.pattern}", words, re.I))
+
+
+def of(groups, group, they=None):
+    """Which groups one is that a sentence speaks of"""
+    return which(groups, they["whom"] if they and group.who == FELLOWS else " ".join(filter(None, (group.who, "leader" * group.boss))))
+
+
+def both(before, words):
+    """"The goblins should be wolves and the mage comes from the altar" -> (the first, the second), if each of them changes something by itself. Else None"""
+    shouts = [hit.span() for hit in QUOTE.finditer(words)]
+    for joint in PARTS.finditer(words):
+        one, other = words[:joint.start()], words[joint.end():]
+        if any(a < joint.end() and joint.start() < b for a, b in shouts) or re.search(rf"\b{WHEN}[^,;.]*$", one, re.I) or A_SCENE.search(words):  # "when the goblins and the archers are dead"
+            continue
+        if re.match(THE, other, re.I) and not VERBS.search(other) and not re.search(rf"\b{BE}\b", other, re.I) and swap(before.groups, one):  # "..., the archers ghouls"
+            other = f"make {other}"
+        with contextlib.suppress(ValueError):
+            if changes(before, one) and changes(on_top(before, one), other):
+                return one, other
+    return None
+
+
+def changes(before, words):
+    """Whether a sentence does something to an ambush, or to those who come in it, and leaves nothing out"""
+    now = on_top(before, words) if moves(words) or about(before, words) or not read(words, True).groups else before
+    return not now.lost and now != before._replace(lost=())
+
+
+def about(before, words):
+    """Whether a sentence is about some of those who come in an ambush: "the archers stand behind the crate" is, "four archers behind the crate" begins another one"""
+    words = plain(words)
+    before = before._replace(groups=before.groups or (Group(),))
+    if hit := WITHOUT.match(words):
+        return bool(which(before.groups, hit["who"]))
+    if A_SCENE.search(words):
+        return False
+    if they := THEY_DO.match(words):
+        return bool(which(before.groups, they["whom"]))
+    try:
+        if swap(before.groups, words) or both(before, words):
+            return True
+    except ValueError:  # "that one", and there are several
+        return True
+    said, _, _, words = heard(words)
+    first = next(iter(said.groups), None)
+    at = of(before.groups, first) if first and firm(words, first) else []
+    return bool(any(before.groups[n].who or before.groups[n].boss for n in at) or first and first.boss and not first.who and not says_something(BOSS.sub(" ", words)))
+
+
+def nobody(words):
+    """Who shall become others, if they are named: "the dragons should be wolves" -> "dragons", else "" """
+    for pattern in SWAPS[:4]:
+        if (hit := pattern.match(plain(words))) and (whom := hit["whom"] or hit["what"]) and re.match(THE, whom, re.I) and not re.search(rf"\b{STOP}\b", whom, re.I) and any(group.who for group in read(hit["new"], True).groups):
+            return re.sub(THE, "", whom, flags=re.I)
+    return ""
 
 
 def on_top(before, words):
     """What is said now of an ambush, "without the archers" or "it comes back after ten minutes", on top of all that was said before -> Said"""
-    words = plain(words)
-    if hit := MOVED.match(words):
-        return before._replace(place=re.sub(r"^(?:to|into)\b", "at", hit["to"], flags=re.I), lost=())
+    words, they, at_once = plain(words), None, False
+    groups = list(before.groups or (Group(),))  # nobody said yet who comes: then these are whoever fights there
+    before = before._replace(groups=tuple(groups))
+    if two := both(before, words):
+        return on_top(on_top(before, two[0]), two[1])
     if hit := WITHOUT.match(words):
-        left = [group for group in before.groups if not alike(group.who, hit["who"])]
-        if len(left) == len(before.groups):
-            raise ValueError(f"No {hit['who']} come in that ambush, only {', '.join(dict.fromkeys(group.who for group in before.groups if group.who)) or 'those who fight there anyway'}. Nothing was changed.")
-        if left and left[0].when in ("dead", "after"):
-            left[0] = left[0]._replace(when="", seconds=0)
-        return before._replace(groups=tuple(left), lost=())
-    instead = INSTEAD.match(words)
-    if not instead and (other := others(before, words)):
-        at, group = other
-        return before._replace(groups=(*before.groups[:at], before.groups[at]._replace(who=group.who, many=group.many or before.groups[at].many, boss=group.boss or before.groups[at].boss), *before.groups[at + 1:]), lost=())
-    new, groups = read(re.sub(r"\s+instead\W*$", "", instead["rest"]) if instead else words, True), list(before.groups)
+        if not (at := which(groups, hit["who"])):
+            raise ValueError(f"No {hit['who']} come in that ambush, only {named(groups)}. Nothing was changed.")
+        return before._replace(groups=tuple(less(groups, at)), lost=())
+    if moved := moves(words):
+        before, new = before._replace(place=moved[1].place), moved[1]
+    elif other := swap(groups, words):
+        groups, new = other
+    else:
+        puts = PUTS.match(words)
+        new, at_once, they, words = heard(words)
+    there = new.place if they or not moved and not other and (puts or any(words[hit.end():].lstrip().lower().startswith(new.place.lower()) for hit in (*VERBS.finditer(words), *re.finditer(rf"\b{BE}\b", words, re.I)))) else ""
+    later = False
     for group in new.groups:
-        known = next((n for n, one in enumerate(groups) if alike(one.who, group.who)), 0 if instead and len(groups) == 1 else None)
-        if known is not None and (instead or not group.many):  # "the archers stand behind the crate"
-            groups[known] = groups[known]._replace(**{name: value for name, value in group._asdict().items() if value and name != "maybe"})
-        else:
-            groups.append(group._replace(who=group.who or next((one.who for one in groups[::-1] if one.who), "")))
+        at = of(groups, group, they)
+        if not at and group.who == FELLOWS:
+            raise ValueError(f"There is no {re.sub(THE, '', they['whom'], flags=re.I)} in that ambush. There come {named(groups)}. Nothing was changed.")
+        if not at or group.many and not firm(words, group):
+            later = later or bool(group.when) or group.boss or not groups
+            groups.insert(len(groups) if later else heaps(groups)[0][-1] + 1, group._replace(who=group.who or next((one.who for one in groups[::-1] if one.who), "")))  # "and two wolves": with the first ones
+            continue
+        heap, now = next(heap for heap in heaps(groups) if at[0] in heap), group._replace(who="", where=group.where or there)
+        for n in at:  # what they call, and when they come, is about the first of them: other waves come after these
+            groups[n] = taking(groups[n], now if n == at[0] else now._replace(when="", says=""))
+        if at_once:  # "the mage comes with them"
+            late, rest = [groups[n]._replace(when="", seconds=0, what="") for n in at], less(groups, at)
+            first = len(heaps(rest)[0]) if rest else 0
+            groups = [*rest[:first], *late, *rest[first:]]
+        elif group.when and any(n not in at for n in heap):  # who came with them still comes when he did
+            was = before.groups[heap[0]] if at[0] == heap[0] else None
+            rest = [groups[n]._replace(when=was.when, seconds=was.seconds, what=was.what) if was and n == next(n for n in heap if n not in at) else groups[n] for n in heap if n != at[0]]
+            groups = [*groups[:heap[0]], *rest, groups[at[0]], *groups[heap[-1] + 1:]]
+    if not new.groups and not new.place and groups:
+        when, after, its, _ = comes(words)
+        if when in ALL_WAIT:  # "only when somebody opens the chest": all of them wait for that
+            groups[0] = groups[0]._replace(when=when, seconds=after, what=its)
+    if groups and groups[0].when in ("dead", "after"):
+        groups[0] = groups[0]._replace(when="", seconds=0)
     more = {name: value for name, value in new._asdict().items() if name not in ("groups", "place", "lost", "stronger", "shift") and value != getattr(Said(), name)}
-    return before._replace(**more, groups=tuple(groups), shift=before.shift + new.shift + 2 * new.stronger, lost=new.lost)
+    return before._replace(**more, groups=() if groups == [Group()] else tuple(groups), shift=before.shift + new.shift + 2 * new.stronger, lost=new.lost)
 
 
 def all_of(sentences):

@@ -23,7 +23,11 @@ Tell the user what the answer says: where it begins, who comes, how hard it is, 
 - **What they call:** "the leader shouts 'Your money or your life!'".
 
 ## Change it
-Say it the same way, about the one that is there: "make it harder", "add two wolves to the ambush", "without the archers", "make it six bandits", "the goblins should be skeletons", "move the ambush to the chest", "only at night".
+Say it the same way, about the one that is there: "make it harder", "add two wolves to the ambush", "without the archers", "move the ambush to the chest", "only at night".
+- **Others instead:** "the goblins should be skeletons", "make them wolves", "a troll instead of the mage", "one of them should be a shaman", "make it six bandits", "only two goblins". They come from where and when those came.
+- **From elsewhere, or at another time:** "the archers stand behind the crate", "the leader comes from the altar", "the second wave comes when somebody opens the chest", "the mage comes with them".
+
+Call them as the user did or as the answer does: undead who came out as skeletons and a zombie are "the zombie", too. Two changes in one sentence are fine, "another ambush" makes a new one.
 "which are there?" lists them, also those that somebody made by hand, and changes nothing. "remove the ambush at the bridge", "remove all ambushes" only take away our own.
 
 ## What it makes

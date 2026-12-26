@@ -268,6 +268,34 @@ class Tool(unittest.TestCase):
             self.assertRegex(self.say(module, "two wolves in the first and in the last chamber"), r"(?s)ambush 1 in room 2.*ambush 2 in room 4")
             self.assertRegex(self.say(module, "a zombie at the chest in each chamber"), r"(?s)at the chest in room 4.*NOT DONE for one of these rooms: No chest stands in room 2")
 
+    def test_who_comes_can_be_changed_and_no_second_ambush_is_made(self):
+        """ "The goblins should be wolves" made one more ambush. What is said of them is about whoever has them, wherever another ambush lies"""
+        def there():
+            return {number: [dict(some) for some in waves.came(old, kind)] for number, old in waves.ours(self.root(module)).items()}
+        kind = mock.Mock(of={row["resref"]: row for row in ROWS})
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")
+            self.say(module, "an ambush in the second chamber: four goblins, and when all are dead a troll comes")
+            self.say(module, "another ambush at the chest: two bandits")
+            for words, first, second in (("the goblins should be wolves", [{"Wolf": 4}, {"Troll": 1}], [{"Bandit": 2}]), ("a zombie instead of the troll", [{"Wolf": 4}, {"Zombie": 1}], [{"Bandit": 2}]), ("only one bandit", [{"Wolf": 4}, {"Zombie": 1}], [{"Bandit": 1}]),
+                                         ("two more wolves", [{"Wolf": 6}, {"Zombie": 1}], [{"Bandit": 1}])):
+                said = self.say(module, words)
+                self.assertEqual((there(), "Changed in Keep: ambush" in said), ({1: first, 2: second}, True), words)
+            self.assertRegex(self.say(module, "the wolves come from the chest"), r"Changed in Keep: ambush 1 in room \d.*\n- At once: 6 x Wolf \(1\), from the chest, ")  # though the other one lies there
+            self.assertIn("Nothing of it is different now", self.say(module, "the wolves come first"))
+            with self.assertRaisesRegex(Exception, "Nobody in an ambush of Keep is called dragons. Those who come: in ambush 1, 6 x Wolf, 1 x Zombie; in ambush 2, 1 x Bandit. Nothing was changed."):
+                self.say(module, "the dragons should be wolves")
+            self.assertEqual(there(), {1: [{"Wolf": 6}, {"Zombie": 1}], 2: [{"Bandit": 1}]})
+
+    def test_they_can_be_called_what_the_preview_calls_them(self):
+        """ "Undead" came out as skeletons and a zombie, the preview said so, and nobody called zombie was known to the ambush"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row")
+            who = lambda said: [row.partition(": ")[2].partition(", ")[0] for row in said.splitlines() if row.startswith("- ")]
+            self.assertEqual(who(self.say(module, "an ambush of six undead for level 5 in the second chamber")), ["4 x Skeleton (0.5) and 2 x Zombie (1)"])
+            self.assertEqual(who(self.say(module, "the zombies should be trolls")), ["4 x Skeleton (0.5)", "2 x Troll (5)"])
+            self.assertEqual(who(self.say(module, "remove the skeletons")), ["2 x Troll (5)"])
+
     def test_nothing_is_changed_when_something_is_missing(self):
         with paper.opened(world()) as module:
             module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers")

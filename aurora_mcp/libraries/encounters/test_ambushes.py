@@ -108,6 +108,54 @@ class Words(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No dragons come in that ambush, only bandits, wolves, troll"):
             ambushes.all_of([*talk, "without the dragons"])
 
+    def test_who_comes_from_where_and_when_can_be_changed(self):
+        """Most of these sentences made a second ambush beside the first, for the tool knew only two forms of them"""
+        goblins, archers, mage, captain = "4 goblins", "2 archers, behind the rocks", "1 skeleton mage, dead", "1 bandit (boss)"
+        for first, rows in (
+            ("four goblins at the bridge, two archers behind the rocks, and when all are dead a skeleton mage comes", (
+                ("make them ghouls", ["4 ghouls", "2 ghouls, behind the rocks", "1 ghouls, dead"]), ("make them goblin archers", [goblins, "2 goblin archers, behind the rocks", mage]), ("make them six wolves", ["6 wolves"]),
+                *((words, ["4 wolves", archers, mage]) for words in ("the goblins should be wolves", "could you make the goblins wolves?", "make the goblins into wolves", "I want the goblins to be wolves", "replace the goblins with wolves",
+                                                                     "wolves instead of the goblins", "instead of the goblins, wolves", "the goblins at the bridge should be wolves", "the goblins of the first wave should be wolves")),
+                *((words, [goblins, archers, "1 troll, dead"]) for words in ("the mage should be a troll", "change the mage to a troll", "make the mage a troll", "make him a troll", "that one should be a troll", "a troll instead of the mage")),
+                ("make the goblin archers wolves", [goblins, "2 wolves, behind the rocks", mage]), ("swap the mage for two trolls", [goblins, archers, "2 trolls, dead"]), ("make it a troll and two wolves", ["1 troll", "2 wolves"]),
+                ("the goblins and the archers should be wolves", ["4 wolves", "2 wolves, behind the rocks", mage]), ("replace the goblins and the archers with six wolves", ["6 wolves", mage]),
+                ("one of the goblins should be a shaman", ["3 goblins", "1 shaman", archers, mage]), ("the second wave should be three ogres", [goblins, archers, "3 ogres, dead"]), ("the leader should be an ogre", [goblins, archers, mage, "1 ogre (boss)"]),
+                *((words, ["6 goblins", archers, mage]) for words in ("make it six goblins", "the goblins should be six", "more goblins", "two more goblins")), ("only two goblins", ["2 goblins", archers, mage]), ("fewer goblins", ["2 goblins", archers, mage]),
+                ("three archers instead of two", [goblins, "3 archers, behind the rocks", mage]), ("one archer less", [goblins, "1 archers, behind the rocks", mage]),
+                ("the archers stand behind the crate", [goblins, "2 archers, behind the crate", mage]), ("move the archers to the altar", [goblins, "2 archers, to the altar", mage]), ("the mage comes from the chest", [goblins, archers, "1 skeleton mage, from the chest, dead"]),
+                ("they come from both sides", ["4 goblins, from both sides", "2 archers, from both sides", "1 skeleton mage, from both sides, dead"]), ("make the first wave wait behind the crates", ["4 goblins, behind the crates", "2 archers, behind the crates", mage]),
+                ("the mage comes when somebody opens the chest", [goblins, archers, "1 skeleton mage, used the chest"]), ("the archers come 20 seconds later", [goblins, "2 archers, behind the rocks, after 20", mage]),
+                ("the goblins come when all are dead", [archers, "4 goblins, dead", mage]), ("the mage comes with them", [goblins, archers, "1 skeleton mage"]), ("the two archers come 20 seconds later, the mage at once", [goblins, "1 skeleton mage", "2 archers, behind the rocks, after 20"]), ("the second wave comes after a minute", [goblins, archers, "1 skeleton mage, after 60"]),
+                ("the goblins should be wolves and the mage comes from the altar", ["4 wolves", archers, "1 skeleton mage, from the altar, dead"]), ("the goblins should be wolves, the archers ghouls", ["4 wolves", "2 ghouls, behind the rocks", mage]),
+                ("make it harder and make the mage a troll", [goblins, archers, "1 troll, dead"]), ("the goblins shout 'Die, and the rest too!' and the mage should be a troll", ['4 goblins, "Die, and the rest too!"', archers, "1 troll, dead"]))),
+            ("four bandits and a bandit captain at the bridge", (
+                ("the bandits should be orcs", ["4 orcs", captain]), ("make them orcs", ["4 orcs", captain]), ("without the captain", ["4 bandits"]), ("without the leader", ["4 bandits"]), ("the captain should be an orc captain", ["4 bandits", "1 orc (boss)"]),
+                ("the leader comes from the inn", ["4 bandits", "1 bandit (boss), from the inn"]), ("the leader should shout 'Die!'", ["4 bandits", '1 bandit (boss), "Die!"']))),
+            ("three waves of four goblins at the gate", (
+                ("make it six goblins", ["6 goblins", "6 goblins, dead", "6 goblins, dead"]), ("the goblins should be wolves", ["4 wolves", "4 wolves, dead", "4 wolves, dead"]), ("the last wave should be an ogre", ["4 goblins", "4 goblins, dead", "1 ogre, dead"]),
+                ("without the second wave", ["4 goblins", "4 goblins, dead"]), ("the goblins come when somebody opens the gate", ["4 goblins, used the gate", "4 goblins, dead", "4 goblins, dead"]))),
+            ("an ambush at the bridge", (("make them wolves", ["wolves"]), ("six wolves instead", ["6 wolves"]), ("they come from behind the rocks", ["from behind the rocks"]), ("the leader should be an ogre", ["", "1 ogre (boss)"])))):
+            before = ambushes.read(first)
+            for words, groups in rows:
+                with self.subTest(words, first=first):
+                    now = ambushes.on_top(before, words)
+                    self.assertTrue(ambushes.about(before, words))
+                    self.assertEqual((short(now), now.place, now.lost), (groups, before.place, ()))
+
+    def test_what_is_no_word_about_those_who_come(self):
+        before = ambushes.read("four goblins at the bridge, two archers behind the rocks, and when all are dead a skeleton mage comes")
+        for words in ("four archers behind the crate", "a wave of wolves", "the goblins set up an ambush at the gate", "make four goblins and two wolves attack at the gate", "four goblins with two wolves", "the dragons should be wolves", "the third wave should be wolves", "at the gate four goblins attack"):
+            self.assertFalse(ambushes.about(before, words), words)
+        self.assertEqual([ambushes.nobody(words) for words in ("the dragons should be wolves", "a troll instead of the old witch", "make them wolves", "the archers stand at the gate")], ["dragons", "old witch", "", ""])
+        for words, more in (("make it for level 6", {"level": 6}), ("make it hard", {"shift": 2}), ("make them very strong", {"shift": 2}), ("make it easy", {"shift": -2}), ("it should be at the altar", {"place": "at the altar"}), ("make it at the altar", {"place": "at the altar"}),
+                            ("make it at night", {"only": "night"}), ("move it to the altar and only at night", {"place": "at the altar", "only": "night"}), ("make them come back", {"again": 600}), ("make it a trap", {}), ("the archers come first", {})):
+            now = ambushes.on_top(before, words)
+            self.assertEqual((short(now), {name: value for name, value in now._asdict().items() if name != "groups" and value != getattr(before, name)}), (short(before), more), words)
+        with self.assertRaisesRegex(ValueError, "Who is \"that one\"\\? There come goblins, archers"):
+            ambushes.on_top(ambushes.read("four goblins and two archers at the bridge"), "that one should be a troll")
+        added = ambushes.on_top(before, "two more wolves")  # with the first ones, and not with the mage at the end
+        self.assertEqual(short(added), ["4 goblins", "2 archers, behind the rocks", "2 wolves", "1 skeleton mage, dead"])
+
 
 class Corridor:
     """30 x 30 m: a room in the west, a room in the east, and between them a corridor of 3 m at y = 15"""

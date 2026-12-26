@@ -18,6 +18,8 @@
 | "... for level 5", "for two players of level 3" | Who comes, and how many, fits that party |
 | "two wolves in each chamber" | An ambush in every one of them |
 | "make it harder", "without the archers", "move it to the gate" | The one that is there is changed |
+| "the goblins should be wolves", "a troll instead of the mage", "only two goblins" | Others come, or fewer, from where and when those came. All the rest stays |
+| "the leader comes from the altar", "the second wave comes when somebody opens the chest" | They come from elsewhere, or at another time |
 | "which ambushes are there?" | A list, also of those that you made by hand |
 
 You don't have to know any of these words. Say it as you would tell a friend. What it doesn't understand, it names.
