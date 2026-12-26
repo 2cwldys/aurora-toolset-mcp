@@ -7,8 +7,6 @@ make_thing
 memory
 model_for_blender
 models
-nwnx
-nwnx_server
 objects
 pitfalls
 read_fields
