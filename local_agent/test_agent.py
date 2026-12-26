@@ -371,6 +371,35 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("go on"))
         self.assertEqual((it.stop.is_set(), did()), (False, ["look", "resume"]))
 
+    def test_a_line_without_a_word_ends_nothing(self):
+        """Whoever typed only "?" after a stop lost the whole program"""
+        it = self.make([[use("look")], [words("I put a barrel there.")]], lambda name: self.stops(it, name))
+        asyncio.run(it.work("a pond"))
+        self.tools.during = None
+        for typed in ("...", "?"):
+            asyncio.run(it.work(typed))
+            self.assertTrue(it.stop.is_set())
+        self.assertEqual([name for name, _ in self.tools.did if name not in ("wait", "look")], [])
+        self.assertIn("I put a barrel there.", self.out.getvalue())  # the ? is a question
+
+    def test_after_a_new_start_nobody_says_go_on_for_the_user(self):
+        """They had stopped it, closed all and begun anew. "Wait, don't touch anything yet", they typed, and the program told the server: go on"""
+        class Locked(Toolset):
+            on = True
+
+            async def call_tool(self, name, args, meta=None, **_):
+                self.did.append((name, args, (meta or {}).get("said")))
+                self.on = self.on and name != "resume"
+                locked = self.on and name == "look"
+                return SimpleNamespace(is_error=locked, content=[SimpleNamespace(type="text", text=f"{agent.HOLDS} at 14:03, {agent.EARLIER}. look was not done." if locked else "Done.")])
+        for typed, goes_on in (("wait, don't touch anything yet", False), ("what did you do yesterday?", False), ("now build me a mill", True), ("go on", True)):
+            with self.subTest(typed):
+                it = self.make([[use("look")], [use("look")], [words("Good.")]])
+                it.client = self.tools = Locked()
+                asyncio.run(it.work(typed))
+                self.assertEqual([one[2] for one in self.tools.did if one[0] == "resume"], [typed] * goes_on)  # their own words, and no others
+                self.assertEqual((it.held, self.tools.on, "How shall it go on?" in self.out.getvalue()), (not goes_on, not goes_on, not goes_on))
+
     async def stops(self, it, name):
         """The user has typed something ahead, and then presses Esc"""
         if name == "look":
@@ -1968,7 +1997,7 @@ class Parity(unittest.TestCase):
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("take the Old Mill from Chapter1 over into my module", "scripts"), ("bring the inn out of my old module", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
-                             ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
+                             ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"), ("pack the harbor for Anna", "sharing"), ("hand my part over to the others", "sharing"),
                              ("take a screenshot of the village", "keep"), ("save this as a recipe", "keep"), ("make a guard_post at the old bridge", "keep"), ("make a guard post at the old bridge", ""), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
             self.assertEqual(self.box().heard(words), group.split() if group else [], words)
 

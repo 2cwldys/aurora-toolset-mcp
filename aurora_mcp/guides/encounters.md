@@ -1,6 +1,8 @@
 # Encounters and balance
 
-## Make one
+**Quickest:** `make_encounter` with the user's own words, "four goblins ambush the party at the bridge": it finds the spot, who comes, from where, and how hard it is, also waves, nests and "only at night" (guide `ambushes`).
+
+## Make one by hand
 Choose an encounter in the palette (or Wizards > Encounter Wizard), then `click_world` with mode "meters" and outline=true. Draw it across the
 path, so players are inside it before they see the spawn points. The first corner is the object's location.
 Then right-click > Add Spawn Point and click walkable ground; repeat. Spawn points show only while the encounter is selected.

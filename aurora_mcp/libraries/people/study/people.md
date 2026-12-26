@@ -85,7 +85,7 @@ The last one is `edit_blueprint`: it copies or changes any creature, standard on
 <details>
 <summary><b>Where they stand, if you don't say it</b></summary>
 
-What somebody does decides it. A smith stands by the forge, a guard at the door, a king on the throne, a fisherman near the water. Say *"next to the well"*, *"around the campfire"*, *"at the door"* or *"facing the gate"* to choose yourself, or put coordinates in meters. See the guide `life` for what people can do.
+What somebody does decides it. A smith stands by the forge, a guard at the door, a king on the throne, a fisherman near the water. Say *"next to the well"*, *"by the hearth"*, *"around the campfire"*, *"at the door"* or *"facing the gate"* to choose yourself, with the word that you would use: a hearth is found as the fireplace, too, or put coordinates in meters. See the guide `life` for what people can do.
 
 </details>
 

@@ -45,6 +45,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `dialogs.py` | Conversations written as a file in one go, compared with what was asked for, and the sound of each line |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
+| `ratings.py` | How hard somebody is and how many hit points they have, worked out as the toolset does when it saves them |
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
 | `takeover.py` | Parts of another module for the open one: whose they are, free names, factions, doors, haks, and what can't come along |
@@ -79,6 +80,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `gear.py` | How the game's weapons and shields are painted, and what color one sees on a part |
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
 | `loadpane.py` | The picture of a loading screen as the game keeps it: a wide strip, folded into a square |
+| `softly.py` | Pictures whose colors change slowly, such as a sky by night, for the game's .dds, which has only few colors: without it they get stripes |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
 | `moving.py` | Placeables that move |
 | `skeletons.py` | The bodies of the game's creatures: bones, skin and movements |
@@ -91,6 +93,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tracks.py` | Music as the game wants it: an .mp3 with a steady 128 kbit a second behind the mark of a .bmu file |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence. `listened.py` hears sounds and music in a wish and says whether they are there |
 | `libraries/music` | Music of one's own for areas. `styles.py` reads from words what kind of tune is meant and `dayparts.py` when it plays, `composer.py` writes its notes, `sheet.py` draws them for the page, `instruments.py` plays them, `playing.py` brings it into the areas. `musical.py` knows how people speak of music, and `hoped.py` hears of it in a wish. A file of the user's becomes what the game wants in `tracks.py` of the engine |
+| `libraries/skies` | Skies of one's own, painted from a sentence. `heaven.py` reads what the words say for each time of the day, `brush.py` paints it on a round picture of the whole sky (`dome.py`) with clouds and stars, `moons.py` draws what hangs there, `horizon.py` the land before it, `shading.py` reckons with whole pictures at once. `skies.py` brings it over the areas with its light and weather, and `aloft.py` hears of it in a wish |
 | `libraries/speech` | Conversations spoken aloud. `speech.py` knows who says what and what is new, `casting.py` which voice fits somebody, `saying.py` what of a line is read and how, `speaker.py` what speaks: a better voice is one more entry in `SPEAKERS` |
 | `libraries/sharing` | Several people on one module: `sharing.py` knows which part "the harbor" or "all since monday" is, writes the page beside a pack, and asks what both have changed. How two versions become one is `exchange.py`. `crew.py` keeps who works where, in a folder that all of them share |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), the game's heads, portraits and voices in words, so that they fit (`faces.py`), and a crowd from one sentence: men and women, young and old, each in clothes of their own (`crowds.py`). Several people in one sentence are taken apart first: "a bandit chief and five of his men", "an old couple" (`groups.py`) |
@@ -110,6 +113,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/bodies` | Tails, wings and horns from words, in the colors of who has them. `bodyforms.py` holds the forms, a new one is one more entry; `growths.py` the words; `limbs.py` builds them with bones, and with movements worked out from those of the body. `races.py` gives whole peoples a body of their own, such as lizardfolk: one is one entry in `KINDS`, its heads are entries in `beastheads.py` |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `libraries/levels` | Areas fit for a level. `grading.py` reads what is wanted, `yardstick.py` measures it with the game's own tables, `hoard.py` fills chests, `snares.py` sets traps, `fights.py` looks after encounters. `spoils.py` hears traps, loot and levels in a wish and says whether they are there, `depths.py` who waits at the end, whether it gets harder on the way there and where one may rest |
+| `libraries/encounters` | Ambushes, nests and waves of enemies from a sentence. `ambushes.py` reads who comes, from where and when, `foes.py` chooses them and measures the fight, `lairs.py` finds the spot where all have to pass and places out of sight. `waves.py` writes encounters of the game, or triggers and waypoints with the script in `scripts/`, and changes them later. `expected.py` hears an ambush in a wish and says whether it is there |
 | `libraries/helper` | The local model as a helper for Claude. `errands.py` holds the jobs and says what came of them, `hand.py` is the local agent at work on one, `thinktank.py` asks it for ideas, `lending.py` loads the model and gives it back |
 | `libraries/sculpting` | Models made in Blender by plain steps. `steps.py` understands a sentence, `chisel.py` does it inside Blender (a shape or a verb more is one more entry in both), `wish.py` turns the user's own words into such sentences and names what has no place, `begun.py` takes the nearest thing of the game as the body, `studio.py` keeps the steps, paints what comes out, says what is wrong with it, and hands it to `make_thing` |
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
@@ -162,6 +166,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_meant.py`, `test_ontop.py` | Tests of names as people write them, and of small things that stand on others |
+| `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |

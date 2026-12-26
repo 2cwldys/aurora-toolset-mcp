@@ -17,7 +17,7 @@ import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, names_of, spot_of
+from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, full_names, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -77,6 +77,14 @@ def news(before, after, first="", like=""):
             areas.setdefault(area, f"{area}.are" in before)
             placed += put_down(old, after[name])
     return News(tuple(sorted(areas, key=lambda one: (one != first, areas[one]))), tuple(looks), placed, ground, unknown)
+
+
+def with_models(new, for_hak, belong, changed):
+    """The News with what goes into a hak: nobody has seen that, even if the module itself only gets one thing more. A thing that is made once more keeps its row in the table, so nothing in its blueprint tells that it
+    looks other. for_hak: the files that are other than before, belong: {blueprint: [the files that were made with it]}, changed: {file: bytes} of the wish so far, whose areas are drawn already"""
+    again = [file for file, its in belong.items() if file not in new.looks and for_hak.intersection(its)]
+    where = [file[:-4] for file, data in changed.items() if file.endswith(".git") and file[:-4] not in new.areas and any(bytes([len(file_[:-4])]) + file_[:-4].encode("latin1") in data for file_ in again)]
+    return new._replace(looks=(*new.looks, *again), areas=(*new.areas, *where), unknown=new.unknown or bool(for_hak))
 
 
 def look_of(ending, data):
@@ -171,6 +179,11 @@ class Rehearsal:
         areas = {name[:-4]: str(load_gff(data)[0].get("Name", "")) for name, data in self.changes.items() if name.endswith(".are")}
         said = json.dumps(given, ensure_ascii=False).lower()
         return any(before.get(name) != after.get(name) for name in self.changes) or any(re.search(rf"\b{re.escape(word.lower())}\b", said) for pair in areas.items() for word in pair if word)
+
+    def makes(self, name):
+        """Whether a blueprint of this name is only shown so far, by its file name or the one people see"""
+        said = str(name or "").strip().lower()
+        return any(said in (file[:-4], *names_of(load_gff(data)[0])) for file, data in {**self.files, **self.changes}.items() if file[-3:] in ENDINGS.values())
 
     def has_area(self, name):
         """The number of the step that makes the new area of this name, or 0"""
@@ -272,7 +285,7 @@ class Shown(plans.Kept):
     def list_in(self, file, things):
         """Puts these into a folder of their own in one palette"""
         root, kind = load_gff(self.own[file]) if file in self.own else (gff.Struct(plans.NOBODY), FileMagic(b"ITP "))
-        rows = [gff.Struct(0, NAME=gff.CExoString(max(names_of(one), key=len, default=str(one["TemplateResRef"])).title()), RESREF=gff.ResRef(str(one["TemplateResRef"])),
+        rows = [gff.Struct(0, NAME=gff.CExoString(next(iter(full_names(one)), str(one["TemplateResRef"]))), RESREF=gff.ResRef(str(one["TemplateResRef"])),
                            **({"CR": gff.Float(one["ChallengeRating"])} if "ChallengeRating" in one else {})) for one in things if one.get("TemplateResRef")]
         root["MAIN"] = gff.List([*root.get("MAIN", []), gff.Struct(0, NAME=gff.CExoString("New"), LIST=gff.List(rows))])
         out = io.BytesIO()

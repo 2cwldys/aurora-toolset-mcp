@@ -5,7 +5,8 @@ Measuring needs no yes, and finds what is only shown so far. What changes someth
 preview, one yes.
 - One character: "for one player of level 3". Without a number of people it is a party of four. Without a level it takes the one that the area's own monsters are for, and says so. If nobody there
   fights, name a level.
-- Fights: a creature with a challenge as high as the level is fair for four. 4 more is a boss.
+- Fights: whoever stands within 15 m of one another fights together, and an encounter counts with as many as it brings. Twice as many are two more: two of challenge 3 are as hard as one of 5, four as one of
+  7. A fight as high as the level is fair for four. 4 more is a boss, 4 less is called weak. An ambush that waits for a trigger counts, too.
 - Finds: itemvalue.2da names the dearest single thing for each level: 5,000 gold at level 5, 19,500 at level 10.
 - Traps: the harm comes from the trap's own script. The weakest people of that level shall survive two of them, and a rogue who learned it can find and undo them. "Minor" says little: a
   minor electrical trap does 28 on average, a strong frost trap 13.

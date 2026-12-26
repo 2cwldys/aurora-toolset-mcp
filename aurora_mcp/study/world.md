@@ -7,8 +7,10 @@ The same words, *"a village square with a well and two cottages"*, before and af
 
 <div align="center">
 <img src="../../docs/images/world_before.webp" alt="Before: a green village square with a well and two cottages, woods around it" width="49%">
-<img src="../../docs/images/world_after.webp" alt="After: the same words under snow, with brown winter trees, a guard and villagers by the cottages" width="49%">
+<img src="../../docs/images/world_after.webp" alt="After: the same words under snow, rosy in the light of dusk, with brown winter trees, a guard and villagers by the cottages" width="49%">
 </div>
+
+*The snow is rosy because this world has "always dusk".*
 
 Before, it was green. After the world was told, the same sentence gave snow and the light of dusk and fog. And asked for *"a guard"*, one came in black with silver.
 

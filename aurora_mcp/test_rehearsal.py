@@ -106,9 +106,9 @@ class News(unittest.TestCase):
         files.kept["red.utp"] = blueprint("red", "Blue Barrel", b"UTP ")  # it got another name
         self.assertEqual(names("placeable")[1:], [(["New", "Blue Barrel"], "red")])
         self.assertIs(own["placeablepalcus.itp"], old)
-        hak = {"goblet.utp": blueprint("goblet", "Goblet of Aldric", b"UTP "), "goblet.mdl": b"a model", "old.utp": blueprint("old", "Old Barrel", b"UTP ")}
+        hak = {"goblet.utp": blueprint("goblet", "Goblet of Aldric", b"UTP "), "goblet.mdl": b"a model", "old.utp": blueprint("old", "Old Barrel", b"UTP "), "kettle.utp": blueprint("kettle", "Witch's Kettle", b"UTP ")}
         files = rehearsal.Shown({"placeablepalcus.itp": old}, {"placeablepalcus.itp": old}, hak)  # the hak's old barrel is listed already, its goblet is new
-        self.assertEqual(names("placeable"), [(["Old Barrel"], "old"), (["New", "Goblet Of Aldric"], "goblet")])
+        self.assertEqual(names("placeable"), [(["Old Barrel"], "old"), (["New", "Goblet of Aldric"], "goblet"), (["New", "Witch's Kettle"], "kettle")])  # not Witch'S Kettle
         self.assertNotIn("goblet.utp", files.kept)  # it lies in the hak, not in the module
 
 
@@ -289,6 +289,20 @@ class Wishes(Stage):
         self.assertIn("step 4: place Barrel (Goblin Camp) (nothing to see, it is done after the yes)", text)
         self.assertEqual(aurora_mcp.wish.unseen, {4})
         self.untouched()
+
+    def test_a_lock_needs_no_look(self):
+        """"Lock the chest": who sees things first was told that a placeable changes nothing about its look, and could lock no chest, change no door and copy no merchant"""
+        did = []
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", golden))
+        self.enterContext(mock.patch.object(aurora_mcp.Jobs, "blueprint", lambda work, kind, name, values, *_, **__: did.append((type(work).__name__, kind, name, values)) or ["Locked True"]))
+        self.assertIn("Saved barrel: Locked True", self.fine("edit_blueprint", name="Barrel", values={"Locked": True}))
+        self.assertEqual((did, aurora_mcp.wish), ([("Jobs", "placeable", "barrel", {"Locked": True})], None))
+        self.fine("make_thing", what="something of gold", name="Goblet of Aldric")
+        self.assertIn("step 2: edit blueprint goblet of aldric (nothing to see, it is done after the yes)", self.fine("edit_blueprint", name="goblet of aldric", values={"Locked": True}))
+        self.assertEqual((aurora_mcp.wish.unseen, aurora_mcp.wish.by_hand, len(did)), ({2}, {2}, 1))
+        self.assertIn("Saved barrel", self.fine("edit_blueprint", name="Barrel", values={"Locked": False}))  # the wish isn't about this one
+        self.assertEqual((len(aurora_mcp.wish.steps), len(did)), (2, 2))
+        self.assertIn("changes nothing about its look", self.call("preview", tool="edit_blueprint", values={"name": "Barrel", "values": {"Locked": True}})[1])  # whoever asks for a picture of it is told so
 
     def test_a_fault_of_the_tool_itself_is_told(self):
         """A name that nobody had defined was "nothing to see" for months to come: whoever works on these tools has to hear of it"""
@@ -728,7 +742,7 @@ class Wishes(Stage):
         def screen(area, how=""):
             aurora_mcp.dry[f"{area}.tga"] = how.encode()
             return f"{area}: painted {how}"
-        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True)
+        own = SimpleNamespace(do=screen, sees=lambda area, how="": (f"{area} {how}", "Loading screen", []), in_hak=False, tags=False, looks=lambda given: False, adds=False, instead=True, whole=True, onward=None)
         self.camp()
         with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "screen" else None), mock.patch.object(aurora_mcp, "called_so", lambda name, values: values):
             do = lambda **given: aurora_mcp.shown_first("screen", given, lambda: "in earnest")
@@ -736,8 +750,12 @@ class Wishes(Stage):
                 do(area="area1", how=how)
             do(area="Goblin Camp", how="sepia")
             do(area="Old Yard", how="closer")
-        self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
-        self.assertEqual(self.pages[-1], "Old Yard closer")
+            self.assertEqual([given for name, given in aurora_mcp.wish.steps if name == "screen"], [{"area": "Goblin Camp", "how": "sepia"}, {"area": "Old Yard", "how": "closer"}])
+            self.assertEqual(self.pages[-1], "Old Yard closer")
+            own.onward = lambda had, given: {**given, "how": f"{had['how']}, {given['how']}"} if given["how"].startswith("with") else given
+            do(area="Old Yard", how="with a moon")  # says nothing without the one before, and that one goes
+            do(area="Goblin Camp", how="in red")
+        self.assertEqual([given["how"] for name, given in aurora_mcp.wish.steps if name == "screen"], ["closer, with a moon", "in red"])
 
     def test_a_page_of_its_own_comes_also_if_something_there_changes(self):
         """A voice is heard on a page of its own. Since who stands there gets it, too, the hall was shown once more in its place"""
@@ -859,6 +877,25 @@ class OwnLooks(unittest.TestCase):
             module.yes()
             corners = [spot for node in modeltext.read(module.haks()["my_things"]["my_tower.mdl"]).nodes for spot in node.tables.get("verts", ())]
             self.assertEqual(max(float(spot[2]) for spot in corners), 4)  # what they saw last
+
+    def test_a_thing_that_changes_is_drawn_again(self):
+        """"No, of iron": the answer said iron, and the page still had the wooden one, by itself and in its hall. Its row in the table was the same as before, and only that was looked at"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            seen = lambda: {scene["title"]: [thing["model"] for thing in scene["things"] if thing["name"] == "Old Stool"] for scene in module.on_page()}
+            module.call("new_area", name="Old Hall", tileset="tkeep", width=4, height=4)
+            module.call("make_thing", what="a wooden stool", name="Old Stool", area="Old Hall", x=15, y=15)
+            wooden = seen()
+            self.assertEqual([len(found) for title, found in wooden.items()], [1, 1], wooden)
+            module.call("make_thing", what="an iron stool", name="Old Stool")
+            iron = seen()
+            self.assertEqual(iron.keys(), wooden.keys())
+            self.assertEqual([title for title in iron if iron[title] == wooden[title]], [])
+            module.yes()
+            before = len(module.scenes)
+            answer = module.call("make_thing", what="a stool of gold", name="Old Stool")  # it stands in the module by now
+            self.assertIn("NOTHING WAS MADE YET", answer[0])
+            self.assertEqual(len(module.scenes), before + 1)
+            self.assertNotEqual(seen()["Old Stool"], iron["Old Stool"])
 
     def test_nobody_who_makes_something_asks_the_disk_alone(self):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""

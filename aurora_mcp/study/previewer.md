@@ -44,6 +44,7 @@ You never have to ask for a preview. Whatever is new is shown first.
 | "Yes, make it like that", or the button *Make it* | Exactly what you saw is made, in the agent's copy of your module |
 | "Forget it" | All of it is gone. Nothing was made, so nothing is left |
 | "Show me the troll and the ogre side by side" | Also what the game or your module has already can be looked at |
+| "Let me hear her voice first" | Voices, sounds and music come with a page where you play each one before your yes. A person who stands in the hall already gets the new voice only then |
 | "Show me preview 2 again" | Earlier ones are kept, also from yesterday |
 
 ## Step by step

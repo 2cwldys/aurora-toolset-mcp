@@ -4,7 +4,7 @@
 Say what you dream of, and see what it would be before anything is made: every level of a class, the text a player reads, a comparison with the game's own.
 
 <div align="center">
-<img src="../../../../docs/images/rules_race.webp" alt="The page of the new race Lizardfolk: a green lizard person with a snout and horns, and beside it the abilities, the body and the movements" width="100%">
+<img src="../../../../docs/images/rules_race.webp" alt="The page of the new race Lizardfolk: a green lizard person with a snout, a crest and a tail, and beside it the abilities, the body and the movements" width="100%">
 </div>
 
 *"A race of lizardfolk: green scales, a long tail, a snout, clawed feet, +2 strength."* The page also says what it costs: the body makes the hak about 10 MB larger, and compared with humans it is *a little stronger*.
@@ -27,7 +27,7 @@ preview(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a sma
 ```
 
 <div align="center">
-<img src="../../../../docs/images/rules_spell.webp" alt="The page of a new spell: small effects in blue on a grid at night, and beside them the text that a player reads, with level, school and save" width="100%">
+<img src="../../../../docs/images/rules_spell.webp" alt="The page of a new spell: a burst of blue fire and the frost it leaves on a grid at night, and beside them the text that a player reads, with level, school and save" width="100%">
 </div>
 
 The answer has the text as the player reads it, and what was chosen because nobody said it. Read both, and say what should be different.

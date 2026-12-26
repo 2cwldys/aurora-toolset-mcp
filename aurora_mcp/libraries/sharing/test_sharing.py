@@ -6,6 +6,7 @@ import html
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -30,6 +31,7 @@ import paper  # noqa: E402
 import rulebook  # noqa: E402
 import settings  # noqa: E402
 import sharing  # noqa: E402
+import shelf  # noqa: E402
 import shelving  # noqa: E402
 import test_callings  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -92,6 +94,17 @@ class Words(unittest.TestCase):
         today = datetime.date(2026, 12, 26)
         self.assertEqual([crew.spoken(day, today) for day in ("2026-12-26", "2026-12-25", "2026-12-22", "2026-11-01")], ["since today", "since yesterday", "since Tuesday", "since 2026-11-01"])
         self.assertEqual(crew.rows("Harbor: Anna, since 2026-12-25\nI was here\nInn: x <b>: Anna, since 2026-12-25\n"), {"Harbor": "2026-12-25", "Inn: x <b>": "2026-12-25"})
+
+    def test_its_words_are_not_those_of_a_release_or_of_wolves(self):
+        """These words open the library for a local agent, and tell it when a pack that was wished for is still missing"""
+        sheet = shelf.SHELF["sharing"].sheet(shelf.SHELF["sharing"].tools[0])["aurora"]
+        hears, waits = (lambda said: bool(re.search(sheet["words"], said, re.I))), (lambda said: bool(re.search(sheet["parts"][0][1], said, re.I)))
+        for said, opens, pack in (("pack the harbor for Anna", True, True), ("Hand my part over to Bob, please", True, True), ("make a well next to the inn, then pack all of it for Anna", True, True),
+                                  ("take in bens.zip and merge his changes", True, False), ("I work on the harbor", True, False), ("Anna and I work together with two friends on this", True, False),
+                                  ("pack it for my players", False, False), ("Pack my module for the players of my server", False, False), ("share it with my players", False, False),
+                                  ("a pack of wolves that waits for travelers", False, False), ("a knight with a sword in his hand who looks for his son", False, False), ("a tavern together with a stable", False, False)):
+            with self.subTest(said):
+                self.assertEqual((hears(said), waits(said)), (opens, pack))
 
     def test_whose_it_shall_be(self):
         asked = ["Bob (somebody), hit points", "Old Mill (area), chest at 3, 5, where it stands", "mill_go (script), line 4, text"]

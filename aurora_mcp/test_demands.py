@@ -50,6 +50,17 @@ class Demands(unittest.TestCase):
         found = lambda text, so_far: [Demand("two red lamps", "thing", 2, start=text.find("two red lamps"))]
         with mock.patch.object(demands, "WHOLE", [says]):
             self.assertEqual([(one.words, one.start) for one in self.of(wish, found) if one.kind], [("says 'two red lamps'", 13), ("two red lamps", 39)])
+            some, left = demands.apart(wish)  # for whoever looks into a wish without asking the libraries
+            self.assertEqual(([one.words for one in some], left), (["says 'two red lamps'"], "A keeper who" + " " * 21 + ", and two red lamps"))
+        with mock.patch.object(demands, "WHOLE", [mock.Mock(side_effect=KeyError("wick"))]):
+            self.assertEqual(demands.apart(wish), ([], wish))
+
+    def test_a_wish_without_what_goes_to_somebody_else(self):
+        """What joined it to the rest goes with it, and nothing else does"""
+        for wish, words, left in (("a crypt where four skeletons ambush the party, and an old priest", "four skeletons ambush the party", "a crypt, and an old priest"), ("a hall with a red lantern and a bed", "a red lantern", "a hall, and a bed"), ("a red lantern, please", "a red lantern", ""),
+                                  ("A cook\na red lantern\nA bard", "a red lantern", "A cook\nA bard"), ("Rooms: two. A red lantern hangs there. A bed.", "A red lantern hangs there", "Rooms: two. A bed."), ("Last room: a red lantern, a bed", "a red lantern", "Last room: a bed"),
+                                  ("A hall. Last room: a red lantern. First room: a bed", "a red lantern", "A hall. First room: a bed"), ("a red lantern", "a red lantern", ""), ("a table", "", "a table")):
+            self.assertEqual(demands.without(wish, [Demand(words, start=wish.index(words))] if words else []), left, wish)
 
     def test_the_same_words_twice(self):
         """A place that is given counts, otherwise it is the first one"""
