@@ -680,6 +680,9 @@ def tool(fn, library=None):
                 if not helper:
                     doing, at_work = "", time.monotonic()
                     step_ended()
+            if isinstance(session, Driver) and session.last_save > begun and not (helper or hold.on or in_steps.get()):
+                with contextlib.suppress(Exception):  # the work is done and saved. What fails here comes with the next call
+                    jobs().give_back()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
                 if own and own.looks is not True and isinstance(answer, (list, tuple)):  # nobody looks at what a maker shows then

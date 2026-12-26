@@ -951,6 +951,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## The toolset's windows
+- **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their
+  price, 1441 gold. The toolset works out what each copy costs, so every copy differed from its blueprint, and black boots stayed brown on whoever stood in an area. The price of a copy counts no more,
+  and what we make costs what the toolset would say. Tests: `test_copies_of_every_kind_follow`, `test_a_model_becomes_an_item`.
+- **White gloves on the page, and brown ones on whoever was placed** (`left_out` in `handover.py`, `give_back` in `jobs.py`): the colors of single pieces of an armor stand in `APart_N_Col_M`. The game
+  has these words in it, `nwtoolset.exe` hasn't: it leaves them out of each blueprint that its own window changes, and of what people wear in each area that it saves. Nobody can write into the module
+  while it is open, not even past its end. So they go into the toolset's folder after a save, and once after each call that saved something one more save packs that folder: an area that is open and
+  unchanged since then it takes as it lies there. Test: `test_the_colors_of_single_pieces_come_back_after_each_save`.
 - **Ctrl+Alt+End did nothing while the agent only planned** (`panic.py`): the key was watched only while a toolset was open, and a large area is planned for a minute before that. It is watched from
   the start of the program now, without taking the key from other programs before a toolset is open. Tests: `test_the_key_works_before_a_toolset_is_open`,
   `test_it_holds_without_any_module_and_while_nothing_is_at_work`.

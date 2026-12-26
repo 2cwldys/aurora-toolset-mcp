@@ -109,6 +109,7 @@ edit_blueprint(name="spikyguard", values={"Metal 2": "gold"})
 | A shin shows beside a long coat in a wide step | The cloth goes along with the legs, as the game's robes do | Say "knee-length", or take plate |
 | Wings are gone under a cloak | The game hides them under a cloak | Leave the cloak away |
 | The toolset shows no cloak on a person | It draws none | Look on the preview page or in the game |
+| White gloves look brown in the toolset | It has never heard of colors for a single piece, and leaves them out when it saves an area | Your agent puts them back after each of its own steps. If you saved in the toolset yourself, let your agent do anything in that area once more |
 
 ## For agents
 

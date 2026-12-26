@@ -48,6 +48,7 @@ import driver
 import gear
 import glb
 import hakbox
+import handover
 import held
 import ingame
 import jobs
@@ -1341,6 +1342,8 @@ class Tests(WithToolset):
             self.assertEqual(Image.open(io.BytesIO(files["iwswls_b_021.tga"])).getextrema()[3], (0, 0))
             blueprint = gff.read(io.BytesIO(files["stick.uti"]))[0]
             self.assertEqual((blueprint["ModelPart1"], blueprint["ModelPart3"], blueprint["Cost"]), (21, 21, 30))
+            costs = hakbox.Table(b"2DA V2.0\n\n Name BaseCost ItemMultiplier\n0 1 3 1\n1 2 1 1.25\n2 3 15 2\n3 4 **** ****\n")  # one without magic, not one like the magic belt that it began as
+            self.assertEqual([[*modelbox.plain_price(costs, row).values()] for row in range(4)] + [modelbox.plain_price(table, 0)], [[3], [1], [30], [1], {}])
             hakbox.write("sticks", files)
             self.addCleanup((HOME / "hak" / "sticks.hak").unlink)
             self.assertIn("wswls_m_021.mdl", modelbox.item("stick", "Stick", path, "longsword", "sticks", table=table)[0])  # the same number again
@@ -1921,11 +1924,50 @@ class Tests(WithToolset):
         work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None
         work.choose_blueprint = lambda kind, code, then=None: did.append((kind, code))
         work.any_area = lambda: did.append("an area")
-        old = module_check.load_gff(as_gff(struct(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(9)), b"UTI "))[0]
+        old = module_check.load_gff(as_gff(struct(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(1441), StackSize=gff.Word(9)), b"UTI "))[0]  # the toolset works out what each copy costs, nobody does that by hand
         with mock.patch.object(self.drv, "question", lambda: asked[-1] if asked else None), mock.patch.object(self.drv.check, "files", lambda: area):
             self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])
             self.assertEqual(did, ["an area", ("item", "frost"), "Yes", "Yes", "OK", "saved"])
             self.assertEqual(work.renew({"frost": old}, "placeable"), [])
+
+    def test_the_colors_of_single_pieces_come_back_after_each_save(self):
+        """Only the game knows them. The toolset leaves them out of a blueprint that it changes, and of what somebody wears in an area that it saves"""
+        black = {"APart_0_Col_4": gff.Byte(2), "APart_16_Col_0": gff.Byte(1)}  # the metal of the right foot, the leather of the right hand
+        plate = lambda foot=180, **more: gff.Struct(2, TemplateResRef=gff.ResRef("plate"), ArmorPart_Torso=gff.Byte(4), ArmorPart_RFoot=gff.Byte(foot), ArmorPart_RHand=gff.Byte(6), Metal1Color=gff.Byte(0), **more)
+        guard = lambda *worn: gff.Struct(4, TemplateResRef=gff.ResRef("guard"), Equip_ItemList=gff.List(worn))
+        chest = gff.Struct(9, TemplateResRef=gff.ResRef("chest"), ItemList=gff.List([plate()]))
+        area = as_gff(struct(**{"Creature List": gff.List([guard(plate()), guard(plate(foot=3))]), "Placeable List": gff.List([chest])}), b"GIT ")
+        write_mod(self.mod, {"plate.uti": as_gff(plate(**black), b"UTI ")})
+        folder, changed, did = self.mod.parent / "temp0", {"plate.uti": as_gff(plate(), b"UTI "), "area1.git": area}, []
+        folder.mkdir()
+        for name, data in module_check.read_module(self.mod).items():
+            (folder / name).write_bytes(data)
+
+        def saves():
+            """What was changed the toolset writes itself, and all else it packs as it lies there"""
+            while changed:
+                name, data = changed.popitem()
+                (folder / name).write_bytes(data)
+            write_mod(self.mod, {name: (folder / name).read_bytes() for name in ("plate.uti", "area1.git")})
+        self.desk.on_save = saves
+        own = lambda one: {key: int(value) for key, value in one.items() if key.startswith("APart_")}
+        colors_now = lambda: [own(module_check.load_gff(self.drv.check.files()["plate.uti"])[0]), *(own(one) for one in handover.armors(module_check.load_gff(self.drv.check.files()["area1.git"])[0]))]
+        self.assertTrue(self.drv.save()[0])
+        self.assertEqual(colors_now(), [{}] * 4)
+        work = jobs.Jobs(self.drv, None, None)
+        work.do, work.waiting = lambda name, **data: did.append(data), lambda: None
+        work.give_back()
+        self.assertEqual((colors_now(), did), ([black, black, {"APart_16_Col_0": 1}, black], [{"command": "module properties"}, {"text": "OK"}]))  # another boot keeps its own color
+        work.give_back()
+        self.assertEqual(len(did), 2)  # nothing is left out any more
+        changed["plate.uti"] = as_gff(plate(), b"UTI ")
+        self.drv.check.took = {**changed}  # we brought it ourselves, without such colors
+        self.assertTrue(self.drv.save()[0])
+        self.assertEqual((colors_now()[0], self.drv.owed), ({}, {}))
+        with mock.patch.object(aurora_mcp, "jobs", lambda: mock.Mock(give_back=lambda: did.append("back"))):
+            self.call("save_module")
+            self.call("inspect_module")
+        self.assertEqual(did[2:], ["back"])  # once after each call that saved something
 
     def test_one_line_about_several_becomes_several(self):
         rows, *_ = self.armory()
