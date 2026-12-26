@@ -82,12 +82,12 @@ def hill(plan, area, what):
     ground = next((name for name in names.values() if not WOOD.search(name) and not SHUT.search(name)), "")
     houses = {(a + i, b + j) for one in plan.standing(area) for a, b in one["covers"] for i in (0, 1) for j in (0, 1)}
     spots = []
-    for a in range(1, wide - 5):
-        for b in range(1, deep - 5):
+    for a in range(0, wide - 4):
+        for b in range(0, deep - 4):
             around = {(a + i, b + j) for i in range(5) for j in range(5)}
             opened = sum(names.get(one) == ground for one in around)
-            if opened >= 6 and not around & houses and not any(SHUT.search(names.get(one, "water")) for one in around):
-                spots.append((opened > 20, -min(math.dist((a * 10 + 20, b * 10 + 20), (x, y)), 90), a, b))
+            if opened >= 3 and not around & houses and not any(SHUT.search(names.get(one, "water")) for one in around):
+                spots.append((opened > 20, opened < 6, -min(math.dist((a * 10 + 20, b * 10 + 20), (x, y)), 90), a, b))
     for *_, a, b in sorted(spots)[:24:2]:
         try:
             plan.shape(area, [{"do": "paint", "what": ground, "box": [a, b, a + 4, b + 4]}, {"do": "raise", "box": [a + 1, b + 1, a + 3, b + 3]}])
