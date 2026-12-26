@@ -8,6 +8,7 @@ call: make_person(who="the king should wear a dark red cloak. Both guards in red
 also: shown first, and made after a yes
 shows: clothes wardrobe.CUTS, clothes wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-26, 2fa5a87c: the first one
+accepted: after update 291, 2026-12-26, ef393239: the others bow when they see the king, as a reaction, instead of bowing every half minute
 ---
 said 1
   - Made and saved: thronehall (Throne Hall), Keep, 6 x 6 tiles
@@ -30,8 +31,9 @@ said 2
   - King: sit on the throne, (53.0, 15.0)
   - Queen: stand next to the throne, (52.8, 13.8)
   - Servant: 2, sweep at the middle, (47.9, 14.9), (46.4, 13.9)
-  - Servant: 2, stand along the wall, (54.1, 17.6), (54.1, 21.1), says 1 line
+  - Servant: 2, stand along the wall, (54.1, 17.6), (54.1, 21.1)
   - no seat is free beside the throne for Queen: stands there. furnish(area, 'a second throne') brings one
+  - Servant (2) react: Sees the king: *bows*
   - new item purple_regalia (Purple Regalia), put together from pieces of the game
   - new item dark_red_regalia (Dark Red Regalia), put together from pieces of the game
   - new item dark_red_vest (Dark Red Vest and White Shirt), put together from pieces of the game
@@ -69,8 +71,8 @@ said 5
   - 1 placed copy of king changed, too
   - 2 placed copies of guard changed, too
 module
-  au_barred.nss and its like: 3 files, as in libraries/life/scripts
-    each: barred, life, talk
+  au_barred.nss and its like: 4 files, as in libraries/life/scripts
+    each: barred, life, react, talk
   blue_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
   cook.utc
     fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
@@ -197,12 +199,12 @@ module
       VarTable: AU_DO sweep
     creature servant: at 47.9 14.9, 271°, ScriptHeartbeat au_life, Tag SERVANT_1
       VarTable: AU_DO sweep
-    creature servant: at 54.1 17.6, 90°, Appearance_Head 7, Color_Hair 15, Color_Skin 1, ScriptHeartbeat au_life, Tag SERVANT_3
-      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 1, AU_SAY_1 "*bows*"
-    creature servant: at 54.1 21.1, 90°, Appearance_Head 7, Color_Hair 23, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag SERVANT_4
+    creature servant: at 54.1 17.6, 90°, Appearance_Head 7, Color_Hair 15, Color_Skin 1, ScriptHeartbeat au_life, ScriptOnNotice au_react, Tag SERVANT_3
+      VarTable: AU_DO stand, AU_REACTS 1, AU_REACT_1 "sees @king | *bows*"
+    creature servant: at 54.1 21.1, 90°, Appearance_Head 7, Color_Hair 23, Gender 1, PortraitId 3, ScriptHeartbeat au_life, ScriptOnNotice au_react, SoundSetFile 2, Tag SERVANT_4
       Equip_ItemList 2
         fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 103, Cloth2Color 166, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
-      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 1, AU_SAY_1 "*bows*"
+      VarTable: AU_DO stand, AU_REACTS 1, AU_REACT_1 "sees @king | *bows*"
     door nw_door_normal: at 5.0 29.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable plc_barrel: at 18.0 54.5, 0°

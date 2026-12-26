@@ -110,6 +110,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A result that changed after two branches came together was nearly accepted as "the new clothes"** (`kept.py`): four of five were, and in the fifth the wrong servants bowed. Read each line of each
+  one, above all right after a join.
 - **A kept result said nothing about the clothes of a crowd** (`digests.py`): each of eight villagers wore the coat of the first one in colors and pieces of their own, and a copy was compared by the
   name of the item alone. What differs is told as "wears coat as: ..." now.
 - **A test is green on this computer and red on GitHub, for it needs the game and doesn't say so** (`workflow_harness/as_github.py`): it asked for the picture of a metal, for the hit dice of the
@@ -420,6 +422,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## People and their things
 - **"Two sweep the floor and two bow" left two servants idle** (`groups.py`): only "the others" were the rest of a group. A second number is one more part of it now.
+- **"The guards salute whoever comes in" saluted nobody** (`reacting.py`): the script waited for somebody by the name of Come.
+- **"When somebody comes near, and two children play beside her" lost the children** (`reacting.py`): what isn't understood behind a "when" went to the end of the sentence. It ends before the next
+  person now.
+- **"A guard follows the king and the queen" made one more queen** (`reacting.py`): only the first one was taken as whom, and "and the queen" was left over as somebody new. The same with "bows to the
+  king and queen".
+- **"The guards salute the king. A cook works in the kitchen." had the cook salute** (`reacting.py`): the words of a reaction became signs at the end of the text, before anybody told its people apart.
+  Each half was tested alone, and both were right. A sign stays where its words stood now, behind a verb for whoever looks for one, and a test reads who has it.
 - **Two methods with one name in a class** (`libraries/people/groups.py`): the second replaced the first without a word, and "is it a woman?" could no longer be answered with "nobody said". One that
   has three answers has a name of its own.
 - **"There and back" is one way** (`libraries/life/doing.py`): behind "walks from the quay to the inn" the words "and back" were told as not used, though every patrol comes back.
