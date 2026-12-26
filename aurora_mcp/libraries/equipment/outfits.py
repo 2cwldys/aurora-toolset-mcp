@@ -14,26 +14,26 @@ import modelbox
 import ornaments
 import palette
 import wardrobe
-from shelf import bench
+from shelf import Thing, bench
 
 
 class Sort(NamedTuple):
     words: str         # what people call such a thing
     place: str         # where it goes, of slots.SLOTS
     base: str          # its label in baseitems.2da
-    parts: tuple = ()  # of armorforms.PIECES: what of the armor others see in its place
-    seen: str = ""     # these in words
+    parts: tuple = ()  # of SEEN: what of the armor others see in its place
 
 
 THINGS = {
     "helmet": Sort(r"(?:great ?|war ?)?helm(?:et)?s?|sallets?|armets?|bascinets?", "head", "helmet"),
-    "boots": Sort(r"boots?|shoes?|sabatons?|sandals?|slippers?|footwear", "boots", "boots", ("shin", "foot"), "shins and feet"),
-    "gloves": Sort(r"gloves?|gauntlets?|mittens?", "arms", "gloves", ("hand",), "hands"),
-    "bracers": Sort(r"bracers?|vambraces?|wrist ?guards?|arm ?guards?|bracelets?", "arms", "bracer", ("fore",), "forearms"),
-    "belt": Sort(r"belts?|girdles?", "belt", "belt", ("belt",), "belt"),
+    "boots": Sort(r"boots?|shoes?|sabatons?|sandals?|slippers?|footwear", "boots", "boots", ("shin", "foot")),
+    "gloves": Sort(r"gloves?|gauntlets?|mittens?", "arms", "gloves", ("hand",)),
+    "bracers": Sort(r"bracers?|vambraces?|wrist ?guards?|arm ?guards?|bracelets?", "arms", "bracer", ("fore",)),
+    "belt": Sort(r"belts?|girdles?", "belt", "belt", ("belt",)),
     "ring": Sort(r"(?:signet |seal |finger )?rings?|signets?", "left ring", "ring"),
     "amulet": Sort(r"amulets?|necklaces?|pendants?|medallions?|talismans?|lockets?|torcs?|periapts?|scarabs?|(?:un)?holy symbols?", "neck", "amulet"),
 }
+SEEN = {"shin": "shins", "foot": "feet", "hand": "hands", "fore": "forearms", "belt": "belt"}  # pieces of armorforms.PIECES in words
 OUTFIT = "outfit: "  # so begins the sentence of an item that belongs to one: OUTFIT, its armor or nothing; one thing; another thing
 JOINT = r"(?:and|with|in|wearing|wears?|has|have|having|holding|holds?|carrying|carries|plus|also|both)"
 CUT = re.compile(rf"\s*[,;]\s*(?:{JOINT}\s+)*|\s+{JOINT}(?:\s+{JOINT})*\s+", re.I)
@@ -77,6 +77,16 @@ class Want(NamedTuple):
         small = ("of", "the", "and", "with", "in", "a", "an", "like", "on", "from")
         said = self.said if self.what in ("boots", "gloves", "bracers") or not self.noun.endswith("s") else self.said.replace(self.noun, self.noun[:-1], 1)  # "two guards with horned helmets": each has one
         return " ".join(w if n and w in small else re.sub(r"(^|-)([a-z])", lambda m: m[1] + m[2].upper(), w) for n, w in enumerate(said.split()))
+
+
+def both(part):
+    """Such a piece as modelbox.BODY has it: a belt is one, feet are two"""
+    return (part,) if part in modelbox.BODY else (f"{part}l", f"{part}r")
+
+
+def seen(what, hidden=()):
+    """What others see of such a thing on somebody, in words: "shins and feet". hidden: pieces of modelbox.BODY that are under a robe"""
+    return " and ".join(SEEN[part] for part in THINGS[what].parts if not {*both(part)} <= {*hidden})
 
 
 # ---- what words say of one thing --------------------------------------------------------------------------------------------------------
@@ -323,7 +333,7 @@ def own_numbers(order, all_of_it=False):
     usual, out = armory.numbers_of(order), {}
     for want in order.things:
         if theirs := {layer: number for layer, number in armory.numbers_of(alone(order, want)).items() if all_of_it or number != usual[layer]}:
-            out |= {name: theirs for part in THINGS[want.what].parts for name in ((part,) if part in modelbox.BODY else (f"{part}l", f"{part}r"))}
+            out |= {name: theirs for part in THINGS[want.what].parts for name in both(part)}
     return out
 
 
@@ -410,7 +420,10 @@ def changed(order, sentence):
             things[at] = merged(things[at], want)
     rest = without(pieces, {*range(len(wants))}) if wants else sentence
     for gone in re.finditer(armory.GONE, rest.lower()):
-        if (left := [less(one, gone[1]) if one.what != "helmet" else later(one, gone[0]) for one in things]) != things:
+        left = [one for one in things if not re.fullmatch(THINGS[one.what].words, gone[1].strip())]  # "no belt"
+        if left == things:
+            left = [less(one, gone[1]) if one.what != "helmet" else later(one, gone[0]) for one in things]
+        if left != things:
             things, rest = left, rest.lower().replace(gone[0], " ")
     rest = " ".join(rest.split()).strip(" ,.;")
     order = order._replace(things=())
@@ -450,7 +463,7 @@ def redyed(fields, order, before=None):
 
 def fields_of(order):
     """A pattern for the ends of the fields of those pieces: RFoot, LFoot"""
-    return "|".join(modelbox.BODY[name][2] for part in parts_of(order) for name in ((part,) if part in modelbox.BODY else (f"{part}l", f"{part}r")))
+    return "|".join(modelbox.BODY[name][2] for part in parts_of(order) for name in both(part))
 
 
 def is_over(fields, worn, order):
@@ -507,6 +520,9 @@ def row(work, n, name, clean, older):
         if looks_of(order, was.piece) == looks_of(before, was.piece) and not always:
             return False
         new, had = want_of(order, was.piece), want_of(before, was.piece)
+        if had and not new:
+            work.things.append(Thing(line, was.code, was.title, False, f"{was.title!r} ({was.code}) no longer belongs to it. Whoever wears it keeps it until they get something else"))
+            return True
         work.one(line, order, was.piece, new.title if new and had and was.title == had.title else was.title, (*was.said, more), was.group, was)
         return True
     if name and older and not suit_in(text):

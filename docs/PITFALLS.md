@@ -585,6 +585,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Somebody gets another shirt, and nobody sees their own boots any more** (`equipment/dressing.py`): the boots were still worn, but the game shows them only as the feet of what is on the body, and
+  the new shirt has feet of its own. New clothes get the pieces for the boots, gloves and belt that are kept, and no model is made again: `once_more`, `test_another_shirt_keeps_the_boots`.
 - **"Two daggers" are those that a henchman of the game wants back** (`wardrobe.py`): the palette of the game has two things with the name "Dagger", and the first one lies under "Plot Item", so nobody
   can sell it. What such a henchman looks for (`nw_hen_...`) is only taken if nothing else has that name: `wardrobe.found`, `test_a_dagger_is_no_henchmans`.
 - **"Black instead" for the boots of one changes the armor of two** (`equipment/outfits.py`): both had "Boots with Spurs", and a name that means several things was taken for the name of a whole set. A

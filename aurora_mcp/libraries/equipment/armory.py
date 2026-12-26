@@ -672,7 +672,7 @@ class Work:
         for name, data in done.blueprint.items():
             fields = tools.opened(data)
             if over:
-                fields = outfits.laid_over(copy.deepcopy(old.fields if old else worn), fields, order, before, code, title)
+                fields = outfits.laid_over(copy.deepcopy(old.fields if worn is None else worn), fields, order, before if worn is None else None, code, title)
             elif old:  # its magic, its price and what was written about it stay
                 look = {k: v for k, v in fields.items() if re.match(r"ModelPart|ArmorPart|\w+Color$|xModel|xArmor", k)}
                 if piece == "armor" and not order.only:

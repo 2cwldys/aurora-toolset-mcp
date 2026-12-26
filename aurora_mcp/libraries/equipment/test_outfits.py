@@ -112,7 +112,7 @@ class Words(unittest.TestCase):
             want = outfits.thing(f"a {words}")
             place, pieces = slots.meant(words)
             self.assertEqual(outfits.THINGS[want.what].place, place, words)
-            shown = {name for part in outfits.THINGS[want.what].parts for name in ((part,) if part in modelbox.BODY else (f"{part}l", f"{part}r"))}
+            shown = {name for part in outfits.THINGS[want.what].parts for name in outfits.both(part)}
             self.assertLessEqual(shown, {name for piece in slots.SLOTS[place].pieces for name in slots.PIECES[piece].parts}, words)
 
     def test_only_a_look_of_its_own_is_made_here(self):
@@ -130,6 +130,7 @@ class Words(unittest.TestCase):
             self.assertEqual((" ".join(sorted(want.more)), {name: value for name in ("color", "trim", "stone") if (value := getattr(want, name))}), (more, others), sentence)
             self.assertEqual([key for key, one in outfits.pieces_of(after) if one != outfits.want_of(order, key)], [piece], sentence)
             self.assertEqual(after.look, order.look, sentence)
+        self.assertEqual([key for key, _ in outfits.pieces_of(outfits.changed(order, "no boots"))], ["gloves", "ring", "ring2"])
         red = outfits.changed(order, "red instead")
         self.assertEqual((red.main, red.things), ("red", order.things))
 
@@ -203,6 +204,25 @@ class OnPaper(unittest.TestCase):
         self.assertEqual((title(things["chest"]), title(things["boots"])), ("Tom's Clothes", "Boots with Spurs"))
         self.assertEqual({name for name, value in things["chest"].items() if name.startswith("ArmorPart_") and int(value) != int(tunic.get(name, 0))}, {"ArmorPart_RShin", "ArmorPart_LShin", "ArmorPart_RFoot", "ArmorPart_LFoot"})
         self.assertEqual({name: int(things["chest"][name]) for name in tunic if name.endswith("Color")}, {name: int(value) for name, value in tunic.items() if name.endswith("Color")})
+
+    def test_another_shirt_keeps_the_boots(self):
+        """The boots were still worn, but the new shirt had feet of its own, so nobody saw them any more"""
+        self.told("make_person", who="Gus: a man in a commoner's tunic with boots with spurs and white gloves")
+        before = worn(self.module.files(), "gus")
+        said = self.told("make_person", name="Gus", who="leather armor")
+        after, leather = worn(self.module.files(), "gus"), load_gff(world().files["nw_aarcl001.uti"])[0]
+        self.assertEqual({place: title(fields) for place, fields in after.items()}, {place: title(fields) for place, fields in before.items()} | {"chest": "Gus's Leather Armor"})
+        for piece in ("RShin", "LFoot", "RHand"):
+            self.assertEqual((int(after["chest"][f"ArmorPart_{piece}"]), colors(after["chest"], piece)), (int(before["chest"][f"ArmorPart_{piece}"]), colors(before["chest"], piece)), piece)
+        self.assertEqual((int(after["chest"]["ArmorPart_Torso"]), said.count("Changed 'Gus'")), (int(leather["ArmorPart_Torso"]), 1))
+        self.assertIn("still wear Boots with Spurs and White Gloves, so I gave Gus's Leather Armor the same shins and feet and hands", said)
+        said = self.told("make_person", name="Gus", who="a commoner's outfit and black gloves")
+        self.assertEqual(colors(worn(self.module.files(), "gus")["chest"], "RHand")["leather1"], armory.chart({"Leather 1": "black"})["leather1"])
+
+    def test_a_robe_hides_what_is_under_it(self):
+        """Nobody sees the shins of whoever wears the robe of a conjurer, so only its feet tell of the boots"""
+        said = self.told("make_person", who="Hal: an old man in a conjurer's robe with boots with spurs and a belt with pouches")
+        self.assertRegex(said, "[Oo]thers see boots only as the feet of what somebody wears on the body, so I gave these clothes the same look there. The robe of these clothes hides a belt")
 
     def test_white_gloves_are_seen_without_a_new_model(self):
         """They were "not used": the game shows gloves only as the hands of the clothes, and those stayed as they were"""

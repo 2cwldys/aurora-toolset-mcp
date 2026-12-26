@@ -7,11 +7,13 @@ from nwn import gff
 import armory
 import doll
 import footprint
+import hakbox
 import mantles
 import modelbox
 import outfits
 import palette
 import plans
+import robes
 import shelf
 import slots
 import wardrobe
@@ -115,6 +117,11 @@ def shot(pieces, own):
 
 # ---- what they get ------------------------------------------------------------------------------------------------------------------------------
 def before(person, gift, old, tools):
+    """shelf.Giver.before of `heard`, which is asked for everybody"""
+    return put_on(person, gift, old, tools) if gift else once_more(person, old, tools)
+
+
+def put_on(person, gift, old, tools):
     """Makes what they shall wear, and puts it on instead of the usual clothes"""
     if not gift:
         return person, {}, {}, []
@@ -139,15 +146,65 @@ def before(person, gift, old, tools):
     return person._replace(wears=[*codes, *said, *usual], ready=False, named=False), files, prints, told
 
 
+def once_more(person, old, tools):
+    """Somebody in boots of our own gets another shirt: what others see of those boots is on that one, too"""
+    nothing, own, haks = (person, {}, {}, []), tools.own, tools.haks
+    has = [str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "").lower() for entry in (old or {}).get("Equip_ItemList", ())] if person.wears else []
+    there = [one for code in has if armory.MARK.encode() in own.get(f"{code}.uti", b"") and (one := armory.known_as(code, tools.opened(own[f"{code}.uti"])))]
+    kept = {one.piece: one for one in there if (sort := THINGS.get(one.piece)) and sort.parts}
+    if not kept:
+        return nothing
+    rows = palette.rows("item", own, haks)
+    new = {place for phrase in person.wears for place in places(phrase, rows, own, haks)}
+    kept = {piece: one for piece, one in kept.items() if THINGS[piece].place not in new}
+    if "chest" not in new or not kept:
+        return nothing
+    person, worn, _, title = clothes(person, old, tools, rows)
+    if worn is None:
+        return nothing
+    wants = {piece: outfits.want_of(armory.order_of(one.said, piece), piece) for piece, one in kept.items()}
+    for piece, want in wants.items():
+        if want and not (want.own or kept[piece].group):
+            worn = in_its_color(worn, want)
+    work, group = armory.Work(tools), next((one.group for piece, one in kept.items() if one.group and wants[piece]), "")
+    if ours := [piece for piece in kept if group and kept[piece].group == group]:
+        said = max((one.said for one in there if one.group == group), key=len)  # what the clothes from before had on them, with all that was changed later
+        order = armory.order_of(said, "armor")
+        said += tuple(f"no {want.noun}" for want in order.things if THINGS[want.what].parts and want.what not in ours)
+        order, title = armory.order_of(said, "armor"), f"{group} {title}"
+        if again := next((one for one in work.known if one.group == group and one.said == said and outfits.is_over(one.fields, worn, order)), None):
+            code = again.code
+        elif body := next((one for one in there if one.group == group and one.piece in ("armor", outfits.OVER)), None):  # it has these feet already, so no model is made again
+            code = tools.code(armory.short(title), {*work.blueprints, *work.files})
+            worn = outfits.laid_over(worn, body.fields, order, None, code, title)
+            worn["Comment"] = gff.CExoString(footprint.with_wish("", f"{outfits.OVER} | {group} | {' | '.join(said)}", armory.MARK))
+            work.blueprints[f"{code}.uti"] = tools.packed(worn, b"UTI ")
+        else:
+            work.one(-1, order, outfits.OVER, title, said, group, None, worn)
+            code = work.things[-1].code
+    else:
+        code = as_worn(worn, f"{person.title}'s {title}", work)
+    seen = " and ".join(filter(None, (outfits.seen(piece, hidden_by(worn, haks)) for piece in kept)))
+    return person._replace(wears=[code, *person.wears]), work.files, work.blueprints, [f"they still wear {listed([one.title for one in kept.values()])}, so I gave {title_of(code, work)} the same {seen}"] if seen else []
+
+
+def hidden_by(fields, haks):
+    """The pieces of modelbox.BODY that nobody sees under the robe of these clothes"""
+    if not (number := doll.number_in(fields, "ArmorPart_Robe")):
+        return set()
+    table = hakbox.read_table("parts_robe", haks)[0]
+    return {column[4:].lower() for column, cell in zip(table.columns, table.rows[number] if number < len(table.rows) else ()) if column.startswith("HIDE") and cell == "1"}
+
+
 def outfitted(person, text, plain, ammo, old, tools):
     """-> (the person without the clothes that a thing was laid over, {file: bytes} for the hak, {blueprint: bytes}, [codes of what they wear], [what is told])"""
     work, rows, haks = armory.Work(tools), palette.rows("item", tools.own, tools.haks), tools.haks
     said, order, plain = (text,), outfits.order_of(text or outfits.OUTFIT, rows), [outfits.wanted(words, rows) for words in plain]
     ours, dyed = [*order.things], [want for want in plain if THINGS[want.what].parts and (want.color or want.stuff)]
-    codes, told, worn, seen = [], [], None, True
+    codes, told, worn, seen, base = [], [], None, True, None
     if order.bare and (outfits.parts_of(order) or dyed):  # one sees them only as pieces of what they wear on the body
         if seen := of_parts(person, old, tools):
-            person, worn, base = clothes(person, old, tools, rows)
+            person, worn, base, _ = clothes(person, old, tools, rows)
             if base:  # a suit of our own: all that comes to it is made as that suit is
                 ours, plain, dyed = [*ours, *plain], [], []
                 said = (*base.said, *(f"{piece}: {want.said}" for piece, want in outfits.pieces_of(order._replace(things=tuple(ours)))))
@@ -160,15 +217,18 @@ def outfitted(person, text, plain, ammo, old, tools):
         names = {one.title for one in work.known}
         for piece in pieces:
             if not (one := there.get(piece)):
-                name = outfits.titled(order, piece, group)  # "Boots with Spurs" of somebody else are there already: then these are "Tom's Boots with Spurs", so each can be changed by its name
-                name = f"{person.title}'s {name}" if name in names else name
+                name, whose = outfits.titled(order, piece, group), f"{person.title}'s "
+                if base and piece == outfits.OVER:  # "Bob's Spiked Black Plate"
+                    name = f"{group or whose.strip()} {base.title.removeprefix(whose)}"
+                name = f"{whose}{name}" if name in names else name  # somebody else has "Boots with Spurs" already: then these are "Tom's Boots with Spurs", so each can be changed by its name
                 work.one(-1, order, piece, name, said, group if len(pieces) > 1 else "", None, worn if piece == outfits.OVER else None)
             codes.append(one.code if one else work.things[-1].code)
-        told += told_of(order, [(piece, title_of(code, work), code) for piece, code in zip(pieces, codes)], seen, group if len(pieces) > 1 else "")
+        under = hidden_by(worn, haks) if worn is not None else {name.lower().removeprefix("hide") for name in robes.hidden(order.look.robe)} if order.look.robe else set()
+        told += told_of(order, [(piece, title_of(code, work), code) for piece, code in zip(pieces, codes)], seen, group if len(pieces) > 1 else "", under)
     if dyed and worn is not None and not outfits.parts_of(order):
         codes.append(as_worn(worn, f"{person.title}'s Clothes", work))
     codes += (theirs := [of_the_game(want, work) for want in plain])
-    told += told_of_plain(plain, theirs, dyed if worn is not None else [], seen)
+    told += told_of_plain(plain, theirs, dyed if worn is not None else [], seen, hidden_by(worn, haks) if worn is not None else set())
     files, prints = work.files, work.blueprints
     if ammo:
         more, new, things = tools.others([(wardrobe.titled(ammo), ammo)])
@@ -213,22 +273,22 @@ def base_of(person, tools):
 
 
 def clothes(person, old, tools, rows):
-    """What they will have on the body -> (the person without the words for it, its fields or None, the armory.Known if it is of our own shape)"""
+    """What they will have on the body -> (the person without the words for it, its fields or None, the armory.Known if it is of our own shape, what it is called)"""
     own, haks = tools.own, tools.haks
     phrase = next((one for one in person.wears if "chest" in places(one, rows, own, haks)), "")
     if phrase:
         plan = plans.Plan(own, haks)
         row = next(iter(plan.outfit([phrase], old or base_of(person, tools), person.values, later=True)[0].values()), None)
         if not row:
-            return person, None, None
+            return person, None, None, ""
         code, fields = row["resref"].lower(), opened(plan.made[row["resref"]]) if row["resref"] in plan.made else wardrobe.blueprint(row["resref"], own, haks)
     else:
         code = next((str(one.get("EquippedRes") or "").lower() for one in (old or {}).get("Equip_ItemList", []) if one.struct_id == wardrobe.SLOTS["chest"][1]), "")
         if not code:
-            return person, None, None
+            return person, None, None, ""
         fields = wardrobe.blueprint(code, own, haks)
     base = next((one for one in armory.those_of({f"{code}.uti": own[f"{code}.uti"]} if f"{code}.uti" in own else {}, tools.opened) if one.piece in ("armor", outfits.OVER)), None)
-    return person._replace(wears=[one for one in person.wears if one != phrase]), fields, base
+    return person._replace(wears=[one for one in person.wears if one != phrase]), fields, base, palette.spoken(fields.get("LocalizedName"))
 
 
 def in_its_color(fields, want):
@@ -298,15 +358,17 @@ def listed(words):
     return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
 
 
-def told_of(order, made, parts, group):
-    """What the user reads about an outfit, in words for people. made: [(piece, title, code)], parts: whether one sees what they wear on the body, group: what all of it goes by"""
+def told_of(order, made, parts, group, under=()):
+    """What the user reads about an outfit, in words for people. made: [(piece, title, code)], parts: whether one sees what they wear on the body, group: what all of it goes by, under: see hidden_by"""
     things, out = dict(outfits.pieces_of(order)), [f"own things: {listed([code for *_, code in made])}"]
     called = lambda want: f"{'an' if want.noun[0] in 'aeiou' else 'a'} {want.noun}" if want.what in ("belt", "ring", "amulet", "helmet") else want.noun
     body, hidden = ([things[piece] for piece, *_ in made if piece in things and bool(THINGS[things[piece].what].parts) == seen and things[piece].what != "helmet"] for seen in (True, False))
     if body and parts:
-        bare = any(piece == outfits.OVER for piece, *_ in made)
-        seen = listed([f"{called(want)} only as {'its' if n else 'the'} {THINGS[want.what].seen}{'' if n else ' of the armor' if not bare else ' of what somebody wears on the body'}" for n, want in enumerate(body)])
-        out.append(f"others see {seen}, so I gave {'these clothes' if bare else 'the armor'} the same look there")
+        bare, shown = any(piece == outfits.OVER for piece, *_ in made), [(want, words) for want in body if (words := outfits.seen(want.what, under))]
+        if shown:
+            seen = listed([f"{called(want)} only as {'its' if n else 'the'} {words}{'' if n else ' of the armor' if not bare else ' of what somebody wears on the body'}" for n, (want, words) in enumerate(shown)])
+            out.append(f"others see {seen}, so I gave {'these clothes' if bare else 'the armor'} the same look there")
+        out += [f"the robe of {'these clothes' if bare else 'this armor'} hides {listed([called(want) for want in body if not outfits.seen(want.what, under)])}"] if len(shown) < len(body) else []
     elif body:
         out.append(f"nobody sees {listed([called(want) for want in body])} on them, for they are one whole model: only what they hold is seen")
     if hidden:
@@ -316,14 +378,16 @@ def told_of(order, made, parts, group):
     return out
 
 
-def told_of_plain(wants, codes, dyed, seen):
+def told_of_plain(wants, codes, dyed, seen, under=()):
     """The same for things without a look of their own"""
     if not wants:
         return []
     called = lambda want: f"{'an' if want.noun[0] in 'aeiou' else 'a'} {want.noun}" if want.what in ("belt", "ring", "amulet") else want.noun
     out, body = [f"with a picture of the game and without magic: {listed(codes)}"], [want for want in wants if THINGS[want.what].parts]
     if body and seen:
-        out.append(f"others see {listed([f'{called(want)} only as the {THINGS[want.what].seen}' for want in body])} of what somebody wears on the body" + (f", so these are {listed([want.said for want in dyed])} now" if dyed else ""))
+        shown = [want for want in body if outfits.seen(want.what, under)]
+        out += [f"others see {listed([f'{called(want)} only as the {outfits.seen(want.what, under)}' for want in shown])} of what somebody wears on the body" + (f", so these are {listed([want.said for want in dyed if want in shown])} now" if any(want in shown for want in dyed) else "")] if shown else []
+        out += [f"the robe of these clothes hides {listed([called(want) for want in body if want not in shown])}"] if len(shown) < len(body) else []
     elif body:
         out.append(f"nobody sees {listed([called(want) for want in body])} on them, for they are one whole model")
     return out
@@ -340,7 +404,7 @@ def known(place, item, haks=()):
         out.append(("Clothes of the game with pieces of our own on them" if one.piece == outfits.OVER else "Made here") + (f" for {'' if one.group.endswith(chr(39) + 's') else 'the '}{one.group} {'outfit' if whole else 'set'}" if one.group else "") +
                    "".join(f", {'then' if n or not words else 'from'} {said!r}" for n, said in enumerate(filter(None, [words, *later]))))
     if slot.pieces:
-        seen = next((sort.seen for sort in THINGS.values() if sort.parts and sort.base == wardrobe.kind_of(item, haks)[0]), " and ".join(slot.pieces))
+        seen = next((outfits.seen(what) for what, sort in THINGS.items() if sort.parts and sort.base == wardrobe.kind_of(item, haks)[0]), " and ".join(slot.pieces))
         out.append(f"Others see it only as the {seen} of what is worn on the body")
     elif slot.seen == slots.PICTURE and not place.startswith("creature"):
         out.append("Nobody sees it on the body")

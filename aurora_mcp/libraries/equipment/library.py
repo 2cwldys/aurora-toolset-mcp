@@ -28,5 +28,5 @@ TELLS.append(dressing.known)
 MAKERS.append(Maker(mantles.claims, mantles.made))
 MAKERS.append(Maker(armory.claims, armory.made))
 MAKERS.append(tailor.MAKER)  # behind them: what gets a shape of its own is no thing of the game in another color
-GIVERS.append(Giver(dressing.cloaked, lambda fields, gift, files, haks, title: [], lambda gift: "", None, dressing.before))
+GIVERS.append(Giver(dressing.cloaked, lambda fields, gift, files, haks, title: [], lambda gift: "", None, dressing.put_on))
 GIVERS.append(Giver(dressing.heard, lambda fields, gift, files, haks, title: [], lambda gift: "", None, dressing.before))
