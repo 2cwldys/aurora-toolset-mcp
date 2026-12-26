@@ -35,6 +35,11 @@ class Ready(unittest.TestCase):
         self.assertEqual([one.words for one in without], ["a bell"])
         self.assertEqual({*tries.values()}, {1})
 
+    def test_a_new_area_is_counted_before_it_is_furnished(self):
+        some = [Demand("a school", "room", start=0, state=MISSING, how='new_area(name="School", rooms="a library")'), Demand("a library", "room", start=9, state=MISSING, how='furnish(area="AREA", what="a library")')]
+        self.assertEqual([tool for tool, _ in ready.next_calls(some, {}, "")[0]], ["new_area"])
+        self.assertEqual([tool for tool, _ in ready.next_calls(some[1:], {}, "school")[0]], ["furnish"])
+
     def test_the_same_call_comes_once(self):
         some = [Demand(words, "thing", start=n, state=MISSING, how='furnish(area="AREA", what="a table with candles")') for n, words in enumerate(("a table", "candles"))]
         self.assertEqual(len(ready.next_calls(some, {}, "hall")[0]), 1)

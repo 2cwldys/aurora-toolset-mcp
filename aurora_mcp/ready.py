@@ -36,6 +36,8 @@ def next_calls(some, tries, area="", most=MOST):
     """What comes next: -> ([(tool, {name: value})], [the demands that have no call]). All who come into one area come in one call, for they look at each other. tries: see demands.next_ones, here each
     of those that are taken is counted in it"""
     those = demands.next_ones(some, tries, most)
+    if first := next((n for n, one in enumerate(those, 1) if "new_area(" in one.how), 0):
+        those = those[:first]  # a new area comes with rooms and what stands in them: what is missing then, only the next count tells
     out, folk, without = [], {}, []
     for one in those:
         ready = calls(demands.filled(one, tries.get((one.start, one.words), 0), area))
