@@ -743,6 +743,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Marta, a stout innkeeper" was called Stout Innkeeper** (`cast.before_them`, `demands.WHO_IS`): a name was only read behind what somebody is. Before it, with a comma or with "is", it belongs to
+  them too, also in what they do or tell later, and the one before them ends in front of it. "Outside, a guard sleeps" and "Candles, a guard and a dog" name nobody. Test:
+  `test_a_name_before_what_somebody_is_belongs_to_them`.
 - **The name of an area that isn't there was a thing to make** (`aurora_mcp.seen_words`, `whereto.is_title`): preview("The Salt Lantern") drew a lantern when no area was called so yet, it joined the
   wish, and the yes made it. Words that can only be a name, with a capital in front of each, are found or refused: the error lists the areas and says how a new thing is meant. "The Drunken Sailor" was
   a sailor in the same way. Test: `test_a_name_that_nobody_knows_is_no_thing_to_make`.

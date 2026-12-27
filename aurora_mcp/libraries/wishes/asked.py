@@ -131,6 +131,8 @@ def hears(wish, so_far=()):
             continue  # "her daughter is lost" asks for a talk of her, and for nobody who stands beside her
         if not again and (figure := those.get(start)):
             line = figure.line.replace('"', "'").replace("\n", "\\n")  # all that is said of them, whole, see cast.py
+            if figure.title and (hit := cast.before_them(wish, start, end)) and hit["name"] == figure.title:  # "Marta, a stout innkeeper": what she does later is told of Marta
+                start = wish.rindex(hit["name"], 0, start)
             out.append(Demand(wish[start:end], "person", max(1, figure.many), start=start, place=str(figure.place) if figure.place >= 0 else "", how=f'make_person(area="AREA", who="{line}")' if line else ""))
         known.add(one)
         people_there = [old.words for old in out if old.kind == "person"]

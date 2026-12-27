@@ -93,7 +93,7 @@ def hears(wish, so_far=()):
             out.append(Demand(wish[start:end], kind, many, about, start, how=how))
 
     for one, till in folk:
-        who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)  # they stand there already when this is asked for
+        who = demands.the_one(one.words)  # they stand there already when this is asked for
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
         for hit in HAPPENED.finditer(wish, one.end, till):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
@@ -114,7 +114,7 @@ def hears(wish, so_far=()):
                 continue
             end, before = hit.end(), ""
             if (near := BESIDE.match(wish, end, till)) and (mate := next((other for other in so_far if other.kind == "person" and near.end() <= other.start <= near.end() + 1), None)):  # "stand in front of a priest": he is somebody himself
-                before = f" {near[0].strip()} {re.sub(rf'^{demands.FIRST}[ ]+', 'the ', mate.words, flags=re.I)}"
+                before = f" {near[0].strip()} {demands.the_one(mate.words)}"
             elif way := FAR_FROM.match(wish, end, till):
                 end = way.end()
             else:
@@ -129,11 +129,11 @@ def hears(wish, so_far=()):
             add(some.start("many") if some else begin(hit.start()), end, "doing", one.words, 1, with_place(f'make_person(area="AREA", who="{who} {what}")', what))
     for hit in re.finditer(rf"\b(?P<who>he|she)\s+(?P<tells>{TELLS.pattern})", wish, re.I):  # "When one brings him the news, he tells the way he was robbed": nobody is named in the whole sentence
         if before := [one for one, _ in folk if one.start < hit.start() and getattr(one, "many", 1) == 1 and not re.search(r"\bones?$", one.words, re.I) and bool(SHE.search(one.words)) == (hit["who"].lower() == "she")]:
-            who = re.sub(rf"^{demands.FIRST}\s+", "the ", before[-1].words, flags=re.I)
+            who = demands.the_one(before[-1].words)
             add(*hit.span("tells"), "talk", before[-1].words, 1, WRITE.format(who=who, more=""))
     for hit in CHOICE.finditer(wish):
         if before := [one for one, _ in folk if one.start < hit.start()]:
-            add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=re.sub(rf"^{demands.FIRST}\s+", "the ", before[-1].words, flags=re.I), more=", with one answer of the player for each choice"))
+            add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=demands.the_one(before[-1].words), more=", with one answer of the player for each choice"))
     if folk:
         for hit in ALL_TALK.finditer(wish):
             add(*hit.span(), "talk", "everybody", 1, 'make_person(area="AREA", who="everybody has something to say")')

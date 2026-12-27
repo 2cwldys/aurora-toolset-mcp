@@ -228,6 +228,19 @@ class Settled(unittest.TestCase):
     def test_what_they_wear_stands_with_who_they_are(self):
         self.assertEqual(self.lines("Three nuns in white robes live there: two pray in the chapel, one works at the desk"), ["two nuns in white robes pray in the chapel", "a nun in white robes works at the desk"])
 
+    def test_a_name_before_what_somebody_is_belongs_to_them(self):
+        """Of "Marta, a stout innkeeper, serves behind the bar" the call made a Stout Innkeeper, and Marta was a word that nobody had heard"""
+        for joint in (", a stout innkeeper with red hair, serves behind the bar", " is a stout innkeeper with red hair who serves behind the bar"):
+            wish = f"Berta{joint}. Berta tells of a ship that sank"
+            self.assertEqual([one[:23] for one in self.lines(wish)], ["Berta: a stout innkeepe"])
+            self.assertFalse([one.words for one in demands.heard(wish) if "Berta" in one.words and not one.kind], wish)
+            (talk,) = self.of(wish, "talk")
+            self.assertIn('speaker="Berta"', talk.how)
+            self.assertIn("ship", talk.how)
+        self.assertEqual(self.lines("A cook sleeps, and Old Tom, a fat farmer, sits at the table"), ["A cook sleeps", "Old Tom: a fat farmer, sits at the table"])
+        self.assertEqual(self.lines("The innkeeper Ada and Berta, a maid in a blue dress, argue")[0], "Ada: The innkeeper argues")
+        self.assertEqual([one.words for one in self.of("Outside, a guard sleeps. Candles, a cook and a guard. Nearby, a cook sings", "person")], ["a guard", "a cook", "a guard", "a cook"])
+
     def test_what_stands_before_the_name_is_done_too(self):
         """"In the corner sits an old man" was an old man who did nothing, and "behind the bar stands Berta" somebody called Bar Stands Berta"""
         for wish, lines in (("In the corner sits an old man.", ["an old man sits in the corner"]), ("Behind the bar stands Berta, a dwarf.", ["Berta: a dwarf stands behind the bar"]), ("At the gate stand two guards with spears.", ["two guards with spears stand at the gate"]),

@@ -150,6 +150,20 @@ GHOSTS = re.compile(r"(?P<dead>ghosts?|spirits?|spect(?:er|re)s?|skeletons?|zomb
 
 GHOST_OF = re.compile(rf"(?:(?:an?|the|his|her|their|two|some|several)\s+)?{GHOSTS.pattern[:-1]}(?:{demands.FIRST}\s+)?", re.I)
 
+# "Marta, a stout innkeeper with red hair, serves behind the bar", but not "Outside, a guard sleeps" and "Candles, a guard and a dog"
+WHO_IS = re.compile(rf"(?:^|[.!?;:,]\s|\b(?:and|but|while|where|because)\s)\s*(?P<name>(?:(?:Old|Young|Little|Big|Fat|Mad|Blind)\s+)?(?!(?:{NO_NAME}|[A-Z]\w*ly|Nearby|Below|Above|Tonight|Today|Everywhere|Somewhere|Elsewhere|Meanwhile|Later|First|Next"
+                    r"|Finally|Please|Yes|Also|Maybe|Perhaps|Besides|Further|Farther|Rain|Snow|Fog|Night|Day|Music|Yard|North|South|East|West|If|When|At|In|On|By|With|For|From|To|And|But|Or)\b)[A-ZÀ-Þ][\w'’-]*[a-zà-ÿ](?:\s+(?:the\s+)?[A-ZÀ-Þ][\w'’-]+)?)\s*,\s+$")
+
+
+def before_them(wish, start, end):
+    """The match of a name that stands before what somebody is: "Marta, " or "Marta is " before "a stout innkeeper", or None"""
+    if not re.match(r"an?\s", wish[start:end], re.I):
+        return None
+    said = wish[sentence(wish, start)[0]:start]
+    if (hit := WHO_IS.search(said)) and (furniture.spans(hit["name"].lower()) or re.match(rf"\s*(?:,\s*)?(?:and|or)\s|\s*,\s*{demands.FIRST}\s", wish[end:], re.I) and hit["name"].endswith("s")):
+        return None
+    return hit or IS_A.search(said)
+
 
 def introduced(wish, folk):
     """The same people, each only once: "the old smith Borin" are his words, too, and "the ghosts of five actors" are five and not six"""
@@ -181,7 +195,7 @@ def theirs(wish, start, end):
 
 def named(wish, spots):
     """{which of them: their name} for whoever a sentence tells of so: "Pim is a frightened boy who hides in the cellar", and else for "her son Pim" """
-    out = {n: hit["name"] for n, (start, end, _) in enumerate(spots) if re.match(r"an?\s", wish[start:end], re.I) and (hit := IS_A.search(wish[sentence(wish, start)[0]:start]))}
+    out = {n: hit["name"] for n, (start, end, _) in enumerate(spots) if (hit := before_them(wish, start, end))}
     out |= {n: hit["name"] for n, (start, end, _) in enumerate(spots) if (hit := theirs(wish, start, end)) and hit["name"] not in out.values()}
     return out | {n: name for n, one in enumerate(spots) if n not in out and re.match(rf"(?:an?|the|his|her|their|my|our)\s|{WHOSE}", wish[one[0]:one[1]], re.I) and (name := name_of(wish, *one)) and name not in out.values()}
 
@@ -192,6 +206,7 @@ def figures(wish, folk, talks=()):
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
     objects = [kind(n) for n in range(len(spots))]
     skip, names = set(), named(wish, spots)
+    front = [wish.rindex(hit["name"], 0, one[0]) if (hit := before_them(wish, *one[:2])) else one[0] for one in spots]  # "a cook sleeps, and Tom, a farmer, sits": the cook ends before Tom
     for n, (start, end, what) in enumerate(spots):
         if n in skip:
             continue
@@ -238,7 +253,7 @@ def figures(wish, folk, talks=()):
         if same:  # "three drowned sailors, zombies in rags, attack everybody" are three
             skip.add(follow[0])
             follow = follow[1:]
-        subjects = [spots[k][0] for k in follow if not objects[k]]
+        subjects = [front[k] for k in follow if not objects[k]]
         till = min([*subjects, stop])
         if objects[n]:  # only what is said of themselves: up to the next verb of the other one
             whole = wish[end:min([spots[k][0] for k in follow] + [stop])]
@@ -298,7 +313,7 @@ def figures(wish, folk, talks=()):
                 if objects[k] or re.search(rf"[.;:]|\b(?:{DOES}|who|while)\b", wish[end:spots[k][0]], re.I) or not re.search(r"(?:,|\band)\s*$", wish[end:spots[k][0]], re.I):
                     break
                 crowd.setdefault(spots[k][0], deed)
-        elif many == 1 and not objects[n] and start not in crowd and not re.search(rf"\b{DOES}\b", text, re.I) and (mate := next((spots[k] for k in follow if not objects[k]), None)) and re.search(r"\band\s+$", wish[end:mate[0]], re.I) \
+        elif many == 1 and not objects[n] and start not in crowd and not re.search(rf"\b{DOES}\b", text, re.I) and (mate := next((spots[k] for k in follow if not objects[k]), None)) and re.search(r"\band\s+$", wish[end:front[spots.index(mate)]], re.I) \
                 and (both := BOTH_DO.search(wish[mate[1]:stop])):  # "The bride Elena, a young woman in white, and the groom Tomas, a man in black, stand in front of a priest"
             deed = both["does"].strip()
             for a, b, noun in reversed([one for one in spots if mate[1] + both.start("does") <= one[0] < mate[1] + both.end("does")]):

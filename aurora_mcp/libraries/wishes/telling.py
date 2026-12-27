@@ -39,7 +39,7 @@ def script(name):
 
 
 def bare(words):
-    return re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.strip(), flags=re.I)
+    return hit["name"] if (hit := demands.WHO_IS.match(words.strip())) else re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.strip(), flags=re.I)
 
 
 def called(one):
@@ -59,6 +59,8 @@ def capital(words):
 
 
 def with_the(words):
+    if demands.WHO_IS.match(words):  # "Marta, a stout innkeeper"
+        return demands.the_one(words)
     return re.sub(rf"^(?:(?:an?|his|her|their|our)\s+)", "the ", words.strip(), flags=re.I) if re.match(r"(?:an?|the|his|her|their|our)\s", words, re.I) else words.strip()
 
 

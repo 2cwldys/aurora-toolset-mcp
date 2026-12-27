@@ -91,9 +91,19 @@ def whole(wish, start):
     return start - len(clause) + groups.start() if groups else start
 
 
+WHO_IS = re.compile(r"(?P<name>[A-ZÀ-Þ][\w'’-]+(?:\s+(?:the\s+)?[A-ZÀ-Þ][\w'’-]+)?)(?:\s*,|\s+is|\s+was)\s+an?\s")  # "Marta, a stout innkeeper"
+
+
+def the_one(words):
+    """How to speak of somebody who stands there already: "the stout innkeeper", or by the name before what they are, "Marta" """
+    return hit["name"] if (hit := WHO_IS.match(str(words))) else re.sub(rf"^{FIRST}\s+", "the ", str(words), flags=re.I)
+
+
 def known_by(words):
-    """The words by which somebody is spoken of later: "smith" and "Borin" of "the old smith Borin", and "smith" alone of "an old smith" """
+    """The words by which somebody is spoken of later: "smith" and "Borin" of "the old smith Borin" or of "Borin, an old smith", and "smith" alone of "an old smith" """
     said = str(words).split()
+    if hit := WHO_IS.match(str(words)):
+        return [said[-1], hit["name"].split()[0]]
     names = [word for n, word in enumerate(said) if n and word[:1].isupper() and all(other[:1].isupper() for other in said[n:])]
     return [*said[:len(said) - len(names)][-1:], *names[:1]] if names else said[-1:]
 

@@ -44,7 +44,7 @@ def hears(wish, so_far=()):
     for said in (END, LAST):
         for hit in said.finditer(wish):
             if free(*hit.span()) and (one := about(*hit.span())):
-                who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)
+                who = demands.the_one(one.words)
                 out.append(Demand(hit[0], "doing", 1, one.words, hit.start(), how=f'make_person(area="AREA", who="{who} stands in the last chamber")'))
             elif said is END and free(*hit.span()) and (one := lies(*hit.span())):
                 out.append(Demand(hit[0], "way", 1, one.words, hit.start()))
