@@ -25,8 +25,8 @@ SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_
            "toolset/test_by_hand.py": 78, "aurora_mcp/test_guests.py": 77, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
            "aurora_mcp/test_panels.py": 62, "aurora_mcp/libraries/things/test_things.py": 62, "aurora_mcp/test_preview.py": 58, "aurora_mcp/libraries/rooms/test_furnishing.py": 54,
            "local_agent/test_agent.py": 48, "aurora_mcp/libraries/rooms/test_insides.py": 47, "aurora_mcp/test_held.py": 43, "aurora_mcp/libraries/life/test_responding.py": 40,
-           "aurora_mcp/libraries/skies/test_skies.py": 37, "aurora_mcp/libraries/campaigns/test_quests.py": 36, "aurora_mcp/test_harness.py": 35,
-           "aurora_mcp/libraries/pictures/test_modeled.py": 33, "aurora_mcp/libraries/bodies/test_races.py": 32, "aurora_mcp/test_sheets.py": 31,
+           "aurora_mcp/libraries/rarities/test_rarities.py": 48, "aurora_mcp/libraries/doors/test_doors.py": 42, "aurora_mcp/libraries/skies/test_skies.py": 37, "aurora_mcp/libraries/campaigns/test_quests.py": 36, "aurora_mcp/test_harness.py": 35,
+           "aurora_mcp/libraries/pictures/test_modeled.py": 33, "aurora_mcp/libraries/bodies/test_races.py": 32, "aurora_mcp/libraries/writs/test_writs.py": 32, "aurora_mcp/test_sheets.py": 31,
            "aurora_mcp/libraries/equipment/test_armory.py": 30, "workflow_harness/test_wiki.py": 29, "aurora_mcp/libraries/equipment/test_outfits.py": 29,
            "aurora_mcp/test_ownscripts.py": 28, "aurora_mcp/test_roomsense.py": 27, "aurora_mcp/test_whole.py": 27, "aurora_mcp/libraries/levels/test_newcomers.py": 26,
            "aurora_mcp/test_roundtrip.py": 26, "aurora_mcp/test_switcher.py": 26, "aurora_mcp/test_without_toolset.py": 26}
