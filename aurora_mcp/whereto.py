@@ -131,6 +131,10 @@ def apart(lines, own=None):
     return own.whom(out) if isinstance(own, People) else out
 
 
+ELSE = r"(?:man|woman|boy|girl|child|baby|kid|dog|hound|puppy|wolf|cat|kitten|horse|pony|donkey|mule|bear|hawk|falcon|raven|crow|parrot|rat|goat|pig|cow|ox|sheep|chicken|panther|pet)"  # nobody is that besides a trade
+ALSO = re.compile(rf"{People.NAME},\s*an?\s+(?:[\w'’-]+\s+){{0,2}}?[\w'’-]+\s+and\s+an?\s+(?!(?:[\w'’-]+\s+){{0,3}}?{ELSE}\b)")  # "Marta, a baker and a widow" is one
+
+
 def listed(line, own, goes_on=False):
     """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\"". "A drunk at the bar, a cook at the stove" are two, for each
     has a place of its own"""
@@ -141,7 +145,8 @@ def listed(line, own, goes_on=False):
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]
     for n, (joint, between, piece) in enumerate(zip(joints, parts[1::2], parts[2::2])):
-        if (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
+        new = (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and not (isinstance(own, People) and ALSO.match(f"{out[-1]}{between}{piece}"))
+        if new and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
             piece = own.beside(piece, joint) if isinstance(own, People) else piece
             out.append(re.sub(rf"^(?:his|her|its|their)\s+", lambda hit: "" if re.match(rf"(?:{COUNTS})\s", piece[hit.end():], re.I) else "the ", piece, flags=re.I))
         else:
@@ -156,7 +161,12 @@ def plain(name):
 def fits(said, name):
     """Whether "the well" may be the "Stone Well", and "the guards" the "Dwarf Guard" """
     said, name = (re.sub(r"(?<=[^s\W])s\b", "", plain(text)) for text in (said, name))
-    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", ""))
+    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", "") or in_short(said, name))
+
+
+def in_short(said, name):
+    """"The smith" is a blacksmith, and "the keeper" keeps an inn. Not every ending says that: a viking is no king"""
+    return said in ("smith", "keeper") and name.endswith(said)
 
 
 def meant_by(said, named):
@@ -185,7 +195,7 @@ def those_said(line, named):
     for said, how in ((f"{how} ", ""), ("", how)) if how else (("", ""),):
         for n in range(min(5, len(words)), 0, -1):
             called, rest = " ".join(words[:n]).rstrip(",:."), words[n:]
-            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard
+            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, r"[\ue000-\uf8ff].*", *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard. Such a sign is what they say, see dialogs.MARK
                 continue
             called = re.sub(r"(?<=\w)\s+(?:m[ae]n|wom[ae]n)$", "", called) if not meant_by(called, named) else called
             those = meant_by(f"{said}{called}", named)

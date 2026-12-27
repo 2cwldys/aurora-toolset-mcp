@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import re
+import struct
 import threading
 import time
 
@@ -15,6 +16,8 @@ from nwn import erf, gff
 import brief
 import footprint
 import gfftree
+import modfile  # noqa: F401  it mends erf.Reader
+from shelf import Hook
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -22,6 +25,7 @@ LISTS = {
     "TriggerList": "trigger", "Encounter List": "encounter", "List": "item",
 }
 ENTRY_POINT = re.compile(r"\b(void\s+main|int\s+StartingConditional)\s*\(")
+FULL = set()  # names of fields that have 16 letters by themselves, such as ScriptUserDefine, as soon as one was met
 
 
 def normal_code(text):
@@ -76,10 +80,24 @@ def load_gff(data):
 
 
 def packed(fields, kind):
-    """The bytes of such a file"""
+    """The bytes of such a file. The package nwn cuts the name of a field off after 16 letters without a word, and the game looks for it in vain: here that is a ValueError"""
     out = io.BytesIO()
     gff.write(out, fields, kind)
-    return out.getvalue()
+    data = out.getvalue()
+    at, count = struct.unpack_from("<II", data, 24)  # the names of all fields, each once
+    if full := {name for n in range(count) if (name := data[at + 16 * n:at + 16 * n + 16])[-1]} - FULL:
+        if long := sorted({name for one in structs_in(fields) for name in one if len(name) > 16}):
+            raise ValueError(f"The name of a field has 1 to 16 letters. These don't: {', '.join(long[:8])}")
+        FULL.update(full)
+    return data
+
+
+def structs_in(fields):
+    """The fields of a file, and those of everything in it"""
+    todo = [fields]
+    while todo:
+        yield (one := todo.pop())
+        todo += [part for value in one.values() if isinstance(value, (dict, list)) for part in (value if isinstance(value, list) else [value])]
 
 
 def with_variables(entry, values, gone=lambda name: False):
@@ -96,6 +114,33 @@ def with_variables(entry, values, gone=lambda name: False):
 def variables_of(entry):
     """{name: value} of its local variables"""
     return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+
+
+CHAINS = Hook("module_check.CHAINS", tools=False)  # {script: the variable in which it keeps the one that stood there before it, or {event: variable}}: scripts of libraries that take a place and run the old one first
+
+
+def keeps_in(script, event):
+    """The variable in which this script keeps the one before it, or "" if it runs no other"""
+    found = next((one[script] for one in CHAINS if script in one), "")
+    return found if isinstance(found, str) else found.get(event, "")
+
+
+def scripts_of(entry, event):
+    """The scripts that run with an event of a thing or of somebody, the one that stands there first, and behind it those that it runs before its own work"""
+    out, had, name = [], variables_of(entry), str(entry.get(event) or "").lower()
+    while name and name not in out:
+        out.append(name)
+        name = str(had.get(keeps_in(name, event)) or "").lower()
+    return out
+
+
+def set_script(entry, event, script):
+    """Puts a script into an event. One of a library that runs another first stays in front, and this one takes the place of what it ran until now"""
+    front = [name for name in scripts_of(entry, event) if keeps_in(name, event)]
+    if script not in front and front:
+        with_variables(entry, {keeps_in(front[-1], event): script})
+    elif not front:
+        entry[event] = gff.ResRef(script)
 
 
 def objects_in(git_data):

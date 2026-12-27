@@ -17,6 +17,7 @@ That is Saltmarsh Quay. One sentence asked for the place, and four for its peopl
 | *"two fishermen who mend nets"* | Two of them, one blueprint, placed at work near the water |
 | *"Dura, a dwarf trader with a braided red beard and a mohawk, in a green vest"* | A dwarf with that mohawk and braided beard. Here a woman: see below |
 | *"eight villagers"* | A crowd: men and women, young and old, each with a face and clothes of their own |
+| *"Marta, a stout barkeep, stands behind the bar. Two dwarves drink at a table. She has gray hair."* | One woman called Marta, and two dwarves. *She*, *he* and *they* are whoever fits, also some sentences later |
 | *"long white hair and a red cloak"*, with the name Old Bram | The same Bram, changed, and his placed copies with him |
 | *"Mother Ansa, an old herbalist ... who says 'Sit down, child, you look half frozen.'"* | A woman who has that line when a player talks to her |
 | *"a portrait of Mother Ansa"* | A portrait painted from her own face and dress |
@@ -25,9 +26,11 @@ That is Saltmarsh Quay. One sentence asked for the place, and four for its peopl
 
 A sentence names a few things. A person needs many more, and the rest is chosen to fit:
 
-- **Trade or class** (smith, bard, queen, ranger, blackguard) brings clothes, weapons, faction, sound set and a portrait of the game that fits.
+- **Trade or class** (smith, bard, queen, ranger, blackguard) brings clothes, weapons, faction, sound set and a portrait of the game that fits. A goblin, gnoll or ogre archer has a bow as well, and a halfling a short one, for a longbow is too large for them.
+- **Whose side they are on** comes with the trade: guards defend, bandits are hostile, the rest are commoners. *"A necromancer who attacks everybody"*, *"attacks on sight"* or *"hostile"* makes an enemy of anybody.
 - **Looks in words**: hair and beard forms, scars, war paint, a crown, an eye patch, skin colors, wings, tails and horns. Where the game has no head for them, one is made and put into your own hak.
 - **Clothes** are chosen or put together from pieces of the game in the colors you named. Weapons and shields in a color or with a glow that the game lacks are made on the way.
+- **Where they look:** to where one comes from, so players see a face. Say it if it shall be otherwise: *"looking at the well"*.
 
 <div align="center">
 <img src="../../../../docs/images/people_lineup.webp" alt="Six people side by side on the preview page: a dwarf in chainmail, a queen in a purple dress with a tiara, a tall smith with a white beard and a leather apron, a halfling in green, an elf with a long cloak and bow, and a tiefling in black plate with a glowing pink axe" width="100%">
@@ -85,7 +88,7 @@ The last one is `edit_blueprint`: it copies or changes any creature, standard on
 <details>
 <summary><b>Where they stand, if you don't say it</b></summary>
 
-What somebody does decides it. A smith stands by the forge, a guard at the door, a king on the throne, a fisherman near the water. Say *"next to the well"*, *"by the hearth"*, *"around the campfire"*, *"at the door"* or *"facing the gate"* to choose yourself, with the word that you would use: a hearth is found as the fireplace, too, or put coordinates in meters. See the guide `life` for what people can do.
+What somebody does decides it. A smith stands by the forge, a guard at the door, a king on the throne, a fisherman near the water. Say *"next to the well"*, *"by the hearth"*, *"around the campfire"*, *"at the door"* or *"facing the gate"* to choose yourself, with the word that you would use: a hearth is found as the fireplace, *the mill* as the windmill, and *the water* or a pier that isn't there is the edge of the water. Or put coordinates in meters. See the guide `life` for what people can do.
 
 </details>
 
@@ -114,6 +117,7 @@ portrait(of="Old Bram")
 - Hand over the user's **own words**, unshortened. The sentence decides; what you leave out is left out of the person.
 - The answer begins with `SHOWN ONLY`: nothing exists yet. Go on as if it did, ask once, then `make_it`.
 - Tell the user every `Not used` word and every `NOT` line. Say what was checked, not what you assume.
+- Only to see somebody, without an area: `preview(what="Marta, a stout cook in a green apron")`. It takes the same words.
 - For several people use **one call with one line each**: it is much quicker than one call each.
 - After the yes, check with `verify_creature` and `inspect_module`.
 - A small local model does well with one person per call and no coordinates.

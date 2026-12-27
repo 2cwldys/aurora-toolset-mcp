@@ -12,7 +12,7 @@ drive(async ({ call, run, until, shot }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await size(1280, 800);
   await call('Page.navigate', { url });
-  await until("document.documentElement.dataset.ready && document.querySelector('#switches button')");
+  await until(what === 'change' ? 'document.documentElement.dataset.ready' : "document.documentElement.dataset.ready && document.querySelector('#switches button')");
   const out = {};
   if (what === 'offer') {
     /** Nothing of the card lies over the middle of the picture, and what is below it can still be pressed */
@@ -34,6 +34,24 @@ drive(async ({ call, run, until, shot }) => {
     await call('Page.reload', {});
     await until("document.documentElement.dataset.ready && document.querySelector('#switches button')?.getAttribute('aria-checked') === 'true'"); // a page that is opened later knows it, too
     out.later = [...await toggle(), await run("return $('ask').hidden")];
+  } else if (what === 'change') {
+    await until("document.querySelectorAll('#read .take').length === 7 && [...document.querySelectorAll('#read img')].every((one) => one.complete && one.naturalWidth)");
+    /** What the page says at once is read in the same step as the click. No agent paints here, so each step begins as if it had answered the one before */
+    const after = (does) => run(`$('read').classList.remove('painting'); ${does}; return { words: $('words').value, hint: $('words').placeholder, notice: $('notice').textContent, painting: $('read').classList.contains('painting'), focus: document.activeElement === $('words') }`);
+    const change = (n) => `document.querySelector('#read [data-change="${n}"]').click()`;
+    const enter = "$('say').requestSubmit()";
+    out.buttons = await run("return [...document.querySelectorAll('#read .take')].map((one) => one.textContent)");
+    out.whole = await run("const box = $('read').getBoundingClientRect(); return [...document.querySelectorAll('#read .take')].every((one) => one.getBoundingClientRect().bottom <= box.bottom)");
+    out.hint = await run("return $('words').placeholder");
+    await shot('change');
+    out.enter = await after(`$('words').value = 'a bigger head'; ${enter}`);
+    out.first = await after(change(2)); // written first, then pressed
+    await until("getComputedStyle($('notice')).opacity === '1'");
+    await shot('change_painting');
+    out.asked = await after(change(3)); // pressed first ..
+    out.then = await after(`$('words').value = 'the runes in red'; ${enter}`); // .. then written
+    out.others = await after("$('words').value = 'with a curved blade'; [...document.querySelectorAll('#read .take')].at(-1).click()");
+    out.taken = await after("document.querySelector('#read .take').click()");
   } else {
     await until("document.querySelectorAll('#read .take').length === 4 && [...document.querySelectorAll('#read img')].every((one) => one.complete && one.naturalWidth)");
     await shot('choice');

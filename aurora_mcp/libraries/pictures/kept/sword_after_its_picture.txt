@@ -1,0 +1,83 @@
+# The second painted sword gets a longer blade and grip by words, they take it, and the sword is built from that very picture: its outline, its proportions, its paint, and the runes that shine. It is longer than the usual one, as they said
+world: test_modeled.world
+call: imagine(what="a longsword with glowing blue runes")
+call: imagine(take=2, different="a longer blade and a longer grip")
+call: imagine(take=2)
+call: make_thing(what="a longsword with glowing blue runes", name="Runeblade")
+also: shown first, and made after a yes
+shows: pictures imagine, pictures shelf.MAKERS
+accepted: after update 331, 2026-12-26, f81b87e9: the first one
+accepted: after update 331, 2026-12-26, f83f1137: The runes of a painted weapon are light that is added to it. With clear places its front was black in the toolset, seen there
+---
+said 1
+  - 3 pictures of 'a longsword with glowing blue runes' are there. The user sees them on the preview page.
+  - They have not taken one yet. Ask which one comes closest, and what shall be different. Then imagine(take=NUMBER). Or imagine(take=NUMBER, different="their words"): that very picture is changed, as often as they like. Or the same call again with different="their words": others are painted.
+  picture: 1858 x 454
+    | #9c9ea4 #9a9ca2 #9a9ca2 #9b9da4
+    | #d0d0d2 #cdced3 #cdcdcf #d0d0d2
+    | #c0c1c3 #bfbfc2 #c0bcb9 #c0bdbb
+    | #d0d1d6 #cdced3 #cdced3 #d0d1d6
+said 2
+  - 3 pictures of 'a longsword with glowing blue runes', changed as they wanted it: 'a longer blade and a longer grip' are there. The user sees them on the preview page.
+  - They have not taken one yet. Ask which one comes closest, and what shall be different. Then imagine(take=NUMBER). Or imagine(take=NUMBER, different="their words"): that very picture is changed, as often as they like. Or the same call again with different="their words": others are painted.
+  picture: 1858 x 454
+    | #9c9ea4 #999ba1 #989aa0 #9a9ca2
+    | #d0d0d2 #cccdd1 #cbcbce #ceced2
+    | #c0c1c3 #c0c0c1 #c2bfbe #c4c3c3
+    | #d0d1d6 #cccdd1 #cbccd0 #cecfd3
+said 3
+  - The user's picture of 'a longsword with glowing blue runes', changed as they wanted it: 'a longer blade and a longer grip': HOME/data/imagined/a_longsword_with_glowing_blue_runes.png
+  - - It is 4.2 times as wide as high
+  - - How thick it is, in parts of a hundred of its widest place: left end 20, left of the middle 20, middle 20, right of the middle 100, right end 27
+  - - Colors: left end light gray, left of the middle light gray and blue, middle light gray and blue, right of the middle light gray and orange, right end brown and orange
+  - Now make_thing(["a longsword with glowing blue runes"]): it builds this weapon or shield after this very picture by itself, with its outline, its proportions and its paint. Then look at both side by side and say what differs. Bigger, longer, thicker is one more call about the thing. Other colors or parts: imagine(take=, different=) again.
+  picture: 640 x 437
+    | #cecfd3 #cecfd3 #cecfd3 #cecfd3
+    | #c9cbcf #c6c9ce #c7c4c2 #c9c6c4
+    | #cacbd0 #c7cacf #c7c5c3 #c9c7c5
+    | #cecfd3 #cecfd3 #cecfd3 #cecfd3
+said 4
+  - Made 'Runeblade', blueprint runeblade, a Longsword after the picture a_longsword_with_glowing_blue_runes.png. Its outline, its proportions and its paint are those of the picture. It is 1.40 m long, where the usual one of the game has 1.05 m. A picture shows one side, so how deep it is was chosen for its kind. What shines on the picture shines by itself, also in the dark.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['runeblade']. Compare the two and say what differs. To go on with it in Blender: HOME/data/imagined/runeblade.glb, then make_item with that file. One of the game's own shapes instead: the same call with "without the picture".
+  picture: 857 x 560
+    | #767981 #323742 #2c323e #2a303c
+    | #878c95 #333b47 #2e3541 #2b313d
+    | #8b8b8a #373b43 #34373e #2d323c
+    | #858485 #2f323a #303239 #30323a
+module
+  module.ifo
+    Mod_HakList: my_things
+  runeblade.uti: BaseItem 1, Identified 1, LocalizedName "Runeblade", ModelPart1 31, ModelPart2 31, ModelPart3 31
+hak my_things
+  iwswls_b_031.tga: 32 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  iwswls_m_031.tga: 32 x 64, ~82 % see-through
+    | #000000 #656872 #5b5e68 #000000
+    | #000000 #6a7482 #5f6a77 #000000
+    | #000000 #685f4e #615748 #000000
+    | #000000 #503a1d #452f19 #000000
+  iwswls_t_031.tga: 32 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  runeblade.dds: 256 x 1024
+    | #9c9284 #9b9fa6 #9b9fa6 #9c9284
+    | #9c9284 #99a0a9 #99a0a9 #9c9284
+    | #ac956c #a19583 #a19584 #ac956c
+    | #9c9284 #97733d #98733c #9c9284
+  runeblade_1.dds: 128 x 512
+    | #000000 #010202 #000203 #000000
+    | #000000 #010506 #010506 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  runeblade_1.txi: 1 lines
+    | blending additive
+  wswls_b_031.mdl: 0 triangles
+  wswls_m_031.mdl: 210 triangles, 0.09 x 1.41 x 0.33 m
+    pictures: runeblade 198 triangles, runeblade_1 12 triangles
+  wswls_t_031.mdl: 0 triangles

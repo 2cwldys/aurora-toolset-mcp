@@ -175,7 +175,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
             text = f"{head}, {rest}"
         else:
             name, text = name or re.sub(r"^the |\s+set$", "", head, flags=re.I).strip(), rest
-    low = re.sub(r"[.!?]+$", "", text.lower().replace("’", "'"))
+    low = paintbox.in_order(re.sub(r"[.!?]+$", "", text.lower().replace("’", "'")))
     if not only and re.match(r"\s*(?:only|just)\b", low):
         only = tuple(slot for slot, words in SLOTS.items() if slot != "trim" and re.search(rf"\b(?:{words})\b", low.split(",")[0]))
     trade = next((t for t in TRADES if re.search(rf"\b(?:for|of) (?:an? |the |my )?(?:\w+ ){{0,2}}?{t}s?\b", low)), "")
@@ -197,7 +197,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
         else:
             dyes[layer] = color
     helm, helm_more, on_helm = "", set(), piece == "helmet"  # on_helm: the words before were about the helmet: "a great helm with horns"
-    for part in re.split(r"\s*[,;.]\s*|\s+(?:with|and|but|also)\s+", low):
+    for part in re.split(r"\s*[,;.]\s*|\s+(?:covered (?:in|with)|with|and|but|also|bearing)\s+", low):
         if not part.strip():
             continue
         color, left = color_in(part), part

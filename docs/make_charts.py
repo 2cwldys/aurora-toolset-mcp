@@ -10,9 +10,11 @@ an upright one for phones. A light runs through each in the order in which thing
 A chart is boxes with their middle, and ways between their sides: "agent.r" is the middle of the right side, "mcp.r-14" is 14 higher (on top and bottom: further left).
 In a page: <picture><source media="(max-width: 600px)" srcset="images/flow_work_tall.svg"><img src="images/flow_work.svg" alt="..." width="100%"></picture>
 The one with the shelf, "One engine, many libraries", is drawn by shelf(): a new library that comes along gets a book in BOOKS.
+The one with bars, how large the game's own places are, is drawn by sizes(), from the numbers of the library scaling.
 Python 3 standard library only.
 """
 import argparse
+import json
 import math
 import re
 import sys
@@ -46,6 +48,7 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
          "all": ("🏰", "Better for all", "small models and large")}
 AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first": ("🏹", "The first attack", "out of the dark"), "dead": ("💀", "All of them dead?", "or 20 seconds later"), "next": ("🧌", "The next ones", "a wave, or their chief"),
           "over": ("🌙", "It is over", "for good, or not")}
+SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The goods", "game, haks, your own"), "level": ("⚖️", "The level", "nothing too dear"), "store": ("🏪", "The store", "beside its keeper"), "click": ("🪙", "A player", "clicks, or asks")}
 GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
          "own": ("📝", "A new one", "only for what is missing")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
@@ -153,6 +156,12 @@ CHARTS = {
                        ("walk.r", "first.l", "", "over"), ("first.r", "dead.l", "", "over"), ("dead.r", "next.l", "", "over"), ("next.r", "over.l", "", "over"), ("over.t", "walk.t", "ten minutes later, or every night", (422, 50, "middle"))]),
                    "tall": ((360, 600), {"walk": (180, 54, 184, 80), "first": (180, 172, 160, 80), "dead": (180, 290, 172, 80), "next": (180, 408, 176, 80), "over": (180, 538, 150, 84)}, [
                        ("walk.b", "first.t", "", "right"), ("first.b", "dead.t", "", "right"), ("dead.b", "next.t", "", "right"), ("next.b", "over.t", "", "right"), ("over.r", "walk.r", "some|time|later", (314, 214, "start"))])}),
+    "shop": (SHOP, "You say who sells what. The goods are looked for in the game, the haks and your own module, and those that are too dear for the level of the area are left out. What remains goes into a store beside its keeper, "
+             "and a player opens it with a click or a question. Say more, and the same store is changed", {
+                 "": ((830, 236), {"say": (90, 128, 152, 88), "look": (262, 128, 152, 88), "level": (430, 128, 140, 88), "store": (596, 128, 144, 88), "click": (754, 128, 128, 88)}, [
+                     ("say.r", "look.l", "", "over"), ("look.r", "level.l", "", "over"), ("level.r", "store.l", "", "over"), ("store.r", "click.l", "", "over"), ("store.t", "say.t", "say more, and the same store is changed", (343, 50, "middle"))]),
+                 "tall": ((360, 600), {"say": (180, 54, 170, 80), "look": (180, 172, 176, 80), "level": (180, 290, 160, 80), "store": (180, 408, 164, 80), "click": (180, 538, 150, 84)}, [
+                     ("say.b", "look.t", "", "right"), ("look.b", "level.t", "", "right"), ("level.b", "store.t", "", "right"), ("store.b", "click.t", "", "right"), ("store.r", "say.r", "say|more", (314, 214, "start"))])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
@@ -404,6 +413,36 @@ def shelf(form):
     return canvas(w, h, SHELF, "".join(out))
 
 
+MEASURES = IMAGES.parents[1] / "aurora_mcp" / "libraries" / "scaling" / "measures.json"
+PLACES = (("house", "Houses, inns"), ("castle", "Castles"), ("ruins", "Ruins"), ("crypt", "Crypts"), ("cave", "Caves, mines"), ("dungeon", "Dungeons"), ("wild", "Forests, roads"), ("town", "Towns"))
+PANELS = (("side", "Size: tiles of 10 m a side", 15, 5), ("fights", "Fights", 15, 5), ("chests", "Chests, barrels, crates", 35, 10))
+
+
+def sizes(form):
+    """How large the game's own places are, and what is in them: for each kind a bar in which half of them lie, and a dot for the one in the middle"""
+    its, tall = json.loads(MEASURES.read_text("utf-8"))["kinds"], form == "tall"
+    w, left, step, wide = (360, 116, 22, 204) if tall else (830, 124, 25, 196)
+    high = step * len(PLACES)
+    out, spots = [], [(left, 98 + i * (high + 62)) for i in range(3)] if tall else [(left + i * (wide + 36), 98) for i in range(3)]
+    plain = lambda x, y, words, anchor="middle", more="": f'<text x="{x:g}" y="{y:g}" class="s" style="text-anchor:{anchor}{more}">{escape(words)}</text>'
+    out.append(f'<text x="{w / 2:g}" y="30" class="t" style="font-size:{18 if tall else 20}px">How large the game\'s own places are</text>')
+    about = ("Half of them lie within the bar. The dot", "and the number are the one in the middle") if tall else ("Half of them lie within the bar. The dot and the number are the one in the middle",)
+    out += [plain(w / 2, 49 + 15 * i, line) for i, line in enumerate(about)]
+    for n, ((x0, y0), (key, title, most, tick)) in enumerate(zip(spots, PANELS)):
+        at = lambda value: x0 + wide * value / most
+        out.append(plain(x0, y0 - 12, title, "start", ";font-weight:600"))
+        out += [f'<path d="M{at(value):g} {y0}V{y0 + high}" stroke="#dfe6f7" stroke-opacity="{.4 if not value else .14}" stroke-width="1"/>' + plain(at(value), y0 + high + 15, str(value), more=";font-size:11px;fill-opacity:.75")
+                for value in range(0, most + 1, tick)]
+        for row, (kind, name) in enumerate(PLACES):
+            y, (low, middle, top) = y0 + step * (row + .5), its[kind][key]
+            if tall or not n:
+                out.append(plain(x0 - 10, y + 4, name, "end"))
+            out.append(f'<rect x="{at(low):g}" y="{y - 5:g}" width="{at(top) - at(low):g}" height="10" rx="4" fill="#c99a3b"/><circle cx="{at(middle):g}" cy="{y:g}" r="5" fill="#fff6d8" stroke="#141b3a" stroke-width="2"/>'
+                       + plain(at(top) + 9, y + 4, str(middle), "start", ";font-weight:600"))
+    return canvas(w, spots[-1][1] + high + 28, "How large the game's own places are, how many fights and how many containers they have. " + ". ".join(
+        f"{name}: {its[kind]['side'][1]} tiles a side, {its[kind]['fights'][1]} fights, {its[kind]['chests'][1]} containers" for kind, name in PLACES), "".join(out))
+
+
 def drawn(name, form):
     """One chart as .svg"""
     texts, about, forms = CHARTS[name]
@@ -451,7 +490,7 @@ def canvas(w, h, about, inside):
 def pictures():
     """{file name: svg}"""
     return {f"flow_{name}{'_' if form else ''}{form}.svg": drawn(name, form) for name, (_, _, forms) in CHARTS.items() for form in forms} | {
-        f"flow_engine{end}.svg": shelf(form) for end, form in (("", ""), ("_tall", "tall"))}
+        f"flow_engine{end}.svg": shelf(form) for end, form in (("", ""), ("_tall", "tall"))} | {f"flow_sizes{end}.svg": sizes(form) for end, form in (("", ""), ("_tall", "tall")) if MEASURES.is_file()}
 
 
 def wrong():
@@ -466,7 +505,7 @@ def main():
     parser = argparse.ArgumentParser(description="Draws the flow charts of the README and the docs")
     parser.add_argument("--check", action="store_true", help="draw nothing, only say what is old or missing")
     if parser.parse_args().check:
-        print("\n".join(faults := wrong()) or f"{len(CHARTS) + 1} charts, all in order")
+        print("\n".join(faults := wrong()) or f"{len(CHARTS) + 1 + MEASURES.is_file()} charts, all in order")
         return 1 if faults else 0
     wanted = pictures()
     for name, text in wanted.items():

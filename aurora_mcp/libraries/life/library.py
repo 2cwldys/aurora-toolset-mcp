@@ -4,6 +4,7 @@ import deeds
 import demands
 import jobs
 import living
+import module_check
 import reacted
 import reacting
 import responding
@@ -23,6 +24,7 @@ jobs.FINISHES.append(living.finish)
 scenes.POSERS.append(living.pose_of)
 scenes.TELLS.append(wiring.tells)
 LOOSE.append(living.loose_ends)
+module_check.CHAINS.append({"au_life": "AU_NEXT", "au_react": {"OnOpen": "AU_NEXT_OPENED", **{field: f"AU_NEXT_{name}" for name, field in wiring.FIELDS.items()}}})
 demands.WHOLE.append(reacted.hears)
 demands.HEARS.append(deeds.hears)
 demands.CHECKS += [reacted.checks, deeds.checks]

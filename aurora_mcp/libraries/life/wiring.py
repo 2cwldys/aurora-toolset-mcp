@@ -5,7 +5,7 @@ import re
 from nwn import gff
 
 import reacting
-from module_check import variables_of, with_variables
+from module_check import scripts_of, variables_of, with_variables
 
 FIELDS = {"SEES": "ScriptOnNotice", "SPELL": "ScriptSpellAt", "ATTACKED": "ScriptAttacked", "HURT": "ScriptDamaged", "ROBBED": "ScriptDisturbed", "ROUND": "ScriptEndRound", "TALK": "ScriptDialogue", "DIES": "ScriptDeath"}  # as in main() of au_react
 OWN = re.compile(r"AU_(?:REACTS|REACT_\d+|KEEP|FOOD|OPEN|CLOSED|SHOP|GO|WAIT|THERE|HOURS_\d+|(?:DO|AT|WHERE)_(?:R|H\d+)|WHERE)")
@@ -82,6 +82,16 @@ def on(entry, values):
         with_variables(entry, values)
 
 
+def watched(entry, tags):
+    """The script and the variables of a chest that these tags watch, or none any more. The script that stood there runs first. One of another library that came in front of it later stays there"""
+    those, keeps = scripts_of(entry, "OnOpen"), {}
+    if tags and "au_react" not in those:
+        entry["OnOpen"], keeps = gff.ResRef("au_react"), {"AU_NEXT_OPENED": those[0] if those else None}
+    elif not tags and those[:1] == ["au_react"]:
+        entry["OnOpen"], keeps = gff.ResRef(those[1] if len(those) > 1 else ""), {"AU_NEXT_OPENED": None}
+    with_variables(entry, keeps | {f"AU_WATCH_{n}": tag for n, tag in enumerate(tags, 1)}, lambda name: re.fullmatch(r"AU_WATCH_\d+", name))
+
+
 def scripts(entry):
     """Those of this library that somebody needs"""
     used = {script_of(entry, field) for field in ("ScriptHeartbeat", *FIELDS.values())}
@@ -135,4 +145,4 @@ def seen(entry, line):
 
 
 def where(how, what):
-    return what if what in ("inside", "home") else f"{how or 'at'} the {what}" if what else "where it stands"
+    return what if what in ("inside", "home") else f"in {what}" if what == reacting.SWAP else f"{how or 'at'} the {what}" if what else "where it stands"

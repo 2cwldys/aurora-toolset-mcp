@@ -53,6 +53,16 @@ def back_up(module, backups):
     return kept
 
 
+def keep(module, backups, last):
+    """After each save that came out whole: a copy for mend, and a backup every few minutes of work. last: when there was one -> when the latest was made"""
+    backups.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(module, last_whole(module, backups))
+    if time.time() - last > OFTEN:
+        back_up(module, backups)
+        return time.time()
+    return last
+
+
 def working_copy(original, backups):
     """Your original is never opened: the agent works on NAME_agent.mod beside it."""
     original = Path(original).resolve()

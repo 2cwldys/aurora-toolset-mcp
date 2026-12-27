@@ -1,0 +1,132 @@
+# How far two small areas lead, what is missing until level 3, and what the second one lacks beside others of its kind
+world: test_scaling.den
+call: new_area(name="Goblin Den", tileset="Keep", rooms="three empty chambers in a row")
+call: place(area="Goblin Den", things=[{"what": "Goblin", "x": 24, "y": 85}, {"what": "Goblin", "x": 26, "y": 85}, {"what": "Goblin", "x": 28, "y": 85}, {"what": "Goblin Chief", "x": 75, "y": 105}])
+call: new_area(name="Old Crypt", tileset="Keep", rooms="three empty chambers in a row")
+call: place(area="Old Crypt", things=[{"what": "Goblin Elite", "x": 24, "y": 85}])
+call: grade(area="", what="is my module enough for two players from level 1 to 3?")
+call: grade(area="Old Crypt", what="is it large enough for level 7?")
+call: grade(area="Old Crypt", what="how much experience does it give?")
+call: grade(area="", what="how large should a crypt for level 7 be?")
+call: grade(area="", what="how many areas do I need for levels 1 to 3?")
+also: shown first, and made after a yes
+shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS, scaling grading.ASKED, scaling grading.ASKED 2
+accepted: after update 331, 2026-12-26, 2d42d0bd: the first one
+---
+said 1
+  - Made and saved: goblinden (Goblin Den), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 3 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 115, to 2
+  - 2: Floor, about 3 x 5 tiles, middle at x 25, y 85, to 1, 3
+  - 3: Floor, about 5 x 3 tiles, middle at x 75, y 105, to 2, 4
+  - 4: Floor, about 3 x 3 tiles, middle at x 15, y 35, to 3
+  - Exit 1 at tile (0, 11), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Goblin Den at 5.0, 115.0, looking south
+  - 1 door in Goblin Den leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 119.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - OK: creature Goblin at (24, 85) m
+  - OK: creature Goblin at (26, 85) m
+  - OK: creature Goblin at (28, 85) m
+  - OK: creature Goblin Chief at (75, 105) m
+said 3
+  - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 3 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 115, to 2
+  - 2: Floor, about 3 x 5 tiles, middle at x 25, y 85, to 1, 3
+  - 3: Floor, about 5 x 3 tiles, middle at x 75, y 105, to 2, 4
+  - 4: Floor, about 3 x 3 tiles, middle at x 15, y 35, to 3
+  - Exit 1 at tile (0, 11), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - 1 door in Old Crypt leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 119.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 4
+  - OK: creature Goblin Elite at (24, 85) m
+said 5
+  - On Paper: 2 players from level 1, every fight won once, the easiest area first. XP Scale of the module: 10 (the usual one).
+  - - Goblin Den (for level 1): 2 fights, 16 experience each. They come with level 1
+  - - Old Crypt (for level 5): 1 fight, 64 experience each. They come with level 1
+  - At the end each has 80 experience: level 1.
+  - NOT ENOUGH for level 3: that begins with 300, and 220 are missing. Any of these brings them there, or some of each: XP Scale 40 instead of 10: set_properties("module", {"XP Scale": 40}); quests that give each of them 220 more; about 55 more fights that are fair for them.
+  - Too hard on the way: Old Crypt is for level 5, and they come with 1.
+  - One player alone would be level 2 at the end, for experience is divided.
+said 6
+  - Old Crypt beside 33 crypts of the game's own campaigns. Half of them lie between the two numbers: it is what is usual, and no rule.
+  - - 12 x 12 tiles: large, mostly 7 to 10 a side
+  - - 3 rooms: usual, mostly 3 to 10
+  - - 1 fight: few, mostly 3 to 11
+  - - 1 enemy: few, mostly 10 to 35
+  - - 0 chests and other containers: few, mostly 7 to 22
+  - - 0 traps: few, mostly 2 to 9
+  - It is rather empty for its size: 2 more fights (make_encounter, or place with monsters), about one for each room, with something to find behind them, would make it like the others.
+said 7
+  - Old Crypt (its fights are fair for level 4): 1 fight with about 1 enemy, each won once, XP Scale 10.
+  - 4 players of level 4: 45 experience each, 11 % of the way from level 4 to 5. About 9 areas like this one for a level.
+said 8
+  - Counted in 33 crypts of the game's own campaigns. Half of them lie between the two numbers, so it is what is usual, and no rule:
+  - - Size: 7 x 7 to 10 x 10 tiles of 10 m, 9 x 9 in the middle
+  - - Rooms: 3 to 10, 6 in the middle
+  - - Fights: 3 to 11, 6 in the middle
+  - - Enemies: 10 to 35, 20 in the middle
+  - - Chests and other containers: 7 to 22, 16 in the middle
+  - - Traps: 2 to 9, 6 in the middle
+  - - About one fight for each room, 2 or 3 enemies in it
+  - For 4 players of level 7 a fair fight is one enemy of challenge 7, two of 5 or four of 3; a boss up to 11. Nothing that they find is dearer than 700 gold.
+  - Then: grade(area, "make this fit for a party of 4 of level 7") sees to fights, chests and traps.
+said 9
+  - 4 players from level 1 to 3 with XP Scale 10 (the usual one), if each fight is fair for them and won once:
+  - - Level 1 to 2: 100 experience each, about 10 fights in 4 areas
+  - - Level 2 to 3: 200 experience each, about 10 fights in 4 areas
+  - Altogether about 20 fights in 7 areas, with 3 fights in each up to level 4 and 7 above, as the game's own campaigns have them.
+  - That is much work. With XP Scale 15 about two areas for each level are enough: set_properties("module", {"XP Scale": 15}). Quests that give experience help, too.
+module
+  au_barred.nss: as in libraries/life/scripts
+  goblinden.are: "Goblin Den", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 11, turned 2
+    tiles, north on top: number/turns^height
+      | 39/2 0/3 0/0 0/1 0/1 6/1 14/0 14/0 14/0 6/0 0/3 0/0
+      | 2/0 7/1 14/0 8/0 3/1 15/1 33/0 33/3 33/2 14/3 0/0 0/1
+      | 0/0 14/1 33/3 14/3 0/0 7/2 14/2 14/2 14/2 6/3 0/1 0/2
+      | 0/3 14/1 33/2 14/3 0/3 3/2 0/2 0/3 0/0 0/3 0/0 0/2
+      | 0/0 14/1 33/1 14/3 0/1 3/0 0/3 0/3 0/2 0/3 0/1 0/2
+      | 0/2 6/2 14/2 6/3 0/3 3/2 0/3 0/1 0/0 0/2 0/3 0/1
+      | 0/2 0/0 0/0 0/1 0/3 3/0 0/3 0/0 0/0 0/0 0/1 0/3
+      | 6/1 14/0 8/0 3/3 3/1 2/1 0/0 0/1 0/1 0/3 0/2 0/2
+      | 14/1 33/2 14/3 0/1 0/1 0/0 0/2 0/2 0/1 0/3 0/0 0/1
+      | 6/2 14/2 6/3 0/1 0/2 0/3 0/0 0/3 0/3 0/1 0/1 0/2
+      | 0/2 0/1 0/1 0/0 0/1 0/3 0/2 0/3 0/2 0/1 0/2 0/2
+      | 0/3 0/0 0/2 0/2 0/3 0/0 0/1 0/2 0/0 0/0 0/2 0/2
+    lights: a is 4 14 3 3
+  goblinden.git
+    creature t_chief: at 75.0 105.0, 0°
+    creature t_goblin: at 24.0 85.0, 0°
+    creature t_goblin: at 26.0 85.0, 0°
+    creature t_goblin: at 28.0 85.0, 0°
+    door nw_door_normal: at 5.0 119.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area goblinden, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 115.00
+  oldcrypt.are: "Old Crypt", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 11, turned 2
+    tiles, north on top: number/turns^height
+      | 39/2 0/3 0/3 0/1 0/2 6/1 14/0 14/0 14/0 6/0 0/2 0/2
+      | 2/0 7/1 14/0 8/0 3/1 15/1 33/0 33/3 33/2 14/3 0/0 0/2
+      | 0/3 14/1 33/3 14/3 0/2 7/2 14/2 14/2 14/2 6/3 0/0 0/2
+      | 0/0 14/1 33/2 14/3 0/0 3/2 0/1 0/2 0/2 0/3 0/0 0/3
+      | 0/0 14/1 33/1 14/3 0/3 3/0 0/0 0/3 0/1 0/3 0/0 0/3
+      | 0/2 6/2 14/2 6/3 0/2 3/2 0/1 0/3 0/0 0/1 0/1 0/2
+      | 0/3 0/2 0/3 0/0 0/0 3/0 0/3 0/0 0/1 0/2 0/3 0/1
+      | 6/1 14/0 8/0 3/3 3/1 2/1 0/0 0/1 0/2 0/3 0/2 0/0
+      | 14/1 33/2 14/3 0/2 0/3 0/3 0/0 0/0 0/3 0/3 0/1 0/1
+      | 6/2 14/2 6/3 0/3 0/1 0/3 0/1 0/1 0/1 0/3 0/0 0/2
+      | 0/3 0/3 0/2 0/3 0/0 0/0 0/1 0/0 0/1 0/3 0/0 0/2
+      | 0/1 0/3 0/2 0/1 0/3 0/3 0/2 0/3 0/1 0/2 0/1 0/1
+    lights: a is 4 14 3 3
+  oldcrypt.git
+    creature t_elite: at 24.0 85.0, 0°
+    door nw_door_normal: at 5.0 119.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"

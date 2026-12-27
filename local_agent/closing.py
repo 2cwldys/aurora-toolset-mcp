@@ -6,6 +6,9 @@ NOTE = re.compile(r"^(?:- )?(NOT as said|Not placed|NOT FINISHED|LEFT OUT|NOBODY
 CALL = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)*\(")  # what follows is meant for the model
 SOMEBODY = re.compile(r"^(?:Shown: |Made |Changed )['\"]([^\n]+?)['\"], blueprint [^:\n]+: [^\n]*?\b(?:Good|Neutral|Evil)\b", re.M)  # and not the axe that was made for him, for only people have an alignment
 OFFERS = re.compile(r"\b(?:would you like|do you want|shall i|should i|want me to|anything else|let me know)\b", re.I)  # the program asks that itself
+FILLS = r"(?:(?:now|first|so|then|next|also|okay|ok|alright|hmm+|wait|actually|but|and|great|good|since\b[^,]*|as\b[^,]*|because\b[^,]*|before\b[^,]*)\b[,.!]?\s+)*"
+ALOUD = re.compile(rf"^[\W_]*{FILLS}(?:the user\b|(?:i|we)(?:['’]ll| will)? (?:still |also |now |just )*(?:need|have|ought) to\b|(?:i|we) (?:still |also |now |just |probably )*(?:should|must)\b(?!.*\?)"  # what a model says to itself
+                   r"|(?:based on|according to|looking at|from) (?:the |my |this )?(?:guide|answer|tools?|result|instructions?|rules?|context)\b|let me (?:first )?(?:think|check|re-?read|look at the (?:guide|tools?|answer))\b|my (?:task|instructions?)\b)", re.I)
 NAMED, TOLD = 6, 4  # so many people are named, and so many things that went wrong
 
 
@@ -15,6 +18,14 @@ def plain(note):
     if call := CALL.search(note):
         note = note[:max(note.rfind(". ", 0, call.start()), 0)]
     return note.strip(" .")
+
+
+def spoken(text, tools=()):
+    """What of a model's words is said to the user. Small ones think aloud: "The user has taken the second picture. Now I need to build it", and tell which tool they will call with which words"""
+    calls = re.compile(rf"\b(?:{'|'.join(map(re.escape, tools))})\b") if tools else None
+    all_of_it = re.split(r"(?<=[.!?:])\s+(?=[\"'“(*]*[A-Z])", text)
+    left = [one for one in all_of_it if not ALOUD.match(one) and not (calls and calls.search(one))]
+    return text if len(left) == len(all_of_it) else " ".join(left)
 
 
 def question(answer):

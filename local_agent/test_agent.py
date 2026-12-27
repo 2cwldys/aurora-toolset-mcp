@@ -29,6 +29,7 @@ import closing
 import demands
 import engine
 import oldnames
+import picked
 import popup
 import toolbox
 import turns
@@ -128,6 +129,48 @@ def of_server(*names):
 def tool(called, need=(), /, **takes):
     return {"function": {"name": called, "parameters": {"required": list(need), "properties": {
         key: {"type": kind} if isinstance(kind, str) else kind for key, kind in takes.items()}}}}
+
+
+class Chosen(unittest.TestCase):
+    """Which of three pictures somebody takes, and what else they wish in the same breath"""
+    HAMMERS = {"title": "A dwarven war hammer with glowing blue runes", "then": "imagine(take={})", "of": 3}
+
+    def test_what_people_say(self):
+        for said, number, rest in (
+                ("I take the second picture. Now make the war hammer after it, as a weapon that I can wield.", 2, "Now make the war hammer after it, as a weapon that I can wield."), ("the second one please", 2, ""),
+                ("I like picture 3 best, but with red runes", 3, "with red runes"), ("Number 2, and put it in the hands of the guard", 2, "put it in the hands of the guard"), ("2", 2, ""), ("number two!", 2, ""),
+                ("No. 2 please", 2, ""), ("#2", 2, ""), ("the last one", 3, ""), ("the middle one", 2, ""), ("the one in the middle", 2, ""), ("the left one", 1, ""), ("the one on the right", 3, ""),
+                ("that's nice, the second one!", 2, ""), ("the second hammer, please. And give it 1d6 cold damage", 2, "give it 1d6 cold damage"), ("Build the hammer after picture 2", 2, "Build the hammer"),
+                ("Could you please do number 3?", 3, ""), ("I would like the second one, with a longer shaft", 2, "with a longer shaft"), ("take the first picture and make the statue after it", 1, "make the statue after it"),
+                ("On the preview page the user takes number 2 of 'A lamp': imagine(take=2)", 2, "")):
+            self.assertEqual(picked.picked(said, self.HAMMERS), (number, rest), said)
+
+    def test_what_is_not_plain_is_left_to_the_model(self):
+        for said in ("the second or the third?", "not the second one", "I don't like the second one", "hang the second picture on the wall of the inn", "First, make a room for it", "make a gallery with three pictures",
+                     "I want 2 guards", "paint two more", "yes", "none of them", "the fourth one", "number 7", "the first two are nice", "the head of the first and the shaft of the second", "the right one",
+                     "I like the first one, but take the second one", "then the second room gets a bed", "which one is the second?", "one", "give the second guard this hammer", "make a second hammer"):
+            self.assertEqual(picked.picked(said, self.HAMMERS), (0, said), said)
+
+    def test_which_one_they_want_otherwise(self):
+        """"Number 2, but with red runes" changes exactly that picture. What becomes of the thing, such as who carries it, is no change of a picture"""
+        hammers = self.HAMMERS | {"changes": "different"}
+        for said, number, words in (
+                ("number 2, but with red runes", 2, "red runes"), ("change number 2: a bigger head", 2, "a bigger head"), ("Change picture 3 so that it has a longer handle", 3, "a longer handle"), ("make the head of number 2 bigger", 2, "the head bigger"),
+                ("can you make the runes on the first one red?", 1, "the runes red"), ("number 2 needs a longer handle", 2, "a longer handle"), ("the last one without the spike", 3, "without the spike"), ("number 1, only darker", 1, "darker"),
+                ("Could you change the second hammer? The handle is too short", 2, "The handle is too short"), ("I love number 3, just give it a spike at the back", 3, "a spike at the back"), ("the left one with silver instead of gold", 1, "silver instead of gold"),
+                ("I take the second one but the head should be much bigger", 2, "the head should be much bigger"), ("number 2, and the runes in red", 2, "the runes in red"), ("the first picture with golden rivets, please", 1, "golden rivets"),
+                ("On the preview page the user wants number 2 of 'A lamp' changed: imagine(take=2, different=\"the runes \\\"red\\\"\")", 2, 'the runes "red"')):
+            self.assertEqual(picked.changed(said, hammers), (number, words), said)
+            self.assertEqual(picked.changed(said, self.HAMMERS), (0, ""), said)  # the server doesn't say that they can be changed
+        for said in ("the second one please", "Number 2, and put it in the hands of the guard", "take the first picture and make the statue after it", "the second hammer, please. And give it 1d6 cold damage", "number 3, as a longsword +2", "number 2, call it Doomhammer",
+                     "number 2 with 1d6 fire damage", "the first one, the guard shall carry it", "paint others, with a longer shaft", "a bigger head", "the guard needs a longer sword", "change the second room: a bigger bed", "number 7 with a bigger head",
+                     "the second or the third, but bigger?", "On the preview page the user takes number 2 of 'A lamp': imagine(take=2)"):
+            self.assertEqual(picked.changed(said, hammers), (0, ""), said)
+
+    def test_how_many_there_are_counts(self):
+        self.assertEqual([picked.picked("the last one", self.HAMMERS | {"of": of})[0] for of in (2, 4)], [2, 4])
+        self.assertEqual([picked.picked("the middle one", self.HAMMERS | {"of": of})[0] for of in (2, 3)], [0, 2])  # two have no middle
+        self.assertEqual(picked.picked("the second one", {}), (0, "the second one"))  # nothing is to be chosen
 
 
 class Slips(unittest.TestCase):
@@ -650,6 +693,69 @@ class Tests(unittest.TestCase):
             self.assertEqual([m["content"] for m in told], ["(My tags on the preview page.)", f"{wish}\n(Tag 3: the Throne at 25, 43 m.)"] if more else [wish])
             self.assertEqual("images" in told[0], more)
 
+    PICTURES = {"title": "A dwarven war hammer with glowing blue runes", "then": "imagine(take={})", "of": 3}
+
+    def painted(self, *more, says="The user's picture of 'a dwarven war hammer': hammer.png\n- It is wide."):
+        """Three pictures are painted, and the user has taken none yet -> (the agent, {what it is asked: the wish that went along})"""
+        wishes = []
+
+        class Painted(Toolset):
+            async def call_tool(it, name, args, meta=None, **_):
+                it.did.append((name, args))
+                wishes.append((name, (meta or {}).get("wish")))
+                text = says if args.get("take") else "3 pictures are painted." if name == "imagine" else f"{name} done"
+                return SimpleNamespace(is_error=says == "" and bool(args.get("take")), content=[SimpleNamespace(type="text", text=text), SimpleNamespace(type="image", data="cGlj")],
+                                       meta={"aurora": {"worked": [], **({"choice": self.PICTURES} if name == "imagine" and not args.get("take") else {})}})
+        it = self.make([[use("imagine", what="a dwarven war hammer")], [words("Which one do you like best?")], *more], more=["imagine", "make_thing", "look_at_tags"])
+        it.client = self.tools = Painted()
+        asyncio.run(it.work("First paint me how it could look: a dwarven war hammer with glowing blue runes. Build nothing yet."))
+        self.assertEqual(it.choice, self.PICTURES)
+        self.tools.did.clear()
+        wishes.clear()
+        return it, wishes
+
+    def test_the_picture_that_they_take_is_taken_by_the_program(self):
+        """Tried with qwen3.5:9b and the real painter: after "I take the second picture" it furnished a room with a painting, and the hammer was made without the picture"""
+        said = "I take the second picture. Now make the war hammer after it, as a weapon."
+        it, wishes = self.painted([use("make_thing", what="a dwarven war hammer")], [words("There it is.")])
+        asyncio.run(it.work(said))
+        self.assertEqual(self.tools.did[:2], [("imagine", {"take": 2}), ("make_thing", {"what": "a dwarven war hammer"})])
+        first = "First paint me how it could look: a dwarven war hammer with glowing blue runes. Build nothing yet"
+        self.assertEqual({wish for name, wish in wishes[1:]}, {f"{first}. Now make the war hammer after it, as a weapon."})  # "the second picture" is no thing to be made, and what they wished before goes on
+        told = self.ollama.asked[2]["messages"][-2:]
+        self.assertEqual([one["content"].split("\n(No wish")[0] for one in told], ["(The picture that I took.)", f"{said}\n(The user's picture of 'a dwarven war hammer': hammer.png\n- It is wide.)"])
+        self.assertEqual((told[0]["images"], it.choice), (["cGlj"], {}))
+        self.assertIn("Takes number 2: a dwarven war hammer with glowing blue runes", self.out.getvalue())
+
+    def test_taking_one_on_the_page_is_the_same(self):
+        it, wishes = self.painted([words("I build it.")])
+        asyncio.run(it.work("On the preview page the user takes number 3 of 'A dwarven war hammer with glowing blue runes': imagine(take=3)"))
+        self.assertEqual(self.tools.did, [("imagine", {"take": 3})])
+        self.assertTrue(it.wished.endswith("Build nothing yet."), it.wished)
+        it.wished, it.choice = "", self.PICTURES  # a talk that was taken up again
+        asyncio.run(it.work("number 1, with a longer shaft"))
+        self.assertEqual(it.wished, "A dwarven war hammer with glowing blue runes. with a longer shaft")
+
+    def test_the_picture_that_they_want_otherwise_is_changed_by_the_program(self):
+        """A small model would have to find the right tool, the number and the words. The program has all three, and the wish stays what it was: "a bigger head" is about the picture, and no head has to stand anywhere"""
+        self.PICTURES = self.PICTURES | {"changes": "different"}
+        for said in ("number 2, but with a bigger head", "On the preview page the user wants number 2 of 'A dwarven war hammer with glowing blue runes' changed: imagine(take=2, different=\"a bigger head\")"):
+            for answer, seen in (("3 pictures are there. They have not taken one yet. Ask which one comes closest.", "(The pictures now.)"), ("The user's picture of 'a dwarven war hammer': hammer.png", "(The picture that I took.)")):
+                it, wishes = self.painted([words("Which one is it?")], says=answer)
+                asyncio.run(it.work(said))
+                self.assertEqual(self.tools.did, [("imagine", {"take": 2, "different": "a bigger head"})])
+                told = self.ollama.asked[2]["messages"][-2:]
+                self.assertEqual((told[0]["content"], told[1]["content"].split("\n(No wish")[0]), (seen, f"{said}\n({answer})"))
+                self.assertTrue(it.wished.endswith("Build nothing yet."), it.wished)
+                self.assertIn("Changes number 2: a bigger head", self.out.getvalue())
+
+    def test_what_takes_no_picture_stays_as_it_was_said(self):
+        for said in ("Hang the second picture on the wall of the inn", "the second or the third?", "paint others, with a longer shaft"):
+            it, wishes = self.painted([words("Well.")])
+            asyncio.run(it.work(said))
+            self.assertEqual((self.tools.did, it.choice), ([], self.PICTURES), said)
+            self.assertIn(said, self.ollama.asked[2]["messages"][-1]["content"])
+
     def test_the_page_is_heard_while_nothing_is_in_work(self):
         it, folder = self.make([]), Path(self.enterContext(tempfile.TemporaryDirectory())) / "page"
         agent.inbox.leave("On the preview page, about 'Box' (preview 5): Yes, make it: make_it(5)\nTag 1: the lid of Box.", folder)
@@ -810,6 +916,21 @@ class Tests(unittest.TestCase):
         it = self.make([[words("Let me look.")]] * 9)  # and not for ever
         asyncio.run(it.work("a pond"))
         self.assertEqual(len(self.ollama.asked), 1 + agent.NUDGES)
+
+    def test_what_it_says_to_itself_is_not_said_to_the_user(self):
+        """"The user has taken the second picture. Now I need to build it after the picture. I'll use make_thing" stood in the window, for the user to read. The words are from a talk of qwen3.5:9b"""
+        for said, left in (("The user has taken the second picture of the dwarven war hammer. Now I need to build it after the picture they selected.", ""), ("The hall is there. I'll need to create an area first. Let me do that.", "The hall is there. Let me do that."),
+                           ("I'll use make_thing to create this weapon in the user's module.", ""), ("Based on the guide, I should first show what was built.", ""), ("Okay, now I have to open the module.", ""), ("Since no module is open, I need to create one.", ""),
+                           ("Let me place the guards.", "Let me place the guards."), ("Should I add a well?", "Should I add a well?"), ("I should add a well, or would you like a fountain?", "I should add a well, or would you like a fountain?"),
+                           ("The hammer is on the altar.  It glows blue.", "The hammer is on the altar.  It glows blue."), ("- a guard\n- a well", "- a guard\n- a well"), ("I must say, it looks grand!", "")):
+            self.assertEqual(closing.spoken(said, {"make_thing", "new_area"}), left, said)
+        it = self.make([[words("The user wants a look at it. I need to call the tool.\nI look at it now.\n"), use("look", a=1)], [words("The user has seen it.")]])
+        asyncio.run(it.work("a pond"))
+        shown = self.out.getvalue()
+        self.assertIn("I look at it now.", shown)
+        self.assertNotIn("The user wants a look", shown)
+        self.assertIn("The user has seen it.", shown)  # it said nothing else, and silence would be worse
+        self.assertIn("The user wants a look at it.", json.dumps(it.messages))  # the model itself keeps its thread
 
     def test_no_part_of_a_wish_is_forgotten(self):
         king = "I want to make a dining hall filled with the king and his loyal servants. Do their dialogue and clothes, and make it a castle interior."
@@ -2040,7 +2161,7 @@ class Parity(unittest.TestCase):
     def test_words_open_the_right_groups(self):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
-                             ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
+                             ("a merchant who sells swords", "windows shops"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("take the Old Mill from Chapter1 over into my module", "scripts"), ("bring the inn out of my old module", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"), ("pack the harbor for Anna", "sharing"), ("hand my part over to the others", "sharing"),
                              ("take a screenshot of the village", "keep"), ("save this as a recipe", "keep"), ("make a guard_post at the old bridge", "keep"), ("make a guard post at the old bridge", ""), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
@@ -2053,6 +2174,18 @@ class Parity(unittest.TestCase):
         self.assertEqual(box.read("guide", {"topic": "windows"}, ""), ["windows"])
         self.assertEqual(box.read("guide", {"topic": "make_tileset"}, ""), ["tilesets"])
         self.assertEqual(box.open, ["windows", "tilesets"])
+
+    def test_an_editor_without_windows_needs_no_tools_for_them(self):
+        """They would only be refused there, and a small model tries them again and again"""
+        self.assertIn(toolbox.HANDLESS, (Path(__file__).resolve().parent.parent / "aurora_mcp/aurora_mcp.py").read_text("utf-8"))
+        box, wish = self.box(), "open the menu and press the button of the wizard"
+        self.assertEqual(box.heard(wish), ["windows"])
+        box.read("open_module", {"module": "mill"}, f"Working on mill_agent.mod. It is open in the editor for files, {toolbox.HANDLESS}: each tool that needs a window is refused.")
+        self.assertEqual((box.heard(wish), "click" in box.offered, "windows" in box.groups, "scripts" in box.groups), ([], False, False, True))
+        self.assertNotIn("windows:", box.asks()["function"]["description"])
+        self.assertEqual(box.called("click", {"x": "4", "y": "5"}), {"x": 4, "y": 5})  # it comes to the server all the same, which says what to call instead
+        box.read("open_module", {"module": "mill"}, "Working on mill_agent.mod. It is ready.")
+        self.assertEqual(box.heard(wish), ["windows"])
 
 
 if __name__ == "__main__":

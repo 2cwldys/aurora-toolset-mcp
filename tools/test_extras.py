@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -221,12 +222,12 @@ class Real(unittest.TestCase):
     """What stands in this folder"""
     def test_each_names_what_it_fetches(self):
         """Each file has an address that doesn't change, a size and a checksum: nobody can put something else into its place"""
-        self.assertEqual(extras.names(), ["moonglow", "pictures", "voices"])
+        self.assertEqual(extras.names(), ["moonglow", "node", "pictures", "voices"])
         for name in extras.names():
             one = extras.named(name)
             for size in one.pinned.get("sizes", [""]):
                 for piece in one.pieces(size):
-                    self.assertRegex(piece.site, r"^https://(?:github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
+                    self.assertRegex(piece.site, r"^https://(?:nodejs\.org/dist/v[\d.]+/|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
                     self.assertRegex(piece.name, r"^[\w.-]+$")
                     self.assertRegex(piece.checksum, r"^[0-9a-f]{64}$", piece.name)
                     self.assertGreater(piece.size, 1000, piece.name)
@@ -241,6 +242,34 @@ class Real(unittest.TestCase):
             for word in ("--yes", "--newer", "--try", "--remove"):
                 self.assertIn(word, cmd, name)
         self.assertRegex((HERE.parent / "linux" / "aurora.sh").read_text("utf-8"), r"extras\)(?s:.{0,160})tools\\extras\.py' \"\$@\"")
+
+    def test_the_local_agents_folder_has_the_painters_script_too(self):
+        """Whoever sets up a local agent looks there, beside setup_ollama.cmd, and for the name Stable Diffusion: as install_pictures.cmd the owner didn't find it. It gives on all words, and says how it ended"""
+        cmd, sh = (HERE.parent / "local_agent" / f"setup_stable_diffusion.{kind}" for kind in ("cmd", "sh"))
+        self.assertIn('/../tools/install_pictures.sh" "$@"', sh.read_text("utf-8"))
+        done = self.begun(cmd, {"tools/install_pictures.cmd": "@echo off\r\necho got %*\r\nexit /b 7\r\n"}, "--try", "two words", "--yes")
+        self.assertEqual((done.returncode, done.stdout.strip()), (7, 'got --try "two words" --yes'), done.stderr)
+
+    def begun(self, script, others, *words):
+        """A script of this project in a folder where only these others lie beside it, begun as an agent begins it: there Windows doesn't look into the folder it is in"""
+        if sys.platform != "win32":
+            self.skipTest("a script of Windows")
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name, text in {str(script.relative_to(HERE.parent)): script.read_text("utf-8"), **others}.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(text, "utf-8", newline="\r\n" if "\r" not in text else "")
+        return subprocess.run(["cmd", "/c", str(folder / script.relative_to(HERE.parent)), *words], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120,
+                              env=os.environ | {"NoDefaultCurrentDirectoryInExePath": "1"}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    def test_each_script_finds_setup_whoever_begins_it(self):
+        """'setup.cmd' is not recognized as an internal or external command: it lay right there, but an agent had begun the script"""
+        scripts = [file for folder in (HERE.parent, HERE, HERE.parent / "local_agent") for file in sorted(folder.glob("*.cmd")) if "call setup.cmd" in (text := file.read_text("utf-8")) or 'setup.cmd" --quiet' in text]
+        self.assertGreaterEqual(len(scripts), 6)
+        for script in scripts:
+            with self.subTest(script.name):
+                done = self.begun(script, {"setup.cmd": "@echo off\r\necho sets up %*\r\nexit /b 5\r\n"})
+                self.assertIn("sets up --quiet", done.stdout, done.stderr)
+                self.assertEqual(done.returncode, 1)  # it says so and stops
 
     def test_each_is_explained(self):
         told = (HERE / "README.md").read_text("utf-8")

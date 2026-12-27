@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE))
 import all_tests  # noqa: E402
 import causes  # noqa: E402
 import harness  # noqa: E402
+import what_changed  # noqa: E402
 
 RED = '''..E.
 ======================================================================
@@ -122,11 +123,33 @@ class Here(unittest.TestCase):
             self.assertIn(f"\n{red} of {red + 6} are RED: ", told)
             self.assertIn("\n== aurora_mcp/libraries/lamps/test_lamps.py\nFAIL: test_oil", told)  # GitHub's page begins to show it here
             self.assertIn("utf-8 \u2192", told)
+        for part, red in (("1/2", "aurora_mcp/libraries/lamps/test_lamps.py"), ("2/2", "window/test_window.py")):  # two computers on GitHub share the same eight
+            said = []
+            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}):
+                self.assertEqual(all_tests.main(["--part", part], self.dir, said.append), 1)
+            self.assertIn(f"\n1 of 4 are RED: {red}", said[-1])
         with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as ran:
             self.assertEqual(all_tests.main(["Tests.test_3"], self.dir), 0)
         self.assertEqual(ran.call_args[0][0][1:], ["aurora_mcp/test_harness.py", "Tests.test_3"])
         begun = harness.subprocess.run([sys.executable, "-c", "import runpy, sys; runpy.run_path(sys.argv[1])", str(HERE / "all_tests.py")], cwd=self.dir, capture_output=True, text=True, creationflags=harness.NO_WINDOW)
         self.assertEqual((begun.returncode, begun.stderr), (0, ""))  # a program, and not only something that the tests import
+
+    def test_the_computers_that_share_the_tests_do_all_of_them(self):
+        """Each test on one of them, the long ones spread, and none of the shares forgotten in the workflow"""
+        every = all_tests.parts(HERE.parent, github=True)
+        shares = [all_tests.portion(every, part) for part in ("1/2", "2/2")]
+        self.assertEqual(sorted(one.name for some in shares for one in some), sorted(one.name for one in every))
+        self.assertLessEqual(abs(sum("test_harness " in one.name for one in shares[0]) - sum("test_harness " in one.name for one in shares[1])), 1)
+        for wrong in ("0/2", "3/2", "2", "half"):
+            with self.assertRaises(SystemExit, msg=wrong):
+                all_tests.portion(every, wrong)
+        jobs = what_changed.jobs_in((HERE.parent / ".github/workflows/checks.yml").read_text("utf-8"))
+        shared = [body for _, body in re.findall(r"^  ([\w-]+):\n((?:(?:    .*)?\n)+)", jobs, re.M) if re.search(r"/?test(?:\.cmd)? --part", body)]
+        self.assertEqual(len(shared), 2)
+        for body in shared:
+            parts = re.findall(r'"(\d+/\d+)"', re.search(r"^        part: \[(.+?)\]", body, re.M)[1])
+            self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
+            self.assertIn("--part ${{ matrix.part }}", body)
 
     def test_the_names_of_tests_are_read_without_running_them(self):
         self.write("t.py", "raise SystemExit\nclass A:\n    def test_x(self): pass\n    def help(self): pass\nclass B:\n    def test_y(self): pass\n")

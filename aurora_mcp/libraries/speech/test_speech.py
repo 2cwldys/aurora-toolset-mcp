@@ -92,11 +92,14 @@ class Words(unittest.TestCase):
                 ("the king and his servants", ["king", "servants"], [], 0, ""), ("Give the king and his servants a voice", ["king", "servants"], [], 0, ""), ("Give Marta and a guard an old, hoarse voice", ["Marta", "guard"], ["old", "gruff"], 0, ""), ("let me hear what the guard says", ["guard"], [], 0, ""),
                 ("Marta sounds older", ["Marta"], ["older"], 0, ""),
                 ("Marta: old, hoarse", ["Marta"], ["old", "gruff"], 0, ""), ("the second voice for Marta", ["Marta"], [], 2, ""), ("voice 3 for Old Tom", ["Old Tom"], [], 3, ""), ("Marta: another voice", ["Marta"], [], -1, ""),
-                ("everybody", [], [], 0, ""), ("the guard whispers 'Halt!'", ["guard"], [], 0, "Halt!"), ("Marta: silent", ["Marta"], [], 0, "")):
+                ("everybody", [], [], 0, ""), ("the guard whispers 'Halt!'", ["guard"], [], 0, "Halt!"), ("Marta: silent", ["Marta"], [], 0, ""),
+                ("Ysolde: an old man, deep, slow", ["Ysolde"], ["old", "deep", "slow", "man"], 0, ""), ("Marta: slower", ["Marta"], ["slower"], 0, ""), ("Marta sounds sad and speaks slowly", ["Marta"], ["slow"], 0, "")):
             order, unknown = speech.understood(sentence)
             self.assertEqual((order.who, [one.name for one in order.traits], order.number, order.line, unknown), (who, traits, number, line, []), sentence)
         self.assertEqual((speech.understood("the guard whispers 'Halt!'")[0].way.name, speech.understood("Marta: silent")[0].silent), ("whispers", True))
         self.assertEqual(speech.understood("Marta: old and purple")[1], ["purple"])
+        for sentence, way in (("Ysolde: an old man, deep, slow", None), ("Marta: slower", None), ("Marta sounds sad and speaks slowly", "sad"), ("Marta says 'Go away' slowly", "slowly"), ("Marta: tired", "tired")):
+            self.assertEqual(getattr(speech.understood(sentence)[0].way, "name", None), way, sentence)
 
     def test_what_is_kept_of_a_voice(self):
         traits = lambda words: casting.heard(words)[0]
@@ -227,6 +230,20 @@ class InAModule(unittest.TestCase):
         self.assertEqual(speech.loose(module.files()), ["new lines that nobody has spoken yet: 2 of King Aldric: give_voice(\"King Aldric\")"])
         self.said(module, "give_voice", who="the king")
         self.assertEqual(self.lines(module, "king_aldric")["Kneel!"].sound, whispered.sound)
+
+    def test_a_line_that_says_how_it_is_meant_stays_so(self):
+        """"Ysolde: an old man, deep, slow" made each line a tired one, and [whispers] and [laughs] were lost. So did "a cheerful cook": what is said of a whole voice counts for the lines that say nothing themselves"""
+        module = self.opened()
+        self.said(module, "make_person", who="Bess: a cook who says 'Eat!'", area="Royal Hall", x=20, y=20)
+        talk = next(name[:-4] for name in module.files() if name.endswith(".dlg"))
+        self.said(module, "write_conversation", name=talk, lines=[{"text": "Eat!", "replies": [{"text": "Why?", "replies": ["[whispers] It is poison.", "*laughs* It is soup."]}]}], speaker="Bess")
+        for words, plain, tells in (("Bess: old, deep, slow", "", ""), ("Bess: tired", "tired", "each line tired, but not the 2 that say themselves how they are meant")):
+            with mock.patch.object(speaker, "spoken", wraps=speaker.spoken) as spoken:
+                told = self.said(module, "give_voice", who=words)
+            self.assertEqual({line.text: line.way.name for call in spoken.call_args_list for line in call.args[0]} | {"It is poison.": "whispers", "It is soup.": "cheerful"}, {"Eat!": plain, "It is poison.": "whispers", "It is soup.": "cheerful"}, words)
+            self.assertIn(tells, told)
+            self.assertEqual("each line" in told, bool(plain), told)
+        self.assertEqual([line.note for line in self.lines(module, talk).values() if line.text != "Why?"], ["[voice: tired]", "", ""])
 
     def test_a_computer_without_a_voice_goes_on_without_sound(self):
         module = self.opened(looks_first=True)

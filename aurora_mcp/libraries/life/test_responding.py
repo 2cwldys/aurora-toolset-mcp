@@ -9,6 +9,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
 import aurora_mcp
+import jobs
 import living
 import scenes
 import test_life
@@ -56,6 +57,46 @@ class People(test_life.Calls):
         kept[f"{there}.git"] = packed(root, kind)
         self.plan.shown = lambda area: name if area == there else "The Hall"
         return there
+
+    def chest(self, name, x, y, **more):
+        self.change(lambda root: root.update({"Placeable List": gff.List([*root.get("Placeable List", ()), gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=whole.words(name), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0), Bearing=gff.Float(0),
+                                                                                                                      TemplateResRef=gff.ResRef("chest"), OnOpen=gff.ResRef("my_open"), **more)])}))
+
+    def test_an_opened_chest_is_a_theft(self):
+        """"When somebody opens her chest" was told as not used. Now the chest itself tells her"""
+        baker = self.does("a baker who calls the guards when somebody opens her chest")["baker"]
+        self.assertEqual(baker["AU_REACT_1"], "opened | -> calls guard")
+        self.assertIn("no chest stands there that can be opened", self.text)
+        self.chest("Iron Chest", 12.0, 12.0, HasInventory=gff.Byte(1))
+        self.chest("Painted Chest", 11.0, 12.0, HasInventory=gff.Byte(0))
+        self.does("If somebody opens the chest, the baker yells 'Thief!' and calls the guards")
+        chest, painted = [(str(one["OnOpen"]), variables_of(one)) for one in self.root["Placeable List"] if str(one["Tag"]) == "CHEST"]
+        self.assertEqual((chest, painted), (("au_react", {"AU_NEXT_OPENED": "my_open", "AU_WATCH_1": str(self.root["Creature List"][0]["Tag"])}), ("my_open", {})))
+        self.assertIn("watches the Iron Chest at (12, 12)", self.text)
+        self.assertIn("When their chest is opened: Thief! / calls guard", self.text)
+        self.assertNotIn("m away", self.text)
+        self.does("the baker no longer reacts")
+        chest = next(one for one in self.root["Placeable List"] if str(one["Tag"]) == "CHEST")
+        self.assertEqual((str(chest["OnOpen"]), variables_of(chest)), ("my_open", {}))
+        self.change(lambda root: [one.update({"X": gff.Float(38.0), "Y": gff.Float(38.0)}) for one in root["Placeable List"] if str(one["Tag"]) == "CHEST"])
+        self.does("If somebody opens the chest, the baker calls the guards")
+        self.assertRegex(self.text, r"NOT as said: the chest is \d+ m away from [\w ]+, and nobody sees farther than 20 m")
+
+    def test_two_change_places(self):
+        """"At ten the guards change places": each goes to where the other one stands by day"""
+        self.call("two guards at the door")
+        before = {str(one["Tag"]): living.spot_of(one) for one in self.root["Creature List"]}
+        self.does("At ten the guards change places")
+        spots = {str(one["Tag"]): living.spot_of(one) for one in self.root["WaypointList"]}
+        self.assertEqual(before, {str(one["Tag"]): living.spot_of(one) for one in self.root["Creature List"]})
+        those = {str(one["Tag"]): variables_of(one) for one in self.root["Creature List"]}
+        self.assertEqual({one["AU_HOURS_1"] for one in those.values()}, {"10-22"})
+        goes = {tag: spots[one["AU_AT_H1"]] for tag, one in those.items()}
+        first, second = before
+        self.assertEqual((goes[first], goes[second]), (before[second], before[first]))
+        self.assertIn("From 10:00 to 22:00: stand in each other's place", self.text)
+        self.does("a king who changes places at noon")
+        self.assertIn("is alone there, so there is nobody to change places with", self.text)
 
     # ---- the seven sentences -------------------------------------------------------------------------------------
     def test_whom_the_guard_greets(self):
@@ -139,9 +180,30 @@ class People(test_life.Calls):
         kept = self.plan.drv.check.kept
         for name, said in (("guard", "a guard who watches the merchant"), ("baker", "Old Marta: a fat innkeeper in a brown dress")):
             root, kind = load_gff(kept[f"{name}.utc"]) if f"{name}.utc" in kept else (gff.Struct(0xFFFFFFFF), "UTC ")
-            root["Comment"] = gff.CExoString(f"made | {said}")
+            root["Comment"] = gff.CExoString(f"make_person: {said} | with long red hair")  # what was said later takes nothing away
             kept[f"{name}.utc"] = packed(root, kind)
         self.assertEqual([name for name, one in self.does("the shop is open from eight to six").items() if "AU_OPEN" in one], ["baker"])
+
+    def test_the_baker_is_whoever_was_made_as_one(self):
+        """Her name is Berta. "Whoever steals from the baker .." made a second baker, who called the guards while Berta was robbed"""
+        self.call("a baker at the table\na guard at the door\na trader at the door")
+        kept, those = self.plan.drv.check.kept, {"baker": ("Berta", "make_person: Berta: a baker | with long red hair"), "guard": ("Rolf", "make_person: Rolf: a guard in red"), "trader": ("Odo", "The guard's friend, who loves the baker")}
+        for code, (name, said) in those.items():
+            root, kind = load_gff(kept[f"{code}.utc"])
+            root["Comment"] = gff.CExoString(said)
+            kept[f"{name.lower()}.utc"] = packed(root, kind)
+
+        def named(root):
+            for one in root["Creature List"]:
+                name = those[str(one["TemplateResRef"])][0]
+                one["TemplateResRef"], one["Tag"], one["FirstName"] = gff.ResRef(name.lower()), gff.CExoString(name.upper()), whole.words(name)
+        self.change(named)
+        self.assertEqual([jobs.made_as(kept, one) for one in load_gff(kept[f"{self.area}.git"])[0]["Creature List"]], [["berta", "baker"], ["rolf", "guard"], []])  # what a builder wrote about Odo is none of our words
+        does = self.does("Whoever steals from the baker is attacked by the guards")
+        self.assertEqual({name: one.get("AU_REACT_1") for name, one in does.items()}, {"berta": "robbed | -> calls rolf", "rolf": None, "odo": None})
+        self.assertIn("Berta reacts: When robbed: calls Rolf", self.text)
+        self.assertEqual(self.does("Odo bows to the baker")["odo"]["AU_REACT_1"], "sees @berta | *bows*")
+        self.assertIn("Sees Berta: *bows*", self.text)
 
     # ---- nothing is lost -------------------------------------------------------------------------------------------
     def test_scripts_of_the_user_run_first(self):

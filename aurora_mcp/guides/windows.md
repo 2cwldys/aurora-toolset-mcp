@@ -1,4 +1,5 @@
 # Step by step in the toolset's windows
+Only with the Aurora toolset: the editor for files has no windows (guide module, "Without the Aurora toolset").
 For what no quick tool does. Every action answers with a picture of what is new: the window that opened, or the parts that changed. Its x and y are those of the whole
 window, which `look` shows; `look` with a region enlarges a part. "Nothing changed" often means that the click did nothing: read_form or look, and don't repeat it blindly.
 

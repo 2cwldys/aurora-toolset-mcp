@@ -36,7 +36,7 @@ SORTS = "small", "feature", "system", "journey", "contribute", "lesson"  # a sma
 STUDY = re.compile(r"\]\((?:\.\./)?((?:aurora_mcp/study|aurora_mcp/libraries/[^/)]+/study)/[\w-]+\.md)")
 LISTS = re.compile(r"docs/PITFALLS\.md$|aurora_mcp/(pitfalls\.py|guides/pitfalls\.md)$|workflow_harness/causes\.py$|aurora_mcp/libraries/[^/]+/(library\.py|guides/[^/]+\.md)$")  # where that is
 # A change to one of these needs a note, unless it only touches tests
-CODE = re.compile(r"(aurora_mcp|local_agent|tools|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
+CODE = re.compile(r"(aurora_mcp|local_agent|tools|toolset|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
 TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cjs|cmd)$|/submodules/README")
 NEWER = re.compile(r"^(?:[\w ()-]+: )?[Bb]ump submodules/\S+ from \S+ to \S+\s*$", re.M)  # how dependabot calls it: somebody else's project in its newest state. It is only read here, so nothing has to be told
 START = "<!-- list -->"

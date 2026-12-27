@@ -10,8 +10,11 @@ Last updated 2026-12-26. "Proven" means done on the real toolset and then confir
 |---|---|
 | **There today** | The previewer: you walk through everything before it is made, change it and say yes. All that is shown there is already worked out on files alone, without the toolset |
 | **There today** | In fast mode much of what is new goes into the module as finished files, and the toolset only takes it over |
-| **Still missing** | Writing the finished module without any toolset, handing it to Moonglow, and changing things by hand on the page itself |
-| **When is it done?** | When a module made that way opens in Aurora and in Moonglow, is saved there and opens again, with nothing lost or changed, and runs in the game |
+| **There today** | A whole small module, from the first word to the file, with no toolset at all: three areas, eight people, a shop, a quest, a conversation, a magic sword. [How to say it](../aurora_mcp/study/without_the_toolset.md) |
+| **There today** | [A window of its own](../aurora_mcp/study/toolset.md), one double click away, for you alone and with no agent: your module in 3D, the settings of everything in it, undo and redo, a check, and your own module after your yes |
+| **Tried with it** | Aurora opened it, changed one thing of each kind in its own windows, built it ("No errors found") and saved it. Moonglow's own check found nothing, and it wrote the file back. Nothing was lost or changed either time |
+| **Still missing** | In that window: placing and moving with the mouse, palettes, ground, writing conversations and scripts. Your agent can do that meanwhile, all but what [only a toolset can do so far](WITHOUT_TOOLSET.md#what-is-still-missing-for-a-whole-module-without-a-toolset), such as painting a trigger of your own |
+| **When is it done?** | When a module made that way opens in Aurora and in Moonglow, is saved there and opens again, with nothing lost or changed, and runs in the game. Only the last of it is open: nobody has played one yet |
 
 ## Proven
 | Area | What was done |
@@ -39,6 +42,9 @@ Last updated 2026-12-26. "Proven" means done on the real toolset and then confir
 | New placeables | A roofed well and a windmill from Blender: put into a hak with walk map, table row and blueprint, found in the palette, placed beside the game's own well and a person, and looked at |
 | Things from a sentence | Eleven in the toolset in three calls: made, put into a hak, found in the palette, placed and read back from the saved area, the second and third time with the module closed and opened again. All 88 shapes built and looked at, and the repair finds next to nothing on them. The chest's lid checked by reading the finished model back |
 | New items | A sword, a shield, closed helmets in three colors and a lantern from Blender: in the toolset's item windows, on the ground beside the game's own, and worn by guards. The sword copied and given cold damage. Icons compared with the game's in size and format |
+| Weapons after a picture | A hammer built from its painted picture, two swords with runes and a shield, in the hands of people in the toolset's own view, looked at from six sides. The hammer has the head, the handle and the runes of its picture, and there are no black patches |
+| Shops | A smith's store from a sentence: it opens in the toolset's own window like any other, the toolset saved it by itself, and all things and prices were still there. Nobody has bought anything in the running game yet |
+| People who react | A market with a watched chest and guards who change places: the toolset saved the area by itself, and all that they had got was still there. Their scripts were played with the machine for compiled scripts, not in the running game |
 | New armor | A suit from Blender, 17 parts in the item's colors, fitted to 24 bodies: worn by human men and women, a dwarf, an elf, a half-orc and a heavy human in the toolset. |
 | Movements of placeables | A mill and an altar seen turning, floating and glowing in the toolset; the states of a chest that opens checked by reading the finished model back |
 | Movements of monsters | A frost troll's own idle played by the toolset's engine. The strides of 40 creatures of the game compared with appearance.2da. Movements for 479 creatures made and read back. Attacks and sounds only show in the game |

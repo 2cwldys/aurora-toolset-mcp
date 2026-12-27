@@ -6,6 +6,8 @@ from collections.abc import Mapping
 
 from nwn import erf
 
+import modfile  # noqa: F401  it mends erf.Reader
+
 MOST = 40            # haks whose lists are kept, those that were read last
 LARGE = 300 * 2**20  # bytes: so large a hak is never in memory as a whole
 known = {}  # {path: (the state of the file, {file in it: (where it begins, how many bytes it has)})}

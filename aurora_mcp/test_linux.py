@@ -214,6 +214,7 @@ class Running(WithFolder):
         self.assertIsNone(program.poll())
         program.kill()
         self.assertEqual(self.left(), [])
+        self.assertIsNotNone(program.poll())  # its folder is gone, and whoever waits for it now would wait in vain
         time.sleep(2.2)
         self.assertFalse((self.home / "late").exists())
 

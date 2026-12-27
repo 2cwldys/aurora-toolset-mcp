@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Toolset</title>
+<link rel="icon" href="page/icon.svg">
+<link rel="stylesheet" href="page/look.css">
+<script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
+</head>
+<body>
+<header id="bar">
+  <button type="button" id="all" title="All modules"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5l9.5 5.5v11L16 27l-9.5-5.5v-11zM16 16l9.5-5.5M16 16v11M16 16l-9.5-5.5"/></svg><b>Toolset</b></button>
+  <h1 id="module"></h1>
+  <span id="steps" hidden>
+    <button type="button" id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg><span>Undo</span></button>
+    <button type="button" id="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg><span>Redo</span></button>
+  </span>
+  <p id="work" role="status"></p>
+  <span id="doors" hidden>
+    <button type="button" id="check" title="What is wrong with the module? (F9)">Check</button>
+    <button type="button" id="hand" title="Where it lies, what opens it, and how it comes into your own module">Hand over</button>
+  </span>
+</header>
+
+<div id="elsewhere" role="alert" hidden>
+  <p>Another program has written this module since it was opened here. So that nothing of that is lost, nothing is written over it.</p>
+  <button type="button" id="anew" class="first">Read it anew</button>
+</div>
+
+<main id="first" hidden></main>
+
+<div id="desk" hidden>
+  <nav id="left" aria-label="What is in the module">
+    <input type="search" id="search" autocomplete="off" maxlength="60" placeholder="Search in the module (/)" aria-label="Search in the module" aria-controls="tree">
+    <div id="tree" role="tree" tabindex="0" aria-label="The module"></div>
+  </nav>
+  <section id="middle" aria-label="What it looks like">
+    <div id="stage">
+    <canvas id="view" tabindex="0" aria-label="The area. Drag to turn it, scroll to come closer, click on something to choose it."></canvas>
+    <div id="signs"></div>
+    <header id="over"><h2 id="title"></h2><p id="said"></p></header>
+    <article id="read" tabindex="0" hidden></article>
+    <p id="name" hidden></p>
+    <div id="tools" role="toolbar" aria-label="View" hidden>
+      <button type="button" data-light="work" title="Bright enough to see all of it. The others are the light that players see">Bright</button><button type="button" data-light="day">Day</button><button type="button" data-light="dusk">Dusk</button><button type="button" data-light="night">Night</button>
+      <i></i>
+      <button type="button" id="near" title="Go to what is chosen (F)">Go there</button><button type="button" id="home" title="All of it (Home)">All of it</button>
+    </div>
+    </div>
+    <section id="found" aria-label="What is wrong with the module" hidden>
+      <header><h2>Check</h2><p id="stale" role="status"></p><button type="button" id="again">Check again</button><button type="button" id="shut">Close</button></header>
+      <div id="faults"></div>
+    </section>
+  </section>
+  <aside id="right" aria-label="Settings"></aside>
+</div>
+
+<dialog id="ask"></dialog>
+<p id="notice" role="status"></p>
+<script type="module" src="page/desk.js"></script>
+</body>
+</html>

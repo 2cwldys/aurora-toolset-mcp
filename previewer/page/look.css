@@ -216,6 +216,13 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #read .take { min-height: 42px; margin-top: 9px; border-color: rgb(220 183 103 / 55%); color: #f5d995; }
 #read .part:has(img) .take { background: var(--gold); color: #241b07; font-weight: 600; margin-top: auto; }
 #read .part:has(img) p + .take { margin-top: 10px; }
+#read .part:has(img) .take.other { background: none; color: #f5d995; font-weight: 400; margin-top: 8px; }
+#read.choose:has(.other) img { max-height: calc(100vh - 400px); }
+#read.painting img { opacity: .45; transition: opacity .3s; }
+#read.painting .take { opacity: .5; pointer-events: none; }
+#read.painting::before { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent) 0 / 40% 100% no-repeat; animation: painting 1.6s linear infinite; }
+@keyframes painting { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@media (prefers-reduced-motion: reduce) { #read.painting::before { animation: none; background-position: 50% 0; background-size: 100% 100%; } }
 #read .take[aria-pressed=true] { outline: 2px solid #f5d995; outline-offset: 2px; }
 #read .part:has(.take[aria-pressed=true]) { border-color: var(--gold); }
 

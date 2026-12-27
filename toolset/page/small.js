@@ -1,0 +1,73 @@
+// What all parts of the page need
+export const $ = (id) => document.getElementById(id);
+
+export function element(kind, text, more = {}) {
+  const made = Object.assign(document.createElement(kind), more);
+  if (text !== undefined) made.textContent = text;
+  return made;
+}
+
+const PATHS = { // small signs for what there is
+  module: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', area: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', creature: 'M12 4a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5',
+  placeable: 'M4 9h16v10H4zM4 9l2-4h12l2 4M10 13h4', door: 'M6 21V4h12v17M4 21h16M14.5 12.5v.5', waypoint: 'M6 21V4M6 5h11l-3 3.5 3 3.5H6', store: 'M4 9l2-5h12l2 5M5 9v11h14V9M9 20v-6h6v6', sound: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11',
+  trigger: 'M5 5h14v14H5zM9 9l6 6M15 9l-6 6', encounter: 'M5 5l14 14M19 5L5 19M5 15l4 4M19 15l-4 4', item: 'M12 3l7 6-7 12L5 9zM5 9h14', talk: 'M4 5h16v11H10l-5 4v-4H4z', script: 'M9 7l-5 5 5 5M15 7l5 5-5 5', quest: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
+  faction: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', palette: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', fold: 'M9 6l6 6-6 6',
+};
+
+export function sign(name, className = 'sign') {
+  const made = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  made.setAttribute('viewBox', '0 0 24 24');
+  made.setAttribute('aria-hidden', 'true');
+  made.setAttribute('class', className);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', PATHS[name] ?? PATHS.item);
+  made.append(path);
+  return made;
+}
+
+/** What people call each kind of thing: one, many */
+export const KINDS = { creature: ['Creature', 'Creatures'], placeable: ['Placeable', 'Placeables'], door: ['Door', 'Doors'], waypoint: ['Waypoint', 'Waypoints'], store: ['Merchant', 'Merchants'], merchant: ['Merchant', 'Merchants'],
+  sound: ['Sound', 'Sounds'], trigger: ['Trigger', 'Triggers'], encounter: ['Encounter', 'Encounters'], item: ['Item', 'Items'], area: ['Area', 'Areas'] };
+
+let quiet;
+/** A line at the bottom for some seconds */
+export function notice(words, { bad = false, long = 5000 } = {}) {
+  $('notice').textContent = words;
+  $('notice').classList.toggle('bad', bad);
+  $('notice').classList.add('on');
+  clearTimeout(quiet);
+  quiet = setTimeout(() => $('notice').classList.remove('on'), long);
+}
+
+let busy = 0;
+/** What is at work stands above as long as it takes. words: "Opening ..." */
+export async function during(words, work) {
+  busy += 1;
+  $('work').textContent = words;
+  $('work').classList.add('busy');
+  try {
+    return await work;
+  } finally {
+    busy -= 1;
+    if (!busy) { $('work').textContent = ''; $('work').classList.remove('busy'); }
+  }
+}
+
+async function got(answer) {
+  if (!answer.ok) throw new Error('The toolset is not there any more. Close this window and start it again.');
+  const what = await answer.json();
+  if (what.trouble) throw new Error(what.trouble);
+  return what;
+}
+const lost = () => { throw new Error('The toolset is not there any more. Close this window and start it again.'); };
+
+/** Data of the engine, see aurora_mcp/panels.py. read('look', 'area:harbor') */
+export const read = async (what, key) => got(await fetch(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`).catch(lost));
+
+/** Something is done to the module, with a tool of the engine -> what it says. It throws what went wrong */
+export async function call(tool, given = {}, more = {}) {
+  const { text, wrong } = await got(await fetch('call', { method: 'POST', body: JSON.stringify({ tool, given, ...more }) }).catch(lost));
+  if (wrong) throw new Error(text.replace(/^Error executing tool \w+: (?:\w+Error: )?/, ''));
+  return text;
+}
+export const reply = (number, answer) => fetch('answer', { method: 'POST', body: JSON.stringify({ number, answer }) });

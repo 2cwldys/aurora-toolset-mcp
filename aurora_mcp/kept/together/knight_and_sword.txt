@@ -6,6 +6,9 @@ call: make_person(who="Sir Roland: a knight in full plate with Dawnbreaker and a
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
 accepted: after update 232, 2026-12-25, 4e05e34a: the first one
+accepted: after update 321, 2026-12-26, a874dc74: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 331, 2026-12-26, 9395e5dc: Runes that don't shine are strips of metal in a dark groove. As a picture with clear places they lay on black squares in the toolset, seen there
+accepted: after update 348, 2026-12-26, 9f9a9193: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: guardroom (Guard Room), Keep, 8 x 8 tiles
@@ -24,8 +27,8 @@ said 2
   - To give it to somebody: edit_blueprint or set_properties with wears=['dawnbreaker']. To change it: make_thing again with name='Dawnbreaker'.
   picture: 348 x 436
     | #2a2f3b #624c3f #33333b #31343d
-    | #2a2f3b #7f5b40 #38353a #292f3b
-    | #2a2f3b #73543d #36343a #292f3b
+    | #2a2f3b #7e5a40 #38353a #292f3b
+    | #2a2f3b #72543d #36343a #292f3b
     | #2c323d #31323a #282e39 #282d39
 said 3
   - Made 'Sir Roland', blueprint sir_roland: Human man, Fighter 5, True Neutral. Chosen or said: head 13; skin fair; hair brown; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Full Plate, Dawnbreaker, Large Shield.
@@ -68,7 +71,7 @@ module
     placeable plc_chest1: at 23.0 66.2, 180°
     placeable plc_weaponrack: at 5.4 70.0, 90°
     placeable plc_weaponrack: at 24.5 70.0, 270°
-    placeable tm_pl_btlgreen: at 12.8 70.0, 0.9 up, 299°
+    placeable tm_pl_btlgreen: at 12.8 70.0, 0.9 up, 298°
     placeable tm_pl_btlgreen: at 17.2 70.1, 0.9 up, 223°
     placeable tm_pl_candle05: at 15.0 70.1, 0.9 up, 158°
     placeable tm_pl_chswhelyel: at 13.9 69.9, 0.9 up, 163°
@@ -120,7 +123,7 @@ module
   module.ifo: Mod_Entry_Area guardroom, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 5.00, Mod_Entry_Y 45.00
     Mod_HakList: my_things
   sir_roland.utc
-    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Sir Roland", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 3.00, Con 12, CurrentHitPoints 32, DecayTime 5000, Dex 12, FactionID 4, FirstName "Sir Roland", GoodEvil 50, HitPoints 32, Int 10, LawfulChaotic 50, MaxHitPoints 37, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 5
@@ -144,11 +147,11 @@ hak my_things
   dawnbreaker_2.txi: 2 lines
     | envmaptexture TTR01__ref01
     | alphamean 0.806
-  dawnbreaker_r.dds: 512 x 256, ~67 % see-through
-    | #878990 #88888e #7f7f87 #83838b
-    | #767a7f #7c8287 #7f7f86 #797981
-    | #7e7e85 #7e8085 #84888e #808289
-    | #82828a #83838b #808089 #71717a
+  dawnbreaker_r.dds: 128 x 64
+    | #aaadb6 #b6b9c3 #181418 #181418
+    | #a7abb4 #b6b9c2 #181418 #181418
+    | #b1b4bd #b6b9c2 #181418 #181418
+    | #babdc7 #b3b6bf #181418 #181418
   iwswls_b_015.tga: 32 x 64, ~99 % see-through
     | #000000 #000000 #000000 #000000
     | #000000 #000000 #000000 #000000
@@ -161,5 +164,5 @@ hak my_things
     | #000000 #000000 #000000 #000000
   wswls_b_015.mdl: 10 triangles, 0.05 x 0.04 x 0.05 m
     pictures: dawnbreaker_2 10 triangles
-  wswls_t_015.mdl: 100 triangles, 0.03 x 0.80 x 0.20 m
-    pictures: dawnbreaker_1 20 triangles, dawnbreaker_r 80 triangles
+  wswls_t_015.mdl: 260 triangles, 0.03 x 0.80 x 0.20 m
+    pictures: dawnbreaker_1 20 triangles, dawnbreaker_r 240 triangles

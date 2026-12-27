@@ -15,7 +15,7 @@ WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before al
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
-KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "fight", "way", "quest")
+KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "shop", "mood", "loot", "trap", "fight", "way", "quest")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
 UNHEARD = "no library knows how to check this"
 ASKED = "What was asked for:"  # so begins the count in the answer of a preview
@@ -26,6 +26,9 @@ SMALL = set("""a about above all also am an and any are as at be been below but 
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
     around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
 LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
+# Words that only ask or tell about what is there: "why doesn't the guard walk?", "the ghoul never moves". "Can you make ...?" wishes for something
+OF_WHAT_IS = re.compile(r"(?:(?:and|but|so|ok(?:ay)?|hm+|hey|well|also)\b[\s,]*)*(?:(?:why|who|whom|whose|where|what|which|when|how|do|does|did|is|are|was|were|has|have|am)\b"
+                        r"|(?:the|my|our|your|his|her|its|their|this|that|these|those|he|she|it|they|nobody|no one|none of|some of|one of|all of)\b(?!.*\b(?:shall|should|must|may|needs?|has to|have to)\b).*\b(?:never|not|still|stuck|only|\w+n['’]t)\b)", re.I)
 END = re.compile(r"[.;:!?\n]+|,|\b(?:and|but|then)\b", re.I)
 
 
@@ -71,6 +74,11 @@ def whole(wish, start):
     if hits and len(clause[hits[-1].end():].split()) < 5:
         return start - len(clause) + hits[-1].start()
     return start - len(clause) + groups.start() if groups else start
+
+
+def only_asks(wish):
+    """Whether somebody only asks or tells about what is there, and wishes for nothing"""
+    return all(OF_WHAT_IS.match(one.strip()) for one in re.split(r"(?<=[.!?\n])\s+", wish.strip()) if one.strip())
 
 
 def heard(wish):
@@ -243,7 +251,7 @@ def gap(some, area="", most=5):
 
 # In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
 PARTS = (("The place, in one new_area call with rooms and mood", ("world", "area", "room", "way", "mood")), ("What stands there", ("thing",)), ("Who is there, all in one make_person call with a line for each, dressed and busy as I said", ("person",)),
-         ("What they say", ("talk", "quest")), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("",)))
+         ("What they say", ("talk", "quest")), ("What they sell", ("shop",)), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("",)))
 LONG = 12  # demands: a shorter wish needs no order
 
 
