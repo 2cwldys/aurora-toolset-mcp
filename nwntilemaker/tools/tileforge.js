@@ -88,13 +88,14 @@ async function designOne(client, { brief, prefix }) {
 }
 
 function reportVerify(tileset) {
-  const { passed, failures } = tileset.unmade ? { failures: ["its buildings aren't made yet: build it first"] } : verifyTileset(tileset);
+  const { passed, failures, notes = [] } = tileset.unmade ? { failures: ["its buildings aren't made yet: build it first"] } : verifyTileset(tileset);
   if (failures.length) {
     console.log(`FAIL ${tileset.id}`);
     failures.forEach((f) => console.log(`     ${f}`));
     return false;
   }
   console.log(`ok   ${tileset.id} (${passed} checks)`);
+  notes.forEach((note) => console.log(`LOOK ${note}`));
   return true;
 }
 

@@ -6,12 +6,13 @@ import os from "node:os";
 import path from "node:path";
 import { hakFile, minimapFile, paletteFile, setFile } from "./aurora.js";
 import { BLENDER_SCRIPT, EXPORT, MODEL_SCRIPT, blenderPath, hakName, loadTileset } from "./project.js";
+import { isSoft, texturesOf } from "./spec.js";
 import { DEMO_DOORS, DEMO_MAP, DOOR_HOOKS, HEIGHT_DEMO, STREET_DEMO, SURFACES, tilesFor } from "./tiles.js";
 
 const modelParts = (spec) => (spec.features ?? []).flatMap((f) => f.parts).filter((p) => p.shape === "model");
 
 function artworkPaths(tileset) {
-  return [...Object.values(tileset.spec.textures), ...modelParts(tileset.spec)]
+  return [...texturesOf(tileset.spec).map((t) => t.texture), ...modelParts(tileset.spec)]
     .filter((t) => t.file)
     .map((t) => path.resolve(tileset.dir, t.file));
 }
@@ -21,20 +22,23 @@ function buildHash(tileset, render) {
   const hash = crypto.createHash("sha256");
   hash.update(JSON.stringify(tileset.spec));
   hash.update(String(render));
-  for (const script of [BLENDER_SCRIPT, path.join(path.dirname(BLENDER_SCRIPT), "nwn_mdl.py")]) hash.update(fs.readFileSync(script));
+  for (const script of [BLENDER_SCRIPT, ...["edges.py", "nwn_mdl.py"].map((name) => path.join(path.dirname(BLENDER_SCRIPT), name))]) hash.update(fs.readFileSync(script));
   for (const file of artworkPaths(tileset)) hash.update(fs.readFileSync(file));
   return hash.digest("hex");
 }
 
 function blenderJob(tileset) {
   const { spec, dir } = tileset;
-  const textures = Object.fromEntries(Object.entries(spec.textures).map(([key, t]) =>
-    [key, t.file ? { ...t, file: path.resolve(dir, t.file) } : t]));
+  const placed = (t) => (t.file ? { ...t, file: path.resolve(dir, t.file) } : t);
+  const textures = Object.fromEntries(Object.entries(spec.textures).map(([key, t]) => [key, placed(t)]));
+  const grounds = Object.fromEntries(["crossers", "terrains"].filter((kind) => spec[kind])
+    .map((kind) => [kind, spec[kind].map((item) => ({ ...item, texture: placed(item.texture), edge: isSoft(item) ? "soft" : "straight" }))]));
   const features = (spec.features ?? []).map((feature) => ({
     ...feature, parts: feature.parts.map((part) => (part.shape === "model" ? { ...part, file: path.resolve(dir, part.file) } : part)),
   }));
   return {
     ...spec,
+    ...grounds,
     features,
     textures,
     floorSurfaceId: SURFACES[spec.floorSurface],

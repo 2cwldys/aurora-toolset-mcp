@@ -57,6 +57,7 @@ export const DesignSchema = z.strictObject({
 
 const UserTexture = Texture.extend({
   file: z.string().optional().describe("Your own image, relative to the tileset folder"),
+  meters: z.union([z.literal(5), z.literal(10)]).optional().describe("How much one picture covers from side to side. 10 is a whole tile, for large shapes that one would see again every 5. Left out: 5"),
 });
 
 const material = z.enum(["floor", "wall", "trim", "cap", "glow"]);
@@ -143,13 +144,19 @@ const Feature = z.strictObject({
 const reserved = new Set(["wall", "floor", "doorway", "eraser", "raiselower"]);
 const brushName = z.string().regex(/^[A-Za-z]{1,16}$/).describe("Single word. The palette brush uses it in lowercase");
 
+/** Loose stones and earth end as they like, what was laid with a line ends as cut. */
+const Edge = z.enum(["soft", "straight"]).optional()
+  .describe("soft: single stones stick out and the ground creeps in. straight: as cut with a ruler. Left out: soft for pictures, blocks and rough");
+export const isSoft = (item) => (item.edge ?? (item.texture.file || ["blocks", "rough"].includes(item.texture.pattern) ? "soft" : "straight")) === "soft";
+
 /** A road or similar strip, painted from tile edge to tile edge. */
 const Crosser = z.strictObject({
   name: brushName,
   strref: z.number().int().min(0).describe("Stock text shown in the palette, such as 63641 for Road"),
   width: z.number().min(1).max(4.5).default(4).describe("Metres across"),
   surface: z.enum(Object.keys(SURFACES)).describe("Footstep sound and walkmesh surface"),
-  texture: Texture,
+  texture: UserTexture,
+  edge: Edge,
 });
 
 /** Another walkable ground, such as a plaza or grass. */
@@ -157,7 +164,8 @@ const Terrain = z.strictObject({
   name: brushName,
   strref: z.number().int().min(0).describe("Stock text shown in the palette, such as 9312 for Plaza"),
   surface: z.enum(Object.keys(SURFACES)).describe("Footstep sound and walkmesh surface"),
-  texture: Texture,
+  texture: UserTexture,
+  edge: Edge,
 });
 
 /** Rules for roads and terrains that a schema can't express. */
@@ -169,7 +177,7 @@ function groundProblems(spec) {
     const name = item.name.toLowerCase();
     if (reserved.has(name) || seen.has(name)) problems.push(`${label}: this name is already in use.`);
     seen.add(name);
-    problems.push(...floorTextureProblems(item.texture, `${label}.texture`));
+    if (!item.texture.file) problems.push(...floorTextureProblems(item.texture, `${label}.texture`));
   }
   if (spec.terrains?.length && spec.heights) {
     problems.push("terrains: extra terrains don't work with heights yet, because there are no cliff tiles for them.");
@@ -222,6 +230,13 @@ function featureProblems(spec) {
   });
   return problems;
 }
+
+/** Every texture of a design, with the name that its file in the hak ends with, and whether it lies on the ground, where tiles are turned. */
+export const texturesOf = (spec) => [
+  ...Object.entries(spec.textures).map(([key, texture]) => ({ key, label: `textures.${key}`, texture, ground: key === "floor" })),
+  ...(spec.crossers ?? []).map((c, i) => ({ key: `x${i}`, label: `crossers.${c.name}`, texture: c.texture, ground: true })),
+  ...(spec.terrains ?? []).map((t, i) => ({ key: `t${i}`, label: `terrains.${t.name}`, texture: t.texture, ground: true })),
+];
 
 /** What sits on disk: the same design plus the prefix and optional artwork. */
 export const TilesetSchema = z.strictObject({

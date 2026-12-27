@@ -530,6 +530,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A road lay on the grass as if cut out with a ruler** (`edges.py` of the tile maker): two pictures met at a line. The game lays a strip over it that has holes, 1 cm above the ground and with
+  `transparencyhint 1`. Ours is cut from the road's own picture at the very place where it lies, so its stones go on. A stone is there as a whole or not at all, and each has a little luck of its own:
+  with small bends alone, groups of them stuck out like teeth, at the same place in every tile. Test: catches a road whose soft edge is missing
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words

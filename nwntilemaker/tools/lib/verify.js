@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import { readHak } from "./aurora.js";
 import { hakPath } from "./build.js";
+import { faults, readTga } from "./pictures.js";
+import { isSoft, texturesOf } from "./spec.js";
 import { DOOR_HOOKS, HEIGHT_TILES, SURFACES, groupsOf, hooksOf, terrainLayouts, terrainNames, tilesFor } from "./tiles.js";
 
 const MAX_SLOPE = 45; // the steepest walkable slope on stock stairs (tcm02)
@@ -127,6 +129,57 @@ function lineHits(p, q, t) {
   return u >= 0 && v >= 0 && u + v <= 1 && along >= 0 && along <= 1;
 }
 
+/** Places on a tile where a road or a plaza with a soft edge ends without its strip, or where a strip has no ground under it. */
+function bareEdges(body, floors, soft) {
+  const meshes = [...body.matchAll(/node trimesh \S+\n([\s\S]*?)endnode/g)].map(([, block]) => {
+    const mesh = parseMesh(block);
+    const flat = mesh.faces.map((f) => f.v.map((i) => mesh.verts[i])).filter((t) => normal(t)[2] > 1e-6 && t.every((p) => p[2] === t[0][2]));
+    return { texture: /bitmap (\S+)/.exec(block)?.[1], over: block.includes("transparencyhint 1"), flat };
+  });
+  const grounds = meshes.filter((m) => !m.over && floors.includes(m.texture));
+  const strips = meshes.filter((m) => m.over);
+  const lies = (list, x, y) => {
+    for (const { texture, flat } of list) {
+      const under = flat.find((t) => insideTriangle([x, y], t));
+      if (under) return { texture, z: under[0][2] };
+    }
+    return null;
+  };
+  let bare = 0;
+  let empty = 0;
+  for (let x = -4.93; x < 5; x += 0.25) {
+    for (let y = -4.93; y < 5; y += 0.25) {
+      const here = lies(grounds, x, y);
+      const over = lies(strips, x, y);
+      if (over && !here) empty++;
+      if (!here) continue;
+      for (const [dx, dy] of [[0.25, 0], [0, 0.25]]) {
+        const there = lies(grounds, x + dx, y + dy);
+        if (!there || there.z !== here.z || there.texture === here.texture || !soft.includes(here.texture > there.texture ? here.texture : there.texture)) continue;
+        if (!over && !lies(strips, x + dx, y + dy)) bare++;
+      }
+    }
+  }
+  return { bare, empty };
+}
+
+/** How many metres of the ground one picture covers in a mesh, the least and the most. */
+function covers(block) {
+  const lines = block.split("\n");
+  const { verts } = parseMesh(block);
+  const away = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
+  const uvs = readBlock(lines, "tverts").map((p) => p.slice(0, 2).map(Number));
+  const sizes = [];
+  for (const face of readBlock(lines, "faces").map((p) => p.slice(0, 7).map(Number))) {
+    if (face.slice(0, 3).some((i) => verts[i][2] !== verts[face[0]][2])) continue;
+    for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+      const metres = away(verts[face[i]], verts[face[j]]);
+      if (metres > 0.5) sizes.push(metres / away(uvs[face[4 + i]], uvs[face[4 + j]]));
+    }
+  }
+  return [Math.min(...sizes), Math.max(...sizes)];
+}
+
 /** Count separate walkable areas, joining triangles that share an edge. */
 function floorRegions(faces) {
   const parent = faces.map((_, i) => i);
@@ -176,7 +229,29 @@ export function verifyHak(buffer, spec) {
   const set = hak.get(`${spec.prefix}.set`);
   check(!!set, ".set file present");
   check(hak.has(`${spec.prefix}palstd.itp`), "palette present");
-  if (!set) return { passed, failures };
+  if (!set) return { passed, failures, notes: [] };
+
+  // somebody's own picture may be as they like it, so a seam is named and nothing fails
+  const notes = [];
+  for (const { key, label, texture, ground } of texturesOf(spec).filter((t) => t.texture.file)) {
+    const picture = hak.get(`${spec.prefix}_${key}.tga`);
+    check(!!picture, `${label}: its picture isn't in the hak`);
+    if (picture) notes.push(...faults(readTga(picture), ground).map((what) => `${label}, ${texture.file}: ${what}`));
+  }
+
+  // the strips of a soft edge: there at the side of the road, and gone at the side of the grass
+  const floors = texturesOf(spec).filter((t) => t.ground);
+  const soft = [...(spec.crossers ?? []).map((c, i) => [`x${i}`, c]), ...(spec.terrains ?? []).map((t, i) => [`t${i}`, t])].filter(([, item]) => isSoft(item));
+  for (const [key, { name }] of soft) {
+    const [strips, corners] = ["e", "c"].map((letter) => hak.get(`${spec.prefix}_${key}${letter}.tga`));
+    check(strips && corners, `${name}: the picture of its soft edge isn't in the hak`);
+    if (!strips) continue;
+    const picture = readTga(strips);
+    const row = (from, want) => [...Array(picture.width).keys()].every((x) => picture.there(x, picture.height - 1 - from) === want);
+    const quarter = picture.height / 4;
+    const right = [0, 1, 2, 3].every((n) => row(n * quarter, n % 2 ? 255 : 0) && row((n + 1) * quarter - 1, n % 2 ? 0 : 255));
+    check(picture.holes && right, `${name}: its soft edge ends in a line`);
+  }
 
   const setBytes = set.toString("latin1");
   check(setBytes.includes("\r\n") && !setBytes.replace(/\r\n/g, "").includes("\n"), ".set uses CRLF only");
@@ -411,6 +486,16 @@ export function verifyHak(buffer, spec) {
       }
     }
 
+    const { bare, empty } = bareEdges(body, floors.map((f) => `${spec.prefix}_${f.key}`), soft.map(([key]) => `${spec.prefix}_${key}`));
+    check(bare === 0, `${model} has a soft edge that is cut off at ${bare} places`);
+    check(empty === 0, `${model} has nothing under its soft edge at ${empty} places`);
+
+    for (const { key, label, texture } of floors.filter((f) => f.texture.meters)) {
+      const meshes = [...body.matchAll(/node trimesh \S+\n([\s\S]*?)endnode/g)].filter(([, block]) => block.includes(`bitmap ${spec.prefix}_${key}\n`) || block.includes(`bitmap ${spec.prefix}_${key}\r`));
+      const wrong = meshes.map(([, block]) => covers(block)).find((sizes) => Number.isFinite(sizes[0]) && sizes.some((size) => Math.abs(size - texture.meters) > 0.1));
+      check(!wrong, `${model}: ${label} covers ${wrong?.[0].toFixed(1)} m of the ground, not ${texture.meters}`);
+    }
+
     // every wall face must look at walkable floor, or backface culling hides it
     let backwards = 0;
     for (const [, block] of body.matchAll(/node trimesh \S+_wall_(?:lo|hi)\n([\s\S]*?)endnode/g)) {
@@ -477,7 +562,7 @@ export function verifyHak(buffer, spec) {
     }
   }
   check(pairs > 0 && mismatched === 0, `${mismatched} of ${pairs} neighbour edges don't match: ${[...examples].join("; ")}`);
-  return { passed, failures, pairs };
+  return { passed, failures, pairs, notes };
 }
 
 export function verifyTileset(tileset) {

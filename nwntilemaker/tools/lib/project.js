@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseTileset, starterDesign } from "./spec.js";
+import { parseTileset, starterDesign, texturesOf } from "./spec.js";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const TILESETS = process.env.TILEFORGE_TILESETS ?? path.join(ROOT, "tilesets"); // the tests use a folder of their own
@@ -139,7 +139,18 @@ export function saveDesign(design, files = {}) {
   const base = old ? JSON.parse(fs.readFileSync(path.join(TILESETS, old, "tileset.json"), "utf8")) : { ...starterDesign(design.name), paletteLabels: true };
   const spec = { ...base, ...design, prefix: design.prefix ?? nextPrefix() };
   for (const key of ["geometry", "textures"]) spec[key] = { ...base[key], ...design[key] };
-  for (const [name, texture] of Object.entries(design.textures ?? {})) spec.textures[name] = { ...base.textures[name], ...texture };
+  // a pattern said anew takes the place of a picture, and another picture needn't cover as much as the one before
+  const filled = (before, texture) => {
+    const { file, meters, ...rest } = before;
+    const stays = file && !texture?.pattern && (texture?.file ?? file) === file;
+    return { ...rest, ...(stays ? { file, ...(meters ? { meters } : {}) } : {}), ...texture };
+  };
+  for (const [name, texture] of Object.entries(design.textures ?? {})) spec.textures[name] = filled(base.textures[name] ?? {}, texture);
+  for (const kind of ["crossers", "terrains"].filter((k) => Array.isArray(design[k]))) {
+    spec[kind] = design[kind].map((item) => ({
+      ...item, texture: filled(base[kind]?.find((one) => one.name === item.name)?.texture ?? starterDesign("x").textures.floor, item.texture),
+    }));
+  }
 
   const id = old ?? `${spec.prefix}_${slugify(spec.name)}`;
   const dir = path.join(TILESETS, id);
@@ -154,6 +165,8 @@ export function saveDesign(design, files = {}) {
     }
     const text = `${JSON.stringify(spec, null, 2)}\n`;
     const parsed = parseTileset(JSON.parse(text), "design", trial);
+    const missing = texturesOf(parsed).filter(({ texture }) => texture.file && !fs.existsSync(path.join(trial, texture.file)));
+    if (missing.length) throw new Error(missing.map(({ label, texture }) => `${label}: there is no ${texture.file} in the tileset's folder. Give it in files.`).join("\n"));
     const clash = allTilesets().find((t) => t.id !== id && hakName(t.spec) === hakName(parsed));
     if (clash) throw new Error(`${clash.id} already makes ${hakName(parsed)}.hak. Give this one another name, or a "hak" name.`);
     fs.mkdirSync(path.join(dir, "art"), { recursive: true });
