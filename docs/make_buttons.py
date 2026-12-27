@@ -161,7 +161,7 @@ def key(wide, high, inner):
 
 def step(n, name, last=False):
     """The small number of a section, with a > to the next one"""
-    wide, words = 22 if n < 10 else 26, long(str(n), 13)
+    wide, words = 20 if n < 10 else 24, long(str(n), 13)
     whole = wide if last else wide + 9
     on = f'<path d="M{wide + 4} 7.5l3.5 3.5l-3.5 3.5" fill="none" stroke="#c99a3b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{whole}" height="{LOW}" viewBox="0 0 {whole} {LOW}" role="img" aria-label="{escape(name)}"><title>{escape(name)}</title>'
