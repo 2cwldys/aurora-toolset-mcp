@@ -13,9 +13,9 @@ async function list(name) {
 }
 
 export class Fields {
-  /** change(settings, field, values): writes them */
-  constructor(place, change) {
-    Object.assign(this, { place, change, key: '', tab: {}, about: null });
+  /** change(settings, field, values): writes them. acts(key, title): the buttons for all of it */
+  constructor(place, change, acts) {
+    Object.assign(this, { place, change, acts, key: '', tab: {}, about: null });
   }
 
   clear() {
@@ -37,7 +37,7 @@ export class Fields {
     const under = element('p');
     const known = [[node?.where], [node?.tag !== about.title ? node?.tag : '', 'Tag: scripts and other things find it by this name'], [node?.code, key.startsWith('thing:') ? 'Blueprint: it was made from this one' : 'File: under this name it lies in the module']];
     for (const [words, title] of known) if (words) under.append(...(under.childNodes.length ? [' \u00b7 '] : []), element('span', words, title ? { title } : {}));
-    head.append(element('h2', about.title), under);
+    head.append(element('h2', about.title), under, ...this.acts(key, about.title));
     const tabs = element('div', undefined, { className: 'tabs' });
     tabs.setAttribute('role', 'tablist');
     tabs.addEventListener('keydown', (event) => {

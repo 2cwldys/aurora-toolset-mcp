@@ -309,6 +309,27 @@ class ByHand(unittest.TestCase):
             chest = load_gff(read_module(next(Path((folder / "data" / "where.txt").read_text("utf-8")).glob("yard_agent.mod")))["hall.git"])[0]["Placeable List"][0]
             self.assertIn(colortext.sign(colortext.STYLES["warning"]) + "Do not open it!</c>", str(next(iter(chest["Description"].entries.values()))))
 
+    def test_a_whole_area_and_a_blueprint_are_copied_and_taken_away(self):
+        saw, folder = self.seen("with_areas.mjs")
+        begins = saw["begins"]
+        things = begins["areas"][0][2]
+        with self.subTest("another area like it stands there under the name they gave it, and is shown"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["offered"], ["Another one like Hall", "Hall 2"])
+            self.assertEqual((saw["copied"]["at"], saw["copied"]["areas"]), ("area:north_hall", [["hall", "Hall", things], ["north_hall", "North Hall", things]]))
+            self.assertEqual(saw["copied"]["undo"], "Undo: Hall copied, as North Hall (Ctrl+Z)")
+        with self.subTest("before it goes it is asked for, with what is in it"):
+            self.assertRegex(saw["asked"], rf"(?s)^Take North Hall away\?.*All that is in it goes along: {things} things\..*Undo brings it back\.")
+            self.assertEqual((saw["gone"]["at"], saw["gone"]["areas"], saw["gone"]["undo"]), ("area:hall", begins["areas"], "Undo: North Hall taken away (Ctrl+Z)"))
+        with self.subTest("a blueprint, too, without a question"):
+            self.assertEqual(saw["like"], ["Another one like Ada", "Ada 2"])
+            self.assertEqual((saw["second"]["at"], sorted(saw["second"]["people"])), ("blueprint:eda.utc", sorted([*begins["people"], ["eda.utc", "Eda"]])))
+            self.assertEqual((saw["less"]["people"], saw["less"]["undo"]), (begins["people"], "Undo: Eda taken away (Ctrl+Z)"))
+        with self.subTest("four steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["undo"], saw["undone"]["areas"], saw["undone"]["people"]), ("", begins["areas"], begins["people"]))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""
         every = {path.read_bytes(): path.name for path in (HERE.parent / "previewer").rglob("*") if path.is_file() and "node_modules" not in path.parts and path.stat().st_size > 200}

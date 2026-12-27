@@ -26,6 +26,7 @@ Here you say nothing, you click. This is what is there today:
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
+| Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |

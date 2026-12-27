@@ -171,6 +171,8 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #right { display: flex; flex-direction: column; min-height: 0; overflow: auto; border-left: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
 #right > header { padding: 14px 16px 10px; }
 #right h2 { font-size: 19px; overflow-wrap: anywhere; }
+#right .acts { display: flex; gap: 6px; margin-top: 8px; }
+#right .acts button { padding: 3px 11px; border: 1px solid var(--edge); border-radius: 7px; font-size: 13px; }
 #right > header p { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
 #right .none { padding: 18px 16px; color: var(--soft); }
 #right { overflow: hidden; }

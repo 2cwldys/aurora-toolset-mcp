@@ -1,4 +1,5 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
+import { Acts } from './acts.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { first } from './first.js';
@@ -21,7 +22,8 @@ let hands = null;
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key) => { if (!key.startsWith('area:')) hands?.free(); choose(key, true).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
-const fields = new Fields($('right'), change);
+const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0);
+const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
 tree.added = () => another().catch(wrong);
 const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
@@ -128,7 +130,7 @@ async function done(tool, given, hand, fresh) {
     hands.ground.refused(err.message);
     worked = false;
   }
-  if (worked && given.values?.Remove) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
+  if (worked && given.values?.Remove && given.what?.includes(' > ')) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
   await renew().catch(wrong);
   if (theirs) await light(had).catch(wrong);
   else if (fresh && worked) await choose(tree.keys().find((key) => !had.has(key)) ?? chosen).catch(wrong);
@@ -320,7 +322,7 @@ addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
-  if (hands.key(event)) { event.preventDefault(); return; }
+  if (hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }
 });
