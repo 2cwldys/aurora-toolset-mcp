@@ -8,7 +8,7 @@ wrong(module) -> [a sentence for each fault]. It looks at
     its parts      each can be read, is of the kind that its ending says, and is there once
     module.ifo     it lists each area that is there and no other, players begin inside of one, its haks are installed
     each area      its three files belong together, it has as many tiles as it is large, each is one of its tileset and fits to its neighbors, all things stand inside of it and nobody in a
-                   wall or inside of somebody else, and what people wear and hold is whole
+                   wall or inside of somebody else, what people wear and hold is whole, and sounds with a spot can come from there
     all pointers   doors to doors, lines of a talk to their answers, palettes to blueprints and back, people to their faction, everything else to scripts, sounds and tables that are there
     all fields     each is of the type that it has in the game's own modules
     all scripts    each is compiled. What their code names isn't looked for: it may ask first whether that is there
@@ -30,6 +30,7 @@ from nwn import gff  # noqa: E402
 import colortext  # noqa: E402
 import copies  # noqa: E402
 import gameplay  # noqa: E402
+import gamesounds  # noqa: E402
 import hakbox  # noqa: E402
 import module_check  # noqa: E402
 import palette  # noqa: E402
@@ -38,6 +39,7 @@ import rulebook  # noqa: E402
 import terrain  # noqa: E402
 import tilebook  # noqa: E402
 import walk  # noqa: E402
+import wavebox  # noqa: E402
 import whole  # noqa: E402
 from jobs import ENDINGS  # noqa: E402
 
@@ -175,6 +177,9 @@ def of_an_area(area, files, read, haks):
                 yield f"two stand on one and the same spot of {area}: {some(twice)}"
             if stuck := [tag for tag, spot in spots if paths.stuck(*spot)]:
                 yield f"these stand in {area} where nobody can walk, and the toolset never saves such an area: {some(stuck)}"
+    placed = [(str(one.get("Tag", "")), str(part["Sound"]).lower()) for one in stands.get("SoundList", ()) if int(one.get("Positional", 0)) for part in one.get("Sounds", ())]
+    if wide := {name for name in {name for _, name in placed} if wavebox.channels(gamesounds.data_of(name, haks) or b"") > 1}:  # the game's own makers have one of those, and 27047 with one channel
+        yield f"only a sound with one channel comes from a spot, and these in {area} have two: {some(dict.fromkeys(f'{tag} ({name})' for tag, name in placed if name in wide))}"
     if notes is None:
         yield f"{area}.gic is missing"
     for name, number in whole.LISTS.items():

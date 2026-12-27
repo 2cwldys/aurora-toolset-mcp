@@ -137,6 +137,21 @@ def those_in(files):
     return {code: (plain(fields.get("LocName", "")), footprint.wish_in(fields.get("Comment", ""))) for code, fields in rows.items()}
 
 
+def from_a_spot(wish, old, spot):
+    """Whether it comes from one spot. Else it is heard everywhere in the area"""
+    return not (wish.everywhere or spot == "area" and not wish.far) if not old or wish.everywhere or wish.far else bool(int(old.get("Positional", 0)))
+
+
+def one_channel(kept, code, loop, files, haks):
+    """Only a sound with one channel comes from a spot: of 27048 that the game's own makers have placed so, a single one has two. Whichever has two gets a copy with one -> (what is played now, what is said
+    about it). files: where the copies go"""
+    wide = {name: data for name in kept if f"{name}.wav" not in files and wavebox.channels(data := gamesounds.data_of(name, haks) or b"") > 1}
+    names = {name: code if len(kept) == 1 else f"{code}_{n}" for n, name in enumerate(kept, 1) if name in wide}
+    names = {name: its if its != name.lower() else f"{code[:12]}_{n}m" for n, (name, its) in enumerate(names.items(), 1)}  # the user's own one stays as it is
+    files |= {f"{names[name]}.wav": wavebox.written(wavebox.fitted(wavebox.read(data), 30.0, loop, None)) for name, data in wide.items()}
+    return [names.get(name, name) for name in kept], f"; {', '.join(wide)} has two channels, and only a sound with one comes from a spot, so a copy with one is played" if wide else ""
+
+
 def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
     """-> ({file: bytes} for the hak, {file: bytes} for the module, [Made]). sounds: what the only one of them shall play, as find_sounds gives it. spots: for each what is known about
     its place: "area" (somewhere in it), "around" (from all sides of a spot), "spot" or "" """
@@ -182,9 +197,15 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
                     credits += [f"{name}.wav | {one.credit}"] if one.credit else []
                 kept.append(name if data else one.name)
                 told += [one.said] if one.said not in told else []
+        beside = ""
+        if from_a_spot(wish, old, spot):
+            try:
+                kept, beside = one_channel(kept, code, goes == ON, files, haks)
+            except wavebox.NoSound as err:
+                wish, beside = wish._replace(everywhere=True), f"; not from its spot, for only a sound with one channel comes from there, and nobody here could make one of its two: {err}"
         fields = settled(wish, old, goes, kept, spot)
         blueprints[f"{code}.uts"] = modelbox.blueprint("uts", code, title, fields, LIKE, "LocName")
-        out.append(Made(code, title, goes, kept, told_of(fields, goes, told or kept, spot), not old, unused))  # how large it is changes only what is made here
+        out.append(Made(code, title, goes, kept, told_of(fields, goes, told or kept, spot) + beside, not old, unused))  # how large it is changes only what is made here
         there[code] = title, wish.sentence
     return files | gamesounds.credited(credits), blueprints, out
 
@@ -203,9 +224,9 @@ def settled(wish, old, goes, sounds, spot):
     if not old or wish.when:
         fields |= dict(zip(("Times", "Hours"), wish.when or (ALWAYS, 0)))
     if not old or wish.everywhere or wish.far:
-        everywhere = wish.everywhere or spot == "area" and not wish.far
-        around = AROUND if spot == "around" and not everywhere and not fields["Looping"] else 0
-        fields |= {"Positional": not everywhere, "RandomPosition": around > 0, "RandomRangeX": float(around), "RandomRangeY": float(around)}
+        placed = from_a_spot(wish, old, spot)
+        around = AROUND if spot == "around" and placed and not fields["Looping"] else 0
+        fields |= {"Positional": placed, "RandomPosition": around > 0, "RandomRangeX": float(around), "RandomRangeY": float(around)}
     if not old or wish.far or wish.loud:
         far = wish.far or (float(old["MaxDistance"]) if old else FAR * (1.7 if wish.loud > 120 else 0.7 if 0 < wish.loud < 60 else 1))
         fields |= {"MaxDistance": float(far), "MinDistance": far / 10, "Volume": wish.loud or (int(old["Volume"]) if old else 127)}
