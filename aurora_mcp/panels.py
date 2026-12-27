@@ -23,6 +23,8 @@ import plans
 import reading
 import scenes
 import switcher
+import tilebook
+import tilesense
 import tryout
 from module_check import LISTS, load_gff
 
@@ -142,6 +144,10 @@ class Looks:
         on = scenes.Stage(self.folder, haks, None, files)
         if kind == "area" and f"{code}.are" in files:
             return self.area(on, code, session.module.name)
+        if kind == "ground" and code.count("/") > 1:  # what a palette has for the ground of an area, see asking.ground
+            name, do, what = code.split("/", 2)
+            its = tilebook.load(name, list(haks))
+            return self.kept(key, on, on.lying(what, its, tilesense.sample(its, do, what)))
         if kind == "blueprint" and code[-3:] in switcher.LOOKED_AT and (fields := on.fields(code)):
             title = scenes.palette_name(fields)
             return self.kept(key, on, on.together(code[:-4], title, tryout.pieces(on, code[-3:], fields, title, both=True), state="saved"))
