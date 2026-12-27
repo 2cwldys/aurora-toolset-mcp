@@ -433,8 +433,10 @@ Is the window as narrow as a phone, one part fills it: the tree, the picture or 
 | Go over the area | One finger |
 | Turn it, come closer | Two fingers: move both, or spread them |
 | Choose something | Tap on it, or on its name in the tree. The arrow beside a name only opens it |
+| Look for what you can put there | The bar above the picture. It goes sideways under your finger, and each button leads to its palette |
 | Put something there | Choose it in the palette, tap where it shall stand, turn it if you like, then **Put it here** |
 | Move what is chosen | Put a finger on it and pull. A second finger calls that off |
+| Choose several things | **Pick several**, above the tree or below the picture. Each tap adds one or takes it out again. All of them stand under **Settings**, and there you keep them as a set |
 | Paint the ground | One finger. **All between** fills everything from where you begin to where you end |
 | Draw a trigger or an encounter | A tap for each corner, then **Done**. **Take one back** is for a slip |
 | Undo | The arrow at the top |

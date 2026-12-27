@@ -320,7 +320,7 @@ class ByHand(unittest.TestCase):
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
         with self.subTest("a wide window has nothing of it"):
-            self.assertEqual(saw["wide"], {"left": [0, 46, 296, 754], "middle": [296, 46, 636, 754], "right": [932, 46, 348, 754], "bar": [0, 0, 1280, 46], "parts": False, "fingers": False,
+            self.assertEqual(saw["wide"], {"left": [0, 104, 296, 696], "middle": [296, 104, 636, 696], "right": [932, 104, 348, 696], "bar": [0, 0, 1280, 46], "parts": False, "fingers": False,
                                            "hint": "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it."})
 
     def test_a_phone_has_the_bar_the_windows_and_the_sets(self):
