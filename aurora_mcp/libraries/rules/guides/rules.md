@@ -20,6 +20,7 @@ Words that work for a race, for a class and for a feat alike. The game's own fea
 - **Body and age:** "small" or "large" is the size for the rules, "20% smaller" how it is drawn. "age 60", "32 points to buy abilities", "a feat every 2 levels", "2 extra skill points".
 - Rangers can choose it as their favored enemy. Players find it when they make a character. They choose the color of their skin themselves.
 - `make_person("a frost dwarf smith")` makes one, with the skin that was said.
+- **Horns, tail, wings, beard, hair:** "a race of emberkin: dark red skin, black ram horns, a forked tail". Everybody whom `make_person` makes of it has them, unless their own sentence says otherwise. A player's character gets tail and wings only from a script (`SetCreatureTailType`, `SetCreatureWingType`).
 
 ## A class
 - **Name first**, then the class of the game it is like. What isn't said stays as there: "Hexer: a class like a sorcerer, d6, 4 skill points, skills lore and hide, middle attack, good fortitude and will saves".

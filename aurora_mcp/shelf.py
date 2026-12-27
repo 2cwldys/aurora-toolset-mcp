@@ -209,6 +209,7 @@ class Giver(NamedTuple):
     # dressed and in their places, such as a picture of them. Asked once for all who were made or changed in a step
     seen: Callable | None = None  # seen(their fields as they would be, that gift, the scenes.Stage): lets the preview of a sentence show what only comes after: changes the fields, adds files to
     # stage.pictures.files
+    means: Callable | None = None  # means(line, haks) -> the line with what one of its words stands for, such as the horns of a people. Asked before any library hears it, for the horns may belong to another one
 
 
 class Shape(NamedTuple):

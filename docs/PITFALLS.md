@@ -1218,6 +1218,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Horns that belong to a people were on nobody** (`ancestry.py`, `shelf.py`): the race left them out as "Not used", and written into the line of a person they came after the library for horns had
+  heard it. What a word stands for comes from `means` of a `shelf.Giver`, before any library hears the line.
 - **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
   test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.
