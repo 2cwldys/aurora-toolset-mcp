@@ -374,6 +374,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test of the page is red on GitHub and green everywhere else: `argument of type 'bool' is not iterable`** (`page_card.mjs`): it set a clock to 300 ms and then asked for what couldn't be there
+  yet. On a busy computer the question alone took longer. Ask for what isn't there before you begin to make it, and no clock is needed: `test_who_was_asked_can_look_first`.
 - **A kept result was red on one computer only, and only since somebody had made a voice there.** The local agent looks whether anybody uses the graphics card. The folder of that line is made with its
   first use, and looking into it locks a file, which the guard of a module on paper refuses. What other programs do on this computer is nothing to a module on paper: there `turns.others` says that
   nobody waits (`aurora_mcp/paper.py`).
