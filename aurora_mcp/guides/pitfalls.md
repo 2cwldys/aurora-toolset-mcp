@@ -94,6 +94,12 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - After a crash the toolset asks whether to restore a module that "did not close properly". The answer here is No, for the saved copy is whole. If the user worked by hand without
   saving, Yes may bring that back: ask them.
 
+**Quests** (`libraries/campaigns`)
+- **"LIES NOWHERE" for all that is lost, before the yes** (`questing.py`): what a preview puts into a chest only names its blueprint, and has no tag of its own. Ask `tag_of()`, never the entry's `Tag`.
+- **"No area is called 'crypt'"** (`questwords.py`): people leave out half of a name. "In the crypt" is the Old Crypt if no other area ends so. "At the well" stays a thing: only "in" and "into" are read so.
+- **A person called Somebody** (`questwords.py`): "somebody lost a ring" names nobody who asks. It is answered with "It isn't clear who asks for it".
+- **The strongest potion as a village's reward** (`questing.py`): what fits a level was reckoned as for a sword. What is drunk or read once is worth no more than the quest would pay in gold.
+
 **This computer** (tell the user, they decide)
 - Another program that draws over the toolset, mostly Discord or Logitech G HUB, breaks its 3D view: turn its overlay or "game integration" off, or close it while building.
 - It crashes when areas load, with an NVIDIA card: NVIDIA Control Panel, 3D Settings, Program Settings, nwtoolset.exe, "Threaded Optimization" off.

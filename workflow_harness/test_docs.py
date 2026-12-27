@@ -345,7 +345,7 @@ class Counts(unittest.TestCase):
             r"(\w+) kinds of horns": keys("libraries/bodies/bodyforms.py", "HORNS"),
             r"(\w+) (?:skin |hair )?colors\b(?= with| for|:)": said("colors.py", "MOST").value + 1,
             r"(?i)(six) dyes\b": len(said("colors.py", "LAYERS").keys) - 4,  # without the four of the body
-            r"mixed from (\d+) of them|There are (\d+), and each person": len(set(re.findall(r'"voices/(\w+)\.bin"', json.dumps(voices)))),
+            r"mixed from (\d+) (?:of them|voices)|There are (\d+), and each person": len(set(re.findall(r'"voices/(\w+)\.bin"', json.dumps(voices)))),
         }
         at_least = {r"[Mm]ore than (\d+) trades": len(said("libraries/people/people.py", "JOBS").elts),
                     r"[Mm]ore than ([\d,]+) pictures of the game": sum(1 for line in (ROOT / "aurora_mcp/textures.txt").read_text("utf-8").splitlines() if line.strip() and not line.startswith("#"))}
