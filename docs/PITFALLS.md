@@ -1259,6 +1259,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A wolf that the player had called bit the guard, and the guard greeted the player like a friend** (`life/scripts/au_react.nss`): what somebody does was remembered of them alone, and the wolf is
+  gone soon. It counts for whoever leads them, too, also through a hired sword who has called one, and a kill is that one's. Whoever asks for the last attacker or killer climbs up by GetMaster first.
+  Tests: `test_what_a_called_wolf_does_is_remembered_of_whoever_called_it`, `test_who_let_somebody_be_killed_is_the_killer`.
 - **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of
   [Moonglow](https://github.com/jadzziaa/moonglow-toolset/blob/main/docs/findings.md#objects-of-the-pc-faction) saw on the game's server that whoever is made with it becomes Hostile. It wasn't tried
   in the game here, but counted: of 4,428 people who stand in the game's own modules, and of 2,398 blueprints of theirs, not one has it. So it is refused for people and no longer in their list, and
