@@ -14,7 +14,8 @@ import speaking
 from demands import MISSING, THERE, WRONG, Demand
 
 DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
-                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b", re.I)
+                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
+                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|crouch(?:es|ing)?|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE})\b)", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
 PLACE = re.compile(rf"\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are)\b)[\w'’-]+)?)", re.I)
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with)\s*(?=\s(?:an?|the|his|her|their|two|three|four)\s|\s*[A-Z]|\s*$)")
@@ -30,7 +31,7 @@ TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves
 # what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
 FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("play", "cheer", "dance", "laugh"), "guard": ("guard", "patrol", "stand"), "stand": ("stand", "guard", "talk", "work", "drink", "cheer", "laugh", "beg", "play"),
         "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
-OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "eat": "drink", "feast": "drink"}
+OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "crouch": "stand", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6, "before": 7}  # meters. For all else NEAR
 NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
@@ -145,6 +146,8 @@ def act_of(verb):
     """A word of doing.ORDER for "sits", "kneeling" or "serve" """
     low = verb.lower()
     stem = re.sub(r"(?:ing|es|s|e)$", "", low)
+    if low in doing.HANDS.split() or re.fullmatch(doing.forms(doing.HANDS), low):
+        return "work"
     if its := next((do for word, do in OTHERS.items() if stem.startswith(word) or word.startswith(stem) and len(stem) > 2), None):
         return its
     return next((do for do, said in doing.VERBS.items() for form in (low, f"{low}s", f"{low}es") if re.match(rf"(?:{said})(?!\w)", f"{form} the food")), "")

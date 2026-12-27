@@ -21,6 +21,11 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | Words | What happens |
 |---|---|
 | *sit, stand guard, patrol, dance, drink, sleep ...* | The movement and the place for it |
+| *"digs a grave", "chops wood", "picks apples", "milks the cow"* | They work with their hands |
+| *"lies in the bed", "lie at the fire"* | They sleep there. Each has a bed of their own, and the answer says if none is left |
+| *"hides behind the barrels", "leans against the wall"* | They stand there: the game has no movement for it |
+| *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
+| *"weeps", "coughs", "yawns"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"* | A day and a night place, linked areas walk there |

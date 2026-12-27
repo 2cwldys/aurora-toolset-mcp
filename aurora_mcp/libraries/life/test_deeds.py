@@ -68,6 +68,8 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.heard("Four guards: two at the door, two beside the throne"), [("two at the door", "doing", "Four guards"), ("two beside the throne", "doing", "Four guards")])
         self.assertEqual(self.heard("A thief kneels before the king"), [("kneels before the king", "doing", "A thief")])
         self.assertEqual(self.heard("Four guests lie in the beds"), [("lie in the beds", "doing", "Four guests")])
+        self.assertEqual(self.heard("A gravedigger digs a grave, and a boy hides behind the altar"), [("digs a grave", "doing", "A gravedigger"), ("hides behind the altar", "doing", "a boy")])
+        self.assertEqual(self.states("A gravedigger digs a grave", area(somebody("Gravedigger", 1, 1, AU_DO="work"))), [THERE])
         self.assertEqual(self.heard("a dining hall with a long table"), [])
 
     def test_who_gives_a_quest_does_nothing_besides(self):

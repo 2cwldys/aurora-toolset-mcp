@@ -1563,6 +1563,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A gravedigger digs a grave" is not used, and a boy who hides behind the barrels stands at the door** (`HANDS`, `OBJECT` and `VERBS` in `libraries/life/doing.py`): a list of deeds ends somewhere, and with a word
+  that is missing the place behind it is lost, too. What hands do is one list of verbs and one of what they do it to, and both must be there: "carries a sword" holds it, "picks a lock" is a thief, "a saw" is a tool.
+  Where the game has no movement (hides, leans, lurks, fishes), somebody stands at the place, for that is what one sees. The check of the wish (`DEED` in `deeds.py`) takes the same lists. Test:
+  `test_what_hands_do_and_who_hides`.
 - **The guests of a wedding sit in one another** (`BEHIND` in `arrange.py`): benches came to the free spots nearest to the middle, and a bench is half a meter deep, so the second row stood right at the back of the
   first one. A piece of furniture has room for itself only; what somebody does with it needs its own. A bench or a pew keeps 0.6 m free behind it now, unless the room is too full for that. Test:
   `test_who_sits_in_the_second_row_has_room_for_their_knees`.
