@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new areas and the ground, new blueprints, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 48 %.** 111 of 264 things, 32 partly, 121 not yet. Of what the Aurora toolset has it is 54 %, and of what Moonglow has 49 %.
+**By hand: 49 %.** 114 of 264 things, 33 partly, 117 not yet. Of what the Aurora toolset has it is 56 %, and of what Moonglow has 50 %.
 
 **By an agent: 84 %.** 178 of 232 things, 34 partly, 20 not yet.
 
@@ -26,9 +26,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 38 % | 85 % |
 | What stands in an area | 35 | 52 % | 85 % |
-| The ground | 17 | 14 % | 64 % |
+| The ground | 17 | 17 % | 64 % |
 | Settings windows | 75 | 87 % | 95 % |
-| Palettes, blueprints and wizards | 21 | 26 % | 85 % |
+| Palettes, blueprints and wizards | 21 | 40 % | 85 % |
 | Conversations | 18 | 8 % | 80 % |
 | Scripts | 16 | 9 % | 79 % |
 | Journal, factions and plots | 9 | 55 % | 83 % |
@@ -152,7 +152,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
 | Where players begin | palette > Paint Start Location | Start Location | partly | yes | in words: `settings: module/Basic`, `set_properties` |
-| A new area | Wizards > Area Wizard, Ctrl+Alt+A | Wizards > Area | partly | yes | only the first one of a new module: `desk.js: make`, `new_area` |
+| A new area | Wizards > Area Wizard, Ctrl+Alt+A | Wizards > Area | yes | yes | `newarea.js: newArea`, `desk.js: another`, `new_area` |
 | Make it larger or smaller | Edit > Resize Area | Edit > Resize Area | yes | yes | `settings: area/Basic`, `set_properties` |
 
 ## Settings windows
@@ -241,23 +241,23 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Make a new one | Palette > New | New | not yet | yes | `edit_blueprint`, `make_thing`, `make_person` |
 | Change a copy of one | Palette > Edit Copy | Edit Copy | not yet | yes | `edit_blueprint` |
 | Take one away | Palette > Delete | Delete | not yet | not yet | |
 | Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
-| Creature wizard | Wizards > Creature Wizard, Ctrl+Alt+C | Wizards > Creature | not yet | yes | `make_person`, `make_monster` |
 | Door wizard | Wizards > Door Wizard | Wizards > Door | not yet | yes | `edit_blueprint` |
 | Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | not yet | yes | `make_encounter` |
-| Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | not yet | yes | `make_thing`, `make_item` |
 | Merchant wizard | Wizards > Merchant Wizard | Wizards > Store | not yet | yes | `edit_blueprint` |
-| Placeable wizard | Wizards > Placeable Wizard | Wizards > Placeable | not yet | yes | `make_thing`, `make_placeable` |
 | Sound wizard | Wizards > Sound Wizard | Wizards > Sound | not yet | yes | `make_sound` |
 | Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | not yet | not yet | |
 | Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | not yet | yes | `edit_blueprint` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
+| Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
+| Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
 | Change one | Palette > Edit | Edit | partly | yes | not a trigger's and not an encounter's: `desk.js: change`, `edit_blueprint` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Creature wizard | Wizards > Creature Wizard, Ctrl+Alt+C | Wizards > Creature | yes | yes | in words: `desk.js: say`, `make_person`, `make_monster` |
+| Placeable wizard | Wizards > Placeable Wizard | Wizards > Placeable | yes | yes | in words: `desk.js: say`, `make_thing`, `make_placeable` |
 | Blueprints of the game | View > Interface Panels > Palette, standard | Palette, standard | yes | yes | `palette.js: nodes`, `find_blueprints` |
 | Find one | Palette > Find Text, Ctrl+F, Find Next, F3 | Palette, search | yes | yes | `tree.js: search`, `find_blueprints` |
 | Blueprints of the module | View > Interface Panels > Palette, custom | Palette, custom | yes | yes | `tree.js: nodes`, `find_blueprints` |

@@ -22,6 +22,7 @@ import levels
 import palette
 import plans
 import reckoning
+import tilebook
 import wardrobe
 import whole
 from fieldbook import Asks
@@ -346,6 +347,8 @@ def choices(name, session, haks):
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
+    if name == "tilesets":  # for a new area
+        return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

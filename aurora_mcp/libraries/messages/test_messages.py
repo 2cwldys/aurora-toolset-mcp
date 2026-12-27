@@ -156,7 +156,7 @@ class Area(unittest.TestCase):
         said = self.says("When somebody opens it, \"Empty...\" appears over their head")
         self.assertIn("What is meant is the plc_chest1", said)
         self.assertEqual(self.there()[-1][:2], ("thing", "used"))
-        entries = [gff.Struct(9, TemplateResRef=gff.ResRef("x"), Tag=gff.CExoString("X"), LocName=gff.CExoLocString(entries={0: name}), HasInventory=gff.Byte(1), Useable=gff.Byte(1), X=gff.Float(x), Y=gff.Float(5)) for x, name in enumerate(("Urn", "Old Chest", "Coffin"))]
+        entries = [gff.Struct(9, TemplateResRef=gff.ResRef("x"), Tag=gff.CExoString("X"), LocName=gff.CExoLocString(gff.Dword(0xFFFFFFFF), {0: name}), HasInventory=gff.Byte(1), Useable=gff.Byte(1), X=gff.Float(x), Y=gff.Float(5)) for x, name in enumerate(("Urn", "Old Chest", "Coffin"))]
         site = types.SimpleNamespace(git={"Placeable List": entries}, lairs=types.SimpleNamespace(ways=types.SimpleNamespace(meters=lambda *spot: 0)))
         told = []
         self.assertEqual([posting.bare(one.name) for one in posting.the_only(site, "opened", told)], ["old chest"])  # a crypt has more that can be opened

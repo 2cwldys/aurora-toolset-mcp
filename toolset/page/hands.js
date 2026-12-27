@@ -49,7 +49,7 @@ export class Hands {
     this.empty();
     if (one.key.startsWith('thing:')) this.freed?.(); // it isn't what is chosen in the palette
     this.held = one;
-    $('hint').textContent = `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : one.kind === 'sound' ? '' : ' , and . turn it.'} Esc ends it.`;
+    $('hint').textContent = one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : one.kind === 'sound' ? '' : ' , and . turn it.'} Esc ends it.`;
     $('hint').hidden = false;
     document.documentElement.dataset.held = one.key;
     const things = one.things ?? await lookOf(one.kind, one.code).catch(() => []); // then only the ring shows where it will be
@@ -101,6 +101,7 @@ export class Hands {
   async put(at) {
     const { kind, code, key, title, what } = this.held;
     const [x, y] = [round(at.x), round(-at.z)];
+    if (kind === 'wish') { const wish = this.held; this.free(); await this.wished(wish, x, y); return; }
     const facing = ['sound', 'door', 'item'].includes(kind) ? {} : { facing: this.facing };
     if (key.startsWith('thing:')) await this.does('set_properties', { what, values: { 'Copy To': `${this.middle.area} at ${x}, ${y}`, ...(kind === 'sound' ? {} : { Facing: this.facing }) } }, `Another ${title}`, true);
     else await this.does('place', { area: this.middle.area, things: [{ kind, what: code, x, y, ...facing }] }, `${title} put there`, true);

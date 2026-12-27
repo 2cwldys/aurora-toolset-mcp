@@ -872,7 +872,7 @@ class OnPaper(unittest.TestCase):
                 module.close()
                 aurora_mcp.session = None  # as the real one does
 
-            def opens(copy):
+            def opens(copy, had=None):
                 aurora_mcp.session = module
                 module.open()
                 return "It is open."
