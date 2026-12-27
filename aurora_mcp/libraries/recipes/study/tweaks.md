@@ -41,7 +41,7 @@ Below it stands what goes along with it. For arrows: what lies in your module ke
 The preview page shows the same with pictures, here for *"let the long sword do d10 and small shields can be used by everybody"*. If a word was not understood, it says so, and nothing was done for that word.
 
 <div align="center">
-<img src="../../../../docs/images/tweaks_weapons.webp" alt="The preview page for two wishes in one sentence: a longsword with 1d8 damage and an arrow to 1d10, and a small shield that needs Shield Proficiency and that everybody can use then, below them what is good to know" width="100%">
+<img src="../../../../docs/images/tweaks_weapons.webp" alt="The preview page for two wishes in one sentence: a longsword whose damage goes from 1d8 to 1d10, and a small shield that needs Shield Proficiency now and can be used by everybody then, with what is good to know below" width="100%">
 </div>
 
 After your yes it goes into a hak of your own, `my_things.hak`, on top of the others. The program reads the hak once more and compares it with what you were told.
