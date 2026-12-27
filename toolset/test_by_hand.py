@@ -529,6 +529,14 @@ class ByHand(unittest.TestCase):
         self.assertIn("1 area: Hall", saw["holds"])
         self.assertLessEqual({"yard", "Yard by night"}, {*saw["modules"]})
 
+    def test_one_listens_to_a_sound_before_one_takes_it(self):
+        """In the palette, where it lies and in the long list of music. A second click ends it, and nothing is taken by that"""
+        saw, _ = self.seen("with_hear.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual((saw["palette"], saw["there"]), ([[200, "audio/wav"]], [[200, "audio/wav"]]))
+        self.assertEqual((saw["hand"], saw["stopped"], saw["music"], saw["open"]), (True, True, True, True))
+        self.assertEqual(saw["lies"], ["as_an_crow1", "as_an_crow2"])
+
     def test_feats_clothes_and_powers_are_chosen_from_lists(self):
         """All that a person can do, wears and holds, and what an item can do: each from a list with a search, and away again with a click"""
         saw, _ = self.seen("with_choices.mjs")

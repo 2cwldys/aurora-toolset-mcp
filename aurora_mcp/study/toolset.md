@@ -128,6 +128,18 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
 
+## Listen before you take it
+
+A round button with a triangle plays something, and a second click ends it. Only one sound plays at a time, and to listen takes nothing into your hand.
+
+<img src="../../docs/images/toolset_hear.webp" alt="Three views. The palette of sounds: Animal Cries, Crow Caws, Campfire and Whispers, each with a round play button, and the crows are playing. A sound in a hall is chosen: Hear it, with a button for each of its two files. The list for Music, Day, with a play button before each piece" width="983">
+
+- **In the palette** each sound has one at its right end.
+- **Choose somebody or something in the area**, and *Hear it* shows all that it can be heard with: hello, the battle cry and the cry of pain of a guard, or how a chest opens and closes. A voice with several cries plays another one with each click.
+- **In the long lists** for a *Sound Set*, for the *Music* and for the *Ambient Sound* of an area each row has one. So you go down the voices until one fits, and click on its name then.
+
+**For an agent:** `find_sounds("crow")` puts what it finds on the preview page, where the user listens and takes one.
+
 ## Move a whole camp at once
 
 You placed a fire, five tents and seven people, and the camp should stand on the other side of the road.

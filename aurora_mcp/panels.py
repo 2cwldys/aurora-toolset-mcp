@@ -5,6 +5,7 @@ drawn from it (toolset/), and anybody's could be. It is given as MCP resources i
     aurora://module         the open one as a tree: areas with all that stands there, blueprints, talks, scripts, quests and factions
     aurora://now            what can be undone in it, and whether another program has written it since
     aurora://look/KEY       how an area or a blueprint looks: a scene, as the preview page draws it, and what of an area has no model
+    aurora://heard/KEY      how something sounds, as files that a page plays, see hearing.py
     aurora://page/KEY       a talk, a script, a quest, a shop or an encounter, to be read
     aurora://settings/KEY   all that is set in one of them, by the names that the toolset gives it, and the tool that changes it, see asking.py
     aurora://choices/NAME   a long list for such a setting, or a chart of colors

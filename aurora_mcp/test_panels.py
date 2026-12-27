@@ -525,6 +525,23 @@ class Files(Window):
         self.assertEqual({row[1] for row in self.asked("parts")["rows"] if row[2] == "area"}, {"Hall", "Great Hall"})
 
 
+class Heard(Window):
+    """What one can listen to before one takes it"""
+    def test_a_sound_is_heard_in_the_palette_and_where_it_lies(self):
+        for key in ("blueprint:crowcaws.uts", "thing:hall/sound/0"):
+            with self.subTest(key):
+                said = reads(aurora_mcp.its_sounds, key)["sounds"]
+                self.assertTrue(said)
+                for _, files in said:
+                    self.assertTrue(all((aurora_mcp.DATA / "stage" / file).read_bytes().startswith(b"RIFF") for file in files))
+
+    def test_what_has_no_sound_gives_none_and_no_other_file_can_be_asked_for(self):
+        self.assertEqual(reads(aurora_mcp.its_sounds, "row:soundset/9999"), {"sounds": []})
+        for key in ("row:portraits/1", "blueprint:../x.uts", "thing:hall/door/0", "thing:hall/sound/99"):
+            with self.subTest(key):
+                self.assertIn("nothing to hear", reads(aurora_mcp.its_sounds, key)["trouble"])
+
+
 class Turned(Window):
     """A blueprint of what stands there"""
     def test_placed_again_it_is_the_same(self):

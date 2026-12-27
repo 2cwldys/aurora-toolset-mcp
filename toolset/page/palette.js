@@ -1,5 +1,6 @@
 // What there is to put into an area: the palettes of the game and those of the module, as a tree with a search. Whoever chooses something there has it in their hand, see hands.js
 import { $, KINDS, during, element, lookOf, looks, read, sign } from './small.js';
+import { hearing } from './hear.js';
 import { Pictures } from './pictures.js';
 import { Tree } from './tree.js';
 
@@ -61,6 +62,10 @@ export class Palette {
     this.tree.drawn = () => {
       const those = new Map([...$('palette').querySelectorAll('.row')].filter((row) => { const { kind, look } = its(row.dataset.key) ?? {}; return looks(kind) && look !== ''; }).map((row) => [row, row.dataset.key]));
       for (const row of those.keys()) row.classList.add('pictured');
+      for (const row of $('palette').querySelectorAll('.row')) {
+        const { kind, code, title } = its(row.dataset.key) ?? {};
+        if (kind === 'sound' && code && !row.querySelector('.hear')) row.append(hearing(`blueprint:${code}.uts`, title));
+      }
       this.pictures.over(those);
     };
   }

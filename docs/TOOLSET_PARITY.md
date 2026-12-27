@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 68 %.** 164 of 266 things, 36 partly, 66 not yet. Of what the Aurora toolset has it is 74 %, and of what Moonglow has 69 %.
+**By hand: 68 %.** 165 of 266 things, 37 partly, 64 not yet. Of what the Aurora toolset has it is 75 %, and of what Moonglow has 70 %.
 
 **By an agent: 89 %.** 193 of 233 things, 29 partly, 11 not yet.
 
@@ -24,10 +24,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
-| Looking at an area | 18 | 63 % | 85 % |
+| Looking at an area | 18 | 66 % | 85 % |
 | What stands in an area | 35 | 72 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
-| Settings windows | 76 | 90 % | 96 % |
+| Settings windows | 76 | 91 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 69 % | 92 % |
 | Scripts | 16 | 50 % | 87 % |
@@ -75,10 +75,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
-| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | not yet | partly | `make_sound` lets the user hear it on the preview page |
 | A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
 | Measure a way | - | Ruler | not yet | yes | `area_map` |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
+| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
@@ -164,12 +164,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
 | Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | not yet | yes | `write_conversation`, `make_script` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
-| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | not yet | partly | `find_sounds` lets the user hear it on the preview page |
 | Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
 | Check the spelling | String Edit > Spelling | - | not yet | - | |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | yes | partly | `hear.js: hearing`, `find_sounds` lets the user hear it on the preview page |
 | Creature: what they wear and carry | Creature Editor > Inventory | Creatures | yes | yes | place by place, and the backpack below: `fields.js: worn`, `set_properties` |
 | Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | yes | yes | `fields.js: powers`, `edit_blueprint` |
 | Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | yes | yes | `haks.js: haks`, `add_haks` |

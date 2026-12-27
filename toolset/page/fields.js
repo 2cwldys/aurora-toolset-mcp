@@ -1,6 +1,7 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
 import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
+import { hearing, heardIn, quiet, sounds, voices } from './hear.js';
 import { about } from './many.js';
 import { functionList } from './script.js';
 import { tries } from './try.js';
@@ -52,7 +53,7 @@ export class Fields {
     const under = element('p');
     const known = [[node?.where], [node?.tag !== about.title ? node?.tag : '', 'Tag: scripts and other things find it by this name'], [node?.code, key.startsWith('thing:') ? 'Blueprint: it was made from this one' : 'File: under this name it lies in the module']];
     for (const [words, title] of known) if (words) under.append(...(under.childNodes.length ? [' \u00b7 '] : []), element('span', words, title ? { title } : {}));
-    head.append(element('h2', about.title), under, ...this.acts(key, about.title));
+    head.append(element('h2', about.title), under, ...this.acts(key, about.title), ...(sounds(key) ? [voices(key)] : []));
     const tabs = element('div', undefined, { className: 'tabs' });
     tabs.setAttribute('role', 'tablist');
     tabs.addEventListener('keydown', (event) => {
@@ -446,13 +447,17 @@ export class Fields {
         one.append(element('span', name), element('i', [more, value !== name ? value : ''].filter((words) => words !== '' && words !== undefined).join(' \u00b7 ')));
         one.setAttribute('aria-pressed', value === field.now);
         one.addEventListener('click', () => { $('ask').close(); chosen(value); });
-        return one;
+        if (!heardIn(field.from)) return one;
+        const both = element('div');
+        both.append(hearing(`row:${field.from}/${value}`, name), one);
+        return both;
       }), ...(fits.length > MOST ? [element('p', `And ${fits.length - MOST} more. Type a part of the name.`)] : fits.length ? [] : [element('p', 'Nothing is called so.')]));
       if (!parts.length) box.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
     };
     search.addEventListener('input', draw);
-    search.addEventListener('keydown', (event) => { if (event.key === 'Enter') box.querySelector('button')?.click(); });
+    search.addEventListener('keydown', (event) => { if (event.key === 'Enter') box.querySelector('button:not(.hear)')?.click(); });
     this.over(label(field), search, box);
+    $('ask').addEventListener('close', quiet, { once: true });
     draw();
     search.focus();
   }

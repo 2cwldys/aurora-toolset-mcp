@@ -3,7 +3,7 @@
 import { sleep } from '../aurora_mcp/phone_browser.mjs';
 
 export function atHand({ call, run, shot }, name) {
-  const until = async (what, seconds = 60) => {
+  const until = async (what, seconds = Number(process.env.STUCK_AFTER ?? 60)) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
     await shot(`${name}_stuck`);
     throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('hint'), $('undo')].map((one) => one.textContent || one.title).join(' / ')")}`);

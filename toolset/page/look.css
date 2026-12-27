@@ -449,3 +449,17 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #layers label.walk { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 13.5px; cursor: pointer; }
 #layers .key { white-space: normal; margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--faint); }
 #tools { z-index: 2; }
+
+/* ---- to listen ---- */
+.hear { flex: none; border-color: var(--line); }
+.hear[aria-label], .picks .hear[aria-label] { display: grid; place-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; }
+.hear[aria-label]::before { content: ""; display: block; width: 0; height: 0; margin: 0 auto; transform: translateX(1px); border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0; }
+.hear[aria-label][aria-pressed=true]::before { width: 8px; height: 8px; border: 0; background: currentColor; transform: none; }
+.hear[aria-pressed=true] { background: var(--press); color: var(--light); }
+.hear.waits { opacity: .55; }
+.picks > div { display: flex; align-items: center; gap: 6px; }
+.picks > div > button:last-child { flex: 1; min-width: 0; }
+#palette .row .hear { margin-left: auto; }
+.voices { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+.voices span { color: var(--faint); font-size: 12.5px; }
+.voices .hear { padding: 2px 9px; font-size: 12.5px; }

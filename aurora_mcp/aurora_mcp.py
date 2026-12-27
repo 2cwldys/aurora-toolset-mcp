@@ -68,6 +68,7 @@ import gameplay
 import guests
 import hakbox
 import handover
+import hearing
 import held
 import flags
 import following
@@ -6570,6 +6571,12 @@ def its_state() -> str:
 def its_look(key: str) -> str:
     """How an area or a blueprint of it looks"""
     return in_json(lambda module: remembered(DATA / "stage")[0].of(key, module, tuple(module_haks())))
+
+
+@mcp.resource("aurora://heard/{key}", mime_type="application/json")
+def its_sounds(key: str) -> str:
+    """How somebody, a thing, a sound or a row of a table is heard, as files that the page plays"""
+    return in_json(lambda module: {"sounds": hearing.of(key, scenes.Stage(DATA / "stage", module_haks(), None, module.check.files()))})
 
 
 @mcp.resource("aurora://page/{key}", mime_type="application/json")

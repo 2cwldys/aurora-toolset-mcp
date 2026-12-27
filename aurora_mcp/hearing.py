@@ -1,0 +1,55 @@
+"""What one can listen to in the window of our own toolset before taking it: aurora://heard/KEY gives [[what it is, [its files for the page]]].
+
+    row:soundset/12, row:ambientmusic/3, row:ambientsound/7   a row of a table that says how something sounds, as a long list has it
+    blueprint:nw_bell.uts                                     a blueprint, of the module, its haks or the game
+    thing:harbor/sound/0, thing:harbor/creature/2             what stands in an area
+A thing without a sound gives nothing. Nothing is changed. Engine."""
+import re
+
+import gamesounds
+from asking import ROWS
+from module_check import load_gff
+
+TABLES = {"ambientmusic": "Music", "ambientsound": "In the background"}  # their column RESOURCE names one file
+VOICED = ("soundset", "placeableobjsnds")
+MOST = 12  # so many of one kind are kept for the page
+
+
+def of_files(on, names):
+    """[[name, [its file]]]"""
+    out = []
+    for name in list(dict.fromkeys(str(one).lower() for one in names if str(one)))[:MOST]:
+        if (data := on.pictures.find(f"{name}.wav") or gamesounds.data_of(name, on.haks)) and (file := on.sound(data)):
+            out.append([name, [file]])
+    return out
+
+
+def of_row(on, table, row):
+    if table in VOICED:
+        return on.heard(table, row)
+    return [[TABLES[table], files] for _, files in of_files(on, [on.row(table, row).get("RESOURCE") or ""])]
+
+
+def of_fields(on, fields, kind):
+    """What a creature, a thing or a sound that lies there is heard with"""
+    if kind == "sound":
+        return of_files(on, [one.get("Sound", "") for one in fields.get("Sounds", ())])
+    if kind == "creature":
+        return on.heard("soundset", int(fields.get("SoundSetFile", 0xFFFF)))
+    if kind == "placeable" and str(row := on.row("placeables", int(fields.get("Appearance", 0))).get("SOUNDAPPTYPE")).isdigit():
+        return on.heard("placeableobjsnds", int(row))
+    return []
+
+
+def of(key, on):
+    """on: a scenes.Stage with the files of the module"""
+    if (hit := re.fullmatch(r"row:(\w+)/(\d+)", key)) and hit[1] in (*TABLES, *VOICED):
+        return of_row(on, hit[1], int(hit[2]))
+    if hit := re.fullmatch(r"blueprint:(\w+)\.(uts|utc|utp)", key):
+        if fields := on.fields(f"{hit[1]}.{hit[2]}"):
+            return of_fields(on, fields, {"uts": "sound", "utc": "creature", "utp": "placeable"}[hit[2]])
+    if (hit := re.fullmatch(r"thing:(\w+)/(sound|creature|placeable)/(\d+)", key)) and (git := on.own.get(f"{hit[1]}.git")):
+        those = load_gff(git)[0].get(ROWS[hit[2]], ())
+        if int(hit[3]) < len(those):
+            return of_fields(on, those[int(hit[3])], hit[2])
+    raise ValueError(f"There is nothing to hear of {key}")
