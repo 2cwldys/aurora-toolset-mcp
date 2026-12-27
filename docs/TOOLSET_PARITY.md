@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 78 %.** 191 of 266 things, 35 partly, 40 not yet. Of what the Aurora toolset has it is 84 %, and of what Moonglow has 79 %.
+**By hand: 80 %.** 197 of 266 things, 35 partly, 34 not yet. Of what the Aurora toolset has it is 85 %, and of what Moonglow has 81 %.
 
 **By an agent: 91 %.** 200 of 233 things, 25 partly, 8 not yet.
 
@@ -24,16 +24,16 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
-| Looking at an area | 18 | 77 % | 85 % |
+| Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 82 % | 94 % |
-| The ground | 17 | 73 % | 79 % |
+| The ground | 17 | 79 % | 79 % |
 | Settings windows | 76 | 93 % | 96 % |
-| Palettes, blueprints and wizards | 21 | 80 % | 95 % |
+| Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
-| Scripts | 16 | 62 % | 91 % |
+| Scripts | 16 | 75 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
-| Check, build and play | 13 | 46 % | 77 % |
+| Check, build and play | 13 | 53 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
@@ -74,12 +74,12 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | yes | - | `layers.js: lid` |
 | A map of it as a picture | - | Export Minimap | yes | partly | by hand from above in 3D: `ruler.js: plan`; `area_map` draws it in letters |
 | Measure a way | - | Ruler | yes | yes | `ruler.js: words`, `area_map` |
 | See where one can walk | Environment > Render AABB Nodes | Walkmesh | yes | yes | `layers.js: walk`, `area_map`, `review_area` |
@@ -140,8 +140,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
 | Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
-| Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Settings of several areas together | - | Edit > Edit Areas Together | yes | yes | `desk.js: bundle`, `do_steps` |
 | Turn all of it | Edit > Rotate Area | Edit > Rotate Area | yes | yes | with all that stands on it: `settings: area/Basic`, `set_properties` |
 | Where players begin | palette > Paint Start Location | Start Location | yes | yes | `hands.js: begin`, `set_properties` |
 | Copy an area | right click > Create Copy | right click | yes | yes | `acts.js: copy`, `set_properties` |
@@ -242,12 +242,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
 | Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
 | Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Several blueprints together | - | Several blueprints together | yes | yes | `desk.js: bundle`, `do_steps` |
 | Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | yes | yes | drawn, and in the palette from then on, or in words: `wizards.js: wizard`, `edit_blueprint`, `make_encounter` |
 | Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | yes | yes | `wizards.js: wizard`, `edit_blueprint`, `place` |
 | Change a copy of one | Palette > Edit Copy | Edit Copy | yes | yes | `acts.js: copy`, `edit_blueprint` |
@@ -292,12 +292,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
-| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
-| Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark` |
+| Print it | Print | - | yes | - | `script.js: paper` |
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |
 | Find and replace | Find, Search Again, F3, Replace | Find, Replace | yes | yes | `script.js: replaceAll`, `read_script`, `change_script` |
 | Give something another name everywhere | - | Ctrl+Shift+R | yes | yes | `everywhere.js: replace`, `set_properties` |
@@ -343,7 +343,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Write the list down, or show only some of it | Export To File, Advanced | filters | not yet | - | |
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
@@ -352,6 +351,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| Write the list down, or show only some of it | Export To File, Advanced | filters | yes | - | `check.js: sift` |
 | What nobody uses any more | - | Unused | yes | yes | `files.js: idle`, `inspect_module` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
 | Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |

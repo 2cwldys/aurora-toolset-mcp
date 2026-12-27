@@ -7,6 +7,7 @@ const WORDS = /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|\b\d+(?:\.\d+)
 const KEYS = new Set('break case const continue default do else for if return struct switch while'.split(' '));
 const KINDS = new Set('action effect event float int itemproperty json location object sqlquery string talent vector void cassowary'.split(' '));
 const NAMES = 8; // that are offered while one types
+const MARKS = new Map(); // {file: the numbers of its marked lines}, as long as the window is open
 const names = { rows: null }; // the functions and constants of the game: {name: [name, how it is called, what it does]}
 
 export async function functions() {
@@ -69,12 +70,23 @@ export function functionList() {
   return place;
 }
 
+/** Where marked lines are after somebody has written: they keep to their words, and not to their number */
+export function moved(marks, before, after) {
+  let from = 0, end = 0;
+  while (from < Math.min(before.length, after.length) && before[from] === after[from]) from += 1;
+  while (end < Math.min(before.length, after.length) - from && before.at(-1 - end) === after.at(-1 - end)) end += 1;
+  const by = after.length - before.length;
+  return [...new Set(marks.map((line) => (line <= from ? line : line > before.length - end ? line + by : Math.min(line, Math.max(1, after.length - end)))))].sort((a, b) => a - b);
+}
+
 export class Script {
   /** does(tool, given, hand, next): one step in the module, next hears what the engine said */
   constructor(place, { does }) {
     Object.assign(this, { place, does, file: '', was: '', faults: [], known: new Map() });
     addEventListener('beforeunload', (event) => { if (this.open()) event.preventDefault(); });
     document.addEventListener('insert', ({ detail }) => { if (this.box?.isConnected) this.insert(detail); });
+    addEventListener('beforeprint', () => this.paper());
+    addEventListener('afterprint', () => $('paper')?.remove());
   }
 
   get name() { return this.file.replace(/\.nss$/, ''); }
@@ -114,6 +126,9 @@ export class Script {
     this.finder = this.finding();
     this.lines = element('pre', undefined, { className: 'numbers' });
     for (const one of [this.under, this.lines]) one.setAttribute('aria-hidden', true);
+    this.lines.title = 'A click marks the line, and F2 goes from mark to mark';
+    this.lines.addEventListener('click', (event) => { const n = [...this.lines.children].indexOf(event.target.closest('span')); if (n >= 0) this.mark(n + 1); });
+    this.had = null;
     this.offer = element('div', undefined, { className: 'offer', hidden: true });
     this.sheet = element('div', undefined, { className: 'code' });
     const both = element('div', undefined, { className: 'both' });
@@ -132,7 +147,10 @@ export class Script {
   draw() {
     const code = this.box.value, all = code.split('\n'), wrong = new Set(this.faults.map(([line]) => line));
     this.under.replaceChildren(...painted(code, this.known), '\n');
-    this.lines.replaceChildren(...all.map((_, n) => element('span', `${n + 1}\n`, { className: wrong.has(n + 1) ? 'wrong' : '' })));
+    if (this.had && MARKS.has(this.file)) MARKS.set(this.file, moved(MARKS.get(this.file), this.had, all));
+    this.had = all;
+    const marked = new Set(MARKS.get(this.file));
+    this.lines.replaceChildren(...all.map((_, n) => element('span', `${n + 1}\n`, { className: [wrong.has(n + 1) ? 'wrong' : '', marked.has(n + 1) ? 'kept' : ''].join(' ').trim() })));
     this.box.style.width = `max(100%, ${Math.max(...all.map((one) => one.replaceAll('\t', '    ').length)) + 3}ch)`;
     this.box.style.height = `${(all.length + 2) * 1.5}em`;
     this.save.disabled = !this.open() && !this.faults.length;
@@ -143,6 +161,33 @@ export class Script {
       if (line) one.addEventListener('click', () => this.go(line));
       return one;
     }));
+  }
+
+  // ---- marked lines, and paper ----------------------------------------------------------------
+  /** The number of the line with the caret */
+  line() { return this.box.value.slice(0, this.box.selectionStart).split('\n').length; }
+
+  mark(line = this.line()) {
+    const marks = MARKS.get(this.file) ?? [];
+    MARKS.set(this.file, marks.includes(line) ? marks.filter((one) => one !== line) : [...marks, line].sort((a, b) => a - b));
+    this.draw();
+  }
+
+  /** To the next marked line, or the one before, and around */
+  leap(way = 1) {
+    const marks = MARKS.get(this.file) ?? [], here = this.line();
+    if (!marks.length) { notice('No line is marked. Ctrl+F2 marks the one with the caret, and so does a click on its number.', { long: 5000 }); return; }
+    this.go((way > 0 ? marks.find((one) => one > here) : marks.findLast((one) => one < here)) ?? marks.at(way > 0 ? 0 : -1));
+  }
+
+  /** What is printed: this script alone, in black on white. Else a printer would get a dark window with a piece of it */
+  paper() {
+    $('paper')?.remove();
+    if (!this.box?.isConnected) return;
+    const sheet = element('section', undefined, { id: 'paper' }), list = element('ol');
+    list.append(...this.box.value.replace(/\s+$/, '').split('\n').map((line) => element('li', line || ' ')));
+    sheet.append(element('h1', this.name), list);
+    document.body.append(sheet);
   }
 
   // ---- find and replace -----------------------------------------------------------------------
@@ -331,6 +376,7 @@ export class Script {
     if (event.key === 'F7' || event.ctrlKey && event.key.toLowerCase() === 's') this.write();
     else if (event.key === 'F9') this.tries();
     else if (event.ctrlKey && ['f', 'h'].includes(event.key.toLowerCase())) this.seek(true);
+    else if (event.key === 'F2') { if (event.ctrlKey) this.mark(); else this.leap(event.shiftKey ? -1 : 1); }
     else if (event.key === 'F3') { if (this.find.value) this.next(event.shiftKey ? -1 : 1, false); else this.seek(true); }
     else if (event.ctrlKey && event.key === '/') this.remark();
     else if (offered && step) {

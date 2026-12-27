@@ -111,12 +111,12 @@ class ByHand(unittest.TestCase):
             for name, files in (haks or {}).items():
                 test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
-                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400, env=os.environ | {"AURORA_ONE_BROWSER": "240"})
+                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=560, env=os.environ | {"AURORA_ONE_BROWSER": "480"})  # each single answer has 45 s, so this is only for a page that goes in circles
         return got, folder
 
     def test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new(self):
         """On a crowded computer of GitHub the browser never answered. The second one came to a window in which the module was open already, and looked for the list of modules"""
-        ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 240 s")
+        ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 480 s")
         (folder := Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))) / "data").mkdir()  # the browser is still closing its files
         (folder / "stands.txt").write_text("in a queue", "utf-8")
         for answers, many, good in (((STUCK, 0), 2, True), ((0,), 1, True), ((1,), 1, False), ((STUCK, STUCK), 2, False)):  # what is really wrong is told at once
@@ -348,6 +348,13 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["together"][0], saw["together"][1])
             said = [words for tag, look, words in saw["found"] if "a step aside" in words]
             self.assertEqual(said, ["Mend: one of them takes a step aside. | Mend it"])
+        with self.subTest("only a part of the list, and that as a text"):
+            self.assertEqual((saw["again"], saw["none"]), (saw["all"], []))
+            self.assertEqual([one.split()[0] for one in saw["only"]], ["H4", "hint", "mend"])
+            name, text = saw["text"]
+            self.assertEqual(name, "On Paper, check.txt")
+            self.assertRegex(text, r"^On Paper, .+\r\n\r\nThis toolset .+\r\n\r\n[^\r]+:\r\n- Two stand on one and the same spot[^\r]*\r\n    Mend: one of them takes a step aside\.\r\n")
+            self.assertNotIn("Mend it", text)
         with self.subTest("a click mends it, and the check looks again"):
             self.assertNotEqual(*saw["mended"]["spot"])
             self.assertNotIn("a step aside", str(saw["mended"]["found"]))
@@ -484,6 +491,9 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["finds"], saw["nexts"], saw["one"]), ("2", "2 of 2", 'Greet("dong"); Say("dong");'))
             self.assertEqual((saw["all"], saw["back"]), ('Hail("dong"); Say("dong");'.replace("dong", "ding"), 'Greet("dong"); Say("dong");'))
             self.assertEqual(saw["remark"], ["// a();\n    // b();", "a();\n    b();"])
+        with self.subTest("a marked line keeps its mark when lines come in above it, and paper gets only the script"):
+            self.assertEqual((saw["marks"], saw["leaps"]), ([["2", "4"], ["3", "5"], ["5"]], [2, 4]))
+            self.assertEqual(saw["paper"], ["may_leave\nzero();\none();\ntwo();\nthree();\nfour();", False, "rgb(255, 255, 255)", True])
         with self.subTest("one goes, and all of it is undone"):
             self.assertTrue(saw["gone"] and saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
@@ -672,6 +682,11 @@ class ByHand(unittest.TestCase):
             self.assertRegex(third, r"^\d+\.\d m, all of it \d+\.\d m\. Running: ")
             self.assertGreater(float(third.split("all of it ")[1].split(" m")[0]), end[0])
             self.assertEqual((saw["after"], len(start)), (["", True, True], 2))  # nothing is held, written or chosen by it
+        with self.subTest("walls that are cut off give no black tops, and all is back with one click"):
+            before, less, some, after, none = saw["cut"]
+            self.assertGreater(before, 500)
+            self.assertLess(less, before / 10)
+            self.assertEqual((some, after, none), ("Show (cut at 1 m)", before, "Show"))
         with self.subTest("the hall from above is a picture"):
             wide, high, lit, title = saw["map"]
             self.assertEqual((wide, high, title), (576, 576, "Hall from above"))
@@ -717,6 +732,17 @@ class ByHand(unittest.TestCase):
         self.assertEqual(saw["tag"], ["", "different"])
         self.assertEqual((saw["before"], saw["locked"], saw["undo"]), ([False, False], [True, True], "Undo: 2 placeables, Locked: yes (Ctrl+Z)"))
         self.assertEqual((saw["tags"], saw["back"]), (["LOOT", "LOOT"], ["CHEST", ""]))
+
+    def test_whole_areas_and_blueprints_are_chosen_and_changed_together(self):
+        """With Ctrl or Shift at the left, as things are. What all of them have stands at the right, and a change of it is one step"""
+        saw, _ = self.seen("with_together.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertEqual((sorted(saw["areas"]["chosen"]), saw["areas"]["head"], sorted(saw["areas"]["who"])), (["area:hall", "area:north_hall"], "2 chosen 2 areas", ["Hall", "North Hall"]))
+        self.assertEqual((saw["rest"], saw["undone"], sorted(saw["still"]["chosen"])), ([True, True], [False, False], ["area:hall", "area:north_hall"]))
+        self.assertEqual((sorted(saw["prints"]["chosen"]), saw["prints"]["head"], saw["tags"]), (["blueprint:ada.utc", "blueprint:bea.utc"], "2 chosen 2 blueprints", ["GUEST", "GUEST"]))
+        self.assertIn("leads nowhere yet", saw["told"])
+        self.assertNotRegex(saw["told"] + saw["quiet"], r"new_area|link_areas|Step 1")  # what an agent does next is no news for a person
+        self.assertEqual((len(saw["one"]), saw["kept"] - saw["left"], saw["away"]), (1, 2, "Undo: 2 blueprints taken away (Ctrl+Z)"))
 
     def test_several_things_are_chosen_and_moved_together(self):
         saw, _ = self.seen("with_many.mjs")

@@ -348,7 +348,8 @@ class Guests(unittest.TestCase):
                 module.call("make_person", who="My Cook: a cook")  # copies join this wish, so nothing of them needs a window of the toolset
                 self.assertIn(told.format("my_guard_2.utc") + "That hak isn't yours to change: give the module's another name", copied("my_guard_2"))
                 self.assertNotIn("LOOK", copied("my_guard_3"))
-            work = types.SimpleNamespace(notes=[], called=lambda *_: ("placeable", "my_tower"), blueprint=lambda *_: ["Tag TOWER"])
+            work = types.SimpleNamespace(notes=[], called=lambda *_: ("placeable", "my_tower"), blueprint=lambda *_: ["Tag TOWER"],
+                                         drv=types.SimpleNamespace(check=types.SimpleNamespace(files=dict)))
             with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "shown", lambda text, *_: [text]):  # changed in the windows of the toolset
                 self.assertIn(told.format("my_tower.utp"), aurora_mcp.edit_blueprint("my_tower", values={"Tag": "TOWER"})[0])
 

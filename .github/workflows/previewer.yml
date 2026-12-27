@@ -61,7 +61,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'hands')
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false  # what the others find is wanted, too
       matrix:

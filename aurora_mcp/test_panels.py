@@ -184,6 +184,27 @@ class Shown(Window):
         self.assertNotIn("Locked", fields)
         self.assertIn("isn't in the module any more", reads(aurora_mcp.its_settings, "things:hall/placeable/0.9")["trouble"])
 
+    def test_several_areas_and_several_blueprints_get_the_same_setting(self):
+        self.change("area:hall", {"Copy To": "The Cellar"})
+        code = next(area["code"] for area in reads(aurora_mcp.its_tree)["areas"] if area["code"] != "hall")
+        about, fields = self.fields(f"areas:hall+{code}")
+        self.assertEqual((about["title"], about["kind"], about["given"]), ("2 areas", "several", {"each": ["hall", code]}))
+        self.assertEqual([fields["Name"][name] for name in ("now", "mixed")], ["", True])
+        self.assertFalse({"Size", "Turn"} & {*fields}, "each area has a size of its own")
+        steps = lambda about, values: [{**one, "values": values} if isinstance(one, dict) else {"tool": "set_properties", "what": one, "values": values} for one in about["given"]["each"]]
+        called("do_steps", by_hand("2 areas"), steps=steps(about, {"No Rest": True, "Mood": "stormy night"}))
+        for one in ("hall", code):
+            self.assertIs(self.fields(f"area:{one}")[1]["No Rest"]["now"], True)
+        self.assertEqual(self.fields(f"areas:hall+{code}")[1]["No Rest"].get("mixed"), None)
+        called("edit_blueprint", by_hand("Bea"), name="Bea", kind="creature", copy_of="ada")
+        about, fields = self.fields("blueprints:ada.utc+bea.utc")
+        self.assertEqual(about["given"]["each"], [{"tool": "edit_blueprint", "name": "ada", "kind": "creature"}, {"tool": "edit_blueprint", "name": "bea", "kind": "creature"}])
+        self.assertNotIn("Category", fields)
+        called("do_steps", by_hand("2 blueprints"), steps=steps(about, {"Tag": "GUEST"}))
+        self.assertEqual([self.fields(f"blueprint:{one}.utc")[1]["Tag"]["now"] for one in ("ada", "bea")], ["GUEST", "GUEST"])
+        for gone in ("areas:hall+nowhere", "blueprints:ada.utc+nobody.utc"):
+            self.assertIn("isn't in the module any more", reads(aurora_mcp.its_settings, gone)["trouble"])
+
     def test_what_players_read_can_have_colors(self):
         """The window has buttons for that above a text, and only where a player sees it: a color in a tag would be a fault"""
         for key, those in (("module", {"Name", "Description"}), ("area:hall", {"Name"}), ("thing:hall/placeable/0", {"Name", "Description"}), ("thing:hall/creature/0", {"First Name", "Last Name", "Description"}), ("quest:RATS", {"Name"})):

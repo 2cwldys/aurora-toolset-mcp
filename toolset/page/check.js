@@ -11,6 +11,11 @@ export class Check {
     Object.assign(this, { go, way, mend, asked: 0 });
     $('again').addEventListener('click', () => this.look());
     $('shut').addEventListener('click', () => this.shut());
+    $('only').addEventListener('input', () => this.sift());
+    $('written').addEventListener('click', () => {
+      const name = $('module').querySelector('b')?.textContent.replace(/[^\w -]+/g, '').trim() || 'module';
+      element('a', undefined, { href: `data:text/plain;charset=utf-8,${encodeURIComponent(this.text(name))}`, download: `${name}, check.txt` }).click();
+    });
   }
 
   get open() { return !$('found').hidden; }
@@ -33,8 +38,35 @@ export class Check {
       const said = await read('check', who).catch((err) => ({ title: who === 'own' ? 'This toolset' : 'Moonglow', trouble: err.message }));
       if (this.asked !== mine) return;
       part.replaceChildren(...this.lines(said));
+      this.sift();
     }
     document.documentElement.dataset.checked = mine;
+  }
+
+  /** Only what has these words in it. What mends a line, and the heading above it, go with it */
+  sift() {
+    const parts = $('only').value.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const section of $('faults').children) {
+      let [head, on] = [null, true];
+      for (const row of section.children) {
+        if (row.matches('h3')) continue;
+        if (row.matches('h4')) { head = row; row.hidden = parts.length > 0; continue; }
+        if (row.matches('.fault, .hint')) { const words = row.textContent.toLowerCase(); on = parts.every((part) => words.includes(part)); }
+        row.hidden = !on;
+        if (on && head) head.hidden = false;
+      }
+    }
+  }
+
+  /** What is shown now, as a text to keep or to send to somebody */
+  text(name) {
+    const out = [`${name}, ${new Date().toLocaleString()}`];
+    for (const section of $('faults').children) for (const row of section.children) {
+      if (row.hidden) continue;
+      const words = [...row.childNodes].filter((one) => !one.matches?.('button, svg')).map((one) => one.textContent.trim()).filter(Boolean);
+      if (row.matches('h3')) out.push('', words.join(' ')); else if (row.matches('h4')) out.push('', `${words.join(' ')}:`); else if (row.matches('.mend')) out.push(`    ${words.join(' ')}`); else out.push(`- ${words[0]}${words[1] ? ` (${words[1]})` : ''}`);
+    }
+    return `${out.join('\r\n')}\r\n`;
   }
 
   /** The module was changed: what stands here may be mended */
