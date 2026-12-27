@@ -40,6 +40,7 @@ export const WAYS = [
   ['Bring in an .erf', 'Areas, people, things and scripts that somebody packed'],
   ['Give away as an .erf', 'What you pick, with all that belongs to it'],
   ['Compile all scripts', 'As after a change in one that others take in'],
+  ['What nobody uses', 'Scripts, talks, blueprints and areas that nothing else names'],
   ['Another module', 'All modules of your game, and a new one']];
 
 /** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules(), go(key), renew(), all()}. at: one of WAYS that is wanted at once */
@@ -47,7 +48,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, compiled, on.modules, on.all];
+  const runs = [another, earlier, bring, give, compiled, idle, on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];
@@ -91,6 +92,14 @@ export function files(on, at = '') {
     show('Compile all scripts', [element('p', box.childNodes.length ? `${good} of ${all} are in order. These are not. A click opens one:` : `All ${all} are in order.`, { className: 'word' }), box.childNodes.length ? box : null,
       ...rest.filter((line) => /^(?:Other than|None is|Without)/.test(line)).map(note)], [['Back', home], ['Good', null, true]]);
     await on.renew();
+  }
+
+  /** A click goes there, and there it can be taken away. Nothing goes by itself: a script of a server or a hak may still use it */
+  async function idle() {
+    const { rows } = await during('Looking who uses what', read('choices', 'unused'));
+    const go = ([key], _, drawn) => { if (!drawn) { document.getElementById('ask').close(); on.go(key); } };
+    show('What nobody uses', [element('p', rows.length ? `${rows.length === 1 ? 'One thing' : `${rows.length} things`} that nothing else in this module names. A click goes there, and Delete takes it away.` : 'Everything here is used by something else.', { className: 'word' }),
+      ...(rows.length ? listed(rows, go, 'Search in them', '') : []), rows.length ? note('A name that a script puts together, or that a hak or a server uses, can\'t be known here.') : null], [['Back', home], ['Close', null]]);
   }
 
   async function earlier() {

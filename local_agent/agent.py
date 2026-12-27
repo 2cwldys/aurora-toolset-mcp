@@ -266,8 +266,16 @@ class Model:
             raise NotThere(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
 
     def ask(self, path, data=None, timeout=900, stop=None):
-        with self.open(path, data, timeout, stop) as answer:
-            return json.load(answer)
+        """The answer to a small question. If the connection is cut before it came, it is asked again: Ollama is there, and "Run install_agent first" would help nobody"""
+        for wait in (*WAITS[:2], None):
+            try:
+                with self.open(path, data, timeout, stop) as answer:
+                    return json.load(answer)
+            except NotThere as err:
+                why = getattr(err.__cause__, "reason", err.__cause__)
+                if wait is None or not isinstance(why, (ConnectionResetError, ConnectionAbortedError)):
+                    raise
+                time.sleep(wait)
 
     def parts(self, path, data, stop=None):
         """The pieces of an answer that comes bit by bit. Ollama breaks off now and then before it began, after loading or when the graphics memory is short: then it is asked again, with some time between"""

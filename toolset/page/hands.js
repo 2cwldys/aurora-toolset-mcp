@@ -5,6 +5,7 @@ import { placed } from '../view/world.js';
 import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
 import { Many } from './many.js';
+import { HINT, Ruler } from './ruler.js';
 import { $, element, lookOf, notice, quieten, read } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
@@ -24,12 +25,14 @@ export class Hands {
     this.ground = new Ground(middle.world);
     this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
     this.corners = new Corners(middle.world);
+    this.ruler = new Ruler(middle.world);
     this.ray = new THREE.Raycaster();
     this.many = new Many(this);
     const stage = $('stage');
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
     stage.addEventListener('pointermove', (event) => this.over(event), true);
     stage.addEventListener('pointerup', (event) => this.up(event), true);
+    stage.addEventListener('click', (event) => { if (this.ruler.on && event.target.closest('#signs')) event.stopPropagation(); }, true); // it is a corner of the way, and nobody wants to choose what stands there
     stage.addEventListener('contextmenu', (event) => {
       if (!this.held) return;
       event.preventDefault();
@@ -87,6 +90,7 @@ export class Hands {
     if (one.key.startsWith('thing:')) this.freed?.(); // it isn't what is chosen in the palette
     this.held = one;
     if (one.kind === 'ground') { await this.brush(one); return; }
+    if (one.kind === 'ruler') { this.ruler.take(true); this.hints(HINT); document.documentElement.dataset.held = document.documentElement.dataset.inhand = one.key; return; }
     if (one.kind in EDGE && !one.key.startsWith('thing:') || one.anew) { this.outline(one); return; }
     this.hints(one.kind === 'start' ? 'Click where players shall begin. The keys [,] and [.] turn them. Esc ends it.' : one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : one.kind in EDGE ? 'lie' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : FLAT.includes(one.kind) ? '' : ` The keys [,] and [.] turn ${one.parts ? 'them' : 'it'}.`} Esc ends it.`);
     document.documentElement.dataset.held = one.key;
@@ -178,6 +182,7 @@ export class Hands {
     this.ghost.clear();
     this.ground.clear();
     this.corners.take(null);
+    this.ruler.take(false);
     this.middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
     this.middle.world.controls.enabled = true;
     $('hint').hidden = $('name').hidden = true;
@@ -280,6 +285,11 @@ export class Hands {
       const spot = this.snapped(this.spot(event));
       event.stopPropagation();
       this.at = spot;
+      if (this.ruler.on) {
+        this.ruler.draw(spot);
+        if (spot) this.says(event, this.ruler.words(spot)); else $('name').hidden = true;
+        return;
+      }
       if (this.corners.one) {
         this.corners.draw(spot);
         if (spot) this.says(event, this.corners.words(spot)); else if (event.target.closest('#view, #signs')) this.says(event, 'There is no ground');
@@ -316,6 +326,7 @@ export class Hands {
     const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
     if (this.held) {
       const spot = still && !event.target.closest('#tools, #does') && this.snapped(this.spot(event));
+      if (this.ruler.on) { if (spot) { this.ruler.add(spot); this.says(event, this.ruler.words(spot)); } return; }
       if (spot && this.corners.one) {
         const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && Math.hypot(event.clientX - this.click.x, event.clientY - this.click.y) < 5; // that a pointer was quick only a mouse event would say
         this.click = twice ? null : { at: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -403,6 +414,7 @@ export class Hands {
       else if (this.drag) { this.back(this.drag); this.stop(); } else if (this.many.on) this.gathered([]); else return false;
       return true;
     }
+    if (this.ruler.on) { if (event.key !== 'Backspace') return false; this.ruler.back(); return true; }
     if (this.corners.one && event.key === 'Enter') { this.drawn(this.corners.enter()); return true; }
     if (this.corners.one && event.key === 'Backspace') { this.corners.back(); this.click = null; this.hints(this.corners.hint()); return true; }
     const by = { ',': this.step, '.': -this.step }[event.key];

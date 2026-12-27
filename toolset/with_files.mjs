@@ -37,6 +37,15 @@ drive(async ({ call, run, shot }) => {
   await button('Good');
   await calm();
 
+  await file('What nobody uses');
+  await until("$('ask').open && $('ask').querySelector('h2').innerText === 'What nobody uses'");
+  out.idle = await run("return [...document.querySelectorAll('#ask .pick button')].map((one) => [one.dataset.value, one.querySelector('span').innerText])");
+  await shot('with_files_6');
+  await run("document.querySelector('#ask .pick [data-value=\"script:old_idea.nss\"]').click()");
+  await until("document.documentElement.dataset.shown === 'script:old_idea.nss' || document.querySelector('#tree [aria-selected=true]')?.dataset.key === 'script:old_idea.nss'");
+  await calm();
+  out.lone = await run("return $('ask').open");
+
   await file('Give away as an .erf');
   await run("document.querySelector('#ask .pick [data-value=\"hall.are\"]').click()");
   await ready();

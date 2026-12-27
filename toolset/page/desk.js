@@ -22,6 +22,7 @@ import { $, call, during, element, notice, quieten, read, reply } from './small.
 import { Tables } from './tables.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
+import { WIZARDS, opensShop, wizard } from './wizards.js';
 
 const LOOKS = new Set(['utc', 'uti', 'utp', 'utd']); // blueprints that one can look at
 const READS = new Set(['utm', 'ute']); // and those that are a list of others
@@ -34,7 +35,7 @@ let ahead = null;
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? gather(more === 'all' ? tree.upTo(key) : toggled(these(), key), true) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
-const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0);
+const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong));
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);
@@ -193,15 +194,15 @@ function does(tool, given, hand, fresh = false) {
 const SEEN = /^(?:Step \d+: )?(All \d+ steps done|(Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
 
 const HEAR = /not used|not understood|leads? nowhere|\b(LOOK|NOT|NO ROOM|LEFT OUT|FAILED)\b/;
-const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only)\b/;
+const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only|find_(?:sounds|blueprints)|make_(?:person|monster|thing))\b/;
 const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|make_[a-z]+)\b/;
 
 /** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
 /** Why something wasn't done, for a person: they see which tiles are meant, and an agent's way out is none of theirs */
-const plainly = (why) => why.replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
-  .split(/(?<=\.) /).filter((one) => !AGENTS.test(one)).join(' ');
+const plainly = (why) => why.replace(/\n+All about this tool:.*$/s, '').replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
+  .split(/(?<=[.?!]) /).filter((one, n) => !n || !AGENTS.test(one)).join(' ');
 
 async function done(tool, given, hand, fresh) {
   const had = new Set(tree.keys());
@@ -302,12 +303,40 @@ async function siding() {
   if (said) await does('set_properties', { what: `faction > ${said[0]}`, values: { Parent: said[1] } }, `New faction ${said[0]}`, true);
 }
 
+/** Something of their own, from a few questions. A blueprint hangs at the mouse then, a trigger is drawn, and an encounter lies there at once */
+async function own(kind) {
+  if ($('ask').open) return;
+  await into();
+  const said = await wizard(kind, middle.area, module);
+  if (!said) return;
+  const { name, given } = said;
+  if (WIZARDS[kind].drawn) {
+    const [code, tag, values] = given;
+    await hold({ key: `put:${kind}/own`, kind, code, title: name, tag, values });
+    return;
+  }
+  const had = new Set((module.blueprints[kind === 'merchant' ? 'store' : kind] ?? []).map(([file]) => file));
+  if (!await (kind === 'sound' ? more : does)(...given, `${WIZARDS[kind].title}: ${name}`, Boolean(WIZARDS[kind].there)) || WIZARDS[kind].there) return; // a sound may bring a hak with it
+  const [file] = (module.blueprints[kind === 'merchant' ? 'store' : kind] ?? []).find(([one]) => !had.has(one)) ?? [];
+  await side('palette', kind);
+  if (file) await hold({ key: `put:${kind}/${file.replace(/\.\w+$/, '')}`, kind, code: file.replace(/\.\w+$/, ''), title: name });
+}
+
+/** Somebody who stands there sells something from now on */
+async function shop(who, area) {
+  if ($('ask').open) return;
+  const given = await opensShop(who, area);
+  if (given) await does('make_shop', given, `${who} opens a shop`);
+}
+
 /** kind: only this palette, for a button above the area was clicked */
 async function side(name, kind = '') {
   palette.of(name === 'palette' ? kind : '');
   for (const button of $('sides').children) button.setAttribute('aria-selected', button.dataset.side === name);
   for (const one of ['tree', 'palette']) $(one).hidden = one !== name;
   $('say').hidden = name !== 'palette';
+  $('own').hidden = name !== 'palette' || !(kind in WIZARDS);
+  if (kind in WIZARDS) $('own').textContent = `${WIZARDS[kind].title} of your own`;
   $('search').value = '';
   $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : kind ? `Search ${document.querySelector(`#kit [data-kit=${kind}] span`).textContent.toLowerCase()} (/)` : 'Search in the palettes (/)';
   texts.search('');
@@ -447,6 +476,7 @@ function every() {
   const pressed = (key, more = {}) => () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...more }));
   const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
   commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
+    ...Object.entries(WIZARDS).map(([kind, { title }]) => [`${title} of your own`, 'From a few questions', () => own(kind).catch(wrong)]),
     ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ['Search', '/', () => $('search').focus()]], filing());
 }
 $('file').addEventListener('click', () => {
@@ -494,6 +524,7 @@ async function placing(kind) {
   await into();
   await side('palette', kind);
 }
+$('own').addEventListener('click', () => own(palette.kind).catch(wrong));
 const list = () => ($('palette').hidden ? tree : palette.tree);
 for (const button of $('sides').children) button.addEventListener('click', () => side(button.dataset.side).catch(wrong));
 for (const button of $('say').querySelectorAll('[data-say]')) button.addEventListener('click', () => {

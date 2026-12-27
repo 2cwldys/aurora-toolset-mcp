@@ -2172,6 +2172,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One broken connection isn't a missing program.** Our local agent said "Run install_agent first" although Ollama was running, because the connection had been cut once while it asked a small
+  question. What only asks is asked again after a cut, at most twice, and somebody who isn't there at all is named at once (`agent.py: Model.ask`).
 - **The same script failed to compile the same way again, and the answer brought nothing new** (`slips.py`, `aurora_mcp.py`, `about_compiler`): only refusals counted as going wrong, and an answer that begins with
   NOT COMPILED is none. Its first line is alike for every script, too, so two faults could not be told apart. Now the message of the compiler is what went wrong, and the second time brings a note, a pitfall
   or a line of the guide `nwscript` that fits it. Test: `test_wikipages.Scripts`.
@@ -2388,6 +2390,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **All models of an encounter were loaded ahead, and the first look at it still stood still for a moment** (`toolset/page/ahead.js`): the graphics card needs a program for each kind of material, and
   creatures that aren't there yet are drawn pale, which is a kind of its own. So its programs were made at that moment. What is got ready has to be ready as it will be drawn: `pale` first, then
   `compileAsync`. The test counts the programs that are made after that. Test: `test_triggers_and_encounters_are_drawn_corner_by_corner`.
+- **What the engine says to an agent isn't for a person.** Somebody asked our toolset for krakens, and it told them to use `make_monster`. A sentence of an answer that names an agent's tool is left
+  out before the window shows it, unless it is the first one, and then nobody is left without a reason (`desk.js: plainly`).
 - **What was cut out could have been lost** (`toolset/page/hands.js: cut`): a thing that Ctrl+X takes away at once is gone when somebody changes their mind or closes the window. It stays where it is
   until Ctrl+V has put it elsewhere, and copy and removal are one step, so one Undo brings it back. Test: `test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted`.
 - **A new faction was made, and the page went on showing what was there before** (`toolset/page/tree.js`, `keys`): only what stands in that list can be chosen as new. A new kind of thing in the tree

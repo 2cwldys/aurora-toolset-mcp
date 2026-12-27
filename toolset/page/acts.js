@@ -6,9 +6,9 @@ import { field, filled } from './newarea.js';
 const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint' }; // what the engine can copy and take away
 
 export class Acts {
-  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area */
-  constructor(does, many) {
-    Object.assign(this, { does, many, now: null });
+  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one */
+  constructor(does, many, shop) {
+    Object.assign(this, { does, many, shop, now: null });
   }
 
   /** The buttons for what is chosen. An empty list: there is nothing of that kind to do */
@@ -23,6 +23,11 @@ export class Acts {
       const button = element('button', 'Into the palette', { type: 'button', title: 'Make a blueprint of it as it stands here, to place it again anywhere' });
       button.addEventListener('click', () => this.print(title, `${where} > ${its}/${n}`));
       row.append(button);
+      if (its === 'creature') {
+        const sells = element('button', 'Open a shop', { type: 'button', title: 'They sell something: a few questions, and the shop, its wares and their words are there' });
+        sells.addEventListener('click', () => this.shop(title, where));
+        row.append(sells);
+      }
       return [row];
     }
     this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script' }[book]} > ${name}` } : null;
