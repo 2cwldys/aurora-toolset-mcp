@@ -60,6 +60,7 @@ drive(async ({ call, run, shot }) => {
   await worked(() => press(','));
   out.turned = await values();
   await run("$('layered').click()");
+  await until("!('flies' in document.documentElement.dataset)");
   await run(`${button('Where players begin')}.click()`);
   await until("document.querySelector('#signs button[aria-pressed=true]')");
   await calm();
@@ -76,14 +77,23 @@ drive(async ({ call, run, shot }) => {
   await until("document.documentElement.dataset.inhand === 'ruler'");
   const said = () => run("return $('name').hidden ? '' : $('name').innerText");
   const undone = await run("return $('undo').title"), was = await run("return document.querySelector('#right h2').innerText");
+  // while the mouse lies still the camera flies to where players begin: what stands at the mouse goes along
+  const still = "!('flies' in document.documentElement.dataset)", whole = async () => { await until(still); await run("$('home').click()"); };
+  await whole();
+  await mouse('mouseMoved', [Math.round(left + wide * 0.5), Math.round(top + high * 0.41)]); // there the mark of the place is, once the camera has landed
+  await until("$('name').innerText.startsWith('Begins here')");
+  const far = await said();
+  await run("$('near').click()");
+  await until(`${still} && !$('name').hidden && $('name').innerText !== ${JSON.stringify(far)}`);
+  out.landed = await said();
+  await whole();
   out.way = [];
+  let words = await said();
+  const others = async (act) => { await act(); await until(`!$('name').hidden && $('name').innerText !== ${JSON.stringify(words)}`); words = await said(); }; // a slow browser needs its time for each of them
   for (const spot of [[0.35, 0.5], [0.55, 0.5], [0.5, 0.62]].map(([u, v]) => [Math.round(left + wide * u), Math.round(top + high * v)])) {
-    await mouse('mouseMoved', spot);
-    await sleep(120);
-    out.way.push(await said());
-    await mouse('mousePressed', spot);
-    await mouse('mouseReleased', spot);
-    await sleep(120);
+    await others(() => mouse('mouseMoved', spot));
+    out.way.push(words);
+    await others(async () => { await mouse('mousePressed', spot); await mouse('mouseReleased', spot); });
   }
   await shot('with_layers_ruler');
   await press('Escape');

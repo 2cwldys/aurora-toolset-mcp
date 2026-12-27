@@ -1837,6 +1837,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The area grew by four tiles in the west, and players began in the wall.** The start location stands in the file of the module, and not in that of the area. What a preview or a window had planned
+  was brought in without it, so it stayed on the old spot while all else moved. Such a step is done by itself now, and the spot comes along, also when a whole area is turned: `growing.carries`.
 - **A trap was put down, and the script that looks for its tag never found it.** `place` gave each trigger and encounter a new tag, `T_HALL`, and threw away the one of its blueprint. That is right for
   the game's plain trigger, whose tag says nothing. One that somebody made for this module keeps its tag now, as in the Aurora toolset. Only a way to another area still gets one of its own, for a link
   finds its goal by it.
@@ -2302,6 +2304,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A thing in the hand hung in the wrong place after "Go there"** (`toolset/page/hands.js`, `middle.js`): the camera flew, the mouse lay still, and nobody asked again what is below it. When a flight
+  ends, what is in the hand goes to where the mouse is now (`watch`), and a sign below the mouse no longer counts as leaving the picture. `data-flies` on the page says that the camera is on its way: a
+  test waits for its end before it clicks on the ground. Test: test_kinds_are_hidden_and_the_mouse_goes_by_steps
 - **"127.0.0.1 refused to connect", and the toolset was gone before anybody saw it.** Its window ends the program half a minute after its last page is closed. That clock also ran before the first page
   had come, and on a busy computer a browser takes longer than that to start. The first page has three minutes now: `FIRST` in `toolset/main.mjs`.
 - **"There are no backups of … yet", though the module had been changed.** The first copy of a module wasn't kept as a state of its own, so nobody could go back to how all began, only to what came
@@ -2476,6 +2481,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The ruler said nothing at its second corner, only on GitHub.** The browser test had waited 120 ms after each click. After something that the page draws, wait until its words are others than before
+  (`others` in `toolset/with_layers.mjs`), never for a time. A new browser test runs once with `AURORA_SLOW_BROWSER=6` before it is pushed: that showed it here at once.
+- **A browser test on GitHub was red, and only "exit code 1" could be read.** The log of a job is shown only to who is logged in there, so an agent sees nothing of it. What runs on GitHub says each
+  test that failed with `::error::` (`run_page.point_out`): that stands on the public page of the run and in its annotations. Whoever tests such a line catches what it prints, or GitHub takes it for a
+  real one.
 - **Main was red, and not a line of ours had run** (`.github/workflows`): GitHub took more than five minutes to hand out the files, which takes four seconds else, and the smallest job was cut off
   after five. All that waits for it was skipped then. No job has less than 15 minutes now: a limit is there for what never ends, not for what is slow once. Test:
   `test_github_has_time_to_hand_out_the_files`.

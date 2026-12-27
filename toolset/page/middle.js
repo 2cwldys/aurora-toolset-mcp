@@ -329,7 +329,8 @@ export class Middle {
         Object.assign($('name').style, { left: `${event.offsetX}px`, top: `${event.offsetY}px` });
       });
     });
-    view.addEventListener('pointerleave', () => { $('name').hidden = true; });
+    view.addEventListener('pointerleave', () => { if (!document.documentElement.dataset.held) $('name').hidden = true; }); // a sign lies above it, and what is in the hand goes on there
+    $('stage').addEventListener('pointerleave', () => { $('name').hidden = true; });
     for (const button of document.querySelectorAll('#tools [data-light]')) button.addEventListener('click', () => this.lit(button.dataset.light));
     $('near').addEventListener('click', () => this.near());
     $('home').addEventListener('click', () => this.home());
