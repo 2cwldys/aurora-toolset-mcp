@@ -237,6 +237,25 @@ class People(base.WithToolset):
         self.assertEqual((who("a naked man").wears, who("a woman without clothes").wears), (["no armor"], ["no armor"]))  # or the outfit of a commoner stays on
         self.assertNotIn("no armor", who("a guard without armor").wears)
 
+    def test_a_portrait_shows_the_hair_and_the_beard_that_were_said(self):
+        """Borin the smith got a red beard, and his portrait went on showing a gray one: that is the first thing a player sees of him"""
+        faces = people.faces
+        names = [f"{start}_{key}_" for start, listed in faces.PORTRAITS.items() for key in faces.table_of(listed)]
+        self.enterContext(mock.patch.object(faces, "portraits", lambda haks=(): {name: n for n, name in enumerate([*names, "borin_himself_"])}))
+        shows = lambda one: faces.shown(names.index(one.values["Portrait"]))
+        who = self.society()
+        borin = who("Borin: a bald dwarven smith with a grey beard")
+        self.assertEqual(shows(borin), ("dw_m", {*"innkeeper merchant commoner smith bald beard gray".split()}))
+        there = lambda portrait: {"borin.utc": as_gff(struct(FirstName=creatures.text("Borin"), LastName=creatures.text(""), Appearance_Type=gff.Word(0), Race=gff.Byte(0), Gender=gff.Byte(0), PortraitId=gff.Word(portrait), Comment=gff.CExoString("")), b"UTC ")}
+        old = there(names.index(borin.values["Portrait"]))
+        for said, start, seen, gone in (("a red beard", "dw_m", {"beard", "red"}, {"gray"}), ("a black beard", "dw_m", {"beard", "black"}, {"gray"}), ("make him a woman with blond hair", "dw_f", {"blond"}, {"beard"})):
+            with self.subTest(said):
+                kin, words = shows(who(said, old, given="Borin"))
+                self.assertEqual((kin, seen <= words, gone & words), (start, True, set()))
+        for said, those in (("a gray beard", old), ("a blue robe", old), ("a red beard", there(len(names)))):  # it shows that already; nobody spoke of it; and that one somebody has painted
+            with self.subTest(said):
+                self.assertNotIn("Portrait", who(said, those, given="Borin").values)
+
     def test_people_are_changed_by_their_name(self):
         who = self.society()
         files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}

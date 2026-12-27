@@ -894,6 +894,8 @@ class Sentence:
             values["Faction"] = side
         if fresh and not read.beast:
             values |= self.picture_and_voice(kind)
+        elif people:
+            values |= self.picture_again()
         wears = self.wears(fresh and not read.beast)
         base = "" if old else read.beast["resref"] if read.beast else "nw_comfemale" if self.female else "nw_commale"
         note = str(old.get("Comment", "")) if old else ""
@@ -1046,9 +1048,24 @@ class Sentence:
         wanted |= {word: 1.3 for word in read.tags & (faces.BEARDS | {"bald", "hood", "long", "short", "curly", "ponytail", "braids", "dreadlocks"})} | ({hair: 1.4} if hair else {})
         wanted |= ({"old": 2.0} if "old" in read.tags else {}) | ({"horns": 4.0, "evil": 1.0} if kind and "horns" in kind.head else {}) | ({read.kind.lower(): 9.0} if read.kind in ("Drow", "Duergar") else {})
         wanted |= {"dark": 3.0} if re.search(r"\b(?:dark|ebony|brown)\b", read.skin) else {}
-        number, picture = faces.portrait(self.race.lower(), self.female, wanted, self.seed, self.haks)
+        number, picture = faces.portrait(self.race.lower(), self.female, wanted, self.seed, self.haks, self.seen_at_once())
         _, voice = faces.voice(self.race.lower(), self.female, roles, self.seed, self.haks)
         return ({"Portrait": picture} if picture else {}) | ({"Sound Set": voice} if voice else {})
+
+    def seen_at_once(self):
+        """What was said that a portrait shows, too: {"red", "beard"}"""
+        return self.read.tags & (faces.BEARDS | {"bald"}) | {shade for shade in [self.shade_of(self.read.hair)] if shade}
+
+    def picture_again(self):
+        """Who gets a red beard later on had it in the area, and a gray one in their portrait. Another picture of the game is taken if the old one contradicts what is said now. One that somebody has painted or
+        brought along stays"""
+        start, words = faces.shown(int(self.old.get("PortraitId", 0xFFFF)), self.haks) or ("", set())
+        said, shaven = self.seen_at_once(), "shaven" in self.read.tags
+        if not start or start == faces.kin(self.race.lower(), self.female) and said <= words and not (shaven and words & faces.BEARDS):
+            return {}
+        gone = (faces.SHADES if said & faces.SHADES else set()) | (faces.BEARDS if said & faces.BEARDS or shaven else set())
+        number, picture = faces.portrait(self.race.lower(), self.female, dict.fromkeys(words - gone, 1.0), self.seed, self.haks, said)
+        return {"Portrait": picture} if picture and number != int(self.old["PortraitId"]) else {}
 
     def shade_of(self, color):
         """The plain word for a color of hair that the portraits are described with"""
