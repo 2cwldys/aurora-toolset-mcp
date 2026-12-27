@@ -1273,6 +1273,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A wizard with the feat Moon Step" got no feat, and the answer advised to make a sky** (`libraries/rules/callings.py`, `heard`): feats could be made and given to somebody with `edit_blueprint`,
+  but no library heard them in a person's sentence, and what is left over goes to whoever knows one of its words: the moon. Whoever lets something new be made looks whether a sentence about a person,
+  a thing and a talk knows it as well. Test: test_somebody_has_it
 - **The innkeeper had the wrong thing in the bag instead of the key** (`fieldbook.py`, "Add Items"): it takes one text, the names with commas between them. A list was turned into a text with brackets,
   and the item that sounded most like that was taken, without a word. Hand over the code of the file as a text. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
 - **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of

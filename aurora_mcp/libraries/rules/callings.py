@@ -5,6 +5,7 @@ import dataclasses
 import re
 from typing import NamedTuple
 
+import creatures
 import hakbox
 import modelbox
 import palette
@@ -45,6 +46,7 @@ def feats_by_name(haks=()):
 def feats_said(haks):
     """({words: row}, a pattern for any of them) of all feats that one can speak of"""
     names = feats_by_name(haks)
+    names |= {re.sub(r" \((.+)\)$", r" in \1", name): n for name, n in names.items()}  # Weapon Focus (longsword) is "weapon focus in longsword" for everybody
     known = {**{said: names[name] for said, name in ALSO.items() if name in names}, **{name: n for name, n in names.items() if name not in NOT_FEATS and len(name) > 4}, **{f"feat {name}": n for name, n in names.items()}}
     return known, rf"(?:the feats? )?({'|'.join(sorted(map(re.escape, known), key=len, reverse=True)) or '-'})(?! \d)"
 
@@ -68,6 +70,35 @@ def either_feat(words, haks=()):
                                                                    rf"|(?:either )?{one}(?: ?, ?{one})* ?,? or {one}(?: or {one})*)")]
     words.text = re.sub(r"<(\d+)>", lambda hit: found[int(hit[1])], marked.text)
     return [[named_feat(known[found[int(n)]], found[int(n)], haks) for n in group] for group in groups]
+
+
+# ---- somebody who has one ---------------------------------------------------------------------------------------------------
+def heard(line, haks):
+    """(the line without it, ((row, name), ...) or None) of "a guard with the feats Dodge and Moon Step", "who has the Iron Hide feat". For every feat: those of the game, of the user's haks and one's own"""
+    if not re.search(r"(?i)\bfeats?\b", line):  # many are called like something else as well: a guard with toughness, a knight with an iron hide
+        return line, None
+    known = {name.removeprefix("feat "): n for name, n in feats_said(haks)[0].items()}
+    one, found = f"(?:{'|'.join(sorted(map(re.escape, known), key=len, reverse=True)) or '-'})(?!\\w)", {}
+    begin = r"(?i)\s*,?\s*(?:\b(?:and|with|who has|who have|who knows|has|have|having|knows)\s+)*"
+    for pattern in (rf"{begin}\b(?:the |a |an |these )?(?:following )?feats?\s*:?\s+(?:called |of )?(?P<all>{one}(?:\s*(?:,\s*and|,|and)\s+{one})*)", rf"{begin}\b(?:the )?(?P<all>{one}(?:\s*(?:,\s*and|,|and)\s+{one})*)\s+(?:as (?:an? |their )?)?feats?\b"):
+        while hit := re.search(pattern, line):
+            found |= {known[name.lower()]: name for name in re.findall(rf"(?i)(?<!\w){one}", hit["all"])}
+            line = line[:hit.start()] + ("" if re.match(r"\s*(?:[,.;]|$)", line[hit.end():]) else " ") + line[hit.end():].lstrip()
+    return line.strip(), tuple(found.items()) or None
+
+
+def give(fields, gift, files, haks, title):
+    """Puts the feats into the blueprint"""
+    if not gift:
+        return []
+    has = [int(one["Feat"]) for one in fields.get("FeatList", ())]
+    fields["FeatList"] = creatures.feat_list([*has, *(n for n, _ in gift)])
+    names = [Rules(haks).feat(n) for n, _ in gift]
+    return [f"{title} has the feat{'s' * (len(names) > 1)} {' and '.join(filter(None, [', '.join(names[:-1]), names[-1]]))}."]
+
+
+def told(gift):
+    return f"will have the feat{'s' * (len(gift) > 1)} {', '.join(name for _, name in gift)}" if gift else ""
 
 
 # ---- one feat --------------------------------------------------------------------------------------------------------------
