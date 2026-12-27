@@ -28,10 +28,10 @@ export function nodes(module) {
 }
 
 export class Tree {
-  /** chosen(key): a row was clicked. none: what stands there if a search finds nothing */
+  /** chosen(key, more): a row was clicked. more: 'one' with Ctrl, 'all' with Shift, which means all up to there. none: what stands there if a search finds nothing */
   constructor(place, chosen, none = 'Nothing in this module is called so.') {
-    Object.assign(this, { place, chosen, none, all: [], open: new Set(['areas']), key: '', words: '' });
-    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.added(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row')); });
+    Object.assign(this, { place, chosen, none, many: [], all: [], open: new Set(['areas']), key: '', words: '' });
+    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.added(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row'), event.shiftKey ? 'all' : event.ctrlKey ? 'one' : ''); });
     place.addEventListener('keydown', (event) => this.typed(event));
   }
 
@@ -108,7 +108,7 @@ export class Tree {
       row.dataset.key = one.key;
       row.id = `row:${one.key}`;
       row.setAttribute('role', 'treeitem');
-      row.setAttribute('aria-selected', one.key === this.key);
+      row.setAttribute('aria-selected', one.key === this.key || this.many.includes(one.key));
       row.style.setProperty('--deep-in', deep);
       if (one.below && !this.words) { row.setAttribute('aria-expanded', this.open.has(one.key)); row.append(sign('fold', 'fold')); }
       else if (deep && !this.words) row.append(element('span', '', { className: 'fold' })); // so that it stands below the names, and not below the arrows
@@ -124,12 +124,18 @@ export class Tree {
     this.drawn?.();
   }
 
-  clicked(row) {
+  clicked(row, more = '') {
     const one = row && this.shown.find(({ key }) => key === row.dataset.key);
     if (!one) return;
     const only = one.head || one.kinds; // a heading only opens and shuts
     if (one.below && !this.words && (only || this.key === one.key || !this.open.has(one.key))) this.fold(one, only || this.key === one.key ? !this.open.has(one.key) : true);
-    if (!only) this.chosen(one.key);
+    if (!only) this.chosen(one.key, more && one.key.startsWith('thing:') ? more : '');
+  }
+
+  /** The things in the rows from the chosen one to this one */
+  upTo(key) {
+    const [from, to] = [this.key, key].map((one) => this.shown.findIndex((other) => other.key === one)).sort((a, b) => a - b);
+    return from < 0 ? [key] : this.shown.slice(from, to + 1).map((one) => one.key).filter((one) => one.startsWith('thing:'));
   }
 
   fold(one, open) {

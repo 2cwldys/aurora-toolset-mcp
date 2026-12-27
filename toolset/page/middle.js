@@ -15,7 +15,7 @@ const GRID = [-0.8, -0.4, 0, 0.4, 0.8].flatMap((x) => [-0.9, -0.5, -0.1, 0.3, 0.
 const { degToRad } = THREE.MathUtils;
 
 export class Middle {
-  /** chosen(key): something in the picture was clicked */
+  /** chosen(key, more): something in the picture was clicked. more: with Shift or Ctrl, so it comes to what is chosen already */
   constructor(chosen) {
     this.chosen = chosen;
     this.world = new World($('view'));
@@ -25,13 +25,14 @@ export class Middle {
     this.frame = new THREE.Box3Helper(new THREE.Box3(), GOLD);
     Object.assign(this.frame.material, { depthTest: false, transparent: true, opacity: 0.9 });
     this.frame.renderOrder = 5;
+    this.frames = new THREE.Group(); // the same around each of the others, if several are chosen
     this.lines = new THREE.Group();
     this.ring = new THREE.Group(); // around the feet of somebody, for a box would be as wide as they hold their axe
     for (const [depthTest, opacity] of [[true, 0.95], [false, 0.35]]) this.ring.add(new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity, depthTest, depthWrite: false })));
     this.lamp = new THREE.DirectionalLight(0xffffff, this.world.sun.intensity * 0.5); // goes along with the eye
     this.lamp.target.position.set(0, 0, -1);
     this.world.camera.add(this.lamp, this.lamp.target);
-    this.world.scene.add(this.world.camera, this.frame, this.ring, this.lines);
+    this.world.scene.add(this.world.camera, this.frame, this.ring, this.frames, this.lines);
     this.clear();
     this.world.onframe = () => this.follow();
     new ResizeObserver(() => this.world.fit()).observe($('stage'));
@@ -39,8 +40,9 @@ export class Middle {
   }
 
   clear() {
-    Object.assign(this, { light: this.light ?? 'work', key: '', scene: '', things: [], marks: [], signs: [], picked: '' });
+    Object.assign(this, { light: this.light ?? 'work', key: '', scene: '', things: [], marks: [], signs: [], picked: '', many: [] });
     this.frame.visible = this.ring.visible = false;
+    this.frames.clear();
     this.lines.clear();
     $('signs').replaceChildren();
   }
@@ -101,7 +103,7 @@ export class Middle {
       const button = element('button', undefined, { type: 'button', title: `${KINDS[mark.kind][0]}: ${mark.name}` });
       button.setAttribute('aria-label', button.title);
       button.append(sign(mark.kind));
-      button.addEventListener('click', () => this.chosen(key));
+      button.addEventListener('click', (event) => this.chosen(key, event.shiftKey || event.ctrlKey));
       const middle = mark.round ? mark.round.reduce((all, [x, y, z]) => all.add(spot(x, y, z)), new THREE.Vector3()).divideScalar(mark.round.length) : spot(...mark.at);
       return { key, button, at: middle.setY(middle.y + 0.1) };
     });
@@ -124,7 +126,9 @@ export class Middle {
   /** A frame around it. go: the camera flies there if one doesn't see it well */
   choose(key, go = false) {
     this.picked = key;
-    for (const one of this.signs) one.button.setAttribute('aria-pressed', one.key === key);
+    if (!this.many.includes(key)) this.many = [];
+    for (const one of this.signs) one.button.setAttribute('aria-pressed', one.key === key || this.many.includes(one.key));
+    this.around(this.many.filter((one) => one !== key));
     const thing = this.things.find((one) => one.key === key);
     const mark = this.signs.find((one) => one.key === key);
     const somebody = key.split('/')[1] === 'creature';
@@ -132,19 +136,44 @@ export class Middle {
     this.ring.visible = Boolean(thing) && somebody;
     this.goal = null;
     $('does').hidden = !thing && !mark;
-    $('does').dataset.kind = key.split('/')[1] ?? '';
+    $('does').dataset.kind = this.many.length > 1 ? 'many' : key.split('/')[1] ?? '';
     if (thing) {
       const { root, about } = this.world.models[thing.at];
       const box = new THREE.Box3().setFromObject(root);
       const { x, y, z } = box.getSize(new THREE.Vector3());
-      const wide = Math.max(0.42, Math.min(x, z) / 2);
-      this.frame.box.copy(box).expandByScalar(0.04);
-      this.ring.position.copy(root.position).setY(root.position.y + 0.04);
-      this.ring.scale.setScalar(wide);
+      const wide = this.framed(box, root, this.frame.box, this.ring);
       const middle = somebody ? root.position.clone().setY((box.min.y + box.max.y) / 2) : box.getCenter(new THREE.Vector3());
       this.goal = { middle, size: somebody ? Math.max(y / 2, wide) : box.getSize(new THREE.Vector3()).length() / 2, high: y / 2, looks: about.looks, root };
     } else if (mark) this.goal = { middle: mark.at.clone(), size: 1.6, high: 0.2 };
+    if (this.many.length > 1) {
+      const all = new THREE.Box3();
+      for (const one of this.many) { const thing = this.things.find((other) => other.key === one), mark = this.signs.find((other) => other.key === one); if (thing) all.expandByObject(this.world.models[thing.at].root); else if (mark) all.expandByPoint(mark.at); }
+      if (!all.isEmpty()) this.goal = { middle: all.getCenter(new THREE.Vector3()), size: Math.max(1.6, all.getSize(new THREE.Vector3()).length() / 2), high: 0.2 };
+    }
     if (go) this.near();
+  }
+
+  /** A box or a ring gets the size of a thing -> how wide the ring is */
+  framed(box, root, frame, ring) {
+    const { x, z } = box.getSize(new THREE.Vector3()), wide = Math.max(0.42, Math.min(x, z) / 2);
+    frame?.copy(box).expandByScalar(0.04);
+    ring?.position.copy(root.position).setY(root.position.y + 0.04);
+    ring?.scale.setScalar(wide);
+    return wide;
+  }
+
+  around(keys) {
+    this.frames.clear();
+    for (const key of keys) {
+      const thing = this.things.find((one) => one.key === key);
+      if (!thing) continue; // a sign shows it by itself
+      const { root } = this.world.models[thing.at], somebody = key.split('/')[1] === 'creature';
+      const one = somebody ? this.ring.clone() : new THREE.Box3Helper(new THREE.Box3(), GOLD);
+      if (!somebody) { one.material.dispose(); one.material = this.frame.material; one.renderOrder = 5; }
+      this.framed(new THREE.Box3().setFromObject(root), root, one.box, somebody ? one : null);
+      one.visible = true;
+      this.frames.add(one);
+    }
   }
 
   /** Light around what an agent has just made, and the camera goes there -> whether something of it is in this picture */
@@ -259,8 +288,9 @@ export class Middle {
     view.addEventListener('pointerup', (event) => {
       if (!down || event.button || document.documentElement.dataset.held || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
       const thing = this.thingAt(event);
-      if (thing) this.chosen(thing.key);
-      else if (this.area) this.chosen(`area:${this.area}`);
+      const more = event.shiftKey || event.ctrlKey;
+      if (thing) this.chosen(thing.key, more);
+      else if (this.area && !more) this.chosen(`area:${this.area}`); // who misses one of many by a hair doesn't lose the others
     });
     let asked = 0;
     view.addEventListener('pointermove', (event) => {

@@ -28,6 +28,7 @@ Here you say nothing, you click. This is what is there today:
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
+| Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
@@ -83,6 +84,22 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## Move a whole camp at once
+
+You placed a fire, five tents and seven people, and the camp should stand on the other side of the road.
+
+<div align="center">
+<img src="../../docs/images/toolset_many.webp" alt="Eight things in a hall are chosen: signs and frames in gold. At the right stands 8 chosen, with a name for each and a button to leave it out. Below the picture are the buttons Turn left, Turn right, Copy and Take away." width="75%">
+</div>
+
+1. **Hold Shift and drag a frame** around it. Whatever stands in the frame is chosen. A click with Shift or Ctrl adds one more, or takes one out again. In the list of the module at the left that works, too.
+2. **Look at the right side.** All of them stand there by name. The small cross leaves one out.
+3. **Drag one of them.** The others come along, and each stands on the ground where it arrives.
+4. The keys **,** and **.** turn the whole camp around its middle, tents and people included.
+5. **Ctrl+D** hangs a second camp at your mouse. **Delete** takes all of it away.
+
+However many they are, it is one step: a single **Undo** brings everything back. Doors stay in their doorways.
 
 ## Draw a trigger or an encounter
 

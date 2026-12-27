@@ -1,6 +1,7 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
 import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
+import { about } from './many.js';
 import { functionList } from './script.js';
 import { tries } from './try.js';
 import { $, element, read, sign } from './small.js';
@@ -24,6 +25,13 @@ export class Fields {
   clear() {
     this.key = '';
     this.place.replaceChildren();
+  }
+
+  /** Several things at once. What is set in each of them shows when it is chosen alone */
+  many(rows, leave, go) {
+    this.key = this.shown = '';
+    this.about = null;
+    this.place.replaceChildren(...about(rows, leave, go));
   }
 
   /** Shows what is set in one thing. The tab and the place in it stay, as long as it is a thing of the same kind */

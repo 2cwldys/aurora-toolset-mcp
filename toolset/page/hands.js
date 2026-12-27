@@ -4,6 +4,7 @@ import { Card, Model } from '../view/model.js';
 import { placed } from '../view/world.js';
 import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
+import { Many } from './many.js';
 import { $, element, lookOf, notice, quieten, read } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
@@ -24,6 +25,7 @@ export class Hands {
     this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
     this.corners = new Corners(middle.world);
     this.ray = new THREE.Raycaster();
+    this.many = new Many(this);
     const stage = $('stage');
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
     stage.addEventListener('pointermove', (event) => this.over(event), true);
@@ -79,7 +81,7 @@ export class Hands {
     this.held = one;
     if (one.kind === 'ground') { await this.brush(one); return; }
     if (one.kind in EDGE && !one.key.startsWith('thing:') || one.anew) { this.outline(one); return; }
-    this.hints(one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : one.kind in EDGE ? 'lie' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : FLAT.includes(one.kind) ? '' : ' The keys [,] and [.] turn it.'} Esc ends it.`);
+    this.hints(one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : one.kind in EDGE ? 'lie' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : FLAT.includes(one.kind) ? '' : ` The keys [,] and [.] turn ${one.parts ? 'them' : 'it'}.`} Esc ends it.`);
     document.documentElement.dataset.held = one.key;
     const things = one.things ?? await lookOf(one.kind, one.code).catch(() => []); // then only the ring shows where it will be
     if (this.held !== one) return;
@@ -97,7 +99,8 @@ export class Hands {
     this.ghost.clear();
     this.ghost.add(ring, ...models.map(([root]) => root));
     this.looks = models.find(([, thing]) => thing.looks !== undefined)?.[1].looks ?? 180;
-    if (one.key.startsWith('thing:') && models.length) this.facing = Math.round(this.looks + 360) % 360; // it looks where the other one looks
+    if (one.parts) this.looks = this.facing = 0; // all of it is turned from how it stands now
+    else if (one.key.startsWith('thing:') && models.length) this.facing = Math.round(this.looks + 360) % 360; // it looks where the other one looks
     if (models.length) {
       const { x, z } = new THREE.Box3().setFromObject(this.ghost).getSize(new THREE.Vector3());
       ring.scale.setScalar(Math.max(0.42, Math.min(x, z) / 2));
@@ -176,6 +179,7 @@ export class Hands {
   }
 
   async put(at) {
+    if (this.held.parts) { await this.many.put(this.held, at, this.facing, this.middle.area); return; }
     const { kind, code, key, title, what } = this.held;
     const [x, y] = [round(at.x), round(-at.z)];
     if (kind === 'wish') { const wish = this.held; this.free(); await this.wished(wish, x, y); return; }
@@ -187,7 +191,11 @@ export class Hands {
   // ---- what stands there already -----------------------------------------------------------
   /** What of the chosen thing can be moved: its model, or its sign */
   chosen() {
-    const { picked, things, signs, world } = this.middle;
+    return this.part(this.middle.picked);
+  }
+
+  part(picked) {
+    const { things, signs, world } = this.middle;
     const thing = things.find(({ key }) => key === picked);
     const mark = signs.find(({ key }) => key === picked);
     return thing ? { key: picked, root: world.models[thing.at].root, name: world.models[thing.at].about.name } : mark ? { key: picked, mark, name: mark.button.title } : null;
@@ -206,17 +214,31 @@ export class Hands {
       return;
     }
     if (this.held) return;
-    const one = this.chosen();
+    if (event.shiftKey && event.target === $('view')) {
+      this.many.begin(event);
+      this.middle.world.controls.enabled = false;
+      event.target.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    const under = this.many.on && (event.target === $('view') ? this.middle.thingAt(event) : this.middle.signs.find(({ button }) => button === event.target.closest('button')))?.key;
+    const one = this.middle.many.includes(under) ? this.part(under) : this.chosen(); // each of them takes the others along
     const on = one?.mark ? event.target.closest('button') === one.mark.button : one && event.target === $('view') && this.middle.thingAt(event)?.key === one.key;
     const spot = on && this.spot(event);
     if (!spot || one.key.split('/')[1] === 'door') return; // a door stays in its doorway
     const at = one.mark ? one.mark.at : one.root.position;
-    this.drag = { ...one, was: at.clone(), by: at.clone().sub(spot).setY(0), high: at.y - spot.y, moved: false };
+    this.drag = { ...one, was: at.clone(), by: at.clone().sub(spot).setY(0), high: at.y - spot.y, moved: false, all: this.many.on ? this.many.parts() : null };
     this.middle.world.controls.enabled = false;
     event.target.setPointerCapture?.(event.pointerId);
   }
 
+  /** How high the ground is there, or what stands for it */
+  floor(at, otherwise) {
+    this.ray.set(at.clone().setY(at.y + 3), UP.clone().negate());
+    return this.ray.intersectObject(this.middle.world.ground, true)[0]?.point.y ?? otherwise;
+  }
+
   over(event) {
+    if (this.many.first) { this.many.drag(event); event.stopPropagation(); return; }
     if (this.held?.kind === 'ground') {
       const spot = (!event.buttons || this.ground.first) && this.land(event);
       if (event.buttons && !this.ground.first) return; // they turn the picture
@@ -248,12 +270,11 @@ export class Hands {
       if (!spot) return;
       this.drag.moved = true;
       const at = spot.clone().add(this.drag.by);
-      this.ray.set(at.clone().setY(at.y + 3), UP.clone().negate());
-      const floor = this.ray.intersectObject(this.middle.world.ground, true)[0]?.point.y ?? spot.y;
-      at.y = floor + this.drag.high;
-      if (this.drag.mark) this.drag.mark.at.copy(at); else this.drag.root.position.copy(at);
-      this.middle.choose(this.drag.key);
-      this.says(event, `${at.x.toFixed(1)}, ${(-at.z).toFixed(1)}`);
+      at.y = this.floor(at, spot.y) + this.drag.high;
+      if (this.drag.all) this.many.shift(this.drag.all, at.clone().sub(this.drag.was).setY(0));
+      else if (this.drag.mark) this.drag.mark.at.copy(at); else this.drag.root.position.copy(at);
+      this.middle.choose(this.drag.all ? this.middle.picked : this.drag.key);
+      this.says(event, `${this.drag.all ? `${this.drag.all.length} things: ` : ''}${at.x.toFixed(1)}, ${(-at.z).toFixed(1)}`);
       event.stopPropagation();
     }
   }
@@ -261,6 +282,12 @@ export class Hands {
   async up(event) {
     if (event.button) return;
     if (this.held?.kind === 'ground') { await this.painted(); return; }
+    if (this.many.first) {
+      const keys = this.many.end();
+      this.middle.world.controls.enabled = true;
+      if (keys) this.gathered([...new Set([...this.middle.many, ...(this.many.on || !this.chosen() ? [] : [this.middle.picked]), ...keys])]);
+      return;
+    }
     const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
     if (this.held) {
       const spot = still && !event.target.closest('#tools, #does') && this.spot(event);
@@ -277,6 +304,7 @@ export class Hands {
     if (!drag) return;
     this.stop();
     if (!drag.moved) return; // it was a click, and that goes its usual way
+    if (drag.all) { await this.many.moved(drag.all); return; }
     const at = drag.mark ? drag.mark.at : drag.root.position;
     const done = await this.does('set_properties', { what: this.middle.said(drag.key), values: { X: round(at.x), Y: round(-at.z) } }, `${drag.name} moved to ${round(at.x)}, ${round(-at.z)}`);
     if (!done) this.back(drag);
@@ -294,7 +322,8 @@ export class Hands {
     $('name').hidden = true;
   }
 
-  back({ key, mark, root, was }) {
+  back({ key, mark, root, was, all }) {
+    if (all) { this.many.back(all); return; }
     if (mark) mark.at.copy(was); else root.position.copy(was);
     this.middle.choose(key);
   }
@@ -308,6 +337,13 @@ export class Hands {
     if (this.held) {
       this.facing = (this.facing + by + 360) % 360;
       this.ghost.rotation.y = degToRad(this.facing - this.looks);
+      return;
+    }
+    if (this.many.on) {
+      if (this.turns) this.flush();
+      this.many.turn(by);
+      clearTimeout(this.later);
+      this.later = setTimeout(() => this.flush(), LATER);
       return;
     }
     const one = this.chosen();
@@ -324,6 +360,7 @@ export class Hands {
   /** Writes what was turned by now */
   async flush() {
     clearTimeout(this.later);
+    if (this.many.turns) { await this.many.flush(); return; }
     const { turns } = this;
     this.turns = null;
     if (!turns || !(turns.by % 360)) return;
@@ -336,8 +373,8 @@ export class Hands {
   /** Whether the key was for what is in the hand or chosen */
   key(event) {
     if (event.key === 'Escape') {
-      if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.corners.points.length) this.outline(this.held); else if (this.held) this.free(); // half an outline goes first
-      else if (this.drag) { this.back(this.drag); this.stop(); } else return false;
+      if (this.many.first) { this.many.end(); this.middle.world.controls.enabled = true; } else if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.corners.points.length) this.outline(this.held); else if (this.held) this.free(); // half an outline goes first
+      else if (this.drag) { this.back(this.drag); this.stop(); } else if (this.many.on) this.gathered([]); else return false;
       return true;
     }
     if (this.corners.one && event.key === 'Enter') { this.drawn(this.corners.enter()); return true; }
@@ -345,16 +382,19 @@ export class Hands {
     const by = { ',': STEP, '.': -STEP }[event.key];
     if (by && !this.corners.one && (this.held || this.chosen())) { this.turn(by); return true; }
     if (event.ctrlKey && event.key.toLowerCase() === 'v' && this.kept) { this.copy(this.kept); return true; }
+    if (event.ctrlKey && event.key.toLowerCase() === 'a' && this.middle.area && $('read').hidden) { this.gathered([...this.middle.things, ...this.middle.signs].map(({ key }) => key)); return true; }
     const one = this.chosen();
     if (!one) return false;
     if (event.key === 'Delete') { this.away(); return true; }
     const held = event.ctrlKey && event.key.toLowerCase();
+    if (held === 'c' && this.many.on) { this.many.asked().then((all) => { this.kept = all; if (all) notice(`${all.title}: Ctrl+V puts all of them somewhere once more, also in another area`); }).catch((err) => notice(err.message, { bad: true })); return true; }
     if (held === 'c') { this.kept = this.asked(one); notice(`${one.name}: Ctrl+V puts another one like it somewhere, also in another area`); return true; }
     if (held === 'd') { this.copy(); return true; }
     return false;
   }
 
   away() {
+    if (this.many.on) { this.many.away(); return; }
     const one = this.chosen();
     if (one) this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
   }
@@ -368,7 +408,8 @@ export class Hands {
     return { key: one.key, kind: one.key.split('/')[1], title: one.name, things: this.like(one.key), what: tag || title ? `${area} > ${tag || title} at ${round(x)}, ${round(-z)}` : this.middle.said(one.key) };
   }
 
-  copy(one = this.chosen() && this.asked(this.chosen())) {
+  copy(one = this.many.on ? null : this.chosen() && this.asked(this.chosen())) {
+    if (!one && this.many.on) { this.many.asked().then((all) => all && this.take(all)).catch((err) => notice(err.message, { bad: true })); return; }
     if (one && one.kind !== 'door') this.take(one).catch((err) => notice(err.message, { bad: true }));
   }
 

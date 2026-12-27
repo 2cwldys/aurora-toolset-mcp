@@ -2230,6 +2230,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Of several things that are taken away together, the one with the highest number goes first.** The third chest is the second one as soon as the first is gone, and the wrong chest would follow it.
+  `many.js` sorts them so, and after a change by somebody else it compares the names of what is chosen before anything is moved.
 - **A spell's script reads and writes a dozen things for itself before it does anything** (`X2_...` on the module and the caster). Told as they come, they bury the fire damage. `enacting.py` leaves
   them out while a spell is cast (`OWN`), and asks only what a player at the table would ask: the level, the save, spell resistance, friend or foe.
 - **A line's own script may run after the answers below it were asked.** Whether the game asks a condition before the line above it has done its work isn't certain, so

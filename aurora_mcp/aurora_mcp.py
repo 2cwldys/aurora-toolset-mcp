@@ -2063,6 +2063,9 @@ STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x"
 ALONE = {"do_steps", "make_it", "fast_mode", "mobile_mode", "open_module", "close_toolset"}  # what comes after these depends on their answer
 
 
+BY_HAND = 300  # how many things somebody can move at once in the window of our own toolset, see toolset/page/many.js
+
+
 @tool
 def do_steps(steps: list[dict[str, Any]]):
     """Several steps at once. Stops at a failure or a word of the user. Whole tools, in fast mode made in one go: [{"tool":"new_area","name":"Inn"},{"tool":"make_person",...}].
@@ -2071,8 +2074,9 @@ def do_steps(steps: list[dict[str, Any]]):
 
     At the normal pace whole tools are shown first, each as a step of one preview. Not as a step: make_it, open_module, close_toolset, fast_mode, mobile_mode, do_steps and helpers, for what follows depends on
     their answer."""
-    if not 1 <= len(steps) <= 40:
-        raise ToolError("Give 1 to 40 steps")
+    most = BY_HAND if themselves else 40
+    if not 1 <= len(steps) <= most:
+        raise ToolError(f"Give 1 to {most} steps")
     for number, step in enumerate(steps, 1):
         if "tool" in step:
             name = str(step["tool"])

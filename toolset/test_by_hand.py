@@ -476,6 +476,37 @@ class ByHand(unittest.TestCase):
         self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
         self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
 
+    def test_several_things_are_chosen_and_moved_together(self):
+        saw, _ = self.seen("with_many.mjs")
+        here = saw["begins"]
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("a click with Ctrl adds one, and the right side says who they are"):
+            self.assertEqual((saw["two"]["head"], saw["two"]["chosen"]), ("2 chosen Hall \u00b7 2 placeables", ["thing:hall/placeable/0", "thing:hall/placeable/1"]))
+            self.assertEqual(saw["two"]["does"], ["Turn left", "Turn right", "Copy", "Take away"])
+        with self.subTest("dragged by one of them, both go the same way, in one step"):
+            ways = [[round(now - was, 1) for now, was in zip(saw["moved"]["at"][n], here["at"][n])] for n in (0, 1)]
+            self.assertEqual(ways[0], ways[1])
+            self.assertGreater(abs(ways[0][0]) + abs(ways[0][1]), 1)
+            self.assertEqual((saw["moved"]["undo"], saw["moved"]["chosen"]), ("Undo: 2 placeables moved (Ctrl+Z)", saw["two"]["chosen"]))
+        with self.subTest("a half turn changes their places, and each looks the other way"):
+            for n in (0, 1):
+                for now, other in zip(saw["turned"]["at"][n], saw["moved"]["at"][1 - n]):
+                    self.assertAlmostEqual(now, other, delta=0.03)
+            self.assertEqual([(now - was) % 360 for now, was in zip(saw["faces"][1], saw["faces"][0])], [180, 180])
+        with self.subTest("one more of each, and those are chosen then"):
+            many = here["many"]
+            self.assertEqual((saw["copied"]["many"], saw["copied"]["chosen"]), (many + 2, [f"thing:hall/placeable/{many}", f"thing:hall/placeable/{many + 1}"]))
+            apart = [[round(at[1][k] - at[0][k], 1) for k in (0, 1)] for at in (saw["copied"]["at"][-2:], saw["turned"]["at"][:2])]
+            self.assertEqual(apart[0], apart[1])
+        with self.subTest("both gone, and as many steps back as were made"):
+            self.assertEqual((saw["away"]["many"], saw["away"]["chosen"]), (many, ["area:hall"]))
+            self.assertEqual((saw["back"]["at"], saw["back"]["undo"]), (here["at"], ""))
+        with self.subTest("a frame takes all that is in it, Esc lets go of them"):
+            self.assertEqual(sorted(saw["framed"]), ["Ada", "At the well", "Chest", "Chest", "Rats", "The smithy", "Under the arch", "crowcaws"])
+            self.assertEqual((saw["mixed"]["undo"], saw["mixed"]["chosen"], saw["mixed"]["said"]), ("Undo: 1 creature, 2 placeables, 1 waypoint, 1 sound, 1 merchant, 1 trigger and 1 encounter turned by 345 degrees (Ctrl+Z)", saw["framed"], ""))
+            self.assertEqual(len(saw["freed"]["chosen"]), 1)
+            self.assertEqual(len(saw["all"]), saw["everything"])
+
     def test_a_trigger_is_stepped_on_and_a_spell_is_cast_at_somebody(self):
         def magic(files):
             """The trigger of the hall says something, and the module has one spell of its own"""

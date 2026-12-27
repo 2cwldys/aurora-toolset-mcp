@@ -13,10 +13,10 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet and choosing several things at once.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet, and the settings of several things in one window.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 60 %.** 143 of 266 things, 37 partly, 86 not yet. Of what the Aurora toolset has it is 68 %, and of what Moonglow has 61 %.
+**By hand: 61 %.** 144 of 266 things, 37 partly, 85 not yet. Of what the Aurora toolset has it is 69 %, and of what Moonglow has 62 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -25,7 +25,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 61 % | 91 % |
+| What stands in an area | 35 | 64 % | 91 % |
 | The ground | 17 | 64 % | 73 % |
 | Settings windows | 76 | 87 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -97,7 +97,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
 | Snap to a grid or an angle | - | Placing | not yet | - | |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
@@ -114,6 +113,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Choose several at once | Shift, frame | Ctrl, frame | yes | yes | `many.js: end`, `do_steps` |
 | Draw a trigger | palette, corners | palette, corners | yes | yes | `corners.js: Corners`, `place` with a size or with corners |
 | Draw an encounter | palette, corners | palette, corners | yes | yes | with the spots where its creatures appear: `corners.js: Corners`, `place`, `make_encounter` |
 | Change the outline of one | right click > Redraw Polygon | Reshaping | yes | yes | `hands.js: anew`, `set_properties` |
