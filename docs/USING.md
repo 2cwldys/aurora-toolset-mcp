@@ -79,6 +79,7 @@ Whatever is new is shown to you first, without your asking. Your browser opens a
 
 The hall appears on the page after a few seconds, then the king, his clothes, his servants and what they say. **All of a wish is one preview, and one question at the end:** shall I make it like that?
 Say yes, or what should be different. Then only that changes, and you are asked again. "Forget it" drops all of it.
+A wish of many sentences works too: [a long wish, made whole](../aurora_mcp/study/long_wish.md) says what happens to it and where to look afterwards.
 
 <img src="images/preview.jpg" alt="The preview page with a tiefling and with a planned village" width="100%">
 

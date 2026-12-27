@@ -38,8 +38,8 @@ KINDS = {
 }
 # These stand first in their part, in this order, for whoever reads all of it. The others follow by the names of their files
 ORDER = ("previewer", "control", "world", "areas", "ways", "rooms", "people", "life", "talk", "game_scripts", "colors", "pictures", "armor", "items", "shops", "own_things", "tails", "monsters", "levels", "scaling", "patrols", "ambushes", "sounds", "music", "skies", "loading", "rules", "tweaks", "tilesets", "textures", "haks", "extras", "toolset", "without_the_toolset", "together", "memory", "helper", "nwnx",
-         "sentence", "driving", "module_files", "inside_preview", "engine", "tables", "scripts", "asking", "learning", "small_models", "line", "testing", "from_change_to_page",
-         "inn", "lair", "release", "pull_requests", "with_claude", "with_a_local_agent", "your_own", "lesson_inn", "lesson_village", "lesson_lair")
+         "sentence", "driving", "module_files", "long_wish", "inside_preview", "engine", "tables", "scripts", "asking", "learning", "small_models", "line", "testing", "from_change_to_page",
+         "inn", "lair", "release", "pull_requests", "with_claude", "with_a_local_agent", "your_own", "lesson_inn", "lesson_village", "lesson_lair", "lesson_long_wish")
 
 
 class Page(NamedTuple):
