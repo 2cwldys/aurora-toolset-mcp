@@ -2278,6 +2278,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A property of our own is on the thing, and its cold damage isn't** (`itemeffects.py`, `jobs.py`): the toolset's window adds one row for one click and knows nothing of prop_parts.2da, while on
+  paper all parts came along, so every test was green. A list that belongs together is worked out once (`Effects.whole`), and both ways get it. What a window does is only known after the thing was
+  read back from the saved file.
 - **A browser test is green here ten times, and red on GitHub: `never: $('work').classList.contains('busy')`** (`toolset/with_words.mjs`, `toolset/with_agent.mjs`): it looked every 50 ms for the sign
   that the page works, and on a slow computer that was over before anybody looked, or still there from the step before. Let the page rest, do it, and then ask for something that stays: how often it
   began, or the name that it shows in the end. Never for something that comes and goes. `AURORA_SLOW_BROWSER=6` before the

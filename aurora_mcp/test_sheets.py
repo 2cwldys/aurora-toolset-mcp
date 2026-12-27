@@ -422,6 +422,31 @@ class Items(Tools):
                 call()
         self.assertEqual(its.told(), ["Haste"])
 
+    def test_the_window_is_told_all_that_comes_and_goes_with_a_property_of_our_own(self):
+        """It adds one row for one click. The cold and the healing of such a property stood in the text of the answer and not on the thing"""
+        its = self.effects()
+        rows = its.book.rows
+        its.book.rows = lambda name: [{"Property": "1", "Choice": None, "Strength": None, "Gives": "0", "About": "0", "Much": "1", "More": None}] if name == itemeffects.PARTS else rows(name)
+        brought = {"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}
+        self.assertEqual(its.whole([{"effect": "Haste"}]), ([{"effect": "Haste"}, brought], []))
+        self.assertEqual(its.told(), [])  # it only says it
+        self.assertEqual(its.whole([{"effect": "Haste"}, {"effect": "damage bonus > cold", "value": "2 Damage"}])[0][2:], [])  # what was asked for by name wins
+        self.assertEqual(its.whole([{"effect": "Nonsense"}], ["Nothing"]), ([{"effect": "Nonsense"}], ["Nothing"]))
+        its.add("Haste")
+        self.assertEqual(its.whole([], ["Haste"]), ([], ["Haste", "Damage Bonus : Cold [1d6 Damage]"]))
+        self.assertEqual(len(its.told()), 2)
+        import jobs
+        told, work = [], jobs.Jobs(mock.MagicMock(), None, None)
+        for name, value in {"effects": lambda add, remove: told.append((add, remove)) or [], "haks": lambda: (), "source": lambda *_: self.item, "any_area": mock.DEFAULT, "item_values": lambda values, _: values, "outfit": mock.DEFAULT,
+                            "choose_blueprint": mock.DEFAULT, "opened": mock.DEFAULT, "fill": lambda *_, **__: [], "as_wanted": mock.DEFAULT, "renew": lambda *_: [], "files": lambda: {}, "called": lambda kind, name: (name, name)}.items():
+            self.enterContext(mock.patch.object(work, name, mock.MagicMock() if value is mock.DEFAULT else value))
+        self.enterContext(mock.patch.object(reckoning, "Book", lambda haks=(): its.book))
+        self.item["PropertiesList"] = gff.List()
+        self.enterContext(mock.patch.object(jobs, "load_gff", lambda data: (self.item, None)))
+        work.drv.check.files.return_value = {"blade.uti": b"blade"}
+        work.blueprint("item", "blade", {}, effects=[{"effect": "Haste"}])
+        self.assertEqual(told, [([{"effect": "Haste"}, brought], [])])
+
     def test_a_blade_gets_its_effects_and_its_shape_in_one_call(self):
         said = "\n".join(map(str, self.home.call("edit_blueprint", name="frost", copy_of="blade", values={"Item Name": "Frost", "Top": 3}, effects=[{"effect": "Damage Bonus > Cold", "value": "2 Damage"}])))
         self.assertIn("Its effects: Damage Bonus : Cold [2 Damage]", said)

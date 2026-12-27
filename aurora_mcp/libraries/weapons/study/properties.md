@@ -51,6 +51,12 @@ What the game doesn't allow on a thing is refused: a weapon property doesn't go 
 
 *"A knight in black plate with the Elfbane"*: things of your own are known by their names.
 
+In the toolset it stands among the properties of the game. This sword was made with *"a longsword called Winterbite with a red glow, +2, 1d6 cold damage, Bone Splitter"*. Bone Splitter was made here, and it brought the healing along:
+
+<div align="center">
+<img src="../../../../docs/images/properties_window.webp" alt="The window of an item in the toolset: a sword that glows red, at the left all properties there are, with Bone Splitter among them, at the right those it has: Bone Splitter, cold damage 1d6, Enhancement Bonus +2, Regeneration Vampiric +3 and the red glow" width="80%">
+</div>
+
 ### 4. Change it
 Things that have it keep what they got. Take it off them (`remove_effects=["Soulbiting"]`), say the whole sentence again under the same name, and give it to them again.
 
@@ -68,7 +74,7 @@ The game does nothing for a property that it doesn't know. It only shows its nam
 - **"Not for bows and slings."** The game has no extra damage on bows. Give it to the arrows: *"for ammunition"*.
 - **A creature has the thing, and nothing happens.** You gave it by hand in the toolset, and creatures don't start the script. Give it with `edit_blueprint`.
 - **Another module doesn't know it.** It needs the hak and the .tlk with the texts. `make_release` packs both.
-- **Not tried yet:** the running game, and giving it by hand in the toolset. Put the thing on and strike once before your players do.
+- **Not tried yet:** the running game. In the toolset it was. Put the thing on and strike once before your players do.
 
 ## For agents
 

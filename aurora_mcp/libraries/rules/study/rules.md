@@ -77,6 +77,12 @@ A new skill is only a number until something asks for it. Say what does:
 
 The scripts for the last two come along, and they find every skill by its name.
 
+In the toolset both stand where the game's own do. This is a druid with *"8 ranks in Herbalism and the feat Moon Step"*:
+
+<div align="center">
+<img src="../../../../docs/images/skill_window.webp" alt="Two pages of the window of a person in the toolset: the skills with Herbalism 8 as the last one, and the feats, where the summary lists Moon Step among the combat feats" width="80%">
+</div>
+
 ### 5. Change it later
 Say the whole sentence again under the same name. A spell may be told only what is new: `make_rule("8d6 and green", name="Ice Burst")`.
 

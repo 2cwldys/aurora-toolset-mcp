@@ -10,6 +10,8 @@ tables, or in those of the module's haks.
 A property that was made here (library weapons) means nothing to the game. prop_parts.2da says which of the game's effects belong to it, and they come and go with it.
 
 Engine."""
+from collections import Counter
+
 from nwn import gff
 from nwn.gff import Byte, Word
 
@@ -83,6 +85,36 @@ class Effects:
         its = {"Property": int(one["PropertyName"]), "Choice": int(one["Subtype"]), "Strength": int(one["CostValue"])}
         return [self.entry(*(number_in(row, column) for column in ("Gives", "About", "Much", "More"))) for row in self.book.rows(PARTS)
                 if number_in(row, "Property", NONE) == its["Property"] and all(row.get(column) is None or number_in(row, column) == its[column] for column in ("Choice", "Strength"))]
+
+    def wish(self, one):
+        """An effect as a tool asks for it: {"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}"""
+        n, kind = int(one["PropertyName"]), int(one["Subtype"])
+        about = [self.kinds(n).get(kind, str(kind))] if self.about(n).get("SubTypeResRef") else []
+        value, extra = self.values(n).get(int(one["CostValue"])), self.second(n, kind)[1].get(int(one["Param1Value"]))
+        return {"effect": " > ".join([names_in(self.book.rows("itempropdef")).get(n, str(n)), *about]), **({"value": value} if value else {}), **({"extra": extra} if extra else {})}
+
+    def whole(self, add=(), remove=()):
+        """-> (add, remove) with all that comes and goes with a property of our own. For the toolset's window, which adds the one row that it is told and knows nothing of the others. The item stays as it is, and what
+        isn't understood here goes on as it was said: the window says what is wrong with it"""
+        its, more, less = Effects({**self.item, "PropertiesList": gff.List(self.item.get("PropertiesList", ()))}, self.book), [*add], [*remove]
+        for name in remove:
+            before = its.told()
+            try:
+                its.remove(name)
+            except ValueError:
+                continue
+            gone = list((Counter(before) - Counter(its.told())).elements())
+            gone.remove(next((row for row in gone if row.lower() == name.lower()), None) or next(row for row in gone if row.lower().startswith(name.lower())))
+            less += gone
+        asked = {str(one["effect"]).replace(" ", "").lower() for one in add}
+        for one in add:
+            there = len(its.item["PropertiesList"])
+            try:
+                its.add(one["effect"], one.get("value") or "", one.get("extra") or "")
+            except ValueError:
+                continue
+            more += [wish for new in its.item["PropertiesList"][there + 1:] if (wish := its.wish(new))["effect"].replace(" ", "").lower() not in asked]
+        return more, less
 
     def told(self):
         return [self.shown(one) for one in self.item.get("PropertiesList", ())]
