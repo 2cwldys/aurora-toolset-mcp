@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A model or picture that somebody changed in `override` still looks as before** (`terrain.py`, `tilebook.py`): the preview keeps each model that was made ready by its name and by the dates of the
+  haks, and the list of the game's files is made only once. Nobody asked for the single files in `override`, `development`, `portraits` and the like, which count before the game's own.
+  `terrain.loose_sign` now looks at them, once in two seconds at most, and `tilebook.stamps` has it. Whoever keeps something that was read from the game's files goes by `stamps`. Test:
+  test_a_model_that_was_changed_in_override_is_drawn_anew
 - **Each line in color was "NOT AS WANTED"** (`dialogs.py`): what was asked for says it in words, what stands in the file in the game's signs. Compare texts with `colortext.same(wanted, there)`. Test:
   test_a_hall_and_its_smith_are_found_by_their_names_without_color
 - **A tag with a color** (`colortext.py`): it is made from the name, and scripts and doors look for it letter by letter. A tag never has any color. Test:

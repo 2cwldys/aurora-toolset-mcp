@@ -241,6 +241,35 @@ class Told(Tried):
 
 
 class Models(Tried):
+    def test_a_model_that_was_changed_in_override_is_drawn_anew(self):
+        """A model is made ready once and kept by its name. Haks were asked for their date, the single files of the user were not"""
+        override = self.dir / "override"
+        override.mkdir()
+        self.enterContext(mock.patch.object(terrain, "loose_folders", lambda: [override, self.dir / "nowhere"]))
+        self.enterContext(mock.patch.dict(terrain.loose, {"seen": -9.0, "sign": ()}))
+        files, (small, large) = override / "crate.mdl", (model("crate", box("wood", (0, 0, 0), (wide, wide, 1))) for wide in (1, 3))
+
+        def drawn(data):
+            files.write_bytes(data)
+            os.utime(files, (1_000_000_000 + len(seen), 1_000_000_000 + len(seen)))
+            self.game["crate.mdl"], terrain.loose["seen"] = data, time.monotonic() - 3  # more than two seconds later
+            seen.append(self.stage().model("crate"))
+            return seen[-1]
+
+        seen, listed = [], mock.Mock()
+        self.enterContext(mock.patch.object(terrain, "game_files", listed))
+        first = drawn(small)
+        self.assertEqual(self.stage().model("crate"), first)  # nothing has changed: the kept one
+        again = listed.cache_clear.call_count
+        second = drawn(large)
+        self.assertNotEqual(first[0], second[0])
+        self.assertGreater(second[1]["size"][1][0], first[1]["size"][1][0] * 2)
+        self.assertGreater(listed.cache_clear.call_count, again)  # and a new file is found, not only a changed one
+        files.unlink()
+        terrain.loose["seen"] = time.monotonic() - 3
+        gone = terrain.loose_sign()
+        self.assertEqual([one[1] for one in gone], [0])
+
     def test_a_picture_is_laid_on_as_the_game_does(self):
         half = [0, 255] * 8
         self.game |= {"holes.tga": picture(half), "glass.tga": picture([90, 140] * 8), "metal.tga": picture([90, 140] * 8), "fire.tga": picture([90, 140] * 8), "fire.txi": b"blending additive\r\n",
