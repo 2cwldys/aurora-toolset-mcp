@@ -4547,7 +4547,7 @@ def joined(one, name, given, sure=False, changes=False):
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.behind[len(one.steps)] = behind(name, given)
-        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
+        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) and not only_asked(name, given, before, after) else []
         return new, shown, before
 
 
@@ -5575,8 +5575,19 @@ def may_be_step(name):
 
 def remember(name, given, before, said, preview=0):
     """Keeps a call that worked, so that save_skill can make a script of it. before: the module's files before it. said: its answer"""
-    if dry is None and may_be_step(name):
+    if dry is None and may_be_step(name) and not only_asked(name, given, before):
         in_it_now([as_call(name, given, before, own_files(), said)], preview)
+
+
+QUESTION = re.compile(r"\s*(?:what|which|whose|whom?|where|when|how|why|does|do|is|are|can|could|has|have|will|did)\b|.*\?\s*$", re.I | re.S)
+
+
+def only_asked(name, given, before, after=None):
+    """"What is sold here?" to a tool that makes shops: nothing was made, so it is no step of a script, and no story tells it. A tool that only looks may still have made something beside the module,
+    as when work is packed for others, so the words count as well. before, after: the module's files"""
+    own = library_tool(name)
+    asked = own and callable(own.looks) and own.looks(given) and any(isinstance(text, str) and key != "area" and QUESTION.match(text) for key, text in given.items())
+    return bool(asked) and before == (own_files() if after is None else after)
 
 
 def in_it_now(calls, preview=0, again=True):

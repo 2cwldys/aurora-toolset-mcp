@@ -112,6 +112,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"A shop, in Smithy: what is sold here?" stood in the story of a module** (`aurora_mcp.py`): every call of a tool that makes something was kept, and tools that answer a question do that with the
+  same call. It was a step for `save_skill`, too. A call of a tool that only looks then (`shelf.Tool.looks`), in the words of a question, and that left all files of the module as they were, is kept
+  nowhere now (`only_asked`). One of these alone doesn't say it: what is packed for others changes no file of the module either. Test: test_a_question_makes_nothing
 - **What is shown looks elsewhere than what is made** (`rehearsal.py` Staged, `jobs.py` ways): where players come in is a matter of the plan while an area is only shown, for the module names no
   beginning yet. Whoever asked `ways` for it on the stage got the lowest open corner instead, and a servant turned from the corner to the door with the yes. The stage hands on what the plan knows
   (`entry`) now. Where nothing leads into an area yet, nobody guesses a corner any more: people look to its middle. The kept results told it, with "shown first, and made after a yes: 135°, was 266°":
