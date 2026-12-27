@@ -3436,7 +3436,7 @@ def those_there(lines, wheres, wishes, home, own):
         if (area := where.area if where else home) not in known:
             known[area] = load_gff(own[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in own else ()
         codes = [str(entry.get("TemplateResRef", "")).lower() for entry in known[area]]
-        if hit := whereto.those_said(line, [plans.names_of(entry) for entry in known[area]]):
+        if hit := next(filter(None, (whereto.those_said(line, [called(entry) for entry in known[area]]) for called in (plans.names_of, lambda entry: plans.made_as(own, entry)))), None):  # "the baker" is Berta, a baker
             those, rest = hit
             first, *others = dict.fromkeys(codes[n] for n in those)
             if rest is None:
@@ -3445,8 +3445,7 @@ def those_there(lines, wheres, wishes, home, own):
                 told.append(f"{line!r}: {len(those)} in {area} already, so nobody was made. One more would be 'a ...'.")
                 continue
             elif rest and all(f"{code}.utc" in own for code in (first, *others)):
-                line = f"{first}: {rest}"
-                more += [f"{code}: {rest}" for code in others]
+                line, *more[len(more):] = (f"{code}{':' * bool(re.sub(rf'{dialogs.MARK}|\W', '', rest))} {rest}" for code in (first, *others))  # only what they say is no look
         out.append((number, line, where))
     return [line for _, line, _ in out] + more, [*(where for *_, where in out), *[None] * len(more)], {n: wishes[number] for n, (number, *_) in enumerate(out) if number in wishes}, told
 
@@ -3470,6 +3469,7 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
+            one = one._replace(named=False)  # that is more than the name, so "Berta greets everybody with 'Hello!'" puts no second Berta there
             now = "" if one.base else speaks(one.code)
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files

@@ -161,7 +161,12 @@ def plain(name):
 def fits(said, name):
     """Whether "the well" may be the "Stone Well", and "the guards" the "Dwarf Guard" """
     said, name = (re.sub(r"(?<=[^s\W])s\b", "", plain(text)) for text in (said, name))
-    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", ""))
+    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", "") or in_short(said, name))
+
+
+def in_short(said, name):
+    """"The smith" is a blacksmith, and "the keeper" keeps an inn. Not every ending says that: a viking is no king"""
+    return said in ("smith", "keeper") and name.endswith(said)
 
 
 def meant_by(said, named):
@@ -190,7 +195,7 @@ def those_said(line, named):
     for said, how in ((f"{how} ", ""), ("", how)) if how else (("", ""),):
         for n in range(min(5, len(words)), 0, -1):
             called, rest = " ".join(words[:n]).rstrip(",:."), words[n:]
-            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard
+            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, r"[\ue000-\uf8ff].*", *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard. Such a sign is what they say, see dialogs.MARK
                 continue
             called = re.sub(r"(?<=\w)\s+(?:m[ae]n|wom[ae]n)$", "", called) if not meant_by(called, named) else called
             those = meant_by(f"{said}{called}", named)

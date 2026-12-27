@@ -9,6 +9,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
 import aurora_mcp
+import jobs
 import living
 import scenes
 import test_life
@@ -179,9 +180,30 @@ class People(test_life.Calls):
         kept = self.plan.drv.check.kept
         for name, said in (("guard", "a guard who watches the merchant"), ("baker", "Old Marta: a fat innkeeper in a brown dress")):
             root, kind = load_gff(kept[f"{name}.utc"]) if f"{name}.utc" in kept else (gff.Struct(0xFFFFFFFF), "UTC ")
-            root["Comment"] = gff.CExoString(f"made | {said}")
+            root["Comment"] = gff.CExoString(f"make_person: {said} | with long red hair")  # what was said later takes nothing away
             kept[f"{name}.utc"] = packed(root, kind)
         self.assertEqual([name for name, one in self.does("the shop is open from eight to six").items() if "AU_OPEN" in one], ["baker"])
+
+    def test_the_baker_is_whoever_was_made_as_one(self):
+        """Her name is Berta. "Whoever steals from the baker .." made a second baker, who called the guards while Berta was robbed"""
+        self.call("a baker at the table\na guard at the door\na trader at the door")
+        kept, those = self.plan.drv.check.kept, {"baker": ("Berta", "make_person: Berta: a baker | with long red hair"), "guard": ("Rolf", "make_person: Rolf: a guard in red"), "trader": ("Odo", "The guard's friend, who loves the baker")}
+        for code, (name, said) in those.items():
+            root, kind = load_gff(kept[f"{code}.utc"])
+            root["Comment"] = gff.CExoString(said)
+            kept[f"{name.lower()}.utc"] = packed(root, kind)
+
+        def named(root):
+            for one in root["Creature List"]:
+                name = those[str(one["TemplateResRef"])][0]
+                one["TemplateResRef"], one["Tag"], one["FirstName"] = gff.ResRef(name.lower()), gff.CExoString(name.upper()), whole.words(name)
+        self.change(named)
+        self.assertEqual([jobs.made_as(kept, one) for one in load_gff(kept[f"{self.area}.git"])[0]["Creature List"]], [["berta", "baker"], ["rolf", "guard"], []])  # what a builder wrote about Odo is none of our words
+        does = self.does("Whoever steals from the baker is attacked by the guards")
+        self.assertEqual({name: one.get("AU_REACT_1") for name, one in does.items()}, {"berta": "robbed | -> calls rolf", "rolf": None, "odo": None})
+        self.assertIn("Berta reacts: When robbed: calls Rolf", self.text)
+        self.assertEqual(self.does("Odo bows to the baker")["odo"]["AU_REACT_1"], "sees @berta | *bows*")
+        self.assertIn("Sees Berta: *bows*", self.text)
 
     # ---- nothing is lost -------------------------------------------------------------------------------------------
     def test_scripts_of_the_user_run_first(self):

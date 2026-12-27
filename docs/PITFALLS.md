@@ -1017,6 +1017,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"The baker" was somebody new although a baker stood there** (`groups.py`, `people.py`, `living.py`, `jobs.py`, `aurora_mcp.py`): "Berta, a baker; two guards. Whoever steals from the baker is
+  attacked by the guards" made Berta, two guards and one more baker, who called the guards while Berta was robbed. A line of a list was never joined to an earlier one, only a sentence behind a full
+  stop was, and in a later call only names counted. Now a line that begins with "the baker" or "she" goes to whoever of the same text is one (`Told.again`), then to whoever in that area was made as
+  one: the comment of the blueprint has the words (`jobs.made_as`, all of them, for "| with gray hair" behind them took the trade away). "-> calls guard" becomes "-> calls rolf" if no name there has
+  the word, for the script finds people by name. "Berta greets everybody with 'Hello!'" no longer places a second Berta: that says more than her name. Test: test_a_list_goes_on_about_who_is_in_it,
+  test_the_baker_is_whoever_is_one, test_the_baker_is_whoever_was_made_as_one
 - **Of "an alchemist in a green robe behind the counter" neither the robe nor the counter was heard** (`libraries/life/doing.py`): a rule that keeps "a hammer on the anvil" from being where somebody
   stands looked only for the thing before the place, and a robe was one of them. Now only what lies on or in a piece of furniture stays with its thing: what somebody wears never lies there, and "at",
   "behind" and "by" always say where somebody is. Test: test_what_somebody_does

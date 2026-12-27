@@ -20,7 +20,7 @@ import ratings
 import shelf
 import tilebook
 import worlds
-from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
+from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, made_as, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
 from scenes import sized
