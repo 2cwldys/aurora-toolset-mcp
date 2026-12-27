@@ -391,6 +391,8 @@ A meadow is flat and empty at first. With seven strokes of the mouse it gets a p
 5. **Rub it out** with *Take away*.
 6. **Too many bushes, or a rock in the way?** *The look of a tile* has three ways. *Another tile that fits* shows the next one with each click, *Mixed* never puts the same twice beside each other, and *Plain* takes rocks and bushes away. The ground and the roads stay as they are.
 
+With a thing from *Placeables* in your hand it is the same: hold **Shift** and drag, and a wood grows along the stroke. Choose it with a frame afterwards and tick *Static*, and it is scenery.
+
 It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
 
 Not every tileset can show everything: there can be no water under a house, for example. Then nothing is changed, you read why, and the tiles that are in the way are red for some seconds.
