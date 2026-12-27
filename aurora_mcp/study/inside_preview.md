@@ -1,7 +1,7 @@
-<!-- study: system | 🪟 | Inside the previewer | Its small server, the page, scenes and tags, and who tells whom what | none | flow_page.svg -->
+<!-- study: system | 🪟 | Inside the previewer | How your words become a picture with your own game's things, its small server, and the toolset that draws the same way | none | flow_page.svg -->
 # Inside the previewer
 
-The preview page is where you see what is wished before it is made. It is a web page of your own computer: a small server, a folder of files, and your browser.
+The preview page is where you see what is wished before it is made. It is a web page of your own computer: a small server, a folder of files, and your browser. It draws with the things of your own game, and the [toolset window](toolset.md) draws with the same code.
 
 <picture>
   <source media="(max-width: 600px)" srcset="../../docs/images/flow_page_tall.svg">
@@ -22,9 +22,48 @@ A page in a browser can turn, zoom and play sounds, and nothing has to be instal
 
 ## How it works
 
-There are two servers that do the same. With Node.js 18 or newer it is `previewer/server.mjs`. Without it, `aurora_mcp/pageserver.py` does the job with the Python that comes with the project.
+<picture>
+  <source media="(max-width: 600px)" srcset="../../docs/images/flow_assets_tall.svg">
+  <img src="../../docs/images/flow_assets.svg" alt="Your words become a scene. found_file looks for each file as the game does, in your haks and your game, which are only read. Each model becomes a .glb once, is kept on your disk, and a small server hands it to the page, where three.js draws it" width="100%">
+</picture>
 
-A **scene** is a small file that names models, where they stand, and what is written around them. Each model of the game is turned into a model for the web only once, and kept.
+### From your words to the picture
+
+1. **Your words become a scene**: a small file that names models, where they stand, and what is written around them (`scenes.py`).
+2. **Each file is looked for as the game does it** (`found_file` in `terrain.py`). The first place that has it wins:
+
+| Order | Where |
+|---|---|
+| 1 | What is only shown so far: things of your wish that are not made yet |
+| 2 | The haks of your module, in their order |
+| 3 | Your own Neverwinter Nights folders, such as `portraits`, `development` and `override` |
+| 4 | The game's own archives |
+
+3. **Your game is found** by `find_game.py`: first what you wrote into `settings.txt` (`game folder: ...`), then what Steam, GOG or another installer told Windows, then the usual places. It reads, and it never searches through a disk. On Linux it reads what Steam, Heroic, Lutris and Bottles wrote down.
+4. **Each model is turned into a model for the web** (`.glb`) only once, and kept in `aurora_mcp/agent_data/stage`. Pictures and sounds are kept under a name made from what is in them. A model goes by its name, the dates of your haks, and the version of the converter.
+5. **A small server on this computer** hands it to the page, and the 3D library three.js draws it. It is not the engine of the game, so a detail can look different in the game.
+
+**Nothing of the game is changed, and nothing of it comes with this project.** The converted copies stay on your computer, in a folder that is never published.
+
+### The toolset draws with the same code
+
+The [toolset window](toolset.md) asks for an area, and the same `scenes.py` makes the scene, into the same folder. So a model that was converted for the preview is ready for the toolset. The window draws it with the same `world.js` as the page. Below is the same tavern, once in each.
+
+<div align="center">
+<img src="../../docs/images/same_browser.webp" alt="The preview page in a browser: the tavern The Drowned Bell from above, with its bar room, kitchen and back rooms, in its own warm light" width="100%">
+
+<sub>The preview page, light <i>As set</i>. It says that this is how the module was last saved.</sub>
+
+<img src="../../docs/images/same_toolset.webp" alt="The toolset window with the same tavern from above, the same rooms and lights, between the tree of the module at the left and the settings of the area at the right" width="100%">
+
+<sub>The toolset window, light <i>Day</i>, on a copy of that module.</sub>
+</div>
+
+Two things differ. The preview can show what is only wished, while the toolset shows the module as it is saved. And the toolset begins with the light **Bright**: even, without fog and shadows, to work in. Choose **Day**, **Dusk** or **Night** to see what players see.
+
+### The server and the page
+
+There are two servers that do the same. With Node.js 18 or newer it is `previewer/server.mjs`. Without it, `aurora_mcp/pageserver.py` does the job with the Python that comes with the project.
 
 | Who says | What | To whom |
 |---|---|---|
@@ -53,6 +92,8 @@ A library that makes something that can't be seen, such as a light or a sound, s
 | "The page did not open by itself" | A game runs, something fills the screen, or no browser is set | Open the address that is named |
 | "The preview page didn't start" | The server gave no sign within 15 seconds | Ask for the preview again |
 | "Your agent is not there any more" on the page | The program that started the server ended | What you see stays. Ask again in a new session |
+| A model that you changed in `override` or `development` still looks as before | The converted copy goes by the name and the dates of your haks, not of these folders (read from the code, not tried) | Delete `aurora_mcp/agent_data/stage/models`, then ask for the preview again |
+| "The game's own files weren't found" | The game is not where it was looked for | Write `game folder: ...` into `settings.txt` |
 | `tag 3` is not understood | No tag with that number on any preview | Set the tag on the page first |
 
 ## For agents
