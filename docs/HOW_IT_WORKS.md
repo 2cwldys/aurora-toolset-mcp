@@ -109,6 +109,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `softly.py` | Pictures whose colors change slowly, such as a sky by night, for the game's .dds, which has only few colors: without it they get stripes |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
 | `moving.py` | Placeables that move |
+| `doorbox.py` | Doors that open: from parts and what of them moves to a model with the game's movements, what is in the way while it is closed and while it is open, its row in `genericdoors.2da` and its blueprint |
 | `skeletons.py` | The bodies of the game's creatures: bones, skin and movements |
 | `libraries/monsters` | New monsters on the bones of one of the game, with colors, movements and sounds of their own |
 | `moves.py` | Movements of a model: read, changed, checked and written |

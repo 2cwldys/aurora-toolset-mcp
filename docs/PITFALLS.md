@@ -520,6 +520,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **What fades away was seen again when it was open** (`moving.py`, `values`): the end of a movement of one second is the moment 1.0, and `way == 1` is true for that as well, so "open" took all the
+  keys of the way there, from its beginning. The sign 1 is asked for as a whole number now. Test: test_what_fades_away_is_gone_when_it_is_open
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
