@@ -1424,6 +1424,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A project that tells no checksum for its files** (`tools/extra_instruments.py`): it has no releases, so nobody could say whether a newer file came whole. GitHub gives each file a number that is
+  made from all of its bytes, and `engine.download` knows that kind as `git:..`. Test: test_a_file_is_known_by_the_number_that_git_gives_it.
 - **The bass drowned the fiddle, and the drums were gone** (`libraries/music/recorded.py`): whoever made a SoundFont chose how loud each instrument is, and the next one chose otherwise. So one note of
   each is measured, once, and set to the loudness that stands in `BAND`. Those numbers come from a measurement, too: as loud for an ear as the computed instrument that it stands for. Test:
   test_every_instrument_is_as_loud_as_it_should.

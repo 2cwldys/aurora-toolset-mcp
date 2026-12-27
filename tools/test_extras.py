@@ -222,16 +222,16 @@ class Real(unittest.TestCase):
     """What stands in this folder"""
     def test_each_names_what_it_fetches(self):
         """Each file has an address that doesn't change, a size and a checksum: nobody can put something else into its place"""
-        self.assertEqual(extras.names(), ["moonglow", "node", "pictures", "voices"])
+        self.assertEqual(extras.names(), ["instruments", "moonglow", "node", "pictures", "voices"])
         for name in extras.names():
             one = extras.named(name)
             for size in one.pinned.get("sizes", [""]):
                 for piece in one.pieces(size):
-                    self.assertRegex(piece.site, r"^https://(?:nodejs\.org/dist/v[\d.]+/|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
+                    self.assertRegex(piece.site, r"^https://(?:nodejs\.org/dist/v[\d.]+/|raw\.githubusercontent\.com/[\w.-]+/[\w.-]+/[0-9a-f]{40}/(?:[\w.-]+/)*|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
                     self.assertRegex(piece.name, r"^[\w.-]+$")
                     self.assertRegex(piece.checksum, r"^[0-9a-f]{64}$", piece.name)
                     self.assertGreater(piece.size, 1000, piece.name)
-            self.assertTrue(one.about and one.title and one.pinned["ready"] and re.search(r"\((?:MIT|Apache 2\.0|GPLv3)\)", one.pinned["about"]), name)
+            self.assertTrue(one.about and one.title and one.pinned["ready"] and (re.search(r"\((?:MIT|Apache 2\.0|GPLv3)\)", one.pinned["about"]) or one.terms()), name)  # its licence has a name, or it is shown
 
     def test_each_has_its_scripts(self):
         """They give on what they are given, and ask in their own window"""
