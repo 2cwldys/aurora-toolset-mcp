@@ -21,7 +21,12 @@
 | "make it gold", "let it stay for 10 seconds", "remove the text at the bridge" | The one that is there is changed, or gone |
 | "which texts are there?" | A list. Nothing is changed |
 
-Put into quotes what players shall read. Everything else is about when, where and how, in your own words. What isn't understood is named in the answer.
+Put into quotes what players shall read. Everything else is about when, where and how, in your own words. What isn't understood is mostly named in the answer, so read all of it.
+
+**Three things to say in full:**
+- *"for the whole party"*, *"for everybody in the area"* or *"for all players"*. A bare *"everybody"* is passed over without a word, and only the one who did it reads the text.
+- *"in the middle of the screen"*. A bare *"in the middle"* can be taken for a place to walk to.
+- *"make it gold"* changes the text that was made last. The answer does not name the color: look at the preview. With *"every time"* or *"all"* and no name, every text of the area is changed.
 
 ## The four ways, and when to take which
 
@@ -43,7 +48,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 
 ## When it goes wrong
 
-- **It never comes.** It may have come already: a place says its text once to each player. *"Show it every time"* changes that. Did somebody put another script into the same event? *"Which texts are there?"* says so.
+- **It never comes.** It may have come already: a place says its text once to each player. *"Show the text at the chest every time"* changes that for one, *"show it every time"* for all of them. Did somebody put another script into the same event? *"Which texts are there?"* says so.
 - **It comes a few seconds late.** Two texts for the same moment and the same place come one after the other. Give one of them another place, or say *"at once"*.
 - **"What shall it say?"** The words for the players were not in quotes.
 - **"Nothing is called the lamp."** The thing has to be there first. The answer lists what is.
@@ -53,7 +58,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 ## For agents
 
 - One call for each text: `screen_text(area, what)`, with the user's words as they are. Write the text yourself if they only said what it is about.
-- In one sentence with the area it works, too: `new_area(..., rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")`.
+- In one sentence with the area it works, too: `new_area(..., rooms="a crypt with a chest. When somebody opens the chest, 'Empty...' appears over their head")`. Name the thing: *"opens it"* is not understood there, the answer says `LEFT OVER`.
 - What people *say* is no text for the screen: "a guard who shouts 'Halt!'" is `make_person`, a talk is `write_conversation`.
 - The scripts and variables are in [the guide](../guides/messages.md). In the toolset everybody can change the variables by hand, and `screen_text` reads them again.
 - Tell the user honestly: it was compiled and played through in a simulation, and seen on the preview page. In the running game they see it first.

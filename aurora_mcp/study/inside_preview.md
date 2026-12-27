@@ -40,7 +40,7 @@ A page in a browser can turn, zoom and play sounds, and nothing has to be instal
 | 4 | The game's own archives |
 
 3. **Your game is found** by `find_game.py`: first what you wrote into `settings.txt` (`game folder: ...`), then what Steam, GOG or another installer told Windows, then the usual places. It reads, and it never searches through a disk. On Linux it reads what Steam, Heroic, Lutris and Bottles wrote down.
-4. **Each model is turned into a model for the web** (`.glb`) only once, and kept in `aurora_mcp/agent_data/stage`. Pictures and sounds are kept under a name made from what is in them. A model goes by its name, the dates of your haks, and the version of the converter.
+4. **Each model is turned into a model for the web** (`.glb`) only once, and kept in `aurora_mcp/agent_data/stage`. Pictures and sounds are kept under a name made from what is in them. A model goes by its name and the version of the converter, and it is converted anew when one of your haks changes, or a single file in a folder such as `override`.
 5. **A small server on this computer** hands it to the page, and the 3D library three.js draws it. It is not the engine of the game, so a detail can look different in the game.
 
 **Nothing of the game is changed, and nothing of it comes with this project.** The converted copies stay on your computer, in a folder that is never published.
@@ -92,7 +92,6 @@ A library that makes something that can't be seen, such as a light or a sound, s
 | "The page did not open by itself" | A game runs, something fills the screen, or no browser is set | Open the address that is named |
 | "The preview page didn't start" | The server gave no sign within 15 seconds | Ask for the preview again |
 | "Your agent is not there any more" on the page | The program that started the server ended | What you see stays. Ask again in a new session |
-| A model that you changed in `override` or `development` still looks as before | The converted copy goes by the name and the dates of your haks, not of these folders (read from the code, not tried) | Delete `aurora_mcp/agent_data/stage/models`, then ask for the preview again |
 | "The game's own files weren't found" | The game is not where it was looked for | Write `game folder: ...` into `settings.txt` |
 | `tag 3` is not understood | No tag with that number on any preview | Set the tag on the page first |
 
