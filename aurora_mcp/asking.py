@@ -38,6 +38,7 @@ import tablebook
 import talkbook
 import terrain
 import tilebook
+import tokens
 import unused
 import walk
 import wardrobe
@@ -515,6 +516,8 @@ def choices(name, session, haks):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)]}
     if name == "text colors":  # for what players read
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
+    if name == "text names":  # what the game fills in, such as <FirstName>
+        return {"rows": [list(one) for one in tokens.table(tuple(haks)) if one[1]]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
     if name.startswith("ways of ") and f"{(code := name.removeprefix('ways of '))}.git" in files:  # where one can walk

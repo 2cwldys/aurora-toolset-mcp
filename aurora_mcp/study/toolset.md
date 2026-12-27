@@ -41,6 +41,7 @@ Here you say nothing, you click. This is what is there today:
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
+| Let them say a player's name | In a line of a conversation, choose it from **Names** above the box |
 | Hear a conversation through | Choose it and press **Play** |
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
 | Find out how something is done | **Help** at the top, and type |
@@ -418,6 +419,15 @@ Marta shall offer a bed, and let the player say no.
 A copied line brings all with it that stands below. So does Delete, and Undo gets it back.
 
 **A long talk** gets short with the little arrow before a line: what stands below it folds away, and the line says how many those are. The keys - and + do the same. *Fold all* leaves only the beginning, and *Unfold all* brings everything back.
+
+**Whoever hears it shall be meant?** Put the cursor where the name belongs, and choose it from **Names** above the box: *their first name*, *sir or madam*, *morning or evening*, their race, their class, their god. In the box
+stands `Sleep well, <sir/madam>!`, and below it what a player reads: *Sleep well, madam!* When you play the talk through, it is filled in, too.
+
+<div align="center">
+<img src="../../docs/images/toolset_names.webp" alt="The last line of the talk is chosen. At the right stands Sleep well, sir/madam in brackets, above it the colors and the list Names, and below it: Sleep well, madam!" width="100%">
+</div>
+
+The list is the game's own, with what a hak of yours adds to it. What it doesn't have, players read as `<UNRECOGNIZED TOKEN>`. So your agent hears of it at once: *the game knows no `<sir/lady>`, `<sir/madam>` is one*.
 
 ## Write a script
 

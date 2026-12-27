@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 76 %.** 188 of 266 things, 33 partly, 45 not yet. Of what the Aurora toolset has it is 82 %, and of what Moonglow has 78 %.
+**By hand: 77 %.** 189 of 266 things, 35 partly, 42 not yet. Of what the Aurora toolset has it is 83 %, and of what Moonglow has 78 %.
 
 **By an agent: 90 %.** 199 of 233 things, 25 partly, 9 not yet.
 
@@ -27,9 +27,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 77 % | 85 % |
 | What stands in an area | 35 | 80 % | 94 % |
 | The ground | 17 | 67 % | 73 % |
-| Settings windows | 76 | 92 % | 96 % |
+| Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 80 % | 95 % |
-| Conversations | 18 | 75 % | 92 % |
+| Conversations | 18 | 83 % | 92 % |
 | Scripts | 16 | 62 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
@@ -164,7 +164,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
 | Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
-| Check the spelling | String Edit > Spelling | - | not yet | - | |
+| Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
@@ -268,11 +268,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Names and other tokens | Insert Token | Tokens | not yet | yes | `write_conversation` |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
-| Check the spelling | Spelling, Check Spelling | - | not yet | - | |
+| Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Names and other tokens | Insert Token | Tokens | yes | yes | with what a player reads: `paint.js: into`, `write_conversation` |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |
 | Add, change and take away lines | Add, Delete, Text | the tree | yes | yes | `talk.js: ask`, `set_properties`, `write_conversation` |

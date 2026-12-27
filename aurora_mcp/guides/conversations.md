@@ -10,6 +10,10 @@ Values, Animation, Sound, Quest and Quest Entry, Delay, Comments. What one does 
 The answer names the way of what is new. The ways of the lines after it can be others then, so do one step after the other. "conversation > smith" alone is the whole talk: `{"Add": "Halt!"}` one more line
 at the top, Normal End and Aborted, Prevent Zoom, `{"Copy To": "New Name"}`, `{"Remove": true}`.
 
+**Names that the game fills in**, each exactly so: `<FirstName>`, `<LastName>`, `<FullName>`, `<race>`, `<class>`, `<Deity>`, `<Level>`, `<sir/madam>`, `<lord/lady>`, `<lad/lass>`, `<man/woman>`, `<he/she>`, `<him/her>`, `<his/her>`,
+`<brother/sister>`, `<day/night>`, `<quarterday>` (morning, afternoon, evening, night), `<GameTime>`, `<alignment>`. With a capital letter for the beginning of a sentence: `<Sir/Madam>`. All of them stand in stringtokens.2da. Never
+make one up: players read `<UNRECOGNIZED TOKEN>` then, and the answer says LOOK.
+
 What follows is by hand in the windows of the toolset, and for the rest.
 1. `choose_menu` "conversation editor". The lines are a tree under Root: the NPC speaks first, then player replies, in turn.
 2. Add a line: `choose_item` ["Root"] with right_click_command "#1", `type_text`, `press_button` OK. To add under a line, use that

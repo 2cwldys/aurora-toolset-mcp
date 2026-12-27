@@ -429,6 +429,8 @@ class ByHand(unittest.TestCase):
             self.assertIn("1.1.1 | Sleep well. | goes on at 1.2.1", saw["linked"]["lines"])
             self.assertEqual(saw["only"][0], ["Text Appears When"])
             self.assertIn("It only leads to line 1.2.1.", saw["only"][1])
+        with self.subTest("a name that the game fills in stands where the cursor was, and below it what a player reads"):
+            self.assertEqual(saw["named"], ["Sleep well, <sir/madam>!", 23, "Sleep well, madam!", ["Names", "their first name", "Sir or Madam", "sir or madam", "evening or morning", "the hour"], True])
         with self.subTest("its words are set at the right, with their colors in the tree"):
             self.assertEqual([one for one in saw["words"]["lines"] if one.startswith("1.2.1")], ["1.2.1 | Sleep well!"])
             self.assertRegex(saw["words"]["color"], r"^rgb\(\d+, \d+, \d+\)$")

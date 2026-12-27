@@ -129,7 +129,7 @@ export class Fields {
     if (made.matches?.('input, select, textarea, button')) { made.id = id; if (said.tagName === 'LABEL') said.htmlFor = id; }
     (made.className === 'both' ? made.firstChild : made).dataset.label = field.label;
     if (field.kind === 'tick') { const whole = element('label'); whole.append(made, said); row.append(whole); } else row.append(said, made);
-    if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made); said.after(bar); made.after(seen); }
+    if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made, field.names); said.after(bar); made.after(seen); }
     if (field.mixed) {
       row.classList.add('mixed');
       row.title = 'Not the same in all of them';

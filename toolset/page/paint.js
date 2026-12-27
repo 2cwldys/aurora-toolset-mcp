@@ -5,6 +5,8 @@ import { element, notice, read } from './small.js';
 
 const FIRST = ['red', 'orange', 'gold', 'green', 'blue', 'purple', 'pink', 'gray']; // as buttons. All others and the styles are in the list behind them
 const TAG = /<(\/?)([#\w]*)>/g;
+const NAME = /<([a-z][^<>\n]{0,40})>/gi;
+let called = null; // [[name, where it stands in the list, what it becomes, an example]] of what the game fills in, such as FirstName
 let table = null; // [[name, "#rrggbb", "color", "style" or "also", which is one more word for a color]] as the engine has them
 
 /** -> [[a letter, its color or ''], ...] and how many letters stand before each place of the text as it is written. What is no color stays text, such as <FirstName> */
@@ -54,22 +56,35 @@ export function shown(text, known) {
   return write(letters.map(([letter, color]) => [letter, color && hex(color)])).replace(/<\/#[\da-f]{6}>/g, '</>');
 }
 
-/** -> [a row of colors, the text as the game shows it] for a box that somebody types in. What is changed here is written when one leaves the box, as if it had been typed */
-export function paints(box) {
+/** The names that the game fills in, as somebody reads them: <FirstName> is Mira. names: {name: example} */
+export const readAs = (text, names) => text.replace(NAME, (all, name) => names[name] ?? all);
+
+const names = () => (called ??= read('choices', 'text names').then(({ rows }) => rows).catch(() => { called = null; return []; })); // without the game there are none
+const examples = (rows) => Object.fromEntries(rows.map(([name, , , example]) => [name, example]));
+
+/** The same for a page that is there already: all texts in this part of it */
+export async function filledIn(place) {
+  const known = examples(await names()), walk = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) if (walk.currentNode.data.includes('<')) walk.currentNode.data = readAs(walk.currentNode.data, known);
+}
+
+/** -> [a row of colors, the text as the game shows it] for a box that somebody types in. What is changed here is written when one leaves the box, as if it had been typed.
+ * named: a player hears it from somebody, so their name can stand in it */
+export function paints(box, named = false) {
   const bar = element('div', undefined, { className: 'colors' }), seen = element('p', undefined, { className: 'seen', hidden: true });
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Colors: of what is marked, or of all of it');
   bar.addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); }); // so the box keeps what is marked in it
   table ??= read('choices', 'text colors').then(({ rows }) => rows);
-  table.then((rows) => filled(box, bar, seen, rows)).catch(() => { table = null; }); // without the colors it is a box as any other
+  Promise.all([table, named ? names() : []]).then(([rows, those]) => filled(box, bar, seen, rows, those)).catch(() => { table = null; }); // without the colors it is a box as any other
   return [bar, seen];
 }
 
-function filled(box, bar, seen, rows) {
-  const known = Object.fromEntries(rows.map(([name, hex]) => [name, hex]));
+function filled(box, bar, seen, rows, those) {
+  const known = Object.fromEntries(rows.map(([name, hex]) => [name, hex])), example = examples(those);
   const draw = () => {
-    seen.hidden = !apart(box.value, known).letters.some(([, color]) => color);
-    if (!seen.hidden) put(seen, shown(box.value, known));
+    seen.hidden = readAs(box.value, example) === box.value && !apart(box.value, known).letters.some(([, color]) => color);
+    if (!seen.hidden) put(seen, readAs(shown(box.value, known), example));
   };
   const does = (color) => {
     const [text, start, end] = painted(box.value, box.selectionStart, box.selectionEnd, color, known);
@@ -96,7 +111,29 @@ function filled(box, bar, seen, rows) {
   }
   more.addEventListener('change', () => { const color = more.value; more.value = ''; does(color); });
   bar.append(...FIRST.map((name) => button(name, name, `${name[0].toUpperCase()}${name.slice(1)}, for what is marked or for all of it`)), more, button('No color', '', 'No color, for what is marked or for all of it'));
+  if (those.length) bar.append(into(box, those, draw));
   box.addEventListener('input', draw);
   box.addEventListener('blur', draw); // Escape has put the old text back
   draw();
+}
+
+/** A list of the names. One that is chosen stands where the cursor was, or instead of what is marked */
+function into(box, those, draw) {
+  const list = element('select', undefined, { title: 'What the game fills in: who hears it, and when', className: 'names' });
+  list.setAttribute('aria-label', 'Names that the game fills in');
+  list.append(element('option', 'Names', { value: '', selected: true }));
+  for (const group of new Set(those.map(([, one]) => one))) {
+    const part = element('optgroup', undefined, { label: group });
+    part.append(...those.filter(([, one]) => one === group).map(([name, , words]) => element('option', words, { value: name })));
+    list.append(part);
+  }
+  list.addEventListener('change', () => {
+    const name = `<${list.value}>`;
+    list.value = '';
+    if (box.maxLength > 0 && box.value.length + name.length > box.maxLength) { notice('With one more name this text is too long.', { bad: true }); return; }
+    box.focus();
+    box.setRangeText(name, box.selectionStart, box.selectionEnd, 'end');
+    draw();
+  });
+  return list;
 }

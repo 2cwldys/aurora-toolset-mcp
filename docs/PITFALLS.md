@@ -884,6 +884,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Welcome, <UNRECOGNIZED TOKEN>!"** The names that the game fills into a text are a table of its own, stringtokens.2da, with 57 rows. `<sir/madam>` is one of them and `<sir/lady>` is not, and small
+  models guess. Whoever writes a line hears of it now with the one that is meant, and the toolset has a list to choose from: `aurora_mcp/tokens.py`. A gesture such as `<giggle>` belongs between stars.
 - **A script says the new words, and the game still plays the old ones.** A script that is there already was changed on paper, its compiled form stayed, and so it counted as ready and came into the
   module without being compiled. It hit whatever changed an existing script in one go. `scripts_made` now takes the old compiled form away on paper, and the test compares the .ncs, not only the .nss.
 - **"A leather armor" named "Old Leather" is "in the palette already"** (`equipment/tailor.py`: `made`): nothing had to be made for its look, so nothing was, and the name was dropped. A name of its
