@@ -50,8 +50,8 @@ drive(async ({ call, run, shot }) => {
   await shot('with_choices_2');
   await worked(() => within('Wears', '.away[aria-label="Take away Right hand"]'));
   out.wears.push(await soon('Wears', 'Longsword', false));
-  for (const key of ['prints', 'prints:item']) if (!await run("return Boolean(document.querySelector('#tree [data-key=\"blueprint:dark_green.uti\"]'))")) await row(key);
-  await row('blueprint:dark_green.uti');
+  for (const key of ['prints', 'prints:item']) if (!await run("return Boolean(document.querySelector('#tree [data-key$=\".uti\"]'))")) await row(key);
+  await row(await run("return document.querySelector('#tree [data-key$=\".uti\"]').dataset.key")); // what Ada wears, whatever it is called
   await calm();
   await tab('Properties');
   out.powers = [await lines('Properties')];
