@@ -11,6 +11,7 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 
 import aurora_mcp  # noqa: E402
 import casting  # noqa: E402
+import colortext  # noqa: E402
 import dialogs  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
@@ -83,6 +84,11 @@ class Words(unittest.TestCase):
                                 ("*He says nothing.*", "", ""), ("*laughs*", "", ""), ("*laughs* Good one!", "Good one!", "cheerful"), ("Ha! *laughs*", "Ha!", "cheerful"), ("...", "", ""), ("<CUSTOM1001>", "", ""), ("I saw <StartHighlight>the ring</Start> there.", "I saw the ring there.", "")):
             said = saying.said(line)
             self.assertEqual((said.text, said.way.name), (text, how), line)
+        for line, text, how in (("<emote>laughs</emote> Mind the <red>forge</red>, <FirstName>.", "Mind the forge.", "cheerful"), ("<emote>*bows*</emote> My lord.", "My lord.", ""), ("<whisper>Come closer.</whisper>", "Come closer.", "whispers"),
+                                ("<shout>To arms!</shout>", "To arms!", "shouts"), ("Hand me the <c\xfe  >sword</c>.", "Hand me the sword.", "")):  # in color, as words and as the game has them
+            for written in (line, colortext.written(line), colortext.within(line)):
+                said = saying.said(written)
+                self.assertEqual((said.text, said.way.name), (text, how), written)
         self.assertEqual(saying.said("Good day, <FirstName>!").lost, ("<FirstName>",))
         self.assertEqual(saying.said("Xvim is near. Xvimites, too.", {"Xvim": "Zvim"}).text, "Zvim is near. Xvimites, too.")
         self.assertEqual(saying.said("[whispers] Go.", way=saying.way_of("shouts")).way.name, "shouts")

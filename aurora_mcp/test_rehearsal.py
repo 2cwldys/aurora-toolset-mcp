@@ -126,7 +126,7 @@ class Stage(base.WithToolset):
         self.pages = []
         self.page = mock.Mock(show=lambda scene, how="browser", picture=True: self.pages.append(scene) or (None, "It is open."), url="http://here", answered=set())
         self.recipes, found, count = browser.Recipes(self.dir / "stage" / "shown.json"), hills(), iter(range(1, 99))
-        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None, fields=lambda file: {})
+        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", written=lambda name, scene: f"{name}-{next(count)}", person=lambda: None, fields=lambda file: {})
         self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=ALWAYS, page=self.page, recipes=self.recipes, stage_for=lambda *_, **__: on, tileset_by=lambda name: found, fast_until=0.0, made_here=[],
                                               tileset_named=lambda name: found if name == "thill" else aurora_mcp.tilebook.load(name, ("core",)), follow_along=lambda given: None, on_the_page=[], background=lambda: True))
         self.enterContext(mock.patch.object(aurora_mcp.tryout, "pieces", lambda *_, **__: []))
@@ -1031,6 +1031,19 @@ class OwnLooks(unittest.TestCase):
         asks = [path.name for path in (here / "modelbox.py", *sorted((here / "libraries").rglob("*.py"))) if not path.name.startswith("test_") and re.search(r"hakbox\.(?:files_of|contents)\(", path.read_text("utf-8"))]
         # they only read: which tables the user's hak has (what is only shown so far is asked for beside it), tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one
         self.assertEqual(asks, ["owntables.py", "rulelist.py", "soundlist.py", "sharper.py", "tilemix.py"])
+
+
+class WithoutSomebody(unittest.TestCase):
+    def test_a_talk_goes_with_the_one_who_says_it(self):
+        """Marta was taken out of the wish, and her talk stayed: it would have been made, and nobody would ever have said it"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            module.call("make_person", who="Marta, a cook", area="Hall")
+            self.assertIn("step 3", str(module.call("write_conversation", name="marta_talk", speaker="Marta", lines=[{"text": "Find my son!"}])))
+            told = module.call("preview", number=1, drop="2")[0]
+            self.assertRegex(told, r"LEFT OUT, it doesn't work any more: write conversation marta_talk \(Marta\)\. .obody is called 'Marta'")
+            module.yes()
+            self.assertEqual([name for name in module.files() if name.endswith((".dlg", ".utc"))], [])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ from typing import NamedTuple
 
 from nwn import gff
 
+import colortext
+import gfftree
 from creatures import text
 from meant import file_name
 from module_check import load_gff, packed
@@ -137,7 +139,7 @@ def differs(want, have, where="start"):
     for a, b in zip(want, have):
         out += [f"{key} of {a['text'][:40]!r} is {b[key]!r}" for key in ("text", "if", "do", "if_values", "do_values")
                 if (str(a.get(key) or "").lower() if key in ("if", "do") else {str(k): str(v) for k, v in (a.get(key) or {}).items()}
-                    if "_" in key else a[key]) != b[key]]
+                    if "_" in key else a[key]) != b[key] and not (key == "text" and colortext.same(a[key], b[key]))]
         out += [f"the sound of {a['text'][:40]!r} is {b['sound']!r}"] if a.get("sound", b["sound"]) != b["sound"] else []
         out += [f"{a['text'][:40]!r} has no journal entry"] if a.get("quest") and not b["quest"] else []
         out += [f"the journal entry of {a['text'][:40]!r} is {b['quest']} {b['quest_entry']}"] if a.get("quest") and b["quest"] and (a["quest"], int(a["quest_entry"])) != (b["quest"], b["quest_entry"]) else []
@@ -209,7 +211,7 @@ def plain(name):
 
 def writable(lines):
     """Whether all of it can be written here. A gesture that nobody here knows may still be in the toolset's list"""
-    return not strange(lines)
+    return not strange(lines) and all(isinstance(line.get("quest_entry"), int) for line in every(lines) if line.get("quest"))
 
 
 def strange(lines):
@@ -250,7 +252,7 @@ def written(lines, ends=ENDS):
                       EndConversation=gff.ResRef(ends), EndConverAbort=gff.ResRef(ends), PreventZoomIn=gff.Byte(0),
                       EntryList=gff.List(said), ReplyList=gff.List(answers), StartingList=start)
     out = io.BytesIO()
-    gff.write(out, root, b"DLG ")
+    gfftree.write(out, root, b"DLG ")
     return out.getvalue()
 
 

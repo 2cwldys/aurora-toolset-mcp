@@ -4,10 +4,10 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, shot }) => {
+drive(async ({ call, run, now, shot }) => {
   /** What never comes is said with what the page says itself */
   const until = async (what, seconds = 60) => {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await now(what) === true) return;
     await shot('by_hand_stuck');
     throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('ask')].map((one) => one.innerText).join(' / ')")}`);
   };
@@ -56,13 +56,9 @@ drive(async ({ call, run, shot }) => {
   await until("$('undo').title.includes('OAK')");
   await calm();
   await run("$('tree').focus()");
-  for (const what of ['oak', 'iron']) {
-    await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 });
-    await until(`$('undo').title.includes('${what}')`);
-    await calm();
-  }
-  await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 });
-  await until("!$('redo').disabled");
+  for (let n = 0; n < 2; n += 1) await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 }); // three steps without a pause: none of them gets lost
+  await run("$('undo').click()");
+  await until("$('undo').disabled && $('redo').title.includes('iron')");
   await calm();
   out.undone = { chosen: await chosen(), steps: await steps() };
   await press('y', { modifiers: 2, windowsVirtualKeyCode: 89 });

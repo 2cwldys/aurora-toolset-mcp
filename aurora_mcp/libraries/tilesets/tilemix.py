@@ -14,6 +14,7 @@ from nwn.types import FileMagic
 from PIL import Image
 
 import allowed
+import gfftree
 import hakbox
 import tilebook
 import tilesets
@@ -321,7 +322,7 @@ def palette_with(data, new, hide):
             row["LIST"] = gff.List([])
         row["LIST"].append(entry(name, resref))
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(b"ITP "))
+    gfftree.write(out, root, FileMagic(b"ITP "))
     return out.getvalue()
 
 
@@ -569,5 +570,5 @@ def blank(tileset, width=12, height=12):
     root = gff.Struct(0xFFFFFFFF, Width=gff.Int(width), Height=gff.Int(height), Tile_List=gff.List([
         gff.Struct(1, Tile_ID=gff.Int(looks[0][0]), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(width * height)]))
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(b"ARE "))
+    gfftree.write(out, root, FileMagic(b"ARE "))
     return Land(out.getvalue(), tileset)

@@ -7,6 +7,7 @@ import time
 import win32con
 import win32gui
 
+import colortext
 from toolset_window import in_one_go, pid_of, post
 
 BOXES = ("TEdit", "TMemo", "TRichEdit", "TAuroraEdit", "TSpinEdit", "TMaskEdit", "TLabeledEdit")
@@ -267,6 +268,7 @@ class Forms:
 
     def set_field(self, hwnd, value):
         """Fill in one box the way a person would, and read it back."""
+        value = colortext.written(value) if isinstance(value, str) else value
         from background import ask
         from toolset_window import control_text
         known = {f["id"]: f for f in self.fields(hwnd)}

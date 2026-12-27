@@ -6,8 +6,10 @@ import math
 from nwn import gff
 
 import furniture
+import gfftree
 import space
 from arrange import SERVED, Thing
+from creatures import text as localized
 from land import shape
 from module_check import load_gff
 from scenes import sized
@@ -25,10 +27,11 @@ def written(git_data, things, store, gone=()):
             entry["VisTransformList"], entry["Static"] = sized(times=thing["scale"]), gff.Byte(0)
         if thing.get("role") in SERVED:
             entry["VarTable"] = gff.List([*entry.get("VarTable", ()), gff.Struct(0, Name=gff.CExoString(furniture.GOES_FOR), Type=gff.Dword(3), Value=gff.CExoString(thing["role"]))])
+            entry["LocName"] = localized(thing["role"].capitalize())  # who points at it reads what it is there, and not "Table"
         placed.append(entry)
     root["Placeable List"] = gff.List(placed)
     out = io.BytesIO()
-    gff.write(out, root, kind)
+    gfftree.write(out, root, kind)
     return out.getvalue()
 
 

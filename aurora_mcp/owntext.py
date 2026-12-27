@@ -8,10 +8,11 @@ import shutil
 import time
 
 from nwn import tlk
-from nwn.environ import get_codepage
 from nwn.types import Language
 
+import colortext
 import content
+import gfftree
 import hakbox
 
 FIRST = 0x1000000  # the texts of a module's own .tlk are counted from here
@@ -153,4 +154,4 @@ class Talk:
 def plain(words):
     """Only letters that the game can show"""
     words = str(words).replace("\r\n", "\n").replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2013", "-").replace("\u2014", "-")
-    return words.encode(get_codepage(), "replace").decode(get_codepage())
+    return colortext.written(words).encode(gfftree.letters(), "replace").decode(gfftree.letters())

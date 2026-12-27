@@ -11,7 +11,9 @@ import json
 import re
 from typing import NamedTuple
 
+import colortext
 import creatures
+import gfftree
 import hakbox
 import hanging
 import palette
@@ -19,7 +21,7 @@ import plans
 import ratings
 import wardrobe
 from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of
-from module_check import LISTS, digest, load_gff
+from module_check import LISTS, digest, load_gff, packed
 from nwn import gff
 from nwn.types import FileMagic
 
@@ -173,7 +175,7 @@ class Rehearsal:
         """Whether the toolset takes such a file into an open module, see Jobs.brought. A script needs its compiled one, unless it is only a part of others"""
         if name.endswith(".nss"):
             return f"{name[:-4]}.ncs" in files or not re.search(rb"\b(?:void\s+main|int\s+StartingConditional)\s*\(", files[name])
-        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp")
+        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp", ".jrl")
 
     def about(self, given, before, after):
         """Whether a call has to do with what is only shown so far: it changed files of that, or names an area of it"""
@@ -290,7 +292,7 @@ class Shown(plans.Kept):
                            **({"CR": gff.Float(one["ChallengeRating"])} if "ChallengeRating" in one else {})) for one in things if one.get("TemplateResRef")]
         root["MAIN"] = gff.List([*root.get("MAIN", []), gff.Struct(0, NAME=gff.CExoString("New"), LIST=gff.List(rows))])
         out = io.BytesIO()
-        gff.write(out, root, kind)
+        gfftree.write(out, root, kind)
         self.kept[file] = out.getvalue()
 
 
@@ -332,6 +334,11 @@ class OnStage(plans.Still):
     def added(self, files, blueprints=None):
         """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew -> [what to say of what stands there]"""
         before = {name: self.check.kept[name] for name in blueprints or () if name in self.check.kept}
+        for name, data in before.items():
+            if b"<c" in data:
+                root, kind = load_gff(blueprints[name])
+                if colortext.kept(root, load_gff(data)[0]):
+                    blueprints = {**blueprints, name: packed(root, kind)}
         self.check.kept |= blueprints or {}
         copies, said = followed(self.check.kept, before)
         self.check.kept |= copies
@@ -357,6 +364,7 @@ class Staged(Jobs):
     """The jobs of the toolset on the files of a plan. What its windows would do is written by the plan"""
     planned = property(lambda self: self.its.planned)
     dyes = {}  # what is written here has its colors already, so nobody looks after them in a window
+    compiled_later = True
 
     def __init__(self, plan):
         super().__init__(plan.drv, plan.tileset, None)
@@ -390,6 +398,9 @@ class Staged(Jobs):
 
     def bring_in(self, more=None):
         self.by_plan("bring_in", more)
+
+    def keep_journal(self, data):
+        self.bring_in({"module.jrl": data})
 
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files

@@ -331,7 +331,8 @@ class Furnishing(unittest.TestCase):
             others = set().union(*(arrange.cells(one.x, one.y, one.piece.wide, one.piece.deep, one.turn) for one in layout.things if one is not thing and not one.piece.flat and one.low < 1.2))
             self.assertLessEqual(back, layout.room.high.keys() - others, words)
             placed = load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"]
-            self.assertEqual([layout.store.standing(one)[1] for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02], [role], words)
+            it, = [one for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02]
+            self.assertEqual((layout.store.standing(it)[1], next(iter(it["LocName"].entries.values()))), (role, role.capitalize()), words)  # and who points at it reads "Bar"
 
     def test_a_bar_without_room_behind_it_comes_all_the_same(self):
         _, _, layout, _ = self.hall("a tavern")

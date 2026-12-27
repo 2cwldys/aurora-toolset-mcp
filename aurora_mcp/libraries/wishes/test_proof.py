@@ -56,6 +56,12 @@ class Proof(unittest.TestCase):
         files = {"hall.git": area(*people), **{name.replace("__", "."): data for name, data in files.items()}}
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind]
 
+    def test_a_bigger_one_is_a_second_kind_of_them(self):
+        bears = [gff.Struct(4, FirstName=creatures.text("Bear"), Tag=gff.CExoString("BEAR"), TemplateResRef=gff.ResRef(code), Race=gff.Byte(8)) for code in ("bear", "bear", "bear2")]
+        with mock.patch.object(asked, "rows", lambda: [{"path": ["Animals", "Bear"], "resref": "bear", "tab": "Standard"}]):
+            for some, state in ((bears[:2], demands.MISSING), (bears, demands.THERE)):
+                self.assertIn(("a bigger one", state), self.states("Two bears and a bigger one guard a cave", *some))
+
     def test_others_can_ask_who_is_meant(self):
         files = {"hall.git": area(somebody("King Harald"), somebody("The King's Guard"), somebody("Anna", sex=1))}
         self.assertEqual([creatures.called(one) for _, one in demands.meant("the king", files, ("hall",))], ["King Harald"])
@@ -106,6 +112,11 @@ class Proof(unittest.TestCase):
         self.assertEqual(self.states("a guard with a white beard", somebody("Guard", head=5, hair=2))[1], ("a white beard", "there"))
         self.assertIn("a head without beard", self.why("a guard with a white beard", somebody("Guard", head=1, hair=2)))
         self.assertIn("hair is red", self.why("a guard with a white beard", somebody("Guard", head=5, hair=0)))
+
+    def test_hair_has_the_color_that_these_words_get(self):
+        """Marta got the red of the game's chart, a reddish brown, and then "hair is brown" was said to be wrong"""
+        with mock.patch.object(proof.colors, "seen", lambda layer, haks=(): [(120, 80, 40)] * 176):  # all of it looks brown
+            self.assertEqual([self.states("a guard with red hair", somebody("Guard", hair=row))[1][1] for row in (proof.colors.HAIR["red"], 3)], ["there", "wrong"])
 
     def test_what_belongs_to_nobody_is_missing_too(self):
         self.assertEqual(self.states("a guard in red"), [("a guard", "missing"), ("red", "missing")])

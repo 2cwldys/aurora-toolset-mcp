@@ -43,11 +43,14 @@ What follows is for changing a conversation that is there, and for the rest.
 - **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
 ## Journal
-**Quickest:** `make_quest` with the user's own words makes a whole quest with its journal, lines, thing and reward (guide `quests`). What follows is for the journal alone.
+**A whole quest** with its journal, lines, thing and reward: `make_quest` with the user's own words, guide `quests`. What follows is for the journal alone.
+
+**Quickest:** `write_conversation` enters it: a line with "quest": "The Still Mill" and "quest_entry": "1: The miller asks why his mill stands still." makes the quest, with the tag
+the_still_mill, and its first entry. "2 end: ..." finishes it. Another talk goes on with the same "quest"; only a number means an entry that is there.
 `set_properties("journal > RAT_CELLAR", {"Name": "Rats in the cellar", "XP": 150, "10": "The innkeeper wants the rats gone.", "20 end": "The rats are dead."})`
-makes a quest with its entries, or changes the one with this tag. "10": the text of entry 10, "20 end": one that finishes the quest, `{"15": "none"}` takes
+makes a quest without a talk, or changes the one with this tag. "10": the text of entry 10, "20 end": one that finishes the quest, `{"15": "none"}` takes
 an entry away, `{"Remove": "yes"}` the quest. Also Tag, Priority (highest, high, medium, low, lowest) and Comments.
-A line of a conversation writes an entry with `"quest": "RAT_CELLAR", "quest_entry": 10`, without a script; make the quest first. In scripts:
+Its entries are written by `"quest": "RAT_CELLAR", "quest_entry": 10` in a line of a conversation, without a script. In scripts:
 AddJournalQuestEntry("RAT_CELLAR", 10, oPC). Check `read_fields` "module.jrl". By hand: `choose_menu` "journal editor".
 
 ## Factions

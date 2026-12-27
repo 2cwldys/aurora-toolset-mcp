@@ -309,10 +309,10 @@ def quest(tag, files):
     one = next((one for one in books.quests(files) if str(one.get("Tag", "")).lower() == tag.lower()), None)
     if one is None:
         raise ValueError(f"The quest {tag} isn't in the journal any more")
-    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"))}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
+    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"), colors=True)}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
              {"label": "Priority", "kind": "list", "now": books.PRIORITIES[min(int(one.get("Priority", 2)), 4)], "rows": [[name, name.capitalize()] for name in books.PRIORITIES]},
              {"label": "XP", "kind": "number", "now": int(one.get("XP", 0)), "low": 0, "high": 1000000, "step": 1}, {"label": "Comments", "kind": "long", "now": str(one.get("Comment", ""))}]
-    entries = [[int(entry["ID"]), palette.spoken(entry.get("Text")), bool(int(entry.get("End", 0)))] for entry in one.get("EntryList", ())]
+    entries = [[int(entry["ID"]), palette.spoken(entry.get("Text"), colors=True), bool(int(entry.get("End", 0)))] for entry in one.get("EntryList", ())]
     return sheet(palette.spoken(one.get("Name")) or tag, "quest", "set_properties", {"what": f"journal > {one['Tag']}"}, {"Basic": plain, "Entries": [{"label": "Entries", "kind": "entries", "now": sorted(entries)}]})
 
 
@@ -344,6 +344,8 @@ def choices(name, session, haks):
     files, haks = session.check.files() if session else {}, tuple(haks)
     if name.startswith("colors of ") and (layer := name.removeprefix("colors of ")) in colors.LAYERS:
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
+    if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
+        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

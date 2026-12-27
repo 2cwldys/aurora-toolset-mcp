@@ -803,9 +803,14 @@ SIGNS = (("bar", 1, "tavern"), ("stove", 1, "kitchen"), ("forge", 1, "smithy"), 
          ("hay", 2, "stable"), ("crate", 2, "storage room"), ("barrel", 2, "storage room"))
 
 
+CLEAR = ("tavern", "kitchen", "smithy", "chapel", "throne room", "crypt", "barracks", "guest room", "bedroom", "laboratory")  # who sees one of their things looks no further
+PAIRS = (({"desk": 1, "bench": 4}, "classroom"), ({"runner": 1, "statue": 3}, "entrance hall"))  # what no single thing tells
+
+
 def kind_of(roles):
     """What a room is in which these things stand, or "" """
     many = collections.Counter(roles)
-    return next((kind for role, least, kind in SIGNS if many[role] >= least), "")
+    kind = next((kind for role, least, kind in SIGNS if many[role] >= least), "")
+    return kind if kind in CLEAR else next((pair for those, pair in PAIRS if all(many[role] >= least for role, least in those.items())), kind)
 
 

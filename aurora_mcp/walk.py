@@ -253,6 +253,8 @@ class Walk:
         """Free spots next to a thing, on the side of the middle of the area if there is room, and in water only if no dry one is near. close: all of them together, such as guards, else on all sides, such
         as chairs. thing: (x, y, turn, its ground)"""
         middle, out = (self.width * TILE / 2, self.height * TILE / 2), []
+        if not close and many > 3 and room > 1.2 and (ring := self.ring(thing, room, many)):
+            return ring
         rings = [[spot for spot in around(thing, max(gap, room + GAP) + more, middle) if self.free(*spot, room) and all(math.dist(spot, other) > 0.3 for other in self.small)] for more in (0, 0.5, 1.5, 3, 4.5, 6)]
         for spots in [*([spot for spot in ring if not self.wet(*spot)] for ring in rings), *rings]:
             while len(out) < many and (left := [spot for spot in spots if all(math.dist(spot, other) >= 2 * room + GAP / 2 for other in out)]):
@@ -260,6 +262,19 @@ class Walk:
         if not out:
             out = [(x, y) for x, y in around(thing, max(gap, room + GAP), middle) if 1 < x < self.width * TILE - 1 and 1 < y < self.height * TILE - 1][:1] or [thing[:2]]
         return out + self.row(many, *out[0], room, told=False)[:many - len(out)]
+
+    def ring(self, thing, room, many):
+        """So many big things in a circle, tents around a fire: wide enough that people sit inside, and one walks in between any two. What stands there already has its place in the circle, which is
+        wider then. [] if there is no floor for that"""
+        half, wide = max(map(abs, thing[3])) + 2.5 + room, 1.35 * room + 0.7  # with their corners: they don't stand square to each other
+        for far in (max(half, wide / math.sin(math.pi / many)) + more for more in range(9)):
+            slots = int(math.pi / math.asin(wide / far) + 1e-6)
+            for turn in range(0, 360 // slots, 10):
+                ways = [math.radians(turn + 360 / slots * n) for n in range(slots)]
+                spots = [spot for way in ways if self.free(*(spot := (round(thing[0] + far * math.sin(way), 2), round(thing[1] + far * math.cos(way), 2))), room)]
+                if len(spots) >= many:
+                    return [spots[n * len(spots) // many] for n in range(many)]
+        return []
 
     def row(self, many, x, y, room=ROOM, told=True):
         """So many spots in rows of four from there, away from the border. What is taken is left out, but for a first one that somebody told"""

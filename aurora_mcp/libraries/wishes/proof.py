@@ -102,6 +102,9 @@ def meant_by(words, files, areas):
 
 
 def person(demand, files, areas):
+    if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
+        kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
+        return (THERE, "") if len(kinds) > 1 or kinds and demand.words.lower() == "another" else (MISSING, f"only one kind of {kind[1]} is there")
     called, good, wrong, left = those(demand.words, files, areas)
     if demand.many == 0:
         return (WRONG, f"{len(good)} still there") if good else (THERE, "")
@@ -132,8 +135,10 @@ def looks_so(words, one, haks):
             return bool(int(fields.get("Wings_New" if what.startswith("wing") else "Tail_New", 0))), f"no {what}"
         if re.match("skin|hair|beard|m", what) and shades:
             layer = "Skin" if what == "skin" else "Hair"
-            its = colors.called(colors.seen(layer, haks)[min(int(fields.get(f"Color_{layer}", 0)), colors.MOST)])
-            if not re.search("|".join(FAMILY[shade] for shade in shades), its):
+            row = min(int(fields.get(f"Color_{layer}", 0)), colors.MOST)
+            its = colors.called(colors.seen(layer, haks)[row])
+            chosen = {(colors.SKIN if layer == "Skin" else colors.HAIR).get(shade) for shade in shades}  # what "red hair" gets is a reddish brown on the game's chart, and nobody's hair is redder
+            if row not in chosen and not re.search("|".join(FAMILY[shade] for shade in shades), its):
                 return False, f"{layer.lower()} is {its}"
         if re.match("beard|m|bald", what):
             race = next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)

@@ -32,6 +32,7 @@ from module_check import load_gff
 
 PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
 READING = PAGE.parents[1] / "page" / "reading.js"  # draws what is read, here as there
+COLORED = READING.with_name("colored.js")  # text in color, the same
 ASKED = READING.with_name("asked.js")  # what was asked for with its ticks, the same
 TITLE = "Aurora preview"
 WAIT = 2  # seconds that the answer to a save waits for its picture. A later one comes with the next answer
@@ -66,6 +67,11 @@ SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 def with_voices(parts, files):
     """Parts of a page that is read, with the files that the phone has of what is said in them: {the name of a sound: its file}. Those of the page on the PC aren't there"""
     return [{key: with_voices(value, files) if key == "below" else files[one["sound"]] if key == "hear" else value for key, value in one.items() if key != "hear" or one.get("sound") in files} for one in parts]
+
+
+def as_script(*files):
+    """What modules of the page do, as one script: the phone's page is a single file, so nothing is imported there"""
+    return re.sub(r"(?m)^import .*\n", "", "\n".join(file.read_text("utf-8") for file in files)).replace("export ", "")
 
 
 def whole(data="{data}"):
@@ -577,7 +583,7 @@ class Phone:
         texts = {key: with_voices(parts, voices.get(key, {})) for key, parts in texts.items()}
         read = ""
         if texts:
-            code = f"window.reading = (() => {{\n{READING.read_text('utf-8').replace('export ', '')}\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
+            code = f"window.reading = (() => {{\n{as_script(COLORED, READING)}\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
             read = f"read-{hashlib.sha1(code.encode()).hexdigest()[:8]}.js"
             stage.keep(self.folder / read, code)
             names.append(read)

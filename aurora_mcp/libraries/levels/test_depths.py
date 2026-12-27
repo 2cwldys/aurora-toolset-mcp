@@ -71,6 +71,15 @@ class Depths(unittest.TestCase):
         self.assertEqual(self.states("four goblins, the last with a shaman", module(mine=level([("Goblin", 10), ("Goblin", 30), ("Shaman", 28)]))), [THERE])
         self.assertEqual(self.states("four goblins, the last with a shaman", module(mine=level([("Goblin", 10), ("Goblin", 30), ("Shaman", 8)]))), [WRONG])
 
+    def test_what_stands_at_the_end(self):
+        """"at the end" was heard of people only, so of a treasure chamber there a bare "end" was left that nobody could check"""
+        chest = lambda x: packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([gff.Struct(4, FirstName=creatures.text("Goblin"), XPosition=gff.Float(40.0), YPosition=gff.Float(5.0))]),
+                                 "Placeable List": gff.List([gff.Struct(9, LocName=creatures.text("Chest"), Tag=gff.CExoString("CHEST"), X=gff.Float(x), Y=gff.Float(5.0))]),
+                                 "Door List": gff.List([gff.Struct(8, Tag=gff.CExoString("up"), LinkedTo=gff.CExoString(""), X=gff.Float(0.0), Y=gff.Float(5.0))])}), b"GIT ")
+        for wish in ("a cave, a treasure chamber at the end with a chest", "a chest at the end", "at the end stands a chest"):
+            self.assertEqual(self.heard(wish), [("at the end", "way", 1, "a chest")], wish)
+            self.assertEqual([self.states(wish, module(mine=chest(x))) for x in (38.0, 5.0)], [[THERE], [WRONG]], wish)
+
     def test_traps_get_harder(self):
         wish = "three traps, the deeper the harder"
         self.assertEqual(self.states(wish, module(mine=level(traps=[(2, 30), (0, 10), (1, 20)]))), [THERE])

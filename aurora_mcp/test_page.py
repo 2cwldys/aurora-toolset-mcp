@@ -138,6 +138,7 @@ class Drawn(unittest.TestCase):
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
         saw = self.used("page_card.mjs")
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
+        self.assertIn("TypeError", saw["early"])  # what can't be asked for yet is "not yet": this test fell over when it looked while the browser went from one page to the next
         self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
                          {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})
         self.assertLess(max(saw["small"]["height"], saw["narrow"]["height"]), 70)
@@ -196,6 +197,18 @@ class Drawn(unittest.TestCase):
         while len(came) < 4 and time.monotonic() < until:
             time.sleep(0.05)
         self.assertEqual(came, [("take 7", "2", "a bigger head"), ("take 7", "3", "the runes in red"), ("take 7", "more", "with a curved blade"), ("take 7", "1", "")])
+
+    def test_text_in_color_is_seen_in_color(self):
+        """In the game's own signs three letters that nobody can read stand before each colored word"""
+        scene = scenes.Stage(self.page.folder).written("The <gold>Gilded</gold> Oak", {
+            "title": "The <gold>Gilded</gold> Oak", "state": "read", "read": [{"by": "Hilda", "text": "<emote>*laughs*</emote> Mind the <c\xfe  >dragon</c>, <FirstName>."}, {"text": "5 < 6 & <b>no</b>"}]})
+        self.page.start()
+        self.page.tell(show=scene)
+        self.page.ask({"id": "stop", "title": "Stopped", "text": "Is <blue>Blue Oath</blue> to stay?", "answers": [["on", "Go on"]], "words": ""})
+        saw = self.used("page_colors.mjs")
+        self.assertEqual((saw["errors"], saw["title"], saw["tab"]), ([], "The Gilded Oak", "The Gilded Oak · Aurora preview"))
+        self.assertEqual((saw["titled"], saw["asked"], saw["asks"]), ([["Gilded", "rgb(240, 196, 88)"]], "Is Blue Oath to stay?", [["Blue Oath", "rgb(112, 164, 254)"]]))
+        self.assertEqual((saw["read"], saw["text"]), (["*laughs*", "dragon"], ["*laughs* Mind the dragon, <FirstName>.", "5 < 6 & <b>no</b>"]))
 
 
 if __name__ == "__main__":
