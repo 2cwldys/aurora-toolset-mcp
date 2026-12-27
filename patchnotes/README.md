@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 460 | 2026-12-27 | [Lock ten chests with one click, and look into a backpack](0460-lock-ten-chests-with-one-click-and-look-into-a-bac.md) |
 | 459 | 2026-12-27 | [Give somebody a sword, a feat or an ability with a click](0459-give-somebody-a-sword-a-feat-or-an-ability-with-a.md) |
 | 458 | 2026-12-27 | [The list of what works without a toolset is whole again](0458-the-list-of-what-works-without-a-toolset-is-whole.md) |
 | 457 | 2026-12-27 | [Place what your haks bring, also when they come without blueprints](0457-place-what-your-haks-bring-also-when-they-come-wit.md) |
