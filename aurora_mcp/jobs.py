@@ -24,6 +24,7 @@ import gameplay
 import guests
 import hakbox
 import handover
+import hanging
 import levels
 import meant
 import modeltext
@@ -123,6 +124,7 @@ class Jobs:
         self.drv, self.desk, self.tileset, self.fit = driver, driver.desktop, tileset, fit
         self.notes = []  # what had to be done besides
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
+        self.dyes = {}  # {layer: number} of the colors that the last window was given
         self.last_at = None  # (x, y) of what was placed last
         self.heard = ""  # the user's own words, if the client tells them: what they don't name was the model's idea
         self.new_ones, self.claimed = [], []  # what was placed by this call, and which of it was found again, see put_right
@@ -2194,6 +2196,9 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
+            if any(map(hanging.VARIABLE.fullmatch, values)):
+                raise ValueError("The variables of the module can't be set from here: a script at its OnModuleLoad sets them, SetLocalInt(GetModule(), \"NAME\", 1); or the user does, Edit > Module Properties > Advanced > "
+                                 "Variables. Those of an area and of what stands in one can. Nothing was changed.")
             if not self.drv.areas():
                 raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
             self.do("menu", command="module properties")
@@ -2205,13 +2210,24 @@ class Jobs:
                     if not (values := {name: value for name, value in values.items() if name != key}):
                         return told
                     self.notes += told
+            _, variables, left = hanging.taken("area", values)
+            if variables:
+                told = self.hang(area, None, {}, variables)
+                if not (values := left):
+                    return told
+                self.notes += told
             self.drv.show_area(area)
             self.do("menu", command="area properties")
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
-            kind, _, entry = self.one_of(area, tag)
+            kind, listed, entry = self.one_of(area, tag)
             tag, spot = str(entry.get("Tag", "")), spot_of(entry)
+            fields, variables, left = hanging.taken(kind, values)
+            self.notes += self.missing(hanging.scripts_in(fields))
+            if by_file := self.by_file(fields, variables):  # then all that hangs on it comes in one piece
+                if not (values := left) and not wears:
+                    return self.hang(area, [listed, tag, spot], fields, variables)
             exact = {name.strip().lower(): value for name, value in values.items() if kind != "sound" and name.strip().lower() in (*SPOT, "next to", "tilt")}
             values = {name: value for name, value in values.items() if name.strip().lower() not in exact}
             if (tilt := exact.pop("tilt", None)) is not None:
@@ -2235,13 +2251,37 @@ class Jobs:
                 self.locate(area, kind, path, number, {**over, **exact}, spot)
                 spot = there
                 done = [f"{name} {value if isinstance(value, str) else format(value, 'g')}" for name, value in exact.items()]
-            if not values and not puts:
+            tag = str(values.get("Tag", tag))
+            if values or puts:
+                done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
+                self.as_wanted(self.placed(area, f"{tag} at {spot[0]}, {spot[1]}"), puts, self.dyes, climb)
+            else:
                 self.saved()
-                return done
-            done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
-            self.as_wanted(self.placed(area, f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}"), puts, self.dyes, climb)
-            return done
+            return done + (self.hang(area, [listed, tag, spot], fields, variables) if by_file else [])
         return self.fill(values, save=True)
+
+    def by_file(self, fields, variables):
+        """Whether what hangs on a thing is written into its area: the window of the thing has no labels for variables, and on paper there is no window"""
+        return bool(variables or fields and not getattr(self.drv, "windows", True))
+
+    def missing(self, scripts):
+        """A line about those that nobody has, for the game says nothing when it runs one of them"""
+        files, haks, gone = self.drv.check.files(), self.haks(), []
+        for name in scripts:
+            if f"{name}.ncs" not in files:
+                try:
+                    found_file(f"{name}.ncs", haks)
+                except ValueError:
+                    gone.append(name)
+        return [f"LOOK: there is no compiled script called {' or '.join(gone)} in the module, its haks or the game, so nothing happens there. make_script writes it, or look_up(\"what shall happen\") names one of the game."] if gone else []
+
+    def hang(self, area, which, fields, variables):
+        """Writes the scripts at the events of a placed thing, and variables, into the saved area. which: [the list it is in, its tag, where it stands], None: the area itself -> what is to be told"""
+        plan = self.plan()
+        root, form = load_gff(plan.drv.check.files()[f"{area}.git"])
+        said = hanging.hang(min(root[which[0]], key=lambda one: (math.dist(spot_of(one), which[2]), str(one.get("Tag", "")) != which[1])) if which else root, fields, variables)
+        plan.kept(f"{area}.git", root, form)
+        return said + self.brought(plan)
 
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""

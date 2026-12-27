@@ -14,11 +14,12 @@ from typing import NamedTuple
 
 import creatures
 import hakbox
+import hanging
 import palette
 import plans
 import wardrobe
 from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, full_names, names_of, spot_of
-from module_check import digest, load_gff
+from module_check import LISTS, digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
 from scenes import adjusted, sized
@@ -448,14 +449,19 @@ class Staged(Jobs):
         self.rewritten(path, moved)
         path[2] = x, y
 
+    def by_file(self, fields, variables):
+        """All of it is, in edit"""
+        return False
+
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):
-        """Writes what one sees of it, and its tag and its conversation. All else is for the toolset"""
+        """Writes what one sees of it, its tag and its conversation, and what hangs on it. All else is for the toolset"""
         simple, files, haks = {"Tag": gff.CExoString, "Conversation": gff.ResRef}, self.files(), self.haks()
-        left = {name: value for name, value in values.items() if name not in simple}
+        fields, variables, left = hanging.taken(LISTS.get(path[1], ""), {name: value for name, value in values.items() if name not in simple})
 
         def changed(entry):
             nonlocal left
             entry |= {name: kind(str(values[name])) for name, kind in simple.items() if name in values}
+            hanging.hang(entry, fields, variables)
             if "Appearance_Type" in entry and (left or puts):
                 data, left = creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), left, climb, {slot: row and row["resref"] for slot, row in (puts or {}).items()},
                                                lambda name: wardrobe.blueprint(name, files, haks), files, haks)
