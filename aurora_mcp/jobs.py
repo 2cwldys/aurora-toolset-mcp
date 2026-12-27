@@ -59,6 +59,7 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
          "waypoint": ("tbWaypoints", "Waypoints")}
 
 
+COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there by its number in its list, as a window of our own counts them (panels.py). Not everything has a tag or a name
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
 WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water)(?:['’]?s? edge)?", re.I)
@@ -2240,7 +2241,7 @@ class Jobs:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
             kind, _, entry = self.one_of(area, tag)
-            tag, spot = str(entry.get("Tag", "")), spot_of(entry)
+            counted, tag, spot = tag if COUNTED.fullmatch(tag) else "", str(entry.get("Tag", "")), spot_of(entry)
             exact = {name.strip().lower(): value for name, value in values.items() if kind not in self.unmoved and name.strip().lower() in (*SPOT, "next to", "tilt")}
             values = {name: value for name, value in values.items() if name.strip().lower() not in exact}
             if kind in FLAT and exact.keys() & {"facing", "tilt", *LOOKS}:
@@ -2258,7 +2259,7 @@ class Jobs:
             if "BaseItem" in entry:
                 values = self.item_values(values, entry)
             self.drv.show_area(area)
-            path, number = self.find_object(area, f"{tag} at {spot[0]}, {spot[1]}")
+            path, number = self.find_object(area, counted or f"{tag} at {spot[0]}, {spot[1]}")
             done = []
             if exact:
                 there, z = (float(exact.get("x", spot[0])), float(exact.get("y", spot[1]))), float(entry.get("ZPosition", entry.get("Z", 0)))
@@ -2270,7 +2271,7 @@ class Jobs:
                 self.saved()
                 return done
             done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
-            its = self.placed(area, f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}")
+            its = self.placed(area, counted or f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}")
             self.as_wanted(its, puts, self.dyes, climb)
             if self.skins and HIDE not in worn_by(its):
                 self.notes.append(f"The toolset made one hide of the one they had and that of the template, {self.skins[-1]}, and didn't put it on. This does: "
@@ -2309,8 +2310,10 @@ class Jobs:
 
     def one_of(self, area, what):
         """(kind, name of its list, fields) of an object in the saved area, by its tag or the name people see. "GUARD at 30, 31.5" is one of several"""
-        said, *spot = re.fullmatch(r"\s*(.+?)(?:\s+at\s+\(?\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)?\s*m?)?\s*", what).groups()
         root = load_gff(self.drv.check.files()[f"{area}.git"])[0]
+        if (row := COUNTED.fullmatch(what)) and (name := next((name for name, kind in LISTS.items() if kind == row[1].lower()), "")) and int(row[2]) < len(root.get(name, ())):
+            return LISTS[name], name, root[name][int(row[2])]
+        said, *spot = re.fullmatch(r"\s*(.+?)(?:\s+at\s+\(?\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)?\s*m?)?\s*", what).groups()
         every = [(kind, name, entry) for name, kind in LISTS.items() for entry in root.get(name, [])]
         found = [one for one in every if str(one[2].get("Tag", "")).lower() == said.lower()] or [one for one in every if said.lower() in names_of(one[2])]
         if not found and (plain := re.sub(r"\W", "", said).lower()):  # its window makes "Chest1" of the tag "Chest - 1", when it is closed

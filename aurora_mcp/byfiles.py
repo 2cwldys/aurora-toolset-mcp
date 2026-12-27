@@ -13,6 +13,7 @@ import os
 import re
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
@@ -63,6 +64,19 @@ for step, its_tool in {"type": "type_text", "key": "press_key", "menu": "choose_
     INSTEAD[step] = INSTEAD[its_tool]  # so they are called as steps of do_steps
 
 
+STEPS = 200  # so many can be undone
+
+
+class Step(NamedTuple):
+    """What one call has changed, to be undone and done again"""
+    call: float   # which one it was, for one call may save more than once
+    words: str    # what it was about
+    before: dict  # {file: its bytes, or None where there was none}
+    after: dict
+    order: tuple  # (the names of all files before, and after), for the module becomes the same to the last byte
+    head: tuple   # what else stood in the file, before and after
+
+
 class NoWindow(AttributeError, RuntimeError):
     """A tool wants something of the toolset's windows"""
 
@@ -111,6 +125,7 @@ class Open(plans.Still):
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(data), data / "actions.jsonl", [], [], {}, {}, set()
         self.lines = {}  # {file: the line in it that says which version made it}, for whoever changes it reads it without
         self.noted = {}  # {area: (its .git, its .gic)} as they belonged together last, see notes_of
+        self.past, self.at, self.doing = [], 0, (0.0, "")  # its Steps, how many of them are done, and what is done just now: (which call, its words)
         self.pitfalls, self.rooms = pitfalls.Logbook(data / "pitfalls.json", self.library(data)), Known(data / "rooms.json", self.module.stem.removesuffix("_agent"))
         self.backups, self.backed_up, self.on_disk, self.state = data / "backups", time.time(), dict(self.check.kept), state_of(self.module)
         vars(self.check).update(path=self.module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
@@ -243,17 +258,29 @@ class Open(plans.Still):
             self.save_trouble = "" if passed else said
         return False
 
+    def elsewhere(self):
+        """Whether another program has written the file since it was read"""
+        return self.state != state_of(self.module)
+
     def save(self):
-        """A new file is made beside the old one, looked at, and then takes its place. So whatever goes wrong on the way, the old one is whole"""
-        name, kept = self.module.name, self.check.kept
+        """All that was changed goes into the file, and can be undone"""
         if self.nothing_to_save():
-            return True, f"Nothing to save: {name} has no changes since the last save."
-        if self.state != state_of(self.module):
+            return True, f"Nothing to save: {self.module.name} has no changes since the last save."
+        was, head = self.on_disk, self.head
+        passed, said = self.put_down(self.rounded_off)
+        if passed:
+            self.remember(was, head)
+        return passed, said
+
+    def put_down(self, first=lambda: None):
+        """A new file is made beside the old one, looked at, and then takes its place. So whatever goes wrong on the way, the old one is whole. first: what is still to be done to the files"""
+        name, kept = self.module.name, self.check.kept
+        if self.elsewhere():
             return False, (f"another program has changed {name} since it was opened here, so nothing was written over it. close_toolset(keep_changes=false) and open_module take it as it is now. "
                            "What was made in here since the last save is lost then: do it again")
         new = half_made(self.module)
         try:
-            self.rounded_off()
+            first()
             said, unseen = self.written(kept, new), modfile.along(kept, self.head)
             there, *_, others = modfile.read(new.read_bytes())
             if wrong := sorted(one for one in {*kept, *there} if kept.get(one) != there.get(one)) + [f"{name} (its kind has the number {number})" for name, number, _ in {*unseen} ^ {*others}]:
@@ -267,6 +294,43 @@ class Open(plans.Still):
         self.backed_up = copies.keep(self.module, self.backups, self.backed_up)
         return True, f"{name} saved. {said}In it: {self.check.changes()}"
 
+    # ---- undo ----------------------------------------------------------------------------
+    def remember(self, was, head):
+        """One more step that can be undone. What was undone before it can't be done again then"""
+        now, (call, words) = self.check.kept, self.doing
+        names = {name for name in {*was, *now} if was.get(name) != now.get(name)}
+        one = Step(call, words, {name: was.get(name) for name in names}, {name: now.get(name) for name in names}, (tuple(was), tuple(now)), (head, self.head))
+        del self.past[self.at:]
+        if call and self.past and self.past[-1].call == call:
+            last = self.past.pop()
+            one = Step(call, words, one.before | last.before, last.after | one.after, (last.order[0], one.order[1]), (last.head[0], one.head[1]))
+        self.past = [*self.past, one][-STEPS:]
+        self.at = len(self.past)
+
+    def can(self, way):
+        """The words of the step that "undo" or "redo" is about, or None"""
+        at = self.at - 1 if way == "undo" else self.at
+        return self.past[at].words or "the last change" if 0 <= at < len(self.past) else None
+
+    def turned(self, way):
+        """One step back ("undo") or forth ("redo") -> its words. All files are then as they were, to the last byte. A ValueError changes nothing"""
+        if (words := self.can(way)) is None:
+            raise ValueError(f"There is nothing to {way}: each step since the module was opened here is kept, and {'none is left' if self.past else 'there was none yet'}.")
+        back = way == "undo"
+        one, kept, had, head = self.past[self.at - 1 if back else self.at], self.check.kept, dict(self.check.kept), self.head
+        files = {name: data for name, data in {**kept, **(one.before if back else one.after)}.items() if data is not None}
+        kept.clear()
+        kept.update((name, files[name]) for name in one.order[not back])
+        self.head, self.noted, self.codes = one.head[not back], {}, {}
+        passed, why = self.put_down()
+        if not passed:
+            kept.clear()
+            kept.update(had)
+            self.head = head
+            raise ValueError(why)
+        self.at += -1 if back else 1
+        return words
+
     def close(self):
         """What is in here is in the file"""
         passed, why = self.save()
@@ -275,9 +339,12 @@ class Open(plans.Still):
 
     def open(self):
         """What is in the file is in here"""
-        before, self.head = self.check.kept, modfile.read(self.module.read_bytes())
+        before, was, head = self.check.kept, self.on_disk, self.head
+        self.head = modfile.read(self.module.read_bytes())
         self.check.kept = self.head.files
         self.on_disk, self.state, self.noted = dict(self.check.kept), state_of(self.module), {}
+        if was != self.on_disk:  # what was put into the file while it was closed is a step like any other
+            self.remember(was, head)
         self.palettes({name for name in {*before, *self.check.kept} if before.get(name) != self.check.kept.get(name)})
         self.palettes()
 

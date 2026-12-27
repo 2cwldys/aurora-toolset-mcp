@@ -71,8 +71,18 @@ def transitions(files):
 
 def containers(files, area):
     """Loot containers in one area, and why any of them wouldn't work."""
+    out, problems = looted(files, area)
+    return out, [f"{tag!r} {words}" for _, tag, words in problems]
+
+
+def doubts(files, area):
+    """[(its number in the list, why it wouldn't work)] of the same"""
+    return [(n, words) for n, _, words in looted(files, area)[1]]
+
+
+def looted(files, area):
     out, problems = [], []
-    for obj in git_of(files, area).get("Placeable List", []):
+    for n, obj in enumerate(git_of(files, area).get("Placeable List", [])):
         if not int(obj.get("HasInventory", 0)):
             continue
         tag = str(obj.get("Tag", ""))
@@ -85,14 +95,14 @@ def containers(files, area):
                     "items": items, "scripts": scripts, "locked": locked, "open_lock_dc": int(obj.get("OpenLockDC", 0)),
                     "key_required": need_key, "key_tag": key, "trapped": bool(obj.get("TrapFlag", 0))})
         if int(obj.get("Static", 0)) or not int(obj.get("Useable", 0)):
-            problems.append(f"{tag!r} can't be opened: it is static or not usable")
+            problems.append((n, tag, "can't be opened: it is static or not usable"))
         if locked and need_key and not key:
-            problems.append(f"{tag!r} needs a key but names no key tag")
+            problems.append((n, tag, "needs a key but names no key tag"))
         if not items and not scripts:
-            problems.append(f"{tag!r} is empty and has no script that could fill it")
+            problems.append((n, tag, "is empty, and no script fills it"))
         opening = scripts.get("OnOpen", "").lower()
         if opening.startswith("x0_o2_") and scripts.get("OnDeath", "").lower() != opening:
-            problems.append(f"{tag!r} makes treasure when opened but not when bashed open (OnDeath differs)")
+            problems.append((n, tag, "makes treasure when opened but not when bashed open (OnDeath differs)"))
     return out, problems
 
 
