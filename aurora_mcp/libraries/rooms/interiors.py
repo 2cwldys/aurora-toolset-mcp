@@ -7,6 +7,7 @@ import zlib
 
 import furniture
 import space
+import whereto
 import worlds
 from arrange import SIDES, Layout, cells
 
@@ -577,6 +578,17 @@ def recipe_of(words):
 def for_all(goal, without_names=False):
     """The words for all of a new place, as far as its rooms know them. without_names: without the rooms that have a name of their own"""
     return next((kind.whole[without_names] for kind in goal.kinds.values() if kind.whole), goal.said)
+
+
+HOUSES = r"\b(?:temple|church|chapel|shrine|abbey|monastery|cathedral|castle|palace|manor|keep|inn|tavern|mill|smithy|shop|barn|cemetery|graveyard)e?s?\s*$"
+
+
+def of_all(goal):
+    """The words for all of a new place that tell the style of each room. A temple in the village makes no smithy holy, and a chapel no kitchen: what is said of one place is that one's"""
+    if goal.set.interior:
+        return for_all(goal, without_names=furniture.style_of(for_all(goal)) == "holy")
+    first, *parts = re.split(r"[,;.]|\b(?:and|with|around|beside|near|next to|behind)\b", for_all(goal))
+    return ", ".join([first, *(part.strip() for part in parts if not re.match(rf"\s*(?:an?|the|its|one|{whereto.COUNTS})\s", part) and not re.search(HOUSES, part, re.I))])
 
 
 def recipes(goal, name):
