@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Two windows opened one module in the same second, and one of them got "the file is in use"** (`aurora_mcp/copies.py: laid`): both wrote the backup of that second, under the same name. A copy is
+  written beside its place now and put there in one go, and a file that another program has open is tried again for five seconds. So nobody finds half a backup either. Test:
+  `test_nextdoor.Together.test_a_module_is_opened_while_another_program_writes_the_same_backup`.
 - **A search offers the bare look of a thing that is finished elsewhere.** The hak has the model, and the blueprint with its tag and settings lives in another module. `find_blueprints` named both, the
   bare look first, and a small model takes the first line. What `store` can bring as a whole isn't offered as a look any more.
 - **A hak is added, and no palette shows anything of it** (`barelooks.py`): it has models with rows in placeables.2da, appearance.2da or the tables of doors, and no blueprints. Palettes list only

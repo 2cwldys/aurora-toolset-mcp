@@ -115,7 +115,7 @@ class ByHand(unittest.TestCase):
     def test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new(self):
         """On a crowded computer of GitHub the browser never answered. The second one came to a window in which the module was open already, and looked for the list of modules"""
         ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 240 s")
-        (folder := Path(self.enterContext(tempfile.TemporaryDirectory())) / "data").mkdir()
+        (folder := Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))) / "data").mkdir()  # the browser is still closing its files
         (folder / "stands.txt").write_text("in a queue", "utf-8")
         for answers, many, good in (((STUCK, 0), 2, True), ((0,), 1, True), ((1,), 1, False), ((STUCK, STUCK), 2, False)):  # what is really wrong is told at once
             with self.subTest(answers), mock.patch.object(self, "tried", side_effect=[(ends(code, '{"errors": []}'), folder.parent) for code in answers]) as tried, contextlib.redirect_stderr(io.StringIO()):

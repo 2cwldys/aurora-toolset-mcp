@@ -1,11 +1,14 @@
 """Nothing gets lost. The user's module is never opened, the work is done in a copy beside it, NAME_agent.mod. That copy is backed up each time it is opened, before big changes
 and every few minutes of work, and after each save it is looked at: a broken one is replaced by the last that was whole. And it can be put back to how it was some time ago."""
+import contextlib
 import filecmp
 import mmap
+import os
 import re
 import shutil
 import struct
 import time
+import uuid
 from pathlib import Path
 
 import content
@@ -18,6 +21,23 @@ KEEP = 10  # backups of a module: the latest lie close together, the older ones 
 OFTEN = 300  # seconds of work between two of them
 GFF = {2012: "are", 2014: "ifo", 2015: "bic", 2023: "git", 2025: "uti", 2027: "utc", 2029: "dlg", 2030: "itp", 2032: "utt", 2035: "uts", 2038: "fac", 2040: "ute", 2042: "utd", 2044: "utp", 2046: "gic",
        2051: "utm", 2056: "jrl", 2058: "utw"}
+
+
+def laid(module, there, tries=100):
+    """A copy of the module at that place, whole from its first moment on. Two programs may do that with the same module in the same second, and Windows refuses a file that the other one has open just then"""
+    part = there.with_name(f"{there.stem}_{uuid.uuid4().hex}.part")
+    try:
+        for left in range(tries, 0, -1):
+            try:
+                shutil.copy2(module, part)
+                os.replace(part, there)
+                return there
+            except PermissionError:
+                if left == 1:
+                    raise
+                time.sleep(0.05)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 # ---- backups --------------------------------------------------------------------------------------------------------
@@ -44,19 +64,20 @@ def back_up(module, backups):
     """Keeps the module as it is saved now -> the backup"""
     backups.mkdir(parents=True, exist_ok=True)
     kept = backups / f"{module.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod"
-    shutil.copy2(module, kept)
+    laid(module, kept)
     all_ = kept_of(module, backups)
     gone = set(too_many([when for when, _ in all_]))
     for when, old in all_:
         if when in gone and old != kept:
-            old.unlink(missing_ok=True)
+            with contextlib.suppress(PermissionError):  # somebody reads it right now: it goes the next time
+                old.unlink(missing_ok=True)
     return kept
 
 
 def keep(module, backups, last):
     """After each save that came out whole: a copy for mend, and a backup every few minutes of work. last: when there was one -> when the latest was made"""
     backups.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(module, last_whole(module, backups))
+    laid(module, last_whole(module, backups))
     if time.time() - last > OFTEN:
         back_up(module, backups)
         return time.time()
@@ -70,7 +91,7 @@ def working_copy(original, backups):
         raise ValueError(f"Not a .mod file: {original}")
     copy = original if original.stem.endswith("_agent") else original.with_name(original.stem + "_agent.mod")
     if not copy.exists():
-        shutil.copy2(original, copy)
+        laid(original, copy)
     back_up(copy, backups)  # of a new copy as well: it is how all began, and somebody may want to go back to that
     return copy
 
