@@ -2928,6 +2928,7 @@ def follow_up(path):
 
 hakbox.after.append(follow_up)
 hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size and place in the table nobody has read yet
+hakbox.after.append(lambda path: ledger.look_again())
 
 
 def after_hak(path):
@@ -4444,8 +4445,8 @@ def count_again():
     if not words or isinstance(session, rehearsal.OnStage):
         return []
     with contextlib.suppress(OSError, ValueError):  # a file that somebody else holds just now makes no step wrong that worked
-        files = own_files()
-        return ledger.now(words, its_module(), {**files, **(one.changes if one else {})}, files)
+        files, shown = own_files(), {**one.changes, **{name: data for name, data in one.files.items() if name.endswith(".2da")}} if one else {}
+        return ledger.now(words, its_module(), {**files, **shown}, files)
     return []
 
 

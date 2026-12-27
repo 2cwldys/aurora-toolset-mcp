@@ -1,5 +1,6 @@
 """Tests of the list of what a wish asks for. With a made-up library, for the engine knows none of the words itself"""
 import json
+import re
 import unittest
 from unittest import mock
 
@@ -199,6 +200,22 @@ class Demands(unittest.TestCase):
             self.assertEqual(state("two red lamps. And a bell", old | {"new.git": b"1"}), demands.THERE)  # what they add belongs to the same wish
             self.assertEqual(state("hang up two red lamps", old | {"new.git": b"1"}), demands.MISSING)  # another wish begins with what is there
             self.assertEqual(state("hang up two red lamps", {"other.git": b"1"}, "b"), demands.MISSING)  # and so does another module
+
+    def test_a_rule_of_the_game_is_looked_for_in_the_tables(self):
+        """No area tells of it: a table that is only shown counts at once, and after a hak was written each check looks again"""
+        hak = {}
+        hears = lambda wish, so_far: [Demand(hit[0], "rule", start=hit.start()) for hit in re.finditer(r"arrows stack to \d+", wish)]
+        table = lambda one, files, areas: (demands.THERE, "") if (files | hak).get("baseitems.2da") == one.words.split()[-1].encode() else (demands.MISSING, "")
+        with mock.patch.multiple(demands, WHOLE=(hears,), HEARS=(lamps,), CHECKS=(table,)):
+            ledger = demands.Ledger()
+            state = lambda files: ledger.now("arrows stack to 500", "a", files)[0].state
+            self.assertEqual([state({}), state({"baseitems.2da": b"99"}), state({"baseitems.2da": b"500"}), state({})], [demands.MISSING, demands.MISSING, demands.THERE, demands.MISSING])
+            hak["baseitems.2da"] = b"500"
+            self.assertEqual(state({}), demands.MISSING)  # nobody has said that a hak was written
+            ledger.look_again()
+            self.assertEqual(state({}), demands.THERE)
+        long = [Demand("arrows stack to 500", "rule"), *(Demand(f"a lamp {n}", "thing") for n in range(12))]
+        self.assertTrue(demands.outline(long).endswith("\n2. And also: arrows stack to 500"))  # no part of the area, so it comes last
 
 
 if __name__ == "__main__":

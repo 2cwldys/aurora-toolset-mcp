@@ -32,7 +32,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `settings` | `{"lanterns": ({"warm": "as candles", "cold": "as the moon"}, "The light of lanterns")}`: what the user may choose. The first choice counts until they do. `settings.of("lanterns")` reads it |
 | `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning, or a function that gives this line or `""`. Rarely needed |
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
-| `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`. `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
+| `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`, `new.haks` (only their names). `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
 | `traps` | `{"make_lantern": "It needs a wall: next_to a door is best"}`: how one goes wrong with a tool, and the way around. Told only with that tool, in its guide and to a local agent that has it in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
 | `ahead_of` | `("bodies",)`: libraries that are opened after this one, if they are there. Those that are opened first are asked first, so of "a helmet with horns" the library for helmets takes the horns before the one that lets them grow on heads. Without it the alphabet decides |
@@ -218,7 +218,7 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 ```
 
 - `words` are cut out of the wish as they stand there, and `start` is their place. Words that the user never said are left out.
-- `kind` is one of `demands.KINDS`, which stand in the order in which things are made. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
+- `kind` is one of `demands.KINDS`, which stand in the order in which things are made. The last one, `rule`, is for what no area shows, such as a number in the game's tables. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
 - Each library is asked three times, and `so_far` is empty the first time. After that it holds what all of them heard, so that a halberd in somebody's hand is no furniture. Only the last answer counts.
 - `demands.whole(wish, start)` is where the words around a noun begin ("three old servants"), `demands.number(words, noun)` how many it means.
 - What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
@@ -230,7 +230,7 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 - `demands.gap(some, area)` is the count at the end of a preview's answer, only while something is missing, with the call that brings the first of it. Answers have it if the client tells the user's words.
 - `demands.outline(some)` puts a long wish into the order in which it is best made: the place, its things, its people, their talks.
 - `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
-  shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
+  shown so far, also the tables among it that go into a hak, and once more after a hak was written. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
 - The row of a preview in `agent_data/stage/shown.json` holds the list for the page as `asked`: `[{"words": "blue", "state": "wrong", "why": "...", "area": "hall", "about": "two guards"}]`. The page crosses
   one out by saying `Leave out: "a dog"` in the user's name; they may type that as well.
 - `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
