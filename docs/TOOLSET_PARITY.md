@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 77 %.** 189 of 266 things, 35 partly, 42 not yet. Of what the Aurora toolset has it is 83 %, and of what Moonglow has 78 %.
+**By hand: 78 %.** 190 of 266 things, 35 partly, 41 not yet. Of what the Aurora toolset has it is 83 %, and of what Moonglow has 79 %.
 
 **By an agent: 90 %.** 199 of 233 things, 25 partly, 9 not yet.
 
@@ -25,7 +25,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 77 % | 85 % |
-| What stands in an area | 35 | 80 % | 94 % |
+| What stands in an area | 35 | 82 % | 94 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 80 % | 95 % |
@@ -97,7 +97,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
@@ -107,6 +106,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
+| Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | yes | yes | `settings: placeable/Tilt and Shift`, `set_properties` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | yes | yes | with all that was changed in it since: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | yes | yes | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D: `hands.js: cut`, `hands.js: copy`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | yes | yes | `hands.js: around`, `set_properties` |

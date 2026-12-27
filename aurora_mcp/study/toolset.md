@@ -28,6 +28,7 @@ Here you say nothing, you click. This is what is there today:
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
+| Tilt it, sink it into the ground, or shift only its picture | *Tilt and Shift* at the right. What one bumps into stays where it was |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |

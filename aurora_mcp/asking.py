@@ -235,7 +235,16 @@ def stands(kind, area, files, haks):
     return out
 
 
-TITLES = {"Z": "Height above the ground", "Facing": "Facing (0 north, 90 west, 180 south)", "X": "X, from the west", "Y": "Y, from the south", "Add Items": "Items", "Portrait": "Portrait"}
+def leans(kind):
+    """How its picture is turned and shifted, while the thing itself stays on its spot: what one bumps into and clicks on doesn't move along"""
+    if kind not in ("creature", "placeable", "door"):
+        return {}
+    way = lambda part, n, low, high, step: number(low, high, step, lambda fields, *_: adjusted(fields).get(part, [0, 0, 0])[n])
+    return {**{f"Rotation {axis}": ("", way("tilt", n, -360, 360, 5)) for n, axis in enumerate("XYZ")}, **{f"Translation {axis}": ("", way("off", n, -100, 100, 0.1)) for n, axis in enumerate("XYZ")}}
+
+
+TITLES = {"Rotation X": "Turned like a top", "Rotation Y": "Leans to its front", "Rotation Z": "Leans to its side", "Translation X": "Shifted to its side", "Translation Y": "Shifted to its front or back",
+          "Translation Z": "Shifted up or down", "Z": "Height above the ground", "Facing": "Facing (0 north, 90 west, 180 south)", "X": "X, from the west", "Y": "Y, from the south", "Add Items": "Items", "Portrait": "Portrait"}
 
 
 def field_of(label, asks, now, on, more=None):
@@ -311,6 +320,8 @@ def filled(kind, fields, on, placed="", area=""):
     if placed:
         try:
             tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]
+            if those := leans(placed):
+                tabs["Tilt and Shift"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in those.items()]
         except ValueError:  # its tileset is in no hak that is there
             pass
     order = TABS.get(kind, ())
