@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 454 | 2026-12-27 | [A button for everything that you can place, and one for your haks](0454-a-button-for-everything-that-you-can-place-and-one.md) |
 | 453 | 2026-12-27 | [Move a whole camp at once in our own toolset](0453-move-a-whole-camp-at-once-in-our-own-toolset.md) |
 | 452 | 2026-12-27 | [The checks of this project end sooner, and each night GitHub does all of them](0452-the-checks-of-this-project-end-sooner-and-each-nig.md) |
 | 451 | 2026-12-27 | [Clawed gauntlets from Blender can hold a sword](0451-clawed-gauntlets-from-blender-can-hold-a-sword.md) |
