@@ -1302,6 +1302,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Her son Pim" was a woman** (`people.settle`): when his name is known, the words become "Pim her son", without a colon, and "her" was taken for him. Whose somebody is tells nothing of themselves.
+  Test: `test_a_first_name_tells_a_woman_wherever_it_stands`, and of the review `test_her_son_stands_there_by_his_name`.
 - **Five hunters who eat roast boar were five boars** (`people.PICTURED`): the last animal of a sentence said what somebody is. What is eaten, hunted or feared is not. And a gown ends before what its
   queen does, or no word of it is known. Test: `test_what_somebody_eats_or_hunts_is_not_what_they_are`, `test_what_somebody_wears_ends_before_what_they_do`.
 - **The one who came along got the deed** (`groups.with_somebody`): "a farmer with a dog stands at the door" was a farmer who did nothing, and a dog at the door. If the verb is for one, it is for the

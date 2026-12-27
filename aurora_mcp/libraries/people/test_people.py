@@ -220,7 +220,7 @@ class People(base.WithToolset):
         who = self.society()
         for sentence, sex in (("Marta the cook", "Female"), ("Cook Marta", "Female"), ("Old Marta: an innkeeper", "Female"), ("Captain Elsbeth in full plate", "Female"), ("Guard Rose", "Female"),
                               ("John Garcia: a cook", "Male"), ("Cook Luca", "Male"), ("Guard Rolf of Luskana", "Male"), ("Guard of Luskana", "Male"), ("Brother Ezra", "Male"), ("Marta: a man in a dress", "Male"),
-                              ("Pim: her son", "Male"), ("his daughter", "Female"), ("Kim: her cook, a man with a beard", "Male")):  # whose they are tells nothing of themselves
+                              ("Pim: her son", "Male"), ("her son Pim stands at the door", "Male"), ("his daughter Kim waits", "Female"), ("his daughter", "Female"), ("Kim: her cook, a man with a beard", "Male")):  # whose they are tells nothing of themselves
             self.assertEqual(who(sentence).values["Gender"], sex, sentence)
 
     def test_a_name_before_a_colon_is_somebody_if_what_follows_is(self):
