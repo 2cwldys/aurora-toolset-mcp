@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **RUNE_CHEST is in the saved module, but not found in the toolset's list** (`jobs.py`, `background.py`): its name had a color. The toolset's lists show the signs of it, `<c...>Chest of Embers</c>`,
+  and we looked for the plain words, so nothing of the chest could be changed any more. Whoever compares a row of a list with a name takes `words_of(row)`; the row itself, with its signs, is what the
+  toolset is told to open. Found in the real toolset only: on paper there is no such list. Test: `test_a_thing_with_a_colored_name_is_found_in_the_toolsets_list`
 - **A model or picture that somebody changed in `override` still looks as before** (`terrain.py`, `tilebook.py`): the preview keeps each model that was made ready by its name and by the dates of the
   haks, and the list of the game's files is made only once. Nobody asked for the single files in `override`, `development`, `portraits` and the like, which count before the game's own.
   `terrain.loose_sign` now looks at them, once in two seconds at most, and `tilebook.stamps` has it. Whoever keeps something that was read from the game's files goes by `stamps`. Test:
