@@ -16,6 +16,8 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 | You say | What players do |
 |---|---|
 | "Marta has lost her ring in the Old Crypt, for 200 gold" | Find it and bring it back |
+| "Marta has lost her mother's ring at the well, for 150 gold" | Find it: it lies in a chest beside the well |
+| "Marta wants her husband's amulet back from the bandits, 300 gold" | Take it from them. If there are no bandits yet, three come |
 | "the smith needs five iron ingots from the Old Mine" | Collect so many. They lie in several chests there |
 | "the hunter wants ten wolf pelts" | Hunt wolves. Those of the area carry the pelts |
 | "the captain wants the goblin chief in the Old Crypt dead" | Fight. Is there no goblin chief yet? Then one is made, as an enemy, in the farthest corner |

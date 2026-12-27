@@ -15,6 +15,7 @@ Tell the user what the answer says: where the thing lies, what they say, and eac
 | The user says | It is done when |
 |---|---|
 | Marta has lost her ring in the Old Crypt; the priest wants the holy book back | it is in their bag. It lies in the best hiding place, far from where players come in. No way leads in yet? Link the areas, then say the quest again |
+| Marta has lost her mother's ring at the well in Millbrook; the captain wants his seal back from the smugglers | it is in their bag. It lies in a chest beside that well, or one of the smugglers has it and gives it up when they fall. Are there none? Then they come, as enemies. What is named can be a thing, a building, a bridge or somebody |
 | the innkeeper needs ten wolf pelts; five iron ingots from the mine | they have that many. Wolves of that area carry the pelts, else they lie in its chests |
 | the captain wants the goblin chief dead; all wolves in the forest dead; 5 goblins | so many are dead, whoever of the party did it. Those of an encounter count, too |
 | the priest asks the players to bring a letter to Rolf | Rolf has it. They get it when they say yes |
