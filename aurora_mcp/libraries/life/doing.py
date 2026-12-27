@@ -91,6 +91,9 @@ FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|c
 SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)\s+)*"
 DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
 OFTEN = r"happily|quietly|loudly|merrily|slowly|together|there|always|peacefully|lazily|proudly|back and forth|up and down|to and fro|wildly|for the (?:king|queen|guests|crowd|lord|lady|court)|all day|heartily|drunkenly|(?:about|around)(?=\s*(?:[,.;]|$|and\b|with\b))"
+VILLAGE = r"(?:(?:whole|entire) )?(?:village|town|hamlet|settlement|city)"  # for whoever patrols it: past all of its houses
+ANY_STOP = (rf"(?:the|an?|his|her|its|their)\s+(?:(?!(?:{WHERE}|through|across|between|from|with|to|about|and|then|via|of|for)\b)[\w'-]+\s+){{0,2}}?(?!(?:morning|evening|night|day|dawn|dusk|noon|midnight|start|beginning|left|right|side|other|one)\b)[\w'-]+"
+            r"(?=\s*(?:$|[,.;:!?)]|\b(?:and|to|via|then|back|by|at|during|in|on|all|every|each|with|who|that|which|while|when|until|again|for|but|or)\b))")
 LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|were|also|both|all|always|just|shall|should|will|must|to|busy|(?:have|let|make|makes) (?:him|her|them|it)|busy)\b)*[\s,;]*"
 A_NOUN = r"\b(?:an?|the|his|her|its|their|with|for|of)\s+$"  # before "a sleeping cat", "a drinking horn"
 SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those|all(?: the)?)\s+(?:(?!(?:who|that|which|and|of)\b)[\w'-]+\s+){{0,2}}$"  # before "four old cooks in the kitchen": of several nobody says "cooks"
@@ -148,13 +151,16 @@ def understood(sentence, names=(), speech=True, here=()):
         acts.append((next((do for do, said in VERBS.items() if re.fullmatch(said, adjective[2], re.I)), "sway") if adjective[2].lower() not in ("working", "reading") else adjective[2].lower().removesuffix("ing"), "", "", "", (), ""))
         text = text[:adjective.start(2)] + text[adjective.end():]
     noun = rf"{SMALL}(?:(?!(?:{WHERE}|through|across|between|from|with|to|about|and|then|via|of|for)\b)[\w'-]+\s+){{0,2}}?{place}\b"
+    any_, further = rf"(?:{noun}|{ANY_STOP})", rf"(?:{noun}|(?!an?\b){ANY_STOP})"  # who walks "from the mill to the inn" says of both that they are places
     whom = rf"(?:each ?other|one another|{SMALL}(?!(?:an?|the)\b)[\w'-]+)"
     several = SEVERAL if ARE_SEVERAL.match(text) else {}
     verb = re.compile(rf"(?:(?P<first>{DAY}|{NIGHT})[\s,]*)?{LINK}(?:(?P<early>{DAY}|{NIGHT})[\s,]*)?\b(?:(?:{OFTEN})\s+)?"
                       rf"(?:{'|'.join(f'(?P<{do}>{said}{chr(124) + several[do] if do in several else str()})' for do, said in VERBS.items())})(?!\w)", re.I)
-    more = re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{noun})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{noun}(?:(?:\s*(?:,|and|to|via|then)\s*)+{noun})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
-                      rf"|(?P<how>{WHERE}|through|across)\s+(?P<what>{noun})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I)
+    more, roams = (re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{stop})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{stop}(?:(?:\s*(?:,|and|to|via|then)\s*)+{then})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
+                              rf"|(?P<how>{WHERE}|through|across)\s+(?P<what>{there})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I)
+                   for stop, then, there in ((noun, noun, noun), (any_, further, rf"(?:{noun}|{SMALL}{VILLAGE})")))  # the second one for whoever walks
     direct = re.compile(rf"\s+(?P<what>{noun})(?!\w)|\s+(?P<to>(?:the|his|her|their)\s+[\w'-]+)(?!\w)", re.I)
+    round_ = re.compile(rf"\s+(?P<what>{noun}|{SMALL}{VILLAGE})(?!\w)", re.I)
     start = 0
     while hit := verb.search(covered(text), start):
         do, end, how, what, to, stations = hit.lastgroup, hit.end(), "", "", "", ()
@@ -168,10 +174,10 @@ def understood(sentence, names=(), speech=True, here=()):
         time = "night" if re.fullmatch(NIGHT, hit["first"] or hit["early"] or "", re.I) else "day" if hit["first"] or hit["early"] else ""
         if do == "read" and (goal := re.compile(rf"\s+{SMALL}(?:(?!in\b|at\b)[\w'-]+\s+){{0,2}}?(?:books?|scrolls?|letters?|maps?|tomes?|poems?)\b", re.I).match(covered(text), end)):
             end = goal.end()
-        if do in ("guard", "patrol", "sweep", "work", "drink", "read", "play") and (goal := direct.match(covered(text), end)) and not (do in ("patrol", "drink", "read", "play") and not goal["what"]):
-            what, to, end = shorter(goal["what"]), shorter(goal["to"]), goal.end()
+        if do in ("guard", "patrol", "sweep", "work", "drink", "read", "play") and (goal := (round_ if do == "patrol" else direct).match(covered(text), end)) and not (do in ("drink", "read", "play") and not goal["what"]):
+            what, to, end = shorter(goal["what"]), "" if do == "patrol" else shorter(goal["to"]), goal.end()
             how = "at" if what else ""
-        while tail := more.match(covered(text), end):
+        while tail := (roams if do == "patrol" else more).match(covered(text), end):
             if tail["to"] and do not in (*BESIDES, "dance", "guard", "patrol", "sit", "stand", "play") or tail["topic"] and do != "talk":
                 break
             if tail["time"]:

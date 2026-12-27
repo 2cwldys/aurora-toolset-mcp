@@ -46,6 +46,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A hak with a description in two languages couldn't be opened by any tool** (`modfile.py`): the package nwn takes the numbers of all languages for one block and the texts for another, though each
   text comes right after its number, and one file of a kind that it doesn't know was just as bad. Its reader is mended in our file, for everybody who uses it. Whoever writes a closed module anew keeps
   its head, its order and such files with `modfile.write`. Test: test_a_description_in_two_languages_is_no_hindrance
+- **A picture of an area stopped with an error because the settings of the module could not be read** (`patrols.py`): whoever tells what is wrong in an area read them for every area, also where nobody
+  walks, and the toolset may be writing the file just then. They are read only when a patrol asks for them, and count as empty when they can't be read. Test:
+  `test_settings_of_the_module_that_cannot_be_read`.
 - **A door led into somebody else's yard** (`places_in` in `exchange.py`): Ben packed the mill alone, and its new door leads to a waypoint in his yard. Anna had a waypoint with the same tag, so his
   door led to hers, without a word. A pack tells now which place a door means, also if the place isn't in it, and names those that are missing. Test: `test_a_door_to_a_place_that_comes_later`.
 - **The number of a faction is its place in the list** (`in_place` in `exchange.py`): the list was merged by name, and new ones stood there in the order of the alphabet. The numbers fitted only
@@ -670,6 +673,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the second. The program heard "the second picture" as a thing that was still missing, told the model so, and that made a module, a storage room and a painting. Now the server says in the meta of its
   answers what the user may choose from (`to_choose`), and the local agent's program takes the one they name before the model begins. "Paint me some pictures of a statue" is no wish for paintings
   either. What isn't plain, such as "the second or the third?", is left to the model. Seen with qwen3.5:9b and the real painter, `test_the_picture_that_they_take_is_taken_by_the_program`.
+- **A note on the map became a map on the wall** (`shelf.py`, `noted.py`): `furnish("a map note 'The Tomb' in the last chamber, a torch")` hung a wall map into the first one, `new_area` passed over
+  the note without a word, and `make_thing` took "on the map in the first chamber" for the place where something shall stand. Such words belong to the library as a whole now, and whichever tool gets
+  them, `make_thing` makes the notes within the same call. Test: `test_a_note_in_the_words_for_something_else`, `test_each_is_found_and_the_rest_stays`.
+- **"Why doesn't the guard walk?" was counted like a wish** (`demands.py`, `review_area`): "2 of 3 demands were found", with a call that would have furnished something, and only below that the answer.
+  What only asks or tells about what is there gets the answer of the library that knows it, and no list. Test: `test_a_question_is_no_wish`, `test_the_review_tells_what_is_wrong_and_answers`.
+- **The review asked for a skeleton on the floor** (`wanted.py`): "a crypt with a skeleton guard" stood there, and the answer said "the wish names skeleton, and nothing is called so. furnish(...)".
+  The palette had a Skeleton Guard of the user, whose name is longer than "guard", so the skeleton was left for the things. And "a guard who stands at the gate" lacked a stand. More words for somebody
+  who was heard belong to them now, and what follows "who" is a verb. Test: `test_words_that_only_say_who_somebody_is_or_what_they_do`.
+- **"A priest who walks from the chapel to the inn" walked in a circle, and nobody was told** (`libraries/life/doing.py`): "chapel" was in no list of places, so the words were no way at all. Between
+  "from" and "to" of somebody who walks each thing is a place now, and one that isn't there is told as such. Test: `test_patrols_and_the_hours`.
+- **A guard at the door of the treasure room filled 88 chests with loot** (`libraries/levels`): the library takes words with "treasure", "loot" or "trap" in them, and a treasure room, a treasure
+  hunter and a trap door are none of its business. In the words for a person a bare "treasure" is about them. Test: `test_a_treasure_room_that_is_only_named_fills_no_chest`.
+- **"A guard at the door of the treasure room" stood at some other door** (`roomsense.py`): behind "the door of" only a counted room was understood ("the last chamber"), and no room by its name ("the
+  kitchen"). `numbered` knows both now. Test: `test_a_part_of_a_room_by_its_name`.
 - **"Two of them from behind", said of four skeletons, also changed their leader: the chieftain was a mage then** (`foes.py`): a leader is measured by those he leads, and that was the largest group.
   Two and two are two groups. All who come at the same time count now, wherever they come from. Test: `test_a_leader_stays_when_some_of_them_come_from_elsewhere`
 - **"Four goblins, two archers" brought two satyrs, and after zombies "a necromancer" could be a beholder** (`foes.py`): nobody of the goblins is called archer, so it looked among all who stand in the
@@ -738,6 +755,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   on" does. Test: test_a_quest_is_made_and_changed
 - **"Left Hand": 3 looked for a thing called 3 that somebody shall hold** (`meant.py`): it is a part of the body, whose shape is a number, and also the place for a shield. A number is the shape now,
   and words are what they hold. Test: test_a_number_is_the_shape_of_a_hand_and_words_are_what_it_holds
+- **What a tool doesn't have was left out without a word** (`aurora_mcp.py`): `grade(..., level=5)` answered as if it had heeded the level, and `place` left out a `room` beside a thing, for the check
+  of the arguments drops every key that it doesn't know, in a list, too. Now the answer begins with `LEFT OVER: level=5. grade has no level, so it was not heeded.` and what the tool has instead, and
+  the room of a thing goes into its words. Test: `test_what_a_tool_does_not_have_is_told`, `test_a_room_that_is_a_key_of_its_own`.
 - **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
   first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
 - **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing
@@ -1022,6 +1042,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks to: its tag, name, scripts and variables, where a door leads, how many there are. Only people with something of their own were kept from it. Other copies that somebody had changed got nothing
   of the change at all. Now each copy with something of its own keeps that and gets the rest field by field (`Jobs.anew`), and a stack costs as much as its pieces do. What that command takes was found
   by the makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset), in their docs/findings.md. Test: `test_copies_of_every_kind_follow`.
+- **Three skeletons were a heap of bones** (`meant.py`): the words for furniture came before the names of the creatures, so a skeleton became "Skeletal Remains" and a cow the sign of an inn. A
+  creature that has just this name is that one now, unless a thing has the same name. Test: `test_a_creature_by_its_own_name_is_nothing_that_looks_alike`.
 - **A new field of a voice would have renamed every line that users have in their haks** (`libraries/speech/casting.py`): the name of a sound is made from all that makes it sound as it does, and so
   from every field of the voice. What was spoken before would count as new. `who` and `born` follow from the same words as the others, so they are left out of it. Test:
   `test_what_was_spoken_before_keeps_its_name`.
@@ -1174,6 +1196,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Two fishermen next to the stream": nothing is called stream, or they stand in it up to the shins** (`jobs.shore`, `walk.wet`): a lake is land of its own kind, but a stream lies across the land from tile to tile,
   and nobody looked there. One can wade through it, so its ground was like any other. And the walk map can't tell where the water ends: at the edge it says "dirt", a hand under the water that one sees. What one
   sees of the water in the tile's model decides now, and dry ground nearby goes first.
+- **"In the hall" and "in the kitchen" were the middle of the area** (`roomsense.py`, `placed_so`): "a guard in the hall" and a note on the map there stood in some corridor, for no room was called
+  hall, and only `furnish` knew what is meant. Now "the hall" is the largest room if none is called so, and "the chamber" the only one there is. A kitchen that isn't there is told, with the rooms
+  there are, and nothing is placed. Test: `test_which_room_is_meant`, `test_place_reads_the_place_in_the_words`, `test_a_room_that_is_not_there_gets_nothing`.
+- **"Stands at his post": no post is there** (`noted.py`, `wanted.py`): the post of a guard is a waypoint, which only its library knows, and the review wanted one furnished. Before the review calls a
+  thing missing it asks the other libraries what the words mean (`demands.meant`). Test: `test_a_guards_post_is_there`, `test_what_another_library_knows_is_there`.
+- **A guard "from the inn to the smithy" walked around the smithy, and "no inn is there to patrol to"** (`libraries/life/company.py`): somebody outdoors gets the part of the village around what was
+  named, and the inn stood beyond the trees. A patrol finds each building of the village now, and "patrols the village" passes all of them. Test:
+  `test_a_patrol_goes_to_a_building_at_the_other_end_of_a_village`.
+- **"Each of the last two chambers" were all of them** (`roomsense.py`): "each of the" was read as "each", and what came after it was a word of the room's name. "Every chamber but the first" put one
+  into the first, too. A sentence that holds another way to say rooms is read from the inside now, see `of_each`. Test: `test_some_of_all_rooms`.
+- **`place` passed over the place in the words** (`aurora_mcp.py`): "a skeleton chieftain in room 4" needed "a place", "three skeletons in the last chamber" stood in another chamber with a note that
+  nobody reads, and "two barrels" was one. `new_area` itself had told agents to say it like that. `where_said` reads place and number out of the words now. x, y and next_to of the call count first,
+  and a name that the palette or the tileset has just so stays a name. Test: `test_place_reads_the_place_in_the_words`.
+- **A coffin with an empty list is not empty** (`hoard.py`): sixty coffins of a crypt were counted as empty, for no item lies in them. The game's own script nw_o2_generallow fills each one when it is
+  opened. Empty is what has no item, no list of this library and no script. Test: `test_only_some_of_them_have_loot`.
 - **Those of an ambush looked past the players** (`waves.py`): the way of a spawn point in an encounter is counted from the north, as BioWare's document says, while waypoints and creatures have a
   cosine and a sine from the east. Written as the mathematics counts it, everybody who came out of an encounter stood a quarter of a turn aside. Now `from_north` turns it. Test:
   `test_whoever_comes_looks_to_the_players`

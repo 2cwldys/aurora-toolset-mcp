@@ -1764,7 +1764,7 @@ class Jobs:
             said = re.sub(r"^(?:in|into|inside|within|at|of) ", "", said)
             if got := self.room_meant(area)(said if re.match(r"(?:the|an?|its|rooms?) ", said) else f"the {said}"):
                 if not got[0]:
-                    raise ValueError(f"{self.shown(area)} has no {re.sub('^(?:the|its) ', '', said)}. {self.rooms_told(every)}. Nothing was changed.")
+                    raise ValueError(f"{self.shown(area)} has no {roomsense.missing(said)}. {self.rooms_told(every)}. Nothing was changed.")
                 return got[0][0], every[got[0][0]][0], None
             like = shelf.planner().like
             wanted = like(said)

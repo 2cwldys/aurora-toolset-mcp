@@ -7,6 +7,7 @@ import { called, sorted } from './names.js';
 import { News } from './news.js';
 import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
+import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
 import { World } from './world.js';
@@ -143,7 +144,8 @@ function about() {
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
-  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture, form]) => {
+  const facts = [...(scene.lines ?? []).map(({ who, said }, n) => [who, said, shade(n)]), ...(scene.facts ?? [])];
+  $('facts').querySelector('dl').replaceChildren(...facts.flatMap(([name, value, color, picture, form]) => {
     const told = element('dd');
     if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
     told.append(value);
@@ -151,7 +153,7 @@ function about() {
     if (picture) told.append(Object.assign(element('img'), { src: picture, alt: name ? `Portrait of ${name}` : 'Portrait', className: name ? 'small portrait' : 'portrait' }));
     return name ? [element('dt', name), told] : [told];
   }));
-  $('facts').hidden = !scene.facts?.length;
+  $('facts').hidden = !facts.length;
   asks();
   $('notes').hidden = !scene.notes?.length;
   $('notes').querySelector('ul').replaceChildren(...(scene.notes ?? []).map((note) => element('li', note)));

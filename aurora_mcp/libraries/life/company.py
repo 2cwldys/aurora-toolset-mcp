@@ -19,6 +19,7 @@ GAP, TALK, CLOSE = 2.6, 1.5, 1.0  # meters between two people: usually, in a tal
 BODY = 0.3  # as far as somebody reaches to each side
 SOFT = ("chair", "stool", "armchair", "throne", "bench", "pew", "couch", "footstool")  # what one sits on
 WIDE_SEAT = 0.8  # meters of a bench for each of them
+MOST_STOPS = 8  # houses that a guard passes on the way through a village
 DOOR = r"(?:door|gate|entrance|doorway|gateway|exit)s?"
 HOUSE = r"inn|tavern|kitchen|smithy"  # in a street these are a building, and in a hall what stands in such a room
 SAME = {"fire": ("fireplace", "campfire", "brazier", "stove"), "hearth": ("fireplace", "campfire", "stove"), "forge": ("forge", "anvil"), "anvil": ("anvil", "forge"), "smithy": ("forge", "anvil"), "table": ("long table", "table", "round table", "side table", "desk"),
@@ -262,6 +263,12 @@ class Company:
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
         return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside]
+
+    def farther_off(self, words):
+        """-> [Target] of the buildings with such a name in other parts of a village, each at a free spot before it. Nobody else is sent so far, but a patrol goes there as it goes to another room"""
+        said = doing.shorter(words)
+        spots = () if self.inside else [self.ground.nearest(x, y) for name, x, y in self.named if whereto.fits(said, name)]
+        return [Target(*spot, None, name=f"the {said}", kind="room") for spot in spots if spot]
 
     def without_its_first_word(self, said, titles):
         """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
@@ -601,8 +608,12 @@ class Company:
     def route(self, act, titles):
         """The stations of a patrol: [(x, y, turn)]. What was named, else once around the room"""
         spots = []
-        for words in act.stations or ((act.what,) if act.what and act.how in ("at", "between", "around") else ()):
-            goals = self.named_target(words, titles)
+        whole = not self.inside and not act.stations and re.fullmatch(doing.VILLAGE, act.what)  # past its houses, always to the nearest one that is left
+        left = [(goal.x, goal.y) for goal in self.farther_off(act.what)] if whole else []
+        while left and len(spots) < MOST_STOPS:
+            spots.append(left.pop(left.index(min(left, key=lambda spot: math.dist(spot, spots[-1])) if spots else left[0])))
+        for words in act.stations or ((act.what,) if act.what and act.how in ("at", "between", "around") and not whole else ()):
+            goals = self.named_target(words, titles) or self.farther_off(words)
             if not goals:
                 self.note(f"no {words} is there to patrol to")
                 continue

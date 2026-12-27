@@ -1315,6 +1315,21 @@ class Pages(Tried):
         self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):
+        """There and back, 1.75 meters a second, with a second of rest at each station"""
+        text = (HERE / "page" / "routes.js").read_text("utf-8")
+        own = "".join(re.search(rf"(?ms)^  {name}\([a-z, ]*\) \{{.*?^  \}}\r?\n", text)[0] for name in ("walker", "update"))
+        numbers = re.search(r"(?m)^const \[PACE, WAITS\] = .*?;", text)[0]
+        asks = f"""class Spot {{ constructor(x, y, z) {{ Object.assign(this, {{ x, y, z }}); }} clone() {{ return new Spot(this.x, this.y, this.z); }} distanceTo(other) {{ return Math.hypot(this.x - other.x, this.z - other.z); }}
+                lerp(other, part) {{ this.x += (other.x - this.x) * part; return this; }} }}
+            const [THREE, PALE, spot] = [{{ SphereGeometry: class {{}} }}, '', ([x, y, z]) => new Spot(x, z, -y)]; {numbers}
+            const one = new (class {{ {own} put() {{ const mark = {{ position: {{ set: (x) => {{ mark.x = x; }} }} }}; return mark; }} }})();
+            one.walkers = [one.walker([[[0, 0, 0], [7, 0, 0]], [[7, 0, 0], [10.5, 0, 0]]], '')];
+            console.log(JSON.stringify([0, 0.5, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1].map((step) => {{ one.update(step); return Math.round(one.walkers[0].marks[0].x * 100) / 100; }})));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [0, 0, 3.5, 7, 7, 8.75, 10.5, 10.5, 8.75, 7, 7, 3.5, 0, 0]))
+
     def test_the_first_picture_is_of_the_room_with_the_people(self):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]
         self.assertEqual([scenes.main_room(rooms, people) for people in ([(45, 5)], [(45, 5), (12, 41), (25, 45)], [])], [1, 2, 2])

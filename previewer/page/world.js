@@ -7,6 +7,7 @@ import { corners, meshes } from './flags.js';
 import { Heaven } from './heaven.js';
 import { eyes, places, standing, weight } from './inside.js';
 import { Card, Model } from './model.js';
+import { Routes } from './routes.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
 const strong = Math.PI; // three.js divides by this, the game doesn't
@@ -128,6 +129,7 @@ export class World {
     this.models = wanted;
     this.ground = tiles.group;
     if (tiles.group) this.scene.add(tiles.group);
+    if (scene.lines) this.scene.add((this.routes = new Routes(scene.lines)).group);
     for (const model of [...wanted, ...tiles.models]) {
       if (!tiles.models.includes(model)) this.scene.add(model.root);
       model.root.updateMatrixWorld(true);
@@ -194,6 +196,8 @@ export class World {
   clear() {
     for (const model of [...this.models, ...(this.burning ?? [])]) model.gone();
     this.ground?.removeFromParent();
+    this.routes?.gone();
+    this.routes = null;
     this.heaven?.gone();
     this.models = [];
     this.burning = [];
@@ -304,7 +308,7 @@ export class World {
 
   /** The places that one looks at from within, see inside.js */
   get stages() {
-    return this.ground ? places(this.about, this.rooms) : [];
+    return this.ground && !this.about?.lines ? places(this.about, this.rooms) : []; // ways through an area are looked at from above
   }
 
   /** Looks into a room from within, from where one sees most of what it is about: the people, a throne, an altar. wide: the width of the picture / its height, goal: what shall be in its middle */
@@ -492,6 +496,7 @@ export class World {
     if (this.moving) {
       shared.time.value += passed;
       for (const model of this.models) model.update(passed);
+      this.routes?.update(passed);
       for (const model of this.burning ?? []) for (const flame of model.flames) flame.update(passed);
     }
     if (this.lamps.length && this.moving) {
