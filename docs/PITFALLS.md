@@ -752,6 +752,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **A bare fist stood in a slender hand from Blender** (`forge.py`): what covers little of the body gets the naked piece under it, as sandals do. A hand that came open is a whole one, so its note says
+  that and nothing goes under it. Test: `test_no_bare_fist_stands_in_a_hand_of_its_own`.
+- **Claws of a gauntlet from Blender hung beside the sword** (`fingers.py`): the game moves no finger, and an open hand can't hold anything. Now each finger is laid around the grip, or around the fist
+  if that is closed already. What has its picture from a start stays as it is, and so does what is called `blade` or `spike`. Test: `test_an_open_hand_goes_around_the_grip`,
+  `test_claws_lie_around_a_fist_and_blades_stay`.
 - **"The image has no channel A", or "not enough values to unpack", for a weapon from Blender** (`on_one_page` in `libraries/equipment/grips.py`): its painted page had three channels, and the icon
   asks each picture of a model for its fourth. A picture that goes into a glb.Material is always RGBA. Test: `test_each_material_keeps_its_color`
 - **A breastplate with a red tabard gives everybody red sleeves** (`under` in `libraries/equipment/forge.py`): where a model leaves the body open one sees the cloth under it, and that was always the

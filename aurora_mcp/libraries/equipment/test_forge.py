@@ -7,6 +7,7 @@ from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 import aurora_mcp  # noqa: F401
+import fingers
 import forge
 import glb
 import grips
@@ -91,6 +92,68 @@ class Paint(unittest.TestCase):
         self.assertFalse(grips.made_of(glb.Material("Material.001", (0.3, 0.3, 0.3, 1), None, False))[3])
         self.assertTrue(grips.made_of(glb.Material("dark iron", (0.3, 0.3, 0.3, 1), None, False))[3])
         self.assertTrue(grips.made_of(glb.Material("dark iron", None, None, False))[3], "a file may leave the color out")
+
+
+@unittest.skipUnless(GAME, "needs the hands of the installed game")
+class Fingers(unittest.TestCase):
+    """A hand that is open in Blender holds something in the game, for that moves no finger"""
+    def hand(self, side="r", **rows):
+        """Bars where a hand is: name=(across to the inside, along the shaft, the rows of bar())"""
+        (x, y, z), way = fingers.grip(side), 1 if side == "r" else -1
+        return [bar(name, high, "metal1", (0.1, 0.1, 0.1), 12).moved(lambda q, u=u, v=v: (x + way * (q[0] + u), y + q[1] + v, z + q[2])) for name, (u, v, high) in rows.items()]
+
+    def closed(self, parts, stays=lambda part: False):
+        return fingers.of_both(parts, lambda part: [forge.some_of(part, [part.faces[n] for n in some]) for some in forge.groups(part)], forge.clipped, stays)
+
+    def lowest(self, parts, side="r"):
+        return min(spot[2] for part in parts for spot in part.spots) - fingers.grip(side)[2]
+
+    PALM, FIST = (0.012, 0.0, ((-0.012, 0.03), (0.11, 0.03))), (0.012, 0.0, ((-0.065, 0.045), (0.11, 0.045)))
+    LONG = ((-0.14, 0.002), (-0.05, 0.009), (0.0, 0.011))
+
+    def around(self, parts, side="r"):
+        x, y, z = fingers.grip(side)
+        way = 1 if side == "r" else -1
+        return fingers.is_closed([part.moved(lambda q: (way * (q[0] - x), q[1] - y, q[2] - z)) for part in parts])
+
+    def test_an_open_hand_goes_around_the_grip(self):
+        for side in "rl":
+            with self.subTest(side):
+                hand = self.hand(side, palm=self.PALM, **{f"finger_{n}": (0.012, -0.03 + 0.02 * n, self.LONG) for n in range(4)})
+                self.assertFalse(self.around(hand, side))
+                made, said = self.closed(hand)
+                self.assertTrue(self.around(made, side))
+                self.assertIn("was open", said[0])
+                self.assertGreater(self.lowest(made, side), -0.05)
+                x, _, z = fingers.grip(side)
+                near = min(math.hypot(spot[0] - x, spot[2] - z) for part in made if part.name.startswith("finger") for spot in part.spots if spot[2] < z)
+                self.assertGreater(near, modelbox.fist() / 2 - 0.002)  # there is room for the shaft
+
+    def test_claws_lie_around_a_fist_and_blades_stay(self):
+        """They hung down beside the sword"""
+        fist = {"glove": self.FIST}
+        made, said = self.closed(self.hand(**fist, claw=(-0.03, 0.0, self.LONG)))
+        self.assertGreater(self.lowest(made), -0.09)
+        self.assertIn("beside the fist", said[0])
+        for name, stays in (("blade", lambda part: False), ("claw", lambda part: part.name == "claw")):  # it was made so, or it was so already
+            with self.subTest(name):
+                hand = self.hand(**fist, **{name: (-0.03, 0.0, self.LONG)})
+                self.assertEqual(self.closed(hand, stays), (hand, []))
+
+    def test_no_bare_fist_stands_in_a_hand_of_its_own(self):
+        """A thin hand covers little of the fist of the game, so that was drawn in it, in the color of the skin"""
+        hand = self.hand(palm=self.PALM)
+        for whole, bare in ((True, []), (False, [(0.0, 1.0)])):
+            forge.bare_in.cache_clear()
+            with self.subTest(whole), mock.patch.object(forge, "pieces_in", return_value={("hand", "r"): hand}), mock.patch.object(forge, "note_of", return_value={"whole hand": whole}):
+                self.assertEqual(forge.bare_in("demon", "hand"), bare)
+        self.addCleanup(forge.bare_in.cache_clear)
+
+    def test_what_is_closed_stays_as_it_is(self):
+        hand = self.hand(glove=self.FIST)
+        self.assertEqual(self.closed(hand), (hand, []))
+        said = self.closed(self.hand(glove=(0.012, 0.0, ((-0.14, 0.045), (0.11, 0.045)))))[1]
+        self.assertIn("LOOK: the hand reaches far below its grip and is of one piece", said[0])
 
 
 class Ends(unittest.TestCase):

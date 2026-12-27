@@ -66,6 +66,10 @@ The game gives them no colors of their wearer, so each material is painted as wh
 
 <img src="../../../../docs/images/modeled_fist.webp" alt="A sword with a golden guard, a grip of dark red leather with silver wire and a silver pommel with a ruby, from close up in two fists: a large gloved one and a small bare one, each from the front and from behind. The grip stays inside both" width="100%">
 
+**The game moves no finger.** A gauntlet that you modeled with an open hand would hang beside the sword. So the hand is closed on its way into the game: each finger is laid around the shaft, and claws that hang down from a closed fist are laid around that. Blades and spikes stay straight if that is what you call them.
+
+<img src="../../../../docs/images/modeled_claws.webp" alt="Two gauntlets with claws, each as it was modeled and as it holds a sword. The claws of the first hang down from a closed fist, and then lie around it. The second is an open hand with long claws, and then closes around the grip of the sword" width="100%">
+
 ## When it goes wrong
 
 | What you see | Why | What helps |
@@ -73,7 +77,8 @@ The game gives them no colors of their wearer, so each material is painted as wh
 | The helmet is refused | One can look into it, and the game takes the head away under it | Close it on the side that is named. Behind the slit for the eyes goes a dark plate |
 | It is far too large or too small | In Blender 1 is one meter | Set the size there and apply it before the export |
 | The body shows through | The piece lies too near to the skin | Move it out a little where the answer says |
-| Claws hang beside the sword | The fingers of the gauntlets are open, and the game doesn't move them | Model the hand half closed, as in the start |
+| Claws hang beside the sword | Hand and claws are one solid piece, so nobody knows what of it is a finger | Make the claws objects of their own. Then they are closed around the grip by themselves |
+| Blades on the knuckles got bent | They were taken for claws | Call the object `blade` or `spike` |
 | Somebody in the new boots makes the area slow | Too many triangles | Up to 1500 for each piece. Paint small things |
 
 **Not seen yet:** these models in the game itself, and on halflings, gnomes and heavy bodies.
