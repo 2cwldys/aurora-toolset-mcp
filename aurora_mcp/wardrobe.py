@@ -39,7 +39,7 @@ COMMON = {"plate": "Full Plate", "plate armor": "Full Plate", "plate mail": "Ful
           "mage robe": "Conjurer's Robe", "wizard robe": "Conjurer's Robe", "priest robe": "Cleric's Robe", "clothes": "Commoner's Outfit", "clothing": "Commoner's Outfit",
           "outfit": "Commoner's Outfit", "tunic": "Commoner's Tunic", "helmet": "Pot Helmet", "helm": "Pot Helmet", "closed helmet": "Pot Helmet", "sword": "Longsword", "long sword": "Longsword",
           "great sword": "Greatsword", "two-handed sword": "Greatsword", "two handed sword": "Greatsword", "shortsword": "Short Sword", "axe": "Battleaxe", "battle axe": "Battleaxe",
-          "great axe": "Greataxe", "two-handed axe": "Greataxe", "two handed axe": "Greataxe", "hand axe": "Handaxe", "double axe": "Double Axe", "hammer": "Warhammer", "war hammer": "Warhammer",
+          "great axe": "Greataxe", "two-handed axe": "Greataxe", "two handed axe": "Greataxe", "hand axe": "Handaxe", "double axe": "Double Axe", "hammer": "Warhammer", "war hammer": "Warhammer", "morning star": "Morningstar",
           "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "cane": "Quarterstaff", "walking stick": "Quarterstaff", "stick": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
           "bolts": "Bolt", "bullets": "Bullet", "shield": "Large Shield", "buckler": "Small Shield", "kite shield": "Large Shield", "spears": "Spear"}
 COMMON |= {word: name for name, words in {  # clothes that the palette has under no such name: the nearest in shape

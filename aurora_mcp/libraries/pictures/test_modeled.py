@@ -182,6 +182,14 @@ class Modeled(unittest.TestCase):
             self.assertEqual(modeled.wording.flanges(what), many, what)
             self.assertEqual("no ball and has no spikes" in modeled.wording.built(what), bool(many), what)
 
+    def test_a_name_in_one_word_or_in_two(self):
+        """"A morning star with rusty spikes" was no item at all, so nothing was built after its picture"""
+        import wardrobe
+        rows = [{"resref": name.lower().replace(" ", "_")[:16], "path": ["Weapons", name], "tab": "Standard"} for name in ("Morningstar", "Warhammer", "Longsword", "Greatsword", "Battleaxe", "Handaxe")]
+        for said, name in (("morning star", "Morningstar"), ("morningstar", "Morningstar"), ("war hammer", "Warhammer"), ("long sword", "Longsword"), ("great sword", "Greatsword"),
+                           ("battle axe", "Battleaxe"), ("hand axe", "Handaxe")):
+            self.assertEqual((wardrobe.found(said, rows) or {"path": [None]})["path"][-1], name, said)
+
 
 if __name__ == "__main__":
     unittest.main()
