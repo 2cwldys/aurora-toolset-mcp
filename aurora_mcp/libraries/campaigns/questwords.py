@@ -45,6 +45,7 @@ OWN = re.compile(r"^(?:his|her|their|its|my|our)\s+(?:own\s+)?", re.I)
 ARTICLE = re.compile(r"^(?:an?|the|some|this|that|all(?: the| of the)?|every|each)\s+", re.I)
 PREPOSITION = r"(?:\b(?:which|that|who|she|he|it|they)\s+)?(?:\b(?:is|are|lies|lie|lives|live|hides?|waits?|was|stands?|sits?)\s+)?(?:\b(?:somewhere|deep|hidden|held|lost|kept|captive|trapped)\s+)*\b(?:in|inside|into|from|at|on|below|under|near|of|to|within|through)\s+(?:the\s+|an?\s+)?"
 PLACE = re.compile(rf"\s*,?\s*{PREPOSITION}(?P<where>.+)$", re.I)
+NOBODY = re.compile(r"(?:somebody|someone|anybody|anyone|everybody|everyone|nobody|they)", re.I)  # "somebody lost a ring" says nothing about who asks
 SMALL = {"of", "the", "a", "an", "and", "in", "to", "for", "with", "from", "at", "on"}
 
 
@@ -208,6 +209,7 @@ def read(what, places=(), somebody=lambda words: False):
     if not giver and to and goal in ("fetch", "gather", "home") and not PRONOUN.fullmatch(to):
         giver, to = to, ""
     to = "" if PRONOUN.fullmatch(to) or same(to, giver) else to
+    giver = "" if NOBODY.fullmatch(giver) else giver
     if goal in ("fetch", "gather"):
         thing = re.sub(r"\s+back$", "", thing, flags=re.I)  # "wants the amulet back from the bandits"
         if number(thing)[0] == 1:

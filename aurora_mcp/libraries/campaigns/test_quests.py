@@ -527,6 +527,10 @@ class Heard(unittest.TestCase):
         self.assertEqual(questwords.placed("a ring in the crypt", ("Old Crypt", "New Crypt")), ("a ring", "crypt"))  # which one? nothing is guessed
         self.assertEqual(as_said("Marta has lost her ring at the ruins, for 5 gold")["spot"].removeprefix("the "), "ruins")  # "at" is a thing beside which it lies
 
+    def test_somebody_is_nobody_who_could_ask(self):
+        for words in ("somebody lost a ring in the Old Crypt", "somebody has lost a ring", "everybody wants the goblins dead"):
+            self.assertNotIn("giver", as_said(words), words)
+
 
 class Chapters(unittest.TestCase):
     """A story in two modules: what was done in the first one is known in the second"""
