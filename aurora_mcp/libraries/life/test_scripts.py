@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn.nwscript import Object, VMType, langspec
-from nwn.nwscript.asm import Opcode
+from nwn.nwscript.asm import Auxcode, Opcode
 from nwn.nwscript.comp import Compiler
 from nwn.nwscript.vm import VM, Script
 from nwn.nwscript.vm._stack import Stack
@@ -36,6 +36,11 @@ def compiled(name):
     return built[name]
 
 
+OWN_KINDS = {Auxcode[f"TYPE_ENGST{n}"]: VMType(kind) for n, kind in enumerate(("effect", "event", "location", "talent", "itemproperty", "sqlquery", "cassowary", "json"))}
+known = VMType.python_type
+VMType.python_type = lambda self: known(self) if self not in (VMType.ITEMPROPERTY, VMType.EVENT, VMType.TALENT, VMType.SQLQUERY, VMType.CASSOWARY, VMType.JSON) else object  # the package forgot what it takes for these
+
+
 class Copies(Stack):
     """The package puts the same number into two places, and what is added to one is added to both then"""
     def assign(self, src, dst):
@@ -56,6 +61,8 @@ class Machine(VM):
         if i.op == Opcode.JNZ:
             if self._stack.pop_int() != 0:
                 self.ip = here + i.extra[0]
+        elif i.op == Opcode.RUNSTACK_ADD and i.aux in OWN_KINDS:  # room for one of the kinds that only the game knows
+            self._stack.push_vmtype(OWN_KINDS[i.aux], None)
         elif i.op == Opcode.STORE_STATE:
             base, top = i.extra[0] // 4, i.extra[1] // 4
             self.later = here + i.aux.value, self._stack._stack[self._bp - base:self._bp], self._stack._stack[self.sp - top:self.sp]

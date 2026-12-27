@@ -710,6 +710,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that name was missed. A number of rooms is no name, so somebody has to look at them. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
 - **The list of the preview had the barrels as missing in the village** (`demands.py`): what no other place is named for belongs to the first one. It is looked for in all areas that were made for the
   wish. Test: test_what_was_made_for_another_place_of_the_wish_counts
+- **What somebody shouts became a text on the screen** (`libraries/messages/noticed.py`): "... 'You feel a cold breath.' appears, and a guard shouts 'Halt!'" has two pairs of quotes. A sentence is cut
+  before somebody who says, shouts or whispers, and only what stands before that belongs to the text. Test: test_only_what_appears_is_ours
+- **"Make the text at the chest gold" changed another text** (`libraries/messages/posting.py`): the color stood among the words that were looked for, and when nothing fitted, the newest text was
+  taken. Now the color is cut out first, and a place that is named and has no text is an error that lists what there is. Only "make it gold", without a place, means the newest. Test:
+  test_changed_by_words_about_it
 - **One request was asked for twice** (`deeds.py`): "begs the player to find her son" was a quest, and "begs the player" also something that Marta had to do beside it. Test:
   test_who_gives_a_quest_does_nothing_besides
 - **"her son: nobody there is called so"** (`proof.py`), though Pim stands in the cellar: "her son Pim" is looked for by the name that follows. Test: test_her_son_stands_there_by_his_name
@@ -1418,6 +1423,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_what_is_said_of_one_place_is_that_ones
 - **mood="late afternoon" gave "always day" and plain light** (`moods.py`): the words for low light were sunset, dusk and evening only, and "afternoon" alone is broad day. "Late afternoon" and "low
   sun" are light as at sunset now. Test: test_a_late_afternoon_is_low_warm_light
+- **"When they open the chest" hung on the torch beside it** (`libraries/messages/posting.py`): somebody had been looked for by the nearest spot, and the torch stands a hand's breadth away. A thing
+  that is named is found by its name, and spots are the same only within two centimeters. Test: test_a_torch_beside_the_chest_is_not_the_chest
+- **A chest is opened, and the game hangs or shows nothing** (`libraries/messages/scripts/au_show.nss`): a text was put on the chest, and later an ambush. Each script keeps what hung there before and
+  starts it first, so the two called each other for ever. While the other one runs, `AU_SHOWING` stands on the thing, and the text's script ends at once if it is called again. Whoever writes a script
+  that starts what was there before needs such a guard. Test: test_two_scripts_that_call_each_other_come_to_an_end
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
 - **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along
