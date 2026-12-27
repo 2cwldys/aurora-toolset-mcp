@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 486 | 2026-12-27 | [A newer hak is read again](0486-a-newer-hak-is-read-again.md) |
+| 485 | 2026-12-27 | [Scatter many with one stroke](0485-scatter-many-with-one-stroke.md) |
 | 484 | 2026-12-27 | [Another look for a tile](0484-another-look-for-a-tile.md) |
 | 483 | 2026-12-27 | [Look over the walls](0483-look-over-the-walls.md) |
 | 482 | 2026-12-27 | [A list to keep, and marks in a script](0482-a-list-to-keep-and-marks-in-a-script.md) |
