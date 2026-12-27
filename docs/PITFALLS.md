@@ -1249,9 +1249,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `au_react` took the text for a script of the user's and ran it first, and the text ran `au_react`. In the same way "no more rare finds" lost a chest's own treasure once a text stood in front, and so
   did an area with a quest. Each library looked only at the script that stands first. Now all of them use `in_front` and `taken_out`, which know the whole row. Test:
   `test_two_that_run_what_was_there_before_never_run_each_other`.
-- **A story lost its paragraphs, and had two rarities at its end** (`libraries/rarities/finds.py`): `palette.spoken` makes one line of a text, so the last paragraph was not found again and the new one
-  stood behind the old one. It is for names. A text that is changed and written again is read with `colortext.read`, which keeps lines and colors. Test:
-  `test_a_find_says_how_rare_it_is_and_only_once`.
 - **A new conversation, and the quest was gone** (`library.py` of campaigns): the lines of a quest stand in the conversation of whoever asks for it, so another one took them away. Whoever writes a
   conversation goes through `jobs.TALKS`, and there the lines come into the new one. Test: `test_one_after_the_other_and_a_conversation_of_the_user`.
 - **A hunt for people whom nobody has to fight** (`questing.py`): whoever was made from words that the game doesn't know as a monster came as a peaceful commoner, so nobody attacked. Made for a hunt
