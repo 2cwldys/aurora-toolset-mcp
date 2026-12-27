@@ -108,15 +108,18 @@ def read_table(name, haks=()):
     name, haks = table_name(name), tuple(haks)
     try:
         sign = terrain.sign_of(name, haks)
-        if (kept := at_hand.get((name, haks))) and kept[0] == sign:  # not even its bytes are asked for again
-            return kept[1].copy(), kept[2]
+    except (ValueError, OSError):  # there is none, or no game on this computer: found_file says which, or somebody put other files in its place
+        sign = None
+    if sign and (kept := at_hand.get((name, haks))) and kept[0] == sign:  # not even its bytes are asked for again
+        return kept[1].copy(), kept[2]
+    try:
         data, origin = found_file(name, haks)
     except ValueError:
         near = alike(name)
         raise ValueError(f"There is no {name} in the module's haks or the game." + (f" Similar: {', '.join(near)}" if near else "")) from None
     table = apart(data)
     at_hand.pop((name, haks), None)
-    if not (len(sign) == 3 and isinstance(sign[2], int) and time.time_ns() - sign[2] < SETTLED):
+    if sign and not (len(sign) == 3 and isinstance(sign[2], int) and time.time_ns() - sign[2] < SETTLED):
         at_hand[name, haks] = sign, table, origin
     while len(at_hand) > 128:
         at_hand.pop(next(iter(at_hand)), None)
