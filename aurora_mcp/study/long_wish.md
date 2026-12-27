@@ -69,17 +69,16 @@ Each of these happened with the wish above.
 |---|---|
 | The call the program writes for the cellar is refused: *"harborvillage has no building or door 'cellar' with a doorway"* | The program asks for a cellar inside the village, but a cellar lies under a house. Make the inside of the inn with `stairs down` first, and the cellar behind the stairs, as the [lesson](lesson_long_wish.md) does |
 | The barrels of the cellar are put into the village square | The first `new_area` names the cellar as a room of the village. Read where the answer says they are |
-| The count under a preview names the smugglers and barrels as *missing*, although they stand there | It looks only in the village. `review_area` counts what lies behind the doors |
-| *"her son Pim"* counts as *missing*, and its call is `a son Pim stands beside the Marta` | The words name nobody. Say the boy in a sentence of his own, as here, and call `make_person` with your own words |
+| *"her son Pim"* counts as *missing*, and its call is `a son Pim stands beside the Marta` | No file tells whose son Pim is, and the written call does not say *her son Pim*. Say to the user that the boy is her son, and call `make_person` with your own words |
 | *"Pim is a frightened boy who hides"* | `frightened` can only show in what he says, and `hides` is not used. Put him into a corner |
 | A step is taken out, and everything behind it fails | The answer says `LEFT OUT` for each such step. Make the step again another way |
-| Every step is taken out of a preview | The call ends in `IndexError`. Ask for the wish anew |
+| Nothing of the rest can stand without the step that was taken out | The answer says `Preview 1 is gone` and nothing was made. Ask for the wish anew |
 
 ## For agents
 
 - Read the whole wish first, then make the place, then the things, then the people, then what they say. Don't ask the user after each sentence: everything joins one preview.
 - Take the calls that the program suggests, but read what each answers. A refused call names what there is.
-- `review_area` counts the area you name and what lies behind its doors. Believe it rather than the count under a preview.
+- `review_area` counts the area you name and what lies behind its doors. The count under a preview looks into all areas of the wish.
 - Say `LEFT OUT`, `LEFT OVER` and `NOT POSSIBLE` to the user in plain words. They mean that a step or a word was not made.
 - What the check calls *"No library can check"* needs eyes: look at the picture, or say that it is untested.
 - Ask once, after all of it. Nothing is made before the user's yes.
