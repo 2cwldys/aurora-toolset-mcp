@@ -714,7 +714,9 @@ The painter is optional and runs on your own computer: [how to get it](#-painted
 
 ## 🔮 Painted first, if you like
 
-**See some pictures before anything is built.** Stable Diffusion paints them on your own computer. You take one, and your agent builds after it.
+**See some pictures before anything is built.**<br>
+Stable Diffusion paints them on your own computer.<br>
+You take one, and your agent builds after it.
 
 > *A watchtower of the elves on a snowy pass.*
 
