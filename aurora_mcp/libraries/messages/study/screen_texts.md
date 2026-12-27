@@ -42,7 +42,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 1. Have an area with something in it, or ask for one: *"an old crypt with a chest, an altar and two coffins"*.
 2. *"When somebody enters, 'The Drowned Bell' appears at the top of the screen in gold, for six seconds."* The preview opens, and the text plays at once, where players will see it.
 3. *"When they open the chest, 'It is cold as ice...' floats over their head."* It joins the same preview.
-4. On the right the page lists all texts with a small arrow. Click one, and it plays again, with its color and for its time.
+4. On the right, under **Texts on the screen**, the page lists them all, as in the picture at the top: the words, and below them when they come, where, and for how long. Click one and it plays at its place, as a player would see it, a window or a black screen too. Click it again and it goes.
 5. Something is wrong? Say it: *"the first one is too long, let it stay for four seconds"*. Only then say yes.
 6. Walk in once in the game. The page draws the letters a little larger than the game may do on a big screen: how large they really are your game decides.
 
