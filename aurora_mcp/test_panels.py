@@ -369,6 +369,17 @@ class Chosen(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no place 'nose'"):
             self.rows("item for nose")
 
+    def test_the_backpack_is_beside_what_they_wear(self):
+        for key, tool, given in (("blueprint:ada.utc", "edit_blueprint", {"name": "ada", "kind": "creature"}), ("thing:hall/creature/0", "set_properties", {"what": "hall > creature/0"})):
+            with self.subTest(key):
+                its = lambda: {tab["name"]: [field for field in tab["fields"] if field["label"] == "Add Items"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"]}
+                self.assertEqual(([name for name, those in its().items() if those], its()["Inventory"][0]["title"]), (["Inventory"], "Carries"))
+                self.assertEqual([field["label"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"] if tab["name"] == "Inventory" for field in tab["fields"]], ["Wears", "Add Items"])
+                called(tool, **given, values={"Add Items": "nw_wswdg001"})
+                self.assertEqual([row[:3] for row in its()["Inventory"][0]["now"]], [["nw_wswdg001", "Dagger", 1]])
+                called(tool, **given, values={its()["Inventory"][0]["gone"]: "nw_wswdg001"})
+                self.assertEqual(its()["Inventory"][0]["now"], [])
+
     def test_the_powers_of_an_item(self):
         called("edit_blueprint", name="blade", kind="item", copy_of="nw_wswls001", values={"Name": "Blade"})
         its = self.now("Properties", "blueprint:blade.uti")

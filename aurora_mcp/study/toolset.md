@@ -68,7 +68,7 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 
 - change the settings of several things together,
 - make a blueprint out of one that is there. What is new comes from your own words,
-- choose single spells for somebody who casts, or what lies in their backpack. Their spells follow from the class and its levels, and your agent does both.
+- choose single spells for somebody who casts. They follow from the class and its levels, and your agent changes them.
 
 ## The bar at the top
 
@@ -141,7 +141,7 @@ Ada guards the gate now. She needs a sword, she should strike twice, and once a 
 </div>
 
 1. **Click her** and open the tab *Inventory*. Each place on the body has a line of its own.
-2. **Click the line *Right hand*.** The list has only what a hand can hold, from the game, your haks and your own items. Type *sword* and click one. The cross takes it off again.
+2. **Click the line *Right hand*.** The list has only what a hand can hold, from the game, your haks and your own items. Type *sword* and click one. The cross takes it off again. What she only carries stands below, under *Carries*.
 3. On the tab *Feats and Spells* press **Add** below *Feats* and type a part of the name. Whoever needs a feat to hold a weapon gets that one by itself.
 4. ***Special Abilities*** are what somebody does like a spell. Each click on the same one is once more a day.
 5. **Give an item powers.** Open *Blueprints* and *Items* in the list of the module, click yours, and on the tab *Properties* press **Add**: first the power, then how strong it is. The list has only what this kind of item can have, so a robe gets no arrows.

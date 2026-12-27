@@ -296,6 +296,9 @@ def filled(kind, fields, on, placed="", area=""):
         for label, (field, asks) in those.items():
             if not placed or label != "Category":
                 add(tab, label, asks, field)
+    if kind == "creature" and (bag := next((one for one in tabs.get("Advanced", ()) if one["label"] == "Add Items"), None)):  # beside what they wear, where people look for it
+        tabs["Advanced"].remove(bag)
+        tabs.setdefault("Inventory", []).append(bag | {"title": "Carries"})
     if placed:
         try:
             tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]

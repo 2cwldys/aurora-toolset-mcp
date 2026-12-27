@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet and several things in one window.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 61 %.** 147 of 266 things, 35 partly, 84 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 62 %.
+**By hand: 62 %.** 148 of 266 things, 34 partly, 84 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 63 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -27,7 +27,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 41 % | 85 % |
 | What stands in an area | 35 | 64 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
-| Settings windows | 76 | 89 % | 96 % |
+| Settings windows | 76 | 90 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 69 % | 92 % |
 | Scripts | 16 | 37 % | 79 % |
@@ -168,9 +168,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
 | Check the spelling | String Edit > Spelling | - | not yet | - | |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
-| Creature: what they wear and carry | Creature Editor > Inventory | Creatures | partly | yes | what they wear, place by place: `fields.js: worn`; the backpack isn't there yet, `set_properties` |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Creature: what they wear and carry | Creature Editor > Inventory | Creatures | yes | yes | place by place, and the backpack below: `fields.js: worn`, `set_properties` |
 | Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | yes | yes | `fields.js: powers`, `edit_blueprint` |
 | Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | yes | yes | `haks.js: haks`, `add_haks` |
 | Module: Basic | Edit > Module Properties | Module Properties | yes | yes | `settings: module/Basic`, `set_properties` |
