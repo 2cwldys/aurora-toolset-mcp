@@ -1,10 +1,11 @@
 """What the files that a tool would write look like on the preview page"""
 import itertools
 
+import colortext
 import doll
 import tilebook
 from module_check import load_gff
-from scenes import Worn, palette_name
+from scenes import Worn, palette_name, told_of
 
 MOST = 8  # people side by side in one picture. Of more one sees no face
 SHOWN = 24  # buildings of a tileset, if nobody asked for some of them
@@ -48,7 +49,7 @@ def alone(on, kind, code, side=768):
 
 def titled(names, people=0):
     """(what a picture is called, all names in it). names: of what it shows, people: so many of them, the first ones, are somebody"""
-    names = [name for name in names if name.strip()]
+    names = [colortext.plain(name) for name in names if name.strip()]  # cut off in the middle a color would never end
     title = ", ".join(dict.fromkeys([f"{people} people", *names[people:]] if people > 1 else names))
     return title if len(title) < 60 else f"{title[:57]}...", ", ".join(dict.fromkeys(names))
 
@@ -63,6 +64,7 @@ def pieces(on, kind, fields, name="", both=False):
     if kind == "utd":
         return [on.door(fields, name)]
     first = on.carried(fields, name)
+    first = first._replace(tells=[*first.tells, *told_of(fields)])  # a find with a story looks like any other sword
     if both and "ArmorPart_Torso" in fields:
         return [first, on.creature({"Appearance_Type": 6, "Gender": 1, "Equip_ItemList": [Worn(doll.CHEST, fields)]}, " ")]
     return [first]

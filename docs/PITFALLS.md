@@ -487,6 +487,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A name in color was painted with its signs** (`album.js`, `tryout.py`): over things side by side stood `<#b880fe>Lampkeeper</>`, and a long title was cut off in the middle of a color. The picture
+  paints the name in its color now, and titles have none. A name for which there was no room below was left out; it goes above now. Test: `test_text_in_color_is_seen_in_color`.
 - **A sling was not in its picture** (`stage.py`): the skin of a sling has the same name as the sling, and the preview took the place of the one for that of the other. Alone one saw an empty picture,
   and beside other things it stood a meter away from its name. 15 of the 16 slings of the game are like that. The place of a skin is counted from what it hangs on now, not looked up by its name. Test:
   `test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model`.
