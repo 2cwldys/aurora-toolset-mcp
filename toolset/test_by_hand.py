@@ -649,7 +649,8 @@ class ByHand(unittest.TestCase):
 
     def test_the_file_window_goes_back_and_gives_away_and_saves_under_another_name(self):
         """All with clicks: what has changed since an earlier state, that state again, an area as an .erf, and a second module"""
-        saw, _ = self.seen("with_files.mjs", before=lambda files: {**files, "old_idea.nss": b"void main()\n{\n}\n"})
+        saw, _ = self.seen("with_files.mjs", haks={"oak": {"oak_chest.utp": test_haklist.chest("Oak Chest")}},
+                           before=lambda files: {**files, "module.ifo": test_haklist.with_haks(files["module.ifo"], "oak"), "old_idea.nss": b"void main()\n{\n}\n"})
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
         self.assertIn("is back to how it was at", saw["back"][1])
@@ -658,6 +659,11 @@ class ByHand(unittest.TestCase):
         self.assertFalse(saw["lone"])  # one click, and it is open
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
+        with self.subTest("packed for players, with its hak and a text"):
+            self.assertEqual(saw["pack"], ["oak.hak, less than 0.1 MB"])
+            for words in ("yard 0.9.zip", "modules/yard.mod", "hak/oak.hak", "Somebody else made oak?"):
+                self.assertIn(words, saw["packed"])
+            self.assertNotRegex(saw["packed"], "leave_out|the user|an agent")
         self.assertIn("1 area: Hall", saw["holds"])
         self.assertLessEqual({"yard", "Yard by night"}, {*saw["modules"]})
 

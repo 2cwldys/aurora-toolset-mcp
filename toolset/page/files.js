@@ -39,6 +39,7 @@ export const WAYS = [
   ['How it was earlier', 'Look what has changed since, and go back'],
   ['Bring in an .erf', 'Areas, people, things and scripts that somebody packed'],
   ['Give away as an .erf', 'What you pick, with all that belongs to it'],
+  ['Pack it for players', 'A folder and a .zip with all that the module needs, and a text for them'],
   ['Compile all scripts', 'As after a change in one that others take in'],
   ['What nobody uses', 'Scripts, talks, blueprints and areas that nothing else names'],
   ['Another module', 'All modules of your game, and a new one']];
@@ -48,7 +49,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, compiled, idle, on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, compiled, idle, on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];
@@ -75,6 +76,37 @@ export function files(on, at = '') {
       await on.open(name);
       notice(`You are in ${name} now. ${on.name} is as it was.`, { long: 7000 });
     }, 'Save it');
+  }
+
+  /** The module with its haks, texts and music, each in the folder where a player's game looks for it, see aurora_mcp/release.py */
+  async function pack() {
+    const { rows } = await during('Looking what it needs', read('choices', 'haks'));
+    const without = new Set(rows.filter(([, size]) => size === null).map(([name]) => name));
+    const line = (words, one) => { const label = element('label', words, { className: 'named' }); label.append(one); return label; };
+    const version = element('input', undefined, { maxLength: 20, autocomplete: 'off', spellcheck: false, placeholder: '1.0, and one more each time' });
+    const about = element('textarea', undefined, { rows: 4, maxLength: 4000, placeholder: 'What it is about, for how many players and which level. Empty: the description of the module' });
+    const ticks = rows.filter(([name]) => !without.has(name)).map(([name, size]) => {
+      const label = element('label', undefined, { className: 'takes' }), box = element('input', undefined, { type: 'checkbox', checked: true });
+      box.addEventListener('change', () => (box.checked ? without.delete(name) : without.add(name)));
+      label.append(box, element('span', `${name}.hak, ${size < 0.1 ? 'less than 0.1' : size} MB`));
+      return label;
+    });
+    show('Pack it for players', [element('p', 'Players unzip it into their Neverwinter Nights folder, and all is where it belongs.'), line('Version', version), line('For the players', about),
+      ...(ticks.length ? [element('p', 'These haks go with it. Take the tick away from what players get elsewhere, such as the CEP: the text tells them that they need it.'), ...ticks] : [])],
+    [['Back', home], ['Pack it', () => written(version.value.trim(), about.value.trim(), [...without].filter((name) => rows.find(([one, size]) => one === name && size !== null))).catch(wrong), true]]);
+  }
+
+  async function written(version, about, away) {
+    const said = await during('Packing it', call('make_release', { version, about, leave_out: away }));
+    const [first, holds, ...rest] = said.split('\n'), whole = first.startsWith('Ready');
+    const others = /^Not made with this tool: ([^.]+)\./m.exec(said)?.[1];
+    const box = element('div', undefined, { className: 'packed' });
+    box.append(...[element('p', first.replace(/^[A-Z][A-Za-z ]+: /, ''), { className: 'word' }),
+      ...rest.filter((line) => /^MISSING OR BROKEN|^Note:/.test(line)).map((line) => element('p', line.replace(/^MISSING OR BROKEN: /, 'Missing or broken: ').replace(/^Note: /, ''))),
+      others ? element('p', `Somebody else made ${others}? Then ask them whether you may pass it on, or pack it again without it.`) : null,
+      ...rest.filter((line) => line.startsWith('From other modules')).map((line) => element('p', line)),
+      note(holds), note('Try it once as a player would: in a game folder that has none of your haks.')].filter(Boolean));
+    show(whole ? 'It is packed' : 'It is packed, but something is missing', [box], [['Back', home], ['Good', null, true]]);
   }
 
   /** Every script goes through the compiler. Those that it doesn't understand stand there with what is wrong, and a click goes to them */

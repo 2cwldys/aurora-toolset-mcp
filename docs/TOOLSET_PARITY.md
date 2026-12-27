@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 82 %.** 201 of 266 things, 35 partly, 30 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
+**By hand: 82 %.** 202 of 266 things, 35 partly, 29 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
 
 **By an agent: 91 %.** 201 of 233 things, 25 partly, 7 not yet.
 
@@ -33,7 +33,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Scripts | 16 | 75 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 37 % | 83 % |
-| Check, build and play | 13 | 53 % | 77 % |
+| Check, build and play | 13 | 61 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
@@ -345,12 +345,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 |---|---|---|---|---|---|
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
-| Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
 | Content for players over NWSync | - | Build > Publish to NWSync | not yet | partly | `play_with_friends` writes the folder and reads it back; sending it, and cleaning it up, is left to the user |
 | In one area | Build > Verify Area | Build > Verify Module | partly | yes | the check looks at all of them: `check.js: look`, `review_area` |
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| Give it to others with all it needs | - | Pack | yes | yes | in the *File* window: `files.js: pack`, `make_release` |
 | Write the list down, or show only some of it | Export To File, Advanced | filters | yes | - | `check.js: sift` |
 | What nobody uses any more | - | Unused | yes | yes | `files.js: idle`, `inspect_module` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
