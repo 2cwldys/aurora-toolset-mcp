@@ -74,6 +74,8 @@ has thousands of details, and a model of this game some hundred faces.
 <img src="../../../../docs/images/imagine_tower.webp" alt="At the left a painted wooden tower with snow on its roof, four curved horns at its corners, pointed windows and doors, icicles and ivy. At the right the same tower as a model on a snowy clearing with trees around it: the snowy ledge, the arches, the doors and the four horns are there. An elf with a longbow and a white cloak stands before it" width="100%">
 </div>
 
+**It fits the hand.** A shaft gets as thin as those of the game, also if it was painted thicker: about 5 cm for a staff, 4 cm for a trident. You want it larger? Say *"a massive staff"* or *"as thick as on the picture"*.
+
 **5. Compare, and say yes.** Shall the head of the finished model be bigger still? Say so: *"a bigger head"*. As always nothing is in your module before your yes.
 
 ## The head of a mace

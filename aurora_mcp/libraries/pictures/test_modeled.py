@@ -182,6 +182,35 @@ class Modeled(unittest.TestCase):
             self.assertEqual(modeled.wording.flanges(what), many, what)
             self.assertEqual("no ball and has no spikes" in modeled.wording.built(what), bool(many), what)
 
+    def test_a_shaft_fits_the_hand_unless_they_want_it_larger(self):
+        """A staff and a trident were built as thick as they were painted: 7 cm, and no hand closed around them. The owner saw it at once"""
+        def stick(half, head, at=0.9):
+            """A square shaft from -0.8 to 1.4 m with a broad head on top"""
+            spots, faces = [], []
+            for low, high, wide in ((-0.8, at, half), (at, 1.4, head)):
+                n = len(spots)
+                spots += [(x * wide, y * wide, z) for z in (low, high) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                faces += [(n + a, n + (a + 1) % 4, n + 4 + (a + 1) % 4) for a in range(4)] + [(n + a, n + 4 + (a + 1) % 4, n + 4 + a) for a in range(4)]
+            return [glb.Part(None, spots, [(0, 0, 1)] * len(spots), [(0, 0)] * len(spots), faces)]
+
+        def thick(parts):
+            return round(max(high - low for low, high in modeled.section(parts)), 3)
+        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)):
+            parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", "a wizard's staff")
+            self.assertEqual((round(thick(parts), 2), round(modeled.head_of(parts), 3)), (0.05, 0.15), said)
+            self.assertIn("5 cm in the hand", said[0])
+            self.assertEqual(sorted({spot[2] for part in parts for spot in part.spots}), [-0.8, 0.9, 1.4], "it stays as long as it was")
+            for words in ("a massive staff", "a staff as thick as on the picture", "a staff with a thicker shaft"):
+                parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", words)
+                self.assertEqual((thick(parts), modeled.head_of(parts)), (0.08, 0.24), words)
+                self.assertIn("8 cm thick in the hand", said[0])
+            self.assertEqual(modeled.in_hand(stick(0.02, 0.06), "wdbqs", "a staff")[1], [], "one that fits is left alone")
+            self.assertEqual(modeled.in_hand(stick(0.04, 0.12), "wswls", "a sword")[1], [], "a blade has no shaft")
+
+    def test_the_games_own_are_measured(self):
+        """The limits are those of the weapons that the game has, and not numbers of ours: here the staff of the small game"""
+        self.assertEqual([round(value, 3) for value in modeled.held("wdbqs")], [0.04, 0.04, 0.14])
+
     def test_a_name_in_one_word_or_in_two(self):
         """"A morning star with rusty spikes" was no item at all, so nothing was built after its picture"""
         import wardrobe

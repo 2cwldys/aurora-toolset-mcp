@@ -168,6 +168,70 @@ def reach(cls, haks=()):
     return tuple(sorted(end[i] for end in ends)[len(ends) // 2] for i in range(4)) if ends else (-0.2, 0.8, -0.05, 0.05)
 
 
+# ---- does it fit the hand -----------------------------------------------------------------------------------------------------
+SHAFTS = ("hammer", "axe", "mace", "pole", "staff")  # of these kinds the hand holds a shaft. A blade has a grip as flat as it is painted
+STOUT = re.compile(r"\b(?:thick|thicker|stout|massive|oversized|huge|giant|gigantic|enormous)\b", re.I)  # they want it larger than what fits a hand
+HAND = 0.06  # so far above and below the origin the hand reaches, in meters
+
+
+def section(parts):
+    """((left, right), (front, back)) of what is in the hand, in meters, or None if nothing is there"""
+    found = ([], [])
+    for part in parts:
+        for face in part.faces:
+            spots = [part.spots[n] for n in face[:3]]
+            for a, b in zip(spots, spots[1:] + spots[:1]):
+                for z in (-HAND, 0, HAND):
+                    if a[2] != b[2] and (a[2] - z) * (b[2] - z) <= 0:
+                        for axis in (0, 1):
+                            found[axis].append(a[axis] + (z - a[2]) / (b[2] - a[2]) * (b[axis] - a[axis]))
+    return tuple((min(some), max(some)) for some in found) if found[0] else None
+
+
+def head_of(parts):
+    """How broad the upper third is, in meters"""
+    low, high = glb.box(parts)
+    some = [spot for part in parts for spot in part.spots if spot[2] > high[2] - 0.35 * (high[2] - low[2])]
+    return max(max(spot[axis] for spot in some) - min(spot[axis] for spot in some) for axis in (0, 1))
+
+
+@functools.cache
+def held(cls, haks=()):
+    """(how thick the game's own of a kind are in the hand, usually, and the thickest, how broad their heads are), in meters, or None if it has none"""
+    grips, heads = [], []
+    for shape in range(1, 26):
+        names = [f"{cls}_{part}_{shape:02}1" for part in "bmt"]
+        if all(f"{name}.mdl" in modelbox.game() for name in names):
+            parts = [part.moved(lambda q: (q[0], q[2], -q[1])) for name in names for part in modelbox.of_game(name) or () if part.spots]
+            if parts and (cut := section(parts)):
+                grips.append(max(high - low for low, high in cut))
+                heads.append(head_of(parts))
+    return (sorted(grips)[len(grips) // 2], max(grips), sorted(heads)[len(heads) // 2]) if grips else None
+
+
+def in_hand(parts, cls, words="", haks=()):
+    """A picture shows a shaft as thick as it was painted, and no hand would close around it: here it gets as thin as the game's own, and a head that is far too broad for its kind gets smaller. What lies
+    farther out, such as the outer points of a trident, stays where it is. Whoever says "thicker" or "massive" gets it as it was painted -> ([glb.Part], what is said about it)"""
+    if KIND_OF.get(cls) not in SHAFTS or not (usual := held(cls, haks)) or not (cut := section(parts)):
+        return parts, []
+    most = usual[0] * 1.05
+    thick, broad = max(high - low for low, high in cut), head_of(parts)
+    if STOUT.search(words):
+        return parts, [f"It is {thick * 100:.0f} cm thick in the hand, because they wanted it large. Those of the game have {usual[0] * 100:.0f} cm, so the fingers may sink into it"] if thick > usual[1] else []
+    thin, small = min(1.0, most / thick), min(1.0, usual[2] * 1.25 / broad)
+    if thin > 0.97 and small > 0.97:
+        return parts, []
+    middle = [(low + high) / 2 for low, high in cut]
+    inner, outer = thick / 2, max(broad / 2, thick / 2 + 0.001)
+
+    def nearer(value, axis):
+        far = abs(value - middle[axis])
+        new = far * thin if far <= inner else inner * thin + (far - inner) * max(0.0, outer * small - inner * thin) / (outer - inner) if outer - inner > 0.01 else far * thin
+        return middle[axis] + (new if value > middle[axis] else -new)
+    return ([part.moved(lambda q: (nearer(q[0], 0), nearer(q[1], 1), q[2])) for part in parts],
+            [f"So that it fits a hand, it is thinner than on the picture: {most * 100 if thin < 1 else thick * 100:.0f} cm in the hand, as those of the game. \"As thick as on the picture\" leaves it as it was painted" if thin <= 0.97 else "Its head is smaller than on the picture, nearer to those of the game"])
+
+
 # ---- the thing ------------------------------------------------------------------------------------------------------------
 def carve(wish, haks=()):
     """-> ([glb.Part], what is said about it)"""
@@ -186,9 +250,11 @@ def carve(wish, haks=()):
     if wish.cls.startswith("ash"):  # the hand is behind it
         near = max(p[1] for p in parts[0].spots)
         parts = [part.moved(lambda q: (q[0], q[1] - near - max(0.03, back), q[2])) for part in parts]
+    parts, fitted = in_hand(parts, wish.cls, " ".join((*wish.history, wish.said)), haks)
     usual = usual_high - usual_low
     said = [f"Its outline, its proportions and its paint are those of the picture. It is {high - low:.2f} m long{f', where the usual one of the game has {usual:.2f} m' if abs(high - low - usual) > 0.02 else ' like those of the game'}. "
             "A picture shows one side, so how deep it is was chosen for its kind"]
+    said += fitted
     said += [f"Changed on the picture before that: {', '.join(sized)}"] if sized else []
     said += [f"NOT DONE: {', '.join(left)!r}: colors and ornaments are those of the picture. imagine(what, like={str(wish.file)!r}, different=\"these words\") changes the picture, they take it, and this same call builds after it"] if left else []
     if light:
