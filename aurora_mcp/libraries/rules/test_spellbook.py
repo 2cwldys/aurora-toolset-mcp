@@ -276,6 +276,10 @@ class Tables(Made):
 
 
 class Light(Made):
+    def test_what_falls_from_the_sky_is_not_blue(self):
+        self.assertIsNone(self.read("Rain of Embers: fire rains from the sky, wizard 4, 6d6 fire damage").color)
+        self.assertEqual(self.read("Frost Ray: a sky blue ray, wizard 2, 3d6 cold damage").tone, "sky blue")
+
     def test_a_model_in_another_color(self):
         fx = spellfx.Effects(lambda name: hakbox.Table(self.files[f"{name}.2da"]), self.files.get)
         name = fx.model("vim_test", spellfx.light("blue"))
