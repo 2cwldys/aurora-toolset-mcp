@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 80 %.** 196 of 266 things, 35 partly, 35 not yet. Of what the Aurora toolset has it is 85 %, and of what Moonglow has 81 %.
+**By hand: 80 %.** 197 of 266 things, 35 partly, 34 not yet. Of what the Aurora toolset has it is 85 %, and of what Moonglow has 81 %.
 
 **By an agent: 91 %.** 200 of 233 things, 25 partly, 8 not yet.
 
@@ -24,7 +24,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
-| Looking at an area | 18 | 77 % | 85 % |
+| Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 82 % | 94 % |
 | The ground | 17 | 79 % | 79 % |
 | Settings windows | 76 | 93 % | 96 % |
@@ -74,12 +74,12 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | yes | - | `layers.js: lid` |
 | A map of it as a picture | - | Export Minimap | yes | partly | by hand from above in 3D: `ruler.js: plan`; `area_map` draws it in letters |
 | Measure a way | - | Ruler | yes | yes | `ruler.js: words`, `area_map` |
 | See where one can walk | Environment > Render AABB Nodes | Walkmesh | yes | yes | `layers.js: walk`, `area_map`, `review_area` |

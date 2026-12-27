@@ -32,6 +32,7 @@ Here you say nothing, you click. This is what is there today:
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Turn a whole area | Choose the area, *Turn all of it* at the right: left, right or around. All that stands there turns with it |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
+| Look into houses and over walls | *Show*, *Cut off what is higher than*: 1, 2, 3 or 6 m. The mouse finds the floor behind the wall, too |
 | Look at only some of what the check found, or keep its list | *Check*, and a word into the field above the list. *Save as text* writes down what is shown |
 | Give several areas, or several blueprints, the same setting | Ctrl and a click on each at the left, or Shift for all up to there. What all of them have stands at the right |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |

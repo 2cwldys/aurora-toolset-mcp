@@ -679,6 +679,11 @@ class ByHand(unittest.TestCase):
             self.assertRegex(third, r"^\d+\.\d m, all of it \d+\.\d m\. Running: ")
             self.assertGreater(float(third.split("all of it ")[1].split(" m")[0]), end[0])
             self.assertEqual((saw["after"], len(start)), (["", True, True], 2))  # nothing is held, written or chosen by it
+        with self.subTest("walls that are cut off give no black tops, and all is back with one click"):
+            before, less, some, after, none = saw["cut"]
+            self.assertGreater(before, 500)
+            self.assertLess(less, before / 10)
+            self.assertEqual((some, after, none), ("Show (cut at 1 m)", before, "Show"))
         with self.subTest("the hall from above is a picture"):
             wide, high, lit, title = saw["map"]
             self.assertEqual((wide, high, title), (576, 576, "Hall from above"))
