@@ -18,7 +18,7 @@ You tell a quest as you would tell it to a friend, and what is unclear is asked 
 - With two crypts, say which one.
 - Want a certain potion? Name it: *"a potion of heal"*.
 - **Local agents** use the same call as before, `make_quest`.
-- **Pitfalls** each with a test, in [the list](../docs/PITFALLS.md).
+- **Pitfalls** each with a test, in [the list](../aurora_mcp/guides/pitfalls.md).
 - **Wiki** small: [Quests](../aurora_mcp/libraries/campaigns/study/quests.md), now with pictures of the village and the crypt
 
 ## Commits in it
