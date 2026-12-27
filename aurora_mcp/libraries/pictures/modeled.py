@@ -190,30 +190,6 @@ def section(parts):
     return tuple((min(some), max(some)) for some in found) if found[0] else None
 
 
-@functools.cache
-def fist():
-    """How thick a shaft can be that is out of sight in every fist, in meters, or None without the game. A fist of the game is one solid piece, so this is the room between the spot where it holds something and
-    its skin, and it counts for the smallest of them: what is made is for everybody"""
-    rooms = []
-    for body in (f"p{sex}{race}0" for sex in "mf" for race in "hedago"):
-        bones, hand = (modelbox.game().get(f"{name}.mdl") for name in (body, f"{body}_handr001"))
-        if not bones or not hand or not (joint := modeltext.read(bones).node("rhand")):
-            continue
-        spot, near = joint.place[0], []
-        for node in modeltext.read(hand).nodes:
-            spots = [[float(value) + node.place[0][n] - spot[n] for n, value in enumerate(row[:3])] for row in node.tables.get("verts", ())]
-            for face in node.tables.get("faces", ()):
-                three = [spots[int(n)] for n in face[:3]]
-                ends = [(a[0] - a[1] / (b[1] - a[1]) * (b[0] - a[0]), a[2] - a[1] / (b[1] - a[1]) * (b[2] - a[2])) for a, b in zip(three, three[1:] + three[:1]) if a[1] * b[1] < 0]
-                if len(ends) == 2:
-                    (x, y), (dx, dy) = ends[0], (ends[1][0] - ends[0][0], ends[1][1] - ends[0][1])
-                    along = max(0.0, min(1.0, -(x * dx + y * dy) / (dx * dx + dy * dy or 1)))
-                    near.append(math.hypot(x + along * dx, y + along * dy))
-        if near:
-            rooms.append(2 * min(near))
-    return min(rooms) if rooms else None
-
-
 def head_of(parts):
     """How broad the upper third is, in meters"""
     low, high = glb.box(parts)
@@ -236,11 +212,11 @@ def held(cls, haks=()):
 
 
 def in_hand(parts, cls, words="", haks=()):
-    """A picture shows a shaft as thick as it was painted, and no hand would close around it: here it gets so thin that every fist of the game closes around it, see fist(), and a head that is far too broad for its kind gets smaller. What lies
+    """A picture shows a shaft as thick as it was painted, and no hand would close around it: here it gets so thin that every fist of the game closes around it, see modelbox.fist, and a head that is far too broad for its kind gets smaller. What lies
     farther out, such as the outer points of a trident, stays where it is. Whoever says "thicker" or "massive" gets it as it was painted -> ([glb.Part], what is said about it)"""
     if KIND_OF.get(cls) not in SHAFTS or not (usual := held(cls, haks)) or not (cut := section(parts)):
         return parts, []
-    most = min(usual[0] * 1.05, room * CORNER) if (room := fist()) else usual[0] * 1.05
+    most = min(usual[0] * 1.05, room * CORNER) if (room := modelbox.fist()) else usual[0] * 1.05
     thick, broad = max(high - low for low, high in cut), head_of(parts)
     if STOUT.search(words):
         return parts, [f"It is {thick * 100:.0f} cm thick in the hand, because they wanted it large. A hand has room for {most * 100:.0f} cm, so the fingers sink into it"] if thick > most * 1.03 else []
