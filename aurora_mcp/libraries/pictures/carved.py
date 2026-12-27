@@ -360,7 +360,7 @@ def parted(mask, kind, middle, thin):
     out, at = [], top
     usual = lambda a, z: (some := sorted(wide[y] for y in range(a, min(end, z) + 1) if y in wide) or [0])[len(some) // 2]
     for a, z in heads:
-        if a > top and (a - top < 0.06 * long or out == [] and a - top < 0.3 * long and wide.get(a - 2, 0) > 0.4 * max(wide.get(y, 0) for y in range(a, z + 1))):
+        if a > top and (a - top < 0.06 * long or kind == "mace" and out == [] and a - top < 0.3 * long or out == [] and a - top < 0.3 * long and wide.get(a - 2, 0) > 0.4 * max(wide.get(y, 0) for y in range(a, z + 1))):
             a = top  # its tip: it gets narrower toward it, and no shaft goes on there
         if kind in ("hammer", "mace"):
             if a > at:
@@ -563,11 +563,52 @@ def turned(rows, thin):
     return spots, laid, faces + [(0, i + 1, i) for i in range(1, around - 1)] + [(end, end + i, end + i + 1) for i in range(1, around - 1)]
 
 
+def spikes(mask, x, y, room):
+    """[(its tip, how wide its foot is)] of all that sticks out of a ball, by how far the outline reaches in each direction: so two spikes whose feet touch are still two"""
+    inside, around = mask.load(), 360
+    def reach(n):
+        dx, dy, far = math.sin(math.radians(n)), -math.cos(math.radians(n)), room
+        while 0 <= (a := int(x + (far + 1) * dx)) < mask.width and 0 <= (b := int(y + (far + 1) * dy)) < mask.height and inside[a, b] > 127:
+            far += 1
+        return far
+    far, out = [reach(n) for n in range(around)], []
+    for n in sorted(range(around), key=lambda n: -far[n]):
+        long = far[n] - room
+        if long < 0.15 * room:
+            break
+        half = room + 0.5 * long
+        ends = [next((k for k in range(1, 45) if far[(n + way * k) % around] < half), 45) for way in (-1, 1)]
+        if any(min(abs(n - other), around - abs(n - other)) <= max(*ends, gap) for other, gap, _, _ in out) or any(far[(n + k) % around] > far[n] for k in range(-ends[0], ends[1] + 1)):
+            continue
+        wide = 2 * half * math.sin(math.radians(min(sum(ends) - 1, 60) / 2))  # half way up it is half as wide as at its foot
+        out.append((n, max(ends), (x + far[n] * math.sin(math.radians(n)), y - far[n] * math.cos(math.radians(n))), min(0.6 * room, max(0.12 * room, 2 * wide))))
+    return [(tip, wide) for _, _, tip, wide in out]
+
+
+def flanges(mask, middle, thin, many):
+    """The head of a mace whose blades stand around the shaft: each one has the outline of the painted head from the shaft on"""
+    beside = mask.copy()
+    beside.paste(0, (0, 0, round(middle), mask.height))
+    points = simpler([(float(a), float(b)) for a, b in ring(beside)], max(1.0, 0.01 * mask.height))
+    core = [(y, max(left, middle - 1.2 * thin), min(right, middle + 1.2 * thin)) for y, left, right in stations(mask, 2.0)]
+    if len(points) < 3 or len(core) < 2:
+        return None
+    spots, laid, faces = turned(core, thin)
+    plate, on, sides = solid(points, depths(beside), [(0, 0.1 * thin), (0.6 * thin, 0.32 * thin)])
+    for n in range(many):
+        begin, much, less = len(spots), math.sin(2 * math.pi * n / many), math.cos(2 * math.pi * n / many)
+        spots += [(middle + (a - middle) * less - c * much, b, (a - middle) * much + c * less) for a, b, c in plate]
+        laid += on
+        faces += [tuple(begin + k for k in face) for face in sides]
+    return spots, laid, faces
+
+
 def ball(mask, far, room):
     """A round head: the largest circle in its outline becomes a ball, and what sticks out of it spikes all around. One that isn't round is turned like a shaft, as deep as it is wide"""
     top, high = min((n for n, row in enumerate(far) if max(row) >= room - 0.01)), len(far)
     x, y = far[top].index(max(far[top])) + 0.5, top + 0.5
-    if math.pi * room ** 2 < 0.55 * mask.histogram()[255]:
+    stand = spikes(mask, x, y, room)
+    if math.pi * room ** 2 < 0.55 * mask.histogram()[255] and len(stand) < 4:
         return turned(stations(mask, 0.05 * room), 1e6) if stations(mask, 1) else None
     spots, laid, faces, around, levels = [], [], [], 14, 8
     for level in range(levels + 1):
@@ -580,36 +621,26 @@ def ball(mask, far, room):
         for n in range(around):
             m, a, b = (n + 1) % around, level * around, (level + 1) * around
             faces += [(a + n, a + m, b + m), (a + n, b + m, b + n)]
-    rest = mask.copy()
-    ImageDraw.Draw(rest).ellipse((x - 1.05 * room, y - 1.05 * room, x + 1.05 * room, y + 1.05 * room), fill=0)
-    rest = rest.point(lambda v: 255 * (v > 127))
-    while (box := rest.getbbox()):
-        start = next(a for a in range(box[0], box[2]) if rest.getpixel((a, box[1])))
-        ImageDraw.floodfill(rest, (start, box[1]), 100)
-        piece, rest = rest.point(lambda v: 255 * (v == 100)), rest.point(lambda v: 255 * (v == 255))
-        dots = [(a + 0.5, b + 0.5) for b in range(*piece.getbbox()[1::2]) for left, right in spans(piece, b) for a in range(left, right)]
-        tip = max(dots, key=lambda dot: math.dist(dot, (x, y)))
-        long = math.dist(tip, (x, y)) - room
-        if long < 0.15 * room or len(dots) < 8:
-            continue
+    for tip, wide in stand:
         way = glb.unit((tip[0] - x, tip[1] - y, 0))
-        half, foot = min(0.4 * room, len(dots) / long), (x + 0.93 * room * way[0], y + 0.93 * room * way[1])
-        begin, side = len(spots), (-way[1] * half, way[0] * half)
+        half, foot = wide / 2, (x + 0.93 * room * way[0], y + 0.93 * room * way[1])
+        side = -way[1] * half, way[0] * half
         corners = [(foot[0] - side[0], foot[1] - side[1], 0), (foot[0], foot[1], half), (foot[0] + side[0], foot[1] + side[1], 0), (foot[0], foot[1], -half), (*tip, 0)]
         on = [(foot[0] - 0.7 * side[0], foot[1] - 0.7 * side[1]), foot, (foot[0] + 0.7 * side[0], foot[1] + 0.7 * side[1]), foot, (x + 0.97 * (tip[0] - x), y + 0.97 * (tip[1] - y))]
-        for turn in range(2 if abs(way[0]) > 0.45 else 1):  # and once more toward the one who looks at it and away from them
-            spots += [(a, b, c) if not turn else (x - c, b, a - x) for a, b, c in corners]
+        for turn in (0, 45, 90, 135) if abs(way[0]) > 0.45 else (0, 90):  # and once more all around it, for a picture shows only those at its edge
+            begin, much, less = len(spots), math.sin(math.radians(turn)), math.cos(math.radians(turn))
+            spots += [(x + (a - x) * less - c * much, b, (a - x) * much + c * less) for a, b, c in corners]
             laid += on
-            faces += [(begin + 5 * turn + a, begin + 5 * turn + (a + 1) % 4, begin + 5 * turn + 4) for a in range(4)]
+            faces += [(begin + a, begin + (a + 1) % 4, begin + 4) for a in range(4)]
     return spots, laid, faces
 
 
-def built(kind, mask, middle, thin, near, back=None):
+def built(kind, mask, middle, thin, near, back=None, blades=0):
     """One part of the thing as a solid, or None if it is only a crumb"""
     if kind == "turned":
         rows = stations(mask, 0.5 * near)
         return turned(rows, thin) if rows else None
-    points = simpler([(float(x), float(y)) for x, y in ring(mask)], near * (0.3 if kind == "stave" else 1))
+    points = simpler([(float(x), float(y)) for x, y in ring(mask)], near * {"stave": 0.3, "plate": 0.4}.get(kind, 1))
     if len(points) < 3 or abs(area(points)) < 12:
         return None
     far, (wide, high) = depths(mask), (max(p[i] for p in points) - min(p[i] for p in points) for i in (0, 1))
@@ -618,7 +649,7 @@ def built(kind, mask, middle, thin, near, back=None):
         half = 0.31 * min(wide, high)
         return solid(points, far, [(0, 0.62 * half), (0.5 * half, half)])
     if kind == "ball":
-        return ball(mask, far, room)
+        return flanges(mask, middle, thin, blades) if blades else ball(mask, far, room)
     if kind == "stave":
         half = 0.012 * high
         return solid(points, far, [(0, 0.5 * half), (min(0.5 * room, 0.6 * half), half)])
@@ -820,9 +851,9 @@ def plain_back(page, mask, wide=0.25):
 
 
 # ---- all of it -----------------------------------------------------------------------------------------------------------
-def carve(picture, kind, low, high, light=None, metal=True):
+def carve(picture, kind, low, high, light=None, metal=True, blades=0):
     """-> [glb.Part] of the thing on a picture, upright from low to high in meters, held at the origin, and its outline is that of the picture. kind: one of KINDS. light: the color in which something on it
-    shines, True for whatever shines there, or None. metal: whether it may be of metal, which mirrors a little"""
+    shines, True for whatever shines there, or None. metal: whether it may be of metal, which mirrors a little. blades: how many flanges the head of a mace has"""
     mask = cut_out(picture, kind == "shield")
     ground = ground_of(picture)
     picture, mask = upright(picture, mask, kind)
@@ -848,7 +879,7 @@ def carve(picture, kind, low, high, light=None, metal=True):
     behind = lambda x, y: (mask.width * (1 + (1 / share - 1) * (0.04 + 0.92 * x / mask.width)), y)
     spots, laid, faces = [], [], []
     for what, alone in parts:
-        if made := built(what, alone, middle, thin, near, behind if kind == "shield" else None):
+        if made := built(what, alone, middle, thin, near, behind if kind == "shield" else None, blades):
             faces += [(a + len(spots), c + len(spots), b + len(spots)) for a, b, c in made[2]]  # rows go down and meters up, so what is seen from the front goes around the other way
             spots += made[0]
             laid += made[1]

@@ -7,6 +7,7 @@ from typing import NamedTuple
 import carved
 from PIL import Image, ImageChops, ImageFilter, ImageMath, ImageStat
 
+DARK = 0.56  # what is darker than so much of the ground is no ground
 LIGHT = (206, 207, 210)  # what is seen where nothing is
 WORDS = "Solid plain bright {0} background like a {0} screen, one flat color without any gradient or shadow, soft even neutral light, nothing else in the picture, no text."
 
@@ -46,18 +47,24 @@ def cleared(picture, ground):
     if usual < 50:
         return None
     much, full = spill(bands), usual / max(key)
-    like = ImageMath.lambda_eval(lambda own: own["convert"](own["min"](own["float"](own["much"]) * 255 / own["max"](own["float"](own["bright"]), 40) / full, 255), "L"), much=much, bright=carved.strongest(rgb))
+    bright = carved.strongest(rgb)
+    like = ImageMath.lambda_eval(lambda own: own["convert"](own["min"](own["float"](own["much"]) * 255 / own["max"](own["float"](own["bright"]), 40) / full, 255), "L"), much=much, bright=bright)
+    lit = lambda dark: bright.point(lambda v: round(255 * min(1.0, max(0.0, (v / max(key) - dark) / 0.12))))
+    inside = ImageChops.multiply(like, lit(DARK))  # iron that mirrors the ground has its hue, but it is darker than the ground
+    like = ImageChops.lighter(inside, ImageChops.multiply(lit(DARK - 0.2), like.point(lambda v: min(255, max(0, (v - 205) * 8)))))  # which has its full hue in the shadow under the thing, too
+    like, inside = (one.filter(ImageFilter.MedianFilter(3)) for one in (like, inside))
     times = max(1, max(rgb.size) // carved.LONG)
     small = like.resize((rgb.width // times, rgb.height // times), Image.Resampling.BOX)
     beside = carved.flooded(small.point(lambda v: 255 * (v > 150)))
     if beside.histogram()[255] < 0.15 * small.width * small.height:
         return None
-    holes = ImageChops.subtract(small.point(lambda v: 255 * (v > 215)), beside.filter(ImageFilter.MaxFilter(3)))  # one looks through it there, as between an axe and its shaft
+    holes = ImageChops.subtract(inside.resize(small.size, Image.Resampling.BOX).point(lambda v: 255 * (v > 215)), beside.filter(ImageFilter.MaxFilter(3)))  # one looks through it there, as between an axe and its shaft
     free = ImageChops.lighter(beside, holes.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))).filter(ImageFilter.MaxFilter(5)).resize(rgb.size, Image.Resampling.BILINEAR).point(lambda v: 255 * (v > 10))
     clear = like.point(lambda v: round(255 * (1 - min(1.0, max(0.0, (v / 255 - 0.22) / 0.55)))))
     near = free.filter(ImageFilter.MaxFilter(9))
     out = Image.merge("RGB", [ImageChops.subtract(band, much) if n in strong else band for n, band in enumerate(bands)])  # its light on the edge of the thing
-    out = Image.composite(out, rgb, near)
+    mirrored = ImageChops.multiply(ImageChops.invert(lit(DARK)), much.point(lambda v: 255 * (v > 6)))  # and what it mirrors of the ground, darkly, is no color of its own
+    out = Image.composite(out, rgb, ImageChops.lighter(near, mirrored))
     alpha = Image.composite(clear, Image.new("L", rgb.size, 255), free)
     return seen_on_light(out, alpha)
 
