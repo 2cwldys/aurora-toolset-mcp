@@ -429,6 +429,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **"All of it together: nothing came for 240 s", and the browser had answered all the time** (`toolset/test_by_hand.py`, `aurora_mcp/phone_browser.mjs`): GitHub's computer ran other tests beside it
+  and was six times slower than ours. What is really stuck shows itself by one answer that doesn't come within 45 s, so the time for all of it together may be long. Measure a long browser test with
+  `AURORA_SLOW_BROWSER=6` before you give it more steps.
 - **A picture was missing though nothing was wrong with it: "The hidden browser that takes the pictures did not start".** Beside much other work a browser needs longer than 15 seconds to start, or
   hangs as it starts. It gets a second try now, with twice the time. Do you still read that sentence? Then the computer is very busy: wait until the big task has ended, and show it again.
 - **A test was red on one computer in ten, for two names had changed places** (`workflow_harness/all_tests.py`): the list of red files had them in the order in which they were ready. What several

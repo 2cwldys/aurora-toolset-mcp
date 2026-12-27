@@ -111,12 +111,12 @@ class ByHand(unittest.TestCase):
             for name, files in (haks or {}).items():
                 test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
-                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400, env=os.environ | {"AURORA_ONE_BROWSER": "240"})
+                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=560, env=os.environ | {"AURORA_ONE_BROWSER": "480"})  # each single answer has 45 s, so this is only for a page that goes in circles
         return got, folder
 
     def test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new(self):
         """On a crowded computer of GitHub the browser never answered. The second one came to a window in which the module was open already, and looked for the list of modules"""
-        ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 240 s")
+        ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 480 s")
         (folder := Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))) / "data").mkdir()  # the browser is still closing its files
         (folder / "stands.txt").write_text("in a queue", "utf-8")
         for answers, many, good in (((STUCK, 0), 2, True), ((0,), 1, True), ((1,), 1, False), ((STUCK, STUCK), 2, False)):  # what is really wrong is told at once
