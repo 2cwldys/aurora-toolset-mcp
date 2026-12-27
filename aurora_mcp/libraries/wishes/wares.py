@@ -94,7 +94,8 @@ def settles(wish, some):
         if row[4]:
             some = [one for one in some if not (one.kind == "thing" and lies(one, hit.start("what"), hit.end("what")))]
             some.append(Demand(hit["what"], "thing", 1, start=hit.start("what"), place=seller.place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", ' + (f'"next_to": "{row[1]} Stall"' if hit["stall"] else f'"next_to": "{telling.called(seller)}"') + "}])"))
-        some.append(Demand(f"sells {hit['what']}", "talk", 1, "", hit.start(), place=seller.place, how=shop([(telling.called(seller), row)])))
+        if not any(one.kind == "shop" and lies(one, hit.start(), hit.end()) for one in some):  # make_shop fills it with just these goods, and opens it
+            some.append(Demand(f"sells {hit['what']}", "talk", 1, "", hit.start(), place=seller.place, how=shop([(telling.called(seller), row)])))
     return some
 
 

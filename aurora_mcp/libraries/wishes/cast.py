@@ -41,6 +41,8 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            (r"\b(?:hide|cower|crouch)(?P<s>s?)\b", r"stand\g<s>"), (r"\b(?:lurk|loiter|linger)(?P<s>s?)\b", r"wait\g<s>"), (r"\btake(?P<s>s?)\s+(?:bets|money|coins|names|notes|tickets|orders)\b", r"stand\g<s>"), (r"\bbet(?P<s>s?)\b(?=\s+(?:at|on)\b)", r"stand\g<s>"),
            (r"\b(?:run|race|hop|trot)(?P<s>s?)\s+(?:from\s+(?P<a>[\w-]+)\s+to\s+(?P=a)|around|about|to and fro)\b", r"wander\g<s> around"), (r"\bwarm(?P<s>s?)\s+(?:his|her|their)\s+hands\b", r"stand\g<s>"),
            (r"\bspeak(?P<s>s?)\s+to\b", r"talk\g<s> with"), (r"\b(?:walk|stroll)(?P<s>s?)\s+(?:around|about)\b", r"wander\g<s> around"), (r"\bsit(?P<s>s?)\s+in\s+a\s+cage\b", r"rest\g<s> in the cage"), (r"\bmourn(?P<s>s?)\b", r"pray\g<s>"))
+# somebody "at a stall", of whom nothing else is said any more since the shop has their goods
+BEHIND = re.compile(r"^(?P<who>(?:(?!\b(?:stand|sit|work|wait|sleep|drink|lean|walk|talk|pray|sing|play|dance|look|eat|haggle|shout)s?\b|(?<=[a-z] )(?<!\ban )(?<!\bthe )(?<!\btwo )(?<!\bthree )(?<!\bsome )(?:cook|guard)s\b)[^,.;])*?)\s+at\s+(?:an?|the|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:stall|booth|counter)\b)", re.I)
 FROM = re.compile(r"\s*\bfrom\s+the\s+(?P<where>(?:(?:far|high|deep)\s+)?(?:desert|north|south|east|west|mountains|islands|jungle|forest|sea|coast|steppe|swamp|city|capital))\b", re.I)
 LEVEL_OF = r"\blevel (\d+)"
 DROPPED = (r"\s*\bgreets?\s+the\s+players?\b", r"\s*\bleads?\s+(?:them|the \w+)\b", r"\s*\bin\s+(?:chains|shackles|irons|fetters)\b", LIVES.pattern, r"\s+(?:who|which|that)\s+(?:live|lives)\b[^,.;]*")
@@ -107,7 +109,7 @@ def plainer(line):
     if (home := FROM.search(line)) and '"' not in line:  # where somebody is from shows in the skin, and they speak of it
         skin = {"desert": " with tan skin", "jungle": " with dark skin", "south": " with tan skin", "north": " with fair skin"}.get(home["where"].split()[-1].lower(), "")
         line = f"{line[:home.start()]}{skin}{line[home.end():]}, says 'It is a long way back to the {home['where'].lower()}, and I miss it already.'"
-    line = TAIL.sub("", line)
+    line = BEHIND.sub(r"\g<who> stand behind the ", TAIL.sub("", line))
     for said, better in PLAINER:
         line = re.sub(said, lambda hit: re.sub(r"\\g<(\w+)>", lambda one: hit[one[1]] or "", better), line, flags=re.I)
     for said in DROPPED:
