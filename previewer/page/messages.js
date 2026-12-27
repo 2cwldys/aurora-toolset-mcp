@@ -1,5 +1,5 @@
 // Texts that appear for a moment in the game: here they stand where a player would read them, in their color, for as long as there, and in the end they blend into their second color as in the game.
-// Python says what there is, see scenes.SHOWS: { text, how, at, seconds, color, fades, chat, title, when, spot }. In a text over a head and in the chat each piece can have a color of its own.
+// Python says what there is, see scenes.SHOWS: { text, how, at, seconds, color, fades, chat, title, when, spot, high }. In a text over a head and in the chat each piece can have a color of its own.
 import * as THREE from 'three';
 
 const PIECE = /<#([0-9a-f]{6})>([\s\S]*?)<\/>/g;
@@ -123,7 +123,7 @@ export class Messages {
   above(pen, row, part, wide, high, left, top) {
     let [x, y] = [wide / 2 - left, high * 0.42 - top];
     if (row.spot) {
-      const at = new THREE.Vector3(row.spot[0], row.spot[2] + HEAD, -row.spot[1]).project(this.world.camera);
+      const at = new THREE.Vector3(row.spot[0], row.spot[2] + (row.high ?? HEAD), -row.spot[1]).project(this.world.camera);
       if (at.z < 1 && Math.abs(at.x) < 0.95 && Math.abs(at.y) < 0.95) [x, y] = [(at.x + 1) / 2 * wide - left, (1 - at.y) / 2 * high - top];
     }
     Object.assign(pen, { font: '600 17px "Segoe UI", sans-serif', textAlign: 'left', lineWidth: 4, globalAlpha: Math.min(1, (1 - part) * 3) });

@@ -120,6 +120,17 @@ class Showing(unittest.TestCase):
         (kind, who, window, *_), = Stage("how=window | title=A letter | text=Meet me | at midnight.\nB.").comes()
         self.assertEqual((kind, who, window["title"], window["root"]["children"][0]["value"]), ("NuiCreate", "Hero", "A letter", "Meet me | at midnight.\nB."))  # a text may hold what parts the rest
 
+    def test_over_somebody_else_they_say_it(self):
+        """Once, though there are four players, and nobody says anything who is dead or no longer there"""
+        row = "when=enter | how=above | over=T5 | after=2 | text=Welcome!"
+        for more, says in (({}, [("says", "Welcome!")]), ({"dead": True}, []), ({"tag": "GONE"}, [])):
+            stage = Stage(row)
+            stage.beings[Object(5)] |= {"pc": False, "area": stage.beings[Object(1)]["area"]} | more
+            stage.happens(ENTERS, SCRIPT, who=stage.hero)
+            self.assertEqual([one for one in stage.did if one[0] == "says"], [])
+            stage.passes(3)
+            self.assertEqual([one for one in stage.did if one[0] in ("says", "FloatingTextStringOnCreature")], says, more)
+
     def test_black_goes_away_again(self):
         """Whoever stays in the dark for ever can't play on"""
         stage = Stage("how=black | for=6 | text=Three days later")

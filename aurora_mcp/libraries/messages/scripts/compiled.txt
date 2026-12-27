@@ -1,2 +1,2 @@
 # au_show.ncs was compiled from a source with this hash. After a change of the source compile it again, and put both here, see libraries/life/scripts/compiled.txt
-au_show 038dd6f16899add610b95541f0b763603a0b40a09c8e9c1ccdd8b0381b38cd96
+au_show 4bb895f314ba005794fcc3b458a675620db6718f0665a1f74eb7758ab9cdce65

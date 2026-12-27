@@ -5,6 +5,7 @@
 //
 //   when   enter, leave (an area or a trigger), used, opened, broken (a thing or a door), dies (somebody)
 //   how    screen, above (over the head of the player), window (one to close), black (on a black screen), chat (only there)
+//   over   with how=above: the tag of somebody or something else over which it stands. They say it, so all who are near read it
 //   at     top, middle, bottom, top left, top right, bottom left, bottom right
 //   for    seconds                      after  seconds until it begins
 //   color  rrggbb                       fades  the color that it has in the end
@@ -123,6 +124,12 @@ void Show(object oPC, string sRow)
         SendMessageToPC(oPC, sText);
 }
 
+// Whoever has this tag and is the nearest one. What the text hangs on comes first
+object Over(object oPC, string sTag)
+{
+    return GetTag(OBJECT_SELF) == sTag ? OBJECT_SELF : GetNearestObjectByTag(sTag, oPC);
+}
+
 void Row(object oPC, string sRow)
 {
     string sOnly = Part(sRow, "only"), sOften = Part(sRow, "often"), sWho = Part(sRow, "who", "one"), sMark = "AU_SHOWN_" + Part(sRow, "id");
@@ -131,6 +138,14 @@ void Row(object oPC, string sRow)
     if (sOften == "once") SetLocalInt(oPC, sMark, TRUE);
     if (sOften == "ever") SetCampaignInt("au_show", sMark, TRUE, oPC);
     float fAfter = StringToFloat(Part(sRow, "after"));
+    string sOver = Part(sRow, "over");
+    if (sOver != "")  // once, and not once for each player
+    {
+        object oOver = Over(oPC, sOver);
+        if (GetIsObjectValid(oOver) && !GetIsDead(oOver))
+            DelayCommand(fAfter, AssignCommand(oOver, SpeakString(Part(sRow, "text"))));
+        return;
+    }
     if (sWho == "one")
     {
         DelayCommand(fAfter, Show(oPC, sRow));

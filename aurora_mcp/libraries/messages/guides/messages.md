@@ -14,6 +14,7 @@ The answer says what comes when, and names what it did not understand. New ones 
 ## What can be said
 - **When:** "when somebody enters", "when they leave", "when they come to the bridge" or "a text at the bridge", "in room 3", "when they use the lever", "open the chest", "destroy the crate", "when the ogre dies". Nothing said: when somebody enters the area. "3 seconds later" waits.
 - **Where:** "at the top", "in the middle", "at the bottom", "in the upper left corner" of the screen; "over their head", "as a thought"; "in a window titled 'A letter'", which stays until it is closed; "on a black screen", for a new chapter; "only in the chat".
+- **Over somebody else:** "'Welcome!' over Marta's head", "'Boo' floats over the ghost", "when they open the chest, 'Locked tight' floats over the chest". They say it: once, for everybody within 20 m, and always in the chat, too. Nothing said about when: when somebody comes near them. "Over her head" after "when they come to Marta" is Marta's. What is no person and no thing ("over the bridge") is a place. If they stand too far from where it begins, the answer says so.
 - **Chat:** over a head it stands in the chat as well, as the game does it. "not in the chat", "also in the chat" change that.
 - **How long:** "for 5 seconds". Nothing said: as long as it takes to read it. Over a head the game itself says how long.
 - **Color:** "in gold", "in dark red", "#12ab9f", "in gold fading to red". On the screen a text has one color. Over a head and in the chat each word can have its own: `'<ice>Cold...</ice> and empty.'`, see guide('colors').
@@ -32,6 +33,7 @@ The script `au_show` in an event of the area, of a thing, a door or somebody, or
 |---|---|
 | AU_SHOWS | `1`: how many there are |
 | AU_SHOW_1 | `when=enter \| how=screen \| at=top \| for=5 \| color=9fdcff \| often=once \| after=2 \| id=... \| text=You feel a cold breath.` The text comes last |
+| `how=above \| over=MARTA` | over whoever has this tag, and not over the player |
 | AU_SHOW_NEXT_ENTER, _USED, ... | the script that stood in that event before. It still runs, before the text |
 
 **In a talk:** once the module has `au_show`, a line of `write_conversation` shows a text with `"do": "au_show", "do_values": {"AU_SHOW": "how=screen | at=top | for=5 | color=f0c458 | text=You have a new quest"}`.

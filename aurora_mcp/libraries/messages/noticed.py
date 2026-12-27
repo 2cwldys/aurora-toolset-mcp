@@ -10,7 +10,7 @@ from demands import MISSING, THERE, WRONG, Demand
 from notices import HOLE, WHENEVER
 
 _ITS = r"(?:the|their|his|her|its|a|your|everybody's|the\s+(?:player|hero|character)(?:'s|s'?)?)"
-SCREEN = re.compile(rf"\bon\s+{_ITS}\s+screen\b|\bpop-?\s?ups?\b|\bpops?\s+up\b|\bfloating\s+(?:text|words|message)|\b(?:above|over)\s+{_ITS}\s+(?:own\s+)?heads?\b|\bblack\s+screen\b|\bscreen\s+(?:goes|turns|fades)\b|\btitle\s+card\b|\b(?:screen|server)\s+(?:text|message)s?\b"
+SCREEN = re.compile(rf"\bon\s+{_ITS}\s+screen\b|\bpop-?\s?ups?\b|\bpops?\s+up\b|\bfloating\s+(?:text|words|message)|\b(?:above|over)\s+{_ITS}\s+(?:own\s+)?heads?\b|\b(?:above|over)\s+(?:the\s+head\s+of\s+|(?:[\w-]+\s+){{0,4}}?[\w-]+(?:['’]s|(?<=s)['’])\s+heads?\b)|\bblack\s+screen\b|\bscreen\s+(?:goes|turns|fades)\b|\btitle\s+card\b|\b(?:screen|server)\s+(?:text|message)s?\b"
                     rf"|\b(?:texts?|messages?|notices?|words|lines?)\s+(?:that\s+|then\s+|briefly\s+|should\s+)*(?:appears?|shows?(?:\s+up)?|comes?\s+up|flash(?:es)?|floats?|fades?\s+in)\b", re.I)
 A_TEXT = re.compile(rf"\b(?:show|shows|display|displays|flash|flashes|a\s+(?:short\s+)?(?:text|message|notice)|the\s+(?:text|message|notice)|they\s+(?:read|see)|players?\s+(?:read|see)s?|appears?|(?:text|message)\s*:)(?=[^{HOLE}]{{0,40}}{HOLE})|{HOLE}(?=\W{{0,3}}\s*(?:appears?|is\s+shown|shows\s+up|floats?|flashes)\b)", re.I)
 SOMEBODY_SAYS = re.compile(rf"\b(?:says?|said|saying|shouts?|whispers?|greets?|greeting|calls?|asks?|answers?|mutters?|yells?|sings?|tells?|signs?|letters?|books?|plaques?|inscriptions?|posters?|notes?|named|called)\b[^{HOLE}]{{0,40}}{HOLE}", re.I)
@@ -68,9 +68,13 @@ def checks(demand, files, areas):
         holder, had = next(((holder, had) for holder, had in there if posting.same_words(had.text, one.text)), (None, None))
         if not had:
             return MISSING, f"nothing shows \"{notices.short(one.text, 40)}\""
-        whole = notices.whole(had)
+        whole, maybe = notices.whole(had), one.over.startswith("?") and len(one.over) > 1
+        if one.over.strip("?") and not maybe and not had.over:
+            return WRONG, f"\"{notices.short(one.text, 40)}\" does not stand over {one.over}", False, f"screen_text(area=\"AREA\", what={json.dumps(demand.words, ensure_ascii=False)})"
         for name in ("when", "how", "at", "color", "fades", "seconds", "often", "who", "only"):
             value = getattr(one, name)
+            if name == "how" and maybe and not had.over or name in ("who", "chat") and had.over:
+                continue  # over the bridge: that is a place, and what somebody says is read by all who are near
             if name == "when" and value and holder.kind in ("thing", "door", "somebody"):
                 value = posting.fitting(value, holder)
             if value and value != getattr(whole, name) and not (name in ("at", "color", "fades") and whole.how not in ("screen", "black")):

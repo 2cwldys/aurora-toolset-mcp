@@ -43,7 +43,12 @@ AT = [("top left", rf"(?:in|at|on)?\s*(?:the\s+)?(?:top|upper)[\s-]+left(?:[\s-]
       ("middle", rf"(?:in|at|on)\s+(?:the\s+)?(?:very\s+)?(?:middle|cent(?:er|re)){SCREEN}|(?:middle|cent(?:er|re)){SCREEN}|cent(?:er|re)d(?:{SCREEN}|\s+on\s+(?:the\s+)?screen)?")]
 HOW = [("black", r"(?:on|over|with|to|behind\s+it)\s+(?:a\s+|the\s+)?(?:black|dark)\s+(?:screen|background)|(?:the\s+)?screen\s+(?:goes|turns|fades(?:\s+to)?|is|should\s+(?:go|be|turn|fade(?:\s+to)?))\s+(?:all\s+)?(?:black|dark)|fades?\s+to\s+black|black\s+screen|title\s+card|on\s+black|like\s+in\s+a\s+(?:movie|film)"),
        ("window", r"(?:in|as|with|on)?\s*(?:a|an|its\s+own|the)?\s*(?:small\s+|little\s+)?(?:pop-?\s?up\s+)?(?:window|dialog(?:ue)?\s+box|text\s*box|message\s+box|parchment|scroll)(?!\s*(?:shelf|rack))(?:\s+(?:that|which)\s+(?:one|they|the\s+players?|people)\s+(?:can\s+)?closes?|\s+to\s+close)?"),
-       ("above", r"(?:float(?:s|ing)?\s+|hang(?:s|ing)?\s+|written\s+)?(?:above|over)\s+(?:(?:his|her|their|its|the|a|my|our|your)\s+)?(?:own\s+)?(?:(?:player|hero|character|party)(?:'s|s'?)?\s+)?(?:own\s+)?heads?|(?:above|over)\s+(?:the\s+)?(?:player|hero|character)s?\b|float(?:s|ing)?(?:\s+(?:text|message|words))?(?:\s+(?:above|over)\s+(?:them|him|her|it|the\s+\w+))?|(?:as\s+)?(?:a|their|his|her)\s+thoughts?|(?:he|she|they|the\s+(?:player|hero)|somebody|everybody)\s+thinks?")]
+       ("above", r"(?:float(?:s|ing)?\s+|hang(?:s|ing)?\s+|written\s+)?(?:above|over)\s+(?:(?:his|her|their|its|the|a|my|our|your|(?:every|some|any)(?:body|one)['’]s)\s+)?(?:own\s+)?(?:(?:player|hero|character|party)(?:'s|s'?)?\s+)?(?:own\s+)?heads?|(?:above|over)\s+(?:the\s+)?(?:player|hero|character)s?\b|float(?:s|ing)?(?:\s+(?:text|message|words))?(?:\s+(?:above|over)\s+(?:them|him|her|it|the\s+\w+))?|(?:as\s+)?(?:a|their|his|her)\s+thoughts?|(?:he|she|they|the\s+(?:player|hero)|somebody|everybody)\s+thinks?")]
+# Over whom else: "over Marta's head", "above the head of the old smith". And "floats over the ghost", which can be a place as well: only the area knows what the bridge is
+_PLAYER = r"(?:(?:the|a|an|my|our|your|each|every)\s+)?(?:own|players?|heroes|hero|characters?|party|pcs?|group|visitors?|somebody|someone|everybody|everyone|anybody|anyone|their|his|her|hers|its|them|him|it|one)(?:['’]s)?\b"
+_ENDS = rf"(?=\s*(?:$|[,.;:!?\n{HOLES}]|(?:and|then|but|in|as|for|at|to|with|if|once|each|every|only|when|whenever|after|until|says?|saying|reads?|that|fading|by)\b))"
+OVER = re.compile(rf"\b(?:(?:float|hang|hover|stand|appear)(?:s|ing)?\s+|written\s+)?(?:above|over)\s+(?:the\s+heads?\s+of\s+(?P<a>(?!{_PLAYER})[^,.;:!?\n{HOLES}]+?){_ENDS}|(?P<b>(?!{_PLAYER})[^,.;:!?\n{HOLES}]+?)(?:['’]s|(?<=s)['’])\s+(?:own\s+)?heads?\b)", re.I)
+MAYBE_OVER = re.compile(rf"\b(?:(?:float|hang|hover)(?:s|ing)?|pop-?\s?up)(?:\s+(?:text|message|words))?\s+(?:above|over)\s+(?P<thing>(?!{_PLAYER})(?!(?:the\s+)?(?:whole\s+|entire\s+)?(?:heads?\b|screen\b|(?:top|bottom|middle)\b(?!\s+of\s+(?!(?:the|their)\s+screen))))[^,.;:!?\n{HOLES}]+?){_ENDS}", re.I)
 CHAT = re.compile(r"(?P<no>\b(?:not|never|without|isn't|is\s+not|don't|doesn't|no)\s+(?:(?:also|be|show(?:n)?|appear|write|written|put|it|going|go|a\s+line)\s+)*)?(?P<only>\b(?:only|just)\s+)?\b(?:in|to|into)\s+(?:the|their)\s+(?:chat|combat|message|server)s?(?:\s*(?:box|boxes|log|window|messages?))?(?P<too>(?:\s+(?:only|too|also|as\s+well))?)\b", re.I)
 SERVER = re.compile(r"\b(?:server\s+message|chat\s+message|line\s+in\s+the\s+chat)\b", re.I)
 WHO = [("all", r"(?:everybody|everyone|all\s+(?:the\s+)?players?|players?)\s+(?:on\s+the\s+(?:whole\s+)?server|in\s+the\s+(?:whole\s+)?(?:module|game|world))|(?:the\s+)?whole\s+(?:server|module|world)|all\s+players|server-?wide"),
@@ -69,6 +74,7 @@ class Notice(NamedTuple):
     when: str = ""      # enter, leave, used, opened, broken, dies
     of: str = ""        # "the old bridge", "the chest". "" is the area itself
     how: str = ""       # screen, above, window, black, chat
+    over: str = ""      # above whom else than the player: "Marta", and in a row the tag. "?the bridge" may be a place as well, and "?" is "her head": that of whoever they come to, if it is somebody
     at: str = ""        # top, middle, bottom, top left, ...
     seconds: float = 0
     color: str = ""     # rrggbb
@@ -157,9 +163,17 @@ def one_of(words, text, title=""):
             left = f"{left[:hit.start()]} \ue121 {left[hit.end():]}"
         return hit
     for name, table in (("at", AT), ("how", HOW)):
+        if name == "how" and (hit := take(OVER)):
+            found |= {"how": "above", "over": thing_of(hit["a"] or hit["b"])}
+            continue
+        if name == "how" and (hit := take(MAYBE_OVER)):
+            found |= {"how": "above", "over": f"?{thing_of(hit['thing'])}"}
+            continue
         for value, pattern in table:
-            if take(pattern):
+            if hit := take(pattern):
                 found[name] = value
+                if value == "above" and re.search(r"\b(?:his|her|its|him|it)\b", hit[0], re.I):
+                    found["over"] = "?"
                 break
     if hit := take(CHAT):
         found["chat"] = "0" if hit["no"] else "1"
@@ -247,15 +261,15 @@ def whole(notice):
     how, when = notice.how or ("window" if notice.title else "screen"), notice.when or "enter"
     walks, drawn = when in ("enter", "leave"), how in ("screen", "black")
     return notice._replace(how=how, when=when, at=notice.at or ("top" if how == "screen" and not notice.of and walks else "middle") if drawn else "",
-                           seconds=0.0 if not drawn else min(LONGEST, max(SHORTEST, notice.seconds)) if notice.seconds else long_enough(notice.text), color=notice.color or ("ffffff" if drawn else ""), who=notice.who or "one",
-                           often=notice.often or ("once" if walks else "always"), chat=notice.chat or ("1" if how in ("above", "chat") else "0"), after=notice.after if notice.after >= 0 else 2.0 if when == "enter" and not notice.of else 0.0)
+                           seconds=0.0 if not drawn else min(LONGEST, max(SHORTEST, notice.seconds)) if notice.seconds else long_enough(notice.text), color=notice.color or ("ffffff" if drawn else ""), who="area" if notice.over else notice.who or "one",
+                           often=notice.often or ("once" if walks else "always"), chat="1" if notice.over else notice.chat or ("1" if how in ("above", "chat") else "0"), after=notice.after if notice.after >= 0 else 2.0 if when == "enter" and not notice.of else 0.0)
 
 
 def on_top(old, new):
     """What is there with what somebody says about it now"""
     values = {name: value for name, value in new._asdict().items() if name not in ("lost", "when", "of", "mark") and (value >= 0 if name == "after" else value not in ("", 0))}
     if "how" in values and values["how"] != old.how:  # "in a window": where on the screen it stood says nothing then
-        values = {"at": "", "chat": ""} | values
+        values = {"at": "", "chat": "", "over": ""} | values
     return old._replace(**values)
 
 
@@ -274,7 +288,7 @@ def row(notice):
     one = whole(notice)
     drawn = one.how in ("screen", "black")
     text = "\n".join(lines_of(colortext.plain(one.text))) if drawn else colortext.plain(one.text) if one.how == "window" else colortext.written(f"<#{one.color}>{colortext.plain(one.text)}</>" if one.color else one.text)
-    values = {"when": one.when, "how": one.how, "at": one.at, "for": number_text(one.seconds) if drawn else "", "color": "" if one.how == "window" else one.color, "fades": one.fades if drawn else "", "who": one.who, "often": one.often,
+    values = {"when": one.when, "how": one.how, "over": one.over, "at": one.at, "for": number_text(one.seconds) if drawn else "", "color": "" if one.how == "window" else one.color, "fades": one.fades if drawn else "", "who": one.who, "often": one.often,
               "chat": "1" if one.chat == "1" else "", "after": number_text(one.after) if one.after else "", "only": one.only, "id": one.mark, "title": re.sub(r" \| |text=", " ", one.title)}
     return " | ".join([*(f"{name}={value}" for name, value in values.items() if value), f"text={text}"])
 
@@ -285,7 +299,7 @@ def of_row(line):
     values = dict(part.split("=", 1) for part in head.split(" | ") if "=" in part)
     if values.get("color") and values.get("how") in ("above", "chat"):  # it was written in that color as a whole, and can get another one
         text = colortext.plain(text)
-    return Notice(text=text, mark=values.get("id", ""), seconds=float(values.get("for", 0)), after=float(values.get("after", 0)), chat=values.get("chat", "0"), **{name: values.get(name, "") for name in ("when", "how", "at", "color", "fades", "who", "often", "only", "title")})
+    return Notice(text=text, mark=values.get("id", ""), seconds=float(values.get("for", 0)), after=float(values.get("after", 0)), chat=values.get("chat", "0"), **{name: values.get(name, "") for name in ("when", "how", "over", "at", "color", "fades", "who", "often", "only", "title")})
 
 
 SPOKEN = {color(f"{how} {name}".strip()): f"{how} {name}".strip() for how in (*reversed(SHADES), "") for name in colortext.NAMED if how or name != "white"} | {"ffffff": "white"}  # of two with the same number the later one counts: "light" before "pale", and the plain names before all
@@ -296,15 +310,15 @@ def named(shade):
     return SPOKEN.get(shade, f"#{shade}") if shade else ""
 
 
-def told(notice, of=""):
+def told(notice, of="", over=""):
     """In a sentence: "when somebody enters: on the screen, at the top, for 5 seconds, once for each player" """
     one = whole(notice)
     when = {"enter": f"when somebody comes to {of}" if of else "when somebody enters", "leave": f"when somebody leaves {of or 'the area'}", "used": f"when somebody uses {of}", "opened": f"when somebody opens {of}",
             "broken": f"when somebody destroys {of}", "dies": f"when somebody kills {of}"}[one.when]
-    where = {"screen": f"on the screen, {'in the ' if one.at == 'middle' or ' ' in one.at else 'at the '}{one.at}", "black": f"on a black screen, {'in the' if one.at == 'middle' or ' ' in one.at else 'at the'} {one.at}", "above": "over the head of the player",
+    where = {"screen": f"on the screen, {'in the ' if one.at == 'middle' or ' ' in one.at else 'at the '}{one.at}", "black": f"on a black screen, {'in the' if one.at == 'middle' or ' ' in one.at else 'at the'} {one.at}", "above": f"over {over or one.over}" if one.over else "over the head of the player",
              "window": f"in a window{f' named {one.title!r}' if one.title else ''}, until it is closed", "chat": "only as a line in the chat"}[one.how]
     drawn = one.how in ("screen", "black")
     shade = "" if one.how == "window" or one.color == "ffffff" and not one.fades else named(one.color)
     return ", ".join(filter(None, [when, f"after {number_text(one.after)} second{'s' * (one.after != 1)}" if one.after else "", where, f"in {shade}{f' fading to {named(one.fades)}' if one.fades and drawn else ''}" if shade else "", f"for {number_text(one.seconds)} seconds" if drawn else "", 
-                                   {"one": "", "party": "for the whole party", "area": "for everybody in the area", "all": "for all players"}[one.who], {"always": "each time", "once": "once for each player", "ever": "once for each character, for ever"}[one.often],
+                                   "for everybody within 20 meters" if one.over else {"one": "", "party": "for the whole party", "area": "for everybody in the area", "all": "for all players"}[one.who], {"always": "each time", "once": "once for each player", "ever": "once for each character, for ever"}[one.often],
                                    f"only {'at night' if one.only == 'night' else 'by day'}" if one.only else "", ("" if one.how == "chat" else "also in the chat") if one.chat == "1" else "not in the chat"]))
