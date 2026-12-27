@@ -424,6 +424,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **"Makes the player faster for 0 seconds" was made shorter, and then it was a lie** (`enacting.py` `_ApplyEffectToObject`): an effect without a length ends at once, and that sentence was the only
+  place where somebody could see it. What sounds odd in a report is looked at in the script first, and only then in the words. Test: the kept result scripts/faster_chair
 - **One word was missing in a list, and it was found after 45 minutes** (`without_toolset.py` `BOOKS`, `sheets.py` `all_of`): whoever writes a method of `jobs.py` anew for the editor of files says so
   in the same commit, in `STANDS` if it does the work of a window and in `BOOKS` if it only keeps the books. Run `aurora_mcp/test_without_toolset.py` after each change in `sheets.py` and `byfiles.py`.
   Test: test_all_that_is_done_in_the_place_of_the_toolset_is_explained
