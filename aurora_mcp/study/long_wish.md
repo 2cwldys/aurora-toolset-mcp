@@ -17,7 +17,7 @@ A short wish fits into one head. Eight sentences hold more than thirty single th
 
 ## How it works
 
-**1. Taken apart.** `demands.py` turns the wish into single demands. Each has a kind (area, room, thing, person, looks, doing, talk, mood, loot, way, quest ...), how many, whose it is, the area where it belongs, and often the call that brings it. These are some of the 34 from the wish above:
+**1. Taken apart.** `demands.py` turns the wish into single demands. Each has a kind (area, room, thing, person, looks, doing, talk, mood, loot, way, quest ...), how many, whose it is, the area where it belongs, and often the call that brings it. These are some of the more than thirty from the wish above:
 
 | Words of the wish | Kind | The call that the program writes for it |
 |---|---|---|
@@ -49,7 +49,7 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 **7. A chest holds what is named**, and sounds go by who makes them: gulls and waves are placed over the whole area.
 
-**8. Counted.** At the end all of it is compared with what stands in the module, or in the preview: `review_area(area, wish="...")`. The answer says how many demands were found, what is **missing**, what is there but **not as you said**, and what **no library can check**, which you have to look at yourself. Words of taste (*cozy*, *scary*) are for your own eyes and are not counted.
+**8. Counted.** At the end all of it is compared with what stands in the module, or in the preview: `review_area(area, wish="...")`. What lies behind a door is counted too: `Of these in Cellar, where a way leads from here: ...`. The answer says how many demands were found, what is **missing**, what is there but **not as you said**, and what **no library can check**, which you have to look at yourself. Words of taste (*cozy*, *scary*) are for your own eyes and are not counted.
 
 <div align="center">
 <img src="../../docs/images/long_cellar.webp" alt="A cellar with a plank floor: stacks of barrels, three men in black with daggers, and a boy standing in the far corner" width="100%">
@@ -69,18 +69,18 @@ Each of these happened with the wish above.
 |---|---|
 | The call the program writes for the cellar is refused: *"harborvillage has no building or door 'cellar' with a doorway"* | The program asks for a cellar inside the village, but a cellar lies under a house. Make the inside of the inn with `stairs down` first, and the cellar behind the stairs, as the [lesson](lesson_long_wish.md) does |
 | The barrels of the cellar are put into the village square | The first `new_area` names the cellar as a room of the village. Read where the answer says they are |
-| Marta, the smugglers and Pim count as *missing*, although they stand there | The count of the whole preview looks for them in the village, where their sentence belongs. Check each area with `review_area`, and don't follow the advice to make them outdoors |
-| *"red hair ... Marta: hair is brown"* | She has red hair, in the call's answer and in the picture. The check reads it wrong |
-| *"her son Pim"* becomes a garbled call, `a son Pim and pays 100 gold for it stands beside the Marta` | The words of the sentence were cut at the wrong place. Say the boy in a sentence of his own, as here, and call `make_person` with your own words |
+| The count under a preview names the smugglers and barrels as *missing*, although they stand there | It looks only in the village. `review_area` counts what lies behind the doors |
+| `'begs the player' (Marta): Marta does stand` | Nothing makes her beg. Say it, or look at the picture |
+| *"her son Pim"* counts as *missing*, and its call is `a son Pim stands beside the Marta` | The words name nobody. Say the boy in a sentence of his own, as here, and call `make_person` with your own words |
 | *"Pim is a frightened boy who hides"* | `frightened` can only show in what he says, and `hides` is not used. Put him into a corner |
 | A step is taken out, and everything behind it fails | The answer says `LEFT OUT` for each such step. Make the step again another way |
-| Marta is taken out, her conversation stays | Nothing tells that nobody has it. Take out the conversation too |
+| Every step is taken out of a preview | The call ends in `IndexError`. Ask for the wish anew |
 
 ## For agents
 
 - Read the whole wish first, then make the place, then the things, then the people, then what they say. Don't ask the user after each sentence: everything joins one preview.
 - Take the calls that the program suggests, but read what each answers. A refused call names what there is.
-- `review_area` counts **one area**. Check the village, the tavern and the cellar, and believe the area where the thing belongs.
+- `review_area` counts the area you name and what lies behind its doors. Believe it rather than the count under a preview.
 - Say `LEFT OUT`, `LEFT OVER` and `NOT POSSIBLE` to the user in plain words. They mean that a step or a word was not made.
 - What the check calls *"No library can check"* needs eyes: look at the picture, or say that it is untested.
 - Ask once, after all of it. Nothing is made before the user's yes.
