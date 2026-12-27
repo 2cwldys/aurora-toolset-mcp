@@ -257,7 +257,8 @@ def home(alts, guides, updates, more, url):
     behind += [f"| [{page.title}]({page.name}) | {page.about} |" for page in (PAGES[START]["SAFETY"], PAGES[START]["LOCAL_AGENT"], PAGES[MORE_ON_IT]["Tools"])]
     out = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', "",
            tavern.bar(url, "search_wide"), "",
-           '<div align="center"><sub>Click the bar to search, or use <a href="' + tavern.live(url) + '">the search that answers while you type</a>. All topics and questions: <a href="Find-it">Find it</a>. '
+           '<div align="center"><sub>Click the bar and type: it finds the page while you type. '
+           + (f'Every single word: <a href="{url}/search?type=wikis">GitHub\'s own search</a>. ' if url else '') + 'All topics and questions: <a href="Find-it">Find it</a>. '
            'Or just ask your agent: it names the page.</sub></div>', "",
            tavern.signs("above", url), "", tavern.room(), "", tavern.signs("below", url), "", tavern.signs("under it", url), "",
            '<div align="center">', "", "### Come in and sit down by the fire. Say what you want, and it is built in the real Aurora toolset.", "",
@@ -295,7 +296,7 @@ def by_the_hundred(updates, newest=20):
 def sidebar(guides, updates, more, learned, url=""):
     row = lambda page: f"{page.icon} [{page.title}]({page.name})<br>"
     fold = lambda head, rows, is_open=False: ["<details open>" if is_open else "<details>", f"<summary><b>{head}</b></summary>", "", *rows, "", "</details>", ""]
-    out = [tavern.bar(url, "search_side"), "", "### 🏠 [Home](Home)", "", "### 🔎 [Find it](Find-it)", "", f"[Search while you type]({tavern.live(url)})", "", f"**{START}**", "", *[row(page) for page in PAGES[START].values()], "", "**The rooms**", ""]
+    out = [tavern.bar(url, "search_side"), "", "### 🏠 [Home](Home)", "", "### 🔎 [Find it](Find-it)", "", f"**{START}**", "", *[row(page) for page in PAGES[START].values()], "", "**The rooms**", ""]
     for part, (page, _) in ROOMS.items():
         out += fold(f"{page.icon} {page.title}", [f"➡️ [{page.about.partition(':')[0].partition(',')[0]}]({page.name})<br>", *[row(one._replace(title=one.title.removeprefix("Pitfalls: "))) for one in learned.get(part, [])]], part == "What you can build")
     out += [f"**{GUIDES}**", ""]

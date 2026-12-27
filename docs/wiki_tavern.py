@@ -145,6 +145,6 @@ def live(url):
 
 def bar(url, kind):
     """The bar as a link, in the colours of who looks. url: of the repository, or "": then it leads to the page with all topics"""
-    there = f"{url}/search?type=wikis" if url else "Find-it"
+    there = live(url)
     dark = f'<source media="(prefers-color-scheme: dark)" srcset="{url}/wiki/images/{kind}_dark.svg">' if url else ""
     return f'[<picture>{dark}<img src="images/{kind}_light.svg" alt="A search bar: search this wiki" width="100%"></picture>]({there})'

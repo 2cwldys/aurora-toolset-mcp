@@ -221,7 +221,8 @@ class Pages(unittest.TestCase):
         self.assertLess(pages["_Sidebar"].index("search_side"), pages["_Sidebar"].index("(Home)"), "at the top")
         look = make_wiki.look
         self.assertEqual([look.tavern.live(url) for url in ("https://github.com/a/b-c", "")], ["https://a.github.io/b-c/", "Find-it"])  # where GitHub Pages puts a project's page
-        self.assertIn('href="https://a.github.io/b-c/"', look.home({}, {}, [], [], "https://github.com/a/b-c"))
+        self.assertIn('width="100%"></picture>](https://a.github.io/b-c/)', look.home({}, {}, [], [], "https://github.com/a/b-c"))  # the bar itself leads there
+        self.assertIn('href="https://github.com/a/b-c/search?type=wikis"', look.home({}, {}, [], [], "https://github.com/a/b-c"))
         self.assertIn("(https://a.github.io/b-c/)", look.sidebar({}, [], [], {}, "https://github.com/a/b-c"))
         self.assertTrue({f"search_{kind}_{shade}.svg" for kind in ("wide", "side") for shade in ("light", "dark")} <= set(make_wiki.DRAWN))
         for page in study.pages().values():
