@@ -3225,9 +3225,9 @@ class Tests(WithToolset):
             work.waiting()
 
     def field(self, *things):
-        """40 x 20 m of flat ground with (x, y, turn, its ground) on it"""
+        """40 x 20 m of flat and dry ground with (x, y, turn, its ground) on it"""
         area = walk.Walk.__new__(walk.Walk)
-        area.width, area.height, area.things, area.people, area.stands = 4, 2, list(things), [], lambda x, y: True
+        area.width, area.height, area.things, area.people, area.stands, area.wet = 4, 2, list(things), [], lambda x, y: True, lambda x, y: False
         return area
 
     def test_people_stand_beside_each_other(self):
@@ -3850,7 +3850,7 @@ endnode
         work = jobs.Jobs(self.drv, None, None)
         self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
         corner = {(x, y): ("Water" if x > 2 else "Cobble", 0) for x in range(5) for y in range(5)}
-        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
+        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner, edge={}), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
             self.assertEqual([work.meant("a", name)[:2] for name in ("Pier", "the wooden dock", "water's edge")], [(25, 20)] * 3)
             self.assertIn("Nothing is called Pier, so the edge of the water was taken, (25, 20) m", work.notes)
             self.assertEqual([work.finds("a", name) for name in ("Pier", "the wooden dock", "water", "fountain")], [True, True, True, False])  # so a sentence knows what next_to= takes
