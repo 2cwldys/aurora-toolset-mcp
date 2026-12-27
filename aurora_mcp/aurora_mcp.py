@@ -2371,9 +2371,28 @@ def told_with_pages(rows, question, room=lookup.ROOM, most=4):
     return [*(line for _, line in chosen), *wikipages.lines(find for find, _ in chosen)]
 
 
+def since_twice(find, line):
+    return "\n".join([f"({lookup.STUCK}, since it came twice: {line}", *wikipages.lines([find])]) + ")"
+
+
+AGAIN = "When it fails again"  # the part of the guide nwscript that says more than its table of errors
+
+
+def about_compiler(message):
+    """For a script that didn't compile the same way twice: their own note about this message, else a passage of the pitfalls, else what the guide says for the second time -> (Find, line) or None.
+    The table of errors is left out: its row stood in the first answer already"""
+    notes = lookup.from_notes((session.memory if session else skills.Memory(DATA)).notes())
+    guides = {topic: HERE / "guides" / f"{topic}.md" for topic in ("pitfalls", "nwscript")}
+    found = [*notes, *lookup.guide_finds("pitfalls", guides["pitfalls"]), *(one for one in lookup.guide_finds("nwscript", guides["nwscript"]) if AGAIN in one.where)]
+    find = next((one for one in found if message.lower() in one.text.lower()), None)
+    return (find, f"{find.where} [{find.call}]: {find.text}") if find else None
+
+
 def known_about(tool, text):
     """One passage for who got the same refusal twice, or did the same again. The program looks, for a small model doesn't think of it"""
     with contextlib.suppress(ValueError, OSError):
+        if said := slips.compiler_said(text):
+            return since_twice(*found) if (found := about_compiler(said)) else ""
         search = looked_through()
         said = lookup.sentences(re.sub(r"(?<!\w)'[^'\n]*'(?!\w)|\"[^\"\n]*\"", " ", text.split("\n")[0]))[:2]
         words = [" ".join(word for word in lookup.telling(one[:200]) if lookup.stem(word) in search.known) for one in (said[0], " ".join(said))] if said else []  # what nobody here knows is only a name
@@ -2381,8 +2400,8 @@ def known_about(tool, text):
             return ""
         rows = [(part, find) for part, find in search.best(question, tool) if part >= (lookup.ENOUGH if lookup.is_about(find, tool) else 0.7 if question.count(" ") > 1 else 2)]
         rows.sort(key=lambda row: row[1].where != f"about {tool}")  # what the tool says of itself comes before what others say of it
-        if lines := lookup.told(rows, question, 420, 1):
-            return f"({lookup.STUCK}, since it came twice: {lines[0][2:]})"
+        if chosen := lookup.chosen(rows, question, 420, 1):
+            return since_twice(chosen[0][0], chosen[0][1][2:])
     return ""
 
 
@@ -2558,7 +2577,7 @@ def compile_script(name: str):
             if good:
                 untouched.pop(script, None)
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told, *tips]
-                                   + ([] if good or told or messages else ["Read the error in the picture."])), 0)
+                                   + ([] if good or told or messages else ["Read the error in the picture."]) + ([] if good else [f'More: guide("nwscript"), {wikipages.link("nwscript")}'])), 0)
     return shown("The compiler's answer couldn't be read. Read it in the picture.", 0)
 
 

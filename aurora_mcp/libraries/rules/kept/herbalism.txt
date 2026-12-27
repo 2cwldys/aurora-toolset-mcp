@@ -4,6 +4,7 @@ call: make_rule(what="a skill called Herbalism that druids can learn, based on w
 also: shown first, and made after a yes
 shows: rules make_rule, scripts compiler.HINTS
 accepted: after update 383, 2026-12-27, a3012ca0: the first one
+accepted: after update 436, 2026-12-27, 1e803bd5: a script that does not compile now ends with where to read more: the guide nwscript and its wiki page
 ---
 said 1
   - Written into my_things.hak.
@@ -30,6 +31,7 @@ said 1
   - > 9: int nRows = Get2DARowCount("skills");
   - 10: for (nRow = 0; nRow < nRows; nRow++)
   - Get2DARowCount is neither an engine function nor in this script. look_up(plain words, where='functions') finds one.
+  - More: guide("nwscript"), https://github.com/2cwldys/aurora-toolset-mcp/wiki/Scripts-written-and-checked
   - The script skill_use doesn't compile yet, change_script can mend it: NOT COMPILED: 1 Errors. Script 'skill_use' isn't compiled
   - skill_use.nss(10): ERROR: PARSING VARIABLE LIST
   - Likely cause: a function in this line that doesn't exist, or is spelled otherwise: int n = GetHitDic(o); missing ; on the line ABOVE the one reported; array syntax a[3]; a keyword used as a name (action, object, effect)
@@ -38,6 +40,7 @@ said 1
   - > 10: int nRows = Get2DARowCount("skills");
   - 11: for (nRow = 0; nRow < nRows; nRow++)
   - Get2DARowCount is neither an engine function nor in this script. look_up(plain words, where='functions') finds one.
+  - More: guide("nwscript"), https://github.com/2cwldys/aurora-toolset-mcp/wiki/Scripts-written-and-checked
   - The script rule_passive doesn't compile yet, change_script can mend it: NOT COMPILED: 1 Errors. Script 'rule_passive' isn't compiled
   - rule_passive.nss(27): ERROR: UNDEFINED IDENTIFIER (EffectSkillIncrease)
   - Likely cause: typo, wrong case, function used before declared, missing #include
@@ -46,6 +49,7 @@ said 1
   - > 27: Give(1116, EffectSkillIncrease(28, 3)); // Herb Lore
   - 28: }
   - There is no engine function EffectSkillIncrease. Nearest: effect EffectACIncrease(int x0, int x1=AC_DODGE_BONUS, int x2=AC_VS_DAMAGE_TYPE_ALL); effect EffectAbilityIncrease(int x0, int x1)
+  - More: guide("nwscript"), https://github.com/2cwldys/aurora-toolset-mcp/wiki/Scripts-written-and-checked
 module
   module.ifo: Mod_CustomTlk my_things, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
     Mod_HakList: my_things

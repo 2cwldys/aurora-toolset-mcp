@@ -1,6 +1,8 @@
 """Tests of wikipages.py: look_up names the page of the wiki that tells more, and the library behind it. The questions at the end look at the real study pages, so test_docs.py asks them"""
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_harness as base  # noqa: F401  first: it keeps the tests away from the user's own files
@@ -8,6 +10,9 @@ import test_harness as base  # noqa: F401  first: it keeps the tests away from t
 import aurora_mcp
 import catalog
 import lookup
+import paper
+import slips
+from test_kept import ask, world
 import wikipages
 
 # what a user asks -> the page that has to be among the first three that are named
@@ -51,6 +56,44 @@ class Pages(unittest.TestCase):
         self.assertEqual(len(said), 1)
         self.assertRegex(said[0], rf"\AOn the wiki: {wikipages.WIKI}Guide-shops \(library aurora_mcp/libraries/shops: \w+\.py.*\)\Z")
         self.assertNotIn("test_", said[0])
+
+
+FUNCTIONS = b"#define ENGINE_NUM_STRUCTURES 1\n#define ENGINE_STRUCTURE_0 effect\nvoid SpeakString(string sText);\n"
+WRONG = {  # what goes wrong -> (the code inside main, what the compiler says, what the second time brings)
+    "no_semicolon": ('int n = 1 n++;', "PARSING VARIABLE LIST", "lack its `;`"),
+    "no_function": ('SendMessageToPlayer("Hello");', "UNDEFINED IDENTIFIER", "only what stands above"),
+    "wrong_kind": ('int n = "five";', "MISMATCHED TYPES", "IntToString"),
+    "a_keyword": ('int action = 1;', "PARSING VARIABLE LIST", "words of the language"),
+}
+
+
+class Scripts(unittest.TestCase):
+    """Compiled by the game's own compiler, which comes with the runtime, with made-up functions of the game"""
+    def test_a_script_that_does_not_compile_names_the_guide_and_the_wiki_and_the_second_time_brings_more(self):
+        small = world()
+        small.files["nwscript.nss"] = FUNCTIONS
+        with paper.opened(small) as module, tempfile.TemporaryDirectory() as folder:
+            for name, (code, message, more) in WRONG.items():
+                with self.subTest(name):
+                    call = f'make_script(name="{name}", code={f"void main() {{ {code} }}"!r})'
+                    said = ask(module, call)
+                    self.assertTrue(said.startswith("NOT COMPILED: "), said)
+                    self.assertIn(message, said)
+                    self.assertRegex(said.splitlines()[-1], rf'\AMore: guide\("nwscript"\), {wikipages.WIKI}\S+\Z')
+                    stuck = slips.Slips(Path(folder) / f"{name}.json", aurora_mcp.known_about)
+                    given = {"name": name, "code": code}
+                    self.assertEqual(stuck.went("make_script", given, [said]), "")
+                    second = stuck.went("make_script", given, [said])
+                    self.assertIn(f"({lookup.STUCK}, since it came twice: ", second)
+                    self.assertIn(more, second)
+                    self.assertIn(wikipages.WIKI, second)
+                    self.assertLess(len(second), 520, second)
+
+    def test_a_script_that_compiles_gets_no_such_line(self):
+        small = world()
+        small.files["nwscript.nss"] = FUNCTIONS
+        with paper.opened(small) as module:
+            self.assertNotIn("More: ", ask(module, 'make_script(name="fine", code="void main() { SpeakString(\\"Hi\\"); }")'))
 
 
 @unittest.skipIf(os.environ.get("AURORA_STUDY") == "none", "these look at the study pages: test_docs.py asks them")

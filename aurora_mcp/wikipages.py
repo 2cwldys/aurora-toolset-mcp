@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import catalog
+import lookup
 import shelf
 import study
 
@@ -61,6 +62,12 @@ def files(library):
     """Its own code, the sheet last: that is where one looks"""
     there = sorted((path.name for path in (shelf.FOLDER / library).glob("*.py") if not path.name.startswith("test_")), key=lambda name: (name == "library.py", name))
     return ", ".join(there[:FILES]) + (", ..." if len(there) > FILES else "")
+
+
+def link(topic):
+    """The address of the page of a guide or tool, or "" """
+    found = of(lookup.Find(f"guide {topic}", f'guide("{topic}")', ""))
+    return WIKI + found[0] if found else ""
 
 
 def lines(finds):
