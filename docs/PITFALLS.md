@@ -530,6 +530,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
+  small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
+- **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
+  that change the build are looked for in all that was said. Test: test_how_many_blades_a_mace_has
+- **The spikes of a morning star are one flat board** (`carved.py`): they were cut out as pieces, and spikes whose feet touch are one piece. They are found by how far the outline reaches in each
+  direction, and stand all around the ball, since a picture shows only those at its edge. Test: test_a_morning_star_has_its_spikes_all_around
+- **A shield has a hole in its boss and its rim is eaten away** (`backdrop.py`): polished iron mirrors the green ground, so it has the hue of it. Hue alone is not enough: the ground is never as dark
+  as what mirrors it, and only its shadow has the full hue while it is dark. What is mirrored darkly loses its green, too. Test: test_iron_that_mirrors_the_ground_stays_and_the_shadow_under_it_goes
 - **"Make it longer" does nothing to a bow** (`reshaped.py`): length was given to the blade or the handle, and a bow has neither. Like a shield it grows as a whole. Test:
   test_a_longer_bow_is_longer_as_a_whole
 - **A bow after a picture is a board, or half a sail** (`carved.py`): between stave and string lies ground that nothing connects with the ground outside, so it counted as wood. It is taken out, the
@@ -541,6 +549,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A sling was not in its picture** (`stage.py`): the skin of a sling has the same name as the sling, and the preview took the place of the one for that of the other. Alone one saw an empty picture,
   and beside other things it stood a meter away from its name. 15 of the 16 slings of the game are like that. The place of a skin is counted from what it hangs on now, not looked up by its name. Test:
   `test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model`.
+- **"game:tcn01_wood05" was looked for as "tcn01"** (`paintbox.py`, `made_of`): lines between words are taken for spaces, also those in the names of the game's own pictures. The name behind "game:" is
+  kept whole now. Test: test_a_picture_of_the_game_is_found_by_its_whole_name
+- **A round door stood in a white sheet** (`libraries/doors/doorways.py`, `wall_beside`): if nobody named the wall around it, it became plain plaster, nearly white in the dark wall of a tavern, with a
+  hard rim where wall and frame had the same radius. Now the faces of the tile next to the doorway are read: their picture goes on around the door, or their mean color if the picture holds beams and
+  windows. The hole in the wall is wider than the ring in it. Test: test_the_wall_goes_on_around_a_door
+- **The sign of an inn was dark brown on dark brown** (`paintbox.py`, `painted`): the color of the letters was chosen by a fixed brightness, and letters in stone were only cut in, with no color at
+  all. In the shade of a porch nobody could read them. Now the brightness of the board decides: light letters on a dark one, dark letters on a light one, each with a rim of the other kind. Letters cut
+  deep turn dark by their own shadow, so light ones in stone are cut shallow. Test: test_words_are_read_on_any_board_and_in_the_shade
 - **A secret door was a bookcase only from behind** (`libraries/doors/leaves.py`, `hidden`): which side of a doorway is its front is the tileset's choice, and players came from the other one and saw
   boards. The thing stands on both sides now. Test: test_a_secret_door_is_one_from_wherever_somebody_comes
 - **A round door had a gap at its side in the doorway of an inn** (`libraries/doors/leaves.py`, `surround`): the size in doortypes.2da is that of the game's leaf, and some doorways are a little wider
@@ -764,6 +780,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Over Marta's head" stands over the player** (`notices.py`, `posting.py`): only the player's own head was known, and Marta was "not understood". The game shows a floating text only over a player;
+  over anybody else they have to say it, once and not once for each player, and it is read within 20 m. "Over the bridge" is a place, and only the area knows that. Test: test_over_somebody_else,
+  test_over_whose_head
 - **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is
   enough if no other one begins like that, and if one does, the answer asks which. Test: test_half_a_name_is_enough_if_only_one_begins_so.
 - **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there

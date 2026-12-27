@@ -76,9 +76,14 @@ has thousands of details, and a model of this game some hundred faces.
 
 **5. Compare, and say yes.** Shall the head of the finished model be bigger still? Say so: *"a bigger head"*. As always nothing is in your module before your yes.
 
+## The head of a mace
+
+A mace can have a round head, spikes or blades. *"A morning star with rusty spikes"* gets its spikes all around, though a picture shows only those at its edge, and *"a mace with six flanges"* gets six blades that stand around its shaft.
+
 ## A bow after a picture
 
 A longbow or a shortbow is built from its picture too, with a string of its own. The stave is carved after its outline, the ground that shows between stave and string is left open, and the string is a thin thread from tip to tip.
+
 What the picture shows before the grip, such as a ring for the arrow, stays there and isn't held. *"A longer bow"* or *"a thicker one"* changes the bow as a whole.
 
 **A crossbow is not done this way yet.** Your agent models it after the picture instead, as it does a tower or a chest.

@@ -17,7 +17,7 @@ class Kind(NamedTuple):
 # The first that fits counts. A helmet stands before the armor, for it hides the face: nobody's likeness is painted
 KINDS = (
     Kind("helmet", r"helm(?:et)?s?|hoods? of mail|great ?helms?", "a closed helmet that covers the whole face, alone, turned a little to the side", parts="crest, visor, rim, neck guard"),
-    Kind("shield", r"shields?|bucklers?", "the shield alone, straight from the front", parts="outline, boss, rim, emblem"),
+    Kind("shield", r"shields?|bucklers?", "the shield alone, upright, straight from the front like a coat of arms, both halves alike, hanging in the air, so that it throws no shadow", parts="outline, boss, rim, emblem"),
     Kind("armor", r"armou?rs?|(?:chain|scale|plate|splint|banded|studded)(?: ?mail)?|breastplates?|cuirass(?:es)?|robes?|gowns?|dress(?:es)?|coats?|tunics?|cloaks?|capes?|vestments?|uniforms?|outfits?|clothes|clothing|garments?|boots?|gauntlets?|gloves?|belts?",
          "worn by a gray tailor's dummy with a blank head, the whole figure from head to toe, straight from the front", "tall", parts="shoulders, chest, belt, arms, legs, and where one material ends and the next begins"),
     Kind("weapon", r"\w*swords?|\w*blades?|daggers?|\w*kni(?:fe|ves)|(?:battle|great|hand|war|pole|pick|throwing)?axes?|\w*hammers?|maces?|clubs?|cudgels?|flails?|morning ?stars?|\w*spears?|javelins?|halberds?|glaives?|scythes?|pole ?arms?|lances?|tridents?|(?:quarter)?sta(?:ff|ves)|wands?|rods?|scept(?:er|re)s?|(?:long|short|cross|war|horn)?bows?|slings?|whips?|kukris?|kamas?|sickles?|scimitars?|sab(?:er|re)s?|rapiers?|katanas?|stilettos?|shuriken|quivers?|arrows?|bolts?",
@@ -140,8 +140,18 @@ def refused(words):
     return "No pictures of naked people or of sexual things are painted here. Say what they wear." if NEVER.search(words) else ""
 
 
+def flanges(what):
+    """How many blades stand around the head of a mace by these words: six, if they name flanges and no number. 0: none"""
+    said = re.search(r"(?:\b(three|four|five|six|seven|eight|[3-8])[ -]+(?:\w+ ){0,2})?flang(?:es?|ed)\b", what, re.I)
+    number = said and (said[1] or "six").lower()
+    return 0 if not said else int(number) if number.isdigit() else ("three", "four", "five", "six", "seven", "eight").index(number) + 3
+
+
 def built(what):
     """How such a weapon is put together, or "" """
+    if fits(r"maces?", head_of(what)) and (many := flanges(what)):
+        return (f"a short straight shaft, and at its upper end {many} flat iron blades that stand around the shaft like the feathers of an arrow, each with a pointed outer edge, and a small knob on top. "
+                "The head is no ball and has no spikes")
     return next((said for pattern, said in BUILT.items() if fits(pattern, head_of(what))), "")
 
 

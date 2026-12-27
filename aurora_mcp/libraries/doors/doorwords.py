@@ -266,11 +266,11 @@ def plan_in(text, now="", quoted=()):
     """-> (the leaves.Plan of the words, or None if they say nothing about its look, what is left of them)"""
     said, more, look, trim_words = text, [], "", ""
     says, text = cut(re.compile(r"(?:[,;]?\s*(?:\b(?:and|with|that|which)\s+)*\b(?:(?:an?|the)\s+)?(?:sign|board|plate|words?|writing|text|inscription|name|letters)?\s*(?:on it\s+)?(?:(?:that|which)\s+)?(?:says?|reads?|saying|reading|with)?\s*)?quoted([a-h])", re.I), text)
-    around = ""
+    around = wall = ""
     for pattern in (AROUND, WALL):
         hit, rest = cut(pattern, text)
-        if hit and not around and looks_like(hit.groupdict().get("of") or hit["look"]):
-            around, text = (hit.groupdict().get("of") or hit["look"]).strip(), rest
+        if hit and looks_like(of := (hit.groupdict().get("of") or hit["look"]).strip()):
+            around, wall, text = of if pattern is AROUND else around, of if pattern is WALL else wall, rest
     head = re.split(r"\b(?:with|that|which|whose|and)\b|[,;:]", text, maxsplit=1)[0]
     kind = next((kind for kind, pattern in KINDS if pattern.search(head)), None)
     way = None
@@ -321,7 +321,7 @@ def plan_in(text, now="", quoted=()):
     unused = " ".join(re.sub(r"\b(?:is|are|be|a|an|the|with|and|or|of|on|in|that|which|to|as|at|by|for|has|have|but|so|from|door|gate|stained|made)\b", " ", QUIET.sub(" ", re.sub(r"[^\w' -]", " ", unused))).split())
     if says is not None and quoted:
         says = quoted["abcdefgh".index(says[1])]
-    spoke = bool(material or main or trim or more or way or two or one or arch or patterns or around or says or fine) or any(pattern.search(said) for _, pattern in KINDS) or bool(re.search(r"\b(?:planks?|boards?)\b", said, re.I))
+    spoke = bool(material or main or trim or more or way or two or one or arch or patterns or around or wall or says or fine) or any(pattern.search(said) for _, pattern in KINDS) or bool(re.search(r"\b(?:planks?|boards?)\b", said, re.I))
     if not spoke:
         return None, unused
     if kind == "iron" and re.search(r"\bvault\b", said, re.I) and "wheel" not in more:
@@ -336,10 +336,12 @@ def plan_in(text, now="", quoted=()):
     if way and way not in ways:
         unused = f"{unused} {dict(turn='swings', aside='slides aside', down='sinks', up='rises', falls='falls open').get(way, way)}".strip()
         way = None
+    if not arch and kind not in leaves.WALLED:  # it fills its doorway, so a wall can only be what is around it
+        around, wall = around or wall, ""
     if says and kind in leaves.NO_SIGN:
         unused, says = f"{unused} the sign {says!r}".strip(), ""
     return leaves.Plan(kind, way or ways[0], 2 if two and not leaves.KINDS[kind].whole else 1 if one else 0, main, trim or trim_words, tuple(p for p in patterns if p != "frame" or kind in ("slab",)), light, tuple(lit), fineness, tuple(dict.fromkeys(more)), says or "",
-                       behind if kind == "hidden" else "", around, bool(arch)), unused
+                       behind if kind == "hidden" else "", around, bool(arch), wall), unused
 
 
 def read(sentence):

@@ -43,6 +43,15 @@ class Words(unittest.TestCase):
             self.assertEqual((one.how, one.at, one.chat), (how, at, chat), said)
         self.assertEqual(self.one("when they come to the top of the stairs \"High up\"").at, "")  # a place in the area, not on the screen
 
+    def test_over_whose_head(self):
+        """ "over Marta's head" was heard as over the head of the player, and Marta was named as not understood"""
+        for said, over in (("over Marta's head", "Marta"), ("above the head of the old smith", "the old smith"), ("floats over the ghost in pale blue", "?the ghost"), ("over the guards' heads", "the guards"), ("floats over the bridge", "?the bridge"),
+                           ("over her head", "?"), ("over their head", ""), ("over the player's head", ""), ("over everybody's head", ""), ("as a thought", "")):
+            one = self.one(f"when somebody enters \"Hm.\" {said}")
+            self.assertEqual((one.how, one.over), ("above", over), said)
+        self.assertEqual(self.one("a popup over the chest: \"Locked tight\"").over, "?the chest")
+        self.assertEqual(self.one("when somebody enters \"Hm.\" floats over the ghost in pale blue").color, "97ddff")
+
     def test_everybody_reads_it(self):
         """It was left out without a word, and only the one who did it read the text"""
         for said in ("show \"Run!\" to everybody when the ogre is killed", "tell everyone \"Run!\" when they enter", "when the ogre dies, \"Run!\" for everybody"):
@@ -144,6 +153,31 @@ class Area(unittest.TestCase):
         self.says("remove the text at the chest")
         self.assertEqual((str(chest()["OnUsed"]), [name for name in variables_of(chest()) if name.startswith("AU_SHOW")]), ("my_lever", []))
 
+    def test_over_somebody_else(self):
+        """They say it, so that it stands over them: once, for all who are near"""
+        self.module.call("make_person", who="Marta, a human innkeeper", area="Hall")
+        said = self.says("\"Welcome!\" floats over Marta's head")
+        self.assertIn("when somebody comes to Marta, over Marta's head, for everybody within 20 meters, once for each player, also in the chat", said)
+        (holder, one), = posting.everything(*self.root)
+        marta = next(one for one in self.root[1]["Creature List"] if "Marta" in posting.name_of(one))
+        self.assertEqual((holder.kind, one.over), ("place", str(marta["Tag"])))
+        row, = posting.appear(*self.root)
+        self.assertEqual(row["spot"][:2], [round(float(marta[f"{axis}Position"]), 2) for axis in "XY"])  # and not where the ground is that somebody steps on
+        self.assertIn("stands over the head of the player", self.says("when they use the chest: \"Dust.\" over his head").replace(", over the", ", stands over the"))
+        self.assertIn("over Marta's head", self.says("when they come to Marta, \"Hello\" floats over her head"))
+        self.assertIn("within 20 m. Say \"when they come to Marta\"", self.says("when somebody enters: \"Come closer\" over Marta's head"))
+        self.assertIn("In the chat it stands as well", self.says("\"Psst\" over Marta's head, not in the chat"))
+        self.assertEqual(self.says("make the text over Marta's head blue").count("Now "), 1)
+        self.assertIn("Nobody in Hall is called Berta", self.refused("\"Welcome!\" over Berta's head"))
+
+    def test_over_a_thing_or_only_at_a_place(self):
+        said = self.says("when they use the chest, \"Locked tight\" floats over the chest")
+        self.assertRegex(said, "over the [a-z_ ]*chest")
+        chest = next(one for one in self.root[1]["Placeable List"] if "AU_SHOWS" in variables_of(one))
+        self.assertEqual((int(chest.get("Static", 0)), posting.appear(*self.root)[0]["high"]), (0, 1.3))  # what is static is nobody who could say anything
+        self.assertIn("comes to the entrance, on the screen", self.says("\"An echo\" floats over the entrance"))  # nobody and nothing: then it is a place
+        self.assertRegex(self.says("\"Deep silence\" in the middle of the hall when somebody enters"), "comes to room \\d+")
+
     def test_the_answer_names_the_color(self):
         """"Make it gold" was answered with the same words as before, so nobody knew whether it was done"""
         self.assertIn("at the top, in light blue, for 5 seconds", self.says("when somebody enters: \"Cold.\" in pale blue for 5 seconds"))
@@ -238,6 +272,17 @@ class Wish(unittest.TestCase):
         self.assertIn(("person", "a guard"), kinds)
         self.assertEqual([kind for kind, words in kinds if "cold breath" in words], ["text"])
         self.assertEqual(noticed.hears("a guard who shouts \"Halt!\" when somebody comes near the gate"), [])
+
+    def test_over_somebody_is_counted(self):
+        wish = "In the hall \"Welcome!\" floats over Marta's head when somebody enters"
+        with paper.opened(test_smallgame.world(), looks_first=False) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="a hall")
+            module.call("make_person", who="Marta, a human innkeeper", area="Hall")
+            one, = noticed.hears(wish)
+            module.call("screen_text", area="Hall", what="when somebody enters: \"Welcome!\" over their head")
+            self.assertEqual(noticed.checks(one, module.files(), ["hall"])[:2], (demands.WRONG, "\"Welcome!\" does not stand over Marta"))
+            module.call("screen_text", area="Hall", what="\"Welcome!\" over Marta's head")
+            self.assertEqual(noticed.checks(one, module.files(), ["hall"]), (demands.THERE, ""))
 
     def test_the_whole_wish_in_one_call_and_its_count(self):
         with paper.opened(test_smallgame.world(), looks_first=False) as module:

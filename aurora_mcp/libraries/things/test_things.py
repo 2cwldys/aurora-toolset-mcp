@@ -25,6 +25,7 @@ import shapebox  # noqa: E402
 import test_smallgame  # noqa: E402
 import workshop  # noqa: E402
 import worlds  # noqa: E402
+from PIL import Image, ImageChops, ImageFilter, ImageStat  # noqa: E402
 from hakbox import Table  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
 from test_guests import hall, nobody_opened_one  # noqa: E402
@@ -115,6 +116,29 @@ class Things(base.WithToolset):
             left, top, right, low = tall.letters.getbbox()
             self.assertGreater(low - top, 3 * (right - left))  # it runs upwards on what is narrow
             self.assertIsNotNone(dark)
+
+    def test_words_are_read_on_any_board_and_in_the_shade(self):
+        """Dark letters stood on a dark board: nobody could read the sign of an inn. The letters are at least four and a half times as bright (what is asked of web pages) as what is around them, or the other way round"""
+        light = lambda page, where: sum(part * (value / 255) ** 2.2 for part, value in zip((0.2126, 0.7152, 0.0722), ImageStat.Stat(page, where).mean)) + 0.05
+        relief = paintbox.Relief(1.2, 0.42, 300)
+        relief.text = "Greenhill Inn"
+        paintbox.lettered(relief, 0.25, False)
+        letters = relief.letters.crop((relief.pad, relief.pad, relief.size[0] - relief.pad, relief.size[1] - relief.pad)).resize((360, 126), Image.Resampling.BOX)
+        inside, near = letters.point(lambda v: 255 * (v > 200)), ImageChops.subtract(letters.filter(ImageFilter.MaxFilter(7)).point(lambda v: 255 * (v > 40)), letters.point(lambda v: 255 * (v > 20)))
+        for kind in ("wood", "stone", "metal", "cloth"):
+            for gray in (20, 60, 90, 95, 104, 106, 130, 160, 200, 235):
+                board = paintbox.Stuff("a board", Image.new("RGB", (32, 32), (gray, round(gray * 0.9), round(gray * 0.8))), 1.0, kind)
+                page, _ = paintbox.painted(1.2, 0.42, 300, board, ("text",), text="Greenhill Inn")
+                one, other = light(page, inside), light(page, near)
+                self.assertGreater(max(one, other) / min(one, other), 4.5, f"{kind} {gray}")
+
+    def test_a_picture_of_the_game_is_found_by_its_whole_name(self):
+        """Its line was taken for a space: game:tcn01_wood05 was looked for as tcn01"""
+        with mock.patch.object(paintbox, "opened", return_value=Image.new("RGB", (8, 8), "#806040")) as opened:
+            paintbox.made_of.cache_clear()
+            self.assertEqual(paintbox.stuff("old game:tcn01_wood05").wear, 1.7)
+            paintbox.made_of.cache_clear()
+        opened.assert_called_once_with("tcn01_wood05")
 
     def test_sentences_become_things(self):
         table = "2DA V2.0\n\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ SoundAppType Static\n0 Chest 5645 PLC_A01 **** **** **** **** 1 1\n"

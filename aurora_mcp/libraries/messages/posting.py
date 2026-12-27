@@ -20,6 +20,7 @@ SCRIPTS, SCRIPT, TAG, WAS = Path(__file__).with_name("scripts"), "au_show", "AU_
 FIELDS = {"area": {"enter": "OnEnter", "leave": "OnExit"}, "place": {"enter": "ScriptOnEnter", "leave": "ScriptOnExit"}, "thing": {"used": "OnUsed", "opened": "OnOpen", "broken": "OnDeath"},
           "door": {"opened": "OnOpen", "broken": "OnDeath"}, "somebody": {"dies": "ScriptDeath"}}
 KEEPS = {field: f"AU_SHOW_NEXT_{when.upper()}" for events in FIELDS.values() for when, field in events.items()}  # {event: the variable with the script that stood there before}
+HEARD = 20.0   # meters in which one reads what somebody says
 NEAR = 5.0     # meters to each side of a thing in the open where its text comes
 ASKS = re.compile(r"^\W*(?:(?:please|can\s+you|tell\s+me|show\s+me)\s+)*(?:which|what|list|are\s+there|is\s+there|do\s+we\s+have|have\s+we|how\s+many)\b", re.I)
 GONE = re.compile(r"^\W*(?:please\s+)?(?:remove|delete|take\s+(?:away|out|off)|get\s+rid\s+of|drop|switch\s+off|turn\s+off|no\s+more)\b(?P<what>.*)", re.I | re.S)
@@ -90,9 +91,71 @@ def number(notice):
 
 def appear(are, git):
     """scenes.SHOWS: what the preview page plays"""
-    return [{"text": one.text, "how": one.how, "at": one.at, "seconds": one.seconds, "color": f"#{one.color or 'ffffff'}", "fades": f"#{one.fades}" if one.fades else "", "chat": one.chat == "1", "title": one.title, "when": notices.told(one, of_whom(holder, one)),
-             "spot": [round(float(holder.events.get(f"{axis}Position", holder.events.get(axis, 0))), 2) for axis in "XYZ"] if holder.kind != "area" else None} for holder, one in everything(are, git)]
+    return [{"text": one.text, "how": one.how, "at": one.at, "seconds": one.seconds, "color": f"#{one.color or 'ffffff'}", "fades": f"#{one.fades}" if one.fades else "", "chat": one.chat == "1", "title": one.title, "when": notices.told(one, of_whom(holder, one), over_whom(git, one)),
+             **stands(over_of(git, one) or (holder if holder.kind != "area" else None))} for holder, one in everything(are, git)]
 
+
+def stands(holder):
+    """Where a text over somebody or something is drawn: at its spot, and so high over the ground"""
+    return {"spot": holder and [round(float(holder.events.get(f"{axis}Position", holder.events.get(axis, 0))), 2) for axis in "XYZ"], **({"high": 1.3} if holder and holder.kind == "thing" else {})}
+
+
+def over_of(git, one):
+    """The Holder of whom or what a text stands over, by its tag. None: over the player, or nobody has that tag any more"""
+    return next((Holder(kind_of(other, key), other, other, name_of(other), waves.spot(other)) for key in ("Creature List", "Placeable List", "Door List") for other in git.get(key) or ()
+                 if one.over and str(other.get("Tag", "")) == one.over), None)
+
+
+def over_whom(git, one):
+    """"Marta's head", "the chest" """
+    if not one.over:
+        return ""
+    there = over_of(git, one)
+    return f"nobody, for nothing here has the tag {one.over} any more" if not there else f"{there.name}'s head" if there.kind == "somebody" else f"the {bare(there.name)}"
+
+
+def aimed(site, one, told):
+    """A text that shall stand over somebody else's head -> (it with their tag, the Holder of them), or as it was. Without a moment it comes when somebody comes near them"""
+    if not one.over:
+        return one, None
+    maybe, name = one.over.startswith("?"), one.over.lstrip("?")
+    if maybe and not name:  # "when they come to Marta, 'Welcome' floats over her head"
+        name = one.of if one.when in ("enter", "") and one.of and not is_the_area(site, one.of) else ""
+        if not name:
+            return one._replace(over=""), None
+        try:
+            those = [other for other in things(site, name) if other.kind == "somebody"]
+        except (ValueError, LookupError):
+            those = []
+        if not those:
+            return one._replace(over=""), None
+    else:
+        try:
+            those = things(site, name)
+        except (ValueError, LookupError):
+            if maybe:  # over the bridge: a place, as any other
+                return one._replace(over="", how="", of=one.of or name), None
+            raise ValueError(f"Nobody in {site.title} is called {name}, so no text can stand over their head. Place them first and say this again. Nothing was changed.") from None
+    aim = those[0]
+    if len(those) > 1:
+        told.append(f"{len(those)} are called {bare(name)}: it stands over the one that people pass first.")
+    if not str(aim.events.get("Tag", "")):
+        aim.events["Tag"] = gff.CExoString(re.sub(r"\W+", "_", bare(aim.name)).strip("_").upper()[:32] or "AU_SPEAKS")
+    return one._replace(over=str(aim.events["Tag"]), how="above"), aim
+
+
+def heard(site, holder, one, aim):
+    """What there is to know about a text over somebody: in the game they say it, so it is read as far as one hears them -> [what is told]"""
+    if aim.kind in ("thing", "door"):
+        out = fit(aim, "")
+    else:
+        out = []
+    far = site.lairs.ways.meters(*aim.spot) if holder.kind == "area" else math.dist(holder.spot, aim.spot)
+    if far > HEARD and far < 1e6 and one.when != "leave":
+        out.append(f"{aim.name} stands {far:.0f} m from there, and a text over somebody is read within {HEARD:.0f} m. Say \"when they come to {aim.name}\", and they will see it.")
+    if one.chat == "0":
+        out.append("In the chat it stands as well: in the game a text over somebody is what they say.")
+    return out
 
 def asleep(holder):
     """The events in which its script no longer stands: somebody put another one there"""
@@ -212,13 +275,15 @@ def the_only(site, when, told):
     return sorted(can, key=lambda one: site.lairs.ways.meters(*one.spot))
 
 
-def where(site, one, told):
-    """What a new text hangs on -> [Holder, one for each]"""
+def where(site, one, told, aim=None):
+    """What a new text hangs on -> [Holder, one for each]. aim: over whom it stands"""
     when = one.when or ("enter" if not one.of or is_the_area(site, one.of) else "")
+    if aim and not one.when and not one.of:
+        return [next((holder for holder in holders(site.are, site.git) if holder.kind == "place" and bare(holder.name) == bare(aim.name)), None) or trigger(site, site.lairs.strip(f"at {aim.name}"), aim.name, False)]
     if when in ("enter", "leave", ""):
         if is_the_area(site, one.of):
             return [Holder("area", site.are, site.git, "")]
-        name = " ".join(one.of.split())
+        name = re.sub(r"^(?:the\s+)?(?:very\s+)?(?:middle|cent(?:er|re))\s+of\s+", "", " ".join(one.of.split()), flags=re.I)
         for holder in holders(site.are, site.git):  # there is one at this place already
             if holder.kind == "place" and bare(holder.name) == bare(name):
                 return [holder]
@@ -245,6 +310,8 @@ def meant(site, words, one):
     if there and (hit := re.search(r"\bthe\s+(first|second|third|fourth|fifth|last|newest)\s+(?:one|text|message)\b", words, re.I)):
         n = {"first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4}.get(hit[1].lower(), -1)
         return there[n:n + 1] if n >= 0 else there[-1:], True
+    if one.over and (over := [pair for pair in there if pair[1].over == one.over]):  # "make the text over Marta's head blue": the last one, if there are several
+        return over, len(over) == 1
     said = {word for word in re.findall(r"[a-z']{3,}", words.lower())} - SMALL
     if one.of:
         name = bare(one.of)
@@ -271,7 +338,7 @@ def same_words(a, b):
 # ---- from the sentence to all that ---------------------------------------------------------------------------------
 def listed(are, git, title):
     some = everything(are, git)
-    lines = [f"- {number(one)}: \"{notices.short(one.text)}\": {notices.told(one, of_whom(holder, one))}" for holder, one in some]
+    lines = [f"- {number(one)}: \"{notices.short(one.text)}\": {notices.told(one, of_whom(holder, one), over_whom(git, one))}" for holder, one in some]
     lines += [f"- Asleep: \"{notices.short(one.text)}\" never comes, for another script took its place at {holder.name or 'the area'}. Say the text again, and it runs before that one." for holder in holders(are, git) for one in asleep(holder)]
     return [f"{title} shows {len(some)} text{'' if len(some) == 1 else 's'}{':' if some else '.'}", *lines]
 
@@ -292,6 +359,7 @@ def posted(site, words):
     if CHANGES.search(words) and len(quoted) == 2 and (old := [pair for pair in everything(site.are, site.git) if same_words(pair[1].text, quoted[0])]):
         return [changed(site, holder, one, one._replace(text=quoted[1])) for holder, one in old]
     for one in some:
+        one, aim = aimed(site, one, out)
         there = everything(site.are, site.git)
         those, sure = meant(site, words if not one.text else notices.split(words)[0], one) if there else ([], False)
         if there and (not one.text or CHANGES.search(words)) and those:
@@ -308,22 +376,24 @@ def posted(site, words):
         elif not one.text:
             raise ValueError("What shall it say? Put its words into quotes: screen_text(area, \"when they open the chest: 'The lid creaks...'\"). Nothing was changed.")
         else:
-            out += made(site, one, words)
+            out += made(site, one, words, aim)
         known = {word for holder, other in everything(site.are, site.git) for word in re.findall(r"\w+", f"{colortext.plain(other.text)} {holder.name}".lower())} if not one.text else set()  # "make the dripping text blue" says which
         if lost := [piece for piece in one.lost if not known >= set(re.findall(r"\w+", piece.lower()))]:
             out.append(f"Not understood: {'; '.join(lost)}.")
     return out
 
 
-def made(site, one, words):
+def made(site, one, words, aim=None):
     told, out = [], []
+    if aim and not one.when and not one.of and one.after < 0:  # nobody waits for a new area to fade in there
+        one = one._replace(after=0.0)
     text = colortext.plain(one.text)
     if len(notices.lines_of(text)) > notices.MOST_LINES and (one.how or "screen") in ("screen", "black"):
         if one.how or one.at:
             raise ValueError(f"That are {len(notices.lines_of(text))} lines, and the screen has room for {notices.MOST_LINES} at one place. Say it shorter, or \"in a window\", which one can scroll. Nothing was changed.")
         one = one._replace(how="window")
         told.append("It is too long to be read in passing, so it comes in a window that can be scrolled and closed.")
-    for holder in where(site, one, told):
+    for holder in where(site, one, told, aim):
         when = fitting(one.when, holder) if holder.kind in ("thing", "door", "somebody") else one.when or "enter"
         those = shown(holder)
         full = notices.whole(one._replace(when=when, of="" if holder.kind == "area" else one.of))  # "when they enter the crypt" is the area itself
@@ -340,9 +410,10 @@ def made(site, one, words):
                 told.append(f"It comes when \"{notices.short(others[-1].text)}\" has gone, for both stand at the same place. Say another place for it, or \"at once\".")
             those.append(new)
         told += fit(holder, when) if holder.kind in ("thing", "door") else []
+        told += heard(site, holder, one._replace(when=when), aim) if aim else []
         write(site, holder, those)
         last = next(other for other in shown(holder) if other.mark == (old or new).mark)
-        out.append(f"\"{notices.short(last.text)}\": {notices.told(last, of_whom(holder, last))}.")
+        out.append(f"\"{notices.short(last.text)}\": {notices.told(last, of_whom(holder, last), over_whom(site.git, last))}.")
         if one.seconds and last.how not in ("screen", "black"):
             told.append("How long it stays there the game says itself." if last.how == "above" else "It stays until it is closed." if last.how == "window" else "A line in the chat stays there.")
         for other in asleep(holder):
@@ -364,7 +435,7 @@ def ends(one):
 def changed(site, holder, old, new):
     write(site, holder, [new if one.mark == old.mark else one for one in shown(holder)])
     now = next(one for one in shown(holder) if one.mark == old.mark)
-    return f"Now \"{notices.short(now.text)}\": {notices.told(now, of_whom(holder, now))}."
+    return f"Now \"{notices.short(now.text)}\": {notices.told(now, of_whom(holder, now), over_whom(site.git, now))}."
 
 
 def taken_away(site, words):

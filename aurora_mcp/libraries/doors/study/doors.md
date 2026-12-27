@@ -4,12 +4,14 @@
 "The front door becomes a round green door with a brass knob." Say which door and how it shall be, and it hangs there, exactly as large as its doorway. It opens in the game as any other door, players hear it, and it blocks their way as long as it is locked.
 
 <div align="center">
-<img src="../../../../docs/images/doors_inn.webp" alt="Somebody stands before a village inn. In its doorway hangs a round green door with brass bands and a knob, set into a wall of white plaster. A sign on it reads Greenhill Inn" width="100%">
+<img src="../../../../docs/images/doors_inn.webp" alt="Somebody stands before a village inn. In its doorway hangs a round green door with brass bands and a knob, and the wall of the house goes on around it. A sign of dark oak over it reads Greenhill Inn in light letters" width="100%">
 </div>
 
 That is the inn of Greenhill, and this was said for its door:
 
-> *The door of the tavern becomes a round green door with a brass knob in a wall of white plaster, and a sign on it says 'Greenhill Inn'*
+> *The door of the tavern becomes a round green door with a brass knob, and a sign on it says 'Greenhill Inn'*
+
+Nobody said a word about the wall around it. It is the plaster of the house itself, taken from beside the doorway.
 
 ## Stand before it first
 
@@ -88,7 +90,7 @@ You needn't say it, for each kind has a way of its own: a portcullis rises, a cu
 | cell door, *"of bars"* | One can see through it |
 | portcullis | It rises in three parts |
 | slab, *"of marble"*, *"of rough rock"* | With runes, carvings, a relief |
-| round door, *"in a wall of white plaster"*, *"in a wall of old bricks"* | The rest of the doorway becomes that wall |
+| round door, *"in a wall of white plaster"*, *"in a wall of old bricks"* | What the round door leaves free of its doorway. Without a word about it, the wall beside the doorway goes on |
 | rolling stone | For tombs |
 | curtain | Of any cloth, with a trim |
 | thorns, roots, with leaves | They draw back |
@@ -107,7 +109,7 @@ You needn't say it, for each kind has a way of its own: a portcullis rises, a cu
 - **Of what:** all that the library for [things of your own](../../things/study/own_things.md) knows: dark oak, birch, black iron, bronze, gold, marble, sandstone, ice, bone, velvet, and every color.
 - **Bands and trim:** *"iron bands"*, *"gold trim"*, *"with bronze studs"*.
 - **On it:** runes, *"that glow blue"*, flames, stripes, scales, and more of the patterns that things can have.
-- **A sign:** *"a sign on it says 'Greenhill Inn'"*. It is painted onto a board, and everybody can read it.
+- **A sign:** *"a sign on it says 'Greenhill Inn'"*. It is painted onto a board: light letters on a dark one, dark letters on a light one. Over a round door it hangs above, if there is room.
 
 </details>
 
@@ -175,7 +177,7 @@ make_door only makes the door. The cellar is the next step, and it is linked wit
 | `... has no doorway` | Doors hang only in buildings and between rooms. A gate that stands free in a field is [a thing](../../things/study/own_things.md) |
 | `NOBODY HAS IT: 'the smith' is not there` | The key is made, but there is no smith yet. Make them, then say *"the smith has the key to the front door"* |
 | `Not used: haunted` | These words stand for nothing that a door can be. All others count |
-| The round door leaves a wall around it that doesn't fit the house | Say what it is of: *"in a wall of white plaster"* |
+| The wall around the round door is not the one you want | Say what it is of: *"in a wall of white plaster"* |
 | A thief can't open it, and nobody has the key | *"Only its key opens it"* was said. Give the key to somebody |
 
 ## For agents

@@ -1,7 +1,11 @@
 """Which door of an area somebody means, "the door to the cellar", "the front door of the mill", "all doors in the crypt", and what becomes of it in the files of a plan: its look, its lock and key, its trap,
 and what it says. Where it leads, its tag and what else its owner gave it stay"""
+import functools
+import itertools
 import math
 import re
+import struct
+from collections import defaultdict
 from typing import NamedTuple
 
 import creatures
@@ -9,19 +13,26 @@ import doing
 import doorbox
 import doorwords
 import fieldbook
+import gamemodels
+import gamepictures
 import gameplay
 import meant
 import roomsense
 import shelf
 import snares
+import terrain
+import tilesense
 import walk
 import ways
 import yardstick
 from jobs import full_names, names_of
 from module_check import load_gff, variables_of, with_variables
 from nwn import gff
-from terrain import TILE, door_slots
+from terrain import TILE, door_slots, found_file
 
+DEEP = 1.2     # meters before and behind a doorway in which its wall is looked for
+WALLS = "plaster", "stone", "brick", "wood", "rock", "frame", "metal", "bark", "other"  # kinds of pictures that a wall can go on with. A relief of two standing figures can't
+ALIKE = 40     # as far as the color of a wall may be from the middle of its whole picture. Else there are beams or a base in that
 NEAR = 1.5     # meters between a door and the doorway that it hangs in
 BARS = "AU_BARRED", "AU_WAS", "AU_TEXT"  # what the library life remembers of a door that it has locked because it led nowhere
 PLAIN = re.compile(r"(?:[a-z]+ ){0,2}(?:door|gate|portcullis|grate)(?: \d+)?", re.I)  # what the game calls its doors
@@ -83,6 +94,70 @@ def both(one):
 def sides(one):
     """The tiles on both sides of a doorway"""
     return {(int(x // TILE), int(y // TILE)) for x, y in both(one)}
+
+
+@functools.lru_cache(256)
+def beside(model, x, y, z, facing, wide, haks=()):
+    """What one sees of a tile next to a doorway in it, from both sides: [(picture, (u, v), how high it is there, how much v grows with a meter up)] at some spots, up to a meter from it"""
+    way, faces, out = math.radians(facing), [], []
+    c, s = math.cos(way), math.sin(way)
+    try:
+        shown = gamemodels.meshes(found_file(f"{model}.mdl", haks)[0])
+    except (ValueError, IndexError, struct.error):
+        return out
+    for name, corners in shown:
+        at = [((px - x) * c + (py - y) * s, (py - y) * c - (px - x) * s, pz - z, uv) for (px, py, pz), uv in corners]
+        if min(p[0] for p in at) < wide / 2 + 1 and max(p[0] for p in at) > -wide / 2 - 1 and min(p[1] for p in at) < DEEP and max(p[1] for p in at) > -DEEP:
+            faces.append((name, at))
+    for across, high in itertools.product((s * (wide / 2 + off) for s in (-1, 1) for off in (0.12, 0.25, 0.4, 0.6, 0.8, 1.0)), (0.6, 0.9, 1.2, 1.5, 1.8, 2.1)):
+        hits = []
+        for name, (a, b, d) in faces:
+            flat = (b[0] - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (b[2] - a[2])
+            if abs(flat) < 1e-6:
+                continue
+            v, w = ((across - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (high - a[2])) / flat, ((b[0] - a[0]) * (high - a[2]) - (across - a[0]) * (b[2] - a[2])) / flat
+            deep = a[1] + v * (b[1] - a[1]) + w * (d[1] - a[1])
+            if v >= 0 and w >= 0 and v + w <= 1 and abs(deep) < DEEP:
+                spot = tuple(a[3][k] + v * (b[3][k] - a[3][k]) + w * (d[3][k] - a[3][k]) for k in (0, 1))
+                hits.append((deep, name, spot, high, ((b[0] - a[0]) * (d[3][1] - a[3][1]) - (d[0] - a[0]) * (b[3][1] - a[3][1])) / flat))
+        out += [pick(hits)[1:] for pick in (min, max) if hits]
+    return out
+
+
+def laid_there(spots, form):
+    """How a picture is laid on a wall, for paintbox: " at 0.02 over 3.1" (what of it is at the foot of the wall, and how many meters one covers), so that its courses and its dark foot go on. form: how
+    wide it is for its height. "" if it is laid in more than one way"""
+    ups = sorted(up for *_, up in spots)
+    if (up := ups[len(ups) // 2]) < 0.05:
+        return ""
+    foot = next((v - up * high) % 1 for (_, v), high, own in spots if own == up)
+    alike = sum(abs(own - up) < 0.1 * up and abs((v - up * high - foot + 0.5) % 1 - 0.5) < 0.08 for (_, v), high, own in spots)
+    return f" at {foot:.2f} over {form / up:.2f}" if alike > 0.6 * len(spots) else ""
+
+
+def wall_beside(work, area, one, wide, haks=()):
+    """The wall that a doorway is in, for paintbox: "game:ttr01_stone05 at 0.02 over 3.1" (see laid_there), or if only a part of a picture is seen there, its color: "plaster #8f8474". "" if there is none"""
+    seen, tileset = defaultdict(list), work.tileset(area)
+    for col, row, number, turns, high in tilesense.tiles_of(work.drv.check.files()[f"{area}.are"], tileset)[0]:
+        if (col, row) in sides(one):
+            x, y = terrain.turned_by(one.x - (col + 0.5) * TILE, one.y - (row + 0.5) * TILE, -turns)
+            for name, *spot in beside(tileset.models[number], round(x, 2), round(y, 2), round(one.z - high, 2), round(one.facing - 90 * turns) % 360, wide, haks):
+                seen[name.lower()].append(spot)
+    known, many = gamepictures.swatches(), sum(map(len, seen.values()))
+    wall = lambda name: (known[name].kind if name in known else "other") in WALLS and not re.search("column|pillar|window|caravan|misc|thron|spdr", name) and len(seen[name]) >= many / 8
+    for name in sorted((name for name in seen if name not in known or known[name].kind != "door"), key=lambda name: (not wall(name), -len(seen[name]))):
+        if re.search("door|black", name):
+            continue
+        try:
+            page = gamepictures.opened(name, haks).convert("RGB")
+        except (ValueError, OSError, struct.error):
+            continue
+        dots = [page.getpixel((int(u % 1 * page.width) % page.width, int((1 - v % 1) * page.height) % page.height)) for (u, v), *_ in seen[name]]
+        color, swatch = [sum(dot[n] for dot in dots) / len(dots) for n in range(3)], known.get(name)
+        if swatch and swatch.again and wall(name) and math.dist(color, swatch.color) < ALIKE:
+            return f"game:{name}{laid_there(seen[name], page.width / page.height)}"
+        return f"{ {'brick': 'bricks', 'wood': 'wood', 'rock': 'rock'}.get(swatch.kind if swatch else '', 'plaster')} #{bytes(round(v) for v in color).hex()}"
+    return ""
 
 
 def by_words(work, area, how, words, those):

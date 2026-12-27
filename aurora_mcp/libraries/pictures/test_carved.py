@@ -1,5 +1,6 @@
 """Tests of a weapon and a shield after a picture: the outline of the model is that of the picture, sizes are changed on the picture itself, and a colored ground is taken away again. The pictures are drawn here
 with a few strokes, so neither the painter nor the game is needed"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -240,6 +241,35 @@ class Carved(unittest.TestCase):
         red, green, blue = carved.carve(page, "mace", 0, 1)[0].material.picture.convert("RGB").split()
         self.assertLess(ImageChops.subtract(green, ImageChops.lighter(red, blue)).getextrema()[1], 12)
 
+    def test_a_morning_star_has_its_spikes_all_around(self):
+        """Those above the ball were a flat board, and two whose feet touch were one"""
+        page = drawn("mace")
+        pen = ImageDraw.Draw(page)
+        for n in range(-60, 241, 20):  # they stand close, and none where the shaft is
+            way = math.radians(90 + n)
+            at = lambda far, more=0.0: (220 + far * math.cos(way + more), 420 + far * math.sin(way + more))
+            pen.polygon([at(110, -0.17), at(200), at(110, 0.17)], fill=GOLD)
+        part = carved.carve(page, "mace", 0, 1)[0]
+        far = lambda spot: math.hypot(spot[0], spot[1])
+        tips = {(round(x, 2), round(y, 2), round(z, 2)) for x, y, z in part.spots if far((x, y)) > 0.13}
+        self.assertGreaterEqual(len(tips), 24)
+        low, high = glb.box([part])
+        self.assertGreater(high[1] - low[1], 0.9 * (high[0] - low[0]))  # as deep as it is wide
+        above = [spot for spot in part.spots if spot[2] > 0.99]
+        self.assertLess(max(map(far, above)), 0.04)  # two points, and no board
+
+    def test_a_mace_with_flanges_has_blades_around_its_shaft(self):
+        page = drawn("mace")
+        ImageDraw.Draw(page).polygon([(1040, 395), (1070, 350), (1120, 350), (1140, 395), (1140, 445), (1120, 490), (1070, 490), (1040, 445)], fill=IRON)  # a thick knob at its end, which got blades as well
+        self.assertEqual([what for what, _ in carved.parted(held("mace", page), "mace", *carved.shaft_of(held("mace", page)))], ["ball", "turned"])
+        ball, blades = (carved.carve(drawn("mace"), "mace", 0, 1, blades=many)[0] for many in (0, 6))
+        ways = {round(math.degrees(math.atan2(y, x)) / 60) % 6 for x, y, z in blades.spots if math.hypot(x, y) > 0.1}
+        self.assertEqual(ways, set(range(6)))
+        between = lambda part: max((math.hypot(x, y) for x, y, z in part.spots if z > 0.8 and 24 < math.degrees(math.atan2(y, x)) % 60 < 36), default=0)
+        self.assertLess(between(blades), 0.5 * between(ball))
+        seen = glb.draw([blades], (400, 400), glb.angle(0, 0)).getchannel("A")
+        self.assertGreater(same(cut(seen), cut(held("mace", drawn("mace")))), 0.9)
+
     def test_a_single_edge_points_where_the_game_has_it(self):
         for picture in (drawn("axe"), drawn("axe").transpose(Image.Transpose.FLIP_TOP_BOTTOM), drawn("axe").transpose(Image.Transpose.ROTATE_180)):
             low, high = glb.box(carved.carve(picture, "axe", 0, 1))
@@ -270,6 +300,21 @@ class Ground(unittest.TestCase):
         page = drawn("axe", ground=backdrop.GROUNDS[0].color)
         ImageDraw.Draw(page).ellipse((220, 500, 290, 570), fill=backdrop.GROUNDS[0].color)
         self.assertEqual(backdrop.cleared(page, backdrop.GROUNDS[0]).getpixel((255, 535))[3], 0)
+
+    def test_iron_that_mirrors_the_ground_stays_and_the_shadow_under_it_goes(self):
+        """The boss of a round shield had a hole, and its rim was eaten away at the bottom: polished iron was green there, only darker"""
+        ground = backdrop.GROUNDS[0]
+        page = Image.new("RGB", (1024, 1024), ground.color)
+        pen = ImageDraw.Draw(page)
+        pen.ellipse((330, 900, 690, 960), fill=tuple(round(0.55 * v) for v in ground.color))  # its shadow
+        pen.ellipse((160, 90, 860, 930), fill=IRON)
+        pen.rectangle((300, 850, 720, 885), fill=(52, 88, 56))
+        pen.ellipse((460, 540, 560, 600), fill=(34, 80, 32))
+        out = backdrop.cleared(page, ground)
+        self.assertEqual([out.getpixel(at)[3] for at in ((510, 570), (510, 868), (320, 868))], [255] * 3)
+        self.assertEqual(out.getpixel((510, 946))[3], 0)
+        red, green, blue, _ = out.getpixel((510, 570))
+        self.assertLessEqual(green, max(red, blue) + 6)  # and it is iron again
 
     def test_another_ground_is_left_alone(self):
         for picture in (drawn("sword"), drawn("sword", ground=backdrop.GROUNDS[1].color)):

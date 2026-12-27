@@ -12,6 +12,7 @@
 | "when somebody enters: 'You feel a cold breath.'" | At the top of the screen, a moment after the area is there, once for each player |
 | "... 'The Drowned Bell' in gold fading to dark red, for 6 seconds" | A title that turns red before it goes |
 | "when they open the chest, 'Empty...' floats over their head" | Over their own head, and as a line in the chat |
+| "'Welcome, stranger!' floats over Marta's head" | Over Marta, when somebody comes near. All who stand within 20 meters read it |
 | "... not in the chat" | Only over their head |
 | "a text at the bridge: 'The planks groan.'" | When they walk onto the bridge |
 | "when the ogre dies: 'The mountain is silent again.' for the whole party" | Everybody of the party reads it, wherever in the area they stand |
@@ -32,6 +33,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 
 - **On the screen:** for the mood of a place, a hint, a title. It lies over everything, so keep it short. Six lines fit, and what is longer comes in a window by itself.
 - **Over the head:** for what the hero thinks or notices: *"The lid is heavy."* The game writes it into the chat as well, so nobody misses it. Each word can have [its own color](../../../study/colors.md).
+- **Over somebody else:** for what a person, a ghost or even a chest lets them know: *"'Boo' floats over the ghost"*. In the game they say it, so everybody near reads it, once and not once for each player, and it stands in the chat.
 - **In a window:** for a letter, a page of a book, a riddle: something that one reads twice.
 - **Only in the chat:** for what may be read later, or not at all.
 
@@ -50,6 +52,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 
 - **It never comes.** It may have come already: a place says its text once to each player. *"Show it every time"* changes that for the one that was made last. Did somebody put another script into the same event? *"Which texts are there?"* says so.
 - **It comes a few seconds late.** Two texts for the same moment and the same place come one after the other. Give one of them another place, or say *"at once"*.
+- **Nobody reads what stands over Marta.** She is further than 20 meters from where it begins. The answer said how far. *"When they come to Marta, ..."* is near enough. And whoever is dead says nothing any more.
 - **"What shall it say?"** The words for the players were not in quotes.
 - **"Nothing is called the lamp."** The thing has to be there first. The answer lists what is.
 - **"3 there are called chest."** It took the one that people pass first. Say *"each chest"*, or give the right one a name of its own.
@@ -59,6 +62,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 
 - One call for each text: `screen_text(area, what)`, with the user's words as they are. Write the text yourself if they only said what it is about.
 - In one sentence with the area it works, too: `new_area(..., rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")`. *"It"* is the one thing there that can be opened; with several the answer asks which.
+- *"Over Marta's head"* is `screen_text` as well: she stands there already, and the text has its moment. Her tag is kept in the row (`over=MARTA`), so give her another tag and the text is gone; `screen_text(area, "which are there?")` says so.
 - What people *say* is no text for the screen: "a guard who shouts 'Halt!'" is `make_person`, a talk is `write_conversation`.
 - The scripts and variables are in [the guide](../guides/messages.md). In the toolset everybody can change the variables by hand, and `screen_text` reads them again.
 - Tell the user honestly: it was compiled and played through in a simulation, and seen on the preview page. In the running game they see it first.
