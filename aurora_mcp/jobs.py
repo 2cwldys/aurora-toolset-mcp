@@ -14,6 +14,7 @@ import time
 from nwn import erf, gff
 from nwn.types import FileMagic
 
+import books
 import colors
 import content
 import creatures
@@ -81,12 +82,23 @@ DRAGONS = {"red": ("Chaotic Evil", "Fire"), "gold": ("Lawful Good", "Fire"), "br
            "copper": ("Chaotic Good", "Acid"), "green": ("Lawful Evil", "Poison"), "blue": ("Lawful Evil", "Lightning"), "bronze": ("Lawful Good", "Lightning")}
 HIDES = {"Fire": "nw_creitemhdr", "Frost": "nw_creitemhd2"}  # items of the game that make immune against it
 AGAINST = {"Acid": (20, 6, 7), "Poison": (20, 6, 7), "Lightning": (20, 9, 7)}  # the same as properties, for the breaths without such an item
-CALLED = {"TdlgItemEdit": {"name": "Item Name", "description": "Identified Description"}, "TdlgCreatureEdit": {"name": "First Name"}}  # what people say: the label there
+CALLED = {  # what people say, or what stands in the window beside a box to which no label belongs, or to which another one does: the label there, or the box itself
+    "TdlgItemEdit": {"name": "Item Name", "description": "Identified Description"},
+    "TdlgCreatureEdit": {"name": "First Name", "fortitudebonus": "eSaveFortitudeBonus", "reflexbonus": "eSaveReflexBonus", "willbonus": "eSaveWillBonus"},
+    "TdlgStoreEdit": {"buymarkdown": "eMarkDown", "blackmarketmarkdown": "eBMMarkDown"}, "TfrmIFOProp": {"xpscale": "eXPScale"},
+    "TdlgSoundEdit": {"north-southrandomrange(m)": "eRandomRangeY", "height(m)": "eElevation", "pitchvariation(octaves)": "ePitchVariation"}}
+BOX = re.compile(r"(?:e|m|cb|xb|rb|tb)[A-Z]")  # how the toolset itself calls a box
+HIDE = wardrobe.SLOTS["creature hide"][1]
 ON_TAB = {}  # (kind of window, setting): the tab it was seen on, to go there directly next time
 
 
 def plain(name):
     return str(name).replace(" ", "").strip(":.").lower()
+
+
+def worn_by(fields):
+    """The slots in which somebody has something"""
+    return {one.struct_id for one in fields.get("Equip_ItemList", ())}
 
 
 def dragon_of(wish):
@@ -96,8 +108,8 @@ def dragon_of(wish):
 
 
 NOT_COPIED = {"ItemList", "StoreList", "Comment", "PaletteID", "Priority", "TemplateResRef", "VisTransformList"}  # what the copies of a blueprint have for themselves, or not at all
-SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "LocName": "its name", "Appearance_Type": "its look", "FactionID": "its faction", "OnUsed": "what a click does",
-        "HasInventory": "what is in it"}
+SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "LocName": "its name", "LocalizedName": "its name", "Appearance_Type": "its look", "FactionID": "its faction",
+        "StackSize": "how many there are", "Charges": "its charges", "VarTable": "its variables", "LinkedTo": "where it leads to", "OnUsed": "what a click does", "HasInventory": "what is in it"}
 OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # what makes a chest of a thing, or takes that away
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
@@ -120,6 +132,8 @@ class NotListed(RuntimeError):
 
 
 class Jobs:
+    skins = ()  # hides that the toolset mixed while the last window was open, see template()
+
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
         self.drv, self.desk, self.tileset, self.fit = driver, driver.desktop, tileset, fit
@@ -373,6 +387,9 @@ class Jobs:
         if after is None:
             raise RuntimeError(f"{name} is not in the saved module. Look.")
         self.as_wanted(load_gff(after)[0], puts, self.dyes, climb)
+        if self.skins and HIDE not in worn_by(load_gff(after)[0]):
+            self.bring_in(self.in_its_skin(name, self.skins[-1], self.drv.check.files()))
+            done.append(f"creature hide: {self.skins[-1]}, which has what its old skin could do and what this one can")
         if before:
             self.notes += self.renew({name: before}, kind)
         return [*done, *(["Its effects: " + ("; ".join(listed_now) or "none")] if effects or remove else [])]
@@ -416,7 +433,7 @@ class Jobs:
     def trained(self, later, ready, files, look=True, go_on=False):
         """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
         opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
-        out, haks, first, twins, begun = [], self.haks(), {}, {}, {}  # begun: {who climbs: (their fields before, the Climb)}, first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
+        out, haks, first, twins, begun, skins = [], self.haks(), {}, {}, {}, {}  # begun: {who climbs: (their fields before, the Climb)}, first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
         for n, (code, left, climb, puts, dyes) in enumerate(later, 1):
             if left is None:
                 out.append((None, None))
@@ -439,6 +456,7 @@ class Jobs:
                     continue
                 self.choose_blueprint("creature", code, then="Edit")
                 told = self.fill(left, climb=again, look=look)
+                skins |= {code: skin for skin in self.skins}
             except (ValueError, RuntimeError) as err:
                 if self.drv.question():
                     raise
@@ -453,7 +471,6 @@ class Jobs:
                 new = [name[:-4] for name in ready if name not in files]
                 raise type(err)(f"{str(err).replace('Nothing was changed.', '').strip().rstrip('.')}. " + (f"Still as before: {', '.join(n[:-4] for n in old)}. " if old else "") + (
                     f"Not finished, but in the palette: {', '.join(new)}. make_person with the name changes them." if new else "")) from None
-            self.notes = kept
             if same:
                 first[same] = code, now, told
             out.append((told, self.seen))
@@ -465,6 +482,9 @@ class Jobs:
             if "Template" in left and any(row and has.get(wardrobe.SLOTS[slot][1]) != row["resref"].lower() for slot, row in puts.items()):
                 fields, kind = load_gff(there[f"{code}.utc"])
                 again[f"{code}.utc"] = creatures.written(fields, kind, code, {}, None, {slot: row["resref"] for slot, row in puts.items() if row}, lambda name: wardrobe.blueprint(name, there, haks), there, haks)[0]
+        for code, skin in skins.items():
+            if HIDE not in worn_by(load_gff(again.get(f"{code}.utc") or there[f"{code}.utc"])[0]):
+                again |= self.in_its_skin(code, skin, {**there, **again})
         for code, (one, was, _) in twins.items():
             fields, kind = load_gff(there[f"{code}.utc"])
             again[f"{code}.utc"] = packed(levels.like(was, load_gff(there[f"{one}.utc"])[0], fields), kind)
@@ -484,11 +504,11 @@ class Jobs:
             self.as_wanted(load_gff(self.drv.check.files()[f"{code}.utc"])[0], puts, dyes, climb)
         return out
 
-    def spots_for(self, wishes):
+    def spots_for(self, wishes, grounds=None):
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
-        not placed yet. What needs no room, such as a sound, is right where the other thing is"""
-        grounds, out, before, gits, paths = {}, [], set(), {}, {}
+        not placed yet. What needs no room, such as a sound, is right where the other thing is. grounds: the same dict for calls after each other, of which nothing is placed yet"""
+        grounds, out, before, gits, paths = {} if grounds is None else grounds, [], set(), {}, {}
         for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
@@ -587,18 +607,24 @@ class Jobs:
                 out.append((*spot, facing or (come if come and math.dist(come, spot) > 1 else None)))
         return out
 
-    def anew(self, before, signed=False):
-        """The placed people of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
+    def anew(self, before, signed=False, kind="creature"):
+        """The placed copies of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
         changed by hand. before: {file name: its old fields}, signed: see brought -> [what to say]"""
         plan, said = self.plan(), {}
         kept, haks = plan.drv.check.kept, plan.haks()
+        find = whole.finder(kept, tuple(haks))
+        saved = lambda fields: whole.as_saved(kind, gff.Struct(0, **fields), find)  # what a blueprint of old lacks isn't something that its copy has of its own
         for name in [one for one in kept if one.endswith(".git")]:
             (root, form), touched = load_gff(kept[name]), False
-            for n, entry in enumerate(root.get("Creature List", [])):
-                if not (old := before.get(code := str(entry.get("TemplateResRef", "")).lower())):
+            for its_kind, entry in copies_in(root):
+                if its_kind != kind or not (old := before.get(code := str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower())):
                     continue
-                new, stays, mine = load_gff(kept[f"{code}.utc"])[0], [], {}
-                if face := shelf.face_given(entry, old, haks):  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
+                now, old = saved(entry), saved(old)
+                entry.clear()
+                entry.update(now)
+                alike = all(entry.get(key) == old.get(key) for key in ("BaseItem", "AddCost", "PropertiesList"))  # all that a price comes from
+                new, stays, mine = saved(load_gff(kept[f"{code}.{ENDINGS[kind]}"])[0]), [], {}
+                if face := shelf.face_given(entry, old, haks) if kind == "creature" else None:  # one of a crowd, each with a face and clothes that came by themselves: they follow, too, as far as nobody changed them since
                     its = shelf.another(old, face, haks, kept)
                     first = lambda key: key[1:] if key[0] == "x" and key[1:] in its else key  # the second number of a head goes with the first, also where only the first was given once
                     mine = {key: value for key, value in its.items()
@@ -606,12 +632,14 @@ class Jobs:
                     entry.update({key: old[key] for key in mine if key in old})
                 for key, value in new.items():
                     worn = key == "Equip_ItemList"
-                    if key in NOT_COPIED or (carried(new) == carried(old) if worn else value == old.get(key)):
+                    if key in NOT_COPIED or key == "Cost" or (carried(new) == carried(old) if worn else value == old.get(key)):
                         continue
                     if carried(entry) == carried(old) if worn else entry.get(key, old.get(key)) == old.get(key):
                         entry[key] = value
                     elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
                         stays.append(key)
+                if "Cost" in entry and alike:  # nobody gives it, it is worked out: a stack of three costs three times as much
+                    entry["Cost"] = gff.Dword(round(price_of_one(new) * max(1, int(entry.get("StackSize", 1)))))
                 entry.update({key: value for key, value in shelf.another(new, face, haks, kept).items() if key in mine} if face else {})
                 said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
                 touched = True
@@ -635,27 +663,26 @@ class Jobs:
         return said
 
     def renew(self, before, kind="creature"):
-        """Changes the copies of blueprints that nobody changed by hand, those in the areas and those that somebody carries, sells or keeps in a chest, through the
-        toolset's own Update Instances. before: {file name: the old fields of the blueprint} -> what to say. It replaces everything of a copy but its place, its
-        size and where it looks to. So people with something of their own, a tag, a chair, another cloak, keep that and get the rest: see anew(). All others stay as they are"""
+        """Changes the copies of blueprints, those in the areas and those that somebody carries, sells or keeps in a chest. before: {file name: the old fields of the blueprint} -> what to say.
+        The toolset's own Update Instances does it. It replaces everything of a copy but its place, its size and where it looks to, and of what somebody holds how it lies there: so where a copy
+        has something of its own, a tag, a chair, another cloak, a stack of ten or a variable, that stays, and it gets the rest: see anew()"""
         same, others = {}, {}
-        own = {"Equip_ItemList", *NOT_COPIED, *(("StackSize", "Charges", "Identified", "Dropable", "Pickpocketable", "Cost") if kind == "item" else ())}  # what it costs the toolset works out for each copy
-        for name, data in self.drv.check.files().items():
+        own = {"Equip_ItemList", *NOT_COPIED, *(("Dropable", "Pickpocketable", "Infinite", "Cost") if kind == "item" else ())}  # what it costs is worked out for each copy, nobody gives it
+        files = self.drv.check.files()
+        find = functools.cache(lambda: whole.finder(files, tuple(self.haks())))
+        apart = lambda old, its: {key for key, value in old.items() if key in its and key not in own and its[key] != value} or its.get("VarTable", []) != old.get("VarTable", []) or carried(its) != carried(old)
+        for name, data in files.items():
             for its_kind, entry in copies_in(load_gff(data)[0]) if name.endswith(".git") else ():
                 code = str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower()
                 if its_kind != kind or (old := before.get(code)) is None:
                     continue
-                apart = {key for key, value in old.items() if key in entry and key not in own and entry[key] != value}
-                (others if apart or carried(entry) != carried(old) else same).setdefault(code, []).append(str(entry.get("Tag", "")))
-        if kind == "creature" and others:
-            same = {code: tags for code, tags in same.items() if code not in others}
+                alone = apart(old, entry) and apart(*(whole.as_saved(kind, gff.Struct(0, **one), find()) for one in (old, entry)))  # see anew()
+                (others if alone else same).setdefault(code, []).append(str(entry.get("Tag", "")))
+        same = {code: tags for code, tags in same.items() if code not in others}  # its list would have to be ticked one by one, and equal tags look alike there
         said = []
-        if set(same) - set(others):
+        if same:
             self.any_area()  # without an open area there is no palette
         for code, tags in same.items():
-            if code in others:  # its list would have to be ticked one by one, and equal tags look alike there
-                others[code] += tags
-                continue
             self.choose_blueprint(kind, code, then="Update Instances")
             last = ""
             for _ in range(1200):
@@ -671,9 +698,7 @@ class Jobs:
         if said:
             self.waiting()
             self.saved()
-        if kind == "creature" and others:
-            return said + self.anew({code: before[code] for code in others})
-        return said + [f"{len(tags)} placed {'copy' if len(tags) == 1 else 'copies'} of {code} (tag {', '.join(dict.fromkeys(tags))}) stay as they are, for somebody changed them by hand: set_properties or place it anew" for code, tags in others.items()]
+        return said + (self.anew({code: before[code] for code in others}, kind=kind) if others else [])
 
     def hide(self, values):
         """What a half-dragon has to wear besides, if its template is wanted: a skin that is safe from what it breathes"""
@@ -2220,9 +2245,11 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
-            if not self.drv.areas():
-                raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
-            self.do("menu", command="module properties")
+            self.window_of("module")
+        elif (book := what.partition(">")[0].strip().lower()) in ("journal", "faction") and book not in self.drv.areas():
+            new, told = books.changed(book, what.partition(">")[2], values, self.drv.check.files())
+            self.while_closed(new)
+            return told
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
             for step in ("size", "mood"):  # these two are more than a setting in its window
@@ -2232,7 +2259,7 @@ class Jobs:
                         return told
                     self.notes += told
             self.drv.show_area(area)
-            self.do("menu", command="area properties")
+            self.window_of("area")
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
@@ -2265,13 +2292,27 @@ class Jobs:
                 self.saved()
                 return done
             done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
-            self.as_wanted(self.placed(area, f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}"), puts, self.dyes, climb)
+            its = self.placed(area, f"{values.get('Tag', tag)} at {spot[0]}, {spot[1]}")
+            self.as_wanted(its, puts, self.dyes, climb)
+            if self.skins and HIDE not in worn_by(its):
+                self.notes.append(f"The toolset made one hide of the one they had and that of the template, {self.skins[-1]}, and didn't put it on. This does: "
+                                  f"set_properties(\"{area} > {values.get('Tag', tag)}\", wears=[\"creature hide: {self.skins[-1]}\"])")
             return done
         return self.fill(values, save=True)
 
+    def window_of(self, what):
+        """Opens the settings of the module, or of the area that is in front"""
+        if what == "module" and not self.drv.areas():
+            raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
+        self.do("menu", command=f"{what} properties")
+
+    def while_closed(self, files):
+        """Files that the toolset holds in its memory as long as it has the module open, such as the journal, go in while it is closed"""
+        self.renewed(lambda: handover.into_module(self.drv.module, files))
+
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""
-        if ">" in what or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
+        if ">" in what or what.strip().lower() in ("journal", "faction") or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
             return what
         homes = [area for area in self.drv.areas() if any(said.lower() in (str(one.get("Tag", "")).lower(), *names_of(one)) for name in LISTS for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get(name, []))]
         if len(homes) != 1:
@@ -2282,7 +2323,7 @@ class Jobs:
     def fields_of(self, what):
         """The saved fields of a placed object, {} for the module or an area"""
         area, _, tag = self.in_full(what).partition(">")
-        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag else {}
+        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in ("journal", "faction") else {}
 
     def placed(self, area, tag):
         """The fields of the object with this tag in the saved area"""
@@ -2414,7 +2455,8 @@ class Jobs:
         self.do("button", text="bApplySelectedTemplates")
         while self.desk.form()["class"] == "TInputQueryForm":  # it mixed the skin of the template with the one that was there, and asks for a file name
             files = self.files()
-            self.do("field", id=self.desk.fields()[0]["id"], value=wardrobe.code_of(f"{wish.split(',')[0]} skin", {n[:-4] for n in files if n.endswith(".uti")}))
+            self.skins.append(wardrobe.code_of(f"{wish.split(',')[0]} skin", {n[:-4] for n in files if n.endswith(".uti")}))
+            self.do("field", id=self.desk.fields()[0]["id"], value=self.skins[-1])
             self.do("button", text="OK")
         if not color:
             return wish.strip()
@@ -2426,6 +2468,13 @@ class Jobs:
         if breath != "Frost":
             self.abilities(f"no Cone of Frost, Cone of {breath}")
         return f"Half-Dragon, {color.title()}"
+
+    def in_its_skin(self, code, skin, files):
+        """{file name: bytes}: somebody wears the hide that the toolset mixed of the one they had and that of a template. It makes the item, with the name of the old one in it, and then leaves them without any"""
+        (fields, kind), (hide, its) = load_gff(files[f"{code}.utc"]), load_gff(files[f"{skin}.uti"])
+        hide["TemplateResRef"] = gff.ResRef(skin)
+        fields["Equip_ItemList"] = gff.List([*(one for one in fields.get("Equip_ItemList", ()) if one.struct_id != HIDE), gff.Struct(HIDE, EquippedRes=gff.ResRef(skin))])
+        return {f"{code}.utc": packed(fields, kind), f"{skin}.uti": packed(hide, its)}
 
     def abilities(self, wish):
         """What it can do like a spell, so often a day: "Cone of Fire 2, Fireball 1 (level 9), no Fear" """
@@ -2450,7 +2499,8 @@ class Jobs:
         """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing. Colors are chosen in its chart, puts goes into the inventory,
         climb are the levels of a creature, and its skills and feats go by their names"""
         self.opened()
-        seen, done, window = {}, [], self.desk.form()["class"]
+        seen, done, window, self.skins = {}, [], self.desk.form()["class"], []
+        said = {box: name for name in values if BOX.match(box := CALLED.get(window, {}).get(plain(name), name))}  # it is told as it was said
         values = left = {CALLED.get(window, {}).get(plain(name), name): value for name, value in values.items()}
         try:
             dyes, plain_ones = colors.numbers(values, self.haks(), DYED[window]) if window in DYED else ({}, list(values))
@@ -2482,11 +2532,15 @@ class Jobs:
                 names = {f.get("name") or f.get("label") or f.get("part") for f in self.desk.fields(False) if f["kind"] != "button"}
                 seen[tab] = sorted(names - {"", None})
                 ON_TAB.update({(window, plain(name)): tab for name in seen[tab]})
-                for name in list(left):
-                    if len(self.desk.field_hits(name)) == 1:
-                        value = left.pop(name)
+                grey = {f.get("id") for f in self.desk.fields(False) if f.get("disabled")}
+                for name in sorted((name for name in left if len(self.desk.field_hits(name)) == 1), key=lambda name: self.desk.field_hits(name)[0] in grey):  # those last, for a tick may open them
+                    value = left.pop(name)
+                    try:
                         self.do("field", id=name, value=str(value))
-                        done.append(f"{name} = {value}")
+                    except ValueError as err:
+                        raise ValueError(f"{said.get(name, name)} = {value!r}: {str(err).rstrip('.')}. Nothing was changed." + (
+                            f" Something else on its tab opens it: {', '.join(sorted(names - {'', None}))}." if "greyed out" in str(err) else "")) from None
+                    done.append(f"{said.get(name, name)} = {value}")
                 if not left:
                     break
             if left:
@@ -2804,6 +2858,8 @@ class Jobs:
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
+        after = after | {f"{area}.gic": whole.in_step(before[f"{area}.gic"], before[f"{area}.git"], after[f"{area}.git"]) for area in areas  # or a chest had the note about the bed that was taken away
+                         if {f"{area}.git", f"{area}.gic"} <= {*before} and after.get(f"{area}.gic") == before[f"{area}.gic"] and after[f"{area}.git"] != before[f"{area}.git"]}
         find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
             those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
@@ -2824,9 +2880,7 @@ class Jobs:
                 self.show_blueprints(self.drv.log_file.parent / "import")
         else:
             if scripts:
-                if not (folder := handover.folder_of(self.drv.module, before)):
-                    raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
-                handover.put(folder, scripts)  # and the next save packs them
+                self.slipped_in(scripts)
             for made in ({**files, **next(iter(new.values()), {})}, *list(new.values())[1:]):
                 if made:
                     self.any_area()
@@ -2850,6 +2904,12 @@ class Jobs:
             self.drv.show_area(area)
         except RuntimeError as err:
             self.notes.append(f"LOOK: {err}")
+
+    def slipped_in(self, files):
+        """Puts files that no import knows, such as scripts, into the folder where the toolset has the module unpacked: the next save packs them"""
+        if not (folder := handover.folder_of(self.drv.module, self.drv.check.files())):
+            raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
+        handover.put(folder, files)
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
@@ -2937,6 +2997,9 @@ class Jobs:
         """Writes a whole conversation in one go and gives it to its speaker. lines as in write_conversation, speaker: who says it, by name, tag or blueprint"""
         files, haks = self.drv.check.files(), self.haks()
         lines, said = dialogs.understood(lines)
+        for line in dialogs.every(lines):
+            if line.get("quest") or line.get("quest_entry"):
+                line["quest"], line["quest_entry"] = books.entry_of(line.get("quest") or "", line.get("quest_entry"), files)
         gone = {}
         for line in dialogs.every(lines):
             for key in ("if", "do"):
@@ -3036,7 +3099,7 @@ class Jobs:
         return f"There are: {', '.join(f'{name} {spot}' for name, spot in list(out.items())[:14])}" if out else "There is nobody yet: make_person makes people"
 
     def in_the_editor(self, name, lines):
-        """What only the toolset's own editor can do: some gestures, and entries of the journal"""
+        """What only the toolset's own editor may know: another gesture. It lists those that there are"""
         self.do("menu", command="conversation editor")
         self.waiting()
         try:
@@ -3168,6 +3231,10 @@ class Jobs:
 def carried(one):
     """{slot: blueprint} of what somebody wears"""
     return {item.struct_id: str(item.get("EquippedRes") or item.get("TemplateResRef") or "").lower() for item in one.get("Equip_ItemList", [])}
+
+
+def price_of_one(item):
+    return int(item.get("Cost", 0)) / max(1, int(item.get("StackSize", 1)))
 
 
 def copies_in(root):

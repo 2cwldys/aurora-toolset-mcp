@@ -2175,6 +2175,18 @@ class Parity(unittest.TestCase):
         self.assertEqual(box.read("guide", {"topic": "make_tileset"}, ""), ["tilesets"])
         self.assertEqual(box.open, ["windows", "tilesets"])
 
+    def test_an_editor_without_windows_needs_no_tools_for_them(self):
+        """They would only be refused there, and a small model tries them again and again"""
+        self.assertIn(toolbox.HANDLESS, (Path(__file__).resolve().parent.parent / "aurora_mcp/aurora_mcp.py").read_text("utf-8"))
+        box, wish = self.box(), "open the menu and press the button of the wizard"
+        self.assertEqual(box.heard(wish), ["windows"])
+        box.read("open_module", {"module": "mill"}, f"Working on mill_agent.mod. It is open in the editor for files, {toolbox.HANDLESS}: each tool that needs a window is refused.")
+        self.assertEqual((box.heard(wish), "click" in box.offered, "windows" in box.groups, "scripts" in box.groups), ([], False, False, True))
+        self.assertNotIn("windows:", box.asks()["function"]["description"])
+        self.assertEqual(box.called("click", {"x": "4", "y": "5"}), {"x": 4, "y": 5})  # it comes to the server all the same, which says what to call instead
+        box.read("open_module", {"module": "mill"}, "Working on mill_agent.mod. It is ready.")
+        self.assertEqual(box.heard(wish), ["windows"])
+
 
 if __name__ == "__main__":
     unittest.main()

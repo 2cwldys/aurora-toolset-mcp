@@ -7,9 +7,9 @@ import os
 import struct
 from pathlib import Path
 
-from nwn import erf, gff
-from nwn.types import FileMagic
+from nwn import gff
 
+import modfile
 from module_check import load_gff, packed, read_module
 
 UNKNOWN = "APart_"  # the colors of single pieces of an armor, see doll.own_dyes. The game has this word in it, and nwtoolset.exe hasn't: it leaves these fields out of all that it writes
@@ -95,8 +95,8 @@ def left_out(before, after):
 
 def into_module(module, files, start=None, gone=()):
     """Writes files into a module that no program has open: new areas are entered into its list. start: (area, x, y, z, east, north), where players begin and which way they
-    look. gone: names that go out of it. Nothing else changes"""
-    before = read_module(module)
+    look. gone: names that go out of it. Nothing else changes, also not what stands in its head, such as a description in several languages"""
+    before, head = read_module(module), modfile.read(Path(module).read_bytes())
     info, kind = load_gff({**before, **files}["module.ifo"])
     areas = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
     new = [name[:-4] for name in files if name.endswith(".are") and name[:-4].lower() not in areas]
@@ -107,12 +107,10 @@ def into_module(module, files, start=None, gone=()):
             info[f"Mod_Entry_{name}"] = gff.Float(value)
     out = io.BytesIO()
     gff.write(out, info, kind)
-    after = {**{name: data for name, data in before.items() if name.lower() not in {*(n.lower() for n in files), *gone}}, **files, "module.ifo": out.getvalue()}
+    after = {name: data for name, data in before.items() if name.lower() not in gone} | {name.lower(): data for name, data in files.items()} | {"module.ifo": out.getvalue()}
     partial = Path(module).with_name(f"{Path(module).name}.partial")
     try:
-        with partial.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as pack:
-            for name, data in after.items():
-                pack.add_file_data(name, data)
+        modfile.write(partial, after, head)
         if read_module(partial) != after:
             raise RuntimeError(f"{Path(module).name} did not read back as it was written. Nothing was changed.")
         partial.replace(module)

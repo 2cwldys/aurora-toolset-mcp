@@ -10,6 +10,7 @@ import colors
 import hakbox
 import levels
 import palette
+import reckoning
 import wardrobe
 from module_check import load_gff
 from palette import text_of
@@ -131,15 +132,22 @@ def at_home(fields):
         fields["PaletteID"] = gff.Byte(PEOPLE[min(int(fields["Race"]), 7)])
 
 
+def raised(values, haks=()):
+    """{setting: value} of those that levels change, too: abilities, skills and feats"""
+    named = levels.cells([name for name in values if plain(name) not in (*TEXTS, *WORDS, *PARTS)], haks)
+    return {name: value for name, value in values.items() if plain(name) in SCORES or name in named}
+
+
 def written(fields, kind, code, values, climb, puts, items, files, haks=()):
     """-> (the file, {setting: value} that only the toolset's window can do). fields: of the blueprint it begins with; climb: the plan for its levels or None;
     puts: {slot: file name of an item or None}, items: gives the fields of an item by its file name"""
-    rules, left, now = levels.Rules(haks), {}, dict(fields)
+    book, left, now = reckoning.Book(haks), {}, dict(fields)
+    rules = book.rules
     dyes, others = colors.numbers(values, haks, colors.BODY)
     look = next((values[name] for name in values if plain(name) == "appearance"), None)
     if look is not None:
         fields["Appearance_Type"] = gff.Word(row_of("appearance", "STRING_REF", look, haks, other="LABEL"))
-    whole = not wardrobe.body(now | {"Appearance_Type": int(fields["Appearance_Type"])}, {}, haks)[1]
+    whole = not wardrobe.body(now | {"Appearance_Type": int(fields.get("Appearance_Type", 0))}, {}, haks)[1]
     if not whole:
         for field, number in NAKED.items():
             if field not in fields:
@@ -239,6 +247,13 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
     fields["FeatList"] = feat_list(known)
     fields["SkillList"] = gff.List([gff.Struct(0, Rank=gff.Byte(rank)) for rank in ranks])
     fields["TemplateResRef"] = gff.ResRef(code)
+
+    def item(file):
+        try:
+            return items(file.removesuffix(".uti"))
+        except ValueError:
+            return None
+    book.finish(fields, item)  # nobody opens its window if nothing else is left to be done there, and only that would reckon out what somebody can stand and how dangerous they are
     out = io.BytesIO()
     gff.write(out, fields, kind)
     return out.getvalue(), left

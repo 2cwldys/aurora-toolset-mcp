@@ -699,7 +699,7 @@ class Wishes(Stage):
         wish, one = aurora_mcp.wish, lambda level: gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(level))])
         points = lambda many: {"HitPoints": gff.Short(many), "CurrentHitPoints": gff.Short(many), "MaxHitPoints": gff.Short(many + 5), "ChallengeRating": gff.Float(many / 10)}
         wish.changes["guard.utc"] = blueprint("guard", "Guard", b"UTC ", ClassList=one(5), **points(30))
-        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {}, points(10))}
+        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {}, was=points(10))}
         came = []
         _, meanwhile = self.importing()
         with meanwhile:

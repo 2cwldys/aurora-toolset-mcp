@@ -23,12 +23,20 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
 | `shelving.py` | A new library that works at once, and the check that says what one still lacks: `shelf.py new NAME`, `shelf.py check` |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
+| `editors.py` | What the engine asks of the program that has the module open, with a name for each: [Editors](ENGINE.md#editors) |
+| `toolset.py` | The Aurora toolset, the first of these programs: how it starts, gets ready and closes |
+| `byfiles.py` | A module that is open without any such program: its files are held here, the jobs change them, and saving writes them. `paper.py` is made from it |
+| `sheets.py`, `fieldbook.py` | Settings of people, items, doors, shops, areas and the module without a window: the same names and words as in the toolset's windows, the field that each goes into, and what closing such a window with OK does besides |
+| `reckoning.py` | What the toolset works out while a window is open: what each level brings, from abilities and skills to spells, and what an item costs |
+| `itemeffects.py`, `templates.py` | What an item can do, by the names that the toolset shows, and which of it its kind can have. How somebody becomes a vampire, by the game's own table |
+| `books.py` | The journal and the factions of a module, made in one call |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `lookup.py` | One question through all that is known here, then the wiki, the forum and the issue list: which passage answers it, what may go out, and what is kept of what comes back |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
+| `modfile.py` | The file of a module or a hak as a whole: a description in several languages and files of unknown kinds are read, and stay when it is written anew |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
@@ -175,10 +183,19 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
+| `roundtrip.py` | The judge of the true test: what is different about a module after a toolset has saved it, or after it only went through our own hands, field by field and to the last bit. What a toolset may change stands in it, one line for each, with how that is known |
 | `looks.py` | How the first picture of a preview looks, in a few numbers with limits: whether one sees the people, whether it is bright enough, whether a wall is right before the eye. Kept results can hold them |
 | `trips.py` | Counts how often a wish makes the toolset write a hak, open the module anew, import and save, in the usual way and in fast mode. See [Speed](SPEED.md) |
+| `without_toolset.py` | Calls every tool with a module that is open as files, and writes down which line still wants a window of the toolset. See [Without a toolset](WITHOUT_TOOLSET.md) |
+| `checkup.py` | Looks at a saved module from outside and says what is wrong with it, whoever made it: areas that are cut off or listed nowhere, tiles that don't fit, pointers to what isn't there |
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
-| `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
+| `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
+| `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
+| `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
+| `test_checkup.py` | A module made by files alone has nothing wrong with it, and each of two dozen ways to break one is said |
+| `test_without_toolset.py` | Each tool stands once in [Without a toolset](WITHOUT_TOOLSET.md), every line of code that is named there exists, and the quick part of the measuring still says the same |
+| `test_layers.py`, `test_shelf.py` | The engine imports no library, no library works in the windows of one editor, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
@@ -277,7 +294,8 @@ The blueprint is written as a file and comes in through the toolset's own import
 windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window. That window is the
 slowest part of a wish, so people of the same race, class, level and values go through it once: the others get what it wrote for the first, and keep their own name, looks, clothes and talk.
 
-Copies follow through the toolset's Update Instances. The saved areas are compared with the old blueprint first: a copy that somebody changed by hand is left alone.
+Copies follow through the toolset's Update Instances, as long as they are as their blueprint was. That command takes from a copy all it has of its own: tag, name, scripts, variables, where a door leads, how many
+there are in a stack. So the saved areas are compared with the old blueprint first. A copy with something of its own keeps that, and gets the rest written field by field.
 
 ## Weapons in any look
 Nearly all weapons of the game take their picture from one sheet, with a field for steel, for gold, for wood and for leather. So each face of a weapon tells what

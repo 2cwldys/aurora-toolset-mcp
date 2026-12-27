@@ -18,11 +18,10 @@ import palette
 import plans
 import ratings
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, full_names, names_of, spot_of
+from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
-from scenes import adjusted, sized
 
 FEW = 3  # so many known things may be put down without showing them first: "a barrel next to the well"
 NAMES = itertools.count(1)
@@ -158,7 +157,8 @@ class Rehearsal:
         self.heed += [one for line in words if line.startswith(HEED) and (one := line.removeprefix(HEED)) not in self.heed]
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
-            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes, had.was or undone.was)
+            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes,
+                                                                    undone.said if undone.climb else had.said | undone.said, had.was or undone.was)  # new levels add to what was said before them
         self.gifts += stage.gifts
         self.pages = [*stage.pages]
         planned = getattr(stage.plan.shaped, "way_in", None)  # an area that was all wall gets its rooms in a later step, and only that one knows the way in
@@ -391,6 +391,7 @@ class Staged(Jobs):
 
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files
+    while_closed = imported
 
     def people(self, wanted, look=True, more=None):
         out = self.by_plan("people", wanted)
@@ -415,6 +416,9 @@ class Staged(Jobs):
             raise Later("a trigger")
         self.its.link(area, tag, to_area, to_tag)
 
+    def start_at(self, area, x, y, facing=0.0):
+        raise Later("where players begin")  # which stands in the file of the module, and is painted in the toolset
+
     def renew(self, before, kind="creature"):
         if kind != "creature" and any(its == kind and str(one.get("TemplateResRef") or one.get("ResRef") or "").lower() in before for name, data in self.drv.check.files().items() if name.endswith(".git") for its, one in copies_in(load_gff(data)[0])):
             self.drv.alone = True  # the toolset's own Update Instances does that
@@ -436,20 +440,7 @@ class Staged(Jobs):
         x, y = (float(values.get(side, now)) for side, now in zip("xy", at))
         turn = self.bearing(area, kind, values["facing"], (x, y)) if "facing" in values else None
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
-
-        def moved(entry):
-            for side, value in zip("XYZ", (x, y, high)):
-                if value is not None:
-                    entry[side if side in entry else f"{side}Position"] = gff.Float(value)
-            if turn is not None and "Bearing" in entry:
-                entry["Bearing"] = gff.Float(math.radians(turn))
-            elif turn is not None:
-                entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
-            if values.keys() & LOOKS.keys():
-                now = adjusted(entry)
-                ways = [[float(values.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
-                entry["VisTransformList"] = sized(*ways, float(values.get("scale", now.get("scale", [1])[0])))
-        self.rewritten(path, moved)
+        self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values))
         path[2] = x, y
 
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):

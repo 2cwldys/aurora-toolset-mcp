@@ -680,7 +680,7 @@ class Plans(Planned):
         with mock.patch.object(plans, "door_slots", lambda *_: slots):
             self.plan.place(area, [{"what": "Hut", "x": 1, "y": 1}])
         door, = self.placed(area, "Door List")
-        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, 3.14, 1, "Mill Door"))
+        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, -3.14, 1, "Mill Door"))  # half a turn: 241 of 259 such doors in two campaigns of the game have the minus
 
     def test_the_ground_of_a_turned_tile_is_as_high_as_it_looks(self):
         self.game["t.wok"] = FLOOR.format(up=2, kind=7).encode()  # its west is flat, its east goes up to 2 m and nobody walks there

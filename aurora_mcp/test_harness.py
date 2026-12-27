@@ -42,6 +42,7 @@ import compiler
 import creatures
 import faces
 import footprint
+import forms
 import gamemodels
 import gameplay
 import gamesounds
@@ -1684,7 +1685,7 @@ class Tests(WithToolset):
             self.assertLess(time.time() - began, 30)
             self.assertIn("It is ready", self.call("press_button", text="No")[1])
             asks[0], copy = ("Confirmation", "The toolset did not close properly", ["Yes", "No"]), self.dir / "data" / "backups" / "not_closed_1"
-            with mock.patch.object(aurora_mcp.Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
+            with mock.patch.object(Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
                 text = self.call("open_module", module=str(self.mod), attach=True)[1]
             self.assertIn("It is ready", text)
             self.assertIn("not_closed_1", text)
@@ -1945,8 +1946,8 @@ class Tests(WithToolset):
     def test_copies_of_every_kind_follow(self):
         sword = lambda **own: gff.Struct(0, **{**dict(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(1)), **own})
         guard = lambda *items: gff.Struct(4, TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Equip_ItemList=gff.List(list(items)))
-        shop = gff.Struct(11, ResRef=gff.ResRef("shop"), Tag=gff.CExoString("SHOP"), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([sword(StackSize=gff.Word(3))]))]))
-        area = {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
+        shop = gff.Struct(11, ResRef=gff.ResRef("shop"), Tag=gff.CExoString("SHOP"), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([sword(StackSize=gff.Word(3), Cost=gff.Dword(15))]))]))
+        area = {"module.ifo": as_gff(struct(), b"IFO "), "a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
         self.assertEqual([kind for kind, _ in jobs.copies_in(module_check.load_gff(area["a.git"])[0])], ["creature", "item", "merchant", "item", "item"])
         work, did = jobs.Jobs(self.drv, None, None), []
         asked = [("", "Finished updating instances", ["OK"]), ("", "Do you wish to update all items, even those inside a container (creature, placeable, store)?", ["Yes", "No", "Cancel"]),
@@ -1954,11 +1955,18 @@ class Tests(WithToolset):
         work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None
         work.choose_blueprint = lambda kind, code, then=None: did.append((kind, code))
         work.any_area = lambda: did.append("an area")
-        old = module_check.load_gff(as_gff(struct(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(1441), StackSize=gff.Word(9)), b"UTI "))[0]  # the toolset works out what each copy costs, nobody does that by hand
+        old = module_check.load_gff(as_gff(sword(Cost=gff.Dword(1441)), b"UTI "))[0]  # what each copy costs is worked out for it, nobody does that by hand
+        came = []
+        work.plan, work.brought = lambda: plans.Plan({**area, "frost.uti": as_gff(sword(Cost=gff.Dword(7), AddCost=gff.Dword(2)), b"UTI ")}, (), None), lambda plan, **_: came.append(plan)
         with mock.patch.object(self.drv, "question", lambda: asked[-1] if asked else None), mock.patch.object(self.drv.check, "files", lambda: area):
+            self.assertEqual(work.renew({"frost": old}, "placeable"), [])
+            self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])  # the toolset would make one of the three in the shop, so its list isn't asked for that
+            wares = [(int(one["StackSize"]), int(one["AddCost"]), int(one["Cost"])) for kind, one in jobs.copies_in(module_check.load_gff(came[0].drv.check.kept["a.git"])[0]) if kind == "item"]
+            self.assertEqual((did, sorted(wares)), ([], [(1, 2, 7), (1, 2, 7), (3, 2, 21)]))
+            shop["StoreList"][0]["ItemList"][0] = sword()
+            area |= {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
             self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])
             self.assertEqual(did, ["an area", ("item", "frost"), "Yes", "Yes", "OK", "saved"])
-            self.assertEqual(work.renew({"frost": old}, "placeable"), [])
 
     def test_the_colors_of_single_pieces_come_back_after_each_save(self):
         """Only the game knows them. The toolset leaves them out of a blueprint that it changes, and of what somebody wears in an area that it saves"""
@@ -2494,7 +2502,7 @@ class Tests(WithToolset):
     def test_a_script_that_lost_a_part_is_typed(self):
         desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor", "title": "Script Editor"}, tabs=lambda: [], pid=7, compiled=(), fast=True, pasted=True, board=True)
         driver, wrote = mock.Mock(question=lambda: None, codes={"one": CODE}, check=mock.Mock(stale={})), []
-        driver.module, folder = self.dir / "t.mod", self.dir / "temp0"
+        driver.module, folder, driver.desktop, driver.verdict = self.dir / "t.mod", self.dir / "temp0", desk, lambda *given: Driver.verdict(driver, *given)
         folder.mkdir()
         (folder / "One.nss").write_bytes(CODE.encode()[:-9])
 
@@ -2536,6 +2544,52 @@ class Tests(WithToolset):
         work.do = lambda name, **data: did.append((data.get("id") or data.get("text"), data.get("value")))
         work.fill({"Name": "Frostbite", "Description": "Cold."})
         self.assertEqual(did[:2], [("Item Name", "Frostbite"), ("Identified Description", "Cold.")])
+
+    def test_a_box_is_found_by_its_own_name_where_its_label_is_wrong(self):
+        """Beside the box for the perception range stands "Challenge Rating", and beside that for fortitude nothing at all"""
+        boxes = [{"id": 1, "kind": "text", "label": "Tag", "part": "eTag"}, {"id": 2, "kind": "list", "label": "Challenge Rating", "part": "cbPerceptionRange"}, {"id": 3, "kind": "text", "label": "Range", "part": "eTagRange"}, {"id": 4, "kind": "button", "label": "OK"}]
+        hits = lambda name: forms.Forms.field_hits(types.SimpleNamespace(fields=lambda values=True: boxes), name)
+        self.assertEqual([hits(name) for name in ("Tag", "eTag", "Perception Range", "cbPerceptionRange", "Range", "OK", "Speed")], [[1], [1], [2], [2], [3], [], []])
+
+    def test_a_grey_box_waits_for_what_opens_it(self):
+        """The tag of a key can only be set once a key is asked for. Said in the other order, it was refused"""
+        work, did = jobs.Jobs(self.drv, None, None), []
+        boxes = [{"id": 1, "kind": "text", "name": "Key Tag", "disabled": True}, {"id": 2, "kind": "check", "name": "Key required"}, {"id": 3, "kind": "text", "part": "eMarkDown"}]
+
+        def do(name, **data):
+            if data.get("id") == "Key Tag" and "Key required" not in did:
+                raise ValueError("Key Tag is greyed out")
+            did.append(data.get("id") or data.get("text"))
+        self.desk.form, self.desk.tabs, self.desk.fields = lambda: {"class": "TdlgStoreEdit", "hwnd": 1}, lambda: [], lambda values=True: boxes
+        self.desk.field_hits = lambda name: forms.Forms.field_hits(self.desk, name)
+        work.do, work.opened, work.waiting = do, lambda: None, lambda: None
+        self.assertEqual(work.fill({"Key Tag": "K", "Buy Mark Down": 40, "Key required": True}), ["Buy Mark Down = 40", "Key required = True", "Key Tag = K"])
+        self.assertEqual(did, ["eMarkDown", "Key required", "Key Tag", "OK"])
+        did.clear()
+        with self.assertRaisesRegex(ValueError, r"^Key Tag = 'K': Key Tag is greyed out\. Nothing was changed\. Something else on its tab opens it: Key Tag, Key required, eMarkDown\.$"):
+            work.fill({"Key Tag": "K"})
+        self.assertEqual(did, ["Cancel"])
+
+    def test_a_hide_that_was_made_of_two_is_worn(self):
+        """Whoever has a hide and becomes a vampire gets one of both. The toolset makes that item, asks for its name, and leaves them without any"""
+        man = as_gff(struct(TemplateResRef=gff.ResRef("man"), Equip_ItemList=gff.List([gff.Struct(16, EquippedRes=gff.ResRef("sword"))])), b"UTC ")
+        files, brought, work = {"man.utc": man, "vampire_skin.uti": as_gff(struct(TemplateResRef=gff.ResRef("old_hide")), b"UTI ")}, [], jobs.Jobs(self.drv, None, None)
+        front = ["TInputQueryForm", "TdlgCreatureEdit", "TdlgCreatureEdit"]
+        with mock.patch.multiple(self.desk, create=True, form=lambda: {"class": front.pop(0) if len(front) > 1 else front[0]}, fields=lambda values=True: [{"id": 5}]):
+            work.do, work.files, work.skins = lambda name, **data: None, lambda: {}, []
+            self.assertEqual((work.template("Vampire"), work.skins), ("Vampire", ["vampire_skin"]))
+
+        def fill(left, climb=None, look=False):
+            work.skins = ["vampire_skin"]
+            return ["Template = Vampire"]
+        work.haks, work.fill, work.saved, work.as_wanted, work.choose_blueprint = lambda: (), fill, lambda: None, lambda *_: None, lambda *_, then=None: None
+        work.bring_in = lambda more: brought.append(sorted(more)) or files.update(more)
+        with mock.patch.object(self.drv.check, "files", lambda: files):
+            work.trained([("man", {"Template": "Vampire"}, None, {}, {})], {"man.utc": man}, {}, look=False)
+        self.assertEqual(brought, [["man.utc", "vampire_skin.uti"]])
+        worn = module_check.load_gff(files["man.utc"])[0]["Equip_ItemList"]
+        self.assertEqual({one.struct_id: str(one["EquippedRes"]) for one in worn}, {16: "sword", jobs.HIDE: "vampire_skin"})
+        self.assertEqual(str(module_check.load_gff(files["vampire_skin.uti"])[0]["TemplateResRef"]), "vampire_skin")  # it had the name of the old one in it
 
     def test_save_and_script_checks(self):
         self.call("write_script", name="hello", code=CODE)
@@ -3368,7 +3422,7 @@ endnode
     def test_placed_copies_follow_their_blueprint(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
-        area = lambda *there: {"a.git": as_gff(struct(**{"Creature List": gff.List(list(there))}), b"GIT ")}
+        area = lambda *there: {"module.ifo": as_gff(struct(), b"IFO "), "a.git": as_gff(struct(**{"Creature List": gff.List(list(there))}), b"GIT ")}
         old = dict(TemplateResRef="guard", Tag="GUARD", Color_Hair=1, Comment="x", Equip_ItemList=[one()["Equip_ItemList"][0]])
         asked = [("", "Finished updating instances", ["OK"]), ("", "Do you wish to see a list of instances", ["Yes", "No"]), ("", "Update all instances in all areas?", ["Yes", "No", "Cancel"])]
         work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None

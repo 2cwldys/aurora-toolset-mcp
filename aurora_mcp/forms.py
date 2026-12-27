@@ -229,10 +229,12 @@ class Forms:
         raise ValueError(f"The window in front has no {name}. Look.")
 
     def field_hits(self, name):
-        """The boxes of the front window with this label or internal name."""
+        """The boxes of the front window with this label or internal name. A few labels are wrong: the box for the perception range is called "Challenge Rating". So "Perception Range"
+        also finds cbPerceptionRange, if nothing else is called so"""
         plain = lambda text: text.replace(" ", "").strip(":.").lower()
-        return [f["id"] for f in self.fields(False) if f["kind"] != "button"
-                and plain(str(name)) in [plain(f.get(k) or "") for k in ("name", "label", "part")]]
+        boxes = [f for f in self.fields(False) if f["kind"] != "button"]
+        return ([f["id"] for f in boxes if plain(str(name)) in [plain(f.get(k) or "") for k in ("name", "label", "part")]]
+                or [f["id"] for f in boxes if plain(str(name)) and plain(str(name)) == plain(re.sub(r"^(?:e|m|cb|xb|rb|tb)(?=[A-Z])", "", f.get("part") or ""))])
 
     def field_id(self, name):
         """The number of a box, from its number, its label or its internal name."""

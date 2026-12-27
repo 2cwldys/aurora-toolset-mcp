@@ -207,6 +207,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `lookup.ALIKE` | The words of a question are read | `{"shop": "store merchant"}`: what people say, and how it is called here | scripts: "npc" is a creature |
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
+| `editors.EDITORS` | A module is opened | An `Editor`: another program that can have it open, or none at all. See [Editors](#editors) for all that it is asked. The user chooses it by its name with the setting "editor", the first one is the usual one | The Aurora toolset and the editor for files hang themselves up here, too |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
 | `module_check.CHAINS` | A script is put into an event that has one | `{"au_react": "AU_NEXT_OPENED"}`: your script, and the variable in which it keeps the one before it, which it runs first. Or `{event: variable}` in place of the variable | life, encounters: a chest that somebody watches gets its loot all the same |
 
@@ -237,6 +238,67 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 - `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
 - `demands.in_order(some)` sorts them for the work, `plain` and `read` write them down as JSON and read them again.
 
+## Editors
+The engine plans, draws, checks and remembers by itself, on files. Only what happens to the module that is open needs a program for modules: an **editor**. All that the engine asks of one stands in
+`editors.py`, and nothing else goes over that line:
+
+```text
+a tool, or a library  >  now()   a Session: the module that is open     >  the Aurora toolset, in its windows    toolset.py, driver.py, jobs.py, background.py
+                      >  jobs()  its jobs: whole pieces of work         >  the files of the module, held in here    byfiles.py, and paper.py for a module on paper
+                                                                        >  one more that a library brings along    editors.EDITORS.append(...)
+```
+
+**A library needs to know nothing of this.** It says `bench.jobs().brought(plan)`, and whichever editor has the module open does it. It never presses a button and never asks who that is: `shelf.py check` says so
+if one does, and `test_editors.py` names the few files of the engine that work in windows.
+
+### What the engine asks of an editor
+
+| What for | Its name | The Aurora toolset | The editor for files |
+|---|---|---|---|
+| Who it is | `name`, `title`, `about`, `windows` | "aurora", it has windows | "files", it has none |
+| Which one is taken | `editors.chosen(said)` | The usual one | When the user has said so, and by itself where the toolset isn't: the answer of `open_module` tells it |
+| Is it on this computer | `lacking()`, `running()` | `nwtoolset.exe`, and only one of it can run | always there |
+| Has it this file open | `holds(module)` | Its title says so. Then nobody else may write into the module | no: it reads the file once, and looks before it saves whether somebody else has written it |
+| Open a module | `opened(module, data)`, `ready(session)`, `cut_off(session, asked)` | It starts with the file, and is ready when its list of areas is there. What a session that was cut off left behind is kept | The file is read |
+| Is it still open | `shows(session)` | Its title says so: the user may have closed it | as long as the file is there |
+| Its files | `check`, `module`, `areas()` of the session | The saved `.mod`: what a window shows proves nothing | The files in memory, as they will be saved |
+| Bring files in, change what is there | `jobs(session, tileset, fit)` gives a `jobs.Jobs` | Its import, its folder `temp0`, its windows | The files take their place |
+| Does all that a call brings come in together | `in_one_go` | Only in fast mode: at the usual pace one can watch how one thing comes after the other | Always, for there is nothing to watch. What is new is still shown first, and asked for once |
+| What the user sees | `front_area()`, `show_area(area)` of the session | The tab in front | The area that was named last |
+| What it asks | `question()` of the session | Its windows with a question | Nothing |
+| Save | `save()`, `nothing_to_save()`, `save_often()` of the session | File > Save, and the file is looked at | After each call: a new file beside the old one is written, read back and then put in its place |
+| Work by hand | `refuses(tool)`, and `desktop` of the session | Its windows, for `click`, `read_form` and the other tools for hands | Each of these tools says what does its work here, and which editor has it |
+| Close | `closed(session, keep)`, `gone(session)` | It answers its questions, and clears away its folders | The file is written |
+
+Who has the module open is `editor` of the session. A script is compiled where the module is: `verdict(script)` of the session gives what the compiler said, and where there is no window for scripts,
+`edits(script)` says which one is meant. The tools for scripts, their hints and their answers are the same for all.
+
+**A step back is asked of nobody.** `open_module(back_to="20 minutes")` puts back a copy of the file that the engine has made itself, so it works alike with each of them, also after a restart.
+
+**A module on paper** (`paper.py`) is the editor for files with a module that nobody else sees: what is only tried runs through it, and the kept results that show whether an update still makes the same. So whatever
+the editor for files learns is learned for both.
+
+### Why the line lies here
+- **It asks for a result, not for clicks.** "This plan is in the module" is one thing for the engine. The Aurora toolset needs an import, a folder and three windows for it; for an editor that works on files it is one step.
+  A line further down, at "press this button", would have made each other editor play the Aurora toolset.
+- **The saved file is the proof, whoever wrote it.** The checks read the `.mod` and trust no editor, also not a new one.
+- **The program and an open module are two things.** An `Editor` keeps nothing about a module, a `Session` ends with it. So a session can be cut off, and the next one begins clean.
+- **The Aurora toolset stays where it was.** Its files are the engine's hands and were moved nowhere. It hangs itself up in the same list as every other one.
+
+### One more editor
+It comes as a library, for it needs what each library needs: a folder and a version of its own, a guide, settings, tests, the check, a page in the wiki, and that it is left out if it has a fault. In its `library.py`:
+
+```python
+import editors
+
+class Lanternmaker(editors.Editor):
+    name, title = "lanternmaker", "the Lanternmaker"
+    ...
+editors.EDITORS.append(Lanternmaker())
+```
+
+`test_editors.py` goes through all that hang there: whether each answers to every name, with the same arguments. Its class `AThirdOne` makes a module, fills, closes and opens it with an editor that was made up in five lines.
+
 ## Useful in the engine
 Import these files by their name, as any other.
 
@@ -253,11 +315,14 @@ Import these files by their name, as any other.
 | `merging.py` | Two people changed the same file. `merged(name, base, mine, theirs, choose)`: what only one of them changed is taken, each thing of an area, each line of a conversation and of a script on its own; `clashes` is what both changed, for the user to decide. The same comes out whoever does it. `apart(base, mine, theirs)`: rows, texts or factions that both gave the same number. `same(name, one, other)`: whether two versions are the same for whoever plays |
 | `exchange.py` | **Several people on one module.** `gathered(files, haks, talk)`: all of it as `{key: bytes}`, of its own haks only the rows and files that are ours. `part(state, names)`: what belongs to an area or somebody. `History(folder)`: which versions there were. `write` and `read` a pack; one that somebody gave you is never believed. `Join(state, history, pack, choose).taken()`: what would be different, and what both changed. `written(state, came, talk)`: the same as files, for `bench.brought_whole` |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
+| `roundtrip.py` | `compared(before, after, toolset)`: what is different between two versions of a module, with file, path, before and after, and which of it that toolset may change. It rounds nothing. `around(module)`: the same after our own editor opened and saved it. `around(module, doing)`: what your own code changes in it, all of it. `told(result)` says each in words |
 | `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them. `scripts_of(entry, event)`: all scripts that run with an event, also those behind one of a library. `set_script(entry, event, script)` puts one there and leaves such a one in front |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
 | `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |
-| `ratings.py` | `Ratings(table, price)`: `challenge(fields)` and `hit_points(fields)` as the toolset would save them, also for other levels than somebody has: `challenge(fields, [(class, 6)], hit)`. `of(haks, files)` reads the tables, `risen(fields, levels, rate)` gives somebody the levels and what comes with them. For whoever is only shown so far, or made without those windows |
+| `ratings.py` | `Ratings(table, price)`: `challenge(fields)` and `hit_points(fields)` as the toolset would save them, also for other levels than somebody has: `challenge(fields, [(class, 6)], hit)`; `most(fields, hit)`: the greatest hit points of somebody whose dice were thrown by hand. `of(haks, files)` reads the tables, `risen(fields, levels, rate)` gives somebody the levels and what comes with them. For whoever is only shown so far, or made without those windows |
+| `reckoning.py` | `Book(haks)`: `finish(fields, find)` gives somebody that you write their hit points and their challenge, `climb(fields, plan)` the levels of a `levels.Climb` with all that they bring. `priced(item, book)` writes the price into an item |
+| `fieldbook.py` | `set_in("door", fields, {"Locked": "yes"}, On(files, haks))`: settings by their names in the toolset's windows, for a blueprint that you make yourself. `KINDS` has them all, and a wrong word is answered with what there is |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks". `gamepictures.dds(picture)` writes a file of the game, with `soft=True` without stripes where colors change slowly, as in a sky or a glow |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)`. `in_order("runes that glow blue")` is "glowing blue runes", where every maker reads it |

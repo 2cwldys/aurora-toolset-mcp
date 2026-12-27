@@ -16,6 +16,36 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
   `merge_2da` they still do, and the merged one lies on top with all rows. `loses` merges them once more now: if that gives the top one again, nothing is lost. Below one of the others the merged hak
   is of no use, and then the note stays. Test: test_tables_and_haks_are_understood
+- **A new module became two files with its first hak, and the one with its name was half of it** (`brought_in` in `aurora_mcp.py`): what the user has started new is worked on itself, without a copy.
+  But for a hak it is closed and opened again, and that went by its name, as if the user had asked for it: so the work went on in `NAME_agent.mod`, without a word. `NAME.mod` stayed behind, with
+  events whose scripts only the copy had. The checks of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) missed these four scripts. Whoever opens the same module again takes `open_again`.
+  Test: `test_a_new_module_stays_the_same_file_when_it_gets_a_hak`.
+- **Ten people of a wish take three seconds, though nothing is drawn for them** (`hakbox.py`): for each of them the same twenty tables were taken apart anew, and some of these have thousands of rows.
+  `hakbox.read_table` knows a table by what is in its file, takes it apart once and gives everybody a copy that they may change. Ten take less than half a second now. Test:
+  `test_a_table_is_only_taken_apart_once`.
+- **The same number in another kind of field** (`plans.py`): the game reads both, but the toolset writes how dark shadows are (`ShadowOpacity`) as a byte, and a turn to the right as less than none,
+  not as three quarters of a turn to the left. What was made without it differed from what it saves, and so real differences were hard to see. Tests:
+  `test_a_mood_writes_each_number_as_the_toolset_does`, `test_a_thing_is_turned_half_a_turn_at_most`.
+- **A conversation that writes into the journal got stuck half made** (`dialogs.py`, `books.py`): the number in such a line was taken for something that only the toolset knows, so the whole
+  conversation was clicked together, and a quest that wasn't there yet left the editor open. A line holds the tag of the quest and the ID of the entry, not its place in the list. Both are written into
+  the file now, and what is missing in the journal is said before anything changes. Test: `test_a_line_of_a_conversation_names_an_entry`.
+- **A hak said it was made on the day on which the server was started** (`modfile.py`): the package nwn asks for the day once, when it is loaded, and a server runs for days. Test:
+  test_the_day_in_a_file_is_the_one_on_which_it_was_made
+- **A script with the line ends of Linux got two of Windows at its end** (`footprint.py`): the line about who made it brought its own ones, and git then shows such a file as changed from top to
+  bottom. It takes those that the script has. Test: test_a_script_keeps_the_line_ends_that_it_has
+- **The name of a field with more than 16 letters is cut off without a word** (`module_check.packed`): so does the package nwn, and the game then looks for the whole name in vain. It is refused with
+  the names now. Test: test_a_field_with_a_name_that_is_too_long_is_refused
+- **A new blueprint with a sign in its name stood at another place in the palette than the toolset gives it** (`palette.in_order`): Python puts `_` after the digits, Windows before them, and the
+  toolset asks Windows. All 10,477 rows in the palettes of the game's own modules stand in that order, with accents and hyphens as Windows takes them. Test: test_names_stand_in_the_order_of_windows
+- **People and things that a later step changed didn't say any more which version made them** (`byfiles.py`): whoever reads a file with `load_gff` gets it without that line, and wrote it back so. The
+  editor for files keeps the line of each file that comes in, and puts it back before it saves. Test: test_who_made_a_file_stays_in_it_whoever_changes_it_later
+- **A new description of a module was only in `module.ifo`, and other programs went on showing the old one** (`byfiles.py`): they read it in the head of the file, and the toolset writes it there, too,
+  so in all modules of the game both are alike. The editor for files does so now with each new one. Test: test_a_new_description_is_in_the_head_of_the_file_too
+- **Of two files with one name in a module, note.txt and NOTE.txt, the first one was gone after a save** (`modfile.py`): files are kept by their names in small letters, so the second one took its
+  place, and nobody was told. The last one still counts, as in a folder of Windows, and the first one is written beside it (`Pack.others`). Test: test_two_files_with_one_name_both_stay
+- **A hak with a description in two languages couldn't be opened by any tool** (`modfile.py`): the package nwn takes the numbers of all languages for one block and the texts for another, though each
+  text comes right after its number, and one file of a kind that it doesn't know was just as bad. Its reader is mended in our file, for everybody who uses it. Whoever writes a closed module anew keeps
+  its head, its order and such files with `modfile.write`. Test: test_a_description_in_two_languages_is_no_hindrance
 - **A door led into somebody else's yard** (`places_in` in `exchange.py`): Ben packed the mill alone, and its new door leads to a waypoint in his yard. Anna had a waypoint with the same tag, so his
   door led to hers, without a word. A pack tells now which place a door means, also if the place isn't in it, and names those that are missing. Test: `test_a_door_to_a_place_that_comes_later`.
 - **The number of a faction is its place in the list** (`in_place` in `exchange.py`): the list was merged by name, and new ones stood there in the order of the alphabet. The numbers fitted only
@@ -136,6 +166,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   counts it after the yes. `ratings.risen` works both out by the toolset's rules now, also for somebody who stands in an area. `Undone.was` keeps what was there before: the toolset begins from that,
   or each level would count twice. `verify_creature` with a level finds one that has too few hit points for it. Test: test_a_higher_level_brings_its_hit_points_and_is_harder,
   test_hit_points_of_a_preview_are_not_counted_twice
+- **Where players begin couldn't be set in fast mode: "'OnStage' object has no attribute 'start_lost'".** A call in fast mode is played on a stage first, and a job of the toolset that has no stand-in
+  there (`rehearsal.Staged`) asks the stage for what only an open module knows. Such a one has to end with `Later`: then it is done by itself, the usual way
+  (`test_where_players_begin_is_set_at_each_pace`). Found because a whole small module was made once more after two branches had come together.
+- **A wizard of level 8 with an intelligence of 30 had 32, and one who was changed once more before the yes had hit points for two** (`plans.py`, `rehearsal.py`), in the toolset, too: somebody who is
+  only shown gets their levels after the yes, and these came on top of what was said. In its window it is the other way round. And what is shown has at least one hit point for each level already, so
+  the climb has to begin with those from before. What is written on the stage and finished later is compared with the direct way, field by field: `test_whichever_way_it_comes_in_it_becomes_the_same`.
 - **Each preview of a sentence takes three seconds before anything is made** (`aurora_mcp.py`, `seen_words`): to find out whether the sentence is the name of a tileset, all of them were read, three
   dozen in the real game, and the cache holds sixteen. `tilebook.title()` knows the name after the first lines of the file. Only the one that was named is read whole.
 - **The page stays without its list of areas** (`aurora_mcp.py`, `at_hand`): the switch for image help was sent before the list, and when reading the switch failed, the list never came. What everybody
@@ -227,6 +263,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_it_comes_with_the_words_for_the_area`.
 - **The voices are made, and nobody could listen to them first** (`aurora_mcp.py`): who stands in the hall gets the voice, too, so the area had changed, and the preview showed the hall once more in
   place of the page where each line is heard. A tool with `sees` that isn't for a hak alone always shows its own page now. Test: `test_a_page_of_its_own_comes_also_if_something_there_changes`.
+- **Without a toolset the usual pace did less than fast mode, and wrote the module once for each step** (`editors.py`, `byfiles.py`, `aurora_mcp.py`): only fast mode played a call on paper and brought
+  all of it in together, because with the toolset one can watch otherwise how it grows. An editor says with `in_one_go` that there is nothing to watch. What is new is still shown first. Test:
+  `test_steps_that_belong_together_come_in_at_once`.
 - **A conversation on the preview page covers its own title** (`look.css`): in windows under 1560 points the text begins in the middle, right where a long title still stands. It begins lower there.
   Look at each page of the preview at 1280 points as well, for that is what a laptop has. Test: `test_preview.py`, the rules of look.css.
 - **"Preview 1, step 8: portrait ."** (`rehearsal.py`, `in_short`): a step is named after who or what it is about, and `portrait` calls that `of`, which nobody had thought of. A tool whose first
@@ -286,6 +325,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A module that was open in the toolset was refused where the toolset's program isn't found** (`aurora_mcp.py`): which editor is taken was asked first, and only then whether the module is open
+  already. So on GitHub, where there is neither game nor toolset, the test of a module that stays open was red. An editor that nobody asked for never takes away what is open in another one (`instead`
+  in `open_module`). Whatever asks what is installed is tried with nothing installed, too: `workflow_harness/as_github.py`. Test: `test_harness.Tests.test_open_module_stays_open`.
+- **`change_armor` was refused without a toolset, and the page said that all of it works.** The toolset's list calls a piece "Part 003", and that is what came to the setting, which wanted a number.
+  The measurement had seen it and put it under "refused for another reason than a window", where nobody looked. Such a call says nothing about its tool: a chest had got another tag two calls before,
+  so nobody had seen whether it can be locked either. A test names each of them now (`test_none_is_refused_for_another_reason`, `test_single_pieces_of_an_armor`).
 - **A stand-in that one test needs breaks another** (`paper.py`): on paper nobody is to be asked whether pictures shall be painted first, so `offers.card` got a stand-in, and the test that looks at
   the real card on the page found an empty one. Put the stand-in in place of the outermost function, the one that the tools call (`aurora_mcp.offered`). What lies below it stays real.
 - **A test in which one waits for another is green alone and red in the whole check** (`turns.py`, `test_agent.py`): the harness runs each test file within a turn of its own, and what runs within a
@@ -941,6 +986,26 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_a_man_has_the_voice_of_a_man
 - **"Set: ", and Bron, who stands in the mine, is still of level 6** (`set_properties` in `jobs.py`): {"Classes": "Fighter 9"} becomes a plan of levels, and nothing is left in the values. "Nothing to
   set" ended it there, without a word, in the real toolset too. A plan of levels is a change of its own now. Test: test_a_higher_level_brings_its_hit_points_and_is_harder
+- **"But tom of its own keeps SkillList", though nobody gave him anything of his own** (`jobs.py`, `digests.py`): the toolset gives each copy in an area more than an old blueprint has: a rank of 0 for
+  each skill of today, the number of its picture, a second number for each part of its body. So the copy was another one than its blueprint and didn't follow it any more. A copy and its blueprint are
+  only held against each other once both are as the toolset would save them: `whole.as_saved`. Test: `test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset`.
+- **A wizard of level 8 with an Intelligence of 30 has 32** (`sheets.py`): the toolset's Levelup Wizard is done first, with the abilities that are there, and what somebody said is typed in after it.
+  On files the number was set first, and the levels put two points on top. What was said is what stands there in the end. Somebody new from make_person begins with that number, in both, and their
+  levels add to it. Test: `test_what_was_said_is_what_somebody_has_after_the_levels_too`.
+- **A sword of one's own costs two pieces of gold more than in the toolset** (`reckoning.py`): a table says 0.9, the toolset keeps that as the nearest number that it can write, and works out the rest
+  in one go. Whoever rounds in between gets another price, for one item in twenty of the game. Which way of rounding is the right one was tried on all 2,520 items with magic. Test:
+  `test_a_sword_of_ones_own_costs_what_the_toolset_made_of_it`.
+- **A guard of level 6 is as weak as a commoner in the game, and brings as little experience** (`creatures.py`, `reckoning.py`): hit points and challenge are worked out by the toolset's window for
+  somebody, and it isn't opened if nothing else is left to be done there. Whoever is made without it gets both from the same rules now. Test:
+  `test_hit_points_and_the_challenge_come_from_all_that_is_set`.
+- **The challenge of a creature comes out one or two off** (`ratings.py`): BioWare's description of the file leaves out what the toolset does otherwise. Exactly a half goes down, not up. What somebody
+  can do like a spell counts twice. Only what is worn counts, not what lies in the bag. A `CRValue` with a point counts as the whole number below it. And the sum is held with seven digits. Epic
+  Toughness isn't in the hit points that are saved, for the game adds it itself. The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) found this out; held against all 1582 creatures
+  of the game 1543 now come out exactly, before it were 1277. Test: `test_how_hard_somebody_is`.
+- **A stack of ten arrows was one arrow after its blueprint had changed, and a chest had lost its variables** (`jobs.py`): Update Instances takes from a copy all but its place, its size and where it
+  looks to: its tag, name, scripts and variables, where a door leads, how many there are. Only people with something of their own were kept from it. Other copies that somebody had changed got nothing
+  of the change at all. Now each copy with something of its own keeps that and gets the rest field by field (`Jobs.anew`), and a stack costs as much as its pieces do. What that command takes was found
+  by the makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset), in their docs/findings.md. Test: `test_copies_of_every_kind_follow`.
 - **A new field of a voice would have renamed every line that users have in their haks** (`libraries/speech/casting.py`): the name of a sound is made from all that makes it sound as it does, and so
   from every field of the voice. What was spoken before would count as new. `who` and `born` follow from the same words as the others, so they are left out of it. Test:
   `test_what_was_spoken_before_keeps_its_name`.
@@ -1138,6 +1203,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A mountain village with a stream" stands on a meadow at a pond, and nobody says a word** (`libraries/rooms/rooms.py`): the first words of a sentence say what the whole place is, so nothing in
   them was ever called "not understood". `SCENES` holds the landscapes that a tileset can lack, and the answer names them after LEFT OVER. A pond that stands for a stream is told as one: "instead of a
   stream". Test: test_mountains_that_a_tileset_does_not_have_are_told
+- **Two people of one wish stand inside each other beside the well** (`aurora_mcp.settled`, `jobs.spots_for`): each line of `make_person` that says what somebody does asked by itself for a free spot
+  beside it, and nobody of this call stood there yet. They ask one after the other with the same ground now, which knows who was given a spot already. `checkup.py` says it if two stand on one spot.
+  Tests: `test_two_lines_beside_one_thing_get_two_spots`, `test_two_on_one_spot_are_said`.
+- **Two servants sweep on one side of the hall, and on the other one after the toolset has saved it** (`company.py` in `life`): four spots before the throne are equally near to where they shall be,
+  and the last digits decided. The toolset writes a turn of 270 degrees as one of -90, and those have other last digits. Distances are rounded before they are compared, and of two that are equal the
+  first one is taken. Test: `test_the_middle_is_the_same_however_the_turn_of_the_throne_is_written`.
+- **The note about the bed is on the chest now** (`whole.py`, `jobs.py`, `byfiles.py`): the notes of an area (.gic) have no name on them, the third one belongs to the third thing of its list. Whoever
+  takes things away or furnishes a room anew has to take the notes along: `whole.in_step(notes, was, now)`. Test: `test_notes_go_with_their_things_when_a_room_is_furnished_anew`.
+- **Chests of an area that was brought in have lost their pictures** (`whole.py`): a picture stands there by its name, or by its number. The toolset takes the number if both are there, also a 0, and
+  that one was written into each thing that lacked it. The name alone is no help: as soon as the toolset saves the area, it writes a 0 and the name is gone. So the number is looked up in portraits.2da. It
+  was found by letting the real toolset save a module that was made here, and comparing both with `roundtrip.py`. Tests: `test_the_picture_of_a_thing_that_was_brought_in_stays`,
+  `test_what_the_toolset_adds_to_an_area_is_there_from_the_start`.
 - **"At the bar" led to a barrel again** (`jobs.py`): once `best` took the article away by itself, "the bar" was found as the beginning of Barrel, before anybody asked for what furnish calls a bar.
   Whoever has better words for a thing than the beginning of another one asks with `as_said=True`. Two branches were right by themselves, and wrong together: only the tests of the merged state show
   that. Test: `test_what_furnish_calls_a_thing_finds_it`.
@@ -1284,9 +1361,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## The toolset's windows
+- **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
+  Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their
   price, 1441 gold. The toolset works out what each copy costs, so every copy differed from its blueprint, and black boots stayed brown on whoever stood in an area. The price of a copy counts no more,
-  and what we make costs what the toolset would say. Tests: `test_copies_of_every_kind_follow`, `test_a_model_becomes_an_item`.
+  and what we make costs what the toolset would say. And a copy that is changed field by field gets its new price by what a price comes from, its kind, its magic and its additional cost: by the old
+  number alone it kept the old price for good. Tests: `test_copies_of_every_kind_follow`, `test_a_model_becomes_an_item`.
 - **White gloves on the page, and brown ones on whoever was placed** (`left_out` in `handover.py`, `give_back` in `jobs.py`): the colors of single pieces of an armor stand in `APart_N_Col_M`. The game
   has these words in it, `nwtoolset.exe` hasn't: it leaves them out of each blueprint that its own window changes, and of what people wear in each area that it saves. Nobody can write into the module
   while it is open, not even past its end. So they go into the toolset's folder after a save, and once after each call that saved something one more save packs that folder: an area that is open and
@@ -1317,6 +1397,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A box is grey until something else is ticked** (`jobs.py`): the tag of a key was refused if it was named before "Key required". Grey boxes are filled in last now, and a refusal names the others on
+  that tab. Test: `test_a_grey_box_waits_for_what_opens_it`.
+- **A setting is refused though its box is there** (`forms.py`, `jobs.py`): beside the list for the perception range stands "Challenge Rating", and beside the boxes for fortitude, for what a shop pays
+  and for the height of a sound no label at all. A box is found by the toolset's own name for it now where no label fits ("Perception Range" is cbPerceptionRange), and `jobs.CALLED` has the others.
+  Test: `test_a_box_is_found_by_its_own_name_where_its_label_is_wrong`.
 - The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature
   Properties and compare `read_form` and `read_table` with the picture. If labels are gone, the offsets moved.
 - The feats grid never notices its own ticks. The summary box under it has the real list.

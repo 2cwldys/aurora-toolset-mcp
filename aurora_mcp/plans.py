@@ -9,6 +9,8 @@ import zlib
 from nwn import gff
 from nwn.types import FileMagic
 
+import creatures
+import editors
 import gameplay
 import jobs
 import levels
@@ -23,11 +25,12 @@ import worlds
 from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
-from scenes import sized
+from scenes import adjusted, sized
 from terrain import TILE, door_slots, found_file
 
-Undone = collections.namedtuple("Undone", "classes left climb puts dyes was", defaults=({},))  # what the toolset's windows still have to do for somebody: the classes before, the rest as in Jobs.drafted, and
-# what was there of ratings.COUNTED: the toolset begins from that, or each level would count twice
+# What the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted. said: {setting: value} of what levels change and somebody asked for by its number, was:
+# what was there of ratings.COUNTED, for the toolset begins from that, or each level would count twice
+Undone = collections.namedtuple("Undone", "classes left climb puts dyes said was", defaults=({}, {}))
 LISTS = {"creature": "Creature List", "placeable": "Placeable List", "door": "Door List", "item": "List", "waypoint": "WaypointList", "sound": "SoundList", "merchant": "StoreList"}
 LIGHTS = (4, 14, 3, 3)  # rows of lightcolor.2da for the two main and the two source lights of a new tile inside
 NOBODY = 0xFFFFFFFF
@@ -43,7 +46,7 @@ class Kept(ModuleCheck):
         return dict(self.kept)
 
 
-class Still:
+class Still(editors.Session):
     """Stands where the driver of the toolset would, and does nothing"""
     desktop = view = None
     last_save = safe_point = 0
@@ -82,15 +85,16 @@ class Plan(Jobs):
         self.drv.check.kept[name] = out.getvalue()
 
     # ---- people ----------------------------------------------------------------------------
-    def people(self, wanted, look=False, more=None):
+    def people(self, wanted, look=False, more=None, exactly=False):
         """Their files with the classes they will have, and the hit points and the challenge of these. Spells and templates come from the toolset later, and nobody sees them: they stand in self.undone.
-        more: other files that come with them, such as what they say"""
-        ready, later = self.drafted(wanted)
+        more: other files that come with them, such as what they say. exactly: what was said is what they have with their levels. Else these add to it"""
+        (ready, later), asked = self.drafted(wanted), {code: values for code, values, *_ in wanted}
         self.bring_in(ready | (more or {}))
         for code, left, climb, puts, dyes in later:
             if left is not None:
                 now = load_gff(ready[f"{code}.utc"])[0]
-                self.undone[code] = Undone(now.get("ClassList"), left, climb, puts, dyes, {name: now[name] for name in ratings.COUNTED if name in now} if climb else {})
+                self.undone[code] = Undone(now.get("ClassList"), left, climb, puts, dyes, creatures.raised(asked[code], self.haks()) if exactly or not climb else {},
+                                           {name: now[name] for name in ratings.COUNTED if name in now} if climb else {})
         return self.trained(later, ready, {})
 
     def trained(self, later, ready, files, look=False, go_on=False):
@@ -100,12 +104,8 @@ class Plan(Jobs):
         for code, climb in climbs:
             fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
             feats = settle.settled(fields, fields, climb)
-            self.kept(f"{code}.utc", self.with_feats(ratings.risen(fields, [(number, level) for _, number, level in climb.levels], rate, feats), feats), kind)
+            self.kept(f"{code}.utc", ratings.risen(fields, [(number, level) for _, number, level in climb.levels], rate, feats), kind)
         return [(None if left is None else [], None) for _, left, *_ in later]
-
-    def with_feats(self, fields, feats):
-        """Which ones they get is only counted with: the toolset's window gives them"""
-        return fields
 
     def bring_in(self, more=None):
         self.drv.check.kept |= {**{f"{code}.uti": data for code, data in self.made.items()}, **(more or {})}
@@ -294,7 +294,7 @@ class Plan(Jobs):
                 lights = moods.scatter(mood.chosen, goal.tiles(), area, self.haks()) | self.whole(area, mood.dealt) | lights
                 root["LightingScheme"] = gff.Byte(mood.chosen)
             for name, value in mood.fields.items():
-                root[name] = gff.Float(value) if name == "FogClipDist" else gff.Dword(value) if name.endswith(("Color", "ShadowOpacity")) else gff.Int(value) if name.startswith("Chance") or name == "WindPower" else gff.Byte(value)
+                root[name] = gff.Float(value) if name == "FogClipDist" else gff.Dword(value) if name.endswith("Color") else gff.Int(value) if name.startswith("Chance") or name == "WindPower" else gff.Byte(value)
             things, its = load_gff(self.drv.check.kept[f"{area}.git"])
             things["AreaProperties"] = gff.Struct(100, **{**dict(things.get("AreaProperties", {})), **{name: gff.Int(row) for name, row in mood.sounds.items()}})
             self.kept(f"{area}.git", things, its)
@@ -351,13 +351,17 @@ class Plan(Jobs):
         entry = gff.Struct({"creature": 4, "placeable": 9, "door": 8}.get(kind, 0), **fields | (shelf.own_face(root.get(LISTS[kind], ()), fields, self.haks(), self.drv.check.kept) if kind == "creature" else {}))
         for name, value in zip(names, at):
             entry[name] = gff.Float(value)
-        way = math.radians(turn)
+        way = radians(turn)
         if kind in ("placeable", "door"):
             entry["Bearing"] = gff.Float(way)
         else:
             entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(way)), gff.Float(math.cos(way))
-        root[LISTS[kind]] = gff.List([*root.get(LISTS[kind], []), entry])
+        root[LISTS[kind]] = gff.List([*root.get(LISTS[kind], []), self.as_placed(LISTS[kind], entry)])
         self.kept(f"{area}.git", root, file)
+
+    def as_placed(self, name, entry):
+        """What the toolset would add to it comes when the whole area goes there: whole.area_files. name: of its list"""
+        return entry
 
     def place(self, area, things):
         """-> ([what is said about each], [those that can stand there]). What can't is told in self.notes, and the others are placed all the same"""
@@ -402,6 +406,27 @@ class Plan(Jobs):
                 self.fitted_out(given["area"], given["what"], given.get("where", ""), given.get("anew", False))
             else:
                 self.place(given["area"], given["things"])
+
+
+def radians(turn):
+    """Degrees as the toolset writes them, half a turn at most: three quarters of one to the left are a quarter to the right"""
+    return math.radians((turn + 180) % 360 - 180)
+
+
+def moved(entry, x, y, high, turn, looks):
+    """What stands in an area on another spot, turned so many degrees, or larger. high, turn: None leaves it, looks: {one of jobs.LOOKS: number}"""
+    for side, value in zip("XYZ", (x, y, high)):
+        if value is not None:
+            entry[side if side in entry else f"{side}Position"] = gff.Float(value)
+    if turn is not None and "Bearing" in entry:
+        entry["Bearing"] = gff.Float(radians(turn))
+    elif turn is not None:
+        entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
+    if looks.keys() & LOOKS.keys():
+        now = adjusted(entry)
+        ways = [[float(looks.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
+        entry["VisTransformList"] = sized(*ways, float(looks.get("scale", now.get("scale", [1])[0])))
+    return entry
 
 
 def _english():

@@ -80,6 +80,7 @@ class Teller:
     """files: those of the module, for what an object in an area is a copy of. haks: its haks, the first wins. before: {name: bytes} as it was at the beginning, which isn't told"""
     def __init__(self, files=None, haks=(), before=None):
         self.files, self.haks, self.before, self.talk, self.scripts = files or {}, tuple(haks), before or {}, None, {}
+        self.find = whole.finder(self.files, self.haks)
 
     # ---- words and fields ---------------------------------------------------------------
     def own(self, text):
@@ -207,7 +208,7 @@ class Teller:
         for key, kind in LISTS.items():
             for one in root.get(key, []):
                 code, usual = str(one.get("TemplateResRef") or one.get("ResRef") or one.get("Tag") or ""), {}
-                print_ = self.blueprint(kind, code)
+                print_ = whole.as_saved(kind, gff.Struct(0, **its), self.find) if (its := self.blueprint(kind, code)) else {}
                 for field, value in one.items():  # what its blueprint says, or the toolset for what an older blueprint doesn't
                     known = print_.get(field, whole.KINDS.get(key, {}).get(field))
                     if known is None and not isinstance(value, (dict, list)) and not self.value(value) or known is not None and (known == value or self.same_list(known, value)):

@@ -137,7 +137,13 @@ def from_module(name, data, module, old, own=False):
     if origin(data) or name[-4:-2] != ".u" and name[-4:] not in (".are", ".nss"):
         return data
     now = f"Brought from {said(module)} > {old} | {time.strftime('%Y-%m-%d')}{' | own' * own}"
-    return data.rstrip() + f"\r\n\r\n// {now}\r\n".encode("ascii") if name.endswith(".nss") else noted(data, now, "Comments" if name.endswith(".are") else "Comment")
+    return data.rstrip() + at_the_end(data, now) if name.endswith(".nss") else noted(data, now, "Comments" if name.endswith(".are") else "Comment")
+
+
+def at_the_end(script, now):
+    """What comes after the text of a script, with the line ends that it has itself: git shows a file with both kinds as changed from top to bottom"""
+    end = "\r\n" if b"\r\n" in script else "\n"
+    return f"{end}{end}// {now}{end}".encode("cp1252")
 
 
 def bare(data):
@@ -151,7 +157,7 @@ def with_line(name, data, now, again):
     if name.endswith(".mdl"):  # as text, and written by us: those of others begin with a line of their program
         return f"# {now}\n".encode("ascii") + data if data.startswith(b"newmodel") else data
     if name.endswith(".nss"):  # at the end: the compiler tells its faults by the number of the line
-        return scriptless(data).encode("latin1") + f"\r\n\r\n// {now}\r\n".encode("cp1252")
+        return scriptless(data).encode("latin1") + at_the_end(data, now)
     return noted(data, now) if name[-4:-2] == ".u" or name.endswith(".are") else data
 
 
