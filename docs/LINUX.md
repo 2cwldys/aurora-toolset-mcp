@@ -13,6 +13,7 @@ Two things here have to do with Linux:
 - Wine, `unzip`, `python3`, and Claude Code or [the local agent](LOCAL_AGENT.md)
 - The **Windows** version of Neverwinter Nights: Enhanced Edition, with `bin/win32/nwtoolset.exe`. The Linux version of the game has no toolset. In Steam, choose a Proton version under
   Properties > Compatibility to get the Windows files. From GOG, install the Windows version with Heroic or Lutris.
+- [Without the toolset](WITHOUT_TOOLSET.md) modules are built from their files. On Linux that still takes Wine, and the game is then only found if you name its folder in `settings.txt`.
 
 ## Start
 ```bash

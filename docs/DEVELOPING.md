@@ -22,7 +22,7 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 - **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
 
 A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. No engine file breaks this
-rule any more, and `aurora_mcp/test_layers.py` fails when one does. Still open: about 35 engine files, among them `jobs`, `meant` and `tilebook`, import each other in a circle.
+rule any more, and `aurora_mcp/test_layers.py` fails when one does. Still open: many engine files, among them `jobs`, `meant` and `tilebook`, use each other in a circle, mostly through imports inside functions.
 
 **The engine comes first, then the libraries,** and both hand over, so neither Claude nor a local model has to know who does what:
 
