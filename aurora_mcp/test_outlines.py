@@ -10,6 +10,7 @@ import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
 
 import aurora_mcp  # noqa: E402
+import changes  # noqa: E402
 import gameplay  # noqa: E402
 import jobs  # noqa: E402
 import outlines  # noqa: E402
@@ -214,6 +215,18 @@ class Sides(unittest.TestCase):
 
     def test_a_tag_is_no_side(self):
         self.assertEqual([outlines.side_of(said) for said in ("north", "the road in the East", "western edge", "southwards", "D_EAST_GATE", "NORTHGATE", "from east to west", "")], [0, 1, 3, 2, None, None, None, None])
+
+
+class OnThePage(Laid):
+    def test_the_page_is_told_where_it_lies(self):
+        """Nobody sees a trigger in the game, and whoever shall say yes to one has to see it"""
+        before = self.module.check.files()["hall.git"]
+        self.lay(x=20, y=14, size=[6, 4], tag="T_ALTAR")
+        one, = [one for one in changes.things_in(load_gff(self.module.check.kept["hall.git"])[0]) if one.kind == "trigger"]
+        mark, = changes.News([one]).for_page([], 5)["marks"]
+        self.assertEqual((mark[:3], [corner[:2] for corner in mark[4]]), ([-1, 17, 12], [(17, 12), (23, 12), (23, 16), (17, 16)]))
+        self.assertNotEqual(before, self.module.check.kept["hall.git"])
+        self.assertEqual(len(changes.News([one._replace(outline=())]).for_page([], 5)["marks"][0]), 4, "All else is marked as before")
 
 
 class ShownFirst(Linked):

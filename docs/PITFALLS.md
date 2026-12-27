@@ -978,6 +978,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The place of a trigger is its first corner, not its middle.** `XPosition` and `YPosition` are where the first corner lies, and the corners in `Geometry` count from there (an encounter calls them
+  X, Y, Z, a trigger PointX, PointY, PointZ). So the page showed a ring at one corner of an ambush, and nobody saw how far it goes. Whoever asks where a trigger is takes `outlines.of` and
+  `outlines.middle`, and the page draws its outline as a low fence of light (`changes.py`, `news.js`). Test: `test_outlines.OnThePage`.
 - **Two triggers could not be linked without a toolset, and none could be laid** (`plans.py`): `Plan.link` looked for every tag among the doors, and stumbled over a trigger with an error without a
   word. What a passage is has to be asked first (`passage`). In the files a way is two fields: `LinkedToFlags` 1 with the tag of a door, or 2 with `WP_` and the tag of the other trigger, and then a
   waypoint of that name stands beside it, for whoever arrives in a trigger is sent back at once. Tests: `test_outlines.Linked`.

@@ -38,14 +38,18 @@ export class News {
     this.flight = null;
   }
 
-  /** Light around what is new. marks: [[the number of the thing or -1, x, y, z]], tiles: [[x, y, meters up]] */
+  /** Light around what is new. marks: [[the number of the thing or -1, x, y, z, the corners [x, y, z] of what is only an outline on the ground, such as a trigger]], tiles: [[x, y, meters up]] */
   show({ marks = [], tiles = [] }) {
     this.clear();
     if (!marks.length && !tiles.length) return;
     this.box = new THREE.Box3();
     const spots = [];
     this.large = tiles.length ? TILE / 2 : 0; // meters from the middle of the largest thing to its edge
-    for (const [n, x, y, z] of marks) {
+    for (const [n, x, y, z, outline] of marks) {
+      if (outline) {
+        this.around(outline.map((corner) => spot(...corner)), spots);
+        continue;
+      }
       const box = new THREE.Box3();
       if (this.world.models[n]) box.setFromObject(this.world.models[n].root);
       if (box.isEmpty()) box.setFromCenterAndSize(spot(x, y, z + 0.6), new THREE.Vector3(0.8, 1.2, 0.8)); // a sound or a waypoint has no picture
@@ -68,6 +72,18 @@ export class News {
     this.spots = spots.filter((_, n) => n % Math.ceil(spots.length / SAMPLES) === 0).flat();
     this.strong = Math.max(0.35, 1 - marks.length / 40); // many lights are as bright as one
     this.age = 0;
+  }
+
+  /** A low fence of light along an outline: nobody sees that ground in the game, and here one has to know where it lies */
+  around(corners, spots) {
+    const box = new THREE.Box3().setFromPoints(corners);
+    this.large = Math.max(this.large, box.getSize(new THREE.Vector3()).length() / 2);
+    this.box.union(box.expandByPoint(box.max.clone().setY(box.max.y + 1.2)));
+    corners.forEach((from, n) => {
+      const way = corners[(n + 1) % corners.length].clone().sub(from);
+      this.light(WALL, from.clone().addScaledVector(way, 0.5), [Math.hypot(way.x, way.z) / TILE, 1.2, 1], Math.atan2(-way.z, way.x));
+    });
+    spots.push([box.getCenter(new THREE.Vector3())]);
   }
 
   light(form, at, size, turn = 0) {
