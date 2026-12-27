@@ -1,6 +1,7 @@
 """What the files that a tool would write look like on the preview page"""
 import itertools
 
+import colortext
 import doll
 import tilebook
 from module_check import load_gff
@@ -48,7 +49,7 @@ def alone(on, kind, code, side=768):
 
 def titled(names, people=0):
     """(what a picture is called, all names in it). names: of what it shows, people: so many of them, the first ones, are somebody"""
-    names = [name for name in names if name.strip()]
+    names = [colortext.plain(name) for name in names if name.strip()]  # cut off in the middle a color would never end
     title = ", ".join(dict.fromkeys([f"{people} people", *names[people:]] if people > 1 else names))
     return title if len(title) < 60 else f"{title[:57]}...", ", ".join(dict.fromkeys(names))
 

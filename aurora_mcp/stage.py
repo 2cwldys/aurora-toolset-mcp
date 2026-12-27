@@ -356,7 +356,7 @@ def exported(model, pictures, moves=(), mirrors="", dyes=None, still=False, ther
             new["mesh"] = out.mesh(node.name, [(spots, normals, laid, faces, out.material(node, mirrors, getattr(node, "dyes", dyes)), more)])
     places = whole_places(model)
     for new, node, _, bones in skins:
-        stood, theirs = getattr(node, "stood", (places[node.name.lower()], places))  # as it was made, whatever body wears it now
+        stood, theirs = getattr(node, "stood", (whole_place(node, places), places))  # as it was made, whatever body wears it now
         named, first, joints, turned = getattr(node, "named", {}), model.nodes[0].name.lower(), [], []
         for bone in bones:
             joints.append(number_of.get(named.get(bone, bone), 1))
@@ -393,11 +393,16 @@ def whole_places(model):
     """{node: (spot, turn)} in the whole model, as it stands without any movement"""
     out = {}
     for node in model.nodes:
-        spot, turn = node.place
-        if above := out.get((node.parent or "").lower()):
-            spot, turn = tuple(a + b for a, b in zip(above[0], rotated(spot, above[1]))), product(above[1], turn)
-        out.setdefault(node.name.lower(), (spot, turn))
+        out.setdefault(node.name.lower(), whole_place(node, out))
     return out
+
+
+def whole_place(node, places):
+    """Where one node is, if places knows the one it hangs on. By its own name one may find another: the skin of a sling is called like the sling"""
+    spot, turn = node.place
+    if above := places.get((node.parent or "").lower()):
+        spot, turn = tuple(a + b for a, b in zip(above[0], rotated(spot, above[1]))), product(above[1], turn)
+    return spot, turn
 
 
 def matrix(spot, turn):
@@ -447,7 +452,7 @@ def together(out, model, mirrors, dyes):
     ways, places, groups = model.ways(), whole_places(model), {}
     for node in model.nodes:
         if node.kind in ("light", "emitter"):
-            spot, turn = places[node.name.lower()]
+            spot, turn = whole_place(node, places)
             out.what["nodes"].append({"name": node.name, "translation": list(spot), "rotation": list(turn),
                                       "extras": {"light": plain_values(node, LIGHT)} if node.kind == "light" else {"flame": flame(node, out.pictures)}})
             out.what["nodes"][0]["children"].append(len(out.what["nodes"]) - 1)
@@ -548,7 +553,7 @@ def joined(base, other, joint=None, dyes=None, skip=None, scale=1.0):
             new.parent = parent
             names[name] = new.name
         if new.kind == "skin" and "weights" in new.tables:
-            new.stood = places[name], {str(bone).lower(): places[str(bone).lower()] for row in node.tables["weights"] for bone in row[::2] if str(bone).lower() in places}
+            new.stood = whole_place(node, places), {str(bone).lower(): places[str(bone).lower()] for row in node.tables["weights"] for bone in row[::2] if str(bone).lower() in places}
         base.nodes.append(new)
         here[new.name.lower()] = new
     for node in base.nodes:

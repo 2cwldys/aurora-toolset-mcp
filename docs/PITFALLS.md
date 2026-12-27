@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"2 finds have gone along", and none was another** (`libraries/rarities/finds.py`): the bytes of a file were compared with those that this program had written, and they differed though all was the
+  same, for another tool had put its fields in another order. Whoever asks whether something changed writes the old one in the same way first. Test: `test_only_finds_that_are_others_now_are_counted`.
 - **RUNE_CHEST is in the saved module, but not found in the toolset's list** (`jobs.py`, `background.py`): its name had a color. The toolset's lists show the signs of it, `<c...>Chest of Embers</c>`,
   and we looked for the plain words, so nothing of the chest could be changed any more. Whoever compares a row of a list with a name takes `words_of(row)`; the row itself, with its signs, is what the
   toolset is told to open. Found in the real toolset only: on paper there is no such list. Test: `test_a_thing_with_a_colored_name_is_found_in_the_toolsets_list`
@@ -526,6 +528,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   string is found because it is thinner than each part of the stave, long and straight, and it is built as a thread of its own. And an outline that is moved inward in a thin bent place crosses itself:
   the faces that fill it then reach over empty air. `cap` measures that, and fills it as the outer outline is filled. Test: test_a_bow_has_a_string_and_is_held_at_its_grip,
   test_no_face_reaches_across_to_where_nothing_is
+- **A name in color was painted with its signs** (`album.js`, `tryout.py`): over things side by side stood `<#b880fe>Lampkeeper</>`, and a long title was cut off in the middle of a color. The picture
+  paints the name in its color now, and titles have none. A name for which there was no room below was left out; it goes above now. Test: `test_text_in_color_is_seen_in_color`.
+- **A sling was not in its picture** (`stage.py`): the skin of a sling has the same name as the sling, and the preview took the place of the one for that of the other. Alone one saw an empty picture,
+  and beside other things it stood a meter away from its name. 15 of the 16 slings of the game are like that. The place of a skin is counted from what it hangs on now, not looked up by its name. Test:
+  `test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model`.
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
@@ -748,6 +755,42 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
   it (`plan.finds`): a well can be a thing or a piece of the ground. Somebody who has the thing carries it, and is made as an enemy if nobody is there. Test: test_it_lies_beside_what_they_named,
   test_somebody_else_has_it
+- **"Two rings in the chests of the crypt and an epic sword in the mine" put the sword into the crypt** (`libraries/rarities/rareasked.py`): the areas are called Old Crypt and Deep Mine, and a
+  sentence was cut at whole names only. People say the last word of a name, or the one before "of": that counts now where only one area has it, and if two have it the tool asks. Test:
+  `test_where_finds_shall_lie`.
+- **"Winterbrand is exotic" made a sickle, for Winterbrand had another name by then** (`libraries/rarities/rareasked.py`): a name that nothing has was left aside, and the rest of the sentence was
+  taken for a wish. Whoever says that something "is" or "gets" so speaks of what is there: if nothing is called so, the answer names what there is, and nothing is made. Tests:
+  `test_a_name_that_nothing_has_is_told`, `test_a_name_that_nothing_has_makes_nothing`.
+- **"Add a rarity Mythic: red, one in 500" made a rarity called "add"** (`libraries/rarities/tiers.py`): that is an example of our own guide. A step that puts sentences into plainer words was built in
+  front of the one that reads them, and the tests asked only the second. A test takes the way that the tool takes, from its first step, and what a guide gives as an example is read out of the guide
+  and tried. Test: `test_the_examples_of_the_guide_and_the_wiki_do_what_they_say`.
+- **Of two areas in a sentence one was unknown, and one ring was made instead of two** (`libraries/rarities/rareasked.py`): "the chests in the Old Crypt and the Deep Mine hand out two rings" lost its
+  first half where the module has no such mine, and with it the number. A list is read as a list first, whether its names are known or not, and then each unknown one is refused by its name. Tests:
+  `test_where_finds_shall_lie`, `test_finds_for_several_areas`.
+- **"An epic ring and a legendary spoon" made the ring legendary** (`libraries/rarities/rareasked.py`): what nobody could read was still searched for a rarity, a number and a theme, and that went to
+  the thing before it. A piece that is a thing of its own, known or not, says nothing about another one, and its name doesn't either. In the same way "without fire" burned, "5000 gold" was a number of
+  things and "a chance of 10 %" made items of luck: what denies, costs or gives odds is taken out before the rest is read. Tests: `test_a_price_a_number_and_a_name`, `test_what_it_shall_not_be`,
+  `test_where_finds_shall_lie`.
+- **"A rare longsword" changed the item that is called Longsword, and "a ring to go with Winterbrand" changed Winterbrand** (`libraries/rarities/rareasked.py`): any name of the module in a sentence
+  was taken for what it is about. Only what a piece begins with counts now, and a name that is also a kind of thing needs an "is" or "make" beside it. Test:
+  `test_what_is_there_changes_only_when_the_sentence_is_about_it`.
+- **"Hilda sells The Star in the Pond" gave her a throwing star** (`libraries/shops/goods.py`): "The" was taken for an article, so no item was called "Star in the Pond", and "in the Pond" was heard as
+  a place. Things are found with and without the article of their name now. Test: `test_what_words_mean`.
+- **A story said twice that its thing is cold, and once that it is warm** (`libraries/rarities/legends.py`): two sentences that are each fine came together by chance, a sewn cloak was stamped by a
+  smith, and of boots it said that "it hangs". Each sentence has marks now for what it needs and what it claims, and claims that deny each other never meet. Whoever builds texts of parts lets a test
+  read all of them for each kind of thing, for one and for several. Tests: `test_no_text_denies_itself`, `test_each_sentence_is_right_for_one_thing_and_for_several`,
+  `test_nothing_sewn_is_stamped_and_nothing_hard_has_seams`.
+- **Half of a sentence about a find was dropped, and nobody heard of it** (`libraries/rarities/rareasked.py`): "that belonged to a dead king", "black" and "of invisibility" made no difference, and
+  "with cool names and lore" made three things for wizards, because lore is one of their skills. Whoever reads a sentence keeps what is left of it at the end and says so; what each result has anyway
+  is taken away first. Test: `test_nothing_that_was_said_is_dropped_without_a_word`.
+- **Of a story in the user's own words only the first sentence arrived** (`libraries/rarities/rareasked.py`): `story: It was found twice. Nobody lost it.` was cut at the full stop, as the rest of a
+  sentence is. What somebody tells without quotes goes to the end now, or to the next such word. Test: `test_own_words_are_taken_to_the_letter`.
+- **A rarity that is worth 60 percent of the magic became magic-colored** (`libraries/rarities/tiers.py`): "magic" is also the name of a color in `colortext.KNOWN`, as gold and fire are. Whoever looks
+  for a color in a sentence takes away first what says something else there. Test: `test_what_a_server_says_about_its_rarities`.
+- **A skill called Herbalism became the spell Herbalism, with a scroll of it** (`libraries/rules/rules.py`): `make_rule` took every line for a spell that speaks of no feat, class or race, and only
+  asked whether anything in it could be a spell. "Based on wisdom" and "1d6 damage" are enough for that, so a weapon property became a spell, too, and nobody said so. What somebody calls a skill or a
+  property is one now (`rules.OTHERS`), and what can't be made is refused with its name and with what works instead. Whoever adds a kind of rule asks what the others make of its words. Tests:
+  `test_a_skill_or_a_property_never_becomes_a_spell`, `test_who_only_has_a_skill_or_a_property_is_something_else`.
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
@@ -1261,10 +1304,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of
+  [Moonglow](https://github.com/jadzziaa/moonglow-toolset/blob/main/docs/findings.md#objects-of-the-pc-faction) saw on the game's server that whoever is made with it becomes Hostile. It wasn't tried
+  in the game here, but counted: of 4,428 people who stand in the game's own modules, and of 2,398 blueprints of theirs, not one has it. So it is refused for people and no longer in their list, and
+  `checkup.py` names those who have it. A chest, a door or a trigger may be the players'. Tests: `test_creatures_are_written`, `test_what_is_broken_is_said`,
+  `test_a_long_list_comes_once_and_its_names_are_plain`.
 - **Two scripts would have run each other for ever** (`module_check.py`): an ogre calls something when he dies, a text for his death was put in front of that, and then he got other last words.
   `au_react` took the text for a script of the user's and ran it first, and the text ran `au_react`. In the same way "no more rare finds" lost a chest's own treasure once a text stood in front, and so
   did an area with a quest. Each library looked only at the script that stands first. Now all of them use `in_front` and `taken_out`, which know the whole row. Test:
   `test_two_that_run_what_was_there_before_never_run_each_other`.
+- **A story lost its paragraphs, and had two rarities at its end** (`libraries/rarities/finds.py`): `palette.spoken` makes one line of a text, so the last paragraph was not found again and the new one
+  stood behind the old one. It is for names. A text that is changed and written again is read with `colortext.read`, which keeps lines and colors. Test:
+  `test_a_find_says_how_rare_it_is_and_only_once`.
 - **"A farmer with a red sash" had red trousers and no sash** (`outfits.py`, `dressing.py`): "sash" was one more word for cloth, so its color went to the next cloth there was, and nobody said that
   anything was missing. It is a belt of cloth now, on clothes of the game as well. A robe of an own shape keeps its own, with the long ends. Test:
   `test_outfits.OnPaper.test_a_red_sash_is_seen_on_clothes_of_the_game`
@@ -1488,6 +1539,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A shield "against fire" burned whoever was hit** (`libraries/rarities/gifts.py`): "against" was one more word for the same theme. It has magic of its own now, that protects. And a spell more a
+  day, which only one class can use, stood on things for everybody: only who names the class gets it. Tests: `test_against_something_protects_from_it`,
+  `test_a_spell_more_is_only_for_the_class_that_somebody_named`.
+- **A common sword struck better than a legendary one** (`libraries/rarities/gifts.py`): both had their share of the same price, and the common one put all of it into its edge, while the legendary one
+  had five things to pay. What a player looks at first goes by the rarity alone now, and the rest of the price pays the rest. But a blade "of fire" that could pay only one of both burns. Tests:
+  `test_the_rarer_the_better_the_blade`, `test_what_somebody_asked_for_comes_before_a_better_blade`.
+- **A chest with a treasure of its own never held a find, and a find that somebody had deleted took a turn for nothing** (`libraries/rarities/scripts/au_rare.nss`): the script stopped at any item with
+  a rarity, and drew blueprints that no longer existed. It remembers its own last find now, and draws again if nothing was made. In an area that was taken over into another module nothing came at all,
+  for how often each rarity comes stood in the old one: the usual numbers count there. And an area that fills again gave its finds free for all others. Tests:
+  `test_what_somebody_put_into_a_chest_keeps_no_find_away`, `test_a_find_that_nobody_has_any_more_takes_no_turn`, `test_in_a_module_without_rarities_the_usual_ones_count`,
+  `test_an_area_that_fills_again_frees_no_find_for_another`.
 - **Two stools stood in the middle of nowhere** (`interiors.py`): the table that they belong to had found no room, and that alone was told. Seats wait for their table now and stay away with it. Test:
   `test_furnishing.Furnishing.test_stools_dont_stay_without_their_table`
 - **An old crypt that nobody hears whispering** (`libraries/sounds/ambience.py`): the whisper that was placed beside the tomb, `al_pl_whispers`, has two channels, and the game only plays a sound with

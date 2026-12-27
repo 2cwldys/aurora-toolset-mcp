@@ -71,7 +71,7 @@ class Piece(NamedTuple):
 
 
 def told_of(fields):
-    """What libraries know about somebody that one doesn't see: [[title, words]], see TELLS"""
+    """What libraries know about somebody, or about an item, that one doesn't see: [[title, words]], see TELLS"""
     return [list(one) for tells in TELLS for one in tells(fields)]
 
 
@@ -96,7 +96,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
 AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
-TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
+TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody or an item than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
@@ -349,10 +349,10 @@ class Stage:
             entry = copy.copy(fields)
             clothes = [Worn(doll.CHEST, plain)] if slot != doll.CHEST and (plain := self.item(CLOTHES)) else []
             piece = self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(slot, entry), *clothes]}, name)
-            return piece._replace(facts=dyes_of(fields, self.haks), plan=None)
+            return piece._replace(facts=dyes_of(fields, self.haks), tells=told_of(fields), plan=None)
         names = [n for n in [*doll.models_of(fields, self.haks), doll.glow_of(fields, self)] if n and self.pictures.find(f"{n}.mdl")]
         if not names:
-            return self.card(fields, name or kind)
+            return self.card(fields, name or kind)._replace(tells=told_of(fields))
         whole = modeltext.Model("thing")
         root, hand = modeltext.Node("dummy", "thing", None), modeltext.Node("dummy", "hand", "thing")
         whole.nodes = [root, hand]
@@ -363,7 +363,7 @@ class Stage:
         hand.values["position"] = [0, 0, 0.03 - low[2]]
         file, (low, high) = self.kept(whole, (), doll.MIRROR)
         after = [[title, "", "", self.flat(picture), "wide"] for known in AFTER for title, picture in known(fields)]
-        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"], *after], view=[-12, 9] if after else None)
+        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"], *after], tells=told_of(fields), view=[-12, 9] if after else None)  # a find with a story looks like any other sword
 
     def card(self, fields, name):
         """The picture it has in the inventory"""

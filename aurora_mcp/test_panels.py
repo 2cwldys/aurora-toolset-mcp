@@ -178,6 +178,8 @@ class Shown(Window):
             self.assertGreater(len(rows), asking.FEW, label)
             self.assertEqual([row for row in rows if row[1] != row[1].strip()], [], label)
         self.assertEqual(self.fields("thing:hall/creature/0")[1]["Portrait"]["rows"][0][:2], [0, "None"])
+        self.assertEqual([[row[0] for row in self.fields(key)[1][label]["rows"]][:2] for key, label in (("thing:hall/creature/0", "Faction"), ("thing:hall/placeable/0", "Belongs To Faction"))],
+                         [["Hostile", "Commoner"], ["PC", "Hostile"]])  # a chest may be the players', somebody who is made may not
         self.assertIn("There is no list of nothing", reads(aurora_mcp.its_choices, "of nothing")["trouble"])
         self.assertEqual(len(reads(aurora_mcp.its_choices, "colors of Hair")["colors"]), 176)
 

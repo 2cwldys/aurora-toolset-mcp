@@ -171,6 +171,8 @@ class Goods(unittest.TestCase):
         self.assertEqual([goods.good(words, WARES).many for words in ("a bit of everything", "a wide selection of swords", "a lot of ale", "a sword", "three swords")], [0, 0, 0, 1, 3])
         icy = (*WARES, goods.Ware("x_ice", "Gloves of Fire and Ice", "Armor > Gloves", 90, True, 36))  # some names have an "and" in them, where a row of goods would go on
         self.assertEqual((as_said("the smith sells Gloves of Fire and Ice and swords", icy)["goods"], as_said("the smith sells gloves and ice", icy)["goods"]), (["Gloves of Fire and Ice", "swords"], ["gloves", "?ice"]))
+        pond = goods.Ware("the_star", "The Star in the Pond", "", 90, True, 52, True)
+        self.assertEqual([as_said(f"Hilda sells {words}", own=(pond,))["goods"] for words in ("The Star in the Pond", "swords, the star in the pond and ale", "Star in the Pond")], [["1 The Star in the Pond"], ["swords", "1 the star in the pond", "ale"], ["1 Star in the Pond"]])
         self.assertIsNone(goods.good("greets dwarves", WARES))
         self.assertEqual([one.title for one in goods.of_trade("a stout blacksmith in an apron")], ["weapons", "armor"])
         self.assertEqual(goods.of_trade("a king"), [])

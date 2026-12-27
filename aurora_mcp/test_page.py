@@ -209,6 +209,9 @@ class Drawn(unittest.TestCase):
         self.assertEqual((saw["errors"], saw["title"], saw["tab"]), ([], "The Gilded Oak", "The Gilded Oak · Aurora preview"))
         self.assertEqual((saw["titled"], saw["asked"], saw["asks"]), ([["Gilded", "rgb(240, 196, 88)"]], "Is Blue Oath to stay?", [["Blue Oath", "rgb(112, 164, 254)"]]))
         self.assertEqual((saw["read"], saw["text"]), (["*laughs*", "dragon"], ["*laughs* Mind the dragon, <FirstName>.", "5 < 6 & <b>no</b>"]))
+        self.assertEqual([row[:2] for row in saw["painted"]], [["Lampkeeper", "#b880fe"], ["The Missing Scale", "#70a4fe"], ["Hawkflight", "#f6f1e4"], ["Hollowcrest", "#f6f1e4"]])
+        tall = sorted(row[2] for row in saw["painted"])
+        self.assertTrue(min(b - a for a, b in zip(tall, tall[1:])) >= 32 and tall[-1] <= 850, tall)  # none lies over another, though there is no room below
 
     def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
         """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""
