@@ -8,6 +8,7 @@ also: shown first, and made after a yes
 shows: pictures imagine, pictures shelf.MAKERS
 accepted: after update 331, 2026-12-26, f81b87e9: the first one
 accepted: after update 331, 2026-12-26, f83f1137: The runes of a painted weapon are light that is added to it. With clear places its front was black in the toolset, seen there
+accepted: after update 359, 2026-12-27, 69a59481: painted metal mirrors a little, so its picture says where, and a text beside it with what
 ---
 said 1
   - 3 pictures of 'a longsword with glowing blue runes' are there. The user sees them on the preview page.
@@ -65,11 +66,14 @@ hak my_things
     | #000000 #000000 #000000 #000000
     | #000000 #000000 #000000 #000000
     | #000000 #000000 #000000 #000000
-  runeblade.dds: 256 x 1024
-    | #9c9284 #9b9fa6 #9b9fa6 #9c9284
-    | #9c9284 #99a0a9 #99a0a9 #9c9284
-    | #ac956c #a19583 #a19584 #ac956c
+  runeblade.dds: 256 x 1024, ~3 % see-through
+    | #9c9284 #9a9ea5 #9a9ea5 #9c9284
+    | #9c9284 #999fa8 #999fa8 #9c9284
+    | #ab946d #a09582 #a09582 #ab946d
     | #9c9284 #97733d #98733c #9c9284
+  runeblade.txi: 2 lines
+    | envmaptexture TTR01__ref01
+    | alphamean 0.970
   runeblade_1.dds: 128 x 512
     | #000000 #010202 #000203 #000000
     | #000000 #010506 #010506 #000000

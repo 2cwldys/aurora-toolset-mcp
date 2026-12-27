@@ -74,7 +74,7 @@ review_area(area="The Gilded Oak", wish="Make a cosy tavern called The Gilded Oa
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 10 of 12. The hat is missing, and whether the fire looks warm only the user can say |
+| The list of the wish | 12 of 13. The hat is missing, and whether the fire looks warm only the user can say |
 | The people | The barkeep stands behind the bar, the dwarves at a table, the bard by the hearth. Nobody stands in a table |
 | The talk | It belongs to Marta, and each branch ends |
 | The door | It leads somewhere, or it is locked and says so |

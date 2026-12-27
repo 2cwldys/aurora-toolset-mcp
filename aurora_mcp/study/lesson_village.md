@@ -61,7 +61,7 @@ verify_transitions()
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 7 of 11. `review_area` of one area looks only there: the chest is in the cellar, so it is "missing" here. A small village with one house is `Not as they said`, and the secret and the cellar are for your own eyes |
+| The list of the wish | 7 of 12. `review_area` of one area looks only there: the secret and the chest are in the cellar, so they are "missing" here. No area is called *a small village*, for this one is called Wellby, and what is under the house is for your own eyes |
 | The links | `PASSED: 4 links.` From the village into the house and down into the cellar, and back |
 | The road | It comes in at the east border, passes behind the house and leaves in the west |
 | The people | Each stands in the village, nobody in a tree |
