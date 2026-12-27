@@ -17,7 +17,7 @@ Whoever works on this project gets a change out sooner, and a game that starts m
 - Another share? Write it into `limits.local.ini`: `[check before a push]`, `processor percent = 30`.
 - **Local agents** have nothing to do with it.
 - **Pitfalls** one, in [the list](../docs/PITFALLS.md): the check looked for a game only once.
-- **Wiki** contribute: [One line for all](../aurora_mcp/study/line.md)
+- **Wiki** system: [One line for all](../aurora_mcp/study/line.md)
 
 ## Commits in it
 
