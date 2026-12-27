@@ -621,10 +621,10 @@ class World:
 
     # magic
     def _ApplyEffectToObject(self, its, lasts, effect, who, long=0.0):
-        self.magic(effect, self.who(who), f" for {long:g} seconds" if lasts == 1 and long else "")
+        self.magic(effect, self.who(who), f" for {long:g} seconds" if lasts == 1 else "")
 
     def _ApplyEffectAtLocation(self, its, lasts, effect, place, long=0.0):
-        self.magic(effect, f"the place {place}" if not getattr(place, "by", None) else str(place.by), f" for {long:g} seconds" if lasts == 1 and long else "")
+        self.magic(effect, f"the place {place}" if not getattr(place, "by", None) else str(place.by), f" for {long:g} seconds" if lasts == 1 else "")
 
     def magic(self, effect, whom, long):
         while isinstance(effect, Made) and effect.name in ("ExtraordinaryEffect", "SupernaturalEffect", "MagicalEffect", "UnyieldingEffect", "TagEffect", "HideEffectIcon", "VersusAlignmentEffect", "VersusRacialTypeEffect"):

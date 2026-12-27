@@ -51,7 +51,8 @@ class Page(unittest.TestCase):
                 "copies of an area": ("The ground", "Copy an area"), "taking an area away": ("The ground", "Take an area away"),
                 "conversations": ("Conversations", "Begin a new one"), "scripts": ("Scripts", "Begin a new one, change it, save it"),
                 "triggers drawn with the mouse": ("What stands in an area", "Draw a trigger"), "encounters drawn with the mouse": ("What stands in an area", "Draw an encounter"),
-                "choosing several things at once": ("What stands in an area", "Choose several at once")}
+                "choosing several things at once": ("What stands in an area", "Choose several at once"),
+                "several things in one window": ("What stands in an area", "Several things in one window")}
         hand = {(row.part, row.what): row.hand for row in ROWS}
         for one in re.split(r", (?:and after that )?| and ", re.search(r"\*\*What comes next, in this order:\*\* (.+)\.", TEXT)[1]):
             with self.subTest(one):

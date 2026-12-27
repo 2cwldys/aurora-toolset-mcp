@@ -18,6 +18,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A cave with five chambers, one large, a lake with a bridge"* | A cave with rock, water and a bridge over it |
 | *"A mine with four chambers, a chest in each, three in the last"* | One chest in each and three in the last. A number that you say holds, also where a room brings many by itself: *"a treasury with three chests"*, *"a guest room with two beds"*, *"a tavern with ten stools"* |
 | *"Two statues beside the thrones, a gong in the corner"* | More in a room that is there, without moving the rest |
+| *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"Dark, blue mist, dripping water"* | Light, fog, sound and music for the place |
 
@@ -83,6 +84,7 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 | `LEFT OVER: 'a carousel'` | Those words were not understood, or the tileset has no such thing. Say them another way, or put the things in with `furnish`. *"A harbor with a pier"* gets its water, and the pier stands here if your tileset has none |
 | *"There is no floor in the Hall yet, all of it is wall"* | A new hall, crypt or cave is wall through and through until it has rooms. Say which ones. Nothing is put there before that, and players who would begin inside the wall begin at the way in as soon as there is one |
 | *"No room is left"* | The room is full there. Name another place, or clear it first |
+| *"No room 'the library' in Gull Inn"* | None of its rooms is known as that, so nothing was put anywhere. The answer lists the rooms: name one of them, or its number |
 | *"Nothing to do"* | It is there already, and the answer says where |
 | *"NOBODY CAN WALK to room 4"* | Ask for *"plan 2"* or give the area more space. *Every room can be reached on foot* is what you want to read |
 | A plan you don't like | Say *"plan 2"*, *"plan 3"*: the same words give the same plan every time |

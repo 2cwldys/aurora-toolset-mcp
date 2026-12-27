@@ -7,11 +7,11 @@ call: make_person(who="Three guests talk beside the throne. The guests wear dark
 call: make_person(who="the king should wear a dark red cloak. Both guards in red cloaks", area="Throne Hall")
 also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-26, 2fa5a87c: the first one
 accepted: after update 291, 2026-12-26, ef393239: the others bow when they see the king, as a reaction, instead of bowing every half minute
 accepted: after update 321, 2026-12-26, 13c4fb03: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, d4bd6756: whoever was told no direction looks to where players come from, and no longer always north
 accepted: after update 348, 2026-12-26, f7a72dab: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 453, 2026-12-27, f18e6a87: a dress is called a dress, and no longer Conjurer's Robe
 ---
 said 1
   - Made and saved: thronehall (Throne Hall), Keep, 6 x 6 tiles
@@ -45,7 +45,7 @@ said 3
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 4; skin normal; hair black; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
   - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
   - Made 'Merchant', blueprint merchant: Human woman, Commoner 1, True Neutral. Chosen or said: head 5; skin normal; hair black; faction Merchant; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Green Tunic.
-  - Made 'Daughter', blueprint daughter: Human woman, Commoner 1, True Neutral. Chosen or said: head 24; skin tan; hair dark brown; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Conjurer's Robe.
+  - Made 'Daughter', blueprint daughter: Human woman, Commoner 1, True Neutral. Chosen or said: head 24; skin tan; hair dark brown; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Dress.
   - In thronehall and saved, nothing more to do:
   - Guard: 2, stand guard at the door, (35.4, 14.0), (36.6, 12.9)
   - Cook: work at the stove, (6.4, 50.0)
@@ -53,7 +53,7 @@ said 3
   - Placed in thronehall and saved, nothing more to do: OK: creature Daughter at (45.38, 15.62) m.
   - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
   - new item green_tunic (Green Tunic), put together from pieces of the game
-  - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+  - new item blue_dress (Blue Dress): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
   - Silent when a player clicks on them: Guard, Cook, Merchant, Daughter. Shall they speak? make_person("everybody has something to say", area="thronehall")
   - 'the kitchen' is room 3 at 15, 50 m
 said 4
@@ -76,7 +76,7 @@ said 5
 module
   au_barred.nss and its like: 4 files, as in libraries/life/scripts
     each: barred, life, react, talk
-  blue_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  blue_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
   cook.utc
     fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -98,7 +98,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: blue_conjurers
+    Equip_ItemList: blue_dress
     FeatList: 0
     SkillList
   green_tunic.uti

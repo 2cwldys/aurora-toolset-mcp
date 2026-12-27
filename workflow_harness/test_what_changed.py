@@ -94,7 +94,7 @@ class Choosing(unittest.TestCase):
         checks = what_changed.plan((what_changed.ROOT / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8"))
         long = {"windows", "wine", "old", "rule", "frame", "scripts", "tilemaker"} & {*checks.covers}
         self.assertIn("windows", long)
-        for changed in ("aurora_mcp/study/previewer.md", "aurora_mcp/libraries/speech/study/voices.md", "docs/images/banner.jpg", "docs/USING.md", "docs/wiki_look.py", "README.md", "patchnotes/0293-x.md"):
+        for changed in ("aurora_mcp/study/previewer.md", "aurora_mcp/libraries/speech/study/voices.md", "docs/images/banner.jpg", "docs/USING.md", "docs/make_buttons.py", "README.md", "patchnotes/0293-x.md"):
             found = what_changed.choose(checks, [changed])
             self.assertEqual((long & {*found.run}, "docs" in found.run), (set(), True), changed)
 

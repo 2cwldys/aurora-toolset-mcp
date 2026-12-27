@@ -10,11 +10,17 @@ export function element(kind, text, more = {}) {
 /** Whether a click or a tap stayed where it began. from: [x, y]. A finger is never as still as a mouse */
 export const still = ({ clientX, clientY, pointerType }, [x, y]) => Math.hypot(clientX - x, clientY - y) < (pointerType === 'touch' ? 12 : 5);
 
+/** Whether what is clicked comes to what is chosen already: Shift or Ctrl say so, and for a finger a button, see narrow.js */
+export const several = { on: false };
+export const adds = (event) => event.shiftKey || event.ctrlKey || several.on;
+
 const PATHS = { // small signs for what there is
   module: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', area: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', creature: 'M12 4a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5',
   placeable: 'M4 9h16v10H4zM4 9l2-4h12l2 4M10 13h4', door: 'M6 21V4h12v17M4 21h16M14.5 12.5v.5', waypoint: 'M6 21V4M6 5h11l-3 3.5 3 3.5H6', store: 'M4 9l2-5h12l2 5M5 9v11h14V9M9 20v-6h6v6', sound: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11',
   trigger: 'M5 5h14v14H5zM9 9l6 6M15 9l-6 6', encounter: 'M5 5l14 14M19 5L5 19M5 15l4 4M19 15l-4 4', item: 'M12 3l7 6-7 12L5 9zM5 9h14', talk: 'M4 5h16v11H10l-5 4v-4H4z', script: 'M9 7l-5 5 5 5M15 7l5 5-5 5', quest: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
   faction: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', palette: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', fold: 'M9 6l6 6-6 6',
+  set: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7',
+  start: 'M7 19V4l10 4-10 4M3 19c0 3 14 3 14 0s-14-3-14 0', hak: 'M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8M8 6l8 4', arrow: 'M6 3l12 10-5.5.8L16 20l-2.8 1.2-3.3-6.4L6 18.5z', building: 'M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6', merchant: 'M4 9l2-5h12l2 5M5 9v11h14V9M9 20v-6h6v6',
   ground: 'M3 15l5-6 4 4 3-3 6 5v4H3zM16 5.5a1.5 1.5 0 100 .1',
 };
 
@@ -30,8 +36,8 @@ export function sign(name, className = 'sign') {
 }
 
 /** What people call each kind of thing: one, many */
-export const KINDS = { creature: ['Creature', 'Creatures'], placeable: ['Placeable', 'Placeables'], door: ['Door', 'Doors'], waypoint: ['Waypoint', 'Waypoints'], store: ['Merchant', 'Merchants'], merchant: ['Merchant', 'Merchants'],
-  sound: ['Sound', 'Sounds'], trigger: ['Trigger', 'Triggers'], encounter: ['Encounter', 'Encounters'], item: ['Item', 'Items'], area: ['Area', 'Areas'], ground: ['Ground', 'Ground'] };
+export const KINDS = { start: ['Players begin', 'Players begin'], creature: ['Creature', 'Creatures'], placeable: ['Placeable', 'Placeables'], door: ['Door', 'Doors'], waypoint: ['Waypoint', 'Waypoints'], store: ['Merchant', 'Merchants'], merchant: ['Merchant', 'Merchants'],
+  sound: ['Sound', 'Sounds'], trigger: ['Trigger', 'Triggers'], encounter: ['Encounter', 'Encounters'], item: ['Item', 'Items'], area: ['Area', 'Areas'], ground: ['Ground', 'Ground'], set: ['Your sets', 'Your sets'] };
 
 let quiet;
 /** A line at the bottom for some seconds */
@@ -71,12 +77,13 @@ const lost = () => { throw new Error('The toolset is not there any more. Close t
 export const read = async (what, key) => got(await fetch(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`).catch(lost));
 
 const ENDS = { creature: 'utc', placeable: 'utp', door: 'utd', item: 'uti' }; // the blueprints that have a look of their own
-export const looks = (kind) => kind in ENDS || kind === 'ground';
+export const looks = (kind) => kind in ENDS || kind === 'ground' || kind === 'set';
 /** What stands there if somebody puts it into an area, as the things of a scene */
 export async function lookOf(kind, code) {
   if (!looks(kind)) return [];
-  const { scene } = await read('look', kind === 'ground' ? `ground:${code}` : `blueprint:${code}.${ENDS[kind]}`);
+  const { scene } = await read('look', ['ground', 'set'].includes(kind) ? `${kind}:${code}` : `blueprint:${code}.${ENDS[kind]}`);
   const { things = [], tiles = [] } = await fetch(`scenes/${scene}.json`, { cache: 'no-store' }).then((got) => got.json());
+  if (kind === 'set') return things; // it stands on a tile of its own only so that it is an area
   return [...tiles.flatMap(({ model, spots }) => spots.map(([x, y, z, turns]) => ({ model, at: [x, y, z], turn: turns * 90 }))), ...things];
 }
 

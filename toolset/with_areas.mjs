@@ -57,7 +57,14 @@ drive(async ({ call, run, shot }) => {
   await worked(() => button('Take away'));
   out.less = await state();
 
-  for (let n = 0; n < 4; n += 1) await worked(() => run("$('undo').click()"));
+  await choose('thing:hall/creature/0', 'area:hall', 'in:hall/creature'); // one that stands there becomes a blueprint
+  await until("document.querySelector('#right h2').innerText === 'Ada' && document.querySelector('#right .acts').innerText.includes('Into the palette')");
+  await shot('with_areas_stands');
+  await button('Into the palette');
+  out.turned = await named('Captain Ada');
+  out.captain = await state();
+
+  for (let n = 0; n < 5; n += 1) await worked(() => run("$('undo').click()"));
   out.undone = await state();
   return out;
 });

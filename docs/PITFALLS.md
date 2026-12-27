@@ -7,6 +7,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A search offers the bare look of a thing that is finished elsewhere.** The hak has the model, and the blueprint with its tag and settings lives in another module. `find_blueprints` named both, the
+  bare look first, and a small model takes the first line. What `store` can bring as a whole isn't offered as a look any more.
+- **A hak is added, and no palette shows anything of it** (`barelooks.py`): it has models with rows in placeables.2da, appearance.2da or the tables of doors, and no blueprints. Palettes list only
+  blueprints. `find_blueprints` and our own palette name such rows as "look:1234", and `place` makes a plain blueprint from one. Tables are padded with thousands of empty rows and rows without a
+  model, so a row alone is no sign that there is something to see.
 - **A sword with magic could not be made where the game has no `skills.2da`** (`ownskills.py`, `rows_of`): the reader of magic had learned that skills of one's own can stand in a sentence, and asked
   for a table that a small game or a hak alone doesn't have. Now there are no skills then, and the rest of the sentence is read. Whatever a library asks a table for in the middle of a sentence needs
   an answer for "there is none"; `as_github.py` shows it.
@@ -421,6 +426,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A picture was missing though nothing was wrong with it: "The hidden browser that takes the pictures did not start".** Beside much other work a browser needs longer than 15 seconds to start, or
+  hangs as it starts. It gets a second try now, with twice the time. Do you still read that sentence? Then the computer is very busy: wait until the big task has ended, and show it again.
+- **A test is green alone and red in the check, and says that nothing fits.** The check runs the tests of the code without the pages of the wiki (AURORA_STUDY=none), so that a new page starts none of
+  them again. A test that searches those pages finds nothing there. It brings a small list of its own.
+- **"Makes the player faster for 0 seconds" was made shorter, and then it was a lie** (`enacting.py` `_ApplyEffectToObject`): an effect without a length ends at once, and that sentence was the only
+  place where somebody could see it. What sounds odd in a report is looked at in the script first, and only then in the words. Test: the kept result scripts/faster_chair
+- **One word was missing in a list, and it was found after 45 minutes** (`without_toolset.py` `BOOKS`, `sheets.py` `all_of`): whoever writes a method of `jobs.py` anew for the editor of files says so
+  in the same commit, in `STANDS` if it does the work of a window and in `BOOKS` if it only keeps the books. Run `aurora_mcp/test_without_toolset.py` after each change in `sheets.py` and `byfiles.py`.
+  Test: test_all_that_is_done_in_the_place_of_the_toolset_is_explained
 - **A function of the game can get one more value with an update.** `GetDistanceToObject` has two now, and our own `au_life` seemed to be broken. Compare with the list that lies in the game, not with
   memory (`test_enacting.py` does it for all).
 - **A compiled script calls functions by their numbers.** The small game of the tests has a shorter list in another order, so our finished scripts seemed to start the module 103 and to stop there.
@@ -752,6 +766,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
+  gets quotation marks before anything reads the sentence, for every tool with `who` or `what`. "With Ranger Boots.glb" says by its last word what it is. Test:
+  `test_a_file_name_makes_nobody_and_decides_nothing`.
 - **A bare fist stood in a slender hand from Blender** (`forge.py`): what covers little of the body gets the naked piece under it, as sandals do. A hand that came open is a whole one, so its note says
   that and nothing goes under it. Test: `test_no_bare_fist_stands_in_a_hand_of_its_own`.
 - **Claws of a gauntlet from Blender hung beside the sword** (`fingers.py`): the game moves no finger, and an open hand can't hold anything. Now each finger is laid around the grip, or around the fist
@@ -860,6 +877,19 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A script says the new words, and the game still plays the old ones.** A script that is there already was changed on paper, its compiled form stayed, and so it counted as ready and came into the
+  module without being compiled. It hit whatever changed an existing script in one go. `scripts_made` now takes the old compiled form away on paper, and the test compares the .ncs, not only the .nss.
+- **"A leather armor" named "Old Leather" is "in the palette already"** (`equipment/tailor.py`: `made`): nothing had to be made for its look, so nothing was, and the name was dropped. A name of its
+  own is a wish, too: it gets a copy that is called so. Test: `test_plain_clothes_get_the_name_that_was_given`.
+- **"Changed 'Boots with Spurs': boots." after "white instead"** (`equipment/armory.py`: `Work.one`, `outfits.py`: `in_words`): the boots were white, and the answer left that open. What had no
+  meaning, as "sparkly", was lost without a word. It says how the thing looks now, and what was not used. The same for the colors of a cloak. Test: `test_a_changed_thing_says_how_it_looks_now`.
+- **"A straw hat" becomes a bale of hay** (`things/maker.py`, `aurora_mcp.py`: `make_thing`): "straw" is the name of a shape, and the hat behind it was only a word that was not used. If the word
+  behind the shape is a thing that `nearest.py` knows, that is what was meant, so it is refused. Straw that the game has ready is no hat either. Test: `test_a_straw_hat_is_no_bale_of_hay`.
+- **"Not used: 'pitchfork'" and nothing more** (`nearest.py`): true, and it leaves whoever asked without a way on. What people often want and the game has nothing of stands in one table with the
+  nearest names. The engine puts the sentence behind the answer of every tool that lost such a word (`with_the_nearest`), also behind a refusal, and names only what the palette really has. Test:
+  `test_nearest.py`.
+- **"Ice blue" came out as a deep blue** (`colors.py`): two colors side by side were always mixed half and half, so ice (light) and blue (dark) met in the middle. A named color before a simple one of
+  nearly the same hue only says WHICH blue it is, so it alone counts (`is_kind_of`): sky, navy, ice before blue, forest before green. "Steel blue" and "blue green" stay mixed. Test: `test_colors.py`.
 - **A question to the study pages reads all of them.** `study.about` in a loop over 1200 questions opened 87,000 files, and the page would have started 17 seconds later (`findindex.py`). Ask
   `study.pages()` once, and make a table of it.
 - **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the
@@ -1500,6 +1530,24 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A tall blacksmith" is called Tall Blacksmith** (`people.py`: `titled`): since "a storm knight" keeps its whole name, every word that nobody knew before a trade went into it. What only describes
+  somebody (`NO_NAMES`: tall, old, thin) never does.
+- **"A black cat" is a man in a green shirt called Black Cat** (`people.py`: `titled`): a word that nobody knows becomes a name, which is right for a lamplighter and wrong for an animal. The animals
+  that the game lacks stand in `nearest.py`, and they are refused with the nearest that there are. Test: `test_a_cat_is_nobody_of_that_name`.
+- **"Not used: 'straw hat'", and there is a hat on his head** (`people.py`: `describe`, `looks`): the hats of the game belong to heads, and "hat" had chosen one, but its color was told as lost, and
+  with it the hat. With "leather cap" only "leather" was lost. The answer names the head now, and for a dwarf, who has none, the whole words. Test: `test_a_hat_is_on_the_head_that_was_chosen`.
+- **A brown wolf is gray, and the answer says only "Not used: brown"** (`people.py`: `settle`): that is true and helps nobody. It says why now, and which others stand beside it in the palette. Test:
+  `test_an_animal_has_one_coat_and_the_answer_says_which_others_there_are`.
+- **"Tilda, a human woman, a knight in silver plate" are two people** (`people.py`: `is_same`): each "a ..." behind a comma was somebody else. If one part says no more than race, sex or age and the
+  other the trade, both are about her. With "and", with two trades, or a man and a woman, they stay two. Test: `test_a_race_and_a_trade_are_one_person`.
+- **A storm knight is called "Knight"** (`people.py`: `titled`): an unknown word was taken into the name only where there was no trade. One that stands right before the trade belongs to the name, and
+  the answer says that it is no more than that. Not for a ghost: "the spirit of a drowned sailor". Test: `test_a_word_before_a_trade_is_part_of_the_name`.
+- **The sash that was asked for is under a coat that nobody asked for** (`people.py`: `belted`): the clothes were picked without a look at what another library had taken out of the sentence. The whole
+  sentence is asked, and a coat, an apron or a dress is left out then. Test: `test_who_should_show_a_sash_wears_no_coat_over_it` in `test_outfits.py`.
+- **"A green dress with a white apron" had no apron** (`people.py`: `wears`): an apron counted as a second garment, and only one is worn. What is worn OVER something (`OVER`) is put before it now, "a
+  white apron over a green dress", which `plainwear.py` makes. Test: `test_a_dress_is_no_robe`.
+- **A baker in a brown dress wears a "Brown Conjurer's Robe"** (`people.py`: `dressed`): the game has one dress, and it is called so. The name of the game went into the phrase, and a copy is named by
+  its phrase. The word that was said goes in now, and `wardrobe.COMMON` finds the row. A dress without a color gets one, for without a copy the old name shows. Test: `test_a_dress_is_no_robe`.
 - **Two agents in one module, and the slower one was told "Do it once more".** A step was tried again for 8 seconds, and beside other work the quicker one came first all that time (`aurora_mcp.py`
   `PATIENT`, `test_nextdoor.py`). A second try is cheaper than an answer that a small model has to understand.
 - **An altar could still be used after the death system was gone** (`libraries/systems/dying.py`): it was scenery before and was made usable, and nobody had written that down. What it was like stands
@@ -1780,6 +1828,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A blueprint made of somebody who stands there has to lose their place and nothing else** (`whole.py` `as_blueprint`): in an area each coat and sword is whole, in a blueprint only its name stands.
+  So a coat with a color of its own would have become the plain one again. The test places the new blueprint and holds it against who stood there, field by field. Test:
+  test_placed_again_it_is_the_same
+- **"The guest rooms" were one room, or none** (`roomsense.py`): only the first of a kind was taken for a plural, and a guest room with one bed in it is known as a bedroom from its furniture. A plural
+  means all of them, and `KIN` lets the one kind stand for the other where there is none of its own. Test: `test_a_bedroom_is_a_guest_room_where_there_is_no_other`.
+- **A bar in each guest room, and beds in a storeroom** (`housing.py`): in "a tavern with a bar, beds in the guest rooms, a chest in the storeroom" all words up to a room went into it, and a room that
+  isn't there was passed over, so its things went into the next one without a word. A list ends with "and", so what comes after a comma without one is a new wish, and an unknown room is refused with
+  the names of those that are there. Test: `test_what_was_said_of_other_rooms_does_not_go_along`.
+- **A barrel right before the chest that was asked for with it** (`arrange.py`): they touched nowhere, so every check was green, and nobody could open the chest. Not standing in each other is not
+  enough: what is opened needs its floor. `OPENED` names those things, and `before` keeps the 0.7 m at their front free for whatever comes later. Test: `test_nothing_stands_before_what_is_opened`.
 - **All message boards showed the same letters** (`partsetup.py`): the scripts of the module name their tag, so each board kept it. But they only ask whether a tag begins with it. Now each gets a tag
   of its own behind that beginning. Test: `test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag`.
 - **Nobody could ever go to a new portal** (`gigaschatten/library.py`): the blueprint with the right name was put down, but only the part that makes a portal when the server starts also puts it into
@@ -2230,6 +2288,22 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **"There are no backups of … yet", though the module had been changed.** The first copy of a module wasn't kept as a state of its own, so nobody could go back to how all began, only to what came
+  after the first minutes. It is kept now. For a module that was opened before this: the user's own file, without _agent in its name, is still how it began.
+- **A thing stands 20 cm beside the spot that was asked for.** Where four tiles meet, Aurora's mouse finds no ground now and then, so things are put a hand's breadth beside it. A plan that writes the
+  files did the same, though a file has no mouse, and nothing stood on a grid of 5 m. A detour for a window belongs only to the way through that window: `Plan.put_down` takes the spot itself.
+- **"Set and saved: Cleave", and nobody had it** (`rehearsal.py` `edit`): of a person who stands in an area the short way kept only what one sees, and took a feat, their strength, their side and their
+  race as done. What it can't keep is said with `Later`, and the whole change goes the long way. A test that gives each setting back as it is can't find that: change it to another one, and read the
+  file. Test: test_what_nobody_can_see_of_a_person_is_written_too
+- **The search field stayed empty until the next start** if its list of pages couldn't be read at that moment: it asked once, and only another letter made it ask again. Now it asks by itself for half
+  a minute and says so (`find.js`), and writing the list waits for a virus scanner that has it open (`findindex.py`).
+- **A hak that goes takes the ground of an area with it.** Its tileset is nowhere then, and neither the toolset nor the game opens that area. `haklist.py: stands_on` finds such areas first, and the
+  hak stays. Rows of a hak's blueprints go out of the palette with it, else they would point to nothing.
+- **What a window can do and doesn't show, it can't do.** One could put every creature, thing and piece of ground into an area with the mouse, and all of it stood behind the one word *Palette*.
+  Whoever opened the window took it for something that only an agent can use. Each kind has its own button above the area now (`palette.js: kit`), and
+  `test_the_buttons_above_the_area_open_what_one_can_put_there` holds that.
+- **Of several things that are taken away together, the one with the highest number goes first.** The third chest is the second one as soon as the first is gone, and the wrong chest would follow it.
+  `many.js` sorts them so, and after a change by somebody else it compares the names of what is chosen before anything is moved.
 - **A spell's script reads and writes a dozen things for itself before it does anything** (`X2_...` on the module and the caster). Told as they come, they bury the fire damage. `enacting.py` leaves
   them out while a spell is cast (`OWN`), and asks only what a player at the table would ask: the level, the save, spell resistance, friend or foe.
 - **A line's own script may run after the answers below it were asked.** Whether the game asks a condition before the line above it has done its work isn't certain, so
@@ -2304,6 +2378,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A test typed into a field of our window, and nothing was written** (`with_shared.mjs`): in a browser without a window no field ever has the focus, so `blur()` tells nobody. A test sets the value
+  and sends `change` itself. Test: test_several_things_get_the_same_setting
 - **A property of our own is on the thing, and its cold damage isn't** (`itemeffects.py`, `jobs.py`): the toolset's window adds one row for one click and knows nothing of prop_parts.2da, while on
   paper all parts came along, so every test was green. A list that belongs together is worked out once (`Effects.whole`), and both ways get it. What a window does is only known after the thing was
   read back from the saved file.
@@ -2371,6 +2447,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A page of the preview was built from the wiki's own programs, and two tests about the jobs were red** (`checks.yml`, `test_what_changed.py`): what a test newly opens has to stand behind `covers`
+  of its job, and an example of "nobody reads this" has to be one still. After a new file is read by a test, run `workflow_harness/test_docs.py` and `test_what_changed.py`. Test:
+  test_no_job_of_ours_runs_for_what_it_never_reads
 - **Three of four processors at GitHub had nothing to do for six minutes** (`old_stays.py`): it made the old wishes one after the other. Now as many programs as there are processors share them. Test:
   `test_several_programs_share_the_old_wishes`.
 - **The secret scan took two minutes before each push, and nearly all of it was copying** (`leaks.py`, `tests_stay.py`): git hands over all files of a commit in one piece, and after each file the rest was

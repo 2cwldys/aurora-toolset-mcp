@@ -166,7 +166,7 @@ jobs:
       - name: It shows this computer only, and a page in it has no rights
         run: runtime\python.exe window\test_window.py --electron window\electron\program\electron.exe
   docs:
-    # covers: docs patchnotes *.md LICENSE aurora_mcp local_agent tools nwntilemaker submodules .gitmodules
+    # covers: docs patchnotes previewer/page/find.js *.md LICENSE aurora_mcp local_agent tools nwntilemaker submodules .gitmodules
     name: Docs and wiki
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'docs')

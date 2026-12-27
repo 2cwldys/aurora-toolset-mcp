@@ -30,7 +30,7 @@ export class Pictures {
   }
 
   /** What was changed looks different now */
-  forget(keys) {
+  forget(keys = [...this.known.keys()]) {
     for (const key of keys) this.known.delete(key);
   }
 
@@ -68,7 +68,7 @@ export class Pictures {
       return made;
     }
     this.loader ??= new GLTFLoader(); // one of its own: what was looked at in passing isn't kept in the memory, as the models of an area are
-    if (key.startsWith('put:ground/')) return this.land(those, pen, made);
+    if (/^put:(ground|set)\//.test(key)) return this.land(those.filter(({ model }) => model), pen, made);
     const { scene, animations } = await this.loader.loadAsync(thing.model);
     scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
     const model = new Model(scene, animations);
@@ -82,14 +82,16 @@ export class Pictures {
     return seen ? made : null;
   }
 
-  /** A piece of the ground, or a building of many tiles */
+  /** A piece of the ground, a building of many tiles, or all that stands in a set */
   async land(those, pen, made) {
     const all = new THREE.Group();
     for (const one of those) {
-      const { scene } = await this.loader.loadAsync(one.model);
+      const { scene, animations } = await this.loader.loadAsync(one.model);
       scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
-      placed(scene, { ...one, at: [one.at[0] + AWAY, one.at[1], one.at[2]] });
-      all.add(scene);
+      const model = new Model(scene, animations);
+      if (one.start) { model.play(one.start); model.update(0); }
+      placed(model.root, { ...one, at: [one.at[0] + AWAY, one.at[1], one.at[2]] });
+      all.add(model.root);
     }
     pen.drawImage(this.taken(all, {}, false, HIGH), 0, 0);
     all.removeFromParent();

@@ -19,15 +19,18 @@ Here you say nothing, you click. This is what is there today:
 | Begin a new one | Give it a name and say in a few words what its first place is: "Tavern: a bar, a kitchen, stairs down" |
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
-| Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Put something there | **The bar at the top:** *Creatures*, *Placeables*, *Doors*, *Items* and so on. At the left you see what there is, each with a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
-| Shape the ground | *Ground* in the palette: choose water, trees, a hill, a road or a mill, and paint with the mouse |
-| Lay a trigger or an encounter | *Triggers* or *Encounters* in the palette, then a click for each corner |
+| Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
+| Say where players begin | *Start* in the bar, and a click. The small flag can be dragged and turned |
+| Use a hak | *Haks* at the right end of the bar |
+| Lay a trigger or an encounter | *Triggers* or *Encounters* in the bar, then a click for each corner |
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
+| Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
@@ -63,9 +66,50 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- choose several things at once,
-- make a blueprint out of one that is there. What is new comes from your own words,
-- change feats, spells and the powers of an item. They are shown, and a line says so.
+- choose single spells for somebody who casts. They follow from the class and its levels, and your agent changes them.
+
+## The bar at the top
+
+<div align="center">
+<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters, Start, and at the right end New area and Haks. Below it the tree of the module, a hall in the middle and its settings at the right." width="100%">
+</div>
+
+Whatever one can put into an area has its button here. A click opens what there is of it at the left, with a search of its own. **Choose** lets go of what hangs at your mouse, like Esc. The tab *Palette* shows all kinds together, and P opens it.
+
+No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
+
+## The File menu
+
+Each step in the window is saved at once, so there is no button for that. **File**, beside the name of the module, has the rest:
+
+<img src="../../docs/images/toolset_files.webp" alt="Three windows. File: Save under another name, How it was earlier, Bring in an .erf, Give away as an .erf, Another module. Give away as an .erf: a list with the area Hall chosen, and below it Ada, a dress, a talk and scripts. How it was earlier: a state of Sunday 12:37, and below it Great Hall: called Hall before, with the button Go back to that" width="1218">
+
+- **Save under another name** makes a second module of all that is there, and you go on in that one. The first stays as it is. A module that is there is never written over.
+- **How it was earlier** lists the states that were kept: how all began, each time you opened the module, and every few minutes while you worked. A click on one says what has changed since. *Go back to that* returns to it, and how it is now is kept as well, so you can come back.
+- **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
+- **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
+- **Another module** leads to all modules of your game.
+
+**For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)` and `make_hak("mill.erf", files=["The Old Mill"])`.
+
+## Your own haks
+
+A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:
+
+<div align="center">
+<img src="../../docs/images/toolset_haks.webp" alt="The window Haks of this module: two haks, oak above ash, each with arrows for up and down and a cross. Below them a line for its own texts." width="62%">
+</div>
+
+1. **Put the .hak file into the game's hak folder.** The window tells you where it is. If a .tlk file came with it, that belongs into the folder `tlk` beside it. Your agent can do this step for you: *"I downloaded this pack, put it in my module."*
+2. Press **Haks** at the right end of the bar, find it in the lower list, and press *Add*.
+3. **The order counts.** If two haks have the same file, the upper one wins. The arrows move them.
+4. **Take these.** Its creatures, things, doors and items are in the palette now. With *New area* you can choose its tileset, and in such an area *Ground* and *Buildings* have what that tileset offers.
+
+The cross takes a hak out again, and **Undo** does it, too. If an area stands on the ground of a hak, that hak can't go: nobody could open the area any more.
+
+**Nothing new in the palette?** Then the hak only brings looks, and nobody made a creature or a thing from them. Put any placeable somewhere, and choose the new look under *Appearance Type* at the right.
+
+[Haks, your own and others'](haks.md) tells how to look into one, find out what is broken in it, and make your own.
 
 ## Furnish a room
 
@@ -75,7 +119,7 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 <img src="../../docs/images/toolset_palette.webp" alt="At the left the palette with the word barrel in its search: ten barrels with small pictures, upright, lying, stacked and broken. In the middle a storeroom, and three barrels stand there in a row, the last one in a frame. Below are the buttons Turn left, Turn right, Copy and Take away" width="100%">
 </div>
 
-1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants, sounds, triggers and encounters, in the folders you know from the Aurora toolset.
+1. **Press *Placeables*** in the bar. There is all that the game brings, all that your module has made and what its haks bring, in the folders you know from the Aurora toolset.
 2. **Type** `barrel` into the search. The game has ten of them, and the pictures tell them apart: upright, lying, stacked, broken. Click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
 3. **Click three times** along the wall. Three barrels stand there. Press `.` between two clicks, and the next one looks another way.
 4. **Esc.** Your hand is empty again, and the last barrel is chosen. Drag it a bit to the left.
@@ -83,6 +127,143 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## Listen before you take it
+
+A round button with a triangle plays something, and a second click ends it. Only one sound plays at a time, and to listen takes nothing into your hand.
+
+<img src="../../docs/images/toolset_hear.webp" alt="Three views. The palette of sounds: Animal Cries, Crow Caws, Campfire and Whispers, each with a round play button, and the crows are playing. A sound in a hall is chosen: Hear it, with a button for each of its two files. The list for Music, Day, with a play button before each piece" width="983">
+
+- **In the palette** each sound has one at its right end.
+- **Choose somebody or something in the area**, and *Hear it* shows all that it can be heard with: hello, the battle cry and the cry of pain of a guard, or how a chest opens and closes. A voice with several cries plays another one with each click.
+- **In the long lists** for a *Sound Set*, for the *Music* and for the *Ambient Sound* of an area each row has one. So you go down the voices until one fits, and click on its name then.
+
+**For an agent:** `find_sounds("crow")` puts what it finds on the preview page, where the user listens and takes one.
+
+## Move a whole camp at once
+
+You placed a fire, five tents and seven people, and the camp should stand on the other side of the road.
+
+<div align="center">
+<img src="../../docs/images/toolset_many.webp" alt="Eight things in a hall are chosen: signs and frames in gold. At the right stands 8 chosen, with a name for each and a button to leave it out. Below the picture are the buttons Turn left, Turn right, Copy and Take away." width="75%">
+</div>
+
+1. **Hold Shift and drag a frame** around it. Whatever stands in the frame is chosen. A click with Shift or Ctrl adds one more, or takes one out again. In the list of the module at the left that works, too.
+2. **Look at the right side.** All of them stand there by name. The small cross leaves one out.
+3. **Drag one of them.** The others come along, and each stands on the ground where it arrives.
+4. The keys **,** and **.** turn the whole camp around its middle, tents and people included.
+5. **Ctrl+D** hangs a second camp at your mouse. **Delete** takes all of it away.
+
+However many they are, it is one step: a single **Undo** brings everything back. Doors stay in their doorways.
+
+## Keep a camp, and place it again
+
+A laid table, a camp with its fire and its guard, a market stall with all its goods: arrange it once, and keep it as a set.
+
+<img src="../../docs/images/toolset_sets.webp" alt="At the left the palette with Your sets and in it The yard: 1 creature, 2 placeables. In the hall all three hang at the mouse, and the line below says: Click where The yard shall stand, the keys , and . turn it. At the right three things are chosen, with the button Keep as a set" width="1280">
+
+1. Choose all that belongs to it: *Shift* and the mouse draws a frame, *Ctrl* and a click adds one more.
+2. **Keep as a set**, at the right, asks for a name.
+3. From then on it stands in the palette under **Your sets**, in every module that you open. Click on it, turn it with **,** and **.**, and click where it shall stand. One *Undo* takes all of it back.
+
+What people wear and say comes along, and so do your own blueprints and scripts. If the other module has something else under the same name, the new one gets a free name, and all that speaks of it follows. Doors stay out, for they hang in the doorways of their house. The × at the end of its row takes a set away; what was placed from it stays.
+
+**For an agent:** `store("give", "camp = Old Mill > TENT, FIRE, GUARD at 30, 41")` keeps it, `store("take", "camp at Harbor 30, 20, facing 90")` places it, and `store("look", "sets")` lists them.
+
+## Set tables in a row
+
+Six tables stand in the taproom as they fell. Choose them with **Shift** and a frame, and four buttons at the right put them in order.
+
+<div align="center">
+<img src="../../docs/images/toolset_rows.webp" alt="Three things in a hall stand in one row. At the right stands 3 chosen, 1 creature and 2 placeables, with the buttons In one row, Evenly apart, Face one way and Mirror, and below them the names of all three." width="85%">
+</div>
+
+- **In one row:** all of them stand in one line with the one you chose last. That one stays where it is.
+- **Evenly apart:** the first and the last stay, and the gaps between the others become the same.
+- **Face one way:** all look where the last one looks, such as the guards at a gate.
+- **Mirror:** left becomes right, for the other side of a throne room. Copy them first with **Ctrl+D**.
+
+Each is one step with one **Undo**. Whatever stands on a slope stays on the ground.
+
+## Where can people walk?
+
+<div align="center">
+<img src="../../docs/images/toolset_walk.webp" alt="A hall seen from above. Its floor is green up to the walls, and so is the corridor to where players begin. A small room at the left is red." width="60%">
+</div>
+
+Tick **Where one can walk** under **Show**. The ground turns green where people get to from where they come in. **Red** is ground on which somebody could stand, but no way leads there: a door is missing, or a room was forgotten, as here at the left. Furniture isn't counted, so look yourself whether a table blocks a door.
+
+## Hide what is in the way
+
+Forty barrels stand in front of the trigger you are looking for. **Show**, at the right end of the row below the picture, takes them out of your sight for a while.
+
+<div align="center">
+<img src="../../docs/images/toolset_show.webp" alt="A hall, and over it the panel Show: creatures, placeables, doors, merchants, waypoints, sounds, triggers, encounters and where players begin, each with a tick and how many there are. Placeables and sounds have no tick. Below: move in steps of free to 5 m, turn in steps of 5 to 90 degrees, Where players begin, Full screen. The button says Show (2 hidden)." width="75%">
+</div>
+
+- **Take the tick away**, and that kind can neither be seen nor clicked, and no frame catches it. Nothing changes in your module. As long as something is hidden, the button says so.
+- **Move in steps of** 1 m or 5 m, and rows of tables and fences stand straight. *Free* lets go of the grid.
+- **Turn in steps of** 90°, and `,` and `.` make a quarter turn each time.
+- **Where players begin** takes you to the spot where somebody enters your world first.
+- **Full screen** gives the area all of your monitor. Esc ends it.
+- The lists at both sides can be **wider or narrower**: drag the line between them and the area. A double click on it makes it as it was.
+
+What you have chosen stays in sight, even if its kind is hidden, so you always see what you move.
+
+## Lock ten chests with one click
+
+<div align="center">
+<img src="../../docs/images/toolset_shared.webp" alt="Two chests in a hall are chosen and have golden frames. At the right stand both by name, and below them the tabs Basic, Lock, Trap, Scripts and Advanced. Locked has a tick." width="80%">
+</div>
+
+Choose them as above. Below their names stands **what all of them have**: a lock, a trap, a script, a description. Change it once, and it counts for each of them, as one step with one **Undo**.
+
+- A field that isn't the same in all of them says *different*. It stays so until you write something into it.
+- Where they stand, what lies in them and what somebody wears are matters of each one. Click its name to see it alone.
+- Chests and people together show only what both have, such as their scripts.
+
+## Give somebody a sword, a feat or a trick
+
+Ada guards the gate now. She needs a sword, she should strike twice, and once a day she may breathe acid.
+
+<div align="center">
+<img src="../../docs/images/toolset_choices.webp" alt="Three views of the right side. Feats and Spells: the feat Armor and the ability Cone of Acid, 2 a day, each with a cross, and a button Add below. Inventory: the right hand holds a longsword, the chest wears a dark green robe, all other places say nothing. Properties of the robe: 1d6 cold damage and haste." width="85%">
+</div>
+
+1. **Click her** and open the tab *Inventory*. Each place on the body has a line of its own.
+2. **Click the line *Right hand*.** The list has only what a hand can hold, from the game, your haks and your own items. Type *sword* and click one. The cross takes it off again. What she only carries stands below, under *Carries*.
+3. On the tab *Feats and Spells* press **Add** below *Feats* and type a part of the name. Whoever needs a feat to hold a weapon gets that one by itself.
+4. ***Special Abilities*** are what somebody does like a spell. Each click on the same one is once more a day.
+5. **Give an item powers.** Open *Blueprints* and *Items* in the list of the module, click yours, and on the tab *Properties* press **Add**: first the power, then how strong it is. The list has only what this kind of item can have, so a robe gets no arrows.
+
+All of it is an undo away, step by step. The powers belong to the blueprint of an item: one that lies in an area already shows them and keeps them as they are.
+
+## Find a word, and change it everywhere
+
+You called the place *Old Mill*. Now it is the *New Mill*, but the name is also in a sign, in three talks, in the journal and in a script.
+
+<div align="center">
+<img src="../../docs/images/toolset_search.webp" alt="At the left the search with the word hello: first Ada, whose conversation is called so, and below it In texts and scripts, four places, with a line of the talk and lines of two scripts. At the right the question Replace everywhere: these words, Hello, are these from now on, Welcome." width="100%">
+</div>
+
+1. **Type it into the search** at the left. First comes what is called so. A moment later, below *In texts and scripts*, come the places where it is written: descriptions, what people say, the journal, tags, variables, comments and lines of scripts.
+2. **Click one.** The talk opens at that line, the script with that line marked, the chest with its settings.
+3. **Replace** asks for the new words and does all of it in one step. The scripts are compiled anew. One **Undo** brings everything back.
+
+- Only whole words change, and only with the same capitals. *cat* stays as it is in *catalog*, and what is left over is told to you.
+- A **tag** changes only if it is exactly what you wrote. Then the doors that lead to it and the scripts that look for it follow.
+- The names of files stay, and so do your haks.
+
+In a module of 7,000 files the first search takes two seconds and each later one less than half a second.
+
+## Keep somebody you are proud of
+
+You dressed Ada, gave her a sword and a scar, and you want five more like her in the castle.
+
+1. **Click her** and press **Into the palette** below her name. Say what the new blueprint is called.
+2. It opens at once, and stands in the palette among your own. Place it wherever you like.
+
+It is as she stands there now, with all that you changed since she was placed. If she wears a coat in a color that no other coat has, the coat becomes a blueprint of its own, too. She herself stays as she is. It works for creatures, doors, placeables, shops, sounds and waypoints, and not for triggers and encounters.
 
 ## Draw a trigger or an encounter
 
@@ -314,4 +495,7 @@ aurora://handover             where the module lies, and what opens it
 ```
 
 7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
-8. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.
+8. A field that the page shows as text only (spells, the properties of an item that lies in an area) is changed with `edit_blueprint` or `make_item`.
+9. `aurora://settings/things:tavern/placeable/0.1.4` gives what several things of an area have in common. `"mixed": true` means: not the same in all. Change them with one `do_steps`, a `set_properties` for each.
+10. `edit_blueprint("Captain Ada", copy_of="Tavern > ADA")` makes a blueprint of what stands there, with every change it got since. `values` and `wears` in the same call count for the new one only.
+11. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.

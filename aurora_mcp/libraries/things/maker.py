@@ -6,6 +6,7 @@ import re
 from collections import namedtuple
 
 import glb
+import nearest
 import paintbox
 import recipes
 import shapebox
@@ -138,6 +139,8 @@ def understood(text, material="", pattern="", trim="", says=""):
         if head:
             break
     if head and not strict and re.match(rf"\s*(?!{FILL}|{FITTINGS}|(?:{'|'.join((*LARGER, *LONGER, *FINE))}|round|broken)\b)[a-z]{{3}}", clauses[at][head[0]:]):  # "a stone lion" is a lion, and no stone
+        head = None
+    if head and nearest.gap_of(" ".join(clauses[at][head[0]:].split()[:2]), gaps=nearest.THINGS):  # "a straw hat" became a bale of hay
         head = None
     if head is None:
         raise ValueError(unknown(whole))

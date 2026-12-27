@@ -11,6 +11,22 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 468 | 2026-12-27 | [Keep a camp as a set, and place it again anywhere](0468-keep-a-camp-as-a-set-and-place-it-again-anywhere.md) |
+| 467 | 2026-12-27 | [Hear a voice, a sound or music before you take it](0467-hear-a-voice-a-sound-or-music-before-you-take-it.md) |
+| 466 | 2026-12-27 | [A File menu: another name, an earlier state, and .erf files in and out](0466-a-file-menu-another-name-an-earlier-state-and-erf.md) |
+| 465 | 2026-12-27 | [Tables in a row, and a floor that shows where people can walk](0465-tables-in-a-row-and-a-floor-that-shows-where-peopl.md) |
+| 464 | 2026-12-27 | [What you type is heard, word by word](0464-what-you-type-is-heard-word-by-word.md) |
+| 463 | 2026-12-27 | [Find a word in all of your module, and change it everywhere](0463-find-a-word-in-all-of-your-module-and-change-it-ev.md) |
+| 462 | 2026-12-27 | [Hide what is in the way, and set tables in straight rows](0462-hide-what-is-in-the-way-and-set-tables-in-straight.md) |
+| 461 | 2026-12-27 | [Keep somebody you are proud of: a blueprint of what stands there](0461-keep-somebody-you-are-proud-of-a-blueprint-of-what.md) |
+| 460 | 2026-12-27 | [Lock ten chests with one click, and look into a backpack](0460-lock-ten-chests-with-one-click-and-look-into-a-bac.md) |
+| 459 | 2026-12-27 | [Give somebody a sword, a feat or an ability with a click](0459-give-somebody-a-sword-a-feat-or-an-ability-with-a.md) |
+| 458 | 2026-12-27 | [The list of what works without a toolset is whole again](0458-the-list-of-what-works-without-a-toolset-is-whole.md) |
+| 457 | 2026-12-27 | [Place what your haks bring, also when they come without blueprints](0457-place-what-your-haks-bring-also-when-they-come-wit.md) |
+| 456 | 2026-12-27 | [Say with a click where players begin](0456-say-with-a-click-where-players-begin.md) |
+| 455 | 2026-12-27 | [The search doesn't give up when its list isn't there yet](0455-the-search-doesn-t-give-up-when-its-list-isn-t-the.md) |
+| 454 | 2026-12-27 | [A button for everything that you can place, and one for your haks](0454-a-button-for-everything-that-you-can-place-and-one.md) |
+| 453 | 2026-12-27 | [Move a whole camp at once in our own toolset](0453-move-a-whole-camp-at-once-in-our-own-toolset.md) |
 | 452 | 2026-12-27 | [The checks of this project end sooner, and each night GitHub does all of them](0452-the-checks-of-this-project-end-sooner-and-each-nig.md) |
 | 451 | 2026-12-27 | [Clawed gauntlets from Blender can hold a sword](0451-clawed-gauntlets-from-blender-can-hold-a-sword.md) |
 | 450 | 2026-12-27 | [Cast a spell at somebody, or step on a trigger, and see what it does](0450-cast-a-spell-at-somebody-or-step-on-a-trigger-and.md) |

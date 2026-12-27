@@ -1,0 +1,27 @@
+// The lists at the left and the right are as wide as somebody wants them: a line between, to be dragged with the mouse or moved with the arrow keys. A double click makes it as it was
+import { $, element } from './small.js';
+
+const SIDES = { left: { is: 296, least: 200, most: 620, way: 1, name: 'How wide the list is' }, right: { is: 348, least: 260, most: 760, way: -1, name: 'How wide the settings are' } };
+
+export function sides() {
+  for (const [side, { is, least, most, way, name }] of Object.entries(SIDES)) {
+    const bar = element('div', undefined, { id: `wide-${side}`, className: 'wide', tabIndex: 0, title: `${name}. Double click: as before` });
+    for (const [key, value] of [['role', 'separator'], ['aria-orientation', 'vertical'], ['aria-label', name], ['aria-valuemin', least], ['aria-valuemax', most]]) bar.setAttribute(key, value);
+    let now = is, from = null;
+    const set = (wide) => {
+      now = Math.round(Math.max(least, Math.min(most, innerWidth * 0.45, wide))); // the area keeps some room in any window
+      $('desk').style.setProperty(`--${side}`, `${now}px`);
+      bar.setAttribute('aria-valuenow', now);
+    };
+    bar.addEventListener('pointerdown', (event) => { from = [event.clientX, now]; bar.setPointerCapture(event.pointerId); });
+    bar.addEventListener('pointermove', (event) => { if (from) set(from[1] + (event.clientX - from[0]) * way); });
+    for (const end of ['pointerup', 'pointercancel']) bar.addEventListener(end, () => { from = null; });
+    bar.addEventListener('dblclick', () => set(is));
+    bar.addEventListener('keydown', (event) => {
+      const by = { ArrowLeft: -20, ArrowRight: 20 }[event.key];
+      if (by) { set(now + by * way); event.preventDefault(); event.stopPropagation(); }
+    });
+    set(is);
+    $('desk').append(bar);
+  }
+}

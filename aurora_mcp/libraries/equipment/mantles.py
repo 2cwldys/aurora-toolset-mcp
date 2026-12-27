@@ -231,8 +231,8 @@ def made(rows, tools):
         look = None
         if old and order_of(old.said).cape == order.cape and old.said != (clean,):
             now, then = modelbox.color_fields(numbers_of(order)), modelbox.color_fields(numbers_of(order_of(old.said)))
-            fields.update({k: v for k, v in now.items() if v != then[k]})  # what the user chose in the toolset's own color window stays
-            what = "only its colors"
+            fields.update(new := {k: v for k, v in now.items() if v != then[k]})  # what the user chose in the toolset's own color window stays
+            what = f"only its colors, as you said: {clean!r}" if new else "nothing"
         else:
             more, looks, look = cloak(order, code, title, tools, {*files, *getattr(tools, "also", ())})
             files |= more

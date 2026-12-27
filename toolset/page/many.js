@@ -1,0 +1,218 @@
+// Several things at once: chosen one after the other with Shift or Ctrl, or all in a frame, and then moved, turned, copied or taken away together. However many they are, it is one step for Undo
+import * as THREE from 'three';
+import { $, KINDS, element, read } from './small.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const { degToRad } = THREE.MathUtils;
+const kindOf = (key) => key.split('/')[1];
+const round = (value) => Math.round(value * 100) / 100;
+const full = (angle) => ((angle % 360) + 360) % 360;
+const FLAT = ['sound', 'trigger', 'encounter', 'door']; // they have no front that one turns
+export const MOST = 300; // the engine takes no more in one step
+
+/** "3 placeables and 1 creature" */
+export function counted(keys) {
+  const words = [...Map.groupBy(keys, kindOf)].map(([kind, those]) => `${those.length} ${KINDS[kind][those.length > 1 ? 1 : 0].toLowerCase()}`);
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] ?? '';
+}
+
+/** The key that a click with Shift or Ctrl adds, or takes out again. those: what is chosen by now */
+export function toggled(those, key) {
+  if (!key.startsWith('thing:') || kindOf(key) === 'start') return those; // there is only one beginning
+  const here = those.filter((one) => kindOf(one) !== 'start' && one.split('/')[0] === key.split('/')[0]); // what stands in another area can't be moved together with it
+  return here.includes(key) ? here.filter((one) => one !== key) : [...here, key];
+}
+
+export class Many {
+  /** hands: they know what of a thing can be moved, and does(tool, given, words) */
+  constructor(hands) {
+    Object.assign(this, { hands, middle: hands.middle, turns: null, first: null });
+    this.frame = element('div', undefined, { id: 'frame', hidden: true });
+    $('stage').append(this.frame);
+  }
+
+  get on() { return this.middle.many.length > 1; }
+
+  /** All of them that can be moved: a door stays in its doorway */
+  parts() {
+    return this.middle.many.filter((key) => kindOf(key) !== 'door').map((key) => this.hands.part(key)).filter(Boolean).map((one) => ({ ...one, was: (one.mark ? one.mark.at : one.root.position).clone(), stood: one.root?.quaternion.clone() }));
+  }
+
+  place(one, at) {
+    if (one.mark) one.mark.at.copy(at); else one.root.position.copy(at);
+  }
+
+  back(parts) {
+    for (const one of parts) { this.place(one, one.was); one.root?.quaternion.copy(one.stood); }
+    this.middle.choose(this.middle.picked);
+  }
+
+  /** steps: [[key, values]] -> whether all of it was done */
+  write(steps, words) {
+    return this.hands.does('do_steps', { steps: steps.map(([what, values]) => ({ tool: 'set_properties', what, values })) }, words);
+  }
+
+  // ---- a frame around them -----------------------------------------------------------------
+  begin(event) {
+    this.first = [event.clientX, event.clientY];
+  }
+
+  drag(event) {
+    const { left, top } = $('stage').getBoundingClientRect(), [x, y] = this.first;
+    this.frame.hidden = Math.hypot(event.clientX - x, event.clientY - y) < 5;
+    Object.assign(this.frame.style, { left: `${Math.min(x, event.clientX) - left}px`, top: `${Math.min(y, event.clientY) - top}px`, width: `${Math.abs(event.clientX - x)}px`, height: `${Math.abs(event.clientY - y)}px` });
+  }
+
+  /** The keys of all whose middle is in the frame, or null: it was only a click */
+  end() {
+    const { frame, middle } = this, drawn = !frame.hidden, at = frame.getBoundingClientRect();
+    this.first = null;
+    frame.hidden = true;
+    if (!drawn) return null;
+    const { left, top, width, height } = $('view').getBoundingClientRect();
+    const inside = (spot) => {
+      const { x, y, z } = spot.clone().project(middle.world.camera);
+      const [across, down] = [left + ((x + 1) / 2) * width, top + ((1 - y) / 2) * height];
+      return z < 1 && across >= at.left && across <= at.right && down >= at.top && down <= at.bottom;
+    };
+    const seen = ({ key }) => middle.shows(key);
+    return [...middle.things.filter(seen).filter((one) => inside(new THREE.Box3().setFromObject(middle.world.models[one.at].root).getCenter(new THREE.Vector3()))), ...middle.signs.filter(seen).filter((one) => inside(one.at))].map(({ key }) => key).filter((key) => kindOf(key) !== 'start');
+  }
+
+  // ---- together ----------------------------------------------------------------------------
+  /** by: how far the one under the mouse has come. Each of the others stands as high above its own ground as before */
+  shift(parts, by) {
+    for (const one of parts) {
+      const at = one.was.clone().add(by);
+      at.y = this.hands.floor(at, one.was.y) + one.was.y - (one.ground ??= this.hands.floor(one.was, one.was.y));
+      this.place(one, at);
+    }
+  }
+
+  async moved(parts) {
+    const done = await this.write(parts.map((one) => { const at = one.mark ? one.mark.at : one.root.position; return [this.middle.said(one.key), { X: round(at.x), Y: round(-at.z) }]; }), `${counted(parts.map(({ key }) => key))} moved`);
+    if (!done) this.back(parts);
+  }
+
+  /** Around the middle of all of them, as if they stood on one plate */
+  turn(by) {
+    const parts = this.turns?.parts ?? this.parts();
+    if (!parts.length) return;
+    this.turns ??= { parts, by: 0, around: new THREE.Box3().setFromPoints(parts.map(({ was }) => was)).getCenter(new THREE.Vector3()) };
+    this.turns.by += by;
+    const angle = degToRad(this.turns.by);
+    for (const one of parts) {
+      this.place(one, one.was.clone().sub(this.turns.around).applyAxisAngle(UP, angle).add(this.turns.around).setY(one.was.y));
+      one.root?.quaternion.copy(one.stood).premultiply(new THREE.Quaternion().setFromAxisAngle(UP, angle));
+    }
+    this.middle.choose(this.middle.picked);
+  }
+
+  async flush() {
+    const { turns } = this;
+    this.turns = null;
+    if (!turns) return;
+    if (!(turns.by % 360)) { this.back(turns.parts); return; }
+    const steps = await Promise.all(turns.parts.map(async (one) => {
+      const at = one.mark ? one.mark.at : one.root.position;
+      return [this.middle.said(one.key), { X: round(at.x), Y: round(-at.z), ...(FLAT.includes(kindOf(one.key)) ? {} : { Facing: full(await this.facing(one.key) + turns.by) }) }];
+    }));
+    if (!await this.write(steps, `${counted(turns.parts.map(({ key }) => key))} turned by ${full(turns.by)} degrees`)) this.back(turns.parts);
+  }
+
+  async facing(key) {
+    return (await read('settings', key)).tabs.flatMap(({ fields }) => fields).find(({ name, label }) => (name ?? label) === 'Facing')?.now ?? 0;
+  }
+
+  /** In a row, evenly apart, all looking one way or as in a mirror. What was chosen last stays where it is, and the longer side says which way the row runs */
+  async arrange(how) {
+    const parts = this.parts();
+    if (parts.length < 2) return;
+    const [x, z] = ['x', 'z'].map((side) => { const all = parts.map(({ was }) => was[side]); return { low: Math.min(...all), high: Math.max(...all) }; });
+    const [along, across] = x.high - x.low >= z.high - z.low ? ['x', 'z'] : ['z', 'x'], long = { x, z }[along];
+    const first = parts.find(({ key }) => key === this.middle.picked) ?? parts[0];
+    const turns = how === 'face' || how === 'mirror' ? await Promise.all(parts.map(({ key }) => (FLAT.includes(kindOf(key)) ? null : this.facing(key)))) : parts.map(() => null);
+    const wanted = turns[parts.indexOf(first)] ?? turns.find((one) => one !== null);
+    const sorted = [...parts].sort((one, other) => one.was[along] - other.was[along]);
+    const steps = parts.map((one, n) => {
+      const at = one.was.clone();
+      if (how === 'line') at[across] = first.was[across];
+      if (how === 'even') at[along] = long.low + ((long.high - long.low) * sorted.indexOf(one)) / (parts.length - 1);
+      if (how === 'mirror') at[along] = long.low + long.high - at[along];
+      at.y = this.hands.floor(at, one.was.y) + one.was.y - this.hands.floor(one.was, one.was.y);
+      this.place(one, at);
+      const facing = turns[n] === null ? {} : { Facing: full(how === 'face' ? wanted : (along === 'x' ? 0 : 180) - turns[n]) };
+      return [this.middle.said(one.key), how === 'face' ? facing : { X: round(at.x), Y: round(-at.z), ...facing }];
+    }).filter(([, values]) => Object.keys(values).length);
+    const words = { line: 'in one row', even: 'evenly apart', face: 'looking one way', mirror: 'as in a mirror' }[how];
+    if (!steps.length || !await this.write(steps, `${counted(parts.map(({ key }) => key))} ${words}`)) this.back(parts);
+  }
+
+  /** The highest number first: the others keep theirs */
+  away() {
+    const keys = [...this.middle.many].sort((one, other) => other.split('/')[2] - one.split('/')[2]);
+    return this.write(keys.map((key) => [this.middle.said(key), { Remove: true }]), `${counted(keys)} taken away`);
+  }
+
+  /** What hangs at the mouse for a copy of all of them: each with its place around their middle */
+  async asked() {
+    const parts = this.parts();
+    if (!parts.length) return null;
+    const around = new THREE.Box3().setFromPoints(parts.map(({ was }) => was)), middle = around.getCenter(new THREE.Vector3()).setY(around.min.y);
+    const { models } = this.middle.world;
+    const those = parts.map((one) => ({ ...this.hands.asked(one), off: one.was.clone().sub(middle) }));
+    const facings = await Promise.all(those.map((one) => (FLAT.includes(one.kind) ? null : this.facing(one.key))));
+    const things = those.flatMap((one) => {
+      const thing = this.middle.things.find(({ key }) => key === one.key);
+      return thing ? [{ ...models[thing.at].about, at: [one.off.x, -one.off.z, one.off.y] }] : [];
+    });
+    return { key: 'thing:many', kind: 'many', title: counted(parts.map(({ key }) => key)), parts: those.map(({ kind, what, off }, n) => ({ kind, what, off, facing: facings[n] })), things };
+  }
+
+  /** Another one of each, around this spot. turned: by how many degrees all of it was turned at the mouse */
+  put({ parts, title }, at, turned, area) {
+    return this.hands.does('do_steps', { steps: parts.map(({ what, off, facing }) => {
+      const { x, z } = off.clone().applyAxisAngle(UP, degToRad(turned)).add(at);
+      return { tool: 'set_properties', what, values: { 'Copy To': `${area} at ${round(x)}, ${round(-z)}`, ...(facing === null || !turned ? {} : { Facing: full(facing + turned) }) } };
+    }) }, `Another ${title}`, true);
+  }
+}
+
+function keeping(keep) {
+  const box = element('div', undefined, { className: 'acts' }), button = element('button', 'Keep as a set', { type: 'button', title: 'To place all of them again as they stand, in any area of any module' });
+  button.addEventListener('click', keep);
+  box.append(button);
+  return box;
+}
+
+/** What stands for all of them in the store: "camp = hall > placeable/0; creature/1" */
+export const asSet = (name, keys) => `${name} = ${keys[0].replace(/^thing:/, '').split('/')[0]} > ${keys.map((key) => key.split('/').slice(1).join('/')).join('; ')}`;
+
+const WAYS = [['line', 'In one row', 'All stand in one line with the one that was chosen last'], ['even', 'Evenly apart', 'The first and the last stay, and the others stand between them with the same gaps'],
+  ['face', 'Face one way', 'All look where the one looks that was chosen last'], ['mirror', 'Mirror', 'Left becomes right, as in a mirror']];
+
+function arranging(arrange) {
+  const box = element('div', undefined, { className: 'arrange' });
+  for (const [how, words, title] of WAYS) {
+    const button = element('button', words, { type: 'button', title });
+    button.addEventListener('click', () => arrange(how));
+    box.append(button);
+  }
+  return box;
+}
+
+/** The right side for several: who they are, each with a button that leaves it out. rows: [{key, title, tag, where}] */
+export function about(rows, leave, go, arrange, keep) {
+  const head = element('header'), list = element('div', undefined, { className: 'many' });
+  head.append(element('h2', `${rows.length} chosen`), element('p', [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')));
+  for (const one of rows) {
+    const row = element('div'), name = element('button', undefined, { type: 'button', title: 'Choose only this one' }), out = element('button', '\u00d7', { type: 'button', title: 'Leave it out' });
+    name.append(element('b', one.title), element('span', one.tag ?? ''));
+    out.setAttribute('aria-label', `Leave out ${one.title}`);
+    name.addEventListener('click', () => go(one.key));
+    out.addEventListener('click', () => leave(one.key));
+    row.append(name, out);
+    list.append(row);
+  }
+  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), arranging(arrange), keeping(keep), list];
+}

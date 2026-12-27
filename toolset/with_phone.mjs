@@ -1,24 +1,13 @@
 // Somebody builds in the window with their fingers, on a screen as narrow as a phone, in a real browser without a window: the tree, the picture and the settings one after the other, a chest, a pool, stairs and a
 // trigger, two fingers that turn the picture, and all of it is undone. On each page every button is measured. In the end the same window is wide. It tells what they saw, see test_by_hand.py
 import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
-import { atHand } from './at_hand.mjs';
+import { atHand, withFingers } from './at_hand.mjs';
 
 const url = process.argv[5];
 
 drive(async ({ call, run, shot }) => {
   const { until, calm, worked, press, begin, screen } = atHand({ call, run, shot }, 'with_phone');
-  const fingers = (type, ...points) => call('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
-  const touch = async (at) => { await fingers('touchStart', at); await fingers('touchEnd'); };
-  /** Somebody taps on what they see. It has to be that which lies on top there */
-  const tap = async (what) => {
-    const at = await run(`const one = [...document.querySelectorAll(${JSON.stringify(what)})].find((one) => one.checkVisibility({ visibilityProperty: true }));
-      if (!one) return 'is not to be seen';
-      one.scrollIntoView({ block: 'nearest' });
-      const { left, top, width, height } = one.getBoundingClientRect(), [x, y] = [left + width / 2, top + height / 2], on = document.elementFromPoint(x, y);
-      return one.contains(on) ? [x, y] : 'lies below ' + (on?.id || on?.className || on?.tagName);`);
-    if (typeof at === 'string') { await shot('with_phone_stuck'); throw new Error(`${what} ${at}`); }
-    await touch(at);
-  };
+  const { fingers, touch, tap, part, pages, measured, to } = withFingers({ call, run, shot }, { until, calm }, 'with_phone');
   const line = (from, to, n) => from.map((one, k) => Math.round(one + ((to[k] - one) * n) / 8));
   /** Each finger goes from here to there. before: what is done while they are still down */
   const swipe = async (ways, before) => {
@@ -28,31 +17,9 @@ drive(async ({ call, run, shot }) => {
     await fingers('touchEnd');
     await sleep(700); // the picture glides on for a moment
   };
-  const part = () => run('return document.body.dataset.part');
   const undo = () => run("return $('undo').disabled ? '' : $('undo').title");
   const state = async () => ({ part: await part(), undo: await undo(), hint: await run("return $('hint').hidden ? '' : $('hint').innerText"), there: await run("return $('there').hidden ? '' : $('there').innerText"),
     buttons: await run("return [...$('fingers').querySelectorAll('button')].filter((one) => one.checkVisibility()).map((one) => one.innerText)"), ready: await run("return !$('fingers').querySelector('[data-does=put]').disabled") });
-  const pages = {};
-  /** What a finger would miss on this page, and what goes beyond the edge of the screen */
-  const measured = async (name) => {
-    await calm();
-    pages[name] = { part: await part(), faults: await run(`const wide = innerWidth, faults = [];
-      const named = (one) => one.tagName + ' ' + (one.id || one.className || '') + ' ' + (one.innerText || one.title || one.name || '').slice(0, 30);
-      if (document.documentElement.scrollWidth > wide || wide !== 390) faults.push('the page is ' + document.documentElement.scrollWidth + ' wide on ' + wide);
-      for (const one of document.querySelectorAll('body *')) {
-        if (!one.checkVisibility({ visibilityProperty: true }) || one.closest('svg')?.contains(one) && one.tagName !== 'svg') continue;
-        const { left, right, width, height } = one.getBoundingClientRect();
-        if (!width || !height) continue;
-        const written = one.closest('pre, .code, #signs');
-        if (!written && (right > wide + 1 || left < -1)) faults.push('beyond the edge: ' + named(one) + ' ' + Math.round(left) + ' to ' + Math.round(right));
-        if (!written && one.scrollWidth > one.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(one).overflowX)) faults.push('scrolls sideways: ' + named(one));
-        const met = one.matches('button, select, summary, input, .row[data-key]') && !one.matches('#signs *') && !(one.type === 'checkbox' && one.closest('label'));
-        if (met && (width < 43.5 || height < 43.5)) faults.push('too small: ' + named(one) + ' ' + Math.round(width) + ' x ' + Math.round(height));
-      }
-      return faults.slice(0, 12);`) };
-    await shot(`with_phone_${name}`);
-  };
-  const to = async (name) => { await tap(`#parts [data-part=${name}]`); await until(`document.body.dataset.part === '${name}'`); };
   const out = { pages };
 
   await begin(url, true);

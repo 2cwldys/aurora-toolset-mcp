@@ -8,11 +8,11 @@ call: review_area(area="oldcrypt", wish="why doesn't the guard walk?")
 call: preview(area="Old Crypt > map notes")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, waypoints scenes.LINES, waypoints shelf.MAKERS, waypoints tilesense.REMARKS
-accepted: after update 331, 2026-12-26, 045d6e4d: the first one
 accepted: after update 331, 2026-12-26, 1e1ffa61: "in the hall" is the largest room now, for none is called hall. The note lay in the middle of the area before
 accepted: after update 331, 2026-12-26, eaa5473a: all is made first and looked at then, so fast mode imports only once
 accepted: after update 358, 2026-12-26, 017d8ab9: since the levels count: the guard has the hit points and the challenge of its level now, as the toolset writes them, and rots away as others do
 accepted: after update 383, 2026-12-27, 15a39c1f: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 464, 2026-12-27, 44a412ca: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
@@ -197,9 +197,9 @@ module
     placeable x3_plc_torch003: at 45.4 59.8, 90°
     placeable x3_plc_torch003: at 61.2 45.4, 180°
     placeable x3_plc_torch003: at 74.6 60.0, 270°
-    waypoint note_bed: at 20.2 20.1, 0°
+    waypoint note_bed: at 20.0 20.0, 0°
     waypoint note_books: at 15.0 70.0, 0°
-    waypoint note_vault: at 60.2 60.2, 0°
+    waypoint note_vault: at 60.0 60.0, 0°
     waypoint nw_waypoint001: at 15.0 70.0, 186°, Appearance 1, LocalizedName "WP_GUARD_1_02", Tag WP_GUARD_1_02
       VarTable: AU_MADE 1
     waypoint nw_waypoint001: at 20.0 20.0, 6°, Appearance 1, LocalizedName "WP_GUARD_1_01", Tag WP_GUARD_1_01

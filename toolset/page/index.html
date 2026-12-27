@@ -7,6 +7,7 @@
 <title>Toolset</title>
 <link rel="icon" href="view/icon.svg">
 <link rel="stylesheet" href="page/look.css">
+<link rel="stylesheet" href="page/narrow.css">
 <link rel="stylesheet" href="view/find.css">
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
 </head>
@@ -15,6 +16,7 @@
   <button type="button" id="all" title="All modules"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5l9.5 5.5v11L16 27l-9.5-5.5v-11zM16 16l9.5-5.5M16 16v11M16 16l-9.5-5.5"/></svg><b>Toolset</b></button>
   <h1 id="module"></h1>
   <span id="steps" hidden>
+    <button type="button" id="file" title="Save under another name, go back to how it was earlier, .erf files in and out">File</button>
     <button type="button" id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg><span>Undo</span></button>
     <button type="button" id="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg><span>Redo</span></button>
   </span>
@@ -35,8 +37,9 @@
 <main id="first" hidden></main>
 
 <div id="desk" hidden>
+  <div id="kit" role="toolbar" aria-label="Put something into the area"></div>
   <nav id="left" aria-label="What is in the module">
-    <div class="tabs" id="sides" role="tablist"><button type="button" role="tab" aria-selected="true" data-side="tree">Module</button><button type="button" role="tab" aria-selected="false" data-side="palette" title="What there is to put into an area (P)">Palette</button></div>
+    <div class="tabs" id="sides" role="tablist"><button type="button" role="tab" aria-selected="true" data-side="tree">Module</button><button type="button" role="tab" aria-selected="false" data-side="palette" title="All that there is to put into an area (P)">Palette</button></div>
     <input type="search" id="search" autocomplete="off" maxlength="60" placeholder="Search in the module (/)" aria-label="Search in the module" aria-controls="tree">
     <div id="tree" role="tree" tabindex="0" aria-label="The module"></div>
     <div id="palette" role="tree" tabindex="0" aria-label="The palettes" hidden></div>
@@ -60,6 +63,8 @@
       <button type="button" data-light="work" title="Bright enough to see all of it. The others are the light that players see">Bright</button><button type="button" data-light="day">Day</button><button type="button" data-light="dusk">Dusk</button><button type="button" data-light="night">Night</button>
       <i></i>
       <button type="button" id="near" title="Go to what is chosen (F)">Go there</button><button type="button" id="home" title="All of it (Home)">All of it</button>
+      <i></i>
+      <button type="button" id="layered" title="What the picture shows, and steps for moving and turning" aria-haspopup="true" aria-expanded="false">Show</button>
     </div>
     </div>
     <section id="found" aria-label="What is wrong with the module" hidden>

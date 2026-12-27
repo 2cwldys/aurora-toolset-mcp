@@ -18,6 +18,8 @@ both have `appearance.2da` don't add up, the lower one is simply ignored. That i
 - `list_custom_content`: installed haks, and which the module uses, in which order.
 - `look_in_hak(hak)`: its tilesets, which rows its tables change or add, which files of the game it replaces, and what it fights over with the
   module's other haks. `contains` finds single files.
+- A hak with models and no blueprint: no palette lists them, and `find_blueprints` does, as `look:1234` (`look:t12` for a door of doortypes.2da). `place` with `{"kind": "placeable", "what": "look:1234", ...}` makes a plain
+  blueprint of it in the module, once, and places it.
 - `check_haks()`: what is missing or broken in the module's haks and what they fight over; `check_haks("my_things")` looks at one. A table that is shorter than the game's is from before an update and
   hides what came with it: `merge_2da([table], "my_merged")` puts both together, also if only one hak has it.
 - `study_2da("spells")`: what a table is for, what each column means and points to, usual values, and which tables use its rows. `study_2da("spells", "Fireball")`
@@ -31,6 +33,7 @@ Look a row up before you use its number: numbers from memory are often wrong, an
 2. `change_2da(table, changes, hak)` starts from the version the module uses now, so the rows of its other haks stay in. For a new thing use
    `"row": "new"` with `copy_of` the most similar row, and set only what differs.
 3. `add_haks([hak], on_top=True)`: yours has to be the highest hak with this table. It was in the module before? `close_toolset`, then `open_module`.
+   Order or take out: `set_properties("module", {"Haks": "top, middle, low"})` is the whole list, the highest first. A hak that an area stands on can't go. Ask the user before you take one of theirs out.
 4. `study_2da(table, row)` again: it must name your hak, and have no line with BROKEN.
 - Keep a hak under 2 GB: the toolset doesn't read further (https://nwn.wiki/spaces/NWN1/pages/26738887/Resource+Limits).
 - Rows go by their place in the table. Never take one out or move one: everything that uses the later ones would change. New rows go

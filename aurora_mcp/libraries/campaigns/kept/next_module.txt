@@ -9,6 +9,7 @@ also: shown first, and made after a yes
 shows: campaigns make_quest, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-26, 87e406b0: the first one
 accepted: after update 359, 2026-12-27, af3b7fcb: the bar of the tavern is called Bar in the game since f2025fb2
+accepted: after update 453, 2026-12-27, 4b706c26: a dress is called a dress, and no longer Conjurer's Robe
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 6 x 6 tiles
@@ -24,9 +25,9 @@ said 1
   - Players begin in Millbrook at 15.0, 5.0, looking north
   - 1 door in Millbrook leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (15.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Made 'Marta', blueprint marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 2; skin normal; hair black; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Conjurer's Robe.
+  - Made 'Marta', blueprint marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 2; skin normal; hair black; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Dress.
   - Placed in millbrook and saved, nothing more to do: OK: creature Marta at (38, 22) m.
-  - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+  - new item blue_dress (Blue Dress): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
 said 3
   - OK: placeable plc_chest1 at (6.1, 53.9) m
   - 'Chest': took plc_chest1 (plc_chest1).
@@ -50,7 +51,7 @@ module
   au_barred.nss: as in libraries/life/scripts
   au_quest.nss: as in libraries/campaigns/scripts
   au_quest_if.nss: as in libraries/campaigns/scripts
-  blue_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  blue_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
   marta.dlg
     | You have found my ring! Thank you. (if au_quest_if from=10 has=LOST_RING line=thanks quest=LOST_RING to=29, do au_quest gold=200 quest=LOST_RING takes=LOST_RING to=30, quest LOST_RING)
     |   you: Farewell.
@@ -74,7 +75,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: blue_conjurers
+    Equip_ItemList: blue_dress
     FeatList: 0
     SkillList
   millbrook.are: "Millbrook", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa

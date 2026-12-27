@@ -1,9 +1,9 @@
-// On a screen as narrow as a phone one part of the window fills it: the tree, the picture or the settings, and the bar below changes between them. How that looks is at the end of look.css.
+// On a screen as narrow as a phone one part of the window fills it: the tree, the picture or the settings, and the bar below changes between them. How that looks is in narrow.css.
 // Here is what a finger needs besides: where one goes by itself, buttons for what the keys do, and two fingers that turn the picture while one of them puts, moves or paints. A wider window has nothing of it
 import { TOUCH } from 'three';
-import { $, element, notice, still } from './small.js';
+import { $, element, notice, several, still } from './small.js';
 
-export const small = matchMedia('(max-width: 760px)'); // the same number as in look.css
+export const small = matchMedia('(max-width: 760px)'); // the same number as in narrow.css
 const MAP = { touches: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE }, screenSpacePanning: false }; // one finger goes over the ground, as on any map
 const THING = { touches: { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }, screenSpacePanning: true }; // what the camera has anyway
 
@@ -45,6 +45,12 @@ export class Narrow {
       button.addEventListener('click', run);
       $('fingers').append(button);
     }
+    for (const place of ['left', 'tools']) {
+      const button = element('button', 'Pick several', { type: 'button', className: 'several' });
+      button.addEventListener('click', () => this.several(!several.on));
+      $(place).prepend(button);
+    }
+    this.several(false);
     const { hints } = hands;
     let last = null;
     hands.hints = (words) => {
@@ -56,12 +62,18 @@ export class Narrow {
     const { news } = hands.ground;
     hands.ground.news = (words) => { news(words); this.says(words); };
     new MutationObserver(() => {
-      if (document.documentElement.dataset.held) { this.to('middle'); return; } // what one has taken in the palette or copied in the settings goes into the picture
+      if (document.documentElement.dataset.held) { this.several(false); this.to('middle'); return; } // what one has taken in the palette or copied in the settings goes into the picture
       hands.whole = false;
       this.forget();
     }).observe(document.documentElement, { attributeFilter: ['data-held'] });
-    small.addEventListener('change', () => { if (!small.matches) Object.assign(middle.world.controls, THING); });
+    small.addEventListener('change', () => { if (!small.matches) { Object.assign(middle.world.controls, THING); this.several(false); } });
     this.touched();
+  }
+
+  /** What Ctrl is for a mouse: as long as it is on, each tap adds one thing to those that are chosen, or takes it out again */
+  several(on) {
+    several.on = on;
+    for (const one of document.querySelectorAll('.several')) one.setAttribute('aria-pressed', on);
   }
 
   // ---- the buttons for what is in the hand -------------------------------------------------

@@ -3,7 +3,7 @@
 import { sleep } from '../aurora_mcp/phone_browser.mjs';
 
 export function atHand({ call, run, shot }, name) {
-  const until = async (what, seconds = 60) => {
+  const until = async (what, seconds = Number(process.env.STUCK_AFTER ?? 60)) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
     await shot(`${name}_stuck`);
     throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('hint'), $('undo')].map((one) => one.textContent || one.title).join(' / ')")}`);
@@ -35,4 +35,43 @@ export function atHand({ call, run, shot }, name) {
     await calm();
   };
   return { until, calm, worked, press, mouse, begin, screen };
+}
+
+/** The same with fingers, and a look at each page: whether they meet every button of it */
+export function withFingers({ call, run, shot }, { until, calm }, name) {
+  const fingers = (type, ...points) => call('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const touch = async (at) => { await fingers('touchStart', at); await fingers('touchEnd'); };
+  /** Somebody taps on what they see. It has to be that which lies on top there */
+  const tap = async (what) => {
+    const at = await run(`const one = [...document.querySelectorAll(${JSON.stringify(what)})].find((one) => one.checkVisibility({ visibilityProperty: true }));
+      if (!one) return 'is not to be seen';
+      one.scrollIntoView({ block: 'nearest' });
+      const { left, top, width, height } = one.getBoundingClientRect(), [x, y] = [left + width / 2, top + height / 2], on = document.elementFromPoint(x, y);
+      return one.contains(on) ? [x, y] : 'lies below ' + (on?.id || on?.className || on?.tagName);`);
+    if (typeof at === 'string') { await shot(`${name}_stuck`); throw new Error(`${what} ${at}`); }
+    await touch(at);
+  };
+  const part = () => run('return document.body.dataset.part');
+  const pages = {};
+  /** What a finger would miss on this page, and what goes beyond the edge of the screen */
+  const measured = async (page) => {
+    await calm();
+    pages[page] = { part: await part(), faults: await run(`const wide = innerWidth, faults = [];
+      const named = (one) => one.tagName + ' ' + (one.id || one.className || '') + ' ' + (one.innerText || one.title || one.name || '').slice(0, 30);
+      if (document.documentElement.scrollWidth > wide || wide !== 390) faults.push('the page is ' + document.documentElement.scrollWidth + ' wide on ' + wide);
+      for (const one of document.querySelectorAll('body *')) {
+        if (!one.checkVisibility({ visibilityProperty: true }) || one.closest('svg')?.contains(one) && one.tagName !== 'svg') continue;
+        const { left, right, width, height } = one.getBoundingClientRect();
+        if (!width || !height) continue;
+        const written = one.closest('pre, .code, #signs, #kit'); // the bar goes sideways under the finger
+        if (!written && (right > wide + 1 || left < -1)) faults.push('beyond the edge: ' + named(one) + ' ' + Math.round(left) + ' to ' + Math.round(right));
+        if (!written && one.scrollWidth > one.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(one).overflowX)) faults.push('scrolls sideways: ' + named(one));
+        const met = one.matches('button, select, summary, input, .row[data-key]') && !one.matches('#signs *') && !(one.type === 'checkbox' && one.closest('label'));
+        if (met && (width < 43.5 || height < 43.5)) faults.push('too small: ' + named(one) + ' ' + Math.round(width) + ' x ' + Math.round(height));
+      }
+      return faults.slice(0, 12);`) };
+    await shot(`${name}_${page}`);
+  };
+  const to = async (one) => { await tap(`#parts [data-part=${one}]`); await until(`document.body.dataset.part === '${one}'`); };
+  return { fingers, touch, tap, part, pages, measured, to };
 }
