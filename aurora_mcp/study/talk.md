@@ -70,6 +70,8 @@ At first the plain voice of your computer speaks. Everybody has that one, and it
 
 ## Small tricks
 
+A gesture, a whisper or a name that matters can have its own color. How, and in which colors: [Words in color](colors.md).
+
 - **Gestures.** `*laughs*` or `*bows*` between stars are shown and done, and are not read aloud.
 - **One line only:** *"the guard whispers 'Halt!'"*.
 - **The player's name** is something that only the game knows, so it cannot be read. `Welcome, <FirstName>!` is spoken as "Welcome!". Better write "Good day, traveler!".

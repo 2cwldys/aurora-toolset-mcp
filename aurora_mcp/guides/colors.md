@@ -15,6 +15,8 @@ turn it into the game's own signs when the file is written, and tell it in words
 - A script: `FloatingTextStringOnCreature("<warning>The bridge breaks!</warning>", oPC);` in `make_script`. Only texts between quotation marks are changed. A color that is only known while the game runs:
   `#include "x3_inc_string"` and `StringToRGBString("text", "700")`, three digits from 0 to 7 for red, green and blue.
 - The game's own sign, `<c` with three letters and `>`, is taken as it is, to the letter, when the user gives you one. Never make one up yourself: some letters break the text.
+- The game's own talks mark what the player does and what is tested: `<StartAction>[Ignore her]</Start>` is green, `<StartCheck>[Persuade]</Start>` red and `<StartHighlight>[Success]</Start>` blue. All
+  three end with `</Start>`. For an answer with a test of a skill take the second one, as players know it.
 - `<FirstName>`, `<CUSTOM100>` and what else the game puts in stay as they are, also inside of a color.
 
 ## When
