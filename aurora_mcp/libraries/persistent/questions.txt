@@ -1,0 +1,5 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide persistent ~ Look first: tools for a persistent world; what can my server module do; which systems does this module bring along; ready made parts for a PW
+guide persistent ~ What can be said: player housing; rent a house to players; a room that players can rent; player owned shop; chest that saves items after a restart; persistent storage; bank chest; mining ore; gather herbs; resource node
+guide persistent ~ What goes wrong: my rentable house does not open; two chests share their items; the sign does not work; check my housing setup

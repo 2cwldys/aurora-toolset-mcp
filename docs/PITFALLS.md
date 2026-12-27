@@ -7,6 +7,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A name in two languages was the German one** (`persistent/ownparts.py`, `named`): the first entry of a name isn't English, only the first. All of them are read, for people may say either, and
+  English is the one that is shown. Test: `test_both_languages_of_a_name`.
+- **A number that is compared with dice isn't always a chance** (`persistent/ownparts.py`): one that a script also asks for with `== 3` is a kind, whatever else happens to it. Test:
+  `test_a_kind_is_no_chance`.
+- **What a script asks a database for isn't what it asks for** (`persistent/ownparts.py`): `TakeGold(GetCampaignInt("bay", GetLocalString(OBJECT_SELF, "Row")))` takes gold, but Row is no price: it is
+  the name under which the price is kept. What goes into such a call only says which. Test: `test_the_price_in_the_database_is_not_the_name_it_stands_under`.
 - **What was changed in an open file went lost** (`writs/writing.py`, `taken_out`): one part had the blueprint open and changed it there, another part read the bytes, changed those and laid them down
   as new. The open one was written last. Whoever writes the bytes of a file closes the open one. Test: test_it_is_changed_and_goes_without_a_trace.
 - **"2 finds have gone along", and none was another** (`libraries/rarities/finds.py`): the bytes of a file were compared with those that this program had written, and they differed though all was the
@@ -764,6 +770,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The door at 63, 22" was another door** (`persistent/partsetup.py`, `door_meant`): the spot was read as the place for something new, and then forgotten, for a door is put nowhere. Whatever is read
+  from a sentence has to be used or named. Test: `test_the_door_at_a_spot`.
 - **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is
   enough if no other one begins like that, and if one does, the answer asks which. Test: test_half_a_name_is_enough_if_only_one_begins_so.
 - **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there
@@ -1589,6 +1597,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"The door of the mill becomes a home", and the mill can't be entered** (`persistent/partsetup.py`, `becomes`): a door that leads nowhere was locked by the library life with a script of its own,
+  and that counted as somebody else's script in the way. It is taken off first, a script of the user stays and is named. Test: `test_a_door_becomes_a_home_with_its_sign`,
+  `test_somebody_else_s_script_stays`.
+- **Two portals on one spot** (`persistent/partsetup.py`, `floor_of`): a thing of light has no footprint, for nobody bumps into it, so `plan.ground` gives its spot away again. Where players have to
+  find each of them, lights and waypoints take room, too. Test: `test_nothing_goes_on_top_of_a_light_or_a_waypoint`.
 - **A second ambush took fourteen seconds** (`walk.py`, `sheet`): whether a hiding place is seen from the way asks for the height of forty thousand spots, and each of them went through all two hundred
   pieces of ground of its tile. They are kept by whole meters now. A piece as thin as a hair counted for spots meters away, too, and no longer does. Test:
   test_a_height_asks_only_the_ground_near_its_spot.

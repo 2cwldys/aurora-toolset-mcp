@@ -54,6 +54,8 @@ GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The g
 QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
 WRIT = {"take": ("📯", "They take it", "what it is, what it pays"), "work": ("⚔️", "They do it", "4 / 10 goblins"), "paid": ("💰", "They are paid", "by level and rank"), "rank": ("🎖️", "They rise", "more to do, better pay")}
 RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
+PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
+GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -191,6 +193,16 @@ CHARTS = {
             ("open.r", "luck.l", "", "over"), ("luck.r", "tier.l", "yes", "over"), ("tier.r", "find.l", "", "over"), ("luck.b", "open.b", "no: only what it holds anyway", (207, 196, "middle"))]),
         "tall": ((360, 540), {"open": (140, 62, 170, 80), "luck": (140, 196, 176, 80), "tier": (140, 330, 186, 80), "find": (140, 464, 176, 84)}, [
             ("open.b", "luck.t", "", "right"), ("luck.b", "tier.t", "yes", "right"), ("tier.b", "find.t", "", "right"), ("luck.r", "open.r", "no: only|what it|holds|anyway", (284, 100, "start"))])}),
+    "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
+        "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
+            ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),
+        "tall": ((360, 540), {"read": (146, 62, 204, 80), "say": (146, 196, 186, 80), "set": (146, 330, 194, 80), "look": (146, 464, 186, 84)}, [
+            ("read.b", "say.t", "", "right"), ("say.b", "set.t", "", "right"), ("set.b", "look.t", "", "right"), ("look.r", "say.r", "and the|next one", (284, 316, "start"))])}),
+    "giga": (GIGA, "You open a copy of the module and make a new area with a tag of its own. It gets the scripts that every area there needs, and then the ready parts are set up in it. Then the next area", {
+        "": ((850, 220), {"open": (104, 82, 196, 88), "area": (320, 82, 176, 88), "ready": (534, 82, 186, 88), "parts": (746, 82, 176, 88)}, [
+            ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),
+        "tall": ((360, 540), {"open": (146, 62, 204, 80), "area": (146, 196, 186, 80), "ready": (146, 330, 194, 80), "parts": (146, 464, 186, 84)}, [
+            ("open.b", "area.t", "", "right"), ("area.b", "ready.t", "", "right"), ("ready.b", "parts.t", "", "right"), ("parts.r", "area.r", "and the|next area", (284, 316, "start"))])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
