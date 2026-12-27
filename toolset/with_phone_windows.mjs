@@ -102,6 +102,7 @@ drive(async ({ call, run, shot }) => {
   // several of them, and a set
   const many = () => run("return import('./page/small.js').then(({ read }) => read('module')).then(({ areas }) => areas.find(({ code }) => code === 'hall').things.filter(([kind]) => ['creature', 'placeable'].includes(kind)).length)");
   await to('left');
+  if (!await run("return Boolean(document.querySelector('#tree [data-key^=\"in:hall/\"]'))")) await tap('#tree [data-key="area:hall"] .fold');
   for (const kind of ['creature', 'placeable']) if (!await run(`return Boolean(document.querySelector('#tree [data-key^="thing:hall/${kind}/"]'))`)) await tap(`#tree [data-key="in:hall/${kind}"]`);
   await tap('#left > .several');
   for (const key of ['thing:hall/creature/0', 'thing:hall/placeable/0', 'thing:hall/placeable/1']) { await tap(`#tree [data-key="${key}"]`); await calm(); }
@@ -109,6 +110,7 @@ drive(async ({ call, run, shot }) => {
   await measured('several');
   await to('right');
   await measured('many');
+  out.how = await run("return document.querySelector('#right p.word').innerText");
   const before = await many();
   await button('Keep as a set', '#right .acts');
   await until("$('ask').open && $('ask').querySelector('input[name=name]')");
@@ -117,6 +119,8 @@ drive(async ({ call, run, shot }) => {
   await button('Keep it');
   await until("!$('palette').hidden && $('notice').innerText.includes('Your sets')");
   await calm();
+  await tap('#notice'); // it lies over buttons, and a tap puts it away
+  await until("!$('notice').classList.contains('on')");
   await to('left');
   const its = '#palette [data-key="put:set/the_yard"]';
   if (!await run(`return Boolean(document.querySelector('${its}'))`)) await tap('#palette [data-key="put:set"]');

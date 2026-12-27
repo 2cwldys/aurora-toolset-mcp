@@ -1,7 +1,7 @@
 // On a screen as narrow as a phone one part of the window fills it: the tree, the picture or the settings, and the bar below changes between them. How that looks is in narrow.css.
 // Here is what a finger needs besides: where one goes by itself, buttons for what the keys do, and two fingers that turn the picture while one of them puts, moves or paints. A wider window has nothing of it
 import { TOUCH } from 'three';
-import { $, element, notice, several, still } from './small.js';
+import { $, element, notice, quieten, several, still } from './small.js';
 
 export const small = matchMedia('(max-width: 760px)'); // the same number as in narrow.css
 const MAP = { touches: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE }, screenSpacePanning: false }; // one finger goes over the ground, as on any map
@@ -15,7 +15,8 @@ export class Narrow {
   /** away(): what lies over the three parts goes */
   constructor(away) {
     Object.assign(this, { fingers: new Map(), many: false, spot: null, needs: {} });
-    for (const button of $('parts').children) button.addEventListener('click', () => { away(); this.to(button.dataset.part); });
+    for (const button of $('parts').children) button.addEventListener('click', () => { away(); quieten(); this.to(button.dataset.part); });
+    $('notice').addEventListener('click', () => { if (small.matches) quieten(); }); // here it lies over buttons, and some messages stay for a quarter of a minute
     $('check').addEventListener('click', () => this.to('middle')); // what it finds stands below the picture
     const names = () => { // :scope, for body has a data-part of its own, and all three are in it
       for (const [part, of] of [['left', '#module b'], ['middle', '#title'], ['right', '#right h2']]) $('parts').querySelector(`:scope > [data-part=${part}] i`).textContent = document.querySelector(of)?.textContent ?? '';

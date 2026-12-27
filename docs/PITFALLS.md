@@ -2385,6 +2385,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A message covered the buttons of a narrow window for up to 15 seconds** (`toolset/page/narrow.js`): there it stands above, for below there are the buttons that matter most, and so it lay over
+  Module and Palette. The buttons above showed through its words as well. A tap puts it away now, and so does going to another part of the window. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **A small window inside a bar was cut off by the bar** (`toolset/page/narrow.css`, `#layers` in `#tools`): what scrolls cuts off what stands out of it. `position: fixed` leads out of that, but not
+  as long as the bar has a `backdrop-filter`: that makes the bar the frame of all that is fixed in it. So on a narrow screen the bar has a plain ground. Test:
+  `test_a_phone_has_the_bar_the_windows_and_the_sets`.
+- **A tap for the corner of a trigger was swallowed** (`toolset/page/narrow.css`): a sign of the area lay under the finger, and with its room for a fingertip it covers more ground than one sees. While
+  something is held the signs let taps through, for then a tap means the spot. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **All three names in the bar below stood on the first button** (`toolset/page/narrow.js`): `querySelector('[data-part=middle] i')` asked inside the bar, but a selector is matched against the whole
+  page, and `body` has a `data-part` of its own. Then the first `i` fits every time. With `:scope >` in front only the children of the bar count. Test: `test_a_phone_can_do_what_the_wide_window_can`.
 - **What was cut out could have been lost** (`toolset/page/hands.js: cut`): a thing that Ctrl+X takes away at once is gone when somebody changes their mind or closes the window. It stays where it is
   until Ctrl+V has put it elsewhere, and copy and removal are one step, so one Undo brings it back. Test: `test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted`.
 - **A new faction was made, and the page went on showing what was there before** (`toolset/page/tree.js`, `keys`): only what stands in that list can be chosen as new. A new kind of thing in the tree

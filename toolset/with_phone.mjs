@@ -156,7 +156,7 @@ drive(async ({ call, run, shot }) => {
 
   await take('generic', 'put:trigger/newgeneric');
   out.corners = await state();
-  for (const one of [at(0.4, 0.46), at(0.6, 0.46), at(0.58, 0.56), at(0.3, 0.7)]) { await touch(one); await sleep(450); } // no two of them are a double tap
+  for (const one of [at(0.4, 0.46), at(0.6, 0.46), at(0.58, 0.56), at(0.36, 0.54)]) { await touch(one); await sleep(450); } // no two of them are a double tap
   await tap('#fingers [data-does=back]');
   await shot('with_phone_corners');
   await worked(() => tap('#fingers [data-does=done]'));

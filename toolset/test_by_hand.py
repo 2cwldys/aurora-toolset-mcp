@@ -370,6 +370,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["heard"], {"part": "left", "hand": ""})
         with self.subTest("each tap adds one, and as a set they are put somewhere else with one tap and a button"):
             self.assertEqual(saw["picked"], {"part": "left", "many": 3})
+            self.assertRegex(saw["how"], 'come along.*"Pick several"')
+            self.assertNotIn("Shift", saw["how"])  # a finger has none
             self.assertEqual(saw["held"], {"part": "middle", "several": "false"})
             self.assertEqual((saw["put"]["more"], saw["undone"]), (3, 0))
             self.assertIn("The yard put there", saw["put"]["undo"])

@@ -1,5 +1,6 @@
 // Several things at once: chosen one after the other with Shift or Ctrl, or all in a frame, and then moved, turned, copied or taken away together. However many they are, it is one step for Undo
 import * as THREE from 'three';
+import { forFingers, small } from './narrow.js';
 import { $, KINDS, element, read } from './small.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -216,5 +217,6 @@ export function about(rows, leave, go, arrange, keep) {
     row.append(name, out);
     list.append(row);
   }
-  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), arranging(arrange), keeping(keep), list];
+  const how = 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.';
+  return [head, element('p', small.matches ? `${forFingers(how)} With "Pick several" each tap adds one more.` : how, { className: 'word' }), arranging(arrange), keeping(keep), list];
 }
