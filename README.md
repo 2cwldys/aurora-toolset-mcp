@@ -377,6 +377,8 @@ It has undo, a check, and hands your module over when you are done.<br>
 It needs the game and nothing else: no Aurora toolset, and no agent.<br>
 It is the first part. Placing with the mouse and painting the ground come next. [What it can do today](aurora_mcp/study/toolset.md)
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Watch it being built
 
 <img src="docs/images/live.gif" alt="The preview page follows the building: a nobleman and two guards appear in a king's dining hall, each in a light, and the camera turns towards them" width="100%">
@@ -390,8 +392,6 @@ Leave the page open: after each step it shows the area as it is now, with everyt
 > No previews at all? Say *"no preview page"*, and everything is made at once.
 
 <img src="docs/images/unify.webp" alt="Unify your passion with the machine. Build worlds unlike ever before. A white-haired spellblade in a purple robe stands below an arcane machine of gears and runes; two rays of light strike his temples, and his eyes begin to glow" width="100%">
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ## 🌍 One world, one look
 
@@ -441,6 +441,8 @@ It is still there next week, for Claude and for the local agent.
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Rooms furnish themselves
 
 <img src="docs/images/rooms.jpg" alt="Six furnished rooms as a player sees them: a royal dining hall with set tables and two thrones, a tavern with a bar and round tables, an evil temple with a purple carpet up to the altar, a treasure vault full of chests, a classroom with benches before the desk, and a goblin camp around a fire in a cave" width="100%">
@@ -455,8 +457,6 @@ It is still there next week, for Claude and for the local agent.
 - **Doorways and the ways between them stay free.**
 - **Rooms you have already, too.** What has a script or something in it stays.
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🌄 An area that got too small
@@ -468,6 +468,8 @@ It is still there next week, for Claude and for the local agent.
 - **All that you built stays:** every tile, creature, thing, door, trigger, shop, sound, light, script and link.
 - **The new ground fits:** hills run out, roads and streams lead on, lakes and woods end after a bit.
 - **Nothing gets lost.** The new area is compared with the old one, and the old one is backed up.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -498,8 +500,6 @@ It is still there next week, for Claude and for the local agent.
 
 </details>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### Change one, or base a new one on it
 
 > *Make an autumn version of the rural tileset, and add my cottage and my tower to it.*
@@ -514,6 +514,8 @@ It is still there next week, for Claude and for the local agent.
 <img src="docs/images/blend.jpg" alt="The same cottage in three tilesets: with shingles and plaster beside a house of the game, with clay tiles in the desert, and with a snowy roof in winter" width="100%">
 
 <sub>**They blend in:** the same cottage with shingles in the countryside, clay tiles in the desert, and snow in winter.</sub>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Set buildings into cliffs, castles and walls
 
@@ -537,8 +539,6 @@ It is still there next week, for Claude and for the local agent.
 - **It fits wherever** that tileset has the same kind of place.
 
 </details>
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Build one from scratch
 
@@ -566,6 +566,8 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 **The tile maker was made by Gryphoth,** and is published here with his permission. Thank you!
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🎨 People, clothes and colors
@@ -580,8 +582,6 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **What you don't say, it chooses:** head, clothes, weapons, portrait, voice, skills and spells that fit.
 - **Several at once:** *"two dwarf guards with red beards and red cloaks next to him"*.
 - **Change them later:** *"Give Old Marta long red hair and a blue dress."* Her placed copies change, too.
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Clothes and colors
 
@@ -605,6 +605,8 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🪓 Weapons from a sentence
@@ -621,8 +623,6 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name and its effects.
 - **The icon** for the inventory changes with it.
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🪄 Things from a sentence
@@ -638,6 +638,8 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Patterns and writing:** X lattice, studs, stripes, glowing runes, and the words on a sign or a gravestone.
 - **It works at once:** chests open, levers move, fire gives light, and people walk around it.
 - **Many in one go:** *"an oak table and four chairs around it"*. The chairs face the table.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -671,8 +673,6 @@ You listen in your browser and take the one you like. They come from three place
 
 </details>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔨 New models
@@ -694,6 +694,8 @@ You listen in your browser and take the one you like. They come from three place
 
 </div>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Weapons, shields and helmets
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
@@ -703,8 +705,6 @@ You listen in your browser and take the one you like. They come from three place
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 
