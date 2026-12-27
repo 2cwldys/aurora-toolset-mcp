@@ -45,17 +45,26 @@ drive(async ({ call, run, shot }) => {
   await asked('trigger');
   await fill({ name: 'At the altar', trap: true, find: '15', script: 'greet' });
   await shot('with_wizards_trigger');
-  await send();
-  await until("document.documentElement.dataset.inhand === 'put:trigger/own'");
+  await worked(send);
+  await until("document.documentElement.dataset.inhand === 'put:trigger/at_the_altar'");
   const corners = [at(0.3, 0.45), at(0.5, 0.45), at(0.46, 0.58), at(0.32, 0.6)];
   for (const spot of corners) await click(spot);
   await worked(() => run("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"));
   out.trapped = await run("return import('./page/small.js').then(({ read }) => read('settings', 'thing:hall/trigger/1')).then(({ tabs }) => tabs.flatMap(({ fields }) => fields).filter(({ label, now }) => (label === 'OnEnter' && now === 'greet') || (label === 'Detection DC' && Number(now) === 15)).length)");
   out.trap = [await undo(), await run("return document.querySelector('#right h2')?.innerText ?? ''"), await run("return import('./page/small.js').then(({ read }) => read('module')).then(({ areas }) => areas[0].things.filter(([kind]) => kind === 'trigger').map((one) => JSON.stringify(one)))")];
+  // who comes at the bridge, drawn: it is in the palette from now on. In words, it lies there at once
   await asked('encounter');
-  await fill({ who: 'forty krakens', where: 'at the chest' });
+  await fill({ how: 'draw', name: 'By the road', those: 'Ada, Ada (single)', most: '3' });
+  await shot('with_wizards_encounter');
+  await worked(send);
+  await until("document.documentElement.dataset.inhand === 'put:encounter/by_the_road'");
+  out.pack = await undo();
+  await escape();
+  await asked('encounter');
+  await fill({ how: 'say', who: 'forty krakens', where: 'at the chest' });
   await worked(send);
   out.nobody = [await run("return $('notice').innerText"), await undo()];
+  out.words = await run("return import('./page/small.js').then(({ read }) => read('module')).then(({ blueprints }) => ['trigger', 'encounter'].map((kind) => blueprints[kind].map(([file, title]) => title)))");
   out.last = await many();
   await escape();
   // Ada opens a shop

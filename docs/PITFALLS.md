@@ -884,6 +884,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Welcome, <UNRECOGNIZED TOKEN>!"** The names that the game fills into a text are a table of its own, stringtokens.2da, with 57 rows. `<sir/madam>` is one of them and `<sir/lady>` is not, and small
+  models guess. Whoever writes a line hears of it now with the one that is meant, and the toolset has a list to choose from: `aurora_mcp/tokens.py`. A gesture such as `<giggle>` belongs between stars.
 - **A script says the new words, and the game still plays the old ones.** A script that is there already was changed on paper, its compiled form stayed, and so it counted as ready and came into the
   module without being compiled. It hit whatever changed an existing script in one go. `scripts_made` now takes the old compiled form away on paper, and the test compares the .ncs, not only the .nss.
 - **"A leather armor" named "Old Leather" is "in the palette already"** (`equipment/tailor.py`: `made`): nothing had to be made for its look, so nothing was, and the name was dropped. A name of its
@@ -1835,6 +1837,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A trap was put down, and the script that looks for its tag never found it.** `place` gave each trigger and encounter a new tag, `T_HALL`, and threw away the one of its blueprint. That is right for
+  the game's plain trigger, whose tag says nothing. One that somebody made for this module keeps its tag now, as in the Aurora toolset. Only a way to another area still gets one of its own, for a link
+  finds its goal by it.
 - **A blueprint made of somebody who stands there has to lose their place and nothing else** (`whole.py` `as_blueprint`): in an area each coat and sword is whole, in a blueprint only its name stands.
   So a coat with a color of its own would have become the plain one again. The test places the new blueprint and holds it against who stood there, field by field. Test:
   test_placed_again_it_is_the_same
@@ -2297,6 +2302,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **"127.0.0.1 refused to connect", and the toolset was gone before anybody saw it.** Its window ends the program half a minute after its last page is closed. That clock also ran before the first page
+  had come, and on a busy computer a browser takes longer than that to start. The first page has three minutes now: `FIRST` in `toolset/main.mjs`.
 - **"There are no backups of … yet", though the module had been changed.** The first copy of a module wasn't kept as a state of its own, so nobody could go back to how all began, only to what came
   after the first minutes. It is kept now. For a module that was opened before this: the user's own file, without _agent in its name, is still how it began.
 - **A thing stands 20 cm beside the spot that was asked for.** Where four tiles meet, Aurora's mouse finds no ground now and then, so things are put a hand's breadth beside it. A plan that writes the

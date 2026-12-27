@@ -96,6 +96,10 @@ drive(async ({ call, run, shot }) => {
   out.only = await run("return [[...document.querySelectorAll('#right .tabs button')].map((one) => one.innerText), document.querySelector('#right .word')?.innerText]");
 
   await choose('1.2.1');
+  await until("document.querySelector('#right .colors .names')");
+  await run("const box = document.querySelector('#right [data-label=Text]'); box.focus(); box.value = 'Sleep well, !'; box.setSelectionRange(12, 12); const list = document.querySelector('#right .colors .names'); list.value = 'sir/madam'; list.dispatchEvent(new Event('change'))");
+  out.named = await run("const box = document.querySelector('#right [data-label=Text]'); return [box.value, box.selectionStart, document.querySelector('#right .seen').innerText, [...document.querySelectorAll('#right .colors .names option')].map((one) => one.innerText), document.activeElement === box]");
+  await shot('with_talks_names');
   await run("const box = document.querySelector('#right [data-label=Text]'); box.focus(); box.value = '<gold>Sleep</gold> well!'");
   await worked(() => run("document.activeElement.blur()"));
   out.words = { ...await state(), color: await run("return getComputedStyle(document.querySelector('#read [data-way=\"1.2.1\"] .colored')).color") };

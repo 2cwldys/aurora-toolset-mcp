@@ -216,11 +216,12 @@ def placed(name, entry, find=None, note=None):
     return as_saved(THINGS[name], fields, find)
 
 
-OF_PLACE = {"X", "Y", "Z", "Bearing", "XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation", "LinkedTo", "LinkedToFlags", "LinkedToModule", "TransitionDestin", "LoadScreenID"}
+OF_PLACE = {"X", "Y", "Z", "Bearing", "XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation", "LinkedTo", "LinkedToFlags", "LinkedToModule", "TransitionDestin", "LoadScreenID",
+            "ZOrientation", "Geometry", "SpawnPointList"}  # the last: where a trigger or an encounter lies, and where its creatures appear
 OF_BAG = ("Repos_PosX", "Repos_Posy", "Repos_PosY", "Dropable", "Pickpocketable", "Infinite")  # what the things have from whoever has them, and not from their own blueprint
 
 
-TURNED = {"Creature List": "utc", "Door List": "utd", "Placeable List": "utp", "StoreList": "utm", "SoundList": "uts", "WaypointList": "utw"}  # of which a blueprint can be made
+TURNED = {"Creature List": "utc", "Door List": "utd", "Placeable List": "utp", "StoreList": "utm", "SoundList": "uts", "WaypointList": "utw", "TriggerList": "utt", "Encounter List": "ute"}  # of which a blueprint can be made
 
 
 def as_blueprint(name, entry, code, find, note=""):

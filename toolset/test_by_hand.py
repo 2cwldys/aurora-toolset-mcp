@@ -432,6 +432,8 @@ class ByHand(unittest.TestCase):
             self.assertIn("1.1.1 | Sleep well. | goes on at 1.2.1", saw["linked"]["lines"])
             self.assertEqual(saw["only"][0], ["Text Appears When"])
             self.assertIn("It only leads to line 1.2.1.", saw["only"][1])
+        with self.subTest("a name that the game fills in stands where the cursor was, and below it what a player reads"):
+            self.assertEqual(saw["named"], ["Sleep well, <sir/madam>!", 23, "Sleep well, madam!", ["Names", "their first name", "Sir or Madam", "sir or madam", "evening or morning", "the hour"], True])
         with self.subTest("its words are set at the right, with their colors in the tree"):
             self.assertEqual([one for one in saw["words"]["lines"] if one.startswith("1.2.1")], ["1.2.1 | Sleep well!"])
             self.assertRegex(saw["words"]["color"], r"^rgb\(\d+, \d+, \d+\)$")
@@ -770,7 +772,7 @@ class ByHand(unittest.TestCase):
         """The wizards of Aurora: a button in the palette asks, what is made hangs at the mouse, a trigger is drawn, and somebody who stands there opens a shop"""
         ask = {"door": {"name": "The iron door", "lock": "pick", "hard": "25"}, "waypoint": {"name": "By the old well", "tag": "WP_OLD", "note": "The old well"}, "merchant": {"name": "The Copper Kettle", "gold": "500"},
                "sound": {"name": "The brook", "what": "a bell"}}
-        prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"})
+        prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"}) | paper.prints("trigger", {"plain": "Plain"}) | paper.prints("encounter", {"pack": "Pack"})
         own = {name.replace("palstd", "palcus"): data for name, data in prints.items()}  # as blueprints of this module
         saw, _ = self.seen("with_wizards.mjs", json.dumps(ask), before=lambda files: {**files, **own})
         self.assertEqual(saw["errors"], [])
@@ -783,12 +785,13 @@ class ByHand(unittest.TestCase):
         count = lambda kind: saw["last"].get(kind, 0) - saw["first"].get(kind, 0)
         self.assertEqual([count(kind) for kind in ("door", "waypoint", "store", "sound", "trigger", "encounter")], [0, 1, 1, 1, 1, 0])
         self.assertEqual(saw["trap"][:2], ["Undo: At the altar drawn (Ctrl+Z)", "At the altar"])
-        self.assertIn("AT_THE_ALTAR", saw["trap"][2][-1])
+        self.assertEqual([sorted(some) for some in saw["words"]], [["At the altar", "Plain"], ["By the road", "Pack"]])  # both are in the palette from now on
+        self.assertIn("A new encounter: By the road", saw["pack"])
         self.assertEqual(saw["trapped"], 2)  # the script that runs, and how hard it is to find
-        self.assertEqual((saw["asks"]["door"][3], saw["asks"]["trigger"][3]), (["hard", "key"], ["find", "apart"]))  # nobody is asked for the key of an open door
+        self.assertEqual((saw["asks"]["door"][3], saw["asks"]["trigger"][3], saw["asks"]["encounter"][3]), (["hard", "key"], ["find", "apart"], ["who", "where", "when", "again"]))  # nobody is asked for the key of an open door
         self.assertIn('called "krakens"', saw["nobody"][0])
         self.assertNotRegex(saw["nobody"][0], "make_monster|find_blueprints|All about this tool")  # those are tools of an agent
-        self.assertEqual(saw["nobody"][1], saw["trap"][0])
+        self.assertEqual(saw["nobody"][1], saw["pack"])
         self.assertEqual(saw["shop"][0], ["make_shop", {"area": "hall", "what": "Ada sells weapons and armor, for level 5, 20 percent cheaper, buys stolen goods"}])
 
     def test_there_is_no_copy_of_the_preview_page(self):

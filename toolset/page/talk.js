@@ -1,6 +1,7 @@
 // A conversation in the middle, line by line, as a tree: what they say, and below each line what the player can answer. A line is called by its way from the top, such as 1.2, which is what the engine calls it,
 // too (aurora_mcp/talkbook.py). It is added, moved, copied and taken away here, the settings of the chosen one stand at the right, and "Play it through" shows it as in the game
 import { put } from '../view/colored.js';
+import { filledIn } from './paint.js';
 import { element, notice, read, sign } from './small.js';
 import { happened, question } from './try.js';
 
@@ -326,6 +327,7 @@ export class Talk {
       bar.append(button);
     }
     this.place.replaceChildren(bar, box);
+    filledIn(box); // as somebody hears it: "Welcome, Mira!"
     this.place.scrollTop = 0;
   }
 

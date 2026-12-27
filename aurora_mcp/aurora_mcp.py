@@ -1927,11 +1927,11 @@ class Effect(TypedDict):
 
 
 @tool
-def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"] = "",
+def edit_blueprint(name: str, kind: Literal["", "creature", "door", "encounter", "item", "merchant", "placeable", "sound", "trigger", "waypoint"] = "",
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
-    copy_of any blueprint, also a standard one, or somebody placed, as they are: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    copy_of any blueprint, also a standard one, or somebody placed: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -1948,16 +1948,21 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
             return shown(told)
         done = edit_blueprint(name, kind, values, None, effects, remove_effects, wears)
         return [f"{told}\n{done[0]}", *done[1:]] if isinstance(done, list) else f"{told}\n{done}"
+    if flat := pieces.flat_one(jobs(), kind, copy_of or name, copy=bool(copy_of)):  # a trigger or an encounter
+        if effects or remove_effects or wears:
+            raise ToolError(f"No {flat[0]} has effects or wears something. Nothing was changed.")
+        if not copy_of and (gone := pieces.gone_in(values)):
+            return blueprint_away(gone, values, *flat)
+        name, values = titled_copy(flat[0], name, values) if copy_of else (flat[1], values)
+        work = jobs()
+        return shown("\n".join([*pieces.flat_blueprint(work, flat[0], name, values or {}, copy_of and flat[1]), *work.notes]))
     if copy_of:
         kind = kind or jobs().called("", copy_of, copy=True)[0]
         name, values = titled_copy(kind, name, values)
     else:
         kind, name = jobs().called(kind, name)
         if gone := pieces.gone_in(values):
-            if len(values) > 1 or str(values[gone]).lower() not in ("true", "yes", "1") or effects or remove_effects or wears:
-                raise ToolError(f'{{"{gone}": true}} takes the blueprint away, and stands alone. Nothing was changed.')
-            work = jobs()
-            return shown("\n".join(["Set and saved: " + ", ".join(pieces.blueprint_gone(work, kind, name.lower(), ENDINGS[kind])), *work.notes]))
+            return blueprint_away(gone, values, kind, name, effects or remove_effects or wears)
     if kind == "creature":
         values, wears = meant.worn(values, wears)
     values, heard = sounds_of(values, kind)
@@ -1974,6 +1979,13 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     work = jobs()
     said = [f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged]
     return shown("\n".join([*said, *outdone(f"{name}.{ENDINGS[kind]}")])) + pictures
+
+
+def blueprint_away(gone, values, kind, name, more=False):
+    if len(values) > 1 or str(values[gone]).lower() not in ("true", "yes", "1") or more:
+        raise ToolError(f'{{"{gone}": true}} takes the blueprint away, and stands alone. Nothing was changed.')
+    work = jobs()
+    return shown("\n".join(["Set and saved: " + ", ".join(pieces.blueprint_gone(work, kind, name.lower(), ENDINGS[kind])), *work.notes]))
 
 
 def titled_copy(kind, name, values):

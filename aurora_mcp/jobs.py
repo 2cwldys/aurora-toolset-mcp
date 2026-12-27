@@ -50,6 +50,7 @@ import stage
 import talkbook
 import tilebook
 import tilesense
+import tokens
 import walk
 import wardrobe
 import ways
@@ -3225,6 +3226,7 @@ class Jobs:
         """Writes a whole conversation in one go and gives it to its speaker. lines as in write_conversation, speaker: who says it, by name, tag or blueprint"""
         files, haks = self.drv.check.files(), self.haks()
         lines, said = dialogs.understood(lines)
+        said += dict.fromkeys(note for line in dialogs.every(lines) for note in tokens.told(str(line["text"]), haks))
         for line in dialogs.every(lines):
             if line.get("quest_entry") and not line.get("quest"):
                 books.entry_of("", line["quest_entry"], files)  # says which quests there are
