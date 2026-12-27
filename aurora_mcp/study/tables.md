@@ -38,7 +38,7 @@ The answer lists each cell it changed, and says that the module does not use the
 
 ## Add to it
 
-New rows take the first free number, which `study_2da` names. Copy a row that is close to what you want and change what differs. For a spell, a feat, a class or a race, use `make_rule` instead: it writes the tables, texts and scripts together. See [Spells, classes and races](../libraries/rules/study/rules.md).
+New rows take the first free number, which `study_2da` names. Copy a row that is close to what you want and change what differs. For a spell, a feat, a class or a race, use `make_rule` instead: it writes the tables, texts and scripts together. See [Spells, classes and races](../libraries/rules/study/rules.md). And for what the game has already, a sentence is enough: *"arrows stack to 500"*, see [House rules in plain words](../libraries/recipes/study/tweaks.md).
 
 ## When it goes wrong
 

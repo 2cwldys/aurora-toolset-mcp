@@ -209,6 +209,15 @@ Say it in a sentence, and look at it before it is made:
 
 Your players need the hak and the .tlk with the texts; a release packs both. Try new rules in the game before they do.
 
+## House rules in plain words
+"Arrows stack to 500." "Potions weigh nothing, and a longsword costs 10 gold." "Wizards have a d6." "Half of the experience up to level 10." "Goblins walk faster." What the game does already, you change
+by saying it, and you need not know in which table it stands.
+
+You see what it was and what it will be, with a picture of the thing, before anything is written. After your yes it goes into a hak of your own, and is read back and compared. Several wishes in one
+sentence need one yes. "What have I changed so far?" lists it all, and "arrows back to how they were" takes one thing back. "What can I change?" has an example for each.
+
+Some wishes no table can grant, such as more damage for Fireball or larger ogres: then you hear why, and what does it instead.
+
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
 The agent first works out whether the tileset has tiles for it, and says so if not.

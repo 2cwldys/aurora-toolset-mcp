@@ -26,6 +26,7 @@ both have `appearance.2da` don't add up, the lower one is simply ignored. That i
 Look a row up before you use its number: numbers from memory are often wrong, and CEP and other packs add thousands of rows.
 
 ## Change a table
+**A number the game has already**, such as how many arrows stack, a price, a hit die or the experience? No table by hand: `make_rule("arrows stack to 500")`, guide `tweaks`. Else:
 1. `study_2da(table)`, then `study_2da(table, row)` for the row, or for one like the row you want.
 2. `change_2da(table, changes, hak)` starts from the version the module uses now, so the rows of its other haks stay in. For a new thing use
    `"row": "new"` with `copy_of` the most similar row, and set only what differs.

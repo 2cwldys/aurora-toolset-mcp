@@ -8,6 +8,7 @@ docs/PITFALLS.md merge=union
 *.lock text eol=lf
 **/kept/**/*.txt text eol=lf
 **/kept/*.txt text eol=lf
+aurora_mcp/libraries/recipes/recipebook/*.txt text eol=lf
 *.whl binary
 *.zip binary
 *.yml text eol=lf
