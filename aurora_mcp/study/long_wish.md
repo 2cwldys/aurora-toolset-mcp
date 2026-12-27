@@ -70,7 +70,6 @@ Each of these happened with the wish above.
 | The call the program writes for the cellar is refused: *"harborvillage has no building or door 'cellar' with a doorway"* | The program asks for a cellar inside the village, but a cellar lies under a house. Make the inside of the inn with `stairs down` first, and the cellar behind the stairs, as the [lesson](lesson_long_wish.md) does |
 | The barrels of the cellar are put into the village square | The first `new_area` names the cellar as a room of the village. Read where the answer says they are |
 | The count under a preview names the smugglers and barrels as *missing*, although they stand there | It looks only in the village. `review_area` counts what lies behind the doors |
-| `'begs the player' (Marta): Marta does stand` | Nothing makes her beg. Say it, or look at the picture |
 | *"her son Pim"* counts as *missing*, and its call is `a son Pim stands beside the Marta` | The words name nobody. Say the boy in a sentence of his own, as here, and call `make_person` with your own words |
 | *"Pim is a frightened boy who hides"* | `frightened` can only show in what he says, and `hides` is not used. Put him into a corner |
 | A step is taken out, and everything behind it fails | The answer says `LEFT OUT` for each such step. Make the step again another way |

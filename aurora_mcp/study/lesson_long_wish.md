@@ -85,9 +85,8 @@ review_area(area="The Salt Lantern", wish="A harbor village on a rainy night, wi
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 26 of 34. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
+| The list of the wish | 26 of 33. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
 | The same for `Harbor Village` and `Cellar` | They count the same way. What differs is which things stand behind a door |
-| `Not as they said` | `'begs the player' (Marta): Marta does stand`: nothing makes her beg. Look at the picture, or say so |
 | `Missing` | `'her son Pim'`: Pim is there, but the words *her son* name nobody. Say to the user that Pim is her son |
 | `No library can check` | *Under the tavern*, *pays 100 gold* and others: look at them yourself |
 | The doors | `verify_transitions` says `PASSED: 4 links.`: village, tavern and cellar, there and back |
