@@ -135,6 +135,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🌌&nbsp;**Skies** | [Painted from your words](docs/USING.md#skies-of-your-own): two moons, northern lights, a storm over the sea |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
+| 🧭&nbsp;**Patrols&nbsp;and&nbsp;maps** | [See who walks where](aurora_mcp/libraries/waypoints/study/patrols.md), learn why a guard stands still, and write notes on the map that players open |
+| 📏&nbsp;**The&nbsp;right&nbsp;size** | *"Is the crypt too empty? Does my module lead to level 5?"* [Answered with the numbers of the game's own areas](aurora_mcp/libraries/scaling/study/scaling.md) |
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
 | 📜&nbsp;**Stories** | Conversations with conditions, actions and script parameters, and journal entries |
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |
