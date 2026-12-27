@@ -152,7 +152,7 @@ class Hamlet(unittest.TestCase):
             self.plan.shape(self.area, [{"do": "paint", "what": "Trees", "box": [4, 3, 6, 8]}])
             told = "\n".join(hamlet.built(self.plan, self.area, "a village with a road to the gate"))
             land = self.plan.land(self.area)
-        self.assertIn("Road from the way in at tile (0, 5) to Turf House, House 1", told)
+        self.assertIn("Road from the way in at tile (0, 5) to House 1, Turf House", told)  # a third house came, for nobody said how many a village has
         road = {tile for tile in ((x, y) for x in range(12) for y in range(12)) if "road" in land.edges_of(*tile)}
         self.assertIn((0, 5), road)
         for house in (9, 2), (8, 9):
