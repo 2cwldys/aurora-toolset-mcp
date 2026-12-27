@@ -14,7 +14,7 @@ The toolset is an old 32-bit program with faults of its own. Most of what is bel
 
 ## Something is broken, or got lost
 The user says that their module doesn't open, that an area is gone, a door leads nowhere, or that you broke something. Then **`triage()` comes first**, before you open, undo or build anything.
-1. `triage()` for the module that is open or was worked in last, or `triage(module="NAME")`. It only reads, and it can read a file that neither the game nor the toolset can. It says whether the user's
+1. `triage()` for the module that is open or was worked in last, or `triage(module="NAME")`. "Check it with Moonglow" is the same call: it asks that toolset by itself if the user has it. It only reads, and it can read a file that neither the game nor the toolset can. It says whether the user's
    own module is untouched, what stops the file from opening, what players would run into, and what only looks odd. Each fault has a number, its place, and what mends it.
 2. Tell the user in two or three plain sentences: that their own module is safe, what is broken, and what the mending costs ("what was changed in the cellar since 22:41 is lost"). Ask once.
 3. After their yes `triage(mend="all")`, or some of them: `triage(mend="2, 3")`. "all" leaves out what they have to decide: a hak that nobody asks for any more, a script as it was before. These are

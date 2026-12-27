@@ -35,16 +35,17 @@ MEETS = Hook("lookup.MEETS")  # libraries that understand the whole question and
 
 class Steady:
     """What a library knows, and how one sees that it is still the same: FINDS.append(Steady(finds, goes_by)). goes_by(haks, data) -> what it depends on: texts, bytes, and Paths of files, or of folders for all that is
-    in them. It is asked at each question, so it is quick. finds(haks, data) -> [Find] is only asked when one of these has changed, or the library's own code. What it said is there for the next program, too"""
-    def __init__(self, finds, goes_by):
-        self.__wrapped__, self.goes_by = finds, goes_by  # so shelf.of knows whose it is
+    in them. It is asked at each question, so it is quick. finds(haks, data) -> [Find] is only asked when one of these has changed, or the library's own code. What it said is there for the next program, too.
+    guest: others wrote it, about more than what is done here. It answers what nobody here knows, and what is asked of them by name: "Moonglow, ..." begins each of its places with whose it is"""
+    def __init__(self, finds, goes_by, guest=False):
+        self.__wrapped__, self.goes_by, self.guest = finds, goes_by, guest  # so shelf.of knows whose it is
         self.code = catalog.Code(path for path in Path(finds.__code__.co_filename).resolve().parent.glob("*.py") if not path.name.startswith("test_"))
 
     def __call__(self, haks, data):
         return self.__wrapped__(haks, data)
 
     def source(self, name, haks, data, lines):
-        return Source(name, (self.code, *(file for one in self.goes_by(haks, data) for file in (below(one) if isinstance(one, Path) else [one]))), lambda: self(haks, data), lines)
+        return Source(name, (self.code, *(file for one in self.goes_by(haks, data) for file in (below(one) if isinstance(one, Path) else [one]))), lambda: self(haks, data), lines, guest=self.guest)
 
 
 def below(path):

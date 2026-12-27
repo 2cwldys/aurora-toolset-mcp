@@ -1,5 +1,6 @@
-"""Runs a test file as GitHub's computers do: as_github.py FOLDER windows|linux|here FILE [names of tests]
+"""Runs a test file as GitHub's computers do: as_github.py FOLDER windows|linux|plain|here FILE [names of tests]
 Always without the game, wherever it is installed here. linux: file names and Node.js as the server has them there, where it runs through Wine.
+plain: with a Python that has none of our packages, as a job has it that only says python3.
 It names the tests that would do something else with the game: those that are skipped for want of it, and those that look for it and find none. The harness runs them once more with
 "here": with the game of this computer, and with an empty folder instead of the user's own, so nothing of theirs is touched, and nothing of theirs changes what comes out.
 windows: the folder for what is only needed for a while has a short name there, C:\\Users\\RUNNER~1\\..., and it has one here, too. A path that was compared with the long name of the same folder is no longer found then.
@@ -36,6 +37,12 @@ def only_if_told(real, missed, *told):
         raise FileNotFoundError(f"Could not locate NWN; try setting {told[0]}")
     find.cache_clear = getattr(real, "cache_clear", lambda: None)  # a test that says another folder wants to forget the one before
     return find
+
+
+def without_packages():
+    """From now on this is a Python as Linux brings it: what we carry along isn't there, and nothing that only Windows has"""
+    sys.path[:] = [path for path in sys.path if "site-packages" not in Path(path).parts]
+    sys.modules["winreg"] = sys.modules["winsound"] = None
 
 
 def forget():
@@ -158,6 +165,9 @@ def main(root, system, file, names):
         forget()
         import find_game  # noqa: F401  it looks for the game, and tells the others by the environment
         forget()
+    if system == "plain":
+        without_packages()
+    elif system != "here":
         from nwn import environ
         environ.get_install_directory = only_if_told(environ.get_install_directory, missed, "NWN_ROOT")
         environ.get_user_directory = only_if_told(environ.get_user_directory, lambda: None, "NWN_HOME", "NWN_USER_DIRECTORY")

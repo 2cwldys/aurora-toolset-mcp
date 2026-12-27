@@ -48,6 +48,7 @@ class Page(unittest.TestCase):
     def test_what_comes_next_cannot_be_done_by_hand_yet(self):
         """The one line of the page that a person writes: it names nothing that is there by now"""
         rows = {"the ground of an area": ("The ground", "Paint terrain"), "new blueprints of the kinds that words don't make yet": ("Palettes, blueprints and wizards", "Make a new one"),
+                "copies of an area": ("The ground", "Copy an area"), "taking an area away": ("The ground", "Take an area away"),
                 "conversations": ("Conversations", "Begin a new one"), "scripts": ("Scripts", "Begin a new one, change it, save it")}
         hand = {(row.part, row.what): row.hand for row in ROWS}
         for one in re.split(r", (?:and after that )?| and ", re.search(r"\*\*What comes next, in this order:\*\* (.+)\.", TEXT)[1]):

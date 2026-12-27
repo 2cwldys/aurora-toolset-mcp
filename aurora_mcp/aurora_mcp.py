@@ -1491,7 +1491,7 @@ def to_be_mended(given):
 
 @tool
 def triage(module: str = "", mend: str = "") -> str:
-    """When something is broken or got lost, also in a file that nothing can open: what stops it, what players run into, what looks odd, what mends each. Only reads.
+    """When something is broken or got lost, also in a file that nothing can open: what stops it, what players run into, what looks odd, what mends each. Moonglow is asked, too, if it is here. Only reads.
     mend="2, 3" or "all", after the user's yes: mends that in the agent's copy.
 
     module: its name, or nothing for the one that is open or was worked in last. It says first whether the user's own module is untouched: that one is never written to.
@@ -1507,7 +1507,7 @@ def triage(module: str = "", mend: str = "") -> str:
         unsaved = " What isn't saved yet isn't looked at: save_module() first." if opened and not session.nothing_to_save(0.2) else ""
         hidden = ingame.hiding([str(one["Mod_Hak"]) for one in load_gff(case.files["module.ifo"])[0].get("Mod_HakList", ())]) if "module.ifo" in case.files else ()
         return "\n".join(filter(None, [
-            f"{'NOTHING WAS MENDED YET, for nobody has seen what is wrong. Tell the user, then call it again. ' * bool(mend)}{remedies.opens(case, newmodule.ours(file, DATA))}{unsaved}", remedies.of_their_own(case, Original(file, DATA, OPT_OUT).known()), case.told(),
+            f"{'NOTHING WAS MENDED YET, for nobody has seen what is wrong. Tell the user, then call it again. ' * bool(mend)}{remedies.opens(case, newmodule.ours(file, DATA))}{unsaved}", remedies.of_their_own(case, Original(file, DATA, OPT_OUT).known()), case.told(), *case.second(),
             f"IN THE WAY: {len(hidden)} files in the game's folder development are shown instead of those in the module's haks: {', '.join(hidden[:8])}. show_in_game(\"off\") takes ours away." if hidden else "",
             *(f"NEVER SAVED: what a toolset that was cut off had open lies in {folder}." for folder in sorted((DATA / "backups").glob("not_closed_*"))[-1:] if folder.stat().st_mtime > file.stat().st_mtime)]))
     if holds_it := next((one for one in editors.EDITORS if one.holds(file) and not (opened and session.editor is one)), None):
@@ -2242,7 +2242,9 @@ def found_here(question, search):
         if len(said) > 1 and " hit" in said[0] and "none with all" not in said[0]:
             rows.append((0.8, lookup.Find("the user's store", f'store("look", "{words}")', said[1])))
     met = [(shelf.of(meets), found) for meets in lookup.MEETS if (found := meets(question, module_haks(), DATA))]
-    return out + lookup.joined(rows, [one for _, found in met for one in found], {page for library, _ in met if library for page in library.pages()})
+    out += lookup.joined(rows, [one for _, found in met for one in found], {page for library, _ in met if library for page in library.pages()})
+    theirs, named = search.guests_say(question)
+    return lookup.joined(out, theirs) if named else out + theirs  # what others wrote stands behind all that is known here, unless they are asked and have more to say
 
 
 def words_out(question, search):
@@ -3089,8 +3091,7 @@ def verify_object(area: str, match: str, x: float | None = None, y: float | None
 # ---- gameplay ----------------------------------------------------------
 @tool
 def verify_transitions() -> str:
-    """List every door and trigger link between saved areas, and check that each leads to one existing target, and that linked
-    doors lead back."""
+    """List every door and trigger link between saved areas, and check that each leads to one target, and back."""
     links, problems = gameplay.transitions(now().check.files())
     return checked((bool(links) and not problems, "; ".join(problems[:30]) or f"{len(links)} links.")) + "\n" + brief.table(links)
 

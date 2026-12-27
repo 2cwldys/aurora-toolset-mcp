@@ -8,7 +8,7 @@ import { Middle } from './middle.js';
 import { Palette } from './palette.js';
 import { newArea } from './newarea.js';
 import { Preview } from './preview.js';
-import { $, call, during, element, notice, read, reply } from './small.js';
+import { $, call, during, element, notice, quieten, read, reply } from './small.js';
 import { Tree } from './tree.js';
 
 const LOOKS = new Set(['utc', 'uti', 'utp', 'utd']); // blueprints that one can look at
@@ -44,7 +44,11 @@ async function choose(key, go = false) {
   const [how, what] = shownFor(key);
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how) {
-    if (middle.key !== what) await during('Drawing. The first time a place takes a moment', middle.show(what));
+    if (middle.key !== what) {
+      if (hands?.held?.kind === 'ground') hands.free(); // another place has another ground
+      await during('Drawing. The first time a place takes a moment', middle.show(what));
+      if (!$('palette').hidden) await palette.ground(middle.area);
+    }
     if (chosen === key) middle.choose(key, go);
   }
 }
@@ -92,24 +96,34 @@ function does(tool, given, hand, fresh = false) {
   return inRow(() => done(tool, given, hand, fresh));
 }
 
-const SEEN = /^((Set and saved|Saved [\w-]+|OK): |Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
+const SEEN = /^((Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
 
 const HEAR = /not used|not understood|leads? nowhere|\b(LOOK|NOT|NO ROOM|LEFT OUT|FAILED)\b/;
+const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only)\b/;
 const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|make_[a-z]+)\b/;
 
 /** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
+/** Why something wasn't done, for a person: they see which tiles are meant, and an agent's way out is none of theirs */
+const plainly = (why) => why.replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
+  .split(/(?<=\.) /).filter((one) => !AGENTS.test(one)).join(' ');
+
 async function done(tool, given, hand, fresh) {
   const had = new Set(tree.keys());
   let [theirs, worked] = [false, true];
+  quieten(); // what went wrong before is over
   try {
     const said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = tool === 'new_area' ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
-  } catch (err) { wrong(err); worked = false; }
+  } catch (err) {
+    wrong(new Error(plainly(err.message)));
+    hands.ground.refused(err.message);
+    worked = false;
+  }
   if (worked && given.values?.Remove) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
   await renew().catch(wrong);
   if (theirs) await light(had).catch(wrong);
@@ -166,7 +180,7 @@ async function side(name) {
   $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : 'Search in the palettes (/)';
   tree.search('');
   palette.tree.search('');
-  if (name === 'palette') await palette.show(module.blueprints); else hands?.free();
+  if (name === 'palette') { palette.area = middle.area; await palette.show(module.blueprints); } else hands?.free();
 }
 
 let row = Promise.resolve();
@@ -247,7 +261,7 @@ async function enter(at = '') {
   middle ??= new Middle((key) => choose(key).catch(wrong));
   if (!hands) {
     hands = new Hands(middle, does);
-    Object.assign(hands, { freed: () => palette.free(), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1) });
+    Object.assign(hands, { freed: () => palette.free(), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
   }
   middle.clear();

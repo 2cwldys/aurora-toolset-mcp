@@ -307,6 +307,31 @@ class Taken(unittest.TestCase):
         self.assertEqual((ground.stands(*there["WOLF_1"]), there["WOLF_2"]), (True, (37, 37)), "Only who has to, and to where one can stand")
         self.assertNotIn("MOVED", self.call("place", area="Hall", things=[{"kind": "placeable", "what": "plc_chest1", "x": 30, "y": 30}]), "It is told once")
 
+    def test_who_comes_in_while_the_file_is_closed_stands_in_no_wall_either(self):
+        """A castle that is made whole is put into the file itself. A king stood in its wall, and no save had looked at him"""
+        self.walled()
+        session, free = aurora_mcp.session, self.wolves()["WOLF_1"]
+
+        def written():
+            files = dict(modfile.read(session.module.read_bytes()).files)
+            root, kind = load_gff(files["hall.git"])
+            root["Creature List"][0] |= {"XPosition": gff.Float(12), "YPosition": gff.Float(12)}
+            modfile.write(session.module, files | {"hall.git": packed(root, kind)})
+
+        def opened_again():
+            CLOSE(True)
+            written()
+            with mock.patch.multiple(aurora_mcp, open_module=OPEN, close_toolset=CLOSE):
+                aurora_mcp.open_again(session.module, session)
+
+        for way in (lambda: aurora_mcp.jobs().renewed(written), opened_again):
+            aurora_mcp.session.moved = ()
+            way()
+            self.assertEqual([one.partition(" to ")[0] for one in aurora_mcp.session.moved], ["MOVED WOLF_1 from (12, 12)"])
+            self.assertFalse(aurora_mcp.session.nothing_to_save(), "The end of the call saves it")
+            self.assertTrue(aurora_mcp.session.save()[0])
+            self.assertEqual(self.wolves()["WOLF_1"], free)
+
     def test_whom_the_user_has_in_a_wall_stays_there(self):
         """The walk map of a tileset of somebody's own may be wrong, and what stood there at the last save is the user's"""
         self.walled()

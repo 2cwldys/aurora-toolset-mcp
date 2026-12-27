@@ -1796,6 +1796,25 @@ class Tests(WithToolset):
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
             self.assertEqual(work.find_object("a", "T - hree")[0][-1], "Keg")  # a window of the toolset makes "Three" of such a tag
 
+    def test_a_thing_with_a_colored_name_is_found_in_the_toolsets_list(self):
+        """The list shows the signs of the color. The chest was placed, and nothing of it could be changed any more"""
+        import background, colortext
+        gold = colortext.written("<gold>Chest of Embers</gold>")
+        self.drv.check = mock.Mock(files=lambda: {"a.git": as_gff(struct(**{"Placeable List": gff.List([gff.Struct(9, Tag=gff.CExoString("RUNE_CHEST"), LocName=gff.CExoLocString(
+            0xFFFFFFFF, {GenderedLanguage.from_id(0): gold}), X=gff.Float(1.0))])}), b"GIT ")}, fields=lambda *_: "A")
+        work, self.desk.branch_rows = jobs.Jobs(self.drv, None, None), lambda hwnd, path: [("Chest", 11), (gold, 12)]
+        self.assertIn("<c", gold)
+        with mock.patch.multiple(work, tree=lambda module: 1):
+            for said in ("RUNE_CHEST", "Chest of Embers"):
+                self.assertEqual(work.find_object("a", said), (["Areas", "A", "Placeables", gold], None))
+        desk, tree = background.BackgroundWindow.__new__(background.BackgroundWindow), {0: [("Placeables", 1)], 1: [("Chest", 2), (gold, 3), ("Chest of embers", 4)]}
+        desk.pid, desk.children_of = 1, lambda hwnd, item, memory: tree.get(item, [])
+        found = lambda name: [row for _, row in desk.follow(9, ["placeables", name])]
+        with mock.patch.object(background, "Scratch"):
+            self.assertEqual((found(gold), found("chest"), found("Chest of Embers")), ([3], [2], [4]))  # as it stands there comes first
+            tree[1].pop()
+            self.assertEqual((found("Chest of Embers"), found("Embers")), ([3], []))
+
     def test_a_job_that_failed_leaves_no_window_behind(self):
         """Behind the open Creature Properties nothing else could be done, and a small model tried for fifteen minutes"""
         server, there, pressed = aurora_mcp, [{"hwnd": 1, "class": "TfrmFrame"}, {"hwnd": 2, "class": "TdlgOptions"}], []
@@ -2729,12 +2748,12 @@ class Tests(WithToolset):
 
     def test_the_original_game_can_be_searched(self):
         import reference
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(reference.tilebook, "shipped", dict):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(tilebook, "shipped", dict):
             with self.assertRaisesRegex(ValueError, "submodule update.*NWNEEGameData"):
                 reference.search("GetLastKiller")
             # without those files the installed game itself is searched
             game = {"nw_door.nss": b"void main()\r\n{\r\n    ActionOpenDoor(oDoor);\r\n}", "doors.2da": b"2DA V2.0\n\n   LABEL SOUND\n0  Oak  1\n", "nw_door.ncs": b"ActionOpenDoor"}
-            with mock.patch.object(reference.tilebook, "shipped", lambda: game):
+            with mock.patch.object(tilebook, "shipped", lambda: game):
                 self.assertEqual(reference.search("actionopendoor"), ["nw_door:3  ActionOpenDoor(oDoor);"])
                 self.assertEqual(reference.search("oak", "tables"), ["doors.2da  LABEL SOUND", "    0 Oak 1"])
                 self.assertEqual(reference.search("doors.2da", "tables"), ["doors.2da\n2DA V2.0\n\n   LABEL SOUND\n0  Oak  1"])
@@ -3168,7 +3187,7 @@ class Tests(WithToolset):
         for one in homes:  # among their own people in the palette, those of a new race under Other, and a monster stays where it is
             creatures.at_home(one)
         self.assertEqual([int(one["PaletteID"]) for one in homes], [43, 44, 45, 3])
-        for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
+        for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Faction": "pc"}, "faction PC is for the players .* Defender"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
                               ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):
             with self.assertRaisesRegex(ValueError, words):

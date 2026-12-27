@@ -267,7 +267,7 @@ guide models ~ Bends and walking: armor clips through the body; cloth stretches 
 guide models ~ model_for_blender: take a model of the game as a template; how big is a troll; export a model from the game
 guide models ~ Call the tool again: new version of my model; replace the model later; change my model
 guide module ~ the editor for files: no toolset on this computer; aurora is not installed; can I make a module without the toolset; build modules when I have no toolset; I do not own the toolset; build without a window; toolset is missing; do not open the toolset; on linux or mac; only with files; without starting anything; use the other editor; take the toolset again; switch between the files and the toolset
-guide module ~ Not there yet: what does not work without the toolset
+guide module ~ What lies on the ground is made there: what does not work without the toolset
 guide module ~ The user has the copy open: may I open the module at the same time
 guide module ~ File > New: start a new module; create an empty module; first steps; begin my own adventure; I have never done this; what do I do first; how does one begin; I am a beginner
 guide module ~ note the old one: change a setting of the module
@@ -433,7 +433,7 @@ guide transitions ~ names the TAG: leave the house again
 guide transitions ~ Plan it first: list of all ways between the areas; world map of connections
 guide transitions ~ unique tag: name of a door for the link; same tag twice; wrong door
 guide transitions ~ Door to door: enter a house; way into the cave; door of the inn leads inside; walk into the shop; stairs that lead down
-guide transitions ~ Link them in one go: set up the link of a door by hand; both directions; way back does not work
+guide transitions ~ joins doors and triggers both ways: set up the link of a door by hand; both directions; way back does not work
 guide transitions ~ A locked door: door needs a key; lock a door; who has the key; close the door for good; pick the lock
 guide transitions ~ Mod_Entry_Area: no start location; players cannot start
 guide transitions ~ verify_transitions: door does nothing; the door leads to the wrong place; transition does not work; check all doors; stuck in the area with no way back

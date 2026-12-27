@@ -63,9 +63,11 @@ class Pages(unittest.TestCase):
     def test_each_kind_of_check_has_its_live_badge_in_the_readme(self):
         """A new file in .github/workflows needs one, too. Each shows what its last run on main said, and leads to it"""
         text, place = (ROOT / "README.md").read_text("utf-8"), r"github\.com/2cwldys/aurora-toolset-mcp/actions/workflows/([\w.-]+)"
-        badges = re.findall(rf'<a href="https://{place}\?query=branch%3Amain"><img src="https://img\.shields\.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/([\w.-]+)\?branch=main&label=\w+&[^"]*" alt="[^"]{{12,}}"', text)
+        badges = re.findall(rf'<a href="https://{place}\?query=branch%3Amain"><img src="https://img\.shields\.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/([\w.-]+)\?branch=main&label=[\w%]+&[^"]*" alt="[^"]{{12,}}"', text)
         self.assertEqual(sorted(leads for leads, _ in badges), sorted(file.name for file in (ROOT / ".github" / "workflows").glob("*.yml")))
         self.assertTrue(all(leads == shows for leads, shows in badges), badges)
+        live = re.findall(r'<img src="https://img\.shields\.io[^>]*>', text)
+        self.assertEqual({re.search(r'height="(\d+)"', one)[1] if "height=" in one else "" for one in live}, {"18"}, "at that height they fit in one row, see the remark above them")
 
     def test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back(self):
         text = (ROOT / "README.md").read_text("utf-8")
@@ -355,6 +357,11 @@ class Counts(unittest.TestCase):
 
 class Theirs(unittest.TestCase):
     """What others write and agents read here. GitHub fetches it for this, so a pull request of dependabot is tried with their newest state"""
+    def test_what_reads_it_needs_none_of_our_packages(self):
+        """GitHub's look at the docs has a plain Python. The harness runs this file with such a one, too, also where Moonglow isn't fetched"""
+        import moonglow
+        self.assertTrue(callable(moonglow.findings))
+
     @unittest.skipUnless((ROOT / "submodules/moonglow-toolset/docs/findings.md").is_file(), "Moonglow isn't fetched here")
     def test_what_the_makers_of_moonglow_found_out_can_be_read(self):
         import moonglow

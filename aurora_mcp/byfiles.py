@@ -230,17 +230,18 @@ class Open(plans.Still):
         """The notes of an area belong to what stands there now"""
         self.noted[area] = self.check.kept.get(f"{area}.git"), self.check.kept.get(f"{area}.gic")
 
-    def touched(self):
-        """The areas that are new or other than at the last save"""
-        kept, before = self.check.kept, self.on_disk
+    def touched(self, before=None):
+        """The areas that are new or other than at the last save. before: other files to compare them with"""
+        kept, before = self.check.kept, self.on_disk if before is None else before
         return [name[:-4] for name in kept if name.endswith(".are") and f"{name[:-4]}.git" in kept and any(kept[f"{name[:-4]}.{part}"] != before.get(f"{name[:-4]}.{part}") for part in ("are", "git"))]
 
-    def freed(self):
+    def freed(self, before=None):
         """New ground may come under somebody, or a library puts them too near to a wall, and then they stand in it. The toolset never saves such an area, and Jobs.free_creatures moves them there. Here they go to
-        the nearest free spot, too, and so does the place where players begin. Whoever stood in a wall at the last save already stays: that is the user's -> [what is to be told]"""
-        kept, before, haks, said, (info, head) = self.check.kept, self.on_disk, self.its_haks(), [], load_gff(self.check.kept["module.ifo"])
+        the nearest free spot, too, and so does the place where players begin. Whoever stood in a wall at the last save already stays: that is the user's. before: see came_in
+        -> [what is to be told]"""
+        kept, before, haks, said, (info, head) = self.check.kept, self.on_disk if before is None else before, self.its_haks(), [], load_gff(self.check.kept["module.ifo"])
         spot = lambda one, start="": tuple(round(float(one.get(f"Mod_Entry_{side}" if start else f"{side}Position", 0)), 3) for side in "XY")
-        for area in self.touched():
+        for area in self.touched(before):
             ground, (root, kind) = load_gff(kept[f"{area}.are"])[0], load_gff(kept[f"{area}.git"])
             try:
                 paths = walk.Walk(kept[f"{area}.are"], tilebook.load(str(ground["Tileset"]), haks), haks)
@@ -266,6 +267,10 @@ class Open(plans.Still):
                 said.append(f"MOVED {who} from ({old[0]:g}, {old[1]:g}) to ({x:g}, {y:g}) m in {area}: nobody can stand on the ground there. Tell the user.")
             kept[f"{area}.git"], kept["module.ifo"] = packed(root, kind), packed(info, head) if begins else kept["module.ifo"]
         return said
+
+    def came_in(self, before):
+        """A place that is made whole is written into the module's file while that is closed, and no save has looked at who stands there. before: the files as they were then"""
+        self.moved = [*self.moved, *self.freed(before)]
 
     def finished(self):
         """What is still to be done to the files before they are written"""
@@ -392,9 +397,10 @@ class Open(plans.Still):
     def goes_on(self, had):
         """This module was closed and opened again in the middle of a call, for a hak that only counts from then on. had: how it was open before. All of its steps can still be undone, and what was
         done to the file meanwhile is a part of this call"""
-        self.past, self.at, self.doing, self.saves = had.past, had.at, had.doing, had.saves + 1
+        self.past, self.at, self.doing, self.saves, self.moved = had.past, had.at, had.doing, had.saves + 1, had.moved
         if had.on_disk != self.on_disk:
             self.remember(had.on_disk, had.head)
+            self.came_in(had.on_disk)
 
     def can(self, way):
         """The words of the step that "undo" or "redo" is about, or None"""
@@ -611,10 +617,12 @@ class Work(sheets.Sheets):
 
     def renewed(self, between=None):
         self.drv.close()
+        before = self.drv.on_disk
         if between:
             with from_outside(self.drv.module, self.drv):
                 between()
         self.drv.open()
+        self.drv.came_in(before)
 
     def start_at(self, area, x, y, facing=0.0):
         info, kind = load_gff(self.drv.check.kept["module.ifo"])

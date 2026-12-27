@@ -69,7 +69,7 @@ Afterwards both files were compared field by field, and nothing was lost.
 
 It has no windows to show you. Whatever takes a click there is refused, and the agent is told which tool does it instead.
 
-All of it, tool by tool, stands on the page [Without a toolset](../../docs/WITHOUT_TOOLSET.md). A program measures that page anew after each change.
+Why both build the same is told on the page [One engine, two editors](editors.md). All of it, tool by tool, stands on the page [Without a toolset](../../docs/WITHOUT_TOOLSET.md). A program measures that page anew after each change.
 
 ## When it goes wrong
 

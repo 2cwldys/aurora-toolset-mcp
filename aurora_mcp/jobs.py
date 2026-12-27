@@ -264,7 +264,7 @@ class Jobs:
         path = ["Areas", self.listed(area), "Creatures"]
         rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
         for n, name in enumerate(rows):
-            if name.lower() not in called:
+            if colortext.plain(name).lower() not in called:
                 continue
             self.do("choose", path=[*path, name], then="Adjust Location", **({"number": rows[:n].count(name) + 1} if rows.count(name) > 1 else {}))
             self.opened()
@@ -1735,11 +1735,7 @@ class Jobs:
 
     def ready_for(self, land, group, x, y, turns):
         """The land with the ground this building needs there, if the tileset has tiles for all of it"""
-        try:
-            goal = land.prepared(group, x, y, turns)
-        except ValueError:
-            return None
-        return goal if goal and not goal.missing() and not goal.group_problem(group, x, y, turns) else None
+        return land.ready(group, x, y, turns)
 
     def fitting(self, land, group, x=None, y=None, most=8):
         """Where a building fits, the nearest first, in words."""
@@ -2480,7 +2476,7 @@ class Jobs:
         called = {tag.lower(), *names_of(entry)}
         path = ["Areas", self.listed(area), {"store": "Merchants"}.get(kind, f"{kind.capitalize()}s")]
         rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
-        hits = [(name, rows[:n].count(name) + 1 if rows.count(name) > 1 else None) for n, name in enumerate(rows) if name.lower() in called]
+        hits = [(name, rows[:n].count(name) + 1 if rows.count(name) > 1 else None) for n, name in enumerate(rows) if colortext.plain(name).lower() in called]  # the list shows the signs of a colored name
         same = [e for e in root[listed_in] if names_of(e) & names_of(entry)]
         if len(same) == len(hits):  # most likely in the file's order
             hits.insert(0, hits.pop(same.index(entry)))

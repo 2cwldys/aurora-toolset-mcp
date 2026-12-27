@@ -178,6 +178,8 @@ class Shown(Window):
             self.assertGreater(len(rows), asking.FEW, label)
             self.assertEqual([row for row in rows if row[1] != row[1].strip()], [], label)
         self.assertEqual(self.fields("thing:hall/creature/0")[1]["Portrait"]["rows"][0][:2], [0, "None"])
+        self.assertEqual([[row[0] for row in self.fields(key)[1][label]["rows"]][:2] for key, label in (("thing:hall/creature/0", "Faction"), ("thing:hall/placeable/0", "Belongs To Faction"))],
+                         [["Hostile", "Commoner"], ["PC", "Hostile"]])  # a chest may be the players', somebody who is made may not
         self.assertIn("There is no list of nothing", reads(aurora_mcp.its_choices, "of nothing")["trouble"])
         self.assertEqual(len(reads(aurora_mcp.its_choices, "colors of Hair")["colors"]), 176)
 
@@ -381,6 +383,9 @@ class Checked(Window):
         there = SimpleNamespace(installed=lambda: True, verify=lambda module: said if module == self.file else None)
         with mock.patch.object(whatswrong.second, "extra", there):
             self.assertEqual(self.finds("moonglow"), {("It has no tag", "thing:hall/placeable/1", True), ("Other.2da: row 12 has no model", "", False), ("Nw_c2_default9.ncs is missing", "blueprint:ada.utc", False)})
+        there.verify = mock.Mock(side_effect=type("Problem", (Exception,), {})("its answer has no end"))
+        with mock.patch.object(whatswrong.second, "extra", there):
+            self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"trouble": "Moonglow couldn't look at it: its answer has no end"})
         gone = SimpleNamespace(installed=lambda: False, unfit=lambda: "", costs=lambda: "63 MB from github.com")
         with mock.patch.object(whatswrong.second, "extra", gone):
             self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"who": "moonglow", "title": "Moonglow", "there": False, "costs": "63 MB from github.com", "many": 0, "found": []})

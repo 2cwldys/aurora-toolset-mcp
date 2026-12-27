@@ -598,6 +598,11 @@ class Stage:
         about = [kind, str(entry.get("TemplateResRef") or "").lower(), str(entry.get("Tag") or "")]
         return piece.thing | {"at": at, "turn": round(turn, 1), "is": about, "looks": round(turn + (0 if kind == "creature" else 180)) % 360} | adjusted(entry)  # a model of a thing looks to the south at first
 
+    def lying(self, name, tileset, tiles):
+        """A piece of ground by itself, for a small picture or at somebody's mouse. tiles: [(x, y, tile, quarter turns, meters up)]"""
+        ground, _, flames, _ = self.ground(tiles, tileset)
+        return self.written(name, {"title": name, "tiles": ground, "things": flames})
+
     def buildings(self, name, title, tileset, entries, **words):
         """Buildings of a tileset side by side"""
         x = y = deep = 0

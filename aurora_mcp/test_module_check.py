@@ -129,6 +129,20 @@ class Chains(unittest.TestCase):
             module_check.with_variables(chest, {"AU_RINGS_NEXT": "au_react"})  # a circle comes to an end
             self.assertEqual(module_check.scripts_of(chest, "OnOpen"), ["au_react", "au_ambush"])
 
+    def test_two_that_run_what_was_there_before_never_run_each_other(self):
+        """Each keeps the one before it, and the first one is put there again after the second: a text at a chest that hands out finds, and then other finds"""
+        area, git = gff.Struct(0, OnEnter=gff.ResRef("my_own")), gff.Struct(0)
+        row = lambda: module_check.scripts_of(area, "OnEnter", git)
+        with mock.patch.object(module_check, "CHAINS", [{"au_a": "A_NEXT"}, {"au_b": {"OnEnter": "B_NEXT"}}, {"au_c": "C_NEXT"}]):
+            self.assertEqual([module_check.in_front(area, "OnEnter", script, git) for script in ("au_a", "au_b", "au_a", "au_c", "au_b")], [True, True, False, True, False])
+            self.assertEqual((row(), module_check.variables_of(git)), (["au_c", "au_b", "au_a", "my_own"], {"A_NEXT": "my_own", "B_NEXT": "au_a", "C_NEXT": "au_b"}))  # of an area the variables stand in another file
+            self.assertEqual([module_check.taken_out(area, "OnEnter", script, git) for script in ("au_b", "au_b", "au_c")], [True, False, True])
+            self.assertEqual((row(), module_check.variables_of(git), module_check.variables_of(area)), (["au_a", "my_own"], {"A_NEXT": "my_own"}, {}))
+            with self.assertRaisesRegex(ValueError, "au_d keeps no other script at OnEnter"):  # its library forgot to say where
+                module_check.in_front(area, "OnEnter", "au_d", git)
+            self.assertTrue(module_check.taken_out(area, "OnEnter", "au_a", git))
+            self.assertEqual((row(), module_check.variables_of(git)), (["my_own"], {}))
+
 
 class Heads(unittest.TestCase):
     """People and other programs read what stands before the files: a description in each language, and its number in the game's own texts"""
