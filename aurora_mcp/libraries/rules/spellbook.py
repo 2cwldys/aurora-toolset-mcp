@@ -190,10 +190,16 @@ def name_in(text):
     return "", text
 
 
+WEAPON = (r"\s*(?:an?|the|two|three|some)?\s*(?:[a-z+\d-]+ ){0,3}?(?:\w*swords?|\w*hammers?|\w*spears?|\w*staff|scimitars?|rapiers?|katanas?|kukris?|kamas?|sickles?|scythes?|halberds?|flails?|clubs?|morningstars?|"
+          r"tridents?|slings?|shields?)\b(?=\s*(?:$|[,;.]|(?:called|named|with|that (?:gives?|has|is|does|deals?|regenerates?))\b))")
+
+
 def is_spell(text, haks=()):
     """Whether a sentence is about a spell, and not about a person, a weapon or a thing"""
     low = name_in(str(text))[1].lower()
     if re.search(r"\b(?:swords?|\w*axes?|\w*bows?|maces?|hammers?|daggers?|staff|spears?|rings? of|amulets?|scrolls?|potions?|wands?|helmets?|cloaks?|traps?)\b(?! of (?:light|fire|ice))", re.sub(r"\b(?:of|like) .*", "", low)):
+        return False
+    if re.match(WEAPON, low) and not re.search(r"\b(?:spell|cantrip)s?\b", low):  # "a longsword called Winterbite, 1d6 cold damage"
         return False
     if hit := re.match(r"\s*(?:a spell |something |one )?(?:like|similar to|a copy of|same as)\s+(?:the spell |a |the )?(.+)", low):
         return any(re.match(rf"{re.escape(name)}(?!\w)", hit[1]) for name in names_of_spells(haks))

@@ -764,6 +764,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A longsword called Sunray, +2, 1d6 fire damage" was shown as a spell** (`libraries/rules/spellbook.py`, `is_spell`): dice and the word damage made a spell of whatever was no sword, axe or bow,
+  and the list of weapons knew neither longsword nor scimitar. A sentence that begins with a kind of weapon or shield is about that thing. Test: test_which_sentences_are_spells
 - **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is
   enough if no other one begins like that, and if one does, the answer asks which. Test: test_half_a_name_is_enough_if_only_one_begins_so.
 - **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there
