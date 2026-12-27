@@ -27,7 +27,8 @@ GitHub's computers have no Neverwinter Nights, and waiting there for an answer i
 |---|---|---|
 | `checks.yml` | a push to main or `try/`, a pull request | Does it set up, compile and pass its tests? Do old wishes come out as they did? Is it slower? Are docs, patch notes and secrets in order? Does it run through Wine (experimental)? |
 | `previewer.yml` | the same | Do both servers and the page work, and does a real browser draw a room? |
-| `codeql.yml` | a push to main, a pull request, once a week | GitHub's own scan for security faults |
+| `codeql.yml` | a push to main, a pull request, once a week | Are there security faults in the code? GitHub's own scan |
+| `security.yml` | a push to main or `try/`, a pull request, once a week | Is a key, a password, an address or a private name in anything that was ever committed? Our own rules, and gitleaks as a second pair of eyes |
 | `wiki.yml` | a change of the wiki, once a week | Does each page say what the docs say? |
 | `wiki.yml` | every job of main is green | No question: the wiki is made anew from main, unless somebody's own harness was first. So it follows a merge with the button, too |
 
