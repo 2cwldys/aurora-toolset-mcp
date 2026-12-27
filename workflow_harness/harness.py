@@ -35,7 +35,8 @@ from typing import NamedTuple
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-import what_changed  # noqa: E402  (beside this file)
+import every_workflow  # noqa: E402  (beside this file)
+import what_changed  # noqa: E402
 import wiki  # noqa: E402
 from causes import explained  # noqa: E402
 
@@ -62,7 +63,7 @@ class Check(NamedTuple):
     name: str
     command: list
     folder: Path
-    jobs: tuple = ()  # those of checks.yml that do this on GitHub. It is skipped here when all of them are
+    jobs: tuple = ()  # those that do this on GitHub, of checks.yml, or "security.yml: ours". It is skipped here when all of them are
     again: tuple = ()  # what runs those of its tests with the game that were skipped without it
     game: bool = False  # it needs the installed game and much of the computer. Two of these at the same time are enough
 
@@ -125,6 +126,8 @@ def checks(folder, base="origin/main"):
     node, tiles = shutil.which("node"), ROOT / "nwntilemaker"  # its packages are only in the folder where it was set up
     if node and (tiles / "node_modules").is_dir():
         out += [Check("tile maker", [node, "--test", "tools/test/*.test.js"], tiles, ("tilesets",)), Check("tile maker's examples", [node, "tools/tileforge.js", "list"], tiles, ("tilesets",))]
+    for one in every_workflow.found(folder, [check.command for check in out], test_files(folder), base):  # also of a workflow that nobody has told this file about
+        out += [Check(f"{one.file}: {one.name}{f' {n}' if len(one.command) > 1 else ''}", [*words], folder / one.folder, ((one.job,) if one.file == every_workflow.MAIN else (f"{one.file}: {one.job}",))) for n, words in enumerate(one.command, 1)]
     return out
 
 
@@ -141,12 +144,12 @@ def to_do(folder, commit, here, every, base):
     def choice(before):
         if before not in choices:
             changed = git("diff", "--name-only", "--no-renames", before, *([] if here else [commit])).splitlines() + (git("ls-files", "--others", "--exclude-standard").splitlines() if here else []) if before else None
-            choices[before] = what_changed.choose(plan, changed)
+            choices[before] = {*what_changed.choose(plan, changed).run, *every_workflow.touched(folder, changed)}
         return choices[before]
     for one in every:
         marks = parts.get(one.name, ())
         before = min((mark for mark in (*known, *(mark.split()[0] for mark in marks)) if mark in line), key=line.get, default="")
-        if not one.jobs or (here or mark_of(one, commit, base) not in marks) and {*one.jobs} & {*choice(before).run}:
+        if not one.jobs or (here or mark_of(one, commit, base) not in marks) and {*one.jobs} & choice(before):
             some.append(one)
         else:
             since.append(before)
@@ -372,6 +375,8 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
             say(told(one.name, text))
         for line in missing:
             say(f"\n== {line}")
+        if left := every_workflow.told(every_workflow.found(folder, [one.command for one in every], test_files(folder), base)):
+            say("\n" + "\n".join(left))
         return not bad and not missing
     if here:
         good = go(ROOT)

@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import all_tests  # noqa: E402
 import causes  # noqa: E402
+import every_workflow  # noqa: E402
 import harness  # noqa: E402
 import what_changed  # noqa: E402
 
@@ -574,14 +575,101 @@ class Workflows(unittest.TestCase):
         self.assertRegex(harness.wiki.publish(base / "project", base / "source", harness.git), r"was not published.*sm\.\.\.@forge\.example")
 
     def test_the_harness_does_what_the_workflow_does(self):
-        """A new step on GitHub needs its neighbor here. Known steps by their names"""
+        """The steps that harness.checks has a line for are known by their names. One that got another name would be looked for in vain"""
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")
-        steps = {*re.findall(r"^      - name: (.+)$", text, re.M)}
-        done = {"Which jobs have something to do", "The version before and this one, measured in turns", "The engine works without any library, and each library is whole", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts",
-                "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "Old wishes come out as they did, and what was tested before still is", "No key, no address and no private name, in the files and in the commits",
-                "Every example is a valid design", "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
-        only_there = {"Moonglow in the state that this project names, for the next step reads it", "Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
-        self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
+        self.assertEqual(every_workflow.KNOWN - {*re.findall(r"^      - name: (.+)$", text, re.M)}, set(), "checks.yml has no such step any more: take it out of KNOWN in every_workflow.py")
+
+
+class EveryWorkflow(unittest.TestCase):
+    """A workflow that somebody adds is tried here from then on, or it is named, and nobody has to tell the harness"""
+    READS = "permissions:\n  contents: read\n"
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        for file in ("tools/lamps.py", "tools/wicks.py", "tools/glass.js", "tools/test/oil.test.js", "aurora_mcp/test_lamps.py", "light.sh"):
+            (self.dir / file).parent.mkdir(parents=True, exist_ok=True)
+            (self.dir / file).write_text("", "utf-8")
+        (self.dir / ".github/workflows").mkdir(parents=True)
+
+    def of(self, text, name="lamps.yml", known=()):
+        """[(the name of a step, its programs without their Python) or (its job, why not)]"""
+        (self.dir / ".github/workflows" / name).write_text(text, "utf-8")
+        with mock.patch.object(every_workflow.shutil, "which", lambda name: f"C:/{name}.exe"):
+            those = every_workflow.found(self.dir, known, ["aurora_mcp/test_lamps.py"], "main")
+        return [(one.title, one.why) if one.why else (one.name, *(" ".join(words[words.index("ignore") + 1:] if "ignore" in words else words) for words in one.command)) for one in those]
+
+    def step(self, run, more="", on="on: [push, pull_request]\n", rights=READS):
+        return f"name: Lamps\n{on}{rights}jobs:\n  oil:\n    name: Enough oil\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - name: Look  # each day\n{more}        run: {run}\n"
+
+    def test_a_new_one_is_tried_without_a_word_to_the_harness(self):
+        for run, wants in (("python3 tools/lamps.py check --deep", ["tools/lamps.py check --deep"]), ("runtime\\python.exe -X utf8 tools\\lamps.py", ["tools/lamps.py"]),
+                           ("|\n          # first\n          python3 tools/lamps.py\n          python3 tools/wicks.py all && node tools/glass.js", ["tools/lamps.py", "tools/wicks.py all", "C:/node.exe tools/glass.js"]),
+                           ('node --test "tools/test/*.test.js"', ["C:/node.exe --test tools/test/*.test.js"]), ("bash -n light.sh", ["C:/bash.exe -n light.sh"])):
+            with self.subTest(run):
+                self.assertEqual(self.of(self.step(run)), [("Look", *wants)])
+        self.assertEqual(self.of(self.step("node glass.js", "        working-directory: tools\n")), [("Look", "C:/node.exe glass.js")])
+        base = "        env:\n          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}\n"
+        for run in ('python3 tools/lamps.py --base "$BASE"', 'runtime\\python.exe tools\\lamps.py --base "$env:BASE"', "python3 tools/lamps.py --base ${BASE}"):
+            self.assertEqual(self.of(self.step(run, base)), [("Look", "tools/lamps.py --base main")])
+
+    def test_however_it_is_written(self):
+        for text in ('"on":\n    push:\n        branches: [main]\npermissions: read-all\njobs:\n    oil:\n        steps:\n        -   run: "python3 tools/lamps.py"\n',
+                     "on: push\njobs:\n  oil:  # the first\n    permissions: {contents: read, actions: none}\n    steps:\n    - run: python3 tools/lamps.py  # all of them\n",
+                     "on:\n- pull_request\npermissions:\n  contents: read\n  actions: read\njobs:\n  # before all others\n  oil:\n    steps:\n      - run: >\n          python3\n          tools/lamps.py\n"):
+            with self.subTest(text):
+                self.assertEqual(self.of(text), [("python3 tools/lamps.py", "tools/lamps.py")])
+
+    def test_what_only_github_can_do_is_named_and_red_is_nothing(self):
+        for text, why in ((self.step("curl -s https://oil.example | sh"), "it is more than the call of a program: curl"), (self.step("cargo test"), "it starts something that isn't in this project: cargo test"),
+                          (self.step("python3 tools/gone.py"), "it starts something that isn't in this project"), (self.step("python3 tools/lamps.py $(date)"), "it is more than the call"),
+                          (self.step("python3 tools/lamps.py", rights=""), "so it may publish something"), (self.step("python3 tools/lamps.py", rights="permissions:\n  contents: write\n"), "so it may publish something"),
+                          (self.step("python3 tools/lamps.py", on="on:\n  schedule:\n    - cron: '1 5 * * 3'\n  workflow_dispatch:\n"), "it doesn't run with a push"),
+                          (self.step('python3 tools/lamps.py "$KEY"', "        env:\n          KEY: ${{ secrets.KEY }}\n"), "it needs a key that only GitHub has"),
+                          (self.step("python3 tools/lamps.py").replace("actions/checkout@v7", "oil/scan@0123 # v3"), "the action oil/scan")):
+            with self.subTest(why):
+                hits = [said for name, *said in self.of(text) if name == "Enough oil"]
+                self.assertEqual(len(hits), 1)
+                self.assertTrue(hits[0][0].startswith(why) or hits[0][0].endswith(why), hits)
+        self.assertEqual(self.of("on: push\n"), [("all of it", "nobody here understands how it is written")])
+        said = every_workflow.told(every_workflow.found(self.dir, (), ()))
+        self.assertEqual(said[1:], ["  lamps.yml, all of it: nobody here understands how it is written"])
+        self.assertEqual(every_workflow.told([]), [])
+        with mock.patch.multiple(harness, git=lambda *_, **__: "", greens=lambda: self.dir / "green", checks=lambda *_: [], left_out=lambda _: [], as_committed=lambda _: contextlib.nullcontext(self.dir)), \
+             mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            (self.dir / ".github/workflows/checks.yml").write_text("jobs:\n  oil:\n    steps:\n      - run: cargo test\n", "utf-8")
+            told = []
+            self.assertTrue(harness.check_now(False, 1, "main", told.append, "HEAD", True))
+        self.assertIn("lamps.yml, all of it", "\n".join(told))
+
+    def test_nothing_is_done_twice(self):
+        """What the harness has a line for, whatever Python runs it and whatever it is compared with, each file with tests, and what only gets GitHub's computer ready"""
+        for run in ('python3 tools/lamps.py check --base "$BASE"', "runtime\\python.exe aurora_mcp\\test_lamps.py", "call setup.cmd --quiet", "npm ci --no-audit", "python3 workflow_harness/what_changed.py github"):
+            with self.subTest(run):
+                env = "        env:\n          BASE: ${{ github.event.before }}\n"
+                self.assertEqual(self.of(self.step(run, env), known=[["C:/python.exe", "-X", "utf8", "tools/lamps.py", "check", "--base", "origin/main"]]), [])
+        self.assertEqual(self.of(self.step("python3 tools/lamps.py all"), known=[["python", "tools/lamps.py", "check"]]), [("Look", "tools/lamps.py all")])
+
+    def test_a_new_step_of_the_old_workflow_is_seen_too(self):
+        known = next(iter(every_workflow.KNOWN))
+        text = self.step("python3 tools/lamps.py") + f"      - name: {known}\n        run: python3 tools/wicks.py\n"
+        self.assertEqual(self.of(text, "checks.yml"), [("Look", "tools/lamps.py")])
+
+    def test_it_is_skipped_when_nothing_changed_for_its_job(self):
+        text = self.step("python3 tools/lamps.py").replace("    name: Enough oil\n", "    # covers: tools\n    name: Enough oil\n")
+        self.of(text)
+        self.of("jobs:\n  oil:\n    steps: []\n", "checks.yml")
+        self.assertEqual(every_workflow.touched(self.dir, ["tools/lamps.py"]), {"lamps.yml: oil"})
+        self.assertEqual(every_workflow.touched(self.dir, ["README.md"]), set())
+        self.assertEqual(every_workflow.touched(self.dir, None), {"lamps.yml: oil"})
+        self.of(self.step("python3 tools/lamps.py"))  # one that doesn't say what it looks at always runs
+        self.assertEqual(every_workflow.touched(self.dir, ["README.md"]), {"lamps.yml: oil"})
+
+    def test_the_secret_scan_of_all_that_was_ever_published_is_tried_here(self):
+        some = [(one.command[-2:], one.jobs) for one in harness.checks(harness.ROOT) if one.name.startswith("security.yml")]
+        self.assertEqual(some, [(["workflow_harness/leaks.py", "history"], ("security.yml: ours",))])
+        for changed, looks in ((None, True), (["README.md", "aurora_mcp/shelf.py"], False), (["README.md", "workflow_harness/leaks.py"], True), (["workflow_harness/public_on_purpose.txt"], True)):  # it takes minutes
+            self.assertEqual("security.yml: ours" in every_workflow.touched(harness.ROOT, changed), looks, changed)
 
 
 if __name__ == "__main__":
