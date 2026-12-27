@@ -486,6 +486,8 @@ Is the window as narrow as a phone, one part fills it: the tree, the picture or 
 | Choose several things | **Pick several**, above the tree or below the picture. Each tap adds one or takes it out again. All of them stand under **Settings**, and there you keep them as a set |
 | Paint the ground | One finger. **All between** fills everything from where you begin to where you end |
 | Draw a trigger or an encounter | A tap for each corner, then **Done**. **Take one back** is for a slip |
+| See it by day or at night, hide something | The row below the picture. It goes sideways, too |
+| Put a message away | Tap on it |
 | Undo | The arrow at the top |
 | Check, hand over, get help | Above the tree |
 
