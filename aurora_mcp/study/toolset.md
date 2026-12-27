@@ -243,6 +243,24 @@ Your agent can do more in the module than this window yet. [The whole list](../.
 
 Press **Help** at the top and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them. It needs no net and sends nothing. The pages that it links to are on GitHub.
 
+## On a narrow screen
+
+Is the window as narrow as a phone, one part fills it: the tree, the picture or the settings. The bar at the bottom changes between them, and below each name stands what is chosen. Whoever chooses something in the tree is led to the picture by itself. All that the wide window can is there, too:
+
+| You want to | Your fingers |
+|---|---|
+| Go over the area | One finger |
+| Turn it, come closer | Two fingers: move both, or spread them |
+| Choose something | Tap on it, or on its name in the tree. The arrow beside a name only opens it |
+| Put something there | Choose it in the palette, tap where it shall stand, turn it if you like, then **Put it here** |
+| Move what is chosen | Put a finger on it and pull. A second finger calls that off |
+| Paint the ground | One finger. **All between** fills everything from where you begin to where you end |
+| Draw a trigger or an encounter | A tap for each corner, then **Done**. **Take one back** is for a slip |
+| Undo | The arrow at the top |
+| Check, hand over, get help | Above the tree |
+
+The window still opens only on the computer it runs on: a phone in your hand doesn't reach it. When you are away, [mobile mode](previewer.md#on-your-phone) shows you pictures, and you say what shall change.
+
 ## Armor and weapons from Blender
 
 What somebody wears can be a model of your own: boots, a helmet, a breastplate, a shield, a hammer. You ask your agent for a start, shape it in Blender, and it comes back as an item that every people can wear. It is shown to you first, here in the window, too. [Equipment, slot by slot](../libraries/equipment/study/slot_by_slot.md) has each place on the body.

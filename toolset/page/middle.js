@@ -4,7 +4,7 @@ import { News } from '../view/news.js';
 import { read as leaf } from '../view/reading.js';
 import { World, spot } from '../view/world.js';
 import { EDGE, dots } from './corners.js';
-import { $, KINDS, element, read, sign } from './small.js';
+import { $, KINDS, element, read, sign, still } from './small.js';
 
 const GOLD = new THREE.Color('#ffd27a');
 const FROM = [-14, 50, 0.94]; // degrees around, degrees down, how near
@@ -257,7 +257,7 @@ export class Middle {
     view.addEventListener('pointerdown', (event) => { down = [event.clientX, event.clientY]; this.news.flight = null; });
     view.addEventListener('wheel', () => { this.news.flight = null; }, { passive: true });
     view.addEventListener('pointerup', (event) => {
-      if (!down || event.button || document.documentElement.dataset.held || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
+      if (!down || event.button || document.documentElement.dataset.held || !still(event, down)) return;
       const thing = this.thingAt(event);
       if (thing) this.chosen(thing.key);
       else if (this.area) this.chosen(`area:${this.area}`);

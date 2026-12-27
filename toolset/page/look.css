@@ -370,3 +370,86 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #right .tries .trial { display: block; margin-top: 12px; max-height: none; }
 #right .tries .trial .asks { border: 0; border-top: 1px solid var(--line); }
 #right .tries .trial li { grid-template-columns: 38px 1fr; }
+
+/* ---- a screen as narrow as a phone: one of the three parts fills it, and the bar below changes between them, see narrow.js. A wider window has nothing of it ---- */
+#parts, #fingers { display: none; }
+@media (max-width: 760px) {
+  html, body { height: 100dvh; overscroll-behavior: none; }
+  body { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  body > :is(#first, #desk, #shown) { grid-area: 2 / 1; }
+  button, select, summary, input:not([type=checkbox]), label:has(> [type=checkbox]) { min-height: 44px; } /* what a finger meets for sure */
+  button { min-width: 44px; }
+  summary { padding-block: 11px; }
+  input, select, textarea { font-size: 16px; } /* with smaller letters a phone draws the whole page larger as soon as somebody types */
+  input[type=checkbox] { width: 22px; height: 22px; }
+
+  body:has(#desk:not([hidden])) #parts { grid-area: 3 / 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px 6px; background: var(--deep); border-top: 1px solid var(--line); }
+  #parts button { min-width: 0; min-height: 50px; padding: 4px 6px; line-height: 1.25; }
+  #parts :is(b, i) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #parts b { font-weight: 600; }
+  #parts i { min-height: 1.25em; font-size: 12px; font-style: normal; color: var(--soft); }
+  #parts [aria-current=true] { background: var(--press); color: var(--light); }
+
+  #bar { position: relative; gap: 4px; padding: 2px 6px; }
+  #bar button { height: 44px; }
+  :is(#all b, #steps span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* still read out */
+  #bar :is(#all, #steps button) { justify-content: center; }
+  #module { flex: 1 1 60px; padding: 0; border: 0; }
+  #work { order: 1; flex: 1 1 60px; }
+  #work:empty, #bar:has(#work:not(:empty)) #module { display: none; }
+  #steps { order: 2; margin-left: auto; gap: 0; }
+  #agent { order: 3; }
+  #bar [data-find] { order: 4; margin-left: auto; border-color: var(--edge); }
+  body:has(#desk:not([hidden])) :is(#bar [data-find], #doors) { position: absolute; z-index: 1; top: calc(100% + 4px); left: 10px; } /* above the tree: beside the picture they would cost a row of it */
+  body #doors { left: auto !important; right: 10px; }
+  body:has(#desk:not([hidden])):not([data-part=left]) :is(#bar [data-find], #doors) { display: none; }
+  #left { padding-top: 48px; }
+
+  #desk { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  #desk > * { grid-area: 1 / 1; visibility: hidden; border: 0; } /* the picture keeps its size, so the camera knows all the time where it stands */
+  [data-part=left] #left, [data-part=middle] #middle, [data-part=right] #right { visibility: visible; }
+  #sides button { flex: 1; }
+  :is(#tree, #palette) .row { min-height: 44px; }
+  :is(#tree, #palette) .row .fold { width: 44px; height: 44px; margin-right: -12px; padding: 16px; }
+  #tree .add { min-height: 44px; }
+
+  #view, #signs { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #view { position: absolute; inset: 0; }
+  #stage { display: grid; align-content: end; justify-items: center; gap: 6px; padding: 0 6px 8px; } /* the bars stand on one another, however many rows each of them needs */
+  :is(#hint, #fingers, #does, #tools) { position: relative; left: auto; bottom: auto; max-width: 100%; transform: none; }
+  :is(#does, #tools) { flex-wrap: wrap; justify-content: center; }
+  :is(#does, #tools, #fingers) button { padding: 5px 9px; font-size: 14px; }
+  #tools i { display: none; }
+  [data-held] #fingers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 11px; }
+  #there { flex-basis: 100%; padding: 3px 8px; font-size: 13px; text-align: center; }
+  #fingers button { border-color: var(--line); }
+  #fingers [data-does=put]:enabled { background: var(--gold); border-color: var(--gold); color: #241b07; font-weight: 600; }
+  #fingers [aria-pressed=true] { background: var(--press); color: var(--light); }
+  #signs button { min-width: 0; min-height: 0; }
+  #signs button::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; } /* the sign stays small, and is met all the same */
+
+  #read { padding-inline: 12px; }
+  #read .line { margin-left: calc(9px * min(var(--deep-in, 0), 9)); }
+  #read:has(.code) .acts { flex-wrap: wrap; }
+  #read .help { flex-basis: 100%; }
+  #read .code :is(pre, textarea) { font-size: 16px; }
+  :is(#read, #right) .trial { grid-template: auto auto auto / minmax(0, 1fr); overflow: auto; }
+  :is(#read, #right) .trial .asks { border-left: 0; border-top: 1px solid var(--line); }
+  #found > header { flex-wrap: wrap; padding-inline: 12px; }
+
+  .colors { flex-wrap: wrap; gap: 0; }
+  .colors button { width: 44px; height: 44px; padding: 11px; border-color: transparent; }
+  .colors :is(button, button.off) { background-clip: content-box; }
+  .colors select { width: 44px; }
+  .chart { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+
+  #first { padding: 18px 14px 30px; }
+  #first form { grid-template-columns: minmax(0, 1fr); }
+  #first .rows button { grid-template-columns: 1fr auto; }
+  #first .rows b { grid-column: 1 / -1; }
+  #desk ~ #shown, #desk:not([hidden]) ~ #shown { position: relative; inset: auto; z-index: 2; width: 100%; height: 100%; }
+  #elsewhere { top: 8px; flex-wrap: wrap; width: calc(100vw - 16px); }
+  body #notice, body:has(:is(#found, #shown):not([hidden])) #notice { top: 58px; bottom: auto; width: max-content; max-width: calc(100vw - 16px); } /* below there are the buttons */
+  dialog, dialog:is(.wide, .form, .hand) { max-width: calc(100vw - 16px); padding: 16px 14px; }
+  dialog .answers { flex-wrap: wrap; }
+}

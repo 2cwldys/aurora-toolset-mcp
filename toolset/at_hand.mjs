@@ -19,10 +19,14 @@ export function atHand({ call, run, shot }, name) {
   };
   const press = async (key) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key }); };
   const mouse = (type, [x, y], more = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: 1, ...more });
+  /** The screen of a phone that is held upright, or a window on a desk */
+  const screen = async (phone) => {
+    await call('Emulation.setTouchEmulationEnabled', { enabled: phone });
+    await call('Emulation.setDeviceMetricsOverride', phone ? { width: 390, height: 844, deviceScaleFactor: 2, mobile: true } : { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  };
   /** The window of the module "yard", with its hall in the picture */
-  const begin = async (url) => {
-    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  const begin = async (url, phone = false) => {
+    await screen(phone);
     await call('Page.navigate', { url });
     await until('document.documentElement?.dataset.ready');
     await run("window.began = 0; new MutationObserver((all) => { window.began += all.filter((one) => !/\\bbusy\\b/.test(one.oldValue ?? '')).length; }).observe($('work'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true })");
@@ -30,5 +34,5 @@ export function atHand({ call, run, shot }, name) {
     await until("document.documentElement?.dataset.shown === 'area:hall'");
     await calm();
   };
-  return { until, calm, worked, press, mouse, begin };
+  return { until, calm, worked, press, mouse, begin, screen };
 }

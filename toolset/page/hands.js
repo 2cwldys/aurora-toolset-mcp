@@ -4,7 +4,7 @@ import { Card, Model } from '../view/model.js';
 import { placed } from '../view/world.js';
 import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
-import { $, element, lookOf, notice, quieten, read } from './small.js';
+import { $, element, lookOf, notice, quieten, read, still } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
 const LATER = 700; // milliseconds after the last of them, until all together are one step
@@ -196,7 +196,7 @@ export class Hands {
   down(event) {
     this.flush();
     this.from = [event.clientX, event.clientY];
-    if (event.button || !this.middle.area || !$('read').hidden || event.target.closest('#tools, #does')) return;
+    if (event.button || !this.middle.area || !$('read').hidden || event.target.closest('#tools, #does, #fingers')) return;
     if (this.held?.kind === 'ground') {
       const spot = this.land(event);
       if (!spot) return;
@@ -226,7 +226,7 @@ export class Hands {
         $('name').hidden = true;
         return;
       }
-      if (this.ground.first) this.ground.drag(spot, event.shiftKey);
+      if (this.ground.first) this.ground.drag(spot, event.shiftKey || this.whole);
       this.says(event, this.ground.over(spot));
     } else if (this.held) {
       if (event.buttons) return;
@@ -243,7 +243,7 @@ export class Hands {
       this.ghost.position.copy(spot);
       this.says(event, `${this.held.title}: ${spot.x.toFixed(1)}, ${(-spot.z).toFixed(1)}`);
     } else if (this.drag) {
-      if (!this.drag.moved && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5) return;
+      if (!this.drag.moved && still(event, this.from)) return;
       const spot = this.spot(event);
       if (!spot) return;
       this.drag.moved = true;
@@ -261,11 +261,10 @@ export class Hands {
   async up(event) {
     if (event.button) return;
     if (this.held?.kind === 'ground') { await this.painted(); return; }
-    const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
     if (this.held) {
-      const spot = still && !event.target.closest('#tools, #does') && this.spot(event);
+      const spot = this.from && still(event, this.from) && !event.target.closest('#tools, #does, #fingers') && this.spot(event);
       if (spot && this.corners.one) {
-        const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && Math.hypot(event.clientX - this.click.x, event.clientY - this.click.y) < 5; // that a pointer was quick only a mouse event would say
+        const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && still(event, [this.click.x, this.click.y]); // that a pointer was quick only a mouse event would say
         this.click = twice ? null : { at: event.timeStamp, x: event.clientX, y: event.clientY };
         await this.drawn(this.corners.add(spot, twice));
         return;

@@ -6,6 +6,7 @@ import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { Hands } from './hands.js';
 import { Middle } from './middle.js';
+import { Narrow } from './narrow.js';
 import { Palette } from './palette.js';
 import { newArea, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
@@ -27,6 +28,7 @@ const palette = new Palette((one) => { preview.front(false); hold(one).catch(wro
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0);
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
+const narrow = new Narrow(() => preview.front(false));
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing })[key]().catch(wrong);
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
 const script = new Script($('read'), { does: (...step) => does(...step) });
@@ -58,6 +60,7 @@ async function choose(key, go = false) {
   tree.choose(rowOf(key));
   fields.show(key, nodeOf(key)).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
   const [how, what] = shownFor(key);
+  if (go) narrow.to(how ? 'middle' : 'right');
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how === 'talk') await lines(key);
   else if (how === 'script') await code(key);
@@ -320,6 +323,7 @@ async function enter(at = '') {
     hands = new Hands(middle, does);
     Object.assign(hands, { freed: () => palette.free(), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
+    narrow.holds(hands, middle, tree);
   }
   middle.clear();
   tree.show(module);

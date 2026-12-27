@@ -7,6 +7,9 @@ export function element(kind, text, more = {}) {
   return made;
 }
 
+/** Whether a click or a tap stayed where it began. from: [x, y]. A finger is never as still as a mouse */
+export const still = ({ clientX, clientY, pointerType }, [x, y]) => Math.hypot(clientX - x, clientY - y) < (pointerType === 'touch' ? 12 : 5);
+
 const PATHS = { // small signs for what there is
   module: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', area: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', creature: 'M12 4a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5',
   placeable: 'M4 9h16v10H4zM4 9l2-4h12l2 4M10 13h4', door: 'M6 21V4h12v17M4 21h16M14.5 12.5v.5', waypoint: 'M6 21V4M6 5h11l-3 3.5 3 3.5H6', store: 'M4 9l2-5h12l2 5M5 9v11h14V9M9 20v-6h6v6', sound: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11',
