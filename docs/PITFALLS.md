@@ -1475,7 +1475,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Without a toolset somebody stood in the wall that came over them** (`byfiles.py`): new ground, or a library that puts people close to a wall, left them where they were. The toolset never saves
   such an area, so there `Jobs.free_creatures` moves them, but the editor for files saves everything. It looks at each area that has changed now (`Open.freed`), before it is written: who stands in a
   wall goes to the nearest free spot, players begin on ground, and the next answer names each of them with both spots. Whoever stood there at the last save already stays, for the walk map of a tileset
-  of somebody's own may be wrong. What an editor refuses is a check that its stand-in has to have, too. Tests: `test_byfiles.py`, the three with a wall.
+  of somebody's own may be wrong. What an editor refuses is a check that its stand-in has to have, too. A castle that is made whole isn't saved, it is written into the file while the module is closed,
+  so the first mend passed its test and the king stayed in his wall: `Open.came_in` looks at whoever comes in like that. A mend is tried on the very thing that was wrong, too. Tests:
+  `test_byfiles.py`, the four with a wall.
 - **A gate stands as it should, and the agent goes to repair it** (`land.py`): the answer gave the reason why it could *not* have stood there ("it needs wall1, and there is nothing"), though the tiles
   around had gone along with it. What is said of something that stands is said in its own words: "wall1 goes on from it to the east and west" (`comes_along`). Test:
   `test_buildings_only_where_the_toolset_takes_them`
