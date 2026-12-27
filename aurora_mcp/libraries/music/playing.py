@@ -14,6 +14,8 @@ import hakbox
 import modelbox
 import moods
 import musical
+import recorded
+import recordings
 import sheet
 import stage
 import styles
@@ -32,10 +34,9 @@ TUNE = re.compile(rf",?\s*{NUMBER}", re.I)
 GOES_ON = re.compile(r",?\s*\b(?:without (?:an? |any )?(?:pauses?|breaks?|gaps?)|endless(?:ly)?|non-?stop|on and on|in a loop|looped|all the time)\b", re.I)
 PAUSE = re.compile(r",?\s*\b(?:and |with )*(?:an? )?(?:pause|silence|break) of (\d+) (seconds?|minutes?)\b", re.I)
 CHANGE = re.compile(r"(?:(?:and|but|now|then|please|make it|play it|it (?:is|shall be|should be)|a bit|a little|much|even|more|less|the same(?: one)?|again)\s+)*"
-                    rf"(?:slower|faster|quicker|livelier|sadder|merrier|happier|gloomier|darker|shorter|longer|calmer|slow|fast|sad|merry|(?:with|without)\s+.+|\d+\s*(?:seconds?|minutes?)(?: long)?|{ANOTHER.pattern}|{NUMBER})", re.I)
+                    rf"(?:slower|faster|quicker|livelier|sadder|merrier|happier|gloomier|darker|shorter|longer|calmer|slow|fast|sad|merry|(?:with|without)\s+.+|{recordings.WITHOUT}|{recordings.WITH}|\d+\s*(?:seconds?|minutes?)(?: long)?|{ANOTHER.pattern}|{NUMBER})", re.I)
 SAME = re.compile(r"(?:just |exactly )?(?:the |that )?same(?: (?:one|tune|song|music|melody|again))*\b\s*(?:,?\s*(?:but|and|only|just)\b)*", re.I)
 BARE = re.compile(r"(?:(?:and|but|a bit|a little|much)\s+)*(?:slow|fast|sad|merry|\d+\s*(?:seconds?|minutes?)(?: long)?)", re.I)  # says something about a tune of its own as well, "slower" doesn't
-CALLED = {**dict.fromkeys(("dum", "tek", "ka"), "frame drum"), "war": "war drums", "tabor": "small drum", "jingle": "tambourine", "snare": "snare drum"}
 
 
 class Order(NamedTuple):
@@ -69,7 +70,7 @@ def own_ones(table):
 
 def read(what, playing=None, place=""):
     """-> [Order]. playing: {"day": what the own music there was made from, ..}, for "slower". place: how the area is called, for "the game's own" """
-    out, lines = [], filter(None, (one.strip(" \t,;") for one in re.split(r"[\n;]+", str(what))))
+    out, lines = [], filter(None, (one.strip(" \t,;") for one in re.split(r"[\n;]+", recordings.short(what))))
     for when, line in (part for one in lines for part in dayparts.apart(one)):
         pause, line = (0, GOES_ON.sub("", line).strip(" ,")) if GOES_ON.search(line) else (None, line)
         if hit := PAUSE.search(line):
@@ -147,19 +148,29 @@ def folder():
     return there
 
 
-def known_as(order):
-    """-> (what is understood, the name of its file): the same words in the same kind of place are the same tune, and it is made only once"""
+def known_as(order, sound=None):
+    """-> (what is understood, the name of its file): the same words in the same kind of place are the same tune, and it is made only once for each sound. sound: what recordings.of says, None for a computed one"""
     battle = order.when == ("battle",)  # the toolset lists music for fights only under such a name
-    wish = styles.understood(order.words, "a battle" if battle else order.place)
-    mark = hashlib.sha1(repr((composer.MADE, order.words.lower(), order.tune, wish.style.called)).encode()).hexdigest()
+    words = sound.words if sound else recordings.apart(order.words)[0]
+    wish = styles.understood(words, "a battle" if battle else order.place)
+    band = (sound.mark,) if sound and sound.mark and not wish.machine else ()  # a computed tune is called as it was before there were any
+    mark = hashlib.sha1(repr((composer.MADE, words.lower(), order.tune, wish.style.called, *band)).encode()).hexdigest()
     return wish, f"mus_bat_{mark[:8]}" if battle else f"mus_{re.sub(r'[^a-z]', '', wish.style.called.split()[-1])[:6]}_{mark[:5]}"
+
+
+def names_of(order):
+    """All the names that the file of this tune can have in a hak: with the recordings of now, and computed"""
+    try:
+        return {known_as(order)[1], known_as(order, recordings.of(order.words))[1]}
+    except ValueError:  # it was played from a file that isn't here any more
+        return {known_as(order)[1]}
 
 
 def placed(order, place, there):
     """The order in its place, which says something where the words don't. A tune that was made without an area stays the one that was heard, and so does what goes on from it. there: the names of the hak's tunes"""
     (words, tune), late = order.before or (order.words, order.tune), styles.BY_NIGHT if order.when == ("night",) else ""
     heard = ["", *[late] * bool(late), *((place, place + styles.BY_NIGHT) if order.before else ())]
-    return order if order.file else order._replace(place=next((one for one in heard if known_as(order._replace(words=words, tune=tune, place=one))[1] in there), place + late))
+    return order if order.file else order._replace(place=next((one for one in heard if names_of(order._replace(words=words, tune=tune, place=one)) & there), place + late))
 
 
 def played(order):
@@ -173,22 +184,27 @@ def played(order):
         mark = hashlib.sha1(data).hexdigest()
         code = f"mus_bat_{mark[:8]}" if battle else f"mus_{re.sub(r'[^a-z0-9]', '', order.words.lower())[:7]}{mark[:5]}"
         return Track(code, order.words[:60], f"your file {order.file.name}, {clock(seconds)}, {how}", data), []
-    wish, code = known_as(order)
+    sound = recordings.of(order.words)
+    wish, code = known_as(order, sound)
+    font = None if wish.machine else sound.font  # an old game and an old synthesizer have no recordings, they are computed always
     seconds = None if wish.seconds is None else max(SHORTEST, min(LONGEST, wish.seconds))
     told = [f"A tune has {SHORTEST} seconds to {LONGEST // 60} minutes, so this one has {clock(seconds)}."] if seconds != wish.seconds else []
     told += [f"Not used: {', '.join(wish.unused)}."] if wish.unused else []
     told += ["The words say no kind of music, so it is a quiet song of the country. \"a tavern\", \"sad\", \"with a harp\" would say more."] if not wish.known else []
-    tune = composer.composed(order.words, order.tune, seconds, "a battle" if battle else order.place)[0]
+    tune = composer.composed(sound.words, order.tune, seconds, "a battle" if battle else order.place)[0]
     path = folder() / f"{code}.mp3"
     if path.is_file():
         data = path.read_bytes()
         path.touch()
     else:
-        data = tracks.mp3(composer.RATE, composer.played(tune))
+        rate, lanes = (recorded.RATE, recorded.played(tune, font)) if font else (composer.RATE, composer.played(tune))
+        data = tracks.mp3(rate, lanes)
         stage.keep(path, data)
         for old in sorted(folder().glob("*.mp3"), key=lambda one: one.stat().st_mtime)[:-KEPT]:
             old.unlink(missing_ok=True)
-    who = ", ".join(dict.fromkeys(CALLED.get(name, name) for name in (wish.style.lead, wish.style.second, wish.style.chords, wish.style.bass, wish.style.pad, wish.style.drums) if name))
+    band = [name for name in (wish.style.lead, wish.style.second, wish.style.chords, wish.style.bass, wish.style.pad, wish.style.drums) if name]
+    who = ", ".join(dict.fromkeys(composer.CALLED.get(name, name) for name in band))
+    told += recorded.told(font, band, sound.said) if font else [sound.said] if sound.said and not wish.machine else []
     return Track(code, titled(order), f"{wish.style.called} in {tune.key}, {clock(tune.seconds)}, {who}", tracks.MARK + data, tune), told
 
 
@@ -224,6 +240,8 @@ def planned(what, area, hak):
 
 def given(what, area="", hak="my_things"):
     """The tool -> what to say"""
+    if recordings.lacking() and (text := recordings.coming()):
+        return text
     made, codes, table, said = planned(what, area, hak)
     there, files, rows, new = hakbox.all_names(hak), {}, {}, False
     for order, track in made:

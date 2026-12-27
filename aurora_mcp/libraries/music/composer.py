@@ -31,13 +31,15 @@ BEATS = {"battle": ((0, "", 4), (1.5, "", 2), (3, "", 3), (4, "", 4), (6, "", 3)
          "slow": ((0, "", 3), (4, "", 2)), "wild": ((0, "", 4), (1, "war rim", 1), (2, "", 2), (3, "war rim", 2), (4, "", 3), (5, "", 2), (6, "war rim", 2), (7, "war rim", 1)), "secret": ((2, "", 1), (6, "", 1), (7, "", 1)), "sparks": ()}
 PLAIN_DRUMS = ("dum", "tabor")  # the others play their own strokes where a frame drum has its rim: a tambourine jingles there
 CENTER = {"flute": 77, "recorder": 77, "ney": 69, "fiddle": 71, "horns": 60, "horn": 58, "bagpipe": 70, "hurdy-gurdy": 67, "squeezebox": 71, "organ": 67, "choir": 69, "low choir": 52, "strings": 69, "low strings": 50, "lute": 65, "harp": 70, "oud": 60, "harpsichord": 70,
-          "dulcimer": 69, "pizzicato": 65, "chimes": 84, "bell": 60, "gong": 55}
+          "square wave": 77, "pulse wave": 72, "synth lead": 69, "soft keys": 72, "dulcimer": 69, "pizzicato": 65, "chimes": 84, "bell": 60, "gong": 55}
 LOUD = {"lead": 0.60, "second": 0.32, "chords": 0.40, "bass": 0.50, "pad": 0.17, "drums": 0.42}
 SIDE = {"lead": 0.12, "second": 0.45, "chords": -0.38, "bass": 0.0, "pad": 0.0, "drums": -0.12}  # from -1, left, to 1
 FEWER = {"horns": 0.9, "choir": 1.15, "low choir": 1.1, "strings": 1.0, "organ": 0.75, "bagpipe": 0.7, "hurdy-gurdy": 0.75, "squeezebox": 0.7, "harp": 1.25, "lute": 1.35, "oud": 1.35, "harpsichord": 1.3, "dulcimer": 1.3, "pizzicato": 1.5, "chimes": 0.7, "bell": 0.7, "gong": 0.8, "bass lute": 1.3,
-         "war": 1.0, "dum": 0.9, "jingle": 0.6, "snare": 0.7}
+         "square wave": 0.55, "pulse wave": 0.45, "triangle wave": 1.0, "synth lead": 1.1, "warm pad": 1.2, "synth bass": 0.9, "soft keys": 0.6, "chip kick": 0.6, "chip snare": 0.45, "chip hat": 0.6, "war": 1.0, "dum": 0.9, "jingle": 0.6, "snare": 0.7}
 
 
+CHIPS = {"dum": "chip kick", "war": "chip kick", "tek": "chip snare", "ka": "chip hat", "war rim": "chip hat"}  # whose strokes an old game plays with which of its three drums
+CALLED = {**dict.fromkeys(("dum", "tek", "ka"), "frame drum"), "war": "war drums", "tabor": "small drum", "jingle": "tambourine", "snare": "snare drum", "chip drums": "noise for drums"}  # what a user reads
 FADES = 1.5  # seconds behind the last bar
 
 
@@ -159,7 +161,13 @@ class Writer:
     def put(self, part, kind, bar, at, long, pitch, loud=2, short=0.96):
         start = (bar * self.eighths + at) * self.eighth
         swing = self.eighth * 0.10 if self.style.meter == "6/8" and at % 3 == 1 else 0
-        self.notes[part].append(Note(max(0.0, start + swing + self.pick.gauss(0, 0.006)), max(0.05, long * self.eighth * short), kind, int(pitch), max(1, min(4, loud))))
+        if self.style.called.endswith("chiptune"):  # a machine plays everything right on time, and has three drums
+            kind = (CHIPS.get(kind) or ("chip kick" if at in STRONG[self.style.meter] else "chip snare")) if part == "drums" else kind
+            if part == "drums" and any(note.start == start and note.kind == kind for note in self.notes[part][-2:]):
+                return
+        else:
+            start = start + swing + self.pick.gauss(0, 0.006)
+        self.notes[part].append(Note(max(0.0, start), max(0.05, long * self.eighth * short), kind, int(pitch), max(1, min(4, loud))))
 
     def play(self, bar, tune, part="lead", kind="", chords=(), busy=False, loud=3, below=0, octave=0):
         """A melody from that bar on. busy: with small notes between, below: so many steps under it"""
@@ -200,6 +208,9 @@ class Writer:
                     base = self.root % 12 + 36
                     for pitch in (base, base + 7) if style.mode != "phrygian" else (base, base + 12):
                         self.put("bass", "drone", bar, 0, many * 4, pitch, 2)
+            elif how == "arpeggio":  # to and fro between two octaves
+                for n in range(many):
+                    self.put("bass", style.bass, bar, n, 1, low + 12 * (n % 2 if many == 8 else n % 3 == 1), 3 if n in STRONG[style.meter] else 2, 0.8)
             elif how == "driving":
                 for n in range(0, many):
                     self.put("bass", style.bass, bar, n, 1, low + (12 if n in (3, 6) else 0), 4 if n in (0, 3, 6) else 2, 0.72)
@@ -211,11 +222,15 @@ class Writer:
         if not style.chords:
             return
         kind = style.chords
-        low = {"low strings": 48, "organ": 52, "harp": 50, "lute": 48, "oud": 45, "harpsichord": 50, "dulcimer": 52, "pizzicato": 48, "squeezebox": 55}.get(kind, 50)
+        low = {"low strings": 48, "organ": 52, "harp": 50, "lute": 48, "oud": 45, "harpsichord": 50, "dulcimer": 52, "pizzicato": 48, "squeezebox": 55, "pulse wave": 60, "soft keys": 57}.get(kind, 50)
         tones = self.voicing(place, low)
         if last or how == "held":
             for n, pitch in enumerate(tones[:4]):
                 self.put("chords", kind, bar, 0 if kind not in instruments.PLUCKED else 0.06 * n, many, pitch, 2)
+        elif how == "arpeggio":  # one voice alone plays the chord, so fast that it sounds like one
+            fast = 4 if self.eighth < 0.3 else 6
+            for n in range(many * fast):
+                self.put("chords", kind, bar, n / fast, 1 / fast, tones[n % 4], 2 if n % (fast * 2) < fast else 1, 1.0)
         elif how == "strummed":
             beats = {"4/4": (2, 6) if style.walk < 2 else (2, 3, 6, 7), "3/4": (2, 4), "6/8": (2, 5) if style.beats > 100 else (1, 2, 4, 5)}[style.meter]
             for at in beats:
@@ -360,10 +375,44 @@ def played(tune):
         right = [a + r * b for a, b in zip(right, lane)]
         send = gain * (0.5 if part in ("bass", "drums") else 1.2 if part == "pad" else 1.0)
         wet = [a + send * b for a, b in zip(wet, lane)]
-    room = tune.style.room
+    room, tape = tune.style.room, tune.style.called.endswith("dungeon synth")
     much = 0.10 + 0.32 * room
+    if tape:
+        wet = repeated(wet, 45 / tune.style.beats)
     echo_l, echo_r = echoes(wet, room, 0), echoes(wet, room, 23)
-    return finished([a + much * b for a, b in zip(left, echo_l)], [a + much * b for a, b in zip(right, echo_r)], tune.seconds + 0.6 + 2.0 * room, 0.08 if tune.style.beat == "battle" else 0.06)
+    left, right = ([a + much * b for a, b in zip(side, echo)] for side, echo in ((left, echo_l), (right, echo_r)))
+    return finished(*(taped(left, right) if tape else (left, right)), tune.seconds + 0.6 + 2.0 * room, 0.08 if tune.style.beat == "battle" else 0.06)
+
+
+def repeated(values, late):
+    """All of it again after so many seconds, duller and weaker each time"""
+    late, out = int(late * RATE), []
+    before = [0.0] * (late + 1)
+    for at in range(0, len(values), late):
+        now = [v + 0.45 * (0.5 * a + 0.5 * b) for v, a, b in zip(values[at:at + late], before[1:], before)]
+        out += now
+        before = [before[-1], *now]
+    return out
+
+
+def taped(*sides):
+    """As an old tape plays it: its speed is never quite even, what is loud is pressed, the highest tones are gone, and it hisses a little"""
+    by, out = 0.2 / (math.sqrt(sum(v * v for side in sides for v in side) / sum(map(len, sides))) or 1), []
+    away = lambda n: 12 + 10 * math.sin(3.4 * n / RATE) + 0.4 * math.sin(36 * n / RATE)  # so many values late
+    for number, side in enumerate(sides):
+        hiss, soft, lane = random.Random(number).random, 0.0, []
+        side = [*[0.0] * 24, *side]
+        for begin in range(0, len(side) - 24, 256):
+            many = min(256, len(side) - 24 - begin)
+            at = begin + 24 - away(begin)
+            step = 1 + (away(begin) - away(begin + 256)) / 256
+            for _ in range(many):
+                n = int(at)
+                soft += (side[n] + (side[n + 1] - side[n]) * (at - n) - soft) * 0.75
+                lane.append(math.tanh(by * soft) + (hiss() - 0.5) * 0.0025)
+                at += step
+        out.append(lane)
+    return out
 
 
 def echoes(values, room, apart):

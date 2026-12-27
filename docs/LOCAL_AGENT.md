@@ -186,6 +186,10 @@ Claude and the local agent share them, and they speak English.
 
 **They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
 
+## Real instruments
+Music from your words ([how](USING.md#music-of-your-own)) is computed at first. With the switch **Real instruments** on the preview page, or with "turn real instruments on", recorded ones play it: [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)
+by [S. Christian Collins](http://www.schristiancollins.com), free for any music. They are fetched once, 32 MB, into `tools\instruments`, by your agent or with `tools\install_instruments.cmd`. Claude and the local agent share them, and they use no graphics card.
+
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).
 If your local agent is open at the same time, both use one model, so your graphics card holds it only once.

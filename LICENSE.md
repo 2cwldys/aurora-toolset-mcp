@@ -19,13 +19,20 @@ Thank you to everyone who made these. Each keeps its own license.
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) | Edward T. Smith and the Open Knights Consortium, kept by virusman | BSD style |
 | [NWNX:EE](https://github.com/nwnxee/unified) | The NWNX:EE team | GPLv3 |
 | [Moonglow Toolset](https://github.com/jadzziaa/moonglow-toolset) | jadzziaa and those who help | GPLv3 |
+| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS), the recorded instruments for music from words | [S. Christian Collins](http://www.schristiancollins.com) | Its own, free: any use in music, private or commercial, and changes are allowed |
+| [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), the painter for image help | leejet | MIT |
+| FLUX.2 \[klein\] 4B, the painter's model | In [its files](https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF) | Apache 2.0 |
+| [Kokoro-82M](https://github.com/hexgrad/kokoro), the natural voices | hexgrad | Apache 2.0 |
+| espeak-ng, which tells the voices how words are spoken | In [its package](https://pypi.org/project/espeakng-loader/) | GPLv3 |
 | [ES](https://github.com/voidtools/ES) | voidtools | MIT |
 | [4xTextureDAT2_otf](https://github.com/Phhofm/models), the upscaler's model | Philip Hofmann | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [three.js](https://threejs.org), which draws the [preview page](previewer/three) | The three.js authors | MIT |
-| [ONNX Runtime](https://github.com/microsoft/onnxruntime), [NumPy](https://numpy.org), which run it | Microsoft, the NumPy developers | MIT, BSD |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime), [NumPy](https://numpy.org), which run the upscaler's model and the voices | Microsoft, the NumPy developers | MIT, BSD |
 | Python and its packages in `runtime` and `vendor` | Their authors | In each package |
 
 The upscaler's model and what runs it are not in this repository: its setup downloads them.<br>
+The painter, the natural voices and the recorded instruments aren't either: each is downloaded once, after your yes, or by its script in [tools](tools).<br>
+The author of GeneralUser GS can't be fully sure where each of its recordings came from: [his license](tools/extra_instruments.json) says so, and the script shows it first.<br>
 The same goes for [Ollama](https://ollama.com) (MIT) and a model for the local agent, and for [Electron](https://www.electronjs.org) (MIT), the frame of its window.<br>
 What the licenses of the linked projects ask is in [submodules](submodules).
 
