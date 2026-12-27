@@ -259,6 +259,9 @@ class Carved(unittest.TestCase):
         self.assertLess(max(map(far, above)), 0.04)  # two points, and no board
 
     def test_a_mace_with_flanges_has_blades_around_its_shaft(self):
+        page = drawn("mace")
+        ImageDraw.Draw(page).polygon([(1040, 395), (1070, 350), (1120, 350), (1140, 395), (1140, 445), (1120, 490), (1070, 490), (1040, 445)], fill=IRON)  # a thick knob at its end, which got blades as well
+        self.assertEqual([what for what, _ in carved.parted(held("mace", page), "mace", *carved.shaft_of(held("mace", page)))], ["ball", "turned"])
         ball, blades = (carved.carve(drawn("mace"), "mace", 0, 1, blades=many)[0] for many in (0, 6))
         ways = {round(math.degrees(math.atan2(y, x)) / 60) % 6 for x, y, z in blades.spots if math.hypot(x, y) > 0.1}
         self.assertEqual(ways, set(range(6)))

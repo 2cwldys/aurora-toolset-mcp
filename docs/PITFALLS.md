@@ -530,6 +530,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
+  small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
   that change the build are looked for in all that was said. Test: test_how_many_blades_a_mace_has
 - **The spikes of a morning star are one flat board** (`carved.py`): they were cut out as pieces, and spikes whose feet touch are one piece. They are found by how far the outline reaches in each
