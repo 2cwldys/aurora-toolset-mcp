@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageStat
 
 import aurora_mcp
 import browser
+import findindex
 import offers
 import paper
 import scenes
@@ -102,8 +103,9 @@ class Drawn(unittest.TestCase):
         return json.loads(got.stdout)
 
     def test_search_finds_the_pages_of_the_wiki_while_somebody_types(self):
-        with test_smallgame.few_pages():
-            self.page.start()
+        self.page.start()
+        with test_smallgame.few_pages():  # it may run since the test before, so its list is written here
+            findindex.write(self.page.folder / "find")
         self.page.tell(show=self.scene)
         saw = self.used("page_find.mjs")
         self.assertEqual((saw["errors"], saw["typed"], saw["person"]), ([], "tavren p", "false"))
