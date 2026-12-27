@@ -25,8 +25,9 @@ from module_check import load_gff, read_module  # noqa: E402
 NODE = shutil.which("node")
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
 GAME = '''
-import sys
+import faulthandler, sys
 from pathlib import Path
+faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt", "w"))  # a start that never ends says in which line it stands
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
 import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset
@@ -87,7 +88,7 @@ class ByHand(unittest.TestCase):
             modfile.write(own, before(read_module(own)))
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
                              capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
-        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
         return json.loads(got.stdout), folder
 
     def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
