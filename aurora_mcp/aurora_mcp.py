@@ -3148,8 +3148,7 @@ def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
 # ---- saving and checking ----------------------------------------------
 @tool
 def save_module(name: str = ""):
-    """Save the module and wait until the module file on disk really changes. Lists what the save
-    changed. name: all of it as a new module of that name, too."""
+    """Save, and wait until the file on disk really changes. Lists what the save changed. name: as a new module of that name, too."""
     passed, why = now().save()
     if passed and name:
         try:
@@ -3182,21 +3181,20 @@ def inspect_module(name: str | None = None) -> str:
 
 @tool
 def read_fields(resource: str, path: str | None = None) -> str:
-    """Read a saved resource's fields: 'module.ifo' (module settings), 'guard.utc' (creature), 'area001.git' (placed
-    objects). path digs deeper, such as 'Creature List/0/Tag'."""
+    """Read a saved resource's fields: 'module.ifo' (settings), 'guard.utc' (creature), 'area001.git' (placed objects). path digs deeper: 'Creature List/0/Tag'."""
     text = json.dumps(now().check.fields(resource, path))
     return text if len(text) <= 15000 else text[:15000] + " ...(cut: use path to read a smaller part)"
 
 
 @tool
 def verify_field(resource: str, path: str, expected: str) -> str:
-    """Check one saved value, such as ('module.ifo', 'Mod_OnModLoad', 'my_load')."""
+    """Check a saved value: ('module.ifo', 'Mod_OnModLoad', 'my_load')."""
     return checked(now().check.verify_field(resource, path, expected))
 
 
 @tool
 def verify_script(name: str) -> str:
-    """Check that the saved module holds this script as last entered, and that it compiled."""
+    """Check that the module holds this script as last entered, and that it compiled."""
     drv, script = now(), name.lower().removesuffix(".nss")
     return checked(drv.check.verify_script(name, drv.codes.get(script))) + played_here(script)
 
