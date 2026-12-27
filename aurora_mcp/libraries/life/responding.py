@@ -125,6 +125,10 @@ class Answers:
         entry = self.those[number]
         return next((name for name in names_of(entry)), "") or str(entry.get("Tag", ""))
 
+    def who(self, number):
+        """The name as it is told to people: "Berta", and no "berta" """
+        return " ".join(word[:1].upper() + word[1:] for word in self.name(number).split())
+
     def title(self, wish, numbers):
         names = list(dict.fromkeys(self.name(number).title() for number in numbers))
         return f"All {len(numbers)}" if wish.title == EVERYBODY and len(numbers) > 1 else f"{names[0]}{f' ({len(numbers)})' * (len(numbers) > 1)}" if len(names) == 1 else ", ".join(names[:4])
@@ -176,12 +180,12 @@ class Answers:
         if reacts.keeps == "ever":
             self.held[number]["AU_KEEP"] = 1
         if reacts.keeps and not re.search(r"\b(?:again|new|time\d|thief|attacker)\b", " ".join(wiring.rows_of(self.held[number]))):
-            self.notes.append(f"{self.name(number)} remembers players, but nothing was said that they do then: \"the second time she says 'You again!'\"")
+            self.notes.append(f"{self.who(number)} remembers players, but nothing was said that they do then: \"the second time she says 'You again!'\"")
 
     def follows(self, numbers, whom):
         leaders = [n for n in living.those_called(self.root, whom, self.plan.drv.check.kept) if n not in numbers]
         if not leaders:
-            self.notes.append(f"nobody there is called {whom!r}, so {self.name(numbers[0])} follows nobody")
+            self.notes.append(f"nobody there is called {whom!r}, so {self.who(numbers[0])} follows nobody")
             return
         for number in numbers:
             leader = self.those[min(leaders, key=lambda n: math.dist(spot_of(self.those[n]), spot_of(self.those[number])))]
@@ -204,7 +208,7 @@ class Answers:
         elif self.known(what):
             spots = ()
         else:
-            self.notes.append(f"nothing here is called {what!r}, and no door leads to such a place: {self.name(numbers[0])} leads nobody. Name an area or a waypoint so, then say it again")
+            self.notes.append(f"nothing here is called {what!r}, and no door leads to such a place: {self.who(numbers[0])} leads nobody. Name an area or a waypoint so, then say it again")
             return
         act = doing.Act("stand") if spots else doing.Act("stand", "near", what)
         (places, *_), notes = living.located(self.plan, self.area, [self.part(wish, numbers[:1], act)._replace(wish=Wish("", "", 1, what, spots))], [act], numbers[:1])
@@ -215,7 +219,7 @@ class Answers:
         for number in numbers:
             self.does(number, "lead", tag, f"the {what}")
             self.held[number] |= dict(zip(("AU_GO", "AU_WAIT", "AU_THERE"), CALLS))
-        self.told.append(f"{self.name(numbers[0])} says {CALLS[0]!r}, {CALLS[1]!r} and {CALLS[2]!r} on the way: the variables AU_GO, AU_WAIT and AU_THERE")
+        self.told.append(f"{self.who(numbers[0])} says {CALLS[0]!r}, {CALLS[1]!r} and {CALLS[2]!r} on the way: the variables AU_GO, AU_WAIT and AU_THERE")
 
     def shop(self, numbers, hours):
         """Opens and closes -> what they do while it is closed, if they have a home: ((hours, do, how, what),)"""
@@ -228,7 +232,7 @@ class Answers:
             if stores and (talk == ".dlg" or len(lines) == 1 and not lines[0]["replies"]):  # a whole conversation opens the store by itself
                 self.held[number]["AU_SHOP"] = str(stores[0].get("Tag", ""))
             elif not stores:
-                self.notes.append(f"no store stands there, so {self.name(number)} has nothing to sell yet. Say what they sell, \"{self.name(number).title()} sells ale and wine\", or place a store beside them")
+                self.notes.append(f"no store stands there, so {self.who(number)} has nothing to sell yet. Say what they sell, \"{self.who(number)} sells ale and wine\", or place a store beside them")
         homes = [n for n in numbers if self.home(n) and "AU_DO_N" not in variables_of(self.those[n])]
         return ((f"{last}-{first}", "stand", "in", "home"),) if homes and homes == list(numbers) else ()
 
@@ -238,16 +242,24 @@ class Answers:
         opens = [one for one in self.root.get("Placeable List", ()) if int(one.get("HasInventory", 0))]
         called = lambda word: [one for one in opens if any(whereto.fits(word, name) or word in name.lower().split() for name in (*names_of(one), str(one.get("Tag", ""))))]
         word = furniture.one_of(re.sub(r"^(?:one|any) of (?:the|his|her|its|their)\s+", "", what))
-        near = sorted(called(word) or called(bare := re.sub(r"^.*['’]s?\s+", "", word)) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
+        bare, away = re.sub(r"^.*['’]s?\s+", "", word), lambda one: min(math.dist(spot_of(one), spot_of(self.those[number])) for number in numbers)
+        near = sorted(called(word) or called(bare) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
         if not near:
-            return self.notes.append(f"no {bare} stands there that can be opened, so {self.name(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
-        for one in near if re.match(r"(?:one|any) of", what) or word != what else near[:1]:
+            return self.notes.append(f"no {bare} stands there that can be opened, so {self.who(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
+        whose = re.sub(r"['’]s?\s.*$", "", word)
+        said = f"{self.who(numbers[0])}'s {bare}" if whose != word and whose in self.name(numbers[0]).lower().split() and not doing.trade_of(whose) else f"the {word}"
+        shown = lambda one: f"the {next(iter(names_of(one)), word).title()} at ({spot_of(one)[0]:.0f}, {spot_of(one)[1]:.0f})"
+        every = bool(re.match(r"(?:one|any) of", what)) or word != what
+        if not every and away(near[0]) > SEES and (seen := min((one for one in opens if away(one) <= SEES), key=lambda one: (not any(one in called(name) for name in (bare, *CHESTS)), away(one)), default=None)):
+            self.notes.append(f"{shown(near[0])} is {away(near[0]):.0f} m away from {self.who(numbers[0])}, too far to see it, so {said} is {shown(seen)}")
+            near = [seen]
+        for one in near if every else near[:1]:
             values = variables_of(one)
             tags = dict.fromkeys([str(values[name]) for name in sorted(values) if re.fullmatch(r"AU_WATCH_\d+", name)] + [str(self.those[number].get("Tag", "")) for number in numbers])
             wiring.watched(one, list(tags))
-            self.told.append(f"{self.name(numbers[0]).title()}{' and the others' * (len(tags) > 1)} watch{'es' * (len(tags) == 1)} the {next(iter(names_of(one)), word).title()} at ({spot_of(one)[0]:.0f}, {spot_of(one)[1]:.0f}): whoever opens it unseen gets away with it")
-            if (far := min(math.dist(spot_of(one), spot_of(self.those[number])) for number in numbers)) > SEES:
-                self.notes.append(f"the {word} is {far:.0f} m away from {self.name(numbers[0])}, and nobody sees farther than {SEES} m. Place one nearer, or whoever watches it")
+            self.told.append(f"{self.name(numbers[0]).title()}{' and the others' * (len(tags) > 1)} watch{'es' * (len(tags) == 1)} {shown(one)}: whoever opens it unseen gets away with it")
+            if away(one) > SEES:
+                self.notes.append(f"{said} is {math.ceil(away(one))} m away from {self.who(numbers[0])}, and nobody sees farther than {SEES} m. Place one nearer, or whoever watches it")
 
     def unwatched(self):
         """A chest is let go by those who don't react to it any more"""
@@ -317,7 +329,7 @@ class Answers:
             for area, some in each.items():
                 if area is None:
                     self.notes.append(f"no door here leads into a house, so nobody can go inside while it rains. new_area(inside_of=...) builds one" if what == "inside" else
-                                      f"no area is called after {self.name(some[0])}, so they have no home to go to. An area named \"{self.name(some[0]).title()}'s House\" is one")
+                                      f"no area is called after {self.who(some[0])}, so they have no home to go to. An area named \"{self.who(some[0])}'s House\" is one")
                 elif what == "inside" and area == self.area:
                     self.notes.append("they are inside already, and it never rains there")
                 else:
@@ -343,7 +355,7 @@ class Answers:
     def changes(self, numbers, hours):
         """In these hours each stands where the next one stands by day. Two change places, and of more everybody moves on by one"""
         if len(numbers) < 2:
-            return self.notes.append(f"{self.name(numbers[0])} is alone there, so there is nobody to change places with")
+            return self.notes.append(f"{self.who(numbers[0])} is alone there, so there is nobody to change places with")
         for number, other in zip(numbers, [*numbers[1:], numbers[0]]):
             entry, had = self.those[other], variables_of(self.those[other])
             place = company.Place(*spot_of(entry), math.degrees(math.atan2(-float(entry.get("XOrientation", 0)), float(entry.get("YOrientation", 1)))))

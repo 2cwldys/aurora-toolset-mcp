@@ -1025,6 +1025,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Berta's chest" was one across the hall, with a chest of drawers beside her** (`life/responding.py`): the thing whose name fits best was taken, at any distance, and then the answer said that she
+  can't see it. If that one is farther away than somebody sees, the nearest within sight that can be opened is taken now, and the answer names both. It also wrote "the berta's chest" and "from berta":
+  names in notes come from who(), which keeps their capital letters. Test: test_a_chest_within_sight
 - **The smithy of a village with a temple was furnished as "a smithy, holy"** (`rooms/interiors.py`): the style of each room came from all words for the new place, so also from the names of its other
   places. Now only what is said of the whole counts, "a holy village" or "all shabby", and what begins with "a", "the" or a number belongs to that one place. Test:
   test_what_is_said_of_one_place_is_that_ones

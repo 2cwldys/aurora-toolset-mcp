@@ -79,8 +79,25 @@ class People(test_life.Calls):
         chest = next(one for one in self.root["Placeable List"] if str(one["Tag"]) == "CHEST")
         self.assertEqual((str(chest["OnOpen"]), variables_of(chest)), ("my_open", {}))
         self.change(lambda root: [one.update({"X": gff.Float(38.0), "Y": gff.Float(38.0)}) for one in root["Placeable List"] if str(one["Tag"]) == "CHEST"])
-        self.does("If somebody opens the chest, the baker calls the guards")
-        self.assertRegex(self.text, r"NOT as said: the chest is \d+ m away from [\w ]+, and nobody sees farther than 20 m")
+        self.does("If somebody opens the baker's chest, the baker calls the guards")
+        self.assertRegex(self.text, r"NOT as said: the baker's chest is \d+ m away from Baker, and nobody sees farther than 20 m")
+
+    def test_a_chest_within_sight(self):
+        """"Berta's chest" was the one across the hall, though something else that can be opened stood right beside her"""
+        self.call("a baker at the bar", name="Berta")
+        x, y = living.spot_of(self.root["Creature List"][0])
+        self.chest("Chest", *(2.0 if at > 20 else 38.0 for at in (x, y)), HasInventory=gff.Byte(1))
+        self.does("If somebody opens Berta's chest, Berta yells 'Thief!'")
+        self.assertRegex(self.text, r"NOT as said: Berta's chest is \d+ m away from Berta, and nobody sees farther than 20 m")
+        self.chest("Old Wardrobe", x + 1, y, HasInventory=gff.Byte(1))
+        self.change(lambda root: root["Placeable List"][-1].update(Tag=gff.CExoString("WARDROBE")))
+        self.does("If somebody opens Berta's chest, Berta yells 'Thief!'")
+        self.assertRegex(self.text, r"NOT as said: the Chest at \(\d+, \d+\) is \d+ m away from Berta, too far to see it, so Berta's chest is the Old Wardrobe at")
+        self.assertNotIn("berta", self.text.split("NOT as said")[1])
+        self.chest("Chest of Drawers", x + 2, y, HasInventory=gff.Byte(1))  # a chest of its own kind comes first
+        self.does("If somebody opens Berta's chest, Berta yells 'Thief!'")
+        self.assertIn("Berta watches the Chest Of Drawers at", self.text)
+        self.assertNotIn("NOT as said", self.text)
 
     def test_two_change_places(self):
         """"At ten the guards change places": each goes to where the other one stands by day"""
