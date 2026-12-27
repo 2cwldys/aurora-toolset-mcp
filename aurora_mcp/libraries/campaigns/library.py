@@ -35,6 +35,9 @@ def make_quest(what: str, area: str = "") -> str:
     old = questing.about(module.files, what)
     if old and questing.AWAY.search(what):
         return "\n".join(gone(work, module, old))
+    if old and not questing.by_name(old, what):
+        whole = questwords.read(what, tuple(module.titles.values()), questing.somebody(module))
+        old = None if whole.goal and whole.giver else old
     quest = questwords.read(questing.without_name(old, what) if old else what, tuple(module.titles.values()), questing.somebody(module))
     if old and not (quest.goal and quest.giver):
         quest = quest._replace(goal="")

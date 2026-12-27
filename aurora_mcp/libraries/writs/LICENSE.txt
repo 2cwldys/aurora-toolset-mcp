@@ -1,3 +1,3 @@
 All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.
 
-scripts/au_quest.ncs and scripts/au_quest_if.ncs are no files of the game: they were compiled from au_quest.nss and au_quest_if.nss beside them, which were written for this program. scripts/compiled.txt says from which text they were made.
+scripts/au_writ.ncs and scripts/au_writ_if.ncs are no files of the game: they were compiled from au_writ.nss and au_writ_if.nss beside them and from au_writ_inc.nss, which both share. All three were written for this program. scripts/compiled.txt says from which text they were made.

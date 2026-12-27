@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **What was changed in an open file went lost** (`writs/writing.py`, `taken_out`): one part had the blueprint open and changed it there, another part read the bytes, changed those and laid them down
+  as new. The open one was written last. Whoever writes the bytes of a file closes the open one. Test: test_it_is_changed_and_goes_without_a_trace.
 - **"2 finds have gone along", and none was another** (`libraries/rarities/finds.py`): the bytes of a file were compared with those that this program had written, and they differed though all was the
   same, for another tool had put its fields in another order. Whoever asks whether something changed writes the old one in the same way first. Test: `test_only_finds_that_are_others_now_are_counted`.
 - **RUNE_CHEST is in the saved module, but not found in the toolset's list** (`jobs.py`, `background.py`): its name had a color. The toolset's lists show the signs of it, `<c...>Chest of Embers</c>`,
@@ -187,6 +189,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A library that calls the tool of another one stopped with a KeyError** (`aurora_mcp.py`, `first`): only the tools of the engine were known by name, so writs could make a person, but no ambush. Now
+  all of the shelf are. Test: test_a_hunt_again_and_again.
 - **"Nothing was changed", and yet a chest was there** (`questing.py`): a quest needs people and a chest before its lines can be written, and only then was a reward found that the game doesn't have.
   Now all that could be refused is looked at before the first of them is made. Whoever calls other tools for a wish does all their own refusing first. Test: `test_those_of_an_encounter_count`.
 - **A village by night was a black plate** (`world.js`): the nights of the game have light from one side only, so from above all that the moon does not reach was black, and nobody could say yes to it.
@@ -398,6 +402,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **The small game could compile no script that shares a file with another** (`test_smallgame.py`): `#include` was found on disk by the real compiler only. A library's `*_inc.nss` lies in the small
+  world now. Test: test_every_script_of_ours_compiles_with_its_functions.
 - **No result of a tool that changes the module itself could be kept** (`digests.py`): `module.ifo` has a variable with the number of the update and the day, so it was another one each day. A digest
   leaves that variable out. Test: `test_which_version_made_a_module_is_no_result`.
 - **A test looked at the page while the browser went to another one** (`phone_browser.mjs`): for a moment there is no document at all, and "Cannot read properties of null" ended the test. While it
@@ -756,6 +762,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there
+  have to be enough within a few rounds, or others are called. Test: test_one_chief_is_no_hunt_for_ten_of_his_people.
+- **"Daily quests" were heard twice** (`campaigns/questasked.py`): once as a quest and once as writs, so the count of the preview asked for both. Of two libraries that hear about the same thing one
+  leaves the other's words alone, because whole passages that lie across each other are not sorted out by anybody else. Test: test_in_a_whole_wish.
+- **Two quests of one name** (`questing.only`): the journal showed The Goblins twice, and "remove the quest The Goblins" meant both. The second one says whose it is. Test:
+  test_two_people_want_the_same.
+- **"Anna wants 3 goblins dead" made somebody whose name is 3** (`campaigns/library.py`, `questing.by_name`): a quest was called The Goblins already, so the sentence was taken for a change of it, and
+  its name was cut out of the middle. A sentence that is a whole quest by itself is a new one, unless it says a name as a name: "the quest ...", in quotes, or the tag. Test:
+  test_two_people_want_the_same.
 - **"Her mother's ring" is a quest to bring the mother home** (`questwords.py`): the word mother alone decided. Before an 's it only says whose the thing is. Test:
   test_the_ring_of_somebody_s_mother_is_a_ring
 - **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
@@ -1557,6 +1572,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A copy of a copy of a copy** (`campaigns/questing.py`, `by_encounter`): whoever an encounter calls gets a blueprint of its own for a quest. The second quest copied the copy, so those of the first
+  one never came again. A copy that only these encounters call is changed itself. Test: test_two_people_want_the_same, test_who_else_calls_one.
+- **A second ambush lay on the first one** (`encounters/waves.py`, `lairs.elsewhere`): both looked for the narrowest spot of the way, so whoever came in had two fights at once. If nobody says where,
+  one more goes where the others are not. Who names a place gets that place. Test: test_one_more_ambush_has_a_spot_of_its_own.
 - **A shield "against fire" burned whoever was hit** (`libraries/rarities/gifts.py`): "against" was one more word for the same theme. It has magic of its own now, that protects. And a spell more a
   day, which only one class can use, stood on things for everybody: only who names the class gets it. Tests: `test_against_something_protects_from_it`,
   `test_a_spell_more_is_only_for_the_class_that_somebody_named`.
@@ -1813,6 +1832,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **There was no room for one more tool** (`toolroom.py`, `free`): each text was as short as can be, and still ten arguments of one tool took as much as five whole tools. What an object with free
+  names may hold is told by the whole text of the tool, so the form of the last step leaves it out. Names that are fixed stay. Test:
+  test_what_free_names_hold_is_left_out_last_and_names_that_are_fixed_stay.
 - **One question was looked up three times** (`aurora_mcp.py`): once to see whether anything is known here, once for the question to the user whether the web may be asked, and once for the answer.
   Whatever was found stays for all three. Test: `test_nobody_looks_twice_for_the_same`.
 - **Each server read everything for itself** (`catalog.py`): with Claude and two local agents three programs read all guides, tools and tables after each start, and the first question took more than

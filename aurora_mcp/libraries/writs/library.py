@@ -21,7 +21,7 @@ ALL_GONE = re.compile(rf"\b(?:no|all|every)\s+(?:the\s+)?(?:more\s+)?{JOB}\b", r
 here = Library(__file__, "1.0", "writs and bounties that can be done again and again, with ranks and pay by the level",
                words=r"\b(?:writs?|bount(?:y|ies)|contracts?|repeatable|recurring|odd jobs)\b",
                parts=[["writs", r"\bwrits?\b|\bbount(?:y|ies)\b|\b(?:repeatable|recurring|daily)\s+(?:quests?|jobs?|tasks?)\b", "make_writs(the user's words about them)"]],
-               needs=("campaigns", "levels", "life", "shops", "encounters", "rarities"),
+               needs=("campaigns", "levels", "shops", "encounters", "rarities"),
                tries=[("a small village with a guard captain who hands out writs: 10 goblins, for 100 gold each", {
                    "a writ in the journal": lambda old, new: writing.OURS.encode() in new.files.get("module.jrl", b""),
                    "somebody hands them out": lambda old, new: any(b"au_writ_if" in data for name, data in new.files.items() if name.endswith(".dlg"))})])

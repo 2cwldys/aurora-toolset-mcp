@@ -341,6 +341,12 @@ def title_for(quest, giver, goal_at):
                            "reach": f"The Way to {questlines.goal_place(goal_at)}", "home": f"The Way to {questlines.goal_place(goal_at)}" if quest.to else f"{questwords.capital(questlines.named(giver))}'s {what}" if re.search(questlines.KIN, quest.what, re.I) else what if quest.what[:1].isupper() else f"The {what}"}[quest.goal]
 
 
+def only(title, giver, taken):
+    """A name that no other quest has: in the journal nobody could tell two of the same name apart, and "remove the quest The Goblins" would mean both"""
+    those = {one.lower() for one in taken}
+    return next(name for n in range(99) if (name := title if not n else f"{title}, for {questlines.named(giver)}{f' ({n})' * (n > 1)}").lower() not in those)
+
+
 def tag_for(title, files):
     """A tag that no quest and nothing else in the module has"""
     stem = re.sub(r"[^A-Z0-9]+", "_", re.sub(r"^(?:THE|AN?) ", "", title.upper()).replace("'S ", "S ")).strip("_") or "QUEST"
@@ -535,7 +541,7 @@ def made(module, quest, there, wares, tag=""):
     if not (quest.gold or quest.xp or quest.gives or quest.free):
         quest = quest._replace(gold=50 * level, xp=100 * level)
         told.append(f"Tell the user: nothing was said about a reward, so it is {quest.gold} gold and {quest.xp} XP, as fits for level {level}. \"the quest pays 200 gold and 300 xp\" changes it.")
-    quest = quest._replace(title=title_for(quest, name, goal_title))
+    quest = quest._replace(title=quest.title or only(title_for(quest, name, goal_title), name, [title for other, title, _ in known(files) if other != tag]))
     course = Course(quest, tag or tag_for(quest.title, files), giver, level)
     after = before_it(files, quest)
     gives = ""
@@ -683,6 +689,12 @@ def about(files, what):
     """(tag, name, Quest) of a quest that is there and is spoken of by its name or tag, else None. One that only shall come before counts for nothing"""
     said = questwords.AFTER.sub(" ", what)
     return next((row for row in sorted(known(files), key=lambda row: -len(row[1])) if re.search(rf"(?<!\w)(?:{re.escape(row[1])}|{re.escape(row[0])})(?!\w)", said, re.I)), None)
+
+
+def by_name(row, what):
+    """Whether this sentence says the name as a name: "the quest The Goblins", in quotes, or its tag. "Anna wants three goblins dead" is about goblins, though a quest is called The Goblins"""
+    name, tag = re.escape(row[1]), re.escape(row[0])
+    return bool(re.search(rf"\bquests?\s+[\"'“”‘’]?(?:{name}|{tag})(?!\w)|[\"“”‘]{name}[\"“”’]|(?<!\w){name}[\"'“”‘’]?\s+quest\b", what, re.I) or re.search(rf"(?<!\w){tag}(?!\w)", what))
 
 
 def without_name(row, what):
