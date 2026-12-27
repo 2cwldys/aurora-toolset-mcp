@@ -17,7 +17,8 @@ Pages:
     the updates that belong to it, both by themselves;
   - docs\\PITFALLS.md once more, a page for each of its topics;
   - Tools: a reference of every MCP tool, read from the code, so it is never out of date;
-  - Home, _Sidebar and _Footer;
+  - Find-it: all topics and what people ask, from A to Z, as links, made from the headings and the questions.txt files;
+  - Home, _Sidebar and _Footer, with a drawn search bar that leads to GitHub's search in the wiki;
   - the pictures of docs\\images, in the wiki's own images folder, with the headers and cards drawn for the pages.
 
 Nothing is sent anywhere: the script only writes files. Publishing is the work of workflow_harness\\harness.py: "ship" does it once main
@@ -36,6 +37,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import wiki_find  # noqa: E402
 import wiki_look as look  # noqa: E402  (beside this file)
 sys.path.insert(0, str(HERE.parent / "aurora_mcp"))  # first: the bundled Python knows a folder of that name itself, and in a copy of the project that is the one of the original
 import pitfalls  # noqa: E402  (it needs nothing but Python itself)
@@ -252,7 +254,7 @@ def written_in():
     """{name of a page in the wiki: the file to change it in}"""
     files, _, _, named = called()
     drawn = {page: HERE / "wiki_look.py" for page in ("Home", "_Sidebar", "_Footer", *(page.name for page, _ in look.ROOMS.values()))}
-    return drawn | {named[key]: path for key, path in files.items()} | {topic_key(head): HERE / "PITFALLS.md" for head in mended()} | {"Tools": SERVER}
+    return drawn | {named[key]: path for key, path in files.items()} | {topic_key(head): HERE / "PITFALLS.md" for head in mended()} | {"Tools": SERVER, wiki_find.NAME: HERE / "wiki_find.py"}
 
 
 def build():
@@ -301,10 +303,15 @@ def build():
         shown[key] = page
     behind_signs = [page for page, _ in look.ROOMS.values()]
     pages |= {page.name: look.dressed(text, page, alts) for page, text in zip(behind_signs, look.rooms(learned, guides).values())}
-    pages["Home"], pages["_Sidebar"] = look.home(alts, guides, updates, more, repository()), look.sidebar(guides, updates, more, learned)
+    pages["Home"], pages["_Sidebar"] = look.home(alts, guides, updates, more, repository()), look.sidebar(guides, updates, more, learned, repository())
     pages["_Footer"] = look.footer(repository())
+    found = look.Page(wiki_find.NAME, "🔎", "Find it", "All topics, and what people ask, from A to Z")
+    asked = wiki_find.questions([*sorted((ROOT / "aurora_mcp").glob("questions.txt")), *sorted(LIBRARIES.glob("*/questions.txt"))])
+    topical = {page.name: (page.title, page.about, pages[page.name]) for key, page in known.items() if page.name in pages}  # not the updates, nor the pages that only lead on
+    pages[found.name] = look.dressed(wiki_find.page({known[f"Study-{name}"].name: some for name, some in asked.items() if name in studies}, topical, look.headings), found, alts)
     DRAWN.clear()
-    DRAWN.update(look.drawings([*[page for key, page in known.items() if key in texts and page.name != "Full-tour"], *shown.values(), *behind_signs], look.carded(learned)))
+    DRAWN.update(look.drawings([*[page for key, page in known.items() if key in texts and page.name != "Full-tour"], *shown.values(), *behind_signs, found], look.carded(learned)))
+    DRAWN.update(look.tavern.bars())
     return pages, broken
 
 

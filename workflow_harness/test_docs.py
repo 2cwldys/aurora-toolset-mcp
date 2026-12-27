@@ -210,6 +210,18 @@ class Pages(unittest.TestCase):
         tall = tavern.signs("above", "https://github.com/a/b")
         self.assertEqual(tall.count('srcset="https://github.com/a/b/wiki/images/sign_'), 4, "GitHub mends the address of a picture on Home, but not that of its version for phones")
 
+    def test_the_wiki_can_be_searched(self):
+        """A drawn bar at the top of Home and the sidebar, and a page with all topics, made by itself. That its links lead somewhere is seen above"""
+        pages, _ = the_wiki()
+        for name in ("Home", "_Sidebar"):
+            self.assertIn("(Find-it)" if name == "_Sidebar" else 'href="Find-it"', pages[name])
+            self.assertRegex(pages[name], r'<img src="images/search_(wide|side)_light\.svg"')
+        self.assertLess(pages["_Sidebar"].index("search_side"), pages["_Sidebar"].index("(Home)"), "at the top")
+        self.assertTrue({f"search_{kind}_{shade}.svg" for kind in ("wide", "side") for shade in ("light", "dark")} <= set(make_wiki.DRAWN))
+        for page in study.pages().values():
+            self.assertIn(f"]({page.address})", pages["Find-it"], page.name)
+        self.assertNotIn("[When it goes wrong]", pages["Find-it"], "a heading of many pages says nothing about any of them")
+
     def test_each_pitfall_stands_on_the_page_of_its_topic(self):
         text = notes.PITFALLS.read_text("utf-8")
         some = make_wiki.mended()
