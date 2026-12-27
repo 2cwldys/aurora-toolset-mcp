@@ -42,7 +42,7 @@ export class Narrow {
     }, true);
     const key = (name) => () => hands.key({ key: name });
     for (const [name, words, run] of [['put', 'Put it here', () => this.put()], ['left', 'Turn left', () => this.turn(',')], ['right', 'Turn right', () => this.turn('.')], ['done', 'Done', key('Enter')],
-      ['back', 'Take one back', key('Backspace')], ['whole', 'All between', () => { hands.whole = !hands.whole; this.row(); }], ['stop', 'Stop', () => hands.free()]]) {
+      ['back', 'Take one back', () => { hands.key({ key: 'Backspace' }); this.measures(); }], ['whole', 'All between', () => { hands.whole = !hands.whole; this.row(); }], ['stop', 'Stop', () => hands.free()]]) {
       const button = element('button', words, { type: 'button' });
       button.dataset.does = name;
       button.addEventListener('click', run);
@@ -62,6 +62,8 @@ export class Narrow {
       hints.call(hands, small.matches ? forFingers(words) : words);
       this.row();
     };
+    const { says } = hands;
+    hands.says = (event, words) => { if (small.matches && hands.ruler.on) this.measures(); else says.call(hands, event, words); }; // at the finger one couldn't read it
     const { news } = hands.ground;
     hands.ground.news = (words) => { news(words); this.says(words); };
     new MutationObserver(() => {
@@ -80,15 +82,15 @@ export class Narrow {
   }
 
   // ---- the buttons for what is in the hand -------------------------------------------------
-  /** Whether a tap only shows it there, and "Put it here" puts it: nothing hangs at a finger beforehand, and it can be turned first. A corner and a brush are done with the tap itself */
+  /** Whether a tap only shows it there, and "Put it here" puts it: nothing hangs at a finger beforehand, and it can be turned first. A corner, a brush and a way that is measured are done with the tap itself */
   waits() {
-    const { held, corners } = this.hands;
-    return Boolean(held) && !corners.one && (held.kind !== 'ground' || held.do === 'building');
+    const { held, corners, ruler } = this.hands;
+    return Boolean(held) && !corners.one && !ruler.on && (held.kind !== 'ground' || held.do === 'building');
   }
 
   row() {
     const { needs, hands } = this;
-    const shown = { put: this.waits(), left: needs.turn, right: needs.turn, done: needs.done, back: needs.done, whole: needs.whole, stop: true };
+    const shown = { put: this.waits(), left: needs.turn, right: needs.turn, done: needs.done, back: needs.done || hands.ruler.on, whole: needs.whole, stop: true };
     for (const button of $('fingers').querySelectorAll('button')) button.hidden = !shown[button.dataset.does];
     const [put, whole] = ['put', 'whole'].map((name) => $('fingers').querySelector(`[data-does=${name}]`));
     put.disabled = !this.spot;
@@ -98,6 +100,12 @@ export class Narrow {
   says(words) {
     $('there').textContent = words;
     $('there').hidden = !words;
+  }
+
+  /** How long the way is up to the last tap. With a mouse the last piece of it goes to where the mouse is */
+  measures() {
+    const { ruler } = this.hands, last = ruler.points.at(-1);
+    if (ruler.on) this.says(last ? ruler.words.call({ points: ruler.points.slice(0, -1) }, last) : '');
   }
 
   /** A tap: there it would stand */

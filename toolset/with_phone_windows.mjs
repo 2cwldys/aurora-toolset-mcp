@@ -77,7 +77,35 @@ drive(async ({ call, run, shot }) => {
   await tap('#layers [data-kind=placeable]');
   out.hidden = await run("return $('layered').innerText");
   await tap('#layers [data-kind=placeable]');
+  await button('Map', '#layers');
+  await until("$('ask').open && document.querySelector('#ask img.plan')?.complete");
+  await measured('map');
+  await button('Close');
+  await until("!$('ask').open");
+
+  // how far it is
   await tap('#layered');
+  await button('Measure a way', '#layers');
+  await until("document.documentElement.dataset.held === 'ruler'");
+  const said = () => run("return $('there').hidden ? '' : $('there').innerText");
+  const buttons = () => run("return [...$('fingers').querySelectorAll('button')].filter((one) => one.checkVisibility()).map((one) => one.innerText)");
+  out.way = { buttons: await buttons(), hint: await run("return $('hint').innerText"), said: [] };
+  const [x, y, w, h] = await run("const { left, top, width, height } = $('view').getBoundingClientRect(); return [left, top, width, height]");
+  for (const [u, v] of [[0.35, 0.5], [0.6, 0.48], [0.58, 0.58]]) { await touch([Math.round(x + w * u), Math.round(y + h * v)]); await sleep(450); out.way.said.push(await said()); }
+  await measured('way');
+  await tap('#fingers [data-does=back]');
+  out.way.said.push(await said());
+  await tap('#fingers [data-does=stop]');
+
+  // one of their own
+  await tap('#kit [data-kit=door]');
+  await until("!$('own').hidden && document.body.dataset.part === 'left'");
+  await measured('doors');
+  await tap('#own');
+  await until("$('ask').open && document.querySelector('#ask form')");
+  await measured('door');
+  await button('Not now');
+  await until("!$('ask').open");
 
   // to listen
   await run("window.heard = 0; HTMLMediaElement.prototype.play = function () { window.heard += 1; return Promise.resolve(); }; HTMLMediaElement.prototype.pause = () => {}");

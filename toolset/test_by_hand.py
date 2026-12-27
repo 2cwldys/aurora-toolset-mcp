@@ -360,7 +360,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("a finger meets every button, and no window is wider than the screen"):
             self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
             self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
-            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "haks", "new_area", "layers", "sounds", "music", "several", "many", "keep", "sets"})
+            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "haks", "new_area", "layers", "map", "way", "doors", "door", "sounds", "music", "several", "many", "keep", "sets"})
         with self.subTest("the bar goes sideways under the finger, and a kind leads to its palette"):
             self.assertEqual((saw["bar"]["goes"], saw["bar"]["went"]), (True, True))
             self.assertLess(saw["bar"]["high"], 66)  # the picture needs the room
@@ -368,6 +368,13 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["start"], ["Put it here", "Turn left", "Turn right", "Stop"])
         with self.subTest("what the picture shows is chosen over the picture"):
             self.assertEqual((saw["layers"], saw["hidden"]), (True, "Show (1 hidden)"))
+        with self.subTest("a tap for each corner of a way, and the line below says how long it is"):
+            self.assertEqual((saw["way"]["buttons"], saw["way"]["hint"]), (["Take one back", "Stop"], "Tap where the way begins, and each corner of it."))
+            begins, one, both, back = saw["way"]["said"]
+            self.assertRegex(begins, r"^Begins here: \d")
+            self.assertRegex(one, r"^[1-9][\d.]* m\. Running: ")
+            self.assertRegex(both, r"^[1-9][\d.]* m, all of it ")
+            self.assertEqual(back, one)
         with self.subTest("to listen is not to take"):
             self.assertEqual(saw["heard"], {"part": "left", "hand": ""})
         with self.subTest("each tap adds one, and as a set they are put somewhere else with one tap and a button"):
