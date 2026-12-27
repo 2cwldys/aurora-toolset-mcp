@@ -11,6 +11,30 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 383 | 2026-12-27 | [Say what you want in the toolset, and make a new area](0383-say-what-you-want-in-the-toolset-and-make-a-new-ar.md) |
+| 382 | 2026-12-27 | [Four pages on equipment](0382-four-pages-on-equipment.md) |
+| 381 | 2026-12-27 | [Who has a name in your sentence keeps it](0381-who-has-a-name-in-your-sentence-keeps-it.md) |
+| 380 | 2026-12-27 | [A model that you change in override is seen at once](0380-a-model-that-you-change-in-override-is-seen-at-onc.md) |
+| 379 | 2026-12-27 | [Texts that appear on the screen for a moment](0379-texts-that-appear-on-the-screen-for-a-moment.md) |
+| 378 | 2026-12-27 | [Music from your words is played with real instruments](0378-music-from-your-words-is-played-with-real-instrume.md) |
+| 377 | 2026-12-27 | [A whole quest from one sentence](0377-a-whole-quest-from-one-sentence.md) |
+| 376 | 2026-12-27 | [Old haks no longer hide what an update of the game brought](0376-old-haks-no-longer-hide-what-an-update-of-the-game.md) |
+| 375 | 2026-12-27 | [Arrows stack to 500: the game's own numbers change by a sentence](0375-arrows-stack-to-500-the-game-s-own-numbers-change.md) |
+| 374 | 2026-12-27 | [Ask it in your own words](0374-ask-it-in-your-own-words.md) |
+| 373 | 2026-12-27 | [The game's own scripts, found by what they do](0373-the-game-s-own-scripts-found-by-what-they-do.md) |
+| 372 | 2026-12-27 | [Take a barrel from the palette and put it down with the mouse](0372-take-a-barrel-from-the-palette-and-put-it-down-wit.md) |
+| 371 | 2026-12-27 | [What your agent shows you appears in your own toolset, and both of you work in one module](0371-what-your-agent-shows-you-appears-in-your-own-tool.md) |
+| 370 | 2026-12-27 | ["On the bridge", "next to the smithy" and "on the green" are places in your village](0370-on-the-bridge-next-to-the-smithy-and-on-the-green.md) |
+| 369 | 2026-12-27 | [A wish with several places is counted through its doors](0369-a-wish-with-several-places-is-counted-through-its.md) |
+| 368 | 2026-12-27 | [Every text of the game can have colors](0368-every-text-of-the-game-can-have-colors.md) |
+| 367 | 2026-12-27 | [A village full of people is there in seconds](0367-a-village-full-of-people-is-there-in-seconds.md) |
+| 366 | 2026-12-27 | [Long wishes are counted more strictly](0366-long-wishes-are-counted-more-strictly.md) |
+| 365 | 2026-12-27 | [A camp has room at its fire](0365-a-camp-has-room-at-its-fire.md) |
+| 364 | 2026-12-27 | [The local agent does the known part of a long wish by itself](0364-the-local-agent-does-the-known-part-of-a-long-wish.md) |
+| 363 | 2026-12-27 | [What stands, lies, sounds and hides in a scene is made as you say it](0363-what-stands-lies-sounds-and-hides-in-a-scene-is-ma.md) |
+| 362 | 2026-12-27 | [A favor is a quest, with its journal and its reward](0362-a-favor-is-a-quest-with-its-journal-and-its-reward.md) |
+| 361 | 2026-12-27 | [Everybody a wish names comes, and does what it says](0361-everybody-a-wish-names-comes-and-does-what-it-says.md) |
+| 360 | 2026-12-27 | [Every place of a long wish is built, with its roads, levels and ways](0360-every-place-of-a-long-wish-is-built-with-its-roads.md) |
 | 359 | 2026-12-26 | [A weapon built after a picture is of real metal, from every side](0359-a-weapon-built-after-a-picture-is-of-real-metal-fr.md) |
 | 358 | 2026-12-26 | ["The baker" is the baker who stands there](0358-the-baker-is-the-baker-who-stands-there.md) |
 | 357 | 2026-12-26 | [See who walks where, find out why a guard stands still, and write on the map](0357-see-who-walks-where-find-out-why-a-guard-stands-st.md) |

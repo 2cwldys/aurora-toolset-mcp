@@ -18,20 +18,20 @@ export function nodes(module) {
   const rows = (kind, those) => those.map(([code, title, said]) => ({ key: `${kind}:${code}`, title, said, code, icon: kind, where: { talk: 'Conversations', script: 'Scripts', quest: 'Journal' }[kind] }));
   return [
     { key: 'module', title: module.title || module.name, icon: 'module' },
-    group('areas', 'Areas', '', areas, { head: true }),
+    group('areas', 'Areas', '', areas, { head: true, add: 'New area (Ctrl+Alt+A)' }),
     group('prints', 'Blueprints', '', blueprints, { head: true, many: Object.values(module.blueprints).flat().length }),
     group('talks', 'Conversations', '', rows('talk', module.talks), { head: true }),
     group('scripts', 'Scripts', '', rows('script', module.scripts), { head: true }),
     group('quests', 'Journal', '', rows('quest', module.quests), { head: true }),
     group('factions', 'Factions', '', module.factions.map((title, n) => ({ key: `faction:${n}`, title, icon: 'faction', where: 'Factions' })), { head: true }),
-  ].filter((one) => one.key === 'module' || one.many);
+  ].filter((one) => one.key === 'module' || one.many || one.add);
 }
 
 export class Tree {
   /** chosen(key): a row was clicked. none: what stands there if a search finds nothing */
   constructor(place, chosen, none = 'Nothing in this module is called so.') {
     Object.assign(this, { place, chosen, none, all: [], open: new Set(['areas']), key: '', words: '' });
-    place.addEventListener('click', (event) => this.clicked(event.target.closest('.row')));
+    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.added(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row')); });
     place.addEventListener('keydown', (event) => this.typed(event));
   }
 
@@ -116,6 +116,7 @@ export class Tree {
       row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
       const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words ? one.where : one.below ? one.many : ''; // five barrels in one folder: their files tell them apart
       if (more) row.append(element('i', more));
+      if (one.add) row.append(element('button', '+', { type: 'button', className: 'add', title: one.add, tabIndex: -1 })); // whoever works with the keys has a key for it
       return row;
     }));
     this.place.setAttribute('aria-activedescendant', `row:${this.at || this.key}`);

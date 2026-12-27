@@ -174,7 +174,7 @@ Want to watch from the beginning? Say "show me the village while you build". The
 
 ## Change it yourself
 Some things are quicker done than said. `toolset.cmd` opens a toolset of our own: your module as a tree, its areas in 3D, and all settings of whatever you click on. Change them, take them back, let it check the module, and hand it over to the game. It needs no agent and no other toolset.
-It is the first part of it: placing and moving things with the mouse isn't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
+It is the first part of it: you place and move things with the mouse, say in your own words what is not there yet, and make new areas, but painting the ground and writing conversations or scripts aren't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
 
 ## Your world stays one world
 Say once what counts for all of it, in your own words:
@@ -295,6 +295,8 @@ What it makes is a new building of that tileset. You find it in the palette, and
 Ask for the picture from above: green is where people can walk.
 
 ## Haks and 2da tables
+A change to the game's own numbers can be said as it is: "arrows stack to 500", "wizards have a d6". [What can be said](../aurora_mcp/libraries/recipes/study/tweaks.md).
+
 Ask what is in a hak, what is broken in it, why two haks don't work together, or what a table, a column or a row means. The agent can change rows and add new
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
 rows of all of them count. It never changes a hak that someone else made.
@@ -310,6 +312,10 @@ module is only read.
 **What others made is theirs:** for the work of somebody else you are asked once, also in fast mode and without previews, and you ask its maker before you publish a module with it. Each part keeps a
 note of where it came from, and `make_release` lists them. Your own modules and what you put into the store yourself need no yes.
 "Put my tavern into the store" keeps an area of yours at hand for the next module. "Export the Old Mill as mill.erf" makes a file of it for others.
+
+## Text in color, and on the screen
+- **In color:** every text that players read can have colors, written in words: [words in color](../aurora_mcp/study/colors.md).
+- **On the screen:** "when they open the chest: 'Empty...'" appears for a moment and goes: [texts on the screen](../aurora_mcp/libraries/messages/study/screen_texts.md). Nobody has seen these in the running game yet.
 
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".

@@ -7,6 +7,7 @@ to be drawn.
 
 The module on paper is made from it (paper.py), for wishes that are only tried. Whoever makes one more says how a file is written (Open.written) and how a script is compiled (Open.compiled), if it does
 that its own way. See "Editors" in docs/ENGINE.md. Engine."""
+import contextlib
 import functools
 import math
 import os
@@ -345,6 +346,13 @@ class Open(plans.Still):
         self.past = [*self.past, one][-STEPS:]
         self.at = len(self.past)
 
+    def goes_on(self, had):
+        """This module was closed and opened again in the middle of a call, for a hak that only counts from then on. had: how it was open before. All of its steps can still be undone, and what was
+        done to the file meanwhile is a part of this call"""
+        self.past, self.at, self.doing, self.saves = had.past, had.at, had.doing, had.saves + 1
+        if had.on_disk != self.on_disk:
+            self.remember(had.on_disk, had.head)
+
     def can(self, way):
         """The words of the step that "undo" or "redo" is about, or None"""
         at = self.at - 1 if way == "undo" else self.at
@@ -508,6 +516,20 @@ def state_of(path):
     return (about.st_mtime_ns, about.st_size) if (about := path.stat() if path.exists() else None) else None
 
 
+@contextlib.contextmanager
+def from_outside(module, had):
+    """The file is written in here while it is closed for a moment. had: how it was open. Nobody else of us writes it meanwhile, and they hear what it was: without that they took it for another program,
+    and asked the user"""
+    if not isinstance(had, Open):
+        yield
+        return
+    with nextdoor.alone(module):
+        before = state_of(module)
+        yield
+        if (now := state_of(module)) != before:
+            nextdoor.leave(had.data, module, before, now, had.doing[1])
+
+
 class Work(sheets.Sheets):
     """The jobs in such a module: a Plan puts into the files what the toolset would click together, its settings have Sheets, and all else is done as in the toolset"""
     haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks, people = (
@@ -547,7 +569,8 @@ class Work(sheets.Sheets):
     def renewed(self, between=None):
         self.drv.close()
         if between:
-            between()
+            with from_outside(self.drv.module, self.drv):
+                between()
         self.drv.open()
 
     def start_at(self, area, x, y, facing=0.0):

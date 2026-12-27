@@ -1257,6 +1257,15 @@ class Pages(Tried):
                 stage.keep(self.dir / "two.json", "c")
         self.assertEqual([file.name for file in self.dir.glob("*.json*")], ["one.json"])
 
+    def test_a_file_that_windows_refuses_for_a_moment_is_read_a_moment_later(self):
+        path, refused = self.dir / "one.json", PermissionError(13, "Permission denied")
+        self.assertEqual(stage.kept(path), "")
+        path.write_text("{}")
+        with mock.patch.object(Path, "read_text", side_effect=[refused, refused, "{}"]), mock.patch.object(stage.time, "sleep"):
+            self.assertEqual(stage.kept(path), "{}")
+        with mock.patch.object(Path, "read_text", side_effect=refused), mock.patch.object(stage.time, "sleep"), self.assertRaises(PermissionError):
+            stage.kept(path)
+
     def test_old_scenes_go_with_all_that_only_they_need(self):
         for name in ("scenes", "models", "pictures", "shots", "things"):
             (self.folder / name).mkdir(parents=True)

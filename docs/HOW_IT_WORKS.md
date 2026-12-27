@@ -380,6 +380,10 @@ instead of the browser. In a frame the page leaves out its title and its line to
 to frame its page (`{"frame": ...}`, the same rule as for `PREVIEW_FRAME`), and the window loads it with `#whole`: nothing is left out. So there is one page and no copy of it, and a yes, a tag or a word goes to the agent's
 own server as before.
 
+**Without any agent.** What somebody writes under the palette of that window is one call of `make_person`, `make_thing` or `furnish` to the window's own server, and that server shows it first, like for an agent. Its page
+is loaded with `?alone`: then it speaks of no agent. The answer on it goes to the window instead of into a tool's answer: `nextdoor.Window` posts `said`, the window makes it with `make_it` at the spot that was clicked, or
+says the new words to the same tool with the name that is shown. What a person does with the mouse or in a field is no such call: it is made at once, for `_meta.hand` says that they did it (`by_their_hand`).
+
 ## Two servers in one module
 The window of our own toolset has a server, and each agent has one. Both work on `NAME_agent.mod` by files, and save after each step. Three rules in `nextdoor.py` and `byfiles.py` keep every save:
 

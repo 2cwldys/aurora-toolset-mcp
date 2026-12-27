@@ -20,6 +20,8 @@ Here you say nothing, you click. This is what is there today:
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
 | Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
+| Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
@@ -52,15 +54,19 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- paint the ground, or make a second area,
+- paint the ground of an area with the mouse,
 - draw a trigger or an encounter. Those that are there can be moved, copied and changed,
-- make a new blueprint. Those of the game and of your module are in the palette,
+- make a blueprint out of one that is there. What is new comes from your own words,
 - write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
 
 ## Furnish a room
 
 Here is a storeroom for the tavern, with nothing but the mouse.
+
+<div align="center">
+<img src="../../docs/images/toolset_palette.webp" alt="At the left the palette with the word barrel in its search: ten barrels with small pictures, upright, lying, stacked and broken. In the middle a storeroom, and three barrels stand there in a row, the last one in a frame. Below are the buttons Turn left, Turn right, Copy and Take away" width="100%">
+</div>
 
 1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants and sounds, in the folders you know from the Aurora toolset.
 2. **Type** `barrel` into the search. The game has ten of them, and the pictures tell them apart: upright, lying, stacked, broken. Click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
@@ -71,9 +77,32 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
 
+## In your own words
+
+The palette has thousands of things, and not the one you have in mind? Then say it. You need no agent and no account for that, and nothing goes out of your computer.
+
+1. **Write it** into the field below the palette: `Borin: a bald dwarven smith with a grey beard, in a brown leather apron`. A name before the colon is his name.
+2. **Press *Somebody***, and click where he shall stand. After some seconds you see him, with all that he wears.
+3. **Not quite?** Write what shall be different below the picture, such as `a red beard`, and press **Send**. Words that weren't understood are named, so that you can say them another way.
+4. **Make it.** He stands in the area, and Undo takes him away again.
+
+*Something* makes a placeable, a weapon, armor or clothes with a look of their own. *Furniture* takes what the palette has, and puts the pieces together as people would, around the spot you click: `a small round table with two stools`. If something is in the way there, it says how far off they stand.
+
+<div align="center">
+<img src="../../docs/images/toolset_words.webp" alt="The toolset shows a wish before it is made: a round table with a candle, a mug and two stools stands in the inn, with light around it. Below the palette the words 'a small round table with two stools', and Borin the smith with his red beard stands behind it" width="100%">
+</div>
+
+Each sentence is a wish of its own. If you don't press *Make it* and say something else, the one before is left out.
+
+This understands plain descriptions, and it can't talk with you. A whole story, a quest or a village with all its people is work for your agent.
+
 ## Together with your agent
 
 Leave this window open, and tell your agent what you wish for, in Claude or in the local agent. [What it shows you](previewer.md) doesn't open in your browser then. It appears here, over the area: the same page with the same buttons, "Make it", tags, choices, and the line in which you write what should be different.
+
+<div align="center">
+<img src="../../docs/images/toolset_agent.webp" alt="The preview of an agent inside the window of the toolset: Borin, a bald dwarven smith with a grey beard, in a leather apron and with a hammer. Beside him what he wears and his portrait, below a line for the user's words and the button Make it" width="100%">
+</div>
 
 Press **Make it**, and the thing stands in the area before you, with light around it. The tree has it, too, and **Undo** takes it back like a step of your own. There is one row of steps for both of you.
 

@@ -4,11 +4,11 @@ call: new_area(name="Millbrook", tileset="Rural", width=12, height=12, rooms="a 
 call: new_area(name="The Golden Goose", inside_of="Millbrook > tavern")
 call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands behind the bar and says 'A bed?'", area="The Golden Goose")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 225, 2026-12-25, 17d4c5fd: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 308, 2026-12-26, 3d8a82ba: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 accepted: after update 308, 2026-12-26, 79d36677: a village is one green with houses around the well, and the road that was asked for is drawn
 accepted: after update 321, 2026-12-26, 528aaf45: two changes came together: the sky of its ground, and a village with one green
 accepted: after update 321, 2026-12-26, 2b513378: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
+accepted: after update 359, 2026-12-27, a7da9864: the bar and the counter of a room have the name that people call them by
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -208,7 +208,7 @@ module
     placeable x3_plc_barrel2: at 58.0 1.8, 0°
     placeable x3_plc_barrel2: at 58.0 18.2, 0°
     placeable x3_plc_dartbrd: at 58.5 15.9, 270°
-    placeable x3_plc_table002: at 55.2 11.1, 270°
+    placeable x3_plc_table002: at 55.2 11.1, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
     placeable x3_plc_torch003: at 30.0 18.4, 0°
     placeable x3_plc_torch003: at 47.3 15.6, 90°

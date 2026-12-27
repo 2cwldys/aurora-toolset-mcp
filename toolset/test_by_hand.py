@@ -25,9 +25,16 @@ from pathlib import Path
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
 import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset
-data = Path(sys.argv[2])
-with paper.opened(test_smallgame.world()) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
-    aurora_mcp.session, aurora_mcp.DATA = None, data
+data, page = Path(sys.argv[2]), aurora_mcp.page
+earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
+real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
+with paper.opened(test_smallgame.world(), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
+    for name, do in real.items():
+        setattr(page, name, do)  # what is said in words is shown in the window first
+    for name, do in earnest.items():
+        setattr(aurora_mcp, name, do)  # and what a person does with their own hand is not
+    paper.MAY.append(data.parent)
+    aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
     (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
     (data / "where.txt").write_text(str(small.home / "modules"), "utf-8")
     aurora_mcp.mcp.run()
@@ -156,17 +163,52 @@ class ByHand(unittest.TestCase):
         with self.subTest("another one like it, and gone again"):
             self.assertEqual((saw["copied"]["chests"], saw["copied"]["at"], saw["like"]), (begins + 3, f"thing:hall/placeable/{begins + 2}", saw["faces"]))
             self.assertEqual((saw["away"]["chests"], saw["away"]["at"], saw["away"]["does"]), (begins + 2, "area:hall", []))
-        with self.subTest("six steps back, and the module is as it was"):
+        with self.subTest("a new area is there with the tileset and the size one chose, and Undo takes it away"):
+            words, groups = saw["asked"]
+            self.assertEqual(words, ["Its name", "What is there, in your words", "Its mood", "Tileset", "Tiles from west to east", "and from south to north"])
+            self.assertIn(True, groups)
+            self.assertEqual((saw["area"]["at"], saw["area"]["undo"]), ("area:green", "Undo: New area Green (Ctrl+Z)"))
+            self.assertIn("4 \u00d7 3 tiles", saw["area"]["said"])
+            self.assertEqual((saw["unmade"]["at"], saw["unmade"]["undo"]), ("area:hall", ""))
+        with self.subTest("seven steps back, and the module is as it was"):
             self.assertEqual((saw["undone"]["chests"], saw["undone"]["undo"]), (begins, ""))
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_somebody_is_made_from_words_without_an_agent(self):
+        saw, folder = self.seen("with_words.mjs")
+        people = saw["begins"]["people"]
+        with self.subTest("what is wanted hangs at the mouse, and nothing is made yet"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual((saw["held"]["hint"], saw["held"]["undo"]), ("Click where that shall be. Esc ends it.", ""))
+        with self.subTest("the page shows her in the window first, and changes her as they say"):
+            self.assertEqual([(saw[when]["front"], saw[when]["people"], saw[when]["undo"]) for when in ("shown", "changed")], [(True, people, "")] * 2)
+            self.assertIn("Mirna", saw["shown"]["says"])
+            self.assertEqual(saw["shown"]["asks"], "What should be different?")  # there is no agent who would hear it
+        with self.subTest("their click makes her, and she is chosen"):
+            self.assertEqual((saw["made"]["front"], saw["made"]["people"]), (False, [*people, "Mirna"]))
+            self.assertRegex(saw["made"]["undo"], "^Undo: .*Mirna")
+            self.assertIn("Race: Elf", saw["made"]["fields"])
+            self.assertEqual(saw["made"]["told"].count("Mirna"), 1, saw["made"]["told"])  # the last word about her, and nothing that one sees
+        with self.subTest("one step back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["people"], saw["undone"]["undo"]), (people, ""))
+            self.assertRegex(saw["undone"]["told"], "^Undone: ")
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+        with self.subTest("that yes was for her alone: what they say next is shown first again"):
+            self.assertEqual((saw["next"]["front"], saw["next"]["undo"]), (True, ""))
+        with self.subTest("a word that nobody understood is named"):
+            self.assertEqual(saw["next"]["told"], "Not used: 'zorblax'.")
+        with self.subTest("and whoever they had not wanted isn't made with it"):
+            self.assertEqual((saw["table"]["front"], saw["table"]["people"]), (False, people))
+            self.assertIn("long table", saw["table"]["undo"])
 
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""
         every = {path.read_bytes(): path.name for path in (HERE.parent / "previewer").rglob("*") if path.is_file() and "node_modules" not in path.parts and path.stat().st_size > 200}
         self.assertEqual([path.name for path in HERE.rglob("*") if path.is_file() and path.read_bytes() in every], [])
         page = (HERE / "page" / "preview.js").read_text("utf-8")
-        self.assertIn("$('shown').src = shown ? `${shown}#whole` : 'about:blank';", page)  # it is loaded from the agent's own server
+        self.assertIn("$('shown').src = shown ? `${shown}${own ? '?alone' : ''}#whole` : 'about:blank';", page)  # it is loaded from the agent's own server
 
 
 if __name__ == "__main__":
