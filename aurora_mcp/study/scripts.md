@@ -1,4 +1,4 @@
-<!-- study: system | 📜 | Scripts, written and checked | What a door says when the key is missing: written, compiled with the game's own compiler, set on its event and read back | make_script, write_script, change_script, compile_script, scripts, nwscript, recipes, events, script_help, look_up, web | flow_scripts.svg -->
+<!-- study: system | 📜 | Scripts, written and checked | What a door says when the key is missing: written, compiled with the game's own compiler, set on its event and read back | make_script, write_script, change_script, compile_script, scripts, nwscript, recipes, events, script_help, web | flow_scripts.svg -->
 # Scripts, written and checked
 
 Doors that ask for a key, chests that fill again, a guard who comes back: that is NWScript. You say what should happen, the agent writes it.

@@ -1,0 +1,19 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide shops ~ One call: make a shop; a trader for my village; somebody who sells things; store with goods; market stall; players want to buy something; general store
+guide shops ~ It looks before you do: what does this shop have; list the goods of a store; which shops are there
+guide shops ~ kinds (weapons, armor: sells potions and scrolls; a shop with magic items; tavern that sells food and ale; jeweler; weapon dealer; armorer; book seller; arrows to buy
+guide shops ~ How many: only three pieces of it; endless supply; stock of a shop; limited number
+guide shops ~ The level: goods are too strong for beginners; shop fits the level of the players; how good may the wares be
+guide shops ~ Prices: discount; make it cheaper; double price; percent on top; haggling; how much does he ask for it
+guide shops ~ What it buys: trader who buys nothing at all; players want to sell their loot; sell junk to a trader; fence for stolen goods; how much money does the store have; he takes no armor; does not buy from players
+guide shops ~ When: opening hours; closed at night; night market
+guide shops ~ Change it: add a thing to the shop; take a thing out of the store; close the shop for good; restock
+guide shops ~ A click opens it: shop opens on click; talk before trading; show me your goods in the talk
+guide shops ~ Nothing happens at a click: shop does not open; trader does not react
+guide shops ~ A thing is sold out: it was bought once and is gone; wares run out
+guide shops ~ All of it is too weak or too dear: goods cost far too much for this level
+lesson shops: shop; trader; merchant sells; buying and selling
+
+about make_shop: trader; shopkeeper; vendor; somebody has to sell potions here; a store in the village; the armorer offers shields and helmets; sell food in the inn; magic shop; black market; goods for low level players
+about make_shop: she buys everything; he pays badly; the trader has no more than 200 gold; cheaper goods; the smithy closes in the evening

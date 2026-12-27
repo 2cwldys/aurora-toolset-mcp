@@ -8,6 +8,8 @@ docs/PITFALLS.md merge=union
 *.lock text eol=lf
 **/kept/**/*.txt text eol=lf
 **/kept/*.txt text eol=lf
+**/*questions.txt text eol=lf
+aurora_mcp/synonyms.txt text eol=lf
 **/gamebook/*.txt text eol=lf
 aurora_mcp/libraries/gamescripts/*.txt text eol=lf
 *.whl binary

@@ -1,0 +1,11 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide memory ~ What is made writes itself down: what did we do yesterday; history of the module; where were we; continue from last time; what have you built; diary of the work; what is unfinished
+guide memory ~ What is made writes itself down: todo list
+guide memory ~ story(keep: remember this decision; for later; note for the next session
+
+lesson memory: what was done; diary of a module; continue after weeks
+
+about story: what did we do last time; what is still open; history of my module; remember what we decided; where did we stop; summary of the work; keep in mind that the king is dead
+about story: remember for later; what is left to do; what have we made so far; list what is finished; tell me about my module; do not forget; summary for my friend; we decided that; the story so far
+about story: what did I want to do with the tower

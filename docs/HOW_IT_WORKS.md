@@ -34,6 +34,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `lookup.py` | One question through all that is known here, then the wiki, the forum and the issue list: which passage answers it, what may go out, and what is kept of what comes back |
+| `catalog.py` | All that is known here, ready to be searched, and which passage answers a question best. What it read lies in one file for all servers, `agent_data\known.db`: it goes by what a guide says and not by its age, and can be thrown away |
+| `plainwords.py` | What people say, and what it is called here: forms of a word, slips of the finger, names in their parts, and words that mean the same (`synonyms.txt`) |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
 | `modfile.py` | The file of a module or a hak as a whole: a description in several languages and files of unknown kinds are read, and stay when it is written anew |
@@ -159,7 +161,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
-| `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
+| `reference.py` | Searches the original game's scripts and tables, if that submodule is there. The scripts are kept in one piece, so four thousand of them take a hundredth of a second |
 | `moonglow.py` | What the makers of the Moonglow toolset found out about the game and the Aurora toolset, for `look_up`, if that submodule is there |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |
@@ -181,6 +183,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_catalog.py`, `test_plainwords.py`, `test_questions.py`, `test_reference.py` | Tests of what `look_up` understands and of the file that all servers share, also with three of them at once, some hundred real questions with the place that answers each, and the search in the game's scripts |
 | `test_meant.py`, `test_ontop.py` | Tests of names as people write them, and of small things that stand on others |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |

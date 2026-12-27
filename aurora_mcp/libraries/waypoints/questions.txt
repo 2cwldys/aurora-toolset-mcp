@@ -1,0 +1,17 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide waypoints ~ Give somebody a way: npc walks from one place to another; let the watchman make his rounds; goes around the village; way for a guard; route along the wall
+guide waypoints ~ See who walks where: draw the routes; which way does he take; see all patrols; walking paths on a picture; whose waypoints are these; how long is his round
+guide waypoints ~ answers for whoever is named: guard does not move; npc stands still; patrol does not work; he never leaves his place; waypoints are ignored; stops after the second waypoint; does not go to the next waypoint
+guide waypoints ~ a number that is missing: number of the waypoints; gap in the numbers
+guide waypoints ~ no script that lets them walk: which script makes an npc walk its waypoints
+guide waypoints ~ WP_TAG_01, WP_TAG_02: how must waypoints be named; names of waypoints; tag of a waypoint
+guide waypoints ~ POST_TAG: returns to his place after a fight; one post
+guide waypoints ~ WN_TAG_01: other way at night; night watch
+guide waypoints ~ They are looked up once: walk into another area; patrol through several areas
+guide waypoints ~ X2_L_WAYPOINT_SETFACING: turn the guard around at his post; which way does he look at the waypoint
+guide waypoints ~ a map note: marker on the map; pin on the map; pin at the temple; a note that players read on their map; label on the minimap; name of a place on the map; write something on the map; mark the inn on the map
+guide waypoints ~ Hidden at first: secret marker; marker appears later; reveal a place on the map
+guide waypoints ~ Put notes on the map at the ways out: mark all exits; label the doors on the map
+guide waypoints ~ Other words later: change the text of a map note
+lesson patrols: patrol; walking route; map note; guard walks his round

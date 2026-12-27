@@ -1,0 +1,29 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide rules ~ every level from: new class; own class; storm knight; own rules; homebrew
+guide rules ~ Numbers:** "+2 strength": bonus to abilities; what can a race do
+guide rules ~ Protection: resistance to fire; immune to poison; damage reduction for a race
+guide rules ~ Used some times a day: special ability once per day; breath of fire; power of a class
+guide rules ~ a race of frost dwarves: new race; own people; subrace; playable race; cat people; half giants; players choose a new race; vampires
+guide rules ~ Name first: own class; warlock; samurai; ninja; necromancer class; witch; class for players; hit dice; skill points
+guide rules ~ Who may be one: class only for good people; alignment restriction
+guide rules ~ Prestige class: prestige class; class with requirements
+guide rules ~ Fire Breath: a feat: new feat; own ability; passive bonus; talent; perk
+guide rules ~ A choice: feat with a choice
+guide rules ~ every elf has it: feat for all elves; give a feat to a class
+guide rules ~ Say the whole sentence again: change my class later; balance my class
+guide rules ~ Try it in the game: class does not show at character creation; new class cannot be chosen
+guide spells ~ Ice Burst: new spell; own magic; ice storm; fire spell; make a spell; healing spell; summon a creature; curse; spell with a new name
+guide spells ~ Like one of the game: change a spell; fireball with other colors; stronger magic missile
+guide spells ~ Who casts it: spell for clerics; which class gets the spell; level of a spell
+guide spells ~ How it comes: ball; ray; cone; circle; wave; burns everybody around; hits all enemies
+guide spells ~ What it does: damage of a spell; slow, blind or stun somebody; heal; buff
+guide spells ~ Save and length: saving throw; how long does the spell last; spell resistance
+guide spells ~ Look and sound: color of a spell; effect of a spell
+guide spells ~ Wizards, sorcerers: how do players learn the spell; scroll; spell book; who can use it
+
+lesson rules: own spell; own class; own race; feat
+
+about make_rule: new spell; own class; new race; new feat; change my spell; prestige class; playable lizard people; magic of my own; spell that turns people into frogs; ice magic
+about make_rule: class that fights with two swords; vampires as a race; ability to jump far; blood magic; warlock; players should be able to fly; new god; summon a bear; healing song; martial arts
+about make_rule: death touch; poison spell; bigger fireball; make wizards stronger

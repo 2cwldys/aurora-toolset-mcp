@@ -84,6 +84,8 @@ NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U00
 NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
 
 SLIP = {"wrong": ("\U0001f6ab", "A call is refused", "Gren: no area"), "right": ("\u2705", "A call works", "Green"), "note": ("\U0001f4d3", "It writes it down", "no names kept"), "told": ("\U0001f4a1", "Next time", "what helped")}
+ASK = {"ask": ("\U0001f64b", "You ask", "a tavren in the woods"), "mean": ("\U0001f50e", "It understands", "tavern, inn, forest"), "all": ("\U0001f4da", "All that is known", "6,000 passages"), "told": ("\U0001f4cc", "The best four", "and what opens them"),
+       "web": ("\U0001f310", "The web", "only after your yes")}
 HELPER = {"you": ("\U0001f9d9", "Claude", "plans the whole"), "task": ("\U0001f91d", "helper", "one small job"), "local": ("\U0001f4bb", "Local model", "on your computer"), "look": ("\U0001f440", "You look", "a draft only")}
 TANK = {"ask": ("\U0001f4ac", "think_tank", "about what"), "roles": ("\U0001f3ad", "Four short rounds", "four roles"), "best": ("\U0001f3c6", "The best three", "with a reason"), "you": ("\u2702\ufe0f", "You pick", "or join them")}
 STORY = {"wish": ("\U0001f4ac", "A wish", "in your words"), "file": ("\U0001f4d6", "A story file", "one per module"), "next": ("\U0001f319", "Next talk", "goes on there")}
@@ -270,6 +272,11 @@ CHARTS = {
     "slips": (SLIP, 'A call that was refused and the call that worked afterwards are written down without your names, and when the same goes wrong again the answer says what helped', {
                     "": ((830, 160), {"wrong": (110, 80, 160, 92), "right": (313, 80, 160, 92), "note": (516, 80, 160, 92), "told": (719, 80, 160, 92)}, [("wrong.r", "right.l", "", "over"), ("right.r", "note.l", "", "over"), ("note.r", "told.l", "", "over")]),
                     "tall": ((360, 540), {"wrong": (180, 62, 170, 92), "right": (180, 200, 170, 92), "note": (180, 338, 170, 92), "told": (180, 476, 170, 92)}, [("wrong.b", "right.t", "", "right"), ("right.b", "note.t", "", "right"), ("note.b", "told.t", "", "right")])}),
+    "ask": (ASK, 'A question in plain words, with slips and all, is understood, compared with all that is known here, and the few passages that answer it come back. Only if nothing fits, and after your yes, the web is asked', {
+                    "": ((830, 300), {"ask": (110, 80, 172, 92), "mean": (313, 80, 160, 92), "all": (516, 80, 160, 92), "told": (719, 80, 166, 92), "web": (516, 232, 166, 92)}, [
+                        ("ask.r", "mean.l", "", "over"), ("mean.r", "all.l", "", "over"), ("all.r", "told.l", "", "over"), ("all.b", "web.t", "nothing fits", "right")]),
+                    "tall": ((360, 640), {"ask": (124, 62, 180, 92), "mean": (124, 214, 170, 92), "all": (124, 366, 170, 92), "told": (124, 540, 170, 92), "web": (298, 366, 116, 92)}, [
+                        ("ask.b", "mean.t", "", "right"), ("mean.b", "all.t", "", "right"), ("all.b", "told.t", "", "right"), ("all.r", "web.l", "", "over")])}),
     "helper": (HELPER, 'Claude gives one small job to the local model on your computer, and what it makes is a draft that you look at', {
                     "": ((830, 160), {"you": (110, 80, 160, 92), "task": (313, 80, 160, 92), "local": (516, 80, 160, 92), "look": (719, 80, 160, 92)}, [("you.r", "task.l", "", "over"), ("task.r", "local.l", "", "over"), ("local.r", "look.l", "", "over")]),
                     "tall": ((360, 540), {"you": (180, 62, 170, 92), "task": (180, 200, 170, 92), "local": (180, 338, 170, 92), "look": (180, 476, 170, 92)}, [("you.b", "task.t", "", "right"), ("task.b", "local.t", "", "right"), ("local.b", "look.t", "", "right")])}),

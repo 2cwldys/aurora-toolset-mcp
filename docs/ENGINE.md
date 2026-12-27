@@ -207,7 +207,7 @@ A library may have a hook, too, for those that need it: `ASKED = shelf.Hook("gra
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
 | `reference.ALSO` | `look_up` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
-| `lookup.FINDS` | `look_up` is asked something, or a tool refused the same twice | `finds(haks, data) -> [lookup.Find(where, call, text, words)]`: all that the library knows, a passage each, with the call that opens the whole. It is asked each time, so keep what doesn't change. Guides, the texts of tools, `traps` and `places` need no line here: they are found by themselves | scripts: every engine function, and our notes |
+| `lookup.FINDS` | `look_up` is asked something, or a tool refused the same twice | `finds(haks, data) -> [lookup.Find(where, call, text, words)]`: all that the library knows, a passage each, with the call that opens the whole. It is asked each time. Is it much, or does it take its time? Then `lookup.Steady(finds, goes_by)` keeps it, see [What people ask](#what-people-ask). Guides, the texts of tools, `traps` and `places` need no line here: they are found by themselves | scripts: every engine function, and our notes |
 | `lookup.MEETS` | `look_up` is asked something | `meets(question, haks, data) -> [(how well it answers, lookup.Find(where, call, text))]`, for a library that understands the whole question and not only its words. 1 is an answer to all of it, as with the passages of the guides, and it stands before the first of them that answers less. Above 1 is only what was meant word for word: that stands before all of them. Say nothing rather than something that only sounds alike, and never more than three | "a lamp that anybody can light": the script that does it, and the call that hangs it up |
 | `reference.MEANT` | `read_script` is called with a name that no file has: with words, or mistyped | `meant(name, haks, data) -> (the name of the script, a line about it)`, `("", why there is none)`, or None if the library knows nothing | "the innkeeper opens his shop" |
 | `lookup.ALIKE` | The words of a question are read | `{"shop": "store merchant"}`: what people say, and how it is called here | scripts: "npc" is a creature |
@@ -216,6 +216,36 @@ A library may have a hook, too, for those that need it: `ASKED = shelf.Hook("gra
 | `editors.EDITORS` | A module is opened | An `Editor`: another program that can have it open, or none at all. See [Editors](#editors) for all that it is asked. The user chooses it by its name with the setting "editor", the first one is the usual one | The Aurora toolset and the editor for files hang themselves up here, too |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
 | `module_check.CHAINS` | A script is put into an event that has one | `{"au_react": "AU_NEXT_OPENED"}`: your script, and the variable in which it keeps the one before it, which it runs first. Or `{event: variable}` in place of the variable | life, encounters: a chest that somebody watches gets its loot all the same |
+
+### What people ask
+`look_up` finds a passage by its own words, by words that mean the same, and by the questions that people ask about it. A library brings all three.
+
+**`questions.txt`** lies in the folder of the library, beside `library.py` (the engine has one of its own). Each line leads questions to a passage:
+
+```text
+guide lamps ~ burns for an hour: the lamp goes out; how long does the light last; torch burns down
+about make_lamp: something that glows; street light; candle on the table
+```
+
+Before the last colon stands the place: a guide (`guide lamps`), a tool (`about make_lamp`), a page of the wiki (`lesson lamps`), or what `finds` calls its passages, up to the first comma. Behind the `~` stand words of the
+passage, as they are written there. Without them all of that place is meant. A test looks whether each place is still there.
+- Write what somebody says who doesn't know our words: "it is too dark" and not "ambient light". Two or three of a kind are enough, for a question only has to be like one of them.
+- A question of `aurora_mcp/test_questions.txt` never stands there. That file has some hundred real ones and where each is answered, and all of them are asked before each push. Write yours there, too.
+- `aurora_mcp/synonyms.txt` has words that mean the same for everybody, `lookup.ALIKE` those of one library.
+
+**`lookup.Steady`** is for a library that knows much. Its passages are read once and kept for all servers of this computer, until something changes that they were made of:
+
+```python
+def finds(haks, data):     # a thousand lamps take a second
+    return [lookup.Find(f"lamp {name}", f'read_lamp("{name}")', text) for name, text in lamps.all_of(FOLDER)]
+
+lookup.FINDS.append(lookup.Steady(finds, lambda haks, data: [FOLDER, str(haks)]))
+```
+
+- The second function says what the first one depends on: texts, bytes, and `Path`s of files, or of folders for all that is in them. It is asked at each question, so it has to be quick. Your own code counts by itself.
+- Forgot something there? Then an old answer stays. `terrain.sign_of("name.2da", haks)` stands for a file of the game or of the module's haks.
+- What is only the user's, such as notes that were kept here, stays outside of `Steady`, in a function of its own. Then it lies in no file, and no name out of it goes to the web.
+- Ten thousand passages are no trouble. They don't push the guides aside either: a large source counts like one of fifteen hundred when it is about how rare a word is.
 
 ### What a wish asks for
 `demands.heard(wish)` gives all that a wish asks for, in the user's own words, one `Demand` after another. The engine knows none of the words: each library says in `demands.HEARS` what it knows.

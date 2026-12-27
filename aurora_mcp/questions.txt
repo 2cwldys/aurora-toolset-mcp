@@ -1,0 +1,694 @@
+# What people ask, and which passage answers it: look_up finds a passage by the words of these questions, too. A line is
+#     PLACE ~ WORDS THAT STAND IN THE PASSAGE: question; question
+# A question has no colon in it. PLACE is a guide ("guide terrain"), a tool ("about make_item"), a page of the wiki ("lesson inn") or a table of the game ("table traps.2da"). Without "~ words" it means all of it.
+# Each library has such a file for what it brings itself. docs/ENGINE.md says more, under "What people ask".
+
+guide areas ~ use what the user asked for: size of a new area; how large should it be; small, medium or huge area; biggest possible area
+guide areas ~ area wizard: create a new map by hand; new area with the wizard
+guide areas ~ tileset can't be changed later: change the tileset of an area; switch a forest to winter; copy or duplicate an area; rename the area; delete an area
+guide areas ~ text before a colon: name of the area that players see; rename an area
+guide areas ~ Customize Environment: weather in the area; rain; snow; storm; fog color; how far can one see; sun and moon light; always night; always day; day and night change; wind
+guide areas ~ Audio: background noise of an area; music in the settings of an area; battle music; sound volume of the area
+guide areas ~ NoRest: forbid resting; players must not sleep here; no fighting between players; pvp off; can players attack each other; safe zone in town; loading screen of an area
+guide areas ~ set Interior: inside or outside; no sky; underground; indoor area
+guide areas ~ makes a finished area larger: my map is too small; need more space; add land in the north; enlarge the village; more room for houses; stretch the area; extend the map
+guide areas ~ Smaller: cut off a part of the area; the area is too big; crop the map; shrink it
+guide areas ~ The most is 32: how big can an area be; world larger than one map; limit of tiles
+guide areas ~ What was before lies in the backups: undo the resize; get the old size back
+guide areas ~ Changing areas: switch to another area; open the other area; show the other map
+guide areas ~ Doors snap only: door does not stick to the building; which door looks fit; house with an inside; go into the house; doors for a building
+guide areas ~ trigger: something happens when a player walks over a spot; invisible zone on the ground; step on it; region for a script; where do I put a trap; pressure plate
+guide areas ~ WaypointList: what is a waypoint; map pin; note on the map for players
+guide areas ~ patrol in order: guard walks a round; npc goes from A to B and back; walking route; patrol path; let him walk around; wander between points
+guide areas ~ single guard post: guard returns to his post after a fight; stands at one spot
+guide areas ~ for night: other route at night; day and night posts
+guide areas ~ make_sound: sounds in an area by hand; ambience
+guide areas ~ Start: where do players begin; entry point of the module; players start in the wrong area; move the starting point; first area of the game; spawn of new players
+guide areas ~ Start: players appear somewhere else when they log in
+guide caves ~ Say it in words: build a dungeon from a sentence; inside of a building from words; interior plan
+guide caves ~ mine, crypt, sewer: make a dungeon; new cave; crypt with skeletons; sewer under the city; castle with rooms; tomb; temple; prison; tower with floors
+guide caves ~ What lies behind a house: the house has no inside yet; what is behind this door; build the interior of the inn; go into the cave; make the inside for this building
+guide caves ~ The level below: second floor; upstairs; basement; cellar; deeper level; stairs down to the next level; floor above; next dungeon level; one more floor for the tower; house with two floors
+guide caves ~ Rooms, mood or light in an area that is there: change the rooms of a dungeon; make the existing cave darker; add light to the cave; more light; brighter
+guide caves ~ To see it first: show the dungeon before it is made
+guide caves ~ To see it as a player: walk through it; look through the eyes of the hero; how does it look from inside; first person view
+guide caves ~ How many and how large: number of rooms; a huge hall; many small rooms; how many chambers
+guide caves ~ What for: a kitchen, bedroom, library, jail or throne room; what kind of rooms can there be; barracks; treasure chamber
+guide caves ~ In it: a lake in the cave; lava; a chasm with a bridge; pit; underground river; water in the dungeon
+guide caves ~ What is where: who is in which room; king in the throne room; goblins in the first chamber
+guide caves ~ How they hang together: labyrinth; maze; rooms in a row; corridors; branching tunnels; dead ends; layout of the rooms
+guide caves ~ Ways in and out: where is the entrance of the dungeon; exit; stairs; back door
+guide caves ~ Another one: I do not like this plan; other layout; make it different; try again with another plan
+guide caves ~ By order: in the last room; in the first chamber; which room is that; number of a room
+guide caves ~ Light: too dark; pitch black; cannot see anything; cozy light; blue fog; green mist; torches; spooky; creepy atmosphere; candle light; glowing; horror mood
+guide caves ~ Much rock: how does a cave look real; natural cave; how many rooms does a cave need; ugly boring dungeon
+guide caves ~ Dark with spots: how much light in a dungeon; where to put torches
+guide caves ~ Fog: how thick should fog be
+guide caves ~ One thing to remember: make each room special; interesting rooms
+guide caves ~ who lives there: goblin camp; signs of life in a cave; bones and webs
+guide caves ~ A mouth stands: cave entrance in the mountain; hole in the cliff; how do I get into the cave from outside; entrance to the mine; mausoleum entrance
+guide caves ~ Underdark: drow city; dark elves; mushrooms; deep under the earth; illithid; beholder lair; duergar
+guide caves ~ study_places: dwarven gate in the rock; own door in a cave wall; mine entrance of my own; front of a temple cut into stone
+guide caves ~ Every room can be reached: can one walk through the whole dungeon; room without a way in; blocked passage
+guide caves ~ A cave without anybody: the dungeon is empty; what belongs into a dungeon; fill the cave with monsters and treasure
+guide conversations ~ Quickest: npc talks; dialogue with choices; quest giver; let him say something; tree of answers; talk to the innkeeper; interview; riddle; npc asks a question
+guide conversations ~ conversation editor: open the dialog editor; edit a conversation by hand; tree of lines
+guide conversations ~ Add a line: another answer for the player; insert a line; more options
+guide conversations ~ Text Appears When: line only when a condition is true; only if he has the item; different text for elves; if the quest is done; hide an answer; only once; only elves get this line; if he is a wizard; other words for women
+guide conversations ~ Text Appears When: if the player is smart enough
+guide conversations ~ tried from top to bottom: says always the same; different greeting the second time; wrong line comes first; second visit
+guide conversations ~ Attach it: npc does not talk; conversation does not start; click on him and nothing happens; assign a conversation to an npc
+guide conversations ~ Script Wizard: simple condition without writing a script; take an item in a conversation; give gold in a talk
+guide conversations ~ Other Actions: gesture while talking; npc laughs or bows while he speaks; sound in a dialog; quest entry from a line
+guide conversations ~ Comments: notes for myself in the dialog
+guide conversations ~ Speaker Tag: two npcs talk with each other; third person joins the talk; other speaker; conversation between several people; cutscene talk
+guide conversations ~ makes a faction that feels: orcs and dwarves are enemies; two groups that hate each other; new group of creatures; make friends of them
+guide conversations ~ journal editor: quest log entry; new quest; update the quest; quest category
+guide conversations ~ faction editor: add a faction; own group
+guide creatures ~ Quickest for somebody new: new npc; make a character; add a villager; create a person
+guide creatures ~ Basic: name of an npc; description; gender; which race; settings of a creature
+guide creatures ~ 6 abilities: strength, dexterity and constitution of a creature; armor class; hit points; walking speed; faster or slower creature
+guide creatures ~ body parts: head number; look of the body; appearance of an npc; ugly face; other head; change how he looks
+guide creatures ~ Classes: turn him into a wizard; class of an npc; level of an npc; multiclass
+guide creatures ~ Skills: skills of an npc; hide and listen; feats of a creature; give him a feat
+guide creatures ~ Spells: which spells does he cast; mage without spells; give the wizard fireball; spell list of a creature; healer
+guide creatures ~ 13 events: scripts of a creature; which script runs for an npc
+guide creatures ~ make_person("a red skinned: a tiefling with an axe; describe somebody in words; a red demon warrior; person from a sentence
+guide creatures ~ Who: elf woman; dwarf; halfling child; drow; orc; which people can you make; kinds of people; angel; half dragon
+guide creatures ~ What: blacksmith; innkeeper; beggar; pirate; priest; king; witch; soldier; merchant; what jobs can they have; trades
+guide creatures ~ Or a creature of the game: a wolf; a dragon; an orc with an axe; animals for the farm; cows and chickens; dog; horse; cat
+guide creatures ~ Portrait: other portrait; picture of a person; face in the dialog; small picture of an npc
+guide creatures ~ Looks: long red hair; beard; bald; scar; eye patch; old man; fat woman; pretty girl; tattoo; blonde; ponytail; glasses; blind; pale skin
+guide creatures ~ Clothes and weapons: give him a sword; other clothes; red cloak; robe; what they wear; take away his weapon; hat; boots; dress for the queen; armor for the guard
+guide creatures ~ Also: good or evil; alignment; called; name of the person; hostile from the start
+guide creatures ~ Where: next to the well; behind the counter; at the gate; where does he stand; move somebody; he should stand somewhere else; send him to another place
+guide creatures ~ What they do: sits on the throne; dances; sweeps the floor; sleeps; drinks; leans on the wall; plays the lute; prays; reads a book; hammering at the anvil
+guide creatures ~ Several: five guards; king and his servants; a group of bandits; family; two people talk with each other
+guide creatures ~ Those who stand there: change all the guards at once; give all villagers a hat
+guide creatures ~ A crowd: many people in the market; twelve villagers; full tavern; busy streets; city full of life; guests; everybody looks the same; different faces; an army of skeletons; a lot of rats at once
+guide creatures ~ To change somebody: other hair color; older; make her taller; change the npc later; give her a new dress; edit an existing npc; rename him
+guide creatures ~ Another one of somebody: the same person again; copy an npc; clone the guard; twin
+guide creatures ~ Skin, Hair, Tattoo: color of the skin; hair color number; green skin; blue hair; paler
+guide creatures ~ Wings and Tail: angel wings; demon wings; devil tail; bat wings on a person; feathers
+guide creatures ~ Plain clothes: poor clothes; simple peasant clothes; dirty shirt and trousers; no magic clothes; vest; wears nothing; without clothes
+guide creatures ~ Weapons and shields in any look: burning sword in his hand; glowing axe for the guard
+guide creatures ~ Cloaks: cloak with a picture on the back; hooded cape
+guide creatures ~ Own races, classes: npc with my own class; npc of my new race; who can cast my new spell
+guide creatures ~ Saved abilities are BASE: other numbers in the game than in the toolset; strength is wrong
+guide creatures ~ HitPoints is the rolled base: too few hit points; one hit kills him; more life; hp formula
+guide creatures ~ Faction (FactionID): town guards should help; commoner or defender; change the faction of an npc; everybody fights me after I hit one
+guide creatures ~ Lootable corpse: npc cannot be killed; never dies; essential npc; protect the quest giver; body stays on the ground; corpse disappears; loot the body; plot flag
+guide creatures ~ Inventory: what does he carry; put something into his backpack; item in the pocket of an npc; pickpocket an item; what he drops when he dies
+guide creatures ~ Placed copies: I changed the blueprint but the ones in the area stay old; update all copies; changes do not show; old version of the npc still stands there
+guide creatures ~ Change one lever: boss is too strong; make the enemy weaker; monster is too easy; dies too fast; kills everybody; nerf; harder boss; balance a monster; his health is too high
+guide creatures ~ Change one lever: too many hit points; he hits too hard; nobody can beat him; he dies at once
+guide custom_content ~ A module uses .hak: what is a hak; what is custom content; what is a tlk
+guide custom_content ~ The user downloads: I downloaded a pack; where do I put the files; install cep; use a tileset from the vault; install a hak; project q; new models from the internet
+guide custom_content ~ hak ORDER: in which order do the haks belong; which hak comes first; what wins
+guide custom_content ~ toolset was open during copying: new hak is not in the list; toolset does not see the hak
+guide custom_content ~ add_haks: use the hak
+guide custom_content ~ New tilesets then appear: where is my new tileset; where are the new things of the pack
+guide custom_content ~ Don't remove a hak: remove a hak; get rid of a hak; module does not open without the hak; missing hak
+guide custom_content ~ Two packs that change the same: two packs do not work together; conflict between haks
+guide custom_content ~ wrong folder: hak is not found; hak does not show up
+guide custom_content ~ Giving a module with such packs: do my players need the haks too
+guide custom_content ~ make_hak("mill.erf": export an area; share an npc; give someone my area; erf file; take my inn into another module
+guide custom_content ~ Export: export by hand; save as erf
+guide custom_content ~ Import: import an erf; load a prefab; area from the vault
+guide encounters ~ Quickest: spawn monsters when players come near; enemies appear in the forest; random encounter; group of wolves on the road; monster spawner; bandits on the way
+guide encounters ~ Choose an encounter: draw an encounter by hand; encounter wizard
+guide encounters ~ spawn point farthest: where do the monsters come from; they appear in plain sight; spawn point; monsters pop up out of nowhere
+guide encounters ~ Difficulty: hard or easy encounter; difficulty of a spawn
+guide encounters ~ Maximum / Minimum: how many monsters appear; more goblins at once; only one spawns; number of enemies
+guide encounters ~ Spawn Option: only once or again and again; monsters come only one time
+guide encounters ~ Encounter Resets: respawn time; enemies return after ten minutes; never ending monsters; cleared area fills again; they do not respawn
+guide encounters ~ It fires when: encounter does not work; no monsters appear; nothing spawns
+guide encounters ~ The list stores a copy: encounter spawns the old version of my monster
+guide encounters ~ The game estimates: which monster does the game choose; spawns only weak ones; depends on the level of the players
+guide encounters ~ CR is computed: how is the challenge rating calculated
+guide encounters ~ Fair fight: how many monsters for four players; fair fight; is it too hard; too easy; balance for a group; one player alone; solo; how many orcs can a level 3 party beat
+guide encounters ~ Fair fight: tuning the difficulty; my party dies all the time; the fight takes too long; too many enemies at once
+guide encounters ~ Boss: how strong should the last boss be; final fight; boss fight; somebody strong waits in the last room of the dungeon
+guide encounters ~ Watch for: unfair monsters; paralysis and poison; dangerous abilities
+guide encounters ~ Vary groups: interesting fights; mix of archers and fighters; boring combat
+guide encounters ~ Kill XP: how much experience for a kill; players level too fast; too little xp; experience of monsters; leveling is slow
+guide encounters ~ Placed creatures: should I place a monster or use an encounter; difference between creature and encounter
+guide events ~ Set on: module: where do I set an event; which events are there; list of all events; what can start a script
+guide events ~ OnModuleLoad: when the module starts; at the beginning of the game
+guide events ~ OnClientEnter: a player logs in; new player; welcome the player; when somebody joins the server; every player gets something at the start; send a message to a new player; first visit
+guide events ~ OnClientLeave: a player logs out; leaves the server; disconnect
+guide events ~ OnActivateItem: use an item; player uses a wand; unique power; activate an item; click on an item in the inventory
+guide events ~ OnAcquireItem: picks up an item; gets an item; when he takes the ring
+guide events ~ OnUnAcquireItem: drops an item; loses an item; sells it
+guide events ~ OnPlayerEquipItem: puts on an armor; wears the ring; takes a weapon in his hand
+guide events ~ OnPlayerDeath: player died; hero dies; death of a player
+guide events ~ OnPlayerDying: player is bleeding; below zero hit points
+guide events ~ OnPlayerRespawn: respawn button; player comes back after death; wake up again
+guide events ~ OnPlayerRest: player rests; stop players from resting; sleep; rest is interrupted
+guide events ~ OnPlayerLevelUp: player gains a level; level up
+guide events ~ OnPlayerChat: player types something; chat command; react to a word; magic word; password; say friend and enter
+guide events ~ OnPlayerTarget: player chooses a target; click on a creature with a spell cursor; targeting mode
+guide events ~ OnNuiEvent: player clicks a button in my window; closes a window
+guide events ~ OBJECT_SELF is the area: script when somebody enters an area; leaves the area; player walks into a room; first time in an area
+guide events ~ OnSpawn: when a creature appears; at the birth of a monster; set something when it spawns
+guide events ~ OnPerception: creature sees the player; notices somebody; hears an enemy; when a monster spots me
+guide events ~ OnCombatRoundEnd: end of a combat round; monster decides what to do in a fight
+guide events ~ OnConversation: somebody speaks to an npc; npc hears a word; talk to a creature
+guide events ~ OnPhysicalAttacked: somebody hits the creature; when he is attacked; damaged; loses hit points; flee when hurt
+guide events ~ OnDeath: ScriptDeath: creature dies; who killed it; when the boss is dead; after killing the monster; drops something at death; open the gate when the dragon is dead
+guide events ~ OnDisturbed: somebody steals from a creature; pickpocket; something is taken out of a chest; item put into a container
+guide events ~ OnSpellCastAt: somebody casts a spell on it; magic hits the statue
+guide events ~ OnOpen D P: door is opened; chest is opened; script when the chest opens; who opened it; shut it again after somebody went through
+guide events ~ OnUsed P: click on a lever; use a placeable; pull a lever; touch the altar; push a button; click the statue; riddle with switches; the right order of the levers; touch a stone and something wakes up
+guide events ~ OnAreaTransitionClick: click on a door that leads elsewhere
+guide events ~ OnFailToOpen: door is locked and somebody tries it; cannot open the door message
+guide events ~ OnLock / OnUnlock: door gets unlocked; lock is picked
+guide events ~ OnDamaged D P: smash the door; destroy a barrel; break the chest; something is broken
+guide events ~ OnTrapTriggered: trap goes off; own trap script; steps into the trap; disarmed trap
+guide events ~ Trigger OnEnter: walk over a trigger; step on a plate; enters a zone; message when a player comes to a spot; starts when somebody walks there
+guide events ~ Encounter OnEnter: encounter fires; all monsters of an encounter are dead
+guide events ~ Store OnOpenStore: shop is opened; shop is closed
+guide events ~ They go through the module events: item script; script named like the tag; tag based scripting; how do I make an item do something; use the item and something happens
+guide events ~ creatures: test GetIsPC): somebody walks into the area; who came in, a player or a creature; only for players, not for monsters
+guide haks ~ A .hak is a box: hak, 2da and tlk explained; what is a 2da
+guide haks ~ list_custom_content: which haks do I have; what is installed
+guide haks ~ look_in_hak: open a hak; contents of a hak; what does this hak change; which files are in it
+guide haks ~ check_haks: is my hak broken; files are missing; find errors in custom content; test a hak
+guide haks ~ study_2da("spells"): what does this column do; meaning of the numbers in a table; explain spells.2da; what is appearance.2da for
+guide haks ~ read_2da: look into a table; find a row; number of an appearance; which row has the troll
+guide haks ~ change_2da: edit a table; add a line to a table; change a value in a 2da; new row; own entry
+guide haks ~ Keep a hak under 2 GB: how large may a hak be; hak is too big; size limit; toolset does not read the whole hak
+guide haks ~ Rows go by their place: delete a row; insert a row in the middle; free row number; everything is shifted; wrong appearances after a merge
+guide haks ~ One thing often needs several tables: spell does not appear on scrolls; feat does not show up for the class
+guide haks ~ strref: text of my new spell; Bad Strref; name shows as a number; own texts; tlk entry; missing name
+guide haks ~ another pack is updated: new version of the pack came out
+guide haks ~ make_hak(hak, files): pack my files into a hak; create a hak; add a file to my hak; take a file out of the hak; files names too long
+guide haks ~ White or black: white model; black textures; invisible creature; thing has no picture; looks wrong; checkerboard; texture is missing; model does not show; a white cube stands there; empty box in place of the model
+guide haks ~ never changed: change a hak of somebody else; edit a downloaded hak
+guide haks ~ maker allows: may I use this model; copyright; license; permission of the author
+guide haks ~ Everybody who plays: do players need my hak; players cannot join because of a hak
+guide haks ~ Older versions: old version of my hak; undo a change of my hak
+guide items ~ Quickest: make an item; own ring; new magic item; copy an item and change it; special amulet; artifact; create a weapon with bonus
+guide items ~ Additional Cost: name of an item; weight; charges; how many in a stack; settings of an item; plot item; number of uses
+guide items ~ unidentified: item description text; text of an item; lore of an item; story written on a sword
+guide items ~ Plot items can't be sold: players must keep it; quest item cannot be sold, dropped or stolen; item that cannot be lost; bound to the player; cursed ring that cannot be taken off
+guide items ~ Unidentified items: item is unknown to the player; identify; unidentified magic
+guide items ~ Stack Size: arrows in a stack; pile of potions; ammunition
+guide items ~ Colors in words: red cloak; dye armor; blue robe; other color for the armor; gold trim; color of an item
+guide items ~ Weapons** come ready-made: color of a sword; black blade; golden axe
+guide items ~ Doomcleaver: a black battleaxe: sword with my own look; flaming sword; new looking weapon; huge hammer; cool axe; legendary blade
+guide items ~ Which: which weapons are there; staff, wand, shield, arrows; bow that looks special
+guide items ~ Runes: runes on the blade; engraved; magical letters
+guide items ~ Light: sword glows; burning blade; blue light on the weapon; frost axe with ice; lightning around the hammer; sparkling; torch that gives light
+guide items ~ To change it: glow in another color; remove the glow; change the look of my sword later
+guide items ~ What it can do: sword looks magical but does nothing; add magic to it
+guide items ~ Neck, torso, belt: parts of an armor; how is an armor put together; mix armor parts
+guide items ~ armor_pieces: which shoulder pads are there; numbers of armor parts; see all chest pieces
+guide items ~ change_armor: other boots; bigger shoulders; swap the belt; change only the gloves; other helmet; armor without sleeves
+guide items ~ The torso decides: armor class of an armor; armor gives too little protection; heavy or light armor
+guide items ~ Robe 0: long coat; robe over the armor; skirt; dress as clothing
+guide items ~ A helmet is an item: helmet; open face; hat; hood; crown on the head
+guide items ~ Cast Spell property: item casts a spell; wand with fireballs; scroll; drinkable potion; charges of a wand; item with uses per day
+guide items ~ AC or attack bonuses: bonuses do not add up; two rings of protection
+guide items ~ A standard item can't be changed: edit a standard item; change the longsword of the game; own version of an item
+guide items ~ Effects: extra damage; +5 weapon; enhancement bonus; fire damage on a sword; armor with resistance; healing potion; regeneration; boots of speed; haste; immunity; make it stronger; keen
+guide items ~ Effects: vampiric; bonus to strength
+guide items ~ Items already placed, carried or in a store: I changed the item but the one in the chest is still the old one
+guide items ~ need a script: item with a special power; item starts a script
+guide items ~ Cost = (base cost: how is the price calculated; why is the item so expensive; change the price of an item; cheaper item; value in gold
+guide items ~ Required Level: item needs a level; who can wear it; level restriction; players cannot equip the item; too strong for low levels
+guide items ~ Equip it in the creature: monster with its own sword; claws with poison; monster with resistances; boss with special armor
+guide items ~ A store is a toolset-only: how do shops work; make a shop; npc sells things; trader; blacksmith who sells weapons; buy and sell; market
+guide items ~ Merchant Wizard: easy way to a shop
+guide items ~ By hand: place a store: open the shop from a conversation; show me your wares; shop does not open
+guide items ~ Sell Mark Up: prices in the shop; discount; shop pays too much; how much does the shop pay; shop is too cheap; merchant without money; identify at the shop
+guide items ~ tick Infinite: shop never runs out; endless goods; what does the shop have; put items into the shop; stock of a store; add potions to the shop
+guide items ~ will ONLY buy: shop buys only weapons; merchant refuses stolen goods
+guide loot ~ Placing: put a treasure chest into the room; where does treasure belong; chest against the wall; hide a treasure
+guide loot ~ It must have Has Inventory: chest cannot be opened; nobody can open the barrel; nothing happens when I click the chest; container without content
+guide loot ~ Fixed loot: put an item into the chest; random treasure; gold in a chest; what is in the chest; fill a chest; every player finds the same; loot once per player
+guide loot ~ Fixed loot: treasure is always the same
+guide loot ~ nw_o2_generallow: ready scripts for random treasure; low, medium and high treasure
+guide loot ~ nw_o2_bookshelf: books and scrolls in a shelf; bookshelf to search through
+guide loot ~ Lock: chest needs a key; lock the chest; rogue should pick the lock; how hard is the lock to pick; key does not fit; trapped chest; put a trap on a chest
+guide loot ~ Lock: only thieves can get into the chest; who can open the chest; break the lock
+guide loot ~ verify_loot: is there enough treasure; check the chests
+guide models ~ Everything here goes: 3d model into the game; own model; from blender into the toolset; import a model; use a glb; print a model from sketchfab
+guide models ~ Is a new model needed: do I need blender for that; new head; other shape
+guide models ~ tile and not a placeable: own house that one can enter; my own building model
+guide models ~ Meters, z up: size of a model; scale is wrong; model lies on its side; model is too big or tiny in the game; which way does the front look
+guide models ~ triangles: how many polygons may a model have; too many polygons; low poly; detailed model
+guide models ~ One picture per material: texture size; how large should a picture be; format of textures
+guide models ~ Unwrap everything: picture is stretched; uv map; texture does not show
+guide models ~ The game's look: does my model fit the style of the game
+guide models ~ file` export: export settings; how do I export from blender; gltf or glb
+guide models ~ Every tool that takes a model repairs: broken model; holes in the model; inside out; black faces; flickering surfaces; normals are wrong; model with errors
+guide models ~ Textures: a picture that isn't laid on: seams; texture is stretched
+guide models ~ Plain colors look like a toy: looks like plastic; better textures; nicer look for my model; realistic wood; stone texture
+guide models ~ The game's own, the best match: use a texture of the game for my model
+guide models ~ Photo textures: free textures; where do I get pictures for materials
+guide models ~ Old or blurry: blurry texture; low resolution; sharper picture; pixelated
+guide models ~ make_placeable(hak: make a placeable from a model; my statue from blender; put my model in the palette
+guide models ~ Gray parts: model is gray; without texture; parts have no color
+guide models ~ "static" for scenery: static, usable or container; clickable model; cannot click it; players walk through it; open my model like a chest
+guide models ~ People walk around each part: walk through a model; collision; cannot walk past it; walk mesh; invisible wall around the model
+guide models ~ height` makes it as tall: size of the placeable; three meters tall
+guide models ~ Keep what moves: windmill that turns; lid opens; animated placeable; moving model; wheel spins; door in my model
+guide models ~ By numbers: how far does the lid turn; animation without blender
+guide models ~ sounds="chest_small": sound of a placeable when it opens; creaking lid
+guide models ~ make_item(hak: my own sword from blender; new weapon model; own shield; own ring model; custom item model
+guide models ~ base` decides: which kind of weapon is my model; damage of my model weapon
+guide models ~ Weapons** stand upright: how must a sword stand in blender; sword is held wrong; grip; upside down in the hand
+guide models ~ Helmets: own helmet model; helmet does not fit the head
+guide models ~ icon: picture of the item in the inventory; item has no icon; inventory symbol
+guide models ~ body_chest: mannequin; body to model around; armor for a female body
+guide models ~ make_armor(hak: own armor from blender; new armor model; clothes from a model; fits all races
+guide models ~ Bends and walking: armor clips through the body; cloth stretches when walking
+guide models ~ model_for_blender: take a model of the game as a template; how big is a troll; export a model from the game
+guide models ~ Call the tool again: new version of my model; replace the model later; change my model
+guide module ~ the editor for files: no toolset on this computer; aurora is not installed; I do not own the toolset; build without a window; toolset is missing; do not open the toolset; on linux or mac; only with files; without starting anything; use the other editor; take the toolset again; switch between the files and the toolset
+guide module ~ Not there yet: what does not work without the toolset
+guide module ~ The user has the copy open: may I open the module at the same time
+guide module ~ File > New: start a new module; create an empty module; first steps; begin my own adventure; I have never done this; what do I do first; how does one begin; I am a beginner
+guide module ~ note the old one: change a setting of the module
+guide module ~ Mod_Name: rename the module; title of the module; where does the game start; first area; starting point
+guide module ~ Starting Month: at what time does the game start; it should be night at the beginning; date and year; how long is an hour in the game; length of a day; minutes per hour; the sun does not move; time does not pass
+guide module ~ Starting Month: experience multiplier; more experience for everybody; xp slider; starting movie
+guide module ~ Description: shown: text about the module in the menu; module description
+guide module ~ Custom Content: which haks does the module have; order of the haks; add a tlk to the module
+guide module ~ OnModuleLoad: script at the start of the module; run something once at the beginning
+guide module ~ OnClientEnter: script when a player joins; welcome message; give new players something; starting equipment; player leaves
+guide module ~ OnActivateItem: script of an item with unique power
+guide module ~ OnAcquireItem: something happens when a player picks up an item
+guide module ~ OnPlayerDeath: what happens when a player dies; death penalty; respawn at the temple; where do dead players wake up; no respawn; lose gold on death; bleeding
+guide module ~ OnPlayerRest: resting only in an inn; restrict resting; rest every eight hours; level up event
+guide module ~ OnPlayerChat: chat commands
+guide module ~ Standard: 0 PC: what is a faction; groups that hate each other; two armies fight; war between orcs and elves; friends and enemies; who fights whom; relations
+guide module ~ Global Effect: hit one and all become angry; whole town attacks me
+guide module ~ A monster group that should fight: monsters fight against each other; let two groups battle; civil war
+guide module ~ Commoners attacked: guards come to help; guards protect villagers
+guide module ~ makes a quest: quest log; quest entries; quest diary; xp for a quest; finish a quest; how do I make a quest
+guide module ~ Of an area, or of something in it: set a variable on an object; what are variables; plot; number or text on a chest
+guide module ~ Of the module itself: variable of the module; global variable; a value that all areas know; setting for all scripts; remember something for every area; remember that it was destroyed
+guide module ~ Testing: play the module; start the game; try it out; test my area quickly; how do I see it in the game
+guide module ~ show_in_game("now"): change is not visible in the game; without restarting the game; reload while playing; live changes
+guide module ~ development` wins: old files in the development folder; turn off the override
+guide module ~ on every server: use my sword in every module; override folder; for my whole game
+guide module ~ make_release: publish; give it to friends; upload to the vault; how do players install my module; finished; package for players; which files do they need
+guide module ~ MISSING OR BROKEN: something is missing in the release; is everything included
+guide module ~ clean game: does it work for others; somebody else cannot load my module
+guide module ~ Prefer several medium: slow game; low fps; lags; stutters; runs badly; too many things; big area is slow; performance tips; jerky
+guide module ~ Static (no scripts: many placeables make it slow; static objects
+guide module ~ Avoid OnHeartbeat: heartbeat scripts make the server slow
+guide module ~ Limit live creatures: too many creatures at once
+guide module ~ Area Statistics: how many objects are in the area; lights do not look right after moving
+guide monsters ~ party's level: which monsters fit my group; monsters for beginners; enemies for level 10
+guide monsters ~ Challenge rating (CR): what is CR; how strong is it; difference of level and challenge rating
+guide monsters ~ Go up through the area: harder towards the end; where do strong monsters belong
+guide monsters ~ Changing level: raise the level of a monster; stronger orc; level up a creature; give the monster more hit points; make the wolf weaker
+guide monsters ~ Fixed creature: single monster that is always there
+guide monsters ~ Hostile creatures need: monster does not attack; enemies ignore the player; the orc is friendly; everybody attacks me; the guards attack; make it an enemy; peaceful monster
+guide monsters ~ does it all: other weapon for a monster; put armor on the orc; what does the monster hold; bow and arrows; naked guard
+guide monsters ~ two-handed weapon: sword and shield; archer without arrows; does not shoot
+guide monsters ~ creature weapon: claws and bite; damage of a wolf bite; skin of a monster
+guide monsters ~ X2_L_NOTREASURE: monsters drop too much; no loot from monsters; random treasure of creatures; what does a monster leave behind when it dies
+guide monsters ~ Changing the blueprint: monsters already in the area did not change; update placed creatures
+guide monsters ~ inspect_monsters: check the monsters of an area; are they too strong
+guide nwscript ~ C-like: which programming language is it; data types; is nwscript like c; syntax; types of variables
+guide nwscript ~ NO ARRAYS: list of values; array; how do I store many values; collection
+guide nwscript ~ int is not converted: number with a decimal point; float and int; convert a number to text; text to number; IntToString
+guide nwscript ~ Default parameter: const; constant; optional parameter
+guide nwscript ~ Structs: struct; own data type; return several values
+guide nwscript ~ Declare functions: own function; function used before it is defined; for loop; prototype
+guide nwscript ~ #include: use functions of another file; share code between scripts; import code
+guide nwscript ~ Action scripts need: beginning of a script; main function; what must a script contain
+guide nwscript ~ at most 16 characters: too many letters in a script name; the script needs a shorter name; how long may the names of scripts and areas be; how long may a file name be; allowed letters in names; resref
+guide nwscript ~ OBJECT_SELF: who is self; object that runs the script; this
+guide nwscript ~ OBJECT_INVALID: object not found; does it exist; check if an object exists; null
+guide nwscript ~ queue on OBJECT_SELF: action does not happen; npc does not do what I say; order of actions; one after the other; queue
+guide nwscript ~ DelayCommand(s, call): wait; do something later; after five seconds; timer; pause in a script; delay does not work
+guide nwscript ~ A delayed command dies: delayed action never comes after death
+guide nwscript ~ DestroyObject happens: remove an object by script; delete a creature by script; make it vanish; despawn
+guide nwscript ~ Effects: ApplyEffectToObject: apply an effect; permanent effect; temporary bonus; remove an effect
+guide nwscript ~ Instruction limit: too many instructions; endless loop; script stops in the middle; script is too long
+guide nwscript ~ Loops over objects: go through all creatures in an area; every object; nested loops; heartbeat every 6 seconds
+guide nwscript ~ Locals: SetLocalInt: remember something; save a value on an object; flag; count how often; was he here before; variable on a player; read a variable
+guide nwscript ~ locals on a PC: variables are gone after a server restart
+guide nwscript ~ Persistent: SetCampaignInt: save forever; keep after a restart; database; store data between sessions; saved for the next time; persistent world
+guide nwscript ~ Conversation text tokens: number in a dialog text; show a variable in a conversation; text with a changing word
+guide nwscript ~ JSON: json; read and write json; structured data
+guide nwscript ~ SQL: sqlite; database query; sql in a script; save in tables
+guide nwscript ~ NUI: own window for the player; gui; buttons on the screen; text field; popup; user interface; menu for players; inventory window
+guide nwscript ~ SetEventScript: change the event script of an object while playing; new functions of enhanced edition
+guide nwscript ~ PARSING VARIABLE LIST: function does not exist
+guide nwscript ~ NO SEMICOLON: missing semicolon; bool is not known
+guide nwscript ~ UNDEFINED IDENTIFIER: undefined identifier; unknown name; typo in the code
+guide nwscript ~ DECLARATION DOES NOT MATCH: wrong number of arguments; declaration does not match parameters
+guide nwscript ~ MISMATCHED TYPES: mismatched types; cannot assign
+guide nwscript ~ VARIABLE ALREADY USED: variable declared twice
+guide nwscript ~ NOT ALL CONTROL PATHS: function returns nothing; not all control paths return a value
+guide nwscript ~ UNEXPECTED END: missing bracket; brace; comment not closed
+guide nwscript ~ DUPLICATE FUNCTION: two main functions; duplicate function implementation
+guide nwscript ~ FILE NOT FOUND: include file not found
+guide nwscript ~ NO FUNCTION MAIN: no function main in script
+guide objects ~ Quickest: put many things at once; a row of trees; a line of lamps; scatter barrels; fence of posts; market with stalls; place a well in the middle
+guide objects ~ place("millbrook": put a bench there; add a barrel; place a statue at a spot; set down a creature; where do coordinates go
+guide objects ~ facing: looks in the wrong direction; turn it to the south; face the door; rotate by 90 degrees; other way round; backwards; he stands with his back to the door; he looks at the wall
+guide objects ~ To move, turn or size it later: move the table; shift it to the left; push it closer to the wall; turn the statue; rotate the chest; make it bigger; twice as large; smaller
+guide objects ~ To move, turn or size it later: hang it higher; lift it up; lower; it floats in the air; it stands in the wall; change where it stands
+guide objects ~ On something: a book on the table; candle on the altar; bottle on a shelf; put it on top; stack things
+guide objects ~ Choose the blueprint: place something with the mouse
+guide objects ~ Every placed object is a row: delete a thing; remove the barrel; select a placed object; list of what is placed; get rid of an object
+guide objects ~ polygons: draw the shape of a trigger; draw an encounter
+guide objects ~ A placed object is a copy: change only this one; change all of them at once; difference between blueprint and placed object; the change does not show on the others
+guide objects ~ Tags: what is a tag; two things with the same tag; give every chest its own tag; rename the tag; script finds the wrong object
+guide objects ~ Keys: drag with the mouse; delete key; rotate with the mouse; copy and paste an object
+guide pitfalls ~ old 32-bit program: why is the toolset so unstable; bugs of the toolset
+guide pitfalls ~ A box with a fault: error message box; access violation; strange error window; what does this error mean
+guide pitfalls ~ damaged, or gone: toolset has crashed; the program is gone; it closed by itself; does not respond; frozen; hangs; restart the toolset
+guide pitfalls ~ A save that came out broken: module file is damaged; save is corrupt; module cannot be opened any more
+guide pitfalls ~ Backups: old version; go back in time; undo a mistake; restore my module; everything is gone; I deleted something; get my work back; how it was an hour ago; safety copy
+guide pitfalls ~ Backups: is my work safe; that was wrong; oh no; I want the old one back; the last change was bad; yesterday it still worked
+guide pitfalls ~ A fault you don't know: unknown error; new error; look up an error
+guide pitfalls ~ No module is open: which module; no module open
+guide pitfalls ~ Never make a module through the toolset's own wizard: make a new module; welcome window
+guide pitfalls ~ at least one area: module without an area; cannot save an empty module
+guide pitfalls ~ People: `make_person`: king cannot be found in the palette; no servant in the palette
+guide pitfalls ~ start location, once placed: error after closing the first area; start location breaks it
+guide pitfalls ~ brush stays on: painted by accident; every click paints; stop painting
+guide pitfalls ~ A click takes what stands there: selects the wrong thing; clicked on something invisible
+guide pitfalls ~ Undo leaves holes: holes in the ground; black hole in the area; missing tile after undo
+guide pitfalls ~ reads haks only when: changed hak does not show; toolset shows the old model
+guide pitfalls ~ at most 16 characters: file name too long; name cut off
+guide pitfalls ~ silver like chrome: looks like silver; body is metal; shiny skin; mirror armor; chrome head
+guide pitfalls ~ ModelType for appearance: model type not found; invalid appearance
+guide pitfalls ~ .set file: tileset is broken; range check error
+guide pitfalls ~ 10,000 faces: model crashes the toolset
+guide pitfalls ~ Discord or Logitech: black window; empty 3d view; flickering; overlay; view is not drawn; gray screen
+guide pitfalls ~ NVIDIA: crash with an nvidia card; graphics card; crash while loading an area; driver settings
+guide pitfalls ~ Access is denied: cannot save; no permission; onedrive; virus scanner; file is locked; system error 5
+guide pitfalls ~ 2 GB of memory: out of memory; memory full; slow after some hours; too many areas open
+guide recipes ~ Respawning chest: treasure comes back; chest refills; new loot after some minutes
+guide recipes ~ Locked door with key: door opens only with a key; key disappears after use; need the right key; you need a key message
+guide recipes ~ Merchant: open the store by a line of the talk; script that opens a shop
+guide recipes ~ compiled in memory: ready script; example code; copy and paste script; script templates
+guide scripts ~ make_script: write a script; new script; let claude write code; script for me; quickest way to a script
+guide scripts ~ change_script: change one line of a script; edit a script; correct a script; add something to a script
+guide scripts ~ compile_script: compile; script has errors; does it compile
+guide scripts ~ Attach it to an event: script does nothing; where do I put the script; my script never runs; nothing happens; assign a script to an object; how do I start a script
+guide scripts ~ Attach it to an event: trigger does not work
+guide scripts ~ finds examples: how does the game do it; example script; scripts of the original campaign; search the scripts of bioware; how did they do that in hordes of the underdark
+guide scripts ~ Finaldeath's ready functions: ready made functions; library of functions; useful functions
+guide scripts ~ moonglow: knowledge of another toolset
+guide scripts ~ The game's own scripts: change the default ai; change a script of the game; other behavior for all monsters; read nw_c2_default7
+guide scripts ~ Some creatures or objects: own version of a standard script; only this one monster behaves differently
+guide scripts ~ Something extra: do something in addition to the default script; keep the normal behavior and add mine
+guide scripts ~ An include: change an include file; nw_i0_generic; include does not work
+guide scripts ~ There was no void main: missing main; script without main; include or script
+guide terrain ~ grid of 10 m: how large is a tile; how many meters is one tile; what is a tile; coordinates of tiles; where is tile 0 0; which way is north
+guide terrain ~ CORNERS: how does the ground work; height level of a corner; what is a corner
+guide terrain ~ EDGES: where do roads and streams run; what is a crosser; fence along a tile
+guide terrain ~ list_tilesets: which tilesets exist; what kinds of landscapes are there; themes for an area; which look can an area have; is there a desert, snow or city tileset
+guide terrain ~ describe_tileset: what can I build with this tileset; which houses does a tileset have; what may stand side by side; what is possible with rural, city or dungeon
+guide terrain ~ original_areas: how did the makers of the game build their areas; look at an area of the official campaign; an example of a good village; learn from bioware
+guide terrain ~ describe_tiles: which tile has a fallen log, a pond or boulders; what is on tile number 131; find a tile that shows something
+guide terrain ~ shape_terrain: river through the village; dig a lake; make a hill; raise the ground; mountains around the valley; a street through town; paint grass, water or trees
+guide terrain ~ shape_terrain: walls around the city; a path up the cliff
+guide terrain ~ where_fits: is there room for this house; where can I put a bridge; does the building fit here; free spot for a tower; place for a ramp or cave mouth
+guide terrain ~ Large areas: draw a plan first; map sketch before building
+guide terrain ~ Say first what the place is: a village that feels alive; tell a story with the place; atmosphere of an area
+guide terrain ~ Give every part a reason: natural looking landscape; not random; where should the river run; make it look believable; realistic village layout
+guide terrain ~ Edges and centers: ugly edge of the map; how does the border of an area look good; end of the world
+guide terrain ~ Draw it before: show me the plan of the ground first; see the landscape before it is made
+guide terrain ~ Look at it after building: does my area look good; what is wrong with my area; places nobody can reach; rate my area
+guide terrain ~ Order: in which order do I build an area; what first, ground or buildings
+guide terrain ~ An empty floor: get rid of rocks, bushes and rubble; stones that I did not put there; clean the ground; delete the plants; random clutter on the floor; puddles that cannot be deleted
+guide terrain ~ An empty floor: empty ground for a square; I want a plain floor
+guide terrain ~ Creatures and the ground: cannot save because a creature stands in a wall; creature in deep water; monster stuck in a tree; not walkable where he stands
+guide terrain ~ Creatures and the ground: the toolset refuses to save the area
+guide terrain ~ By hand: paint terrain with the mouse; click the ground myself; which brush
+guide terrain ~ entrance, a focal point: what makes a good area; tips for area design; boring area
+guide transitions ~ names the TAG: how do players get to another area; connect two maps; go from one area to the next; how does an area transition work; portal; travel between areas
+guide transitions ~ names the TAG: leave the house again
+guide transitions ~ Plan it first: list of all ways between the areas; world map of connections
+guide transitions ~ unique tag: name of a door for the link; same tag twice; wrong door
+guide transitions ~ Door to door: enter a house; way into the cave; door of the inn leads inside; walk into the shop; stairs that lead down
+guide transitions ~ Link them in one go: set up the link of a door by hand; both directions; way back does not work
+guide transitions ~ A locked door: door needs a key; lock a door; who has the key; close the door for good; pick the lock
+guide transitions ~ Mod_Entry_Area: no start location; players cannot start
+guide transitions ~ verify_transitions: door does nothing; the door leads to the wrong place; transition does not work; check all doors; stuck in the area with no way back
+guide transitions ~ verify_transitions: walking to the edge of the map does nothing
+guide windows ~ choose_menu: operate the toolset by hand; click through the menus; use a menu command; press a button in the toolset; which window is open
+guide windows ~ read_form: read the fields of a dialog; fill in a text box; tick a checkbox; a question box is open
+guide windows ~ palette's kinds: icons above the palette; switch the palette to placeables; where are the creatures in the palette
+guide windows ~ fit_view: see the whole area from above; hide sounds in a crowded area; zoom out
+guide windows ~ save_preview: take a screenshot; record a video of the toolset; send me a picture of what you see
+guide windows ~ General keys: keyboard shortcuts; full screen key; hotkeys of the toolset
+guide world ~ A module belongs to one world: style of the whole module; what is my world like; everything should fit together; consistent look
+guide world ~ whenever they say something that counts: remember for everything; from now on all guards; my setting is; rule for the whole world
+guide world ~ kind: pirate world; cold north; desert land; low magic world; horror setting; medieval; steampunk
+guide world ~ light: it should always be foggy everywhere; dusk everywhere
+guide world ~ people: all villagers are halflings; guards always wear blue
+guide world ~ level: low level adventure; little magic; for which levels is the module
+guide world ~ never: there are no gnomes here; never use bright colors; forbidden things
+guide world ~ ask once: what should I decide before I begin
+guide world ~ It shall look like the harbor: in the style of another area; same look as the castle
+
+lesson areas: make a landscape; village with a river; forest; hill; change the size of an area
+lesson control: stop; undo; pause; who decides; say yes or no; back; it does something I did not want; how fast; careful
+lesson driving: how does it control the toolset; clicks in the background; why do I not see the mouse move
+lesson engine: how is this program built; add a library; plugin; extend it
+lesson extras: optional downloads; what can be installed besides; updates; moonglow; install more; uninstall
+lesson from_change_to_page: patch notes; what is new; updates; new version
+lesson haks: own hak; merge haks; installed packs; conflicts; missing files
+lesson inn: my first module; step by step example; tutorial for beginners; first steps; build a tavern; I have never done this; what do I do first; show me an example; where do I begin
+lesson inn: easiest way to learn it
+lesson items: magic weapon; own item; shop with goods; ring; unique sword
+lesson lair: example of a dungeon; goblin cave step by step; tutorial for a dungeon
+lesson learning: how does it learn from mistakes; where does it keep what it knows
+lesson lesson_inn: exercise; practice task; tavern exercise
+lesson lesson_lair: exercise with a dungeon
+lesson lesson_village: exercise with a village and a cellar
+lesson line: computer is slow while it works; heavy jobs; load on my computer
+lesson module_files: what is inside a .mod file; format of a module; file types; gff; resources
+lesson previewer: see it before it is made; page in the browser; walk around in the preview; set a flag; preview on the phone; look at it from all sides; the preview stays empty; see my whole module
+lesson previewer: watch it being built
+lesson pull_requests: contribute; send a change; github; pull request
+lesson release: finish and publish; give it away; check before publishing
+lesson scripts: scripts checked; compile; what goes wrong with scripts
+lesson sentence: how does it work; what happens with my sentence; what can you do; what is possible; how do I talk to you; what do I have to say
+lesson small_models: local model; which model; ollama; runs on my own computer without internet; offline
+lesson tables: 2da tables explained
+lesson talk: conversations; choices; voices; read aloud; quest giver
+lesson testing: how is it tested; run the tests
+lesson ways: doors that work; connect two areas; way into the house; stairs; link; way back
+lesson with_a_local_agent: contribute with a local model
+lesson with_claude: contribute with claude
+lesson world: keep one style; my world in a few sentences; same mood everywhere
+lesson your_own: my own guides; add my own knowledge; change the program for myself; own tools
+
+about add_haks: add a hak; use the pack in my module; attach a hak; which hak wins; order of the haks
+about area_map: map of the area; plan from above; text map; where is what in the area; layout
+about armor_pieces: show me all shoulder pads; which helmets are there; numbers of the armor parts
+about calibrate_view: clicks land in the wrong place; calibrate
+about change_2da: change a table; add a row; new line in appearance.2da; edit a 2da; other value; new row for a placeable; change the speed of a creature in the table; other icon for a spell
+about change_2da: make a line for my wings; change the price table; edit appearance.2da
+about change_armor: other shoulders; swap the boots; armor without sleeves; mix armor parts; other belt
+about change_script: change a line in a script; edit my script; repair a script; own version of a script of the game; the script gives too much gold; other text in the script
+about change_script: make the script wait longer; fix the script; take that line out
+about check_haks: check my hak; white textures; missing files; why is it invisible; errors in custom content; is everything there; my hak does not work; something is invisible; everything is white
+about check_haks: players see errors; the model is missing; test my custom content; why is it pink; the toolset complains about a missing file
+about choose_file: save file window; choose a folder
+about choose_item: select a row in a tree
+about choose_menu: open a menu; undo in the toolset; menu command
+about choose_popup: right click menu
+about choose_tab: go to another tab
+about clear_previews: delete the screenshots; remove old pictures and videos
+about click: click on something
+about click_world: click on the map; place by hand
+about close_toolset: close the toolset; quit; we are finished for today; exit the program
+about color_chart: which number has dark red; list of colors; color numbers
+about compile_script: compile the script; are there errors in my script; it does not compile; why is my script red; script gives an error; the compiler complains; what is wrong with line 12
+about describe_tiles: what is on this tile; tile with a fallen tree; what do the tiles look like
+about describe_tileset: what is in this tileset; buildings of a tileset; what can I do with rural; which houses does it have
+about do_steps: several things at once; do all of it in one call; batch
+about drag: drag with the mouse
+about edit_blueprint: change a monster; more hit points; give the sword fire damage; stronger; other skills; edit an item; new version of a creature; name of a creature; change all copies; magic item
+about edit_blueprint: change the price; wolf with more life; sword that needs level 5; ring that makes invisible; potion costs too much; more strength for the orc; armor +3; magic resistance
+about edit_blueprint: rename the sword; the boss should cast fireball; boots that make you faster; he dies too quickly; too many hit points; health is too high; weaker version; stronger version
+about edit_blueprint: bonus against undead; glowing effect; item without a name; bow with fire arrows; immune to poison; sneaks better; holy sword; a key for the door; letter with a text
+about edit_blueprint: book with a story in it; necklace that protects; copy the goblin and change it; let him use two swords; give the ring a power
+about fast_mode: be quicker; hurry up; no pictures; just do it; it takes too long; quick and dirty; speed up
+about find_blueprints: is there a bench in the game; which wolves are there; search the palette; list of all chairs; name of a creature; find an object; which swords does the game have
+about find_blueprints: is there a dragon; which monsters are there; do you have a well; what kinds of trees are there; look for a throne; does the game have a boat; list all swords
+about find_blueprints: which animals exist; names of the orcs; all doors; what can I place
+about fit_view: show the whole area; look from above; zoom out
+about furnish: furnish a room; furniture; fill the room; make it cozy; more chairs; decorate the tavern; empty room; put a bed into the bedroom; bed and a table for the inn; kitchen with a stove
+about furnish: library full of books; the room looks naked; bar with stools; carpets and candles; altar with benches; prison with chains; workshop of an alchemist; put a desk there
+about furnish: the king needs a throne; rich bedroom; poor hut; barrels in the cellar; make it look lived in; dinner table for eight
+about inspect_module: what is in my module; list of my areas; who stands in the village; which scripts do I have; what has changed; tag of the chest; what is he wearing; overview
+about inspect_module: show me everything I have; how many areas are there; which people live in the village; what is in this room; where is the merchant; is there already a tavern; who is this
+about inspect_module: what is the name of the area; list all npcs; what did you change; where did I put the key; which conversations are there
+about inspect_monsters: how strong are the monsters there; which creatures are in the area; challenge rating; what do the enemies carry
+about install_custom_content: install a pack; I downloaded something; put a hak into the right folder; install cep; unzip; import an erf; use a prefab
+about install_custom_content: I have a zip from the vault; how do I get the new tilesets into the game; prefab from the internet; someone sent me an erf; use the community pack
+about install_custom_content: put this file in the right folder
+about link_areas: connect the two areas; door leads to the inn; make a transition; portal to another area; link the stairs; way back; step through the mirror; ladder leads up
+about link_areas: through the gate into the forest; leave the cave; ship takes me to the island; go upstairs; way out; walk from the village to the castle; the cave needs an exit
+about link_areas: tunnel to the other side; both directions; one way only; the door should lead into the cellar; click on the door and be inside
+about list_controls: which windows are open; list of buttons
+about list_custom_content: which haks are installed; which haks does my module use
+about list_door_slots: where can a door stand; which doors does the building have; door for the house
+about list_tilesets: which tilesets are there; list of all tilesets; is there a snow landscape; themes for areas; which landscapes can I choose
+about look: what is on the screen; show me the toolset; see what the toolset shows; enlarge a part of the picture
+about look_at_tags: I put a flag on it; look at my tag; I marked a spot; I pointed at it; here, where the flag is
+about look_in_hak: what is in this hak; open a hak; list the files of a hak
+about look_up: search for something; I am stuck; find help; where is it explained; how do others do it; look into the original scripts
+about make_armor: armor from blender; my own armor model
+about make_hak: make a hak; pack files; my own hak; export an area; make an erf; add a file to a hak
+about make_it: yes, build it; do it; I like it; make it real; take it; go ahead; yes; ok; looks good; perfect, do it; build that; keep it; that is what I want; take number two; please make it real
+about make_item: my own sword model; weapon from blender; own helmet model; item with a new shape; I modeled a sword; my axe from blender; own ring model; put my model into the hand of a guard
+about make_person: make an npc; add an innkeeper; a guard at the gate; beggar in the street; ten villagers; king on his throne; give him other clothes; dwarf with a beard; old woman
+about make_person: monster with a name; he should dance; follow me; make her sit; goblin with a bow; old woman selling apples; a sad widow; two soldiers left and right of the door
+about make_person: a drunk in the corner; little girl with a doll; the mayor of the town; mysterious stranger in a hood; bald monk; tall elf archer; barmaid; stable boy; fisherman at the pier
+about make_person: necromancer with a skull staff; grumpy dwarf; healer; prisoner in the cell; captain of the guard; ghost; refugees; children playing; messenger; traveling merchant; orc with two axes
+about make_person: cultists around the altar; everybody looks the same, make them different; I need somebody who; quest giver; a hero; put people into my town; more people; living city
+about make_person: he has no weapon; dress her in blue; make him older; a vampire lady; talking dog; street musician; the baker and his wife
+about make_placeable: use my blender model; glb into the game; my own model as an object; import a statue; my own statue from blender; I made a 3d model; downloaded a glb
+about make_placeable: how do I get my model into the game; import a table model
+about make_release: publish my module; give it to my friends; make a zip; share the finished module; upload; package it; ready for others; so that my friend can play it too; others should play it
+about make_release: send it to someone; I am done, what now; how do people get my module; put it on the internet; readme for players; which files do I have to send; finished, give me the file
+about make_release: let my group play it; ready for the world
+about make_script: write a script; script that gives gold; new script; code it for me; script for the lever; script that opens the gate; all enemies dead opens the door; count the kills
+about make_script: when the player sits down; the chest explodes; every player gets a sword at the start; opens only with the ring; blood trail; lever for a secret door
+about make_script: the sun goes down when he enters; make a script for me; nothing happens, write it again
+about make_thing: make an altar; own statue; torch with green fire; sword that burns; shield with a lion; sign with a name; black armor; magic portal; table with candles; special chest
+about make_thing: object that glows; cloak with a dragon; crown; boots; giant mushroom; crystal ball; weapon rack; market stall; hanging cage; pile of gold; broken wagon; magic circle on the floor
+about make_thing: well with a roof; dragon statue; wanted poster; street lamp; scarecrow; snowman; throne of swords; chess board; barrel with apples; I need an object that; something round and golden
+about make_thing: tombstone of my hero; a chair for the king; glowing mushroom; ice sculpture; pot of soup; fireplace; bell; signpost with three arrows; war banner; pirate flag
+about make_thing: a door that looks like a mouth; staff with a crystal; bow made of bone; dagger with poison look; helmet with horns; shield with my symbol
+about merge_2da: two haks have the same table; merge tables; conflict between two packs; compatibility
+about mobile_mode: I am on my phone; I am away from the computer; on the road; I leave the house now; watch from my tablet
+about model_for_blender: export a model of the game; open the troll in blender; body to model around; template
+about move_camera: turn the camera; zoom in; look from the side; rotate the view
+about new_area: new map; make a forest; create a cave; another area; new dungeon; build a village; castle; inside of a house; cellar; next level; build an inn; haunted house; wizard tower
+about new_area: inside of a ship; spider cave; snowy mountain pass; desert oasis; sewer; prison; elven forest; volcano; swamp; dwarven mine; arena; cemetery; temple ruins; beach; secret room; farmland
+about new_area: castle courtyard; inside of the shop; bedroom of the king; bandit camp; crossroads; graveyard at night; next chapter in another place; another town; I need a place where
+about new_area: road between two towns; island; winter landscape; attic; second floor; bigger world; underground river; city street
+about open_module: open my module; start the toolset; load a module; go on with my module; create a new module; begin a new adventure; undo; get an older version back
+about open_module: take it back; revert everything; I have never done this; what do I do first; I am new to this; let us start; I want to make a game; load my old module; that was wrong
+about open_module: it was better before; start over; everything is broken, go back; the last thing was a mistake; undo the last change; forget what you did
+about open_module: open the module that I made; continue my adventure; like it was this morning; before you changed it; new empty module
+about original_areas: how did bioware build a village; areas of the original campaign; example area; learn from the makers
+about pick_color: pick a color in the color window
+about place: put a house there; set some trees; add objects to the area; place a building; ten barrels; add a bridge; row of lamps; plants; put a monster there; put the tavern next to the well
+about place: row of trees along the road; three houses around the square; flowers in the garden; graves; fence around the farm; twenty barrels; bridge over the river; a cow on the meadow
+about place: the same thing several times; three more of these; some copies of this; campfire with tents; more houses; ruins in the forest; lamp at every corner; boats in the harbor
+about prefer: do not open the browser; remember that I like; always do it like that; settings; turn it off for good; stop asking me; stop opening windows; always show me pictures; never ask me again
+about prefer: I like dark colors; remember my taste; show it small; I do not want sounds from the internet; always work fast
+about press_button: press ok; click a button; push that button; use the button there
+about press_key: press enter; hit escape; shortcut
+about preview: show me first; how will it look; let me see it before you build it; look at it through the eyes of the player; 3d view in the browser; walk around in it; I want to see it first
+about preview: not yet, show me; let me look; is that how it will be; picture from the side; show the whole village; what does the sword look like; let me walk through it; see him from behind
+about preview: open the page again; other light in the preview
+about read_2da: show a table; which row is the troll; look up a value; read baseitems
+about read_fields: read a value from a file; look into module.ifo; raw data
+about read_form: read the settings in the open window
+about read_lists: what is in the palette; list of areas in the tree
+about read_script: show me a script; what does this script do; read the code; look into nw_c2_default7; what is in this script; explain the script; open the script; how does the door script work
+about read_table: rows of a table in a window
+about repair_model: repair a model; holes in my model; too many polygons; black faces; reduce triangles; flickering model
+about resume: stop; go on; wait a moment; pause; stop everything; continue after the stop; wait; hold on; stop it; no, not now; one moment; continue; you can go on; do not touch anything
+about review_area: check my area; is something wrong with the area; does it look good; can one walk everywhere; stuck places; what is missing; judge my village; quality; finished?; anything wrong here
+about review_area: what would you improve; is it pretty; can people walk through; does the village make sense; find the mistakes; check it again; is it finished; test the area for me
+about review_area: something is strange here; can everybody reach the chest; is there a way to every place; does a path lead there
+about run_skill: do it again; repeat the steps; same as last time; use a saved skill; same procedure in the next room; use what you learned; do it like yesterday; repeat it for all houses
+about save_module: save; how long does saving take; save my work; keep it; write it to disk; is it saved; do not lose my work; save now; keep everything; write it down before you continue
+about save_note: remember a fact; note for later
+about save_preview: take a screenshot; send me a screenshot; snapshot; show me how it looks now
+about save_skill: remember how to do this; save the steps; teach you something; so that you can repeat it; macro; remember how we did this; I want to do that again tomorrow; make a recipe of it
+about save_skill: learn this; save the steps for next time
+about scroll: scroll down
+about set_field: fill in a field; tick a box
+about set_parameters: parameters of a script in a dialog
+about set_properties: rename; lock the door; move the chest; turn it around; bigger; name of the area; time of day; make it night; rain; fog; start point of the players; change the tag
+about set_properties: put a trap on it; hang it higher; set a variable; assign a script; other appearance of a door; key for the chest; change a setting; delete; the door should be locked; needs a key
+about set_properties: the area is too bright; two meters to the left; it should rain; turn the bench to the fire; other name for the town; trap on the door; nobody may rest here; it floats in the air
+about set_properties: it is sunk into the ground; the statue is too small; make the tree bigger; change the light; always night; snow; wind; new players start at the inn; wrong starting place
+about set_properties: time when the game begins; name above the door; put it on the table; it faces the wall; music of the area; who may open it; remove the chest; hide the object
+about set_properties: he should stand closer to the fire; description of the chest; invisible wall
+about shape_terrain: change the ground; make a river; hill; lake; road; mountains; walls; more water; flat ground; make the area bigger; clear the rocks; remove the trees; darker area; stairs
+about shape_terrain: add rooms to the dungeon; river from north to south; waterfall; small pond next to the house; hill with a ruin; steep cliff; valley; canyon; flat field
+about shape_terrain: road from the gate to the bridge; crossroads; more trees; fewer trees; cut down the forest; frozen lake; swamp; moat around the castle; city wall; remove the wall
+about shape_terrain: path through the forest; steps up the hill; everything is flat and boring; make room for a house; ground is uneven; grass instead of sand; lava; island in the lake
+about shape_terrain: edge of the map looks ugly; make it foggy and dark; the area needs more space
+about show_in_game: see changes in the running game; without a restart; use it in every module; override
+about start_recording: film it; make a video; record what you do; screen recording; gif of the work
+about stop_recording: stop filming; end of the video
+about store: copy an area from another module; take a monster from another module; how do other modules do it; look into someone else's module; take the inn of chapter one; learn from other modules
+about store: like in the original campaign; I saw a nice inn in another module; copy that castle; use the dragon of the other hak; learn how they did the quest; borrow a script from another module
+about store: is there something like that somewhere; steal the castle of another module
+about study_2da: explain this table; what does the column mean; which values are allowed
+about study_movements: which animations does a creature have; how does a troll walk; length of an animation
+about type_text: type into a field
+about update_original: put it into my real module; replace the original; take over the work; it is good, finish it; copy back
+about verify_creature: does he hold the sword; check an npc
+about verify_custom_content: check the haks of my module; is the order right
+about verify_loot: check the treasure; are the chests filled; do the containers work
+about verify_object: is the chest really there; check a placed object
+about verify_terrain: is the ground right
+about verify_transitions: do all doors work; check the links; doors without a goal; can one get back; test the transitions
+about wait: wait until it is ready
+about where_fits: where is room for a tower; does the house fit; where can the cave entrance be; free place; spot for a bridge
+about world: my world is; everything should be dark; it is a cold country; style for everything; no elves; setting of the campaign; mood of the whole module; it is a dark world
+about world: everything here is viking; always autumn; my players are pirates; no magic in my world; people speak old fashioned; this is a story about vampires; elves are evil here; keep this style
+about world: everything should match
+about write_conversation: write a dialog; npc should say something; talk with choices; quest dialog; he asks for the password; answers for the player; riddle; bargain; he tells a story
+about write_conversation: bribe the guard; asks for a password; yes or no question; he gives a quest; different answer for elves; the king thanks the hero; persuade him; threaten him
+about write_conversation: the player must choose; he speaks and the player chooses a reply; pick one of several answers; errand; brings a letter; a small task for the player; what does he say; talk about the weather; asks for help; reward when he comes back with the item
+about write_conversation: talking door; speech of the king; joke; the merchant haggles; says goodbye; greets me differently the second time; insults the player; secret that he only tells friends
+about write_script: replace the whole text of a script
+
+table ambientmusic.2da: all music tracks
+table ambientsound.2da: background sounds
+table appearance.2da: looks of the creatures; which number has a creature; bodies of monsters
+table baseitems.2da: kinds of items; weapons and their damage; inventory size of an item
+table classes.2da: all classes; hit dice of the classes
+table cloakmodel.2da: all cloaks
+table creaturespeed.2da: speed of creatures
+table des_crft_scroll.2da: scrolls of the spells
+table disease.2da: diseases
+table domains.2da: domains of the clerics
+table doortypes.2da: doors of a tileset
+table encdifficulty.2da: difficulty of encounters
+table environment.2da: weather and light settings
+table exptable.2da: experience for a level; how much xp for the next level
+table feat.2da: all feats; requirements of a feat
+table gender.2da: genders
+table genericdoors.2da: looks of the doors
+table iprp_spells.2da: spells on items
+table itempropdef.2da: all item properties
+table itemvalue.2da: which value may an item have at a level; level of an item
+table lightcolor.2da: colors of light
+table loadscreens.2da: all loading screens
+table packages.2da: packages of the classes
+table phenotype.2da: body types; fat or thin
+table placeableobjsnds.2da: sounds of placeables
+table placeables.2da: looks of the objects; list of all placeables
+table poison.2da: poisons
+table polymorph.2da: shapes to turn into
+table portraits.2da: all portraits
+table racialtypes.2da: all races
+table repute.2da: standard factions
+table skills.2da: all skills
+table skyboxes.2da: all skies
+table soundset.2da: voices of the creatures
+table spells.2da: all spells; levels of spells
+table surfacemat.2da: ground materials; where one can walk
+table tailmodel.2da: all tails
+table tilecolor.2da: light colors of tiles
+table traps.2da: all traps; damage of traps
+table vfx_persistent.2da: areas of effect; clouds
+table visualeffects.2da: all visual effects; number of an effect
+table wingmodel.2da: all wings
+table xptable.2da: experience for a kill

@@ -57,6 +57,12 @@ class Offline(unittest.TestCase):
         rows = lookup.passages("# Roads\nAll about roads.\nAnd paths.\n\n## Cliffs\n- A ramp goes up.\n  It is wide.\n- A stair.\n\n| What | How |\n|---|---|\n| bridge | over water |\n```\n# no heading\n```\n## Mud\nWet.")
         self.assertEqual(rows, [("", "All about roads. And paths."), ("Cliffs", "A ramp goes up. It is wide."), ("Cliffs", "A stair."), ("Cliffs", "What: How"), ("Cliffs", "bridge: over water # no heading"), ("Mud", "Wet.")])
 
+    def test_where_a_guide_has_it_from_answers_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (path := Path(folder) / "roads.md").write_text("# Roads\nSources: springs beside the road, as the painter sees them.\n## Start\nPlayers begin where the road enters the map.\n\nSources:\n- https://example.org/roads/and/where/they/lead.pdf\n"
+                                                           "- The files of the game that say where a player begins.\n", "utf-8")
+            self.assertEqual([one.text for one in lookup.guide_finds("roads", path)], ["Sources: springs beside the road, as the painter sees them.", "Players begin where the road enters the map."])
+
     def test_a_study_page_is_found_by_its_words_and_its_very_part_is_named(self):
         """What only a browser needs, such as the code of a picture, never comes along"""
         with tempfile.TemporaryDirectory() as folder:
@@ -70,9 +76,9 @@ class Offline(unittest.TestCase):
 
     def test_the_passage_with_the_rare_words_wins_and_one_word_is_no_answer(self):
         search = self.search("A door leads to a house.", "A door of an oven.", "The oven burns bread when nobody looks.", "Doors, doors, doors.", "A house with windows.")
-        rows = lookup.answers(search.best("why does the oven burn my bread?"))
+        rows = search.answers("why does the oven burn my bread?")
         self.assertEqual([find.where for _, find in rows], ["place 2"])
-        self.assertEqual(lookup.answers(search.best("bread for a dragon with wings")), [])
+        self.assertEqual(search.answers("bread for a dragon with wings"), [])
         self.assertEqual(search.best("what is it"), [])
 
     def test_a_long_passage_is_cut_to_what_was_asked(self):
@@ -134,6 +140,36 @@ class Offline(unittest.TestCase):
                 self.assertIn('the user\'s store [store("look", "gondola")]: [7] script gondola_fly', aurora_mcp.look_up("a gondola"))
         self.assertIn('where="functions")]', aurora_mcp.look_up("sitting on a chair in a script"))  # from the library of the scripts
 
+    def test_what_an_update_changed_is_read_before_anybody_asks(self):
+        """And at any other start nothing is read before somebody asks: whoever never does so doesn't pay for it"""
+        def another():
+            aurora_mcp.catalog.MADE.clear()
+            aurora_mcp.catalog_in.cache_clear()
+        self.addCleanup(another)
+        with mock.patch.object(aurora_mcp, "DATA", Path(tempfile.mkdtemp(dir=base.HOME))), mock.patch.object(aurora_mcp.catalog, "batch", wraps=aurora_mcp.catalog.batch) as made:
+            another()
+            aurora_mcp.read_ahead()
+            self.assertGreater(made.call_count, 50)
+            another()
+            made.reset_mock()
+            aurora_mcp.read_ahead()
+            self.assertEqual((made.call_count, len(aurora_mcp.catalog.MADE)), (0, 0))
+            self.assertIn("link_areas", aurora_mcp.look_up("a door between two areas"))
+            self.assertEqual(made.call_count, 2)  # what only the user has is never in the file: their notes, and those about scripts
+        with mock.patch.object(aurora_mcp, "all_known", side_effect=OSError("gone")):
+            aurora_mcp.read_ahead()  # who asks hears it, not whoever starts the server
+
+    def test_a_fault_whose_cause_nobody_knows_yet_is_told_all_the_same(self):
+        """Of some words of the toolset only the kind of the fault is known"""
+        for words in ("List index out of bounds (5)", "Access violation at address 00401234 in module 'nwtoolset.exe'"):
+            self.assertIsNone(aurora_mcp.pitfalls.known(fault := aurora_mcp.pitfalls.read(words)))
+            self.assertIn(aurora_mcp.pitfalls.TYPES[fault.type].means, aurora_mcp.look_up(words))
+
+    def test_the_page_about_asking_is_no_answer(self):
+        """It is full of questions, so it would be the answer to each of them"""
+        named = lookup.of_files({topic: Path("guides", f"{topic}.md") for topic in ("start", "loot")}, [Path("study", f"{name}.md") for name in ("asking", "inn")])
+        self.assertEqual([one.name for one in named], ["guide loot", "lesson inn"])
+
     def test_a_place_is_searched_as_before(self):
         with mock.patch.object(aurora_mcp.reference, "search", lambda text, where: [f"{where}:3  {text}"]):
             self.assertIn("tables:3  armor", aurora_mcp.look_up("armor", "tables"))
@@ -162,6 +198,18 @@ class Out(unittest.TestCase):
         with mock.patch.object(aurora_mcp, "session", mock.Mock(module=mod)), mock.patch.object(aurora_mcp, "own_files", lambda: {"zorbaz_inn.are": b"..Snorri's cellar.."}), mock.patch.object(aurora_mcp, "module_haks", list):
             search = lookup.Search([lookup.Find("a", "b", "door area cellar")])
             self.assertEqual(aurora_mcp.words_out("door of snorri in zorbaz_inn at secretkeep, cellar blimp", search), ["door", "cellar", "blimp"])
+
+    def test_a_name_from_the_users_own_notes_stays_here(self):
+        """What stands in a note is known here, but only to the two of them"""
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", Path(tempfile.mkdtemp(dir=base.HOME))), mock.patch.object(aurora_mcp, "own_files", dict):
+            aurora_mcp.skills.Memory(aurora_mcp.DATA).add_note("Zorbaz and his friend Quimbly want a door behind the bar")
+            aurora_mcp.save_note("script lever: the lever of Vantibor opens the door")
+            search = aurora_mcp.looked_through()
+            self.assertIn("Quimbly want a door", aurora_mcp.look_up("Zorbaz and Quimbly"))
+            self.assertIn("lever of Vantibor", aurora_mcp.look_up("the lever of Vantibor"))
+            self.assertEqual(aurora_mcp.words_out("a door for Zorbaz or Quimbly, or a lever of Vantibor", search), ["door", "lever"])
+            kept = (aurora_mcp.DATA / "known.db").read_bytes()
+            self.assertEqual([name for name in (b"Zorbaz", b"Vantibor", b"vantibor") if name in kept], [])
 
 
 class Read(unittest.TestCase):
@@ -272,6 +320,13 @@ class Asking(unittest.TestCase):
         self.assertIn("Give him no pipe", text)
         self.assertRegex(text, r"read on the web \d{4}-\d\d-\d\d, a hint and no order")
         self.assertEqual(self.ask([], question=ODD, web=True)[0], [])  # and the same question isn't asked twice there
+
+    def test_nobody_looks_twice_for_the_same(self):
+        """What was found before the user is asked is the answer after it, too"""
+        for question, asks in ((ODD, True), ("merge two haks with the same 2da", False)):
+            with mock.patch.object(aurora_mcp, "found_here", wraps=aurora_mcp.found_here) as looked:
+                self.assertEqual(len(self.ask(["No"], question=question)[0]), asks)
+            self.assertEqual(looked.call_count, 1, question)
 
     def test_a_no_is_a_no(self):
         questions, text = self.ask(["No"], question=ODD)
