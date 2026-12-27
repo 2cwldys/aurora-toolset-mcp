@@ -37,13 +37,13 @@ class Sites(unittest.TestCase):
     def test_a_tavern_with_a_name_is_a_place_of_its_own(self):
         """The cellar below it was made behind a cave in the village square, or its barrels stood in the square"""
         wish = ("A harbor village on a rainy night, with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers in black. An old sailor stands behind the bar. "
-                "Outside a dog sleeps.")
+                "Outside a beggar sleeps.")
         made = self.calls(wish)
         self.assertEqual({name: (one.get("inside_of"), one.get("rooms")) for name, one in made.items()}, {"Harbor Village": (None, "a tavern"), "The Salt Lantern": ("Harbor Village > tavern", "a tavern, an exit, stairs down"),
                                                                                                           "Cellar": ("The Salt Lantern > Stairs Down", "a storage room")})
         there = {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
         self.assertEqual({there[words] for words in ("four barrels", "three smugglers")}, {"Cellar"})
-        self.assertEqual((there["An old sailor"], there["a dog"]), ("The Salt Lantern", "Harbor Village"))
+        self.assertEqual((there["An old sailor"], there["a beggar"]), ("The Salt Lantern", "Harbor Village"))
         self.assertNotIn("the tavern", there)  # it is there already
         self.assertEqual([*self.calls("A forest with a hut. Under the hut lies a crypt with a ghoul.")], ["Forest", "Hut", "Crypt"])  # what lies below it is reason enough
         self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
