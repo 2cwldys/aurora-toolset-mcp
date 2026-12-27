@@ -44,6 +44,13 @@ def drawn(kind, ground=GRAY, size=SIZE, shadow=False):
     elif kind == "mace":
         pen.rectangle((330, 395, 1140, 445), fill=WOOD)
         pen.ellipse((90, 290, 350, 550), fill=IRON)
+    elif kind == "bow":  # its grip above, its string below, with a ring for the arrow and two thorns
+        arc = lambda lift, thick: [(608 + n * 52, 250 + lift + 2.6 * n * n - thick * (1 - abs(n) / 13)) for n in range(-10, 11)]
+        pen.polygon([*arc(0, 20), *reversed(arc(14, -18))], fill=WOOD)
+        pen.ellipse((570, 160, 646, 236), outline=GOLD, width=14)
+        for x in (330, 886):
+            pen.polygon([(x - 14, 330), (x + 14, 330), (x + (22 if x > 608 else -22), 210)], fill=IRON)
+        pen.line((92, 516, 1124, 516), fill="#e8e0c8", width=5)
     elif kind == "shield":
         if shadow:
             under = Image.new("L", size)
@@ -64,7 +71,7 @@ def painted():
     return page
 
 
-KIND = {"hammer": "hammer", "sword": "blade", "axe": "axe", "mace": "mace", "shield": "shield"}
+KIND = {"hammer": "hammer", "sword": "blade", "axe": "axe", "mace": "mace", "bow": "bow", "shield": "shield"}
 
 
 def cut(mask):
@@ -83,7 +90,14 @@ def held(kind, picture):
     """The mask of what is on the picture, upright as the hand holds it"""
     mask = carved.cut_out(picture, kind == "shield")
     middle = carved.upright(picture, mask, KIND[kind])
+    if kind == "bow":
+        return carved.strung(*middle)[1]
     return carved.mirrored(*middle, middle[1].width / 2 if kind == "shield" else carved.shaft_of(middle[1])[0], KIND[kind])[1]
+
+
+def cuts(part, height):
+    """Where the edges of a part go through this height, from side to side"""
+    return [p[0] + (q[0] - p[0]) * (height - p[2]) / (q[2] - p[2]) for face in part.faces for n in range(3) for p, q in ((part.spots[face[n - 1]], part.spots[face[n]]),) if min(p[2], q[2]) <= height < max(p[2], q[2])]
 
 
 def wide(mask, rows):
@@ -107,8 +121,9 @@ class Carved(unittest.TestCase):
                 mask = held(kind, picture)
                 box = mask.getbbox()
                 self.assertAlmostEqual((high[0] - low[0]) / (high[2] - low[2]), (box[2] - box[0]) / (box[3] - box[1]), delta=0.03)
-                seen = glb.draw(parts, (400, 400), glb.angle(0, 0)).getchannel("A")
-                self.assertGreater(same(cut(seen), cut(mask)), 0.93)
+                fine = 1200 if kind == "bow" else 400  # so thin that a dot more or less at its edge is a tenth of it
+                seen = glb.draw(parts[:1], (fine, fine), glb.angle(0, 0)).getchannel("A")
+                self.assertGreater(same(cut(seen), cut(mask)), 0.9 if kind == "bow" else 0.93)
 
     def test_it_is_solid_and_seen_from_its_outside(self):
         """Wound the other way round one looked through the front into the inside, and a shield showed its back"""
@@ -125,6 +140,40 @@ class Carved(unittest.TestCase):
         gold, blue = front.getpixel((150, 175)), front.getpixel((150, 90))
         self.assertGreater(gold[0], gold[2] + 60)  # its boss
         self.assertGreater(blue[2], blue[0] + 60)
+
+    def test_a_bow_has_a_string_and_is_held_at_its_grip(self):
+        """The space between stave and string is no wood, and the string no part of the stave, however the bow lies on the picture. It was the only weapon that wasn't built after its picture"""
+        for name, turned in (("the string below", ()), ("the string above", (Image.Transpose.FLIP_TOP_BOTTOM,)), ("upright", (Image.Transpose.ROTATE_90,)), ("the string at the left", (Image.Transpose.ROTATE_270,))):
+            for ground in (GRAY, "#46d84a", None):
+                with self.subTest(name, ground=ground):
+                    picture = drawn("bow", ground or GRAY)
+                    if not ground:
+                        picture.putalpha(ImageChops.difference(picture, Image.new("RGB", picture.size, GRAY)).convert("L").point(lambda v: 255 * (v > 0)))
+                    for way in turned:
+                        picture = picture.transpose(way)
+                    stave, string = carved.carve(picture, "bow", -0.84, 0.84)
+                    (left, _, low), (right, _, high) = glb.box([stave])
+                    self.assertEqual([round(v, 1) for v in (low, high)], [-0.8, 0.8])
+                    grip = [x for x in cuts(stave, 0.05) if x > -0.06]  # beside the ring
+                    self.assertAlmostEqual((min(grip) + max(grip)) / 2, 0, delta=0.02)
+                    self.assertGreater(max(grip) - min(grip), 0.04)
+                    self.assertGreater(right, 0.35)  # its tips are behind the hand
+                    self.assertAlmostEqual(left, -0.14, delta=0.03)  # and the ring before it
+                    self.assertTrue(all(0.35 < p[0] < 0.48 for p in string.spots), glb.box([string]))
+                    self.assertGreater(glb.box([string])[1][2] - glb.box([string])[0][2], 1.55)
+                    look = stave.material.picture
+                    self.assertEqual(look.getchannel("A").getextrema()[0], 0)  # one looks through the ring
+
+    def test_no_face_reaches_across_to_where_nothing_is(self):
+        """An outline that is moved into a thin bent piece crosses itself. The lower half of a bow with thorns was a sail"""
+        points = [(0, 0), (40, 0), (40, 4), (6, 4), (6, 60), (40, 60), (40, 64), (0, 64)]
+        much = lambda faces, some: sum(abs(carved.area([some[n] for n in face])) for face in faces)
+        inner = [(3, 2), (38, 2), (38, 2), (2, 3), (4, 62), (38, 62), (38, 62), (3, 61)]
+        self.assertLess(much(carved.cap(points, inner), inner), 1.3 * abs(carved.area(points)))
+        front = lambda parts: sum(abs((q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0])) / 2 for part in parts for p, q, r in ([part.spots[n] for n in face] for face in part.faces))
+        mask = held("bow", drawn("bow"))
+        dots = 1.68 / (mask.getbbox()[3] - mask.getbbox()[1])
+        self.assertLess(front(carved.carve(drawn("bow"), "bow", -0.84, 0.84)[:1]) / 2, 1.25 * mask.histogram()[255] * dots * dots)
 
     def test_a_painted_shadow_is_no_part_of_a_shield(self):
         """It hung under the shield as a rough gray lump"""
@@ -270,6 +319,15 @@ class Sizes(unittest.TestCase):
         now, before = self.changed("hammer", "a handle twice as long")
         head = lambda mask: max(carved.across(mask)) / (box := mask.getbbox())[3] * box[3] / (box[3] - box[1])
         self.assertAlmostEqual(head(before) / head(now), 1.7, delta=0.15)  # all of it is 1.7 times as long now, and the head as wide as before
+
+    def test_a_longer_bow_is_longer_as_a_whole(self):
+        """It has neither blade nor handle that could grow, so nothing was done, and the bow stayed as it was"""
+        for said, times, bend in (("a longer bow", 1.35, 1.35), ("make the longbow 20 % longer", 1.2, 1.2), ("make it thicker", 1.0, 1 / 1.35)):
+            now, before = self.changed("bow", said)
+            self.assertAlmostEqual(self.longer, times, delta=0.02, msg=said)
+            slim = lambda mask: (box := mask.getbbox()) and (box[3] - box[1]) / (box[2] - box[0])
+            self.assertAlmostEqual(slim(now) / slim(before), bend, delta=0.08, msg=said)
+            self.assertEqual([part.name for part in carved.carve(reshaped.reshaped(drawn("bow"), "bow", reshaped.wished(said)[0])[0], "bow", -0.84, 0.84)], ["carved", "string"])
 
     def test_stronger_is_the_same_way_further(self):
         usual, more = (self.changed("hammer", "a bigger head", more=times)[0] for times in (1.0, 1.8))

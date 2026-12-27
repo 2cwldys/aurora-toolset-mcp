@@ -12,7 +12,8 @@ LONG = 420       # the thing is looked at with so many dots for its length
 LEND = 2.6       # so many times as bright a shadow that is painted on gets at most
 MIRRORS = 70     # of 255: so much the brightest metal mirrors
 CORNERS = 0.011  # an outline may be so far beside the painted one, in parts of the length
-KINDS = "blade", "hammer", "axe", "mace", "pole", "staff", "shield"
+STRING = 0.0022  # half of how thick the string of a bow is, in parts of its length
+KINDS = "blade", "hammer", "axe", "mace", "pole", "staff", "bow", "shield"
 
 
 # ---- what belongs to the thing -----------------------------------------------------------------------------------------
@@ -106,7 +107,7 @@ def largest(mask):
     return best[1] or mask
 
 
-def gaps(picture, mask):
+def gaps(picture, mask, most=0.3):
     """White where one looks through the thing: the ground is seen again inside of it, as between an axe and its shaft or in the links of a chain. None if nowhere. Light steel has a color like it, but
     the ground is even"""
     if clear := see_through(picture):
@@ -128,7 +129,7 @@ def gaps(picture, mask):
         if hole.histogram()[255] > 5 and max(abs(a - b) for a, b in zip(seen.mean, usual)) < 7 and max(seen.stddev) < max(4.5, 1.5 * max(spread)):
             out.paste(255, mask=hole)
     much = out.histogram()[255] / max(1, mask.histogram()[255])
-    return out.filter(ImageFilter.MaxFilter(3)) if 0.002 < much < 0.3 else None
+    return out.filter(ImageFilter.MaxFilter(3)) if 0.002 < much < most else None
 
 
 # ---- how it stands, and its parts ----------------------------------------------------------------------------------------
@@ -147,6 +148,8 @@ def turned_by(mask, kind):
     each = across(mask.transpose(Image.Transpose.ROTATE_270) if lies else mask)
     rows = [y for y, n in enumerate(each) if n]
     middle = (rows[0] + rows[-1]) / 2
+    if kind == "bow":  # both of its ends are alike
+        return 3 * lies
     if kind == "blade":  # its guard is near the hand
         down = max(rows, key=lambda y: each[y]) < middle
     else:  # and the head of all others far from it
@@ -273,6 +276,57 @@ def sides(mask, first, last, middle, thin, more=3):
     return out
 
 
+def pieces(mask):
+    """Each piece of it by itself"""
+    page = mask.point(lambda v: 255 * (v > 127))
+    while (box := page.getbbox()):
+        ImageDraw.floodfill(page, (next(x for x in range(box[0], box[2]) if page.getpixel((x, box[1]))), box[1]), 100)
+        yield page.point(lambda v: 255 * (v == 100))
+        page = page.point(lambda v: 255 * (v == 255))
+
+
+def strung(picture, mask):
+    """A bow that stands upright, with its string at the right: what is painted between the two is ground -> (picture, the mask of its stave, the column of the grip, half of how thick that is, the mask of the string or None)"""
+    if inside := gaps(picture, mask, 0.98):
+        mask = ImageChops.subtract(mask, inside)
+    long, string = mask.getbbox()[3] - mask.getbbox()[1], None
+    wide = 2 * round(0.008 * long) + 1
+    stout = mask.filter(ImageFilter.MinFilter(wide)).filter(ImageFilter.MaxFilter(wide)).filter(ImageFilter.MaxFilter(3))
+    thin = ImageChops.subtract(mask, stout)
+    for piece in pieces(thin):  # what is thinner than a stave, and long: a string. It is straight, so what else hangs on it, such as a thin tip, is no part of it
+        first, last = piece.getbbox()[1], piece.getbbox()[3] - 1
+        if last - first > 0.3 * long:
+            rows = {y: some for y in range(first, last + 1) if (some := spans(piece, y))}
+            at = [sorted(sum(one) / 2 for y in part for one in rows.get(y, ()))  for part in (range(first + (last - first) // 4, (first + last) // 2), range((first + last) // 2, last - (last - first) // 4))]
+            if all(at):
+                (x, other), quarter = (some[len(some) // 2] for some in at), (last - first) / 4
+                line, slope = Image.new("L", mask.size), (other - x) / quarter
+                ends = [(x + (y - first - 1.5 * quarter) * slope, y) for y in (first, last)]
+                ImageDraw.Draw(line).line(ends, 255, wide)
+                line = ImageChops.darker(piece, line)
+                string = ImageChops.lighter(string, line) if string else line
+    stave = largest(ImageChops.subtract(mask, string)) if string else mask
+    top, end = stave.getbbox()[1], stave.getbbox()[3]
+    hold = range(round(top + 0.46 * (end - top)), round(top + 0.54 * (end - top)))
+    beyond = [sum(one) / 2 for y in ((string.getbbox()[1], string.getbbox()[3] - 1) if string else (top + 2, end - 3)) for one in spans(string or stave, y)[:1]]
+    if sum(beyond) / len(beyond) < sum(sum(one) / 2 for y in hold for one in spans(stave, y)[:1]) / len(hold):
+        picture, stave, string = (one and one.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for one in (picture, stave, string))
+    hand = [spans(stave, y)[-1] for y in hold if spans(stave, y)]  # what stands before the grip, such as a ring for the arrow, isn't held
+    middle, thin = (sorted(some)[len(some) // 2] for some in ([(a + b) / 2 for a, b in hand], [(b - a) / 2 for a, b in hand]))
+    return picture, stave, middle, thin, string
+
+
+def nocks(stave, string):
+    """((x, y) where the string begins, (x, y) where it ends): where it is painted, or at the ends of the stave"""
+    if string:
+        top, end = string.getbbox()[1], string.getbbox()[3] - 1
+        if end - top > 0.7 * (stave.getbbox()[3] - stave.getbbox()[1]):
+            return tuple((sum(spans(string, y)[0]) / 2, y) for y in (top, end))
+    top, end = stave.getbbox()[1], stave.getbbox()[3] - 1
+    room = round(0.03 * (end - top))
+    return tuple(max(((right, y) for y in rows for _, right in spans(stave, y)[-1:]), default=(0, rows[0])) for rows in (range(top + 1, top + room), range(end - room, end)))
+
+
 def parted(mask, kind, middle, thin):
     """[(what it is like: turned, block, ball, wedge, blade, guard or plate, its mask)] of a thing that stands upright"""
     inner, each = core(mask, middle), across(mask)
@@ -280,6 +334,8 @@ def parted(mask, kind, middle, thin):
     top, end, long, near = rows[0], rows[-1], rows[-1] - rows[0] + 1, max(3, len(rows) // 70)
     if kind == "shield":
         return [("plate", mask)]
+    if kind == "bow":
+        return [("stave", mask)]
     if kind == "blade":
         first, last = guard_of(each, top, end)
         beside, hand = Image.new("L", mask.size), round(0.14 * long)
@@ -414,6 +470,12 @@ def filled(points):
 WAYS = [(math.cos(math.pi * n / 8), math.sin(math.pi * n / 8)) for n in range(16)]
 
 
+def cap(points, inner):
+    """The faces that fill the inner outline. In a thin place its corners can pass each other, and then a face would reach across to where nothing is: so it is filled as the outer one is, whose corners never do"""
+    faces, much = filled(inner), lambda faces, some: sum(abs(area([some[n] for n in face])) for face in faces)
+    return faces if much(faces, inner) < 1.02 * abs(area(inner)) else filled(points)
+
+
 def inward(points, far, most):
     """Each corner of the outline moved into the piece, away from its edge, so far as wanted or as there is room -> [(x, y, how much of the way it went)]"""
     high, wide, out = len(far), len(far[0]), []
@@ -445,6 +507,8 @@ def solid(points, far, profile, lean=None, back=None):
     near = [(x + (ix - x) * 0.12, y + (iy - y) * 0.12) for (x, y), (ix, iy, _) in zip(points, rings[1])]  # the edge shows the thing and not the ground beside it
     into = [(x, y) for x, y, _ in inward(points, far, max(2.0, wall))]  # and its side what is painted beside the edge, as much of it as the side is deep: so nothing is drawn out
 
+    lid = cap(points, [(x, y) for x, y, _ in rings[-1]])
+
     def add(rows, on):
         spots.extend(rows)
         laid.extend(on)
@@ -461,7 +525,7 @@ def solid(points, far, profile, lean=None, back=None):
             faces += [order(belt + i, belt + j, rim + j), order(belt + i, rim + j, rim + i)]
             for a, b in zip(starts, starts[1:]):
                 faces += [order(a + i, a + j, b + j), order(a + i, b + j, b + i)]
-        faces += [order(*(starts[-1] + k for k in face)) for face in filled([(x, y) for x, y, _ in rings[-1]])]
+        faces += [order(*(starts[-1] + k for k in face)) for face in lid]
     return spots, laid, faces
 
 
@@ -545,7 +609,7 @@ def built(kind, mask, middle, thin, near, back=None):
     if kind == "turned":
         rows = stations(mask, 0.5 * near)
         return turned(rows, thin) if rows else None
-    points = simpler([(float(x), float(y)) for x, y in ring(mask)], near)
+    points = simpler([(float(x), float(y)) for x, y in ring(mask)], near * (0.3 if kind == "stave" else 1))
     if len(points) < 3 or abs(area(points)) < 12:
         return None
     far, (wide, high) = depths(mask), (max(p[i] for p in points) - min(p[i] for p in points) for i in (0, 1))
@@ -555,6 +619,9 @@ def built(kind, mask, middle, thin, near, back=None):
         return solid(points, far, [(0, 0.62 * half), (0.5 * half, half)])
     if kind == "ball":
         return ball(mask, far, room)
+    if kind == "stave":
+        half = 0.012 * high
+        return solid(points, far, [(0, 0.5 * half), (min(0.5 * room, 0.6 * half), half)])
     if kind == "guard":
         half = 1.25 * thin
         return solid(points, far, [(0, 0.55 * half), (min(0.5 * room, 0.5 * half), half)])
@@ -759,7 +826,11 @@ def carve(picture, kind, low, high, light=None, metal=True):
     mask = cut_out(picture, kind == "shield")
     ground = ground_of(picture)
     picture, mask = upright(picture, mask, kind)
-    middle, thin = (mask.width / 2, mask.width / 8) if kind == "shield" else shaft_of(mask)
+    string = None
+    if kind == "bow":
+        picture, mask, middle, thin, string = strung(picture, mask)
+    else:
+        middle, thin = (mask.width / 2, mask.width / 8) if kind == "shield" else shaft_of(mask)
     picture, mask, middle = mirrored(picture, mask, middle, kind)
     each = across(mask)
     rows = [y for y, n in enumerate(each) if n]
@@ -785,10 +856,23 @@ def carve(picture, kind, low, high, light=None, metal=True):
     laid = [(x / mask.width * share, 1 - y / mask.height) for x, y in laid]
     out, normals, faces, was = shaded(placed, faces)
     look = page.convert("RGBA")
-    if kind not in ("blade", "shield", "hammer") and (holes := gaps(picture, mask)):
+    if kind not in ("blade", "shield", "hammer", "bow") and (holes := gaps(picture, mask)):
         look.putalpha(ImageChops.invert(holes.resize(picture.size, Image.Resampling.BICUBIC)))
+    if kind == "bow" and (rings := ImageChops.subtract(ImageChops.invert(flooded(ImageChops.invert(mask))), mask)).getbbox():
+        look.putalpha(ImageChops.invert(rings.resize(picture.size, Image.Resampling.BICUBIC)))
     made = [glb.Part(glb.Material("painted", (1, 1, 1, 1), look, False), out, normals, [laid[n] for n in was], faces, "carved")]
     made[0].material.mirror = mirror
     if light and (shown := lights(page, mask, None if light is True else light)) and (lit := lifted(made[0], shown)):
         made.append(lit)
+    if kind == "bow":
+        color = ImageStat.Stat(picture.convert("RGB"), string.resize(picture.size, Image.Resampling.BICUBIC).point(lambda v: 255 * (v > 200))).mean if string else (205, 196, 172)
+        made.append(thread(*(((x - middle) * size, 0.0, (end - y) * size + low) for x, y in nocks(mask, string)), STRING * (high - low), color))
     return made
+
+
+def thread(one, other, half, color):
+    """The string of a bow from one spot to another"""
+    around = [(half, 0.0), (0.0, half), (-half, 0.0), (0.0, -half)]
+    spots = [(x + a, y + b, z) for x, y, z in (one, other) for a, b in around]
+    faces = [face for n in range(4) for face in ((n, 4 + n, 4 + (n + 1) % 4), (n, 4 + (n + 1) % 4, (n + 1) % 4))]
+    return glb.Part(glb.Material("string", (*((v / 255) ** 2.2 for v in color), 1.0), None, False), spots, [glb.unit((a, b, 0.0)) for _ in (one, other) for a, b in around], [(0.5, 0.5)] * 8, faces, "string")

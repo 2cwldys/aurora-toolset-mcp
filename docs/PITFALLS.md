@@ -520,6 +520,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"Make it longer" does nothing to a bow** (`reshaped.py`): length was given to the blade or the handle, and a bow has neither. Like a shield it grows as a whole. Test:
+  test_a_longer_bow_is_longer_as_a_whole
+- **A bow after a picture is a board, or half a sail** (`carved.py`): between stave and string lies ground that nothing connects with the ground outside, so it counted as wood. It is taken out, the
+  string is found because it is thinner than each part of the stave, long and straight, and it is built as a thread of its own. And an outline that is moved inward in a thin bent place crosses itself:
+  the faces that fill it then reach over empty air. `cap` measures that, and fills it as the outer outline is filled. Test: test_a_bow_has_a_string_and_is_held_at_its_grip,
+  test_no_face_reaches_across_to_where_nothing_is
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file

@@ -21,7 +21,7 @@ class Size(NamedTuple):
 # ---- what the words say ----------------------------------------------------------------------------------------------------
 PARTS = {"pommel": r"pommels?|knobs?", "guard": r"(?:(?:cross|hand|sword)[- ]?)?guards?|cross[- ]?bars?|quillons?", "grip": r"(?:hand[- ]?)?grips?|hilts?", "shaft": r"(?:hammer|axe|mace|spear)?[- ]?(?:handles?|shafts?|hafts?|poles?|sticks?|stems?)",
          "blade": r"(?:sword|axe|halberd)?[- ]?blades?|cutting edges?|axe[- ]?heads?", "head": r"(?:hammer|mace|spear|club|flail)?[- ]?heads?|spiked balls?|balls?|tips?|spear ?points?",
-         "": r"it|all of it|the whole (?:thing|weapon|shield)|(?:the |this |that )?(?:weapon|(?:\w+ ?)?sword|dagger|knife|hammer|warhammer|axe|battleaxe|greataxe|mace|club|staff|spear|halberd|flail|shield|katana|scimitar|rapier)"}
+         "": r"it|all of it|the whole (?:thing|weapon|shield)|(?:the |this |that )?(?:weapon|(?:\w+ ?)?sword|dagger|knife|hammer|warhammer|axe|battleaxe|greataxe|mace|club|staff|spear|halberd|flail|shield|katana|scimitar|rapier|(?:long|short|war)?bow)"}
 WAYS = {"both": (r"big(?:ger)?|large(?:r)?|huge|giant|gigantic|massive|enormous|greater", r"small(?:er)?|tiny|tinier|littler"), "long": (r"long(?:er)?|tall(?:er)?", r"short(?:er)?"),
         "wide": (r"wide(?:r)?|broad(?:er)?", r"narrow(?:er)?|slim(?:mer)?|slender(?:er)?"), "thick": (r"thick(?:er)?|fat(?:ter)?|stout(?:er)?|heav(?:y|ier)|chunk(?:y|ier)", r"thin(?:ner)?|finer")}
 PLAIN = {"both": ("big", "small"), "long": ("long", "short"), "wide": ("wide", "narrow"), "thick": ("thick", "thin")}
@@ -38,7 +38,7 @@ NOT_ENOUGH = re.compile(rf"\b(?:(?:is|are)(?:n['’]?t| not)|not)\s+({SIZE})\s+e
 EMPTY = re.compile(rf"\b(?:{BE}|and|but|or|also|then|please|it|its|i|we|you|want|would|like|give|let|this|that|more|same|as|than|now|before|me|just|only|so)\b|[^\w]+", re.I)
 
 
-OWNER = r"(?:weapon|(?:\w+ ?)?sword|dagger|knife|(?:war ?)?hammer|(?:battle|great)?axe|mace|club|staff|spear|halberd|flail|katana|scimitar|rapier|shield)"
+OWNER = r"(?:weapon|(?:\w+ ?)?sword|dagger|knife|(?:war ?)?hammer|(?:battle|great)?axe|mace|club|staff|spear|halberd|flail|katana|scimitar|rapier|shield|(?:long|short|war)?bow)"
 ITS = re.compile(rf"\b(?:the |this |that |its )?{OWNER}['’]s\s+(?={'|'.join(filter(None, PARTS.values()))})|(?<=\w)\s+(?:of|on|at) (?:the |this |that )?{OWNER}\b(?=\s+(?:{BE}|{'|'.join(words for words, _ in MUCH)}|{SIZE})\b)", re.I)
 
 
@@ -110,7 +110,7 @@ def places(mask, kind):
     each = carved.across(mask)
     rows = [y for y, n in enumerate(each) if n]
     top, end = rows[0], rows[-1]
-    if kind == "shield":
+    if kind in ("shield", "bow"):
         return {"": (top, end)}
     middle, thin = carved.shaft_of(mask)
     near = max(3, (end - top) // 70)
@@ -153,7 +153,7 @@ def meant(size, kind, there):
         return [(part, size.much if across else 1.0, size.much if along else 1.0)]
     if is_all(size):
         return []
-    if size.way == "long" and kind != "shield":  # a longer sword has a longer blade, and a longer hammer a longer handle
+    if size.way == "long" and kind not in ("shield", "bow"):  # a longer sword has a longer blade, and a longer hammer a longer handle
         long = next((name for name in ("blade", "shaft") if name in there), None)
         return [(long, 1.0, size.much)] if long else []
     return [(name, 1.0 if size.way == "long" else size.much, size.much if size.way == "long" else 1.0) for name in there if name != "pommel"]
