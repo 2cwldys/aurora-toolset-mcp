@@ -164,6 +164,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **The agent gets no look into an empty hall** (`inside.js`): a scene in which nothing stands has no list of things at all, and only the look from within took it for granted. The page still showed
+  the hall from above, so nobody missed anything. No list is an empty one now. Test: `test_one_looks_into_a_room_at_what_it_is_about`.
 - **IndexError after the first step was taken out** (`aurora_mcp.py`): all others stood in that area, so no step was left to be shown. The preview is gone then, and the answer says why. Test:
   test_nothing_is_left_without_the_area
 - **A talk without anybody who says it** (`aurora_mcp.py`): Marta was taken out of the wish, and her talk stayed in it. It goes with her now, and the answer says so. Test:

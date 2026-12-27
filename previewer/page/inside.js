@@ -32,7 +32,7 @@ export const lit = (light, inside) => (inside || light === 'day' ? { least: 66, 
 export const weight = (there, tiles) => there.reduce((sum, one) => sum + one[3], 0) || tiles.length;
 
 /** What stands in a room -> [[x, y, z, how much it counts, where it looks to or null, half its width, its height]]. boxes: [half its width, its height] of each thing, tiles: [[x, y]] */
-export function standing(things, boxes, tiles) {
+export function standing(things = [], boxes, tiles) { // a scene in which nothing stands names none
   const own = new Set(tiles.map(String));
   const many = {};
   const plain = (name = '') => name.replace(/[\d\s]+$/, '').toLowerCase();
