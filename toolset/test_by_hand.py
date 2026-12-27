@@ -715,6 +715,17 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["before"], saw["locked"], saw["undo"]), ([False, False], [True, True], "Undo: 2 placeables, Locked: yes (Ctrl+Z)"))
         self.assertEqual((saw["tags"], saw["back"]), (["LOOT", "LOOT"], ["CHEST", ""]))
 
+    def test_whole_areas_and_blueprints_are_chosen_and_changed_together(self):
+        """With Ctrl or Shift at the left, as things are. What all of them have stands at the right, and a change of it is one step"""
+        saw, _ = self.seen("with_together.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertEqual((sorted(saw["areas"]["chosen"]), saw["areas"]["head"], sorted(saw["areas"]["who"])), (["area:hall", "area:north_hall"], "2 chosen 2 areas", ["Hall", "North Hall"]))
+        self.assertEqual((saw["rest"], saw["undone"], sorted(saw["still"]["chosen"])), ([True, True], [False, False], ["area:hall", "area:north_hall"]))
+        self.assertEqual((sorted(saw["prints"]["chosen"]), saw["prints"]["head"], saw["tags"]), (["blueprint:ada.utc", "blueprint:bea.utc"], "2 chosen 2 blueprints", ["GUEST", "GUEST"]))
+        self.assertIn("leads nowhere yet", saw["told"])
+        self.assertNotRegex(saw["told"] + saw["quiet"], r"new_area|link_areas|Step 1")  # what an agent does next is no news for a person
+        self.assertEqual((len(saw["one"]), saw["kept"] - saw["left"], saw["away"]), (1, 2, "Undo: 2 blueprints taken away (Ctrl+Z)"))
+
     def test_several_things_are_chosen_and_moved_together(self):
         saw, _ = self.seen("with_many.mjs")
         here = saw["begins"]

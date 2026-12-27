@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 78 %.** 191 of 266 things, 35 partly, 40 not yet. Of what the Aurora toolset has it is 84 %, and of what Moonglow has 79 %.
+**By hand: 79 %.** 193 of 266 things, 35 partly, 38 not yet. Of what the Aurora toolset has it is 84 %, and of what Moonglow has 80 %.
 
 **By an agent: 91 %.** 200 of 233 things, 25 partly, 8 not yet.
 
@@ -26,9 +26,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 77 % | 85 % |
 | What stands in an area | 35 | 82 % | 94 % |
-| The ground | 17 | 73 % | 79 % |
+| The ground | 17 | 79 % | 79 % |
 | Settings windows | 76 | 93 % | 96 % |
-| Palettes, blueprints and wizards | 21 | 80 % | 95 % |
+| Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
 | Scripts | 16 | 62 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
@@ -140,8 +140,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
 | Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
-| Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Settings of several areas together | - | Edit > Edit Areas Together | yes | yes | `desk.js: bundle`, `do_steps` |
 | Turn all of it | Edit > Rotate Area | Edit > Rotate Area | yes | yes | with all that stands on it: `settings: area/Basic`, `set_properties` |
 | Where players begin | palette > Paint Start Location | Start Location | yes | yes | `hands.js: begin`, `set_properties` |
 | Copy an area | right click > Create Copy | right click | yes | yes | `acts.js: copy`, `set_properties` |
@@ -242,12 +242,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
 | Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
 | Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Several blueprints together | - | Several blueprints together | yes | yes | `desk.js: bundle`, `do_steps` |
 | Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | yes | yes | drawn, and in the palette from then on, or in words: `wizards.js: wizard`, `edit_blueprint`, `make_encounter` |
 | Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | yes | yes | `wizards.js: wizard`, `edit_blueprint`, `place` |
 | Change a copy of one | Palette > Edit Copy | Edit Copy | yes | yes | `acts.js: copy`, `edit_blueprint` |

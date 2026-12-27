@@ -11,7 +11,7 @@ import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
 import { Hands } from './hands.js';
-import { MOST, asSet, toggled } from './many.js';
+import { BUNCH, MOST, alike, asSet, flipped, toggled } from './many.js';
 import { Middle } from './middle.js';
 import { Palette, kit } from './palette.js';
 import { field, filled, newArea, newFaction, newQuest, newScript, newTalk } from './newarea.js';
@@ -31,7 +31,7 @@ let middle = null;
 let hands = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
-const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? gather(more === 'all' ? tree.upTo(key) : toggled(these(), key), true) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
+const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong));
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
@@ -66,8 +66,21 @@ function shownFor(key) {
 /** What is chosen by now, one or several */
 const these = () => (middle?.many.length ? middle.many : chosen.startsWith('thing:') ? [chosen] : []);
 
+let bunch = []; // several whole areas, or several blueprints
+
+/** A click at the left with Ctrl ("one") or Shift ("all" up to there) */
+const picked = (key, more) => (/^(area|blueprint):/.test(key) ? bundle(more === 'all' ? tree.upTo(key) : flipped(bunch.length ? bunch : [chosen], key), key) : gather(more === 'all' ? tree.upTo(key) : toggled(these(), key), true));
+
+async function bundle(keys, key) {
+  const those = alike(keys, key).filter((one) => tree.way(one).length);
+  if (those.length > BUNCH) notice(`${BUNCH} at once are the most, and these are ${those.length}. So the first ${BUNCH} are chosen.`, { long: 8000 });
+  bunch = those.length > 1 ? those.slice(0, BUNCH) : [];
+  await choose(bunch.includes(key) ? key : those.at(-1) ?? key, true);
+}
+
 /** Only this one, also if it was one of several */
 function alone(key, go = false) {
+  bunch = [];
   if (middle) middle.many = [];
   return choose(key, go);
 }
@@ -86,6 +99,10 @@ let called = []; // what they were called when they were chosen: by a change of 
 
 function showFields(key) {
   if (key.startsWith('table:')) { fields.clear(); return tables.its && tables.name === key.slice(6) ? tables.tell() : Promise.resolve(); }
+  if (bunch.length > 1) {
+    const away = () => does('do_steps', { steps: bunch.map((one) => ({ tool: 'edit_blueprint', name: one.slice(10, -4), kind: tree.way(one).at(-1).icon, values: { Remove: true } })) }, `${bunch.length} blueprints taken away`);
+    return fields.bunch(bunch.map(nodeOf), (one) => bundle(flipped(bunch, one), bunch.find((other) => other !== one)).catch(wrong), (one) => alone(one, true).catch(wrong), bunch[0].startsWith('blueprint:') ? () => away().catch(wrong) : null);
+  }
   if (!(middle?.many.length > 1)) return fields.show(rowOf(key) === 'module' ? 'module' : key, nodeOf(key));
   return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong), () => keepSet().catch(wrong));
 }
@@ -95,7 +112,8 @@ async function choose(key, go = false) {
   if (key !== chosen) await script.leave(); // what was written there goes into the module first
   chosen = key;
   if (middle && !middle.many.includes(key)) middle.many = [];
-  tree.many = middle?.many ?? [];
+  if (!bunch.includes(key)) bunch = [];
+  tree.many = bunch.length ? bunch : middle?.many ?? [];
   preview.front(false);
   tree.choose(rowOf(key));
   showFields(key).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
@@ -162,9 +180,10 @@ async function renewed() {
   forget();
   check.changed();
   await known();
-  if (middle.many.length) tree.fill(nodes(module)); // before their names are compared
+  if (middle.many.length || bunch.length) tree.fill(nodes(module)); // before their names are compared
+  bunch = bunch.filter((key) => tree.way(key).length);
   if (middle.many.some((key, n) => nameOf(key) !== called[n])) middle.many = [];
-  tree.many = middle.many;
+  tree.many = bunch.length ? bunch : middle.many;
   tree.show(module);
   if (chosen.startsWith('table:')) return sheet(chosen);
   if (!tree.way(rowOf(chosen)).length) return choose(module.areas.length ? `area:${module.areas[0].code}` : 'module', true);
@@ -179,7 +198,7 @@ const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : Str
 /** A person has set something. It is written at once, and what the engine says besides is shown */
 function change({ title, tool, given }, field, values) {
   const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(field.colors ? value.replace(/<\/?#?\w*>/g, '') : value)}`).join(', ')}`;
-  if (given.each) return does(tool, { steps: given.each.map((what) => ({ tool: 'set_properties', what, values })) }, hand); // several things, and one step
+  if (given.each) return does(tool, { steps: given.each.map((one) => (one.tool ? { ...one, values } : { tool: 'set_properties', what: one, values })) }, hand); // several things, and one step
   return does(tool, field.more ? { ...given, ...field.more } : { ...given, values }, hand);
 }
 
@@ -188,7 +207,7 @@ function does(tool, given, hand, fresh = false) {
   return inRow(() => done(tool, given, hand, fresh));
 }
 
-const SEEN = /^(?:Step \d+: )?(All \d+ steps done|(Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
+const SEEN = /^(?:Step \d+: )?([^:]+ \([\w-]+\)\.$|All \d+ steps done|(Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
 
 const HEAR = /not used|not understood|leads? nowhere|\b(LOOK|NOT|NO ROOM|LEFT OUT|FAILED)\b/;
 const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only|find_(?:sounds|blueprints)|make_(?:person|monster|thing))\b/;
@@ -209,7 +228,7 @@ async function done(tool, given, hand, fresh) {
     said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(STOPPED at step|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));

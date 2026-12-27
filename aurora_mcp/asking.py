@@ -332,7 +332,7 @@ SHARED = ("tick", "one", "number", "list", "text", "long", "dye")  # what severa
 
 
 def together(code, files, on):
-    """What several things of one area have in common, for "hall/placeable/0.1.2+creature/4". What isn't the same in all of them has "mixed", and nothing for "now" """
+    """What several things of one area have in common, for "hall/placeable/0.1.2+creature/4", see in_common"""
     area, _, those = code.partition("/")
     root, whats, all_tabs, kinds = load_gff(files[f"{area}.git"])[0] if f"{area}.git" in files else {}, [], [], []
     for part in those.split("+"):
@@ -344,6 +344,35 @@ def together(code, files, on):
             kinds.append(its)
             whats.append(f"{area} > {its}/{n}")
             all_tabs.append(filled({"store": "merchant"}.get(its, its), dict(rows[n]), on))
+    kinds = Counter(kinds)
+    title = " and ".join(f"{many} {kind}{'s' * (many > 1)}" for kind, many in kinds.items()) if len(kinds) < 3 else f"{sum(kinds.values())} things"
+    return sheet(title, "several", "do_steps", {"each": whats}, in_common(all_tabs))
+
+
+def bunch(kind, codes, files, on):
+    """The same for whole areas ("areas:hall+yard") or for blueprints ("blueprints:guard.utc+cook.utc")"""
+    each, all_tabs = [], []
+    for code in codes.split("+"):
+        if (f"{code}.are" if kind == "areas" else code) not in files:
+            raise ValueError(f"{code} isn't in the module any more")
+        if kind == "areas":
+            ground, things = (load_gff(files[f"{code}.{ending}"])[0] for ending in ("are", "git"))
+            all_tabs.append(with_mood(filled("area", with_sounds(ground, things), on)))
+            each.append(code)
+        else:
+            its = KINDS[code[-3:]]
+            all_tabs.append(filled(its, load_gff(files[code])[0], on))
+            each.append({"tool": "edit_blueprint", "name": code[:-4], "kind": its})
+    return sheet(f"{len(each)} {kind}", "several", "do_steps", {"each": each}, in_common(all_tabs))
+
+
+def with_mood(tabs):
+    mood = {"label": "Mood", "kind": "text", "now": "", "note": "In words, such as \"stormy night\" or \"warm evening, light fog\": light, fog, weather, music and sounds follow."}
+    return tabs | {"Visual": [mood, *tabs.get("Visual", ())]}
+
+
+def in_common(all_tabs):
+    """{tab: [its fields]} of what all of these have. What isn't the same in all of them has "mixed", and nothing for "now" """
     out = {}
     others = [{(tab, field["label"]): field for tab, fields in tabs.items() for field in fields} for tabs in all_tabs[1:]]
     for tab, fields in all_tabs[0].items():
@@ -354,9 +383,7 @@ def together(code, files, on):
             if any(one["now"] != field["now"] for one in same):
                 field = {**field, "now": False if field["kind"] in ("tick", "one") else "", "mixed": True}
             out.setdefault(tab, []).append(field)
-    kinds = Counter(kinds)
-    title = " and ".join(f"{many} {kind}{'s' * (many > 1)}" for kind, many in kinds.items()) if len(kinds) < 3 else f"{sum(kinds.values())} things"
-    return sheet(title, "several", "do_steps", {"each": whats}, out)
+    return out
 
 
 def settings(key, session, haks):
@@ -374,10 +401,12 @@ def settings(key, session, haks):
         tabs = filled("area", with_sounds(ground, things), on)
         tabs.setdefault("Basic", []).append({"label": "Size", "kind": "text", "now": f"{int(ground['Width'])} x {int(ground['Height'])}", "note": "In tiles of 10 m, or \"4 more in the west\". All that stands there stays where it is."})
         tabs["Basic"].append({"label": "Turn", "kind": "list", "now": "", "title": "Turn all of it", "rows": [["", ""], ["left", "a quarter to the left"], ["right", "a quarter to the right"], ["around", "around"]], "note": "Its ground, with all that stands on it."})
-        tabs["Visual"] = [{"label": "Mood", "kind": "text", "now": "", "note": "In words, such as \"stormy night\" or \"warm evening, light fog\": light, fog, weather, music and sounds follow."}, *tabs.get("Visual", ())]
+        tabs = with_mood(tabs)
         return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs)
     if kind == "things":
         return together(code, files, on)
+    if kind in ("areas", "blueprints"):
+        return bunch(kind, code, files, on)
     if kind == "thing":
         area, its, n = code.split("/")
         rows = load_gff(files[f"{area}.git"])[0].get(ROWS.get(its), ()) if f"{area}.git" in files else ()

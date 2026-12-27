@@ -135,13 +135,13 @@ export class Tree {
     if (one.go) { this.mark(one); one.go(); return; }
     const only = one.head || one.kinds; // a heading only opens and shuts
     if (one.below && !this.words && (only || this.key === one.key || !this.open.has(one.key))) this.fold(one, only || this.key === one.key ? !this.open.has(one.key) : true);
-    if (!only) this.chosen(one.key, more && one.key.startsWith('thing:') ? more : '');
+    if (!only) this.chosen(one.key, more && /^(thing|area|blueprint):/.test(one.key) ? more : '');
   }
 
-  /** The things in the rows from the chosen one to this one */
+  /** Those of its kind in the rows from the chosen one to this one: things, areas or blueprints */
   upTo(key) {
     const [from, to] = [this.key, key].map((one) => this.shown.findIndex((other) => other.key === one)).sort((a, b) => a - b);
-    return from < 0 ? [key] : this.shown.slice(from, to + 1).map((one) => one.key).filter((one) => one.startsWith('thing:'));
+    return from < 0 ? [key] : this.shown.slice(from, to + 1).map((one) => one.key).filter((one) => one.split(':')[0] === key.split(':')[0]);
   }
 
   fold(one, open) {

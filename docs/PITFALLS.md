@@ -2304,6 +2304,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **"new_area(inside_of=...) builds what is behind", said to somebody who had only pressed Copy** (`toolset/page/desk.js`): the engine's answer is written for an agent, and only some tools went
+  through `heard`, which leaves the next steps of an agent out. An answer that tells of doors that lead nowhere goes through it now, whichever tool gave it. A new button is looked at once with its
+  message still on the screen. Test: test_whole_areas_and_blueprints_are_chosen_and_changed_together
 - **A thing in the hand hung in the wrong place after "Go there"** (`toolset/page/hands.js`, `middle.js`): the camera flew, the mouse lay still, and nobody asked again what is below it. When a flight
   ends, what is in the hand goes to where the mouse is now (`watch`), and a sign below the mouse no longer counts as leaving the picture. `data-flies` on the page says that the camera is on its way: a
   test waits for its end before it clicks on the ground. Test: test_kinds_are_hidden_and_the_mouse_goes_by_steps

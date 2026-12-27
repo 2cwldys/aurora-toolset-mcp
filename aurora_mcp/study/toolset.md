@@ -32,6 +32,7 @@ Here you say nothing, you click. This is what is there today:
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Turn a whole area | Choose the area, *Turn all of it* at the right: left, right or around. All that stands there turns with it |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
+| Give several areas, or several blueprints, the same setting | Ctrl and a click on each at the left, or Shift for all up to there. What all of them have stands at the right |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
 | Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |
 | Turn a door around | Choose it, and press *Turn around* below the picture |
@@ -580,6 +581,6 @@ aurora://handover             where the module lies, and what opens it
 
 7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
 8. A field that the page shows as text only (spells, the properties of an item that lies in an area) is changed with `edit_blueprint` or `make_item`.
-9. `aurora://settings/things:tavern/placeable/0.1.4` gives what several things of an area have in common. `"mixed": true` means: not the same in all. Change them with one `do_steps`, a `set_properties` for each.
+9. `aurora://settings/things:tavern/placeable/0.1.4` gives what several things of an area have in common. `"mixed": true` means: not the same in all. Change them with one `do_steps`, a `set_properties` for each. `areas:hall+yard` and `blueprints:guard.utc+cook.utc` give the same for whole areas and for blueprints, which `edit_blueprint` changes.
 10. `edit_blueprint("Captain Ada", copy_of="Tavern > ADA")` makes a blueprint of what stands there, with every change it got since. `values` and `wears` in the same call count for the new one only.
 11. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.

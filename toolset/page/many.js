@@ -23,6 +23,11 @@ export function toggled(those, key) {
   return here.includes(key) ? here.filter((one) => one !== key) : [...here, key];
 }
 
+/** Whole areas, or blueprints: the other kind isn't what one means then */
+export const alike = (keys, key) => keys.filter((one) => one.split(':')[0] === key.split(':')[0]);
+export const flipped = (those, key) => (those.includes(key) ? those.filter((one) => one !== key) : [...alike(those, key), key]);
+export const BUNCH = 200; // their names go into one address, and that has an end
+
 export class Many {
   /** hands: they know what of a thing can be moved, and does(tool, given, words) */
   constructor(hands) {
@@ -205,8 +210,31 @@ function arranging(arrange) {
 
 /** The right side for several: who they are, each with a button that leaves it out. rows: [{key, title, tag, where}] */
 export function about(rows, leave, go, arrange, keep) {
-  const head = element('header'), list = element('div', undefined, { className: 'many' });
-  head.append(element('h2', `${rows.length} chosen`), element('p', [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')));
+  const words = 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.';
+  return [heading(rows, [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')), element('p', words, { className: 'word' }), arranging(arrange), keeping(keep), listed(rows, leave, go)];
+}
+
+/** The same for whole areas, or for blueprints. away: takes all of them away, null where that isn't offered */
+export function bunched(rows, leave, go, away) {
+  const what = rows[0].key.startsWith('area:') ? 'areas' : 'blueprints', out = [heading(rows, `${rows.length} ${what}`)];
+  out.push(element('p', `What you set below is set in all of them, and one Undo takes it back. Ctrl and a click at the left adds one more, Shift takes all up to there.${away ? ' Who stands in an area already changes, too.' : ''}`, { className: 'word' }));
+  if (away) {
+    const box = element('div', undefined, { className: 'acts' }), button = element('button', 'Take all away', { type: 'button' });
+    button.addEventListener('click', away);
+    box.append(button);
+    out.push(box);
+  }
+  return [...out, listed(rows, leave, go)];
+}
+
+function heading(rows, words) {
+  const head = element('header');
+  head.append(element('h2', `${rows.length} chosen`), element('p', words));
+  return head;
+}
+
+function listed(rows, leave, go) {
+  const list = element('div', undefined, { className: 'many' });
   for (const one of rows) {
     const row = element('div'), name = element('button', undefined, { type: 'button', title: 'Choose only this one' }), out = element('button', '\u00d7', { type: 'button', title: 'Leave it out' });
     name.append(element('b', one.title), element('span', one.tag ?? ''));
@@ -216,5 +244,5 @@ export function about(rows, leave, go, arrange, keep) {
     row.append(name, out);
     list.append(row);
   }
-  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), arranging(arrange), keeping(keep), list];
+  return list;
 }
