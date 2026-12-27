@@ -117,6 +117,20 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "reason is missing"):
                 leaks.on_purpose.__wrapped__()
 
+    def test_the_files_of_git_are_read_once(self):
+        """What was left of all of them was copied again for each file: two minutes before each push, and nobody knew why"""
+        files = [("a.md", b"one\ntwo\n"), ("empty.md", b""), ("b.png", bytes(range(256)))]
+        asked = []
+
+        class Said(bytes):
+            def __getitem__(self, at):
+                asked.append(at)
+                return super().__getitem__(at)
+        said = Said(b"".join(b"%d blob %d\n%s\n" % (n, len(data), data) for n, (_, data) in enumerate(files)))
+        with mock.patch.object(leaks, "git", lambda *_, given: said):
+            self.assertEqual([*leaks.blobs([(str(n), path) for n, (path, _) in enumerate(files)])], files)
+        self.assertLess(sum(at.stop - at.start for at in asked), len(said) + 1)
+
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_a_real_history(self):
         """What was taken out again is found all the same, and so is the address of who made a commit"""

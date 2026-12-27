@@ -270,12 +270,12 @@ def in_file(path, data):
 
 def blobs(rows):
     """[(path, bytes)] of [(id, path)]"""
-    rest = git("cat-file", "--batch", given="".join(f"{id}\n" for id, _ in rows).encode())
+    every, at = git("cat-file", "--batch", given="".join(f"{id}\n" for id, _ in rows).encode()), 0
     for _, path in rows:
-        head, rest = rest.split(b"\n", 1)
-        size = int(head.split()[-1])
-        yield path, rest[:size]
-        rest = rest[size + 1:]
+        begin = every.index(b"\n", at) + 1
+        size = int(every[at:begin].split()[-1])
+        yield path, every[begin:begin + size]
+        at = begin + size + 1  # not the rest as a new text each time: with 2258 files that was 100 of the 114 seconds
 
 
 def in_commit(commit):

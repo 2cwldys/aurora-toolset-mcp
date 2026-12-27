@@ -2349,6 +2349,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The secret scan took two minutes before each push, and nearly all of it was copying** (`leaks.py`, `tests_stay.py`): git hands over all files of a commit in one piece, and after each file the rest was
+  cut off as a new text. With 2258 files that is 100 of 114 seconds. Now a number says where the next file begins. When something is slow, measure what it waits for before you skip it or share it out. Test:
+  `test_the_files_of_git_are_read_once`.
 - **The check before a push stays as fast as before when somebody begins to play** (`harness.py`): it looked for a game only when it began, and only to leave out what needs the game's files. `run_all`
   asks before each part now, and from then on starts two at a time with 10 % of the processor: `test_as_soon_as_a_game_runs_the_rest_goes_slowly`.
 - **A new sentence in the README, and the arrows back to its top are "not where they belong"** (`make_buttons.py`): the thin line between two sections counted as a picture of 420 dots, for the part

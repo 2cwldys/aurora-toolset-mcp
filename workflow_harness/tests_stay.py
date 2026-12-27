@@ -77,11 +77,11 @@ def in_case(text, file):
 def tests_of(commit):
     """[Test] of everything in a commit"""
     files = [file for file in git("ls-tree", "-r", "--name-only", "-z", commit).decode().split("\0") if is_test(file) and (file.endswith((".py", ".js")) or re.search(r"/kept/.*\.txt$", file))]
-    rest, out = git("cat-file", "--batch", given="".join(f"{commit}:{file}\n" for file in files).encode()), []
+    every, at, out = git("cat-file", "--batch", given="".join(f"{commit}:{file}\n" for file in files).encode()), 0, []
     for file in files:
-        head, rest = rest.split(b"\n", 1)
-        size = int(head.split()[-1])
-        text, rest = rest[:size].decode("utf-8"), rest[size + 1:]
+        begin = every.index(b"\n", at) + 1
+        at = begin + int(every[at:begin].split()[-1]) + 1  # see blobs in leaks.py: never a new text of all the rest
+        text = every[begin:at - 1].decode("utf-8")
         out += (in_python if file.endswith(".py") else in_case if file.endswith(".txt") else in_script)(text, file)
     return out
 
