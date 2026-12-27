@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 350 | 2026-12-26 | [The story of your module speaks as you do](0350-the-story-of-your-module-speaks-as-you-do.md) |
+| 349 | 2026-12-26 | ["Whoever steals from the baker is attacked by the guards"](0349-whoever-steals-from-the-baker-is-attacked-by-the-g.md) |
 | 348 | 2026-12-26 | [A shop from one sentence, for the level of your module](0348-a-shop-from-one-sentence-for-the-level-of-your-mod.md) |
 | 347 | 2026-12-26 | ["An innkeeper who sells ale and wine" stays one person with one trade](0347-an-innkeeper-who-sells-ale-and-wine-stays-one-pers.md) |
 | 346 | 2026-12-26 | [A dark night, a slow voice, a waterfall beside the mill, and two more small things](0346-a-dark-night-a-slow-voice-a-waterfall-beside-the-m.md) |
