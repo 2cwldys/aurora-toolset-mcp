@@ -154,6 +154,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🔨&nbsp;**New&nbsp;models** | [Placeables, items, armor and monsters](#-new-models) from Blender, with icons and portraits |
 | 📦&nbsp;**Files** | Exports to the folder you name, and tells you the full path |
 | 🎁&nbsp;**Ready&nbsp;for&nbsp;others** | Packs [one folder and one .zip](#-give-it-to-others), and checks that nothing is missing |
+| 🔍&nbsp;**Ask&nbsp;in&nbsp;your&nbsp;words** | `look_up` finds a tool, a guide, a library, a function of the game or a script, with one index for Claude and local agents. On one computer: about 5 seconds the first time, under 1 second for the first question of a later session, then a quarter of a second or less |
 | 🎲&nbsp;**In&nbsp;the&nbsp;game** | Nobody has played any of it yet: [what is checked, and how](docs/STATUS.md) |
 
 </details>
