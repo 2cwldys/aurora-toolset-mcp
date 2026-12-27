@@ -25,7 +25,7 @@ tileset has, one building on each line.
      float, it is refused and says why.
    - `ground` says which ground of the base to use for one it doesn't have: `{"dirt": "grass"}`.
    - `pictures` tints or replaces the ground. The new picture counts for every tileset of the module that uses the same one, also for the base.
-     A picture of your own must fit together at its edges.
+     A picture of your own, or another one of the game's (`"game:tcn01_cobb03"`), is made to fit together at its edges. The answer says what was done.
    - Sharper pictures for all of it: `sharpen_textures(["tileset:ttr01"], hak)`, called again until nothing is left. They also count for every tileset with the same ones.
    - `hide` takes buildings out of the palette only. Areas that have them keep them.
 4. `add_haks([hak], on_top=True)`, once, when all is in the hak: more changes and `build_into` find the new tileset by its code or name before the module has it.
@@ -81,7 +81,15 @@ What you leave out comes from a neutral starter. `prefix` is five characters suc
  "features": [{"name": "Watchtower", "size": [1, 1], "parts": [{"shape": "model", "file": "art/tower.glb"}], "doors": [{"part": 0, "side": "S"}]}]}
 ```
 - `textures`: floor, wall, trim, cap. Patterns: blocks, planks, panels, rough, solid. Colors are 0 to 1. A floor turns with its tiles: no planks,
-  and blocks or panels with as many rows as cols and no stagger. Own picture: `"file": "art/floor.png"`.
+  and blocks or panels with as many rows as cols and no stagger.
+- **A picture instead of a pattern:** `"textures": {"floor": "cobbles.png", "wall": "game:tcn01_brick03"}`, and the same for the `texture` of a road or of another ground: `"texture": "game:tcn01_cobb03"`.
+  It is a file of theirs (a name alone lies in `{workspace}`), or a picture of the game (`find_textures`). One picture covers 5 x 5 m, so a stone of 30 cm is a sixteenth of it.
+  It needn't fit together at its edges: what doesn't is joined without a blur, and light from one side and wide dark spots are taken out. What fits already isn't touched. `{"file": "cobbles.png", "as_it_is": true}` leaves any picture alone.
+  **Large shapes**, such as the cracks of lava, would show every 5 m. Such a picture is laid out anew over 10 m by itself, in pieces that are turned and mirrored. `"meters": 5` beside `"file"` forbids it, `"meters": 10` says that one picture is a whole tile.
+  The first picture in the answer shows each one three times three. Look for lines, a frame, or one stone that catches the eye again and again. LOOK in the answer names what can't be mended: rows of bricks
+  or planks on the ground, for the ground turns with its tiles. For a floor, take a picture that is the same in all directions. Where a tile is turned, stones end at its border: the game's own do that, too.
+- **Where a road or another ground ends**, its border wanders a little, single stones stick out, earth lies around them and the grass creeps in, as in the game's own sets. `"edge": "straight"` in it cuts it off as with a ruler:
+  for a carpet, a deck or a hall of marble. Left out, pictures, `blocks` and `rough` end soft and the others straight.
 - `floorSurface` and `surface`: Dirt, Grass, Stone, Wood, Carpet, Metal, Puddles, Swamp, Mud, Leaves, Snow, Sand.
 - `geometry`: wallHeight (3.5 or more with doors), plinthHeight, plinthDepth, corniceHeight, corniceDepth, pillarRadius, pilasters, glowStrip or null.
 - `heights`: `{"step": 5}` adds raise/lower, cliffs, stairs and a lift. `terrains`: up to two more grounds, not together with heights.

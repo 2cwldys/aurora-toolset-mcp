@@ -207,6 +207,8 @@ put my blender model into the game | about make_placeable | guide models | lesso
 the model is grey without a picture | guide models ~ Gray parts | guide models ~ picture | about check_haks | guide haks ~ White or black
 my own sword model | about make_item | guide models ~ Weapons | guide models ~ Items
 new tileset from nothing | about make_tileset | guide tilesets ~ nothing | lesson tilesets
+my own photo as the floor of a tileset | about make_tileset | guide tilesets | about change_tileset | lesson tilesets
+the road looks cut off at the grass | guide tilesets | lesson tilesets
 a gate in a cliff | about build_into | guide tilesets ~ Difficult places | about study_places | guide caves ~ cave wall | lesson tilesets
 textures are blurry | about sharpen_textures | lesson textures | guide models ~ blurry
 a blue troll | guide new_monsters ~ repainted | about make_monster | lesson monsters | guide creatures ~ Color
