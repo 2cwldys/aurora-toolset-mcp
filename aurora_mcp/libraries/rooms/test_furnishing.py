@@ -366,6 +366,18 @@ class Furnishing(unittest.TestCase):
                 self.assertLess(max(far(thing) for thing in made if thing.role == "stool"), 2.5)
                 self.assertLess(far(put(("chest", 1, ""), at=spot).new[0]), 1)
 
+    def test_stools_dont_stay_without_their_table(self):
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda *asks: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks)
+        roles = lambda made: sorted(thing.role for thing in made.new if not thing.up)  # without the cups on it
+        self.assertEqual(roles(put(("round table", 1, ""), ("stool", 2, ""))), ["round table", "stool", "stool"])
+        with mock.patch.object(interiors.Layout, "round", lambda *_, **__: None):  # there is no room for it
+            for asks in ((("round table", 1, ""), ("stool", 2, "")), (("round table", 1, ""), ("stool", 2, "beside round table"))):
+                made = put(*asks, ("chest", 1, ""))
+                self.assertEqual((roles(made), sorted(role for role, *_ in made.missing)), (["chest"], ["round table", "stool"]))
+            self.assertEqual(roles(put(("stool", 2, ""))), ["stool", "stool"])  # who asks for nothing but stools gets them
+
     def test_several_of_a_thing_are_named_right(self):
         """An answer had told of "2 dummys" and "5 trophys" """
         self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])

@@ -1218,6 +1218,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two stools stood in the middle of nowhere** (`interiors.py`): the table that they belong to had found no room, and that alone was told. Seats wait for their table now and stay away with it. Test:
+  `test_furnishing.Furnishing.test_stools_dont_stay_without_their_table`
 - **A table with two stools stood in three corners, and none was where it was wanted** (`libraries/rooms/interiors.py`): a spot given to `furnish` only told in which room, and each piece took the
   place that suits its kind. For a whole room that is right. Whoever names one table and a spot means the spot: the pieces go around it now, and if it is taken the answer says how far away they stand.
   Test: `test_furnishing.Furnishing.test_what_is_asked_for_at_a_spot_stands_there`

@@ -678,7 +678,8 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout.ways_to(("altar", "throne"))
         layout.guests, layout.only, layout.at = guests, [*said.values()], at and layout.frame.of(*at)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
-            extra(layout, role, many, where)
+            if not tableless(layout, role, where):
+                extra(layout, role, many, where)
         if recipe:  # it brings no more than was said, and leaves those that have a place of their own to the words
             late = lambda role: sum(many for other, many, where in asks if other == role and (where or role in own)) - sum(many for other, many, where in ahead if other == role and (where or role in own))
             layout.only = [*((those, many - late(role)) for role, (those, many) in said.items()), *((furniture.same(role), 0) for role in none)]
@@ -687,7 +688,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout.missing, layout.kind = [], recipe.__name__.replace("_", " ") if recipe else "room"
         for role, many, where in asks:
             have = sum(thing.role in (said[role][0] if role in said else (role, *furniture.ALIKE.get(role, ()))) for thing in layout.new) + layout.own * (role == "table")
-            if many and (have < many or where and not ahead):
+            if many and (have < many or where and not ahead) and not tableless(layout, role, where):
                 have += extra(layout, role, max(many - have, many if where else 0), where)
             if have < many:
                 layout.missing.append((role, many - have, where))
@@ -701,6 +702,12 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         gone |= {other for role in gone for other in furniture.ALIKE.get(role, ()) if role in ("rug", "banner", "chair", "table", "bed", "barrel")}  # "no rugs": no round ones either
         layout.things[layout.old:] = [thing for thing in layout.new if thing.role not in gone]
     return layout
+
+
+def tableless(a, role, where):
+    """Whether these seats belong to a table that found no place. Two stools in the middle of nowhere are not what somebody meant by "a table with two stools" """
+    its = [table for table, (seat, _) in a.guests.items() if seat == role and where in ("", f"beside {table}")]
+    return bool(its) and not any(thing.role in (table, *furniture.ALIKE.get(table, ())) for table in its for thing in a.new)
 
 
 TABLES = ("long table", "round table", "table")
