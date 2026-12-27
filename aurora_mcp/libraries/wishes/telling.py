@@ -204,7 +204,10 @@ def quest(wish, some, talks, talk_of, demand):
     tag = re.sub(r"\W+", "_", title.lower()).strip("_")[:32]
     at = lambda step: {"if": "quest_at", "if_values": {"quest": tag, "step": str(step)}}
     goes = lambda step, words, end="": {"quest": title, "quest_entry": f"{step}{end}: {words}"}
-    gold = re.search(r"\b(\d{1,6})\s+(?:gold|gp|coins?)\b", wish, re.I)
+    promised = re.search(r"\b(?:pay|give|offer|promise|reward)\w*\b[^.;:!?\n]{0,60}?\b(\d{1,6})\s+(?:gold|gp|coins?)\b", wish, re.I)  # not the toll that a troll demands
+    gold = promised or re.search(r"\b(\d{1,6})\s+(?:gold|gp|coins?)\b", wish, re.I)
+    if promised:
+        start.first.append(f"It is worth {gold[1]} gold to us.")
     reward = {"do": "quest_reward", "do_values": {"gold": gold[1] if gold else str(60 * level), "xp": str(100 * level)}}
     start.scripts += ["quest_at", "quest_reward"]
     witness = found or next((one for one in reversed(ones) if one is not giver and one.words not in [each.about for each in some if each.kind == "talk"]), None) if lost or not enemies else None
@@ -269,7 +272,8 @@ def favor(wish, some, talk_of, folk, one):
                 and re.search(rf"\b{re.escape(furniture.one_of(other.words.lower().split()[-1]))}", said.task, re.I)), None)
     ready = {"if": "foe_is_dead", "if_values": {"tag": tag_of(called(foe))}} if foe else {}
     talk.scripts += ["quest_at", do] + ["foe_is_dead"] * bool(foe)
-    pays = f" I will give you {said.gold} gold for it." if said.gold else f" I will give you {with_the(mine(said.gift)) if re.match('(?:his|her|their)', said.gift, re.I) else said.gift} for it." if said.gift else ""
+    prizes = [with_the(mine(said.gift)) if re.match("(?:his|her|their)", said.gift, re.I) else said.gift] * bool(said.gift) + [f"{said.gold} gold"] * bool(said.gold)
+    pays = f" I will give you {' and '.join(prizes)} for it." if prizes else ""
     talk.starts += [line("I will not forget what you did.", **at(2)),
                     line("Is it done?", line("It is done.", line("Then take this, with all my thanks.", do=do, do_values=prize), **ready, quest=title, quest_entry=f"2 end: I did what {him.lower()} asked of me, and got my reward."), line("Not yet."), **at(1))]
     talk.first.append(f"I need your help: {task}.{pays}")

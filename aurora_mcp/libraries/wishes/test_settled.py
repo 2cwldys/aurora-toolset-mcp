@@ -279,6 +279,12 @@ class Settled(unittest.TestCase):
         self.assertIn("bring me the lost bell", how)
         self.assertRegex(how, r'write_conversation\(name="[^"]*", speaker="nun".*"quest": "Lost Bell"')
 
+    def test_whoever_asks_says_all_that_one_gets(self):
+        """The potion was given and never promised, and of 300 gold nobody spoke"""
+        for wish, words in (("A baker asks the player to bring her the bell. She gives a silver ring and 80 gold.", "I will give you a silver ring and 80 gold for it."),
+                            ("A troll demands 50 gold from everybody. A king and six ogres. The king has a quest: kill the ogres. He pays 300 gold.", "It is worth 300 gold to us.")):
+            self.assertIn(words, next(one.how for one in self.of(wish, "quest")), wish)
+
 
     def test_those_who_are_named_after_a_group_are_that_group(self):
         self.assertEqual(self.lines("Two smiths work there: a dwarf with a red beard and an old woman in gray"), ["a dwarf smith with a red beard works there", "an old woman smith in gray works there"])
