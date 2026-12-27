@@ -5,9 +5,12 @@ import math
 import re
 from typing import NamedTuple
 
+import portrait
+
 MAN, WOMAN, CHILD = "man", "woman", "child"  # a program has no voice of a child: it begins with the higher one, a woman's
 STEPS = 3  # so often counts "deeper"
 SMALL = 0.95  # a woman's or a child's voice from a smaller body than this isn't understood any more: measured with the speech recognition of Windows, 9 words of 12 became 0. Their pitch still goes up
+OWN, LONGEST = " ~ ", 300  # letters of the user's own words about a voice. The newest stay
 MANY = 3   # voices to choose from, for each person
 
 
@@ -21,6 +24,7 @@ class Voice(NamedTuple):
     number: int = 1     # which of the voices of the program
     who: str = ""       # tells one person from another, for a speaker with many voices: it stays when they get deeper or older
     born: float = 1.0   # how high it is by nature, before the user asked for deeper or higher
+    like: portrait.Portrait | None = None  # in words, for a speaker that makes a voice of them
 
     def __repr__(self):
         """A line on the disk is called after this (dialogs.sound_name). who and born follow from the same words as all others, so they need no part in it, and what was spoken before they came keeps its name"""
@@ -71,8 +75,11 @@ def heard(words):
     return found, number, [word for word in re.findall(r"[^\W\d_][\w'-]*", rest) if not re.fullmatch(FILLING, word)]
 
 
-def merged(kept, traits, number):
-    """What is kept with somebody ("old deeper deeper 2"), with something new said about it"""
+def merged(kept, traits, number, own=""):
+    """What is kept with somebody ("old deeper deeper 2"), with something new said about it. own: words that no trait stands for, "with a French accent": they are kept as they are, behind a ~, for a
+    speaker that understands them"""
+    kept, _, had = kept.partition(OWN)
+    own = "; ".join(filter(None, ["" if own and own in had else had, own]))[-LONGEST:]
     words, which = kept.split(), 1
     if words and words[-1].isdigit():
         which = int(words.pop())
@@ -88,11 +95,12 @@ def merged(kept, traits, number):
         else:
             words = [word for word in words if by[word].group != trait.group] + [trait.name]
     which = which % MANY + 1 if number < 0 else min(number, MANY) or which
-    return " ".join([*words, str(which)])
+    return " ".join([*words, str(which)]) + (OWN + own if own else "")
 
 
 def voice(name, kept, about="", race=6, sex=None):
     """The Voice of somebody. kept: see merged. about: the sentence that made them. The same person has the same one each time, and two guards don't sound alike"""
+    all_of_it, (kept, _, own) = kept or "1", kept.partition(OWN)
     *words, which = (kept or "1").split()
     by, chosen = {trait.name: trait for trait in TRAITS}, {}
     for trait in [by[RACES[race]]] if race in RACES else []:
@@ -109,11 +117,15 @@ def voice(name, kept, about="", race=6, sex=None):
     its = chosen["sex"].name if "sex" in chosen and (sex is None or "sex" in {by[word].group for word in words}) else WOMAN if sex == 1 else MAN
     its = CHILD if CHILD in {trait.name for trait in chosen.values()} else its
     out[1] = out[1] if its == MAN else max(SMALL, out[1])
-    return Voice(its, *(round(value, 3) for value in out), int(which), dice.hex()[:12], round(math.prod(trait.high for trait in chosen.values()), 3))
+    made = re.split(r"[\"']|\bwho (?:says?|speaks?|tells?|sells?)\b", about)[0][:120]  # "an old innkeeper who says 'Come in!'"
+    made = re.sub(rf"^\w+: |\b{re.escape(name)}\b[:,]?\s*", "", made)  # the tool that made them stands first in their comment
+    like = portrait.drawn(name, its, [trait.name for trait in chosen.values()], [word for word in words if by[word].step], own, all_of_it, made)
+    return Voice(its, *(round(value, 3) for value in out), int(which), dice.hex()[:12], round(math.prod(trait.high for trait in chosen.values()), 3), like)
 
 
 def told(kept, one):
     """A voice in words"""
+    kept, _, own = kept.partition(OWN)
     *words, which = (kept or "1").split()
     counted = [f"{'much ' * (words.count(word) > 1)}{word}" for word in dict.fromkeys(words) if word not in (MAN, WOMAN, CHILD)]
-    return f"voice {which}: a {one.sex}'s" + (f", {', '.join(counted)}" if counted else "")
+    return f"voice {which}: a {one.sex}'s" + (f", {', '.join(counted)}" if counted else "") + (f", {own}" if own else "")

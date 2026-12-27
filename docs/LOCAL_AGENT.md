@@ -178,13 +178,14 @@ Nothing is painted while a game runs.
 **It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
 
 ## Natural voices
-Conversations can be spoken aloud ([how](USING.md#voices)). At first the plain voice of Windows does that. With natural voices on, everybody in your module has a voice of their own, mixed from 27 that come with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX).
+Conversations can be spoken aloud ([how](USING.md#voices)). At first the plain voice of Windows does that. With natural voices on, everybody in your module has a voice of their own, with an accent and a temper, made by [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) from a description.
 Claude and the local agent share them, and they speak English.
 
-**They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 379 MB, into
-`tools\voices`, by your agent or with `tools\install_voices.cmd`.
+**They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 6.4 GB, into
+`tools\actors`, by your agent or with `tools\install_voices.cmd`. Without a graphics card of NVIDIA with 6 GB it takes smaller ones instead: [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), 379 MB, into `tools\voices`.
 
-**They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
+**They share the graphics card with your model.** While they speak your model leaves it, and it comes back by itself with its next question. The first line takes about half a minute, because the voices are loaded first. After that four lines at once, 19 seconds of speech, took 10 seconds on our computer (RTX 5060 Ti).
+The smaller ones speak on the processor and leave the card alone.
 
 ## Real instruments
 Music from your words ([how](USING.md#music-of-your-own)) is computed at first. With the switch **Real instruments** on the preview page, or with "turn real instruments on", recorded ones play it: [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)

@@ -1,7 +1,8 @@
 """Programs and models of other people that this project can use besides, if you want them. None of them is needed. Each is fetched once, after a yes, and stays in a folder of its own beside this file:
 
     pictures    paints pictures from words, before something is modeled
-    voices      speaks the lines of a conversation
+    actors      speaks the lines of a conversation, with accents and moods. It needs a graphics card of NVIDIA
+    voices      the same without one: smaller and calmer
     instruments a band of real, recorded instruments, for music from words
     moonglow    another toolset for the same modules: it checks what was built, without a window
     node        Node.js, which runs the window of our own toolset. Only for a computer that has none
@@ -73,13 +74,13 @@ def newest_release(repository, kind):
     return None
 
 
-def unpacked(archives, folder):
-    """All of them into one folder. It takes the place of the old one only when everything is there"""
+def unpacked(archives, folder, leaves=""):
+    """All of them into one folder. It takes the place of the old one only when everything is there. leaves: a pattern of files that nobody needs"""
     fresh = folder.with_name(folder.name + ".partial")
     shutil.rmtree(fresh, ignore_errors=True)
     for archive in archives:
         with zipfile.ZipFile(archive) as packed:
-            packed.extractall(fresh)
+            packed.extractall(fresh, [name for name in packed.namelist() if not leaves or not re.match(leaves, name)])
             for one in packed.infolist() if os.name != "nt" else ():
                 if one.external_attr >> 16 & 0o100:  # a program: Python unpacks it, and forgets that it is one
                     (fresh / one.filename).chmod(0o755)
@@ -90,6 +91,9 @@ def unpacked(archives, folder):
 class Extra:
     """One of them. extra_NAME.py says what it is made of, whether it is of use on this computer, how it is tried, and what it can do"""
     name, title, about = "", "", ""
+    instead = ""   # another extra, for a computer that this one doesn't suit
+    leaves = ""    # what of its archives stays packed, as a pattern
+    grows = 4      # so many times as large is an archive once it is unpacked, for a moment beside itself
     renews = True  # it looks for a newer one of itself. False: that comes with an update of this project
 
     def __init__(self):
@@ -177,12 +181,12 @@ class Extra:
             raise Problem(why)
         lacking = self.missing(size)
         self.home.parent.mkdir(parents=True, exist_ok=True)
-        engine.room(sum(one.size * (4 if one.packed else 1) for one in lacking) / GB, self.home.parent)
+        engine.room(sum(one.size * (self.grows if one.packed else 1) for one in lacking) / GB, self.home.parent)
         for into in dict.fromkeys(one.into for one in lacking):
             some = [one for one in lacking if one.into == into]
             got = [engine.download(one.name, one.size, one.checksum, one.site, self.home, tells) for one in some]
             if archives := [file for one, file in zip(some, got) if one.packed]:
-                unpacked(archives, self.home / into)
+                unpacked(archives, self.home / into, self.leaves)
                 self.noted(version=self.pinned["version"], looked=time.time())
             (self.home / into).mkdir(parents=True, exist_ok=True)
             for one, file in zip(some, got):
@@ -307,6 +311,10 @@ def main(argv=None):
                 print(told_all())
             return 0
         one = named(given.name)
+        if one.instead and not one.home.exists() and (one.unfit() or (given.remove or given.newer or given.words is not None) and not one.installed()):
+            if why := one.unfit():
+                print(f"  {why} So this is about the smaller ones that every computer can use.")
+            one = named(one.instead)
         if given.remove:
             if one.home.exists() and not given.yes and not yes(f"Delete {one.home} with all of {one.title}?"):
                 return 1

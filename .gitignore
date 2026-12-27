@@ -11,6 +11,7 @@ local_agent/ollama/
 # What can be fetched besides, a painter, natural voices, recorded instruments, another toolset and Node.js: downloaded by tools/install_*.cmd
 /tools/pictures/
 /tools/voices/
+/tools/actors/
 /tools/instruments/
 /tools/moonglow/
 /tools/node/

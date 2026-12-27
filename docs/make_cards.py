@@ -50,7 +50,7 @@ TUNES = (
 # Voices in the same way, from docs/voices: a program's voices, nobody real
 VOICES = (
     ("innkeeper", "Innkeeper", "\u201cCome in, come in!\u201d"),
-    ("dwarf_guard", "Dwarf guard", "\u201cHalt!\u201d He shouts it"),
+    ("dwarf_guard", "Dwarf guard", "\u201cHalt, ye wee scunner!\u201d"),
     ("old_wizard", "Old wizard", "\u201cThree stones guard \u2026\u201d"),
     ("spy", "Elf spy", "\u201cQuiet.\u201d She whispers"),
 )

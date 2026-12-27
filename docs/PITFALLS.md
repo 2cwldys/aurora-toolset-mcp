@@ -1732,6 +1732,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"Shouting" and "bellowing" in the description of a voice make a deep one high** (`portrait.py`): people who shout are higher, and the model has learned that. The voice itself is described at rest,
+  and a loud line only says "calls this out loudly, from the chest".
+- **Three lines of one dwarf sound like three people** (`tools/actors.py`): the same description and even the same seed give another voice for other words. So the first line is kept as sound codes, 2
+  to 4 KB, in the variable AU_VOICE_FIRST of the person, and stands before each new one: the model goes on in the same voice. A new first line is only made when the user says something about the
+  voice. Test: `test_whoever_comes_back_later_gets_the_same_voice`
+- **A dwarf sounds like a lanky human** (`libraries/speech`): the natural voices were mixed from British speakers and only made lower and rougher afterwards, so there was no accent, no temper and a
+  gap where he shouts. A program can measure how high a voice is and not whether it is a dwarf's: the user listens, nobody here calls a voice right before that. Now a model makes the voice from its
+  description (`tools/extra_actors.py`), and nothing is bent afterwards. Test: `test_speech.Portraits`
 - **A project that tells no checksum for its files** (`tools/extra_instruments.py`): it has no releases, so nobody could say whether a newer file came whole. GitHub gives each file a number that is
   made from all of its bytes, and `engine.download` knows that kind as `git:..`. Test: test_a_file_is_known_by_the_number_that_git_gives_it.
 - **The bass drowned the fiddle, and the drums were gone** (`libraries/music/recorded.py`): whoever made a SoundFont chose how loud each instrument is, and the next one chose otherwise. So one note of

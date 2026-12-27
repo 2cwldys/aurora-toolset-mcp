@@ -784,14 +784,16 @@ The first two are played by [recorded instruments](docs/SETUP.md#a-painter-natur
 
 <!-- voices: docs/make_cards.py writes it -->
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt!” He shouts it" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt, ye wee scunner!”" title="Listen to it" width="198"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
 <!-- /voices -->
 
 </div>
 
-These are the natural voices, which are optional: English only, 379 MB once, and they speak on your own computer. [How to get them](docs/USING.md#voices).
+These are the natural voices, which are optional and English only. They speak on your own computer.<br>
+Each person keeps their voice: new lines, even much later, go on in it. Not quite right? Say how it should sound, as often as you like.<br>
+You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Without one, smaller voices speak. [How to get them](docs/USING.md#voices).
 
 <details>
 <summary><b>More about sounds</b></summary>
@@ -806,6 +808,8 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 - **It remembers what you prefer:** *"always look online for sounds"* or *"never go online"*.
 
 </details>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -828,8 +832,6 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 
 </div>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### Weapons, shields and helmets
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
@@ -839,6 +841,8 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 

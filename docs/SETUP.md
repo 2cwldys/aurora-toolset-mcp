@@ -80,7 +80,7 @@ It runs with [Node.js](https://nodejs.org) 22 or later. If there is none on your
 `tools\install_node.cmd` does the same ahead of time.
 
 ## A painter, natural voices, real instruments, a second toolset
-Optional: four things of other people, each fetched once after your yes. Your agent offers the first three by itself where they help, or you double-click their scripts in [tools](../tools): `install_pictures.cmd` (Stable Diffusion, 5.3 or 7.2 GB; in `local_agent` it is `setup_stable_diffusion.cmd`), `install_voices.cmd` (379 MB), `install_instruments.cmd` (32 MB)
+Optional: four things of other people, each fetched once after your yes. Your agent offers the first three by itself where they help, or you double-click their scripts in [tools](../tools): `install_pictures.cmd` (Stable Diffusion, 5.3 or 7.2 GB; in `local_agent` it is `setup_stable_diffusion.cmd`), `install_voices.cmd` (6.4 GB for a graphics card of NVIDIA with 6 GB, else 379 MB), `install_instruments.cmd` (32 MB)
 and `install_moonglow.cmd` (63 MB).
 
 ## Sharper textures
