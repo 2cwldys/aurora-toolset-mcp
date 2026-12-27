@@ -102,6 +102,18 @@ class Here(unittest.TestCase):
         self.assertEqual([line.split()[0] for line in found], ["tools/lamps/test_oil.py", "tools/oil.py", "x-1.0.whl"])
         self.assertIn("imports lamps, which lies beside it", found[1])
 
+    def test_a_part_that_failed_says_why_where_everybody_can_read_it(self):
+        """The log of a job is only for who has an account at GitHub. One browser test was red, and nobody else could see which"""
+        (self.dir / "test_two.py").write_text("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        print('a word')\n\n    def test_b(self):\n        self.assertEqual('too', 'late')\n\n\nunittest.main()\n", "utf-8")
+        for github, there in (("true", 1), ("", 0)):
+            said, page = [], io.StringIO()
+            with self.subTest(github), mock.patch.dict("os.environ", {"GITHUB_ACTIONS": github}), contextlib.redirect_stdout(page):
+                self.assertEqual(all_tests.told([sys.executable, "test_two.py"], self.dir, "test_two.py", said.append), 1)
+                self.assertEqual(all_tests.told([sys.executable, "test_two.py", "T.test_a"], self.dir, "test_two.py", said.append), 0)
+            self.assertIn("a word", said)
+            self.assertEqual(page.getvalue().count("::error title=FAIL%3A test_b::"), there, page.getvalue())
+            self.assertEqual("'too' != 'late'" in page.getvalue(), bool(there))
+
     def test_all_tests_are_found_and_each_runs_once(self):
         """test.cmd, linux/aurora.sh and both jobs on GitHub begin with it"""
         self.write("aurora_mcp/test_harness.py", "import sys\nprint('ran', *sys.argv[1:])\nclass Tests:\n" + "".join(f"    def test_{n}(self): pass\n" for n in range(7)))
@@ -118,16 +130,17 @@ class Here(unittest.TestCase):
                              [("test_new 1/3", ["New.test_0", "New.test_3"]), ("test_new 2/3", ["New.test_1"]), ("test_new 3/3", ["New.test_2"])])
             self.write("aurora_mcp/test_new.py", "print('new')")
         for github, red in (({"GITHUB_ACTIONS": "true"}, 2), ({"GITHUB_ACTIONS": ""}, 3)):  # the docs have a job of their own there
-            said = []
-            with mock.patch.dict("os.environ", {**github, all_tests.turns.WITHIN: "1"}), mock.patch.object(all_tests.turns, "cap"):
+            said, page = [], io.StringIO()  # GitHub would take these lines for real ones
+            with mock.patch.dict("os.environ", {**github, all_tests.turns.WITHIN: "1"}), mock.patch.object(all_tests.turns, "cap"), contextlib.redirect_stdout(page):
                 self.assertEqual(all_tests.main([], self.dir, said.append), 1)
             told = "\n".join(said)
+            self.assertEqual("::error title=aurora_mcp/libraries/lamps/test_lamps.py::FAIL: test_oil" in page.getvalue(), bool(github["GITHUB_ACTIONS"]))
             self.assertIn(f"\n{red} of {red + 6} are RED: ", told)
             self.assertIn("\n== aurora_mcp/libraries/lamps/test_lamps.py\nFAIL: test_oil", told)  # GitHub's page begins to show it here
             self.assertIn("utf-8 \u2192", told)
         for part, red in (("1/2", ""), ("2/2", "aurora_mcp/libraries/lamps/test_lamps.py, window/test_window.py")):  # two computers on GitHub share the same eight: one has more of the long ones
             said = []
-            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}):
+            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(all_tests.main(["--part", part], self.dir, said.append), int(bool(red)))
             self.assertIn(f"\n2 of 5 are RED: {red}" if red else "\nAll 3 are green.", said[-1])
         with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as ran:
@@ -163,7 +176,7 @@ class Here(unittest.TestCase):
         parts = re.findall(r'"(\d+/\d+)"', re.search(r"(?m)^        part: \[(.+?)\]", text)[1])
         file = re.search(r"all_tests\.py --part \$\{\{ matrix\.part \}\} (\S+)", text)[1]
         self.assertEqual(parts, [name.split()[-1] for name, _ in harness.in_parts(HERE.parent, file)])
-        with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+        with mock.patch.object(all_tests, "told", return_value=0) as run:
             self.assertEqual({all_tests.main(["--part", part, file]) for part in parts}, {0})
         self.assertEqual(sorted(name for call in run.call_args_list for name in call.args[0][4:]), sorted(harness.tests_in(HERE.parent, file)))
         with self.assertRaises(SystemExit):

@@ -1,9 +1,10 @@
-"""A finished area made larger or smaller, with all that is in it. The old ground stays as it is, tile by tile with its lights, and every object keeps its place on it.
+"""A finished area made larger or smaller, or turned, with all that is in it. The old ground stays as it is, tile by tile with its lights, and every object keeps its place on it.
 The new ground goes on from the old edge: hills run out, roads and streams lead on to the new border, woods and water end. It is planned here and checked against the
 tileset; the toolset then takes the area in by its own import."""
 import copy
 import io
 import itertools
+import math
 import random
 import re
 import zlib
@@ -11,7 +12,7 @@ import zlib
 from nwn import gff
 
 import gfftree
-from land import AROUND, SIDE_NAMES, SIDES, edge, shape
+from land import AROUND, SIDE_NAMES, SIDES, Land, edge, shape
 from module_check import LISTS, load_gff
 from terrain import TILE, buildings
 
@@ -312,6 +313,74 @@ def grown(files, area, old, words):
     if way and (fixed := fixed_spots(files)):
         said.append(f"Scripts with fixed positions, which don't move along. If one means this area, add {x:g} to x and {y:g} to y: " + "; ".join(fixed[:6]) + f"; and {len(fixed) - 6} more" * (len(fixed) > 6))
     return {**made, f"{area}.are": written(are, kind), f"{area}.git": written(git, kind2)}, new, at, said
+
+
+TURN = re.compile(r"\b(?:turn(?:ed)?|rotated?|quarters?|clockwise|counterclockwise|upside down|degrees)\b")
+
+
+def quarters(words):
+    """How many quarters of a turn to the left, as one sees it from above, or None: then it is about the size. "turned to the left", "turned 180 degrees", "a quarter clockwise" """
+    text = " ".join(str(words).lower().replace("anti", "counter").replace("counter-", "counter").split())
+    if not TURN.search(text):
+        return None
+    many = re.search(r"(-?\d+)", text)
+    if many and int(many[1]) % 90:
+        raise ValueError(f"An area is made of square tiles, so it turns by 90, 180 or 270 degrees, and not by {many[1]}")
+    right = bool(re.search(r"\bright\b|(?<!counter)clockwise", text))
+    if not (many or right or re.search(r"left|counterclockwise|around|half|upside", text)):
+        raise ValueError('Which way? Say "turned to the left", "turned to the right" or "turned around"')
+    some = int(many[1]) // 90 if many else 2 if re.search(r"\baround\b|half|upside", text) else 1
+    return (-some if right else some) % 4
+
+
+def carries(words, size):
+    """Whether a spot of the old ground lies somewhere else then, and not only its border"""
+    return quarters(words) is not None or understood(words, *size)[2] != (0, 0)
+
+
+def turned(files, area, old, times):
+    """The whole area turned so many quarters to the left, as if it lay on a plate -> ({file: what is in it then}, the new Land, the place of a spot (x, y, degrees) then, [what to say])"""
+    if not times:
+        raise ValueError(f"{area} would look as it does now")
+    (are, kind), (git, kind2) = load_gff(files[f"{area}.are"]), load_gff(files[f"{area}.git"])
+
+    def spot(x, y, wide=old.width * TILE, deep=old.height * TILE):
+        for _ in range(times):
+            x, y, wide, deep = deep - y, x, deep, wide
+        return x, y
+
+    def way(x, y):
+        for _ in range(times):
+            x, y = -y, x
+        return x, y
+    wide, deep = old.size if times == 2 else (old.height, old.width)
+    rows = [None] * (wide * deep)
+    for n, tile in enumerate(are["Tile_List"]):
+        x, y = (int(side) for side in spot(n % old.width, n // old.width, old.width - 1, old.height - 1))
+        rows[y * wide + x] = gff.Struct(tile.struct_id, **{**tile, "Tile_Orientation": gff.Int((int(tile["Tile_Orientation"]) + times) % 4)})
+    are["Tile_List"], are["Width"], are["Height"] = gff.List(rows), gff.Int(wide), gff.Int(deep)
+    for things in git.values():
+        for thing in things if isinstance(things, list) else ():
+            if not (keys := spot_keys(thing)):
+                continue
+            thing |= dict(zip(keys, map(gff.Float, spot(*(float(thing[key]) for key in keys)))))
+            if "Bearing" in thing:
+                thing["Bearing"] = gff.Float(math.remainder(float(thing["Bearing"]) + times * math.pi / 2, math.tau))
+            outline = thing.get("Geometry", ())
+            if "XOrientation" in thing and not outline:  # an outline is turned itself
+                thing |= dict(zip(("XOrientation", "YOrientation"), map(gff.Float, way(float(thing["XOrientation"]), float(thing.get("YOrientation", 0))))))
+            for point in outline:
+                sides = ("PointX", "PointY") if "PointX" in point else ("X", "Y")
+                point |= dict(zip(sides, map(gff.Float, way(*(float(point.get(side, 0)) for side in sides)))))
+            for point in thing.get("SpawnPointList", ()):
+                point |= dict(zip("XY", map(gff.Float, spot(float(point["X"]), float(point["Y"])))))
+                point["Orientation"] = gff.Float(math.remainder(float(point.get("Orientation", 0)) + times * math.pi / 2, math.tau))
+    made = {f"{area}.are": written(are, kind), f"{area}.git": written(git, kind2), **({f"{area}.gic": files[f"{area}.gic"]} if f"{area}.gic" in files else {})}
+    many = sum(len(rows) for name, rows in git.items() if name in LISTS)
+    said = [f"{wide} x {deep} tiles, turned {('', 'a quarter to the left', 'around', 'a quarter to the right')[times]}, and {many} thing{'s' * (many != 1)} with it. What was in the north is in the {('', 'west', 'south', 'east')[times]} now"]
+    if fixed := fixed_spots(files):
+        said.append("Scripts with fixed positions, which don't turn along. Look whether one means this area: " + "; ".join(fixed[:6]) + f"; and {len(fixed) - 6} more" * (len(fixed) > 6))
+    return made, Land(made[f"{area}.are"], old.set), lambda x, y, facing: (*spot(x, y), (facing + 90 * times) % 360), said
 
 
 def fixed_spots(files):

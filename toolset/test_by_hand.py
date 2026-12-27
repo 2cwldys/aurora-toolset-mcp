@@ -737,6 +737,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["turned"][2] - saw["put"][2]) % 360, 45)
         self.assertEqual((saw["shut"], saw["full"]), (True, True))
         self.assertTrue(saw["begins"].startswith("Players begin"), saw["begins"])
+        with self.subTest("the camera landed while the mouse lay still, and what is in the hand is where the mouse is now"):
+            self.assertRegex(saw["landed"], r"^Begins here: (4|5)\d\.\d, (5|6)\d\.\d$")  # players begin at 45, 55, and the mouse is where the picture shows it then
         with self.subTest("a way is measured from corner to corner, and nothing of it is written"):
             first, second, third = saw["way"]
             start, end = ([float(one) for one in re.findall(r"-?\d+\.\d", words)] for words in (first, second))

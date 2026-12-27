@@ -14,6 +14,7 @@ from typing import NamedTuple
 import colortext
 import creatures
 import gfftree
+import growing
 import hakbox
 import hanging
 import palette
@@ -412,7 +413,11 @@ class Staged(Jobs):
         return out
 
     def shape(self, area, steps, plan_only=False):
-        return self.by_plan("shape", area, steps, plan_only)
+        size = self.land(area).size
+        said = self.by_plan("shape", area, steps, plan_only)
+        if steps[0].get("do") == "size" and self.start_in(area) and growing.carries(str(steps[0].get("what") or ""), size):
+            self.drv.alone = True  # the start location comes along, and that stands in the file of the module
+        return said
 
     def shape_as(self, area, goal, notes, plan_only=False):
         return self.by_plan("shape_as", area, goal, notes, plan_only)

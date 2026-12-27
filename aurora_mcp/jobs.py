@@ -1895,7 +1895,7 @@ class Jobs:
 
     # ---- the size of a finished area ---------------------------------------------
     def resize(self, area, steps, plan_only=False):
-        """Makes an area larger or smaller with all that is in it, see growing.py. After its size other steps may follow, in tiles of the new size"""
+        """Makes an area larger or smaller with all that is in it, or turns it, see growing.py. After its size other steps may follow, in tiles of the new size"""
         import growing
         from plans import Plan
         if steps[0].get("do") != "size" or any(step.get("do") == "size" for step in steps[1:]):
@@ -1905,7 +1905,11 @@ class Jobs:
             self.drv.safe_point = self.drv.last_save
         files = dict(self.drv.check.files())
         try:
-            made, land, at, said = growing.grown(files, area, self.land(area), str(steps[0].get("what") or ""))
+            if (times := growing.quarters(words := str(steps[0].get("what") or ""))) is None:
+                made, land, at, said = growing.grown(files, area, self.land(area), words)
+                goes = lambda x, y, facing: (x + at[0] * TILE, y + at[1] * TILE, facing)
+            else:
+                made, land, goes, said = growing.turned(files, area, self.land(area), times)
         except ValueError as err:
             raise ValueError(f"{err}. Nothing was changed.") from None
         self.planned = land, {}
@@ -1918,7 +1922,7 @@ class Jobs:
         if plan_only:
             return ["This is possible. Nothing was changed yet.", *said, land.picture()]
         start = self.start_in(area)
-        told = self.taken_in(area, made, start and (start[0] + at[0] * TILE, start[1] + at[1] * TILE, start[2]))
+        told = self.taken_in(area, made, start and goes(*start))
         wrong = growing.compared(made, self.drv.check.files(), area)
         said = [f"{'SAVED, BUT NOT AS PLANNED' if wrong else 'OK, saved'}: {self.shown(area)} has {said[0]}", *said[1:], *told]
         if wrong:
@@ -2379,9 +2383,9 @@ class Jobs:
                 done = pieces.area_gone(self, area) if plain(whole) in pieces.GONE else pieces.area_like(self, area, values[whole])
                 self.saved()
                 return done
-            for step in ("size", "mood"):  # these two are more than a setting in its window
+            for step in ("size", "turn", "mood"):  # these are more than a setting in its window
                 if key := next((name for name in values if plain(name) == step), None):
-                    told = self.shape(area, [{"do": step, "what": str(values[key])}])[step == "mood":]
+                    told = self.shape(area, [{"do": "size", "what": f"turned {values[key]}"} if step == "turn" else {"do": step, "what": str(values[key])}])[step == "mood":]
                     if not (values := {name: value for name, value in values.items() if name != key}):
                         return told
                     self.notes += told

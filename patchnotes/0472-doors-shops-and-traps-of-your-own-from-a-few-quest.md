@@ -15,12 +15,14 @@ The wizards that you know from the Aurora toolset are here now, too, and shorter
 
 ## Good to know
 
-- A trigger and an encounter come into the area, and not into the palette yet.
+- The ruler and what hangs at your mouse go along when the picture flies somewhere.
+- A trigger and an encounter come into the area. How they get into the palette, too, is in [update 475](0475-triggers-and-encounters-are-blueprints-of-your-own.md).
 - By hand our toolset now does 75 % of what the Aurora toolset and Moonglow have together, counted in [the list](../docs/TOOLSET_PARITY.md).
 - **Local agents** make the same with `edit_blueprint`, `make_sound`, `make_encounter` and `make_shop`, a call for each.
-- **Pitfalls** one new: what the engine says to an agent isn't for a person.
+- **Pitfalls** two new: what the engine says to an agent isn't for a person, and a thing in the hand that hung in the wrong place.
 - **Wiki** feature: [A toolset of our own](../aurora_mcp/study/toolset.md)
 
 ## Commits in it
 
 - Doors, shops, sounds and traps of one's own from a few questions, a ruler and a map from above
+- What is in the hand goes along when the camera lands and the mouse lies still

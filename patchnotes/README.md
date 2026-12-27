@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 480 | 2026-12-27 | [A red test on GitHub says why](0480-a-red-test-on-github-says-why.md) |
+| 479 | 2026-12-27 | [The search that answers while you type, for everybody](0479-the-search-that-answers-while-you-type-for-everybo.md) |
+| 478 | 2026-12-27 | [Turn a whole area](0478-turn-a-whole-area.md) |
+| 477 | 2026-12-27 | [Tilt a thing, or sink it into the ground](0477-tilt-a-thing-or-sink-it-into-the-ground.md) |
+| 476 | 2026-12-27 | [The names that the game fills into a talk](0476-the-names-that-the-game-fills-into-a-talk.md) |
+| 475 | 2026-12-27 | [Triggers and encounters are blueprints of your own](0475-triggers-and-encounters-are-blueprints-of-your-own.md) |
 | 474 | 2026-12-27 | [The local agent asks once more when the connection breaks](0474-the-local-agent-asks-once-more-when-the-connection.md) |
 | 473 | 2026-12-27 | [What nobody uses in your module](0473-what-nobody-uses-in-your-module.md) |
 | 472 | 2026-12-27 | [Doors, shops and traps of your own from a few questions, and a ruler](0472-doors-shops-and-traps-of-your-own-from-a-few-quest.md) |
