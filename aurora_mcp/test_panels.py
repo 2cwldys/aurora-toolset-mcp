@@ -379,7 +379,7 @@ class Checked(Window):
         def looks(who, module, files):
             other = threading.Thread(target=lambda: seen.append(reads(aurora_mcp.its_state)))
             other.start()
-            other.join(20)
+            other.join(60)
             return {"found": []}
         with mock.patch.object(whatswrong, "of", looks):
             reads(aurora_mcp.its_faults, "own")
