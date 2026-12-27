@@ -2386,6 +2386,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A page of the preview was built from the wiki's own programs, and two tests about the jobs were red** (`checks.yml`, `test_what_changed.py`): what a test newly opens has to stand behind `covers`
+  of its job, and an example of "nobody reads this" has to be one still. After a new file is read by a test, run `workflow_harness/test_docs.py` and `test_what_changed.py`. Test:
+  test_no_job_of_ours_runs_for_what_it_never_reads
 - **Three of four processors at GitHub had nothing to do for six minutes** (`old_stays.py`): it made the old wishes one after the other. Now as many programs as there are processors share them. Test:
   `test_several_programs_share_the_old_wishes`.
 - **The secret scan took two minutes before each push, and nearly all of it was copying** (`leaks.py`, `tests_stay.py`): git hands over all files of a commit in one piece, and after each file the rest was
