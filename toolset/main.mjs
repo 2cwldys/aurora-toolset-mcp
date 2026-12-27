@@ -35,7 +35,7 @@ const own = join(ROOT, 'runtime', 'python.exe');
 const python = process.env.AURORA_PYTHON ? [process.env.AURORA_PYTHON] : !existsSync(own) ? ['python3'] : process.platform === 'win32' ? [own] : [process.env.WINE || 'wine', own];
 const engine = new Engine(process.env.TOOLSET_ENGINE ? JSON.parse(process.env.TOOLSET_ENGINE) : [...python, '-X', 'utf8', 'aurora_mcp/aurora_mcp.py'], {
   cwd: ROOT,
-  env: { AURORA_EDITOR: 'files', AURORA_PREVIEW: 'off', AURORA_HAND: '1' }, // the module is changed in its files, and what a person does with their own hand here is made at once
+  env: { AURORA_EDITOR: 'files', AURORA_PREVIEW: 'address', AURORA_HAND: '1' }, // the module is changed in its files. What a person does with their own hand here is made at once, and what they say in words is shown first, in this window
   asks: ask,
   far: ({ progress = 0, total, message = '' }) => tell({ far: { done: total ? progress / total : null, words: message } }),
   ended: (why) => { opened = ''; tell({ ended: why }); },
@@ -46,6 +46,7 @@ const questions = new Map(); // {number: what the answer is given to}
 let opened = ''; // the module that is open
 let asked = 0;
 let shown = ''; // the preview page of an agent, as long as its server runs
+let mine = false; // it is that of our own engine: somebody has said here in words what they want
 let last = ''; // the one that was open the last time
 try { last = JSON.parse(await readFile(KEPT, 'utf8')).last ?? ''; } catch { /* the first time */ }
 
@@ -109,7 +110,7 @@ function listen(req, res) {
   res.flushHeaders();
   pages.add(res);
   clearTimeout(alone);
-  if (shown) res.write(`data: ${JSON.stringify({ shown })}\n\n`);
+  if (shown) res.write(`data: ${JSON.stringify({ shown, own: mine })}\n\n`);
   req.on('close', () => { pages.delete(res); leave(); });
 }
 
@@ -136,9 +137,10 @@ async function still() {
 }
 
 /** A person did something. Which module is open is remembered, so that an engine that fell has it again */
-async function called({ tool, given = {}, said = '', hand = '' }) {
+/** first: it is said in words, and wants to be shown before it is made. Everything else a person does with their own hand */
+async function called({ tool, given = {}, said = '', hand = '', first = false }) {
   if (opened && !engine.worker && (tool !== 'open_module' || given.back_to)) await engine.call('open_module', { module: opened });
-  const got = await engine.call(tool, given, { hand: hand || String(tool).replaceAll('_', ' '), ...(said ? { said } : {}) });
+  const got = await engine.call(tool, given, { ...(first === true ? {} : { hand: hand || String(tool).replaceAll('_', ' ') }), ...(said ? { said } : {}) });
   if (tool === 'open_module' && !got.wrong) {
     opened = last = given.module;
     await mkdir(DATA, { recursive: true });
@@ -173,8 +175,13 @@ const server = createServer(async (req, res) => {
     if (place === 'show') { // an agent shows something. Without a page nobody would see it here
       if (!SHOWN.test(what.url ?? '') || !pages.size) return answer(res, 200, { shown: false });
       shown = what.url;
-      tell({ shown, look: true });
+      mine = what.own === true;
+      tell({ shown, own: mine, look: true });
       return answer(res, 200, { shown: true });
+    }
+    if (place === 'said') { // what the person answered to something that this window has shown them itself
+      tell({ said: { yes: what.yes === true, number: Number(what.number) || 0, words: String(what.words ?? '').slice(0, 2000) } });
+      return answer(res, 200, {});
     }
     if (place === 'written') { // an agent has changed a module
       tell({ written: String(what.module) });

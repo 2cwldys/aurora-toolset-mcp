@@ -6,6 +6,7 @@ import { handOver } from './handover.js';
 import { Hands } from './hands.js';
 import { Middle } from './middle.js';
 import { Palette } from './palette.js';
+import { newArea } from './newarea.js';
 import { Preview } from './preview.js';
 import { $, call, during, element, notice, read, reply } from './small.js';
 import { Tree } from './tree.js';
@@ -22,6 +23,7 @@ const tree = new Tree($('tree'), (key) => { if (!key.startsWith('area:')) hands?
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const fields = new Fields($('right'), change);
 const preview = new Preview();
+tree.added = () => another().catch(wrong);
 const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key));
 
 /** What the middle shows for a key: [how, of what] */
@@ -38,7 +40,7 @@ async function choose(key, go = false) {
   chosen = key;
   preview.front(false);
   tree.choose(key);
-  fields.show(key, tree.way(key).at(-1)).catch(wrong);
+  fields.show(key, tree.way(key).at(-1)).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
   const [how, what] = shownFor(key);
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how) {
@@ -90,14 +92,16 @@ function does(tool, given, hand, fresh = false) {
   return inRow(() => done(tool, given, hand, fresh));
 }
 
+const SEEN = /^((Set and saved|Saved [\w-]+|OK): |Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
+
 async function done(tool, given, hand, fresh) {
   const had = new Set(tree.keys());
   let [theirs, worked] = [false, true];
   try {
-    const said = await during('Writing it into the module', call(tool, given, { hand }));
+    const said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = said.split('\n').filter((line) => line.trim() && !/^(Set and saved|Saved [\w-]+|OK): /.test(line)).join('\n');
+    const more = said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more, { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) { wrong(err); worked = false; }
   if (worked && given.values?.Remove) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
@@ -107,15 +111,51 @@ async function done(tool, given, hand, fresh) {
   return worked;
 }
 
+// ---- what a person says in their own words -------------------------------------------------
+const WAYS = { // the tools that an agent has for the same. again: for what is shown already and shall be different. Who or what is new is shown by itself, and comes to its place when it is made
+  person: { tool: 'make_person', given: (words) => ({ who: words }), again: (words, { name }) => ({ who: words, name }) },
+  thing: { tool: 'make_thing', given: (words) => ({ what: words }), again: (words, { name }) => ({ what: words, name }) },
+  furniture: { tool: 'furnish', given: (words, { area, x, y }) => ({ area, what: words, where: `${x}, ${y}` }), again: (words, { given }) => ({ ...given, what: words }), there: true },
+};
+let wish = null; // the one that is shown now
+
+/** It is thought out by the engine, without any agent, and shown first. "Make it" on that page makes it, and what is written there changes it. What is no news at all, such as a stool of the game, the engine puts there at once */
+async function say(way, given, spot) {
+  const had = new Set(tree.keys());
+  const said = await during('Thinking it out', call(way.tool, given, { first: true }));
+  wish = { way, given, spot, name: said.match(/^Shown: '([^']+)'/m)?.[1] ?? wish?.name ?? '' };
+  const more = said.split('\n').filter((line) => /not used|^LOOK|^NOT |^LEFT OUT/i.test(line)).join('\n');
+  if (more) notice(more, { long: 12000 });
+  if (said.includes('SHOWN ONLY')) return;
+  wish = null;
+  await renew();
+  await light(had);
+}
+
+/** What they answered on the page that shows it */
+async function answered({ yes, number, words }) {
+  if (words && wish) await say(wish.way, wish.way.again(words, wish), wish.spot);
+  if (yes) await done('make_it', { number, ...(!wish || wish.way.there ? {} : wish.spot) }, undefined, true); // no hand of theirs: the engine itself knows whether the click was there
+}
+
 /** What was chosen in the palette hangs at the mouse, over an area */
 async function hold(one) {
   if (!middle.area || !middle.key.startsWith('area:')) await choose(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.start?.[0] || module.areas[0].code}`, true);
   await hands.take(one);
 }
 
+/** A new area, and it is shown as soon as it is there. If a door or a placeable is chosen, it can lie behind that */
+async function another() {
+  if ($('ask').open) return;
+  const door = /^thing:[^/]+\/(door|placeable)\//.test(chosen);
+  const given = await newArea(door && { what: middle.said(chosen), name: tree.way(chosen).at(-1).title });
+  if (given) await does('new_area', given, `New area ${given.name}`, true);
+}
+
 async function side(name) {
   for (const button of $('sides').children) button.setAttribute('aria-selected', button.dataset.side === name);
   for (const one of ['tree', 'palette']) $(one).hidden = one !== name;
+  $('say').hidden = name !== 'palette';
   $('search').value = '';
   $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : 'Search in the palettes (/)';
   tree.search('');
@@ -201,7 +241,7 @@ async function enter(at = '') {
   middle ??= new Middle((key) => choose(key).catch(wrong));
   if (!hands) {
     hands = new Hands(middle, does);
-    Object.assign(hands, { freed: () => palette.free(), called: (key) => tree.way(key).at(-1) });
+    Object.assign(hands, { freed: () => palette.free(), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1) });
     hands.buttons();
   }
   middle.clear();
@@ -241,6 +281,12 @@ addEventListener('focus', () => look().catch(() => {}));
 setInterval(() => look().catch(() => {}), 5000);
 const list = () => ($('palette').hidden ? tree : palette.tree);
 for (const button of $('sides').children) button.addEventListener('click', () => side(button.dataset.side).catch(wrong));
+for (const button of $('say').querySelectorAll('[data-say]')) button.addEventListener('click', () => {
+  const words = $('wish').value.trim();
+  if (!words) { $('wish').focus(); return; }
+  preview.front(false);
+  hold({ key: `wish:${button.dataset.say}`, kind: 'wish', title: words.length > 34 ? `${words.slice(0, 32)}...` : words, words, way: WAYS[button.dataset.say] }).catch(wrong);
+});
 $('search').addEventListener('input', () => list().search($('search').value));
 $('search').addEventListener('keydown', (event) => {
   if (event.key === 'ArrowDown') { list().place.focus(); event.preventDefault(); }
@@ -248,6 +294,7 @@ $('search').addEventListener('keydown', (event) => {
 });
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
+  if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
   if (hands.key(event)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
@@ -273,6 +320,7 @@ const news = new EventSource('news');
 news.addEventListener('message', ({ data }) => {
   const what = JSON.parse(data);
   if (what.shown !== undefined) preview.at(what);
+  if (what.said) inRow(() => answered(what.said)).catch(wrong);
   if (what.written) written(what.written).catch(wrong);
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();

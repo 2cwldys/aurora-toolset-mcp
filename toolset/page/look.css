@@ -95,6 +95,15 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #palette .pictured > span:last-child { grid-row: 1 / span 2; align-self: center; }
 #palette .pictured > i { margin: 0; padding: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; }
 :is(#tree, #palette) .head { color: var(--gold); font-weight: 600; margin-top: 5px; }
+#say { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+#say label { display: block; margin-bottom: 5px; color: var(--gold); font-weight: 600; }
+#say textarea { resize: none; }
+#say div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 7px; }
+#say button { padding: 5px 4px; border-color: var(--edge); font-size: 13px; }
+#tree .add { padding: 0 8px; font-size: 17px; line-height: 20px; color: var(--soft); }
+#tree .add:hover { color: var(--light); }
+#tree .head > i + .add { margin-left: 2px; }
+#tree .head > span + .add { margin-left: auto; }
 :is(#tree, #palette) .none { padding: 12px 14px; color: var(--soft); }
 #middle { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: #14171f; color: #ece7db; --ink: #ece7db; --soft: #a3a9b8; --gold: #dcb767; --light: #f5d995; --line: rgb(255 255 255 / 11%); --glass: rgb(18 21 29 / 78%); }
 #stage { position: relative; min-height: 0; overflow: hidden; }
@@ -199,7 +208,7 @@ textarea { resize: vertical; line-height: 1.4; }
 #elsewhere button { flex: none; }
 
 /* ---- what lies over it ---- */
-#notice { position: fixed; left: 50%; bottom: 112px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; transition: opacity .18s, transform .18s; }
+#notice { position: fixed; left: 50%; bottom: 112px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; overflow-wrap: anywhere; transition: opacity .18s, transform .18s; }
 #notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #notice.bad { border-color: var(--bad); }
 body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 112px); } /* above both bars and the drawer, so that it hides nothing of them */
@@ -220,6 +229,14 @@ dialog.wide header button { border-color: var(--edge); }
 .chart button { aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 4px; border: 1px solid rgb(0 0 0 / 40%); }
 .chart button[aria-pressed=true] { outline: 3px solid var(--gold); outline-offset: 1px; }
 dialog p { white-space: pre-line; overflow-wrap: anywhere; }
+dialog.form { width: min(520px, 92vw); }
+dialog.form form { display: grid; gap: 12px; margin-top: 10px; }
+dialog.form label > span { display: block; margin-bottom: 3px; color: var(--soft); font-size: 12.5px; }
+dialog.form textarea { resize: vertical; }
+dialog.form .size { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+dialog.form .tick { display: flex; align-items: center; gap: 9px; }
+dialog.form .tick > span { margin: 0; color: var(--ink); font-size: 14px; }
+dialog.form .answers { margin-top: 6px; }
 dialog .answers { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 dialog .answers button { border-color: var(--edge); }
 dialog .answers button.first { border-color: var(--gold); }
