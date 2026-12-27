@@ -3148,7 +3148,7 @@ def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
 # ---- saving and checking ----------------------------------------------
 @tool
 def save_module(name: str = ""):
-    """Save, and wait until the file on disk really changes. Lists what the save changed. name: as a new module of that name, too."""
+    """Save, and wait until the file really changes. Lists what the save changed. name: as a new module, too."""
     passed, why = now().save()
     if passed and name:
         try:
