@@ -1757,6 +1757,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **With Moonglow's manual there, look_up knew how to tie a tie** (`catalog.py`): its findings are long and about much, so by chance they had a word of any question, stood in front of a tool of ours
+  ("make 5 copies of it" was told what a graphics card copies), and made an answer where nobody has one. In most folders the submodule is empty, so nobody saw it. What others wrote is a guest now
+  (`Steady(..., guest=True)`): it is weighed by itself, needs its heading to be about the question, and stands behind all that is ours unless the question names it. So nothing of ours is found less
+  well because it is here. Whoever lets something optional take part in a search asks each question with it and without it. Tests: `test_moonglow.Findings` with made-up passages, `TheirManual` with
+  the real ones.
 - **The panel of Moonglow stayed empty when it couldn't read a module** (`whatswrong.py`): the scripts of the extras raise an error of their own, `Problem`, which is no RuntimeError, so whoever caught
   the usual ones let it through. What another program can't do is said in words here: `whatswrong.moonglow` turns it into one of ours. Test: `test_panels.test_moonglow_looks_at_it_too_if_it_is_here`.
 - **A project that tells no checksum for its files** (`tools/extra_instruments.py`): it has no releases, so nobody could say whether a newer file came whole. GitHub gives each file a number that is
