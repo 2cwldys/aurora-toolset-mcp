@@ -4,17 +4,17 @@ call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty 
 call: sculpt(name="Oak Chest", steps=["add an x lattice on top of the lid, rusty iron"])
 call: make_thing(what="sculpted Oak Chest", area="Hall")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 233, 2026-12-25, b142bcf4: the first piece is never too large for what lies on it, and the played Blender knows how thick a lattice is
 accepted: after update 233, 2026-12-25, 8eba70fa: only from scratch does without the game's own thing, for a small model says nothing without meaning it
 accepted: after update 287, 2026-12-26, d183973e: its blueprint goes into the module itself now, where the toolset can open and change it
 accepted: after update 288, 2026-12-26, b4340467: they stood in the wall: the hall has rooms now, and nothing is put where there is no floor
 accepted: after update 383, 2026-12-27, 9d9ccd7a: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
+accepted: after update 383, 2026-12-27, 0bb89bf5: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - 2: Empty hall, about 3 x 3 tiles, middle at x 15, y 25, to 1
   - Exit 1 at tile (3, 0), turned 1x
   - Doors: in 1 doorways
   - Every room can be reached on foot.

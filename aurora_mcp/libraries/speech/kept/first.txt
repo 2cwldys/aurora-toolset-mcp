@@ -6,17 +6,17 @@ call: write_conversation(name="king_aldric", lines=[{"text": "Kneel!", "replies"
 call: give_voice(who="the king: deeper\nthe servant\nthe king whispers 'Kneel!'", area="Royal Hall")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, speech give_voice
-accepted: after update 291, 2026-12-26, 63820be4: people wear plain and royal clothes now that are put together from the game's own pieces: the king has royal ones
 accepted: after update 288, 2026-12-26, 8e929608: whoever stands there gets the voice, too, and the answer says so
 accepted: after update 321, 2026-12-26, 76bd0cf4: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, 31bd881f: whoever was told no direction looks to where players come from, and no longer always north
 accepted: after update 348, 2026-12-26, 50b7e86a: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, 3963d7d4: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
-  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
   - Exit 1 at tile (4, 3), turned 2x
   - Doors: in 1 doorways
   - Every room can be reached on foot.

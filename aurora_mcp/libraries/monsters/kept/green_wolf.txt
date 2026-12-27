@@ -6,12 +6,13 @@ call: place(area="Wolf Den", things=[{"kind": "creature", "what": "Emerald Wolf"
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, monsters make_monster, rooms shelf.PLANNERS, sounds gamesounds.SOURCES
 accepted: after update 231, 2026-12-25, f715221c: the first one
+accepted: after update 383, 2026-12-27, 6ea73b4f: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: wolfden (Wolf Den), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 35, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - 2: Empty chamber, about 3 x 3 tiles, middle at x 15, y 15, to 1
   - Exit 1 at tile (3, 3), turned 1x
   - Doors: in 1 doorways
   - Every room can be reached on foot.

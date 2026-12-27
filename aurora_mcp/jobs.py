@@ -1770,7 +1770,7 @@ class Jobs:
                 air = self.atmosphere(area, goal)
             said += air
             if goal.rooms:
-                self.drv.rooms[area] = goal.rooms
+                self.drv.rooms[area] = roomsense.Rooms(goal.rooms, {n: roomsense.name_in(getattr(kind, "called", "")) for n, kind in goal.kinds.items()})
                 said += self.furnished(area, goal)
                 said.append(self.on_foot(area, goal.rooms))
             if walled and not self.ground(area).bare():
@@ -1792,14 +1792,21 @@ class Jobs:
         known = self.drv.rooms.get(area) or {}
         return known if known and set().union(*known.values()) <= set().union(set(), *roomsense.found(self.land(area)).values()) else None
 
+    def name_room(self, area, n, name):
+        """From now on room n goes by this name, too, and all keep their numbers"""
+        every = self.as_told(area) or roomsense.found(self.land(area))
+        self.drv.rooms[area] = roomsense.Rooms(every, {**getattr(every, "names", {}), n: name})
+
     def rooms_in(self, area, things=None):
         """The rooms of an area: {number: (its tiles, what it is or "")}, numbered as when it was planned, as long as it is like that"""
         land = self.land(area)
-        known = self.as_told(area) or roomsense.found(land)
+        told = self.as_told(area)
+        known = told or roomsense.found(land)
         if things is None:
             files = self.drv.check.files()
             things = placed.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
-        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) or roomsense.ready(land, tiles)) for n, tiles in known.items()}
+        return roomsense.Rooms({n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) or roomsense.ready(land, tiles)) for n, tiles in known.items()},
+                               getattr(told, "names", None))
 
     def room_called(self, area, where, recipe=None, anew=False):
         """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
@@ -1843,9 +1850,10 @@ class Jobs:
 
     @staticmethod
     def rooms_told(every):
-        """The rooms of an area in words, with their middles in meters"""
+        """The rooms of an area in words, by the names that the user gave them, with their middles in meters"""
+        names = getattr(every, "names", {})
         middle = lambda tiles: ", ".join(f"{(sum(v) / len(tiles) + 0.5) * TILE:.0f}" for v in zip(*tiles))
-        return "Rooms, their middle in meters: " + "; ".join(f"{n}{f' {kind}' if kind else ''} at {middle(tiles)} ({len(tiles)} tiles)" for n, (tiles, kind) in every.items()) if every else "It has no rooms"
+        return "Rooms, their middle in meters: " + "; ".join(f"{n}{f' {names.get(n) or kind}' if names.get(n) or kind else ''} at {middle(tiles)} ({len(tiles)} tiles)" for n, (tiles, kind) in every.items()) if every else "It has no rooms"
 
     # ---- the size of a finished area ---------------------------------------------
     def resize(self, area, steps, plan_only=False):

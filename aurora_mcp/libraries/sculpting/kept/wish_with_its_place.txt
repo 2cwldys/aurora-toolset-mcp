@@ -6,12 +6,13 @@ shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 287, 2026-12-26, b7a578bc: the first one
 accepted: after update 288, 2026-12-26, 4e31dfe1: the hall has a room now, for nothing is put into a wall any more
 accepted: after update 383, 2026-12-27, a37be27d: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
+accepted: after update 383, 2026-12-27, da57e727: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
-  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
   - Exit 1 at tile (4, 3), turned 2x
   - Doors: in 1 doorways
   - Every room can be reached on foot.

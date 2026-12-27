@@ -60,7 +60,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 *"A wizard's study with bookshelves, a desk, a fireplace and a telescope"*. The answer counted out what went in: a desk, chairs, bookcases, a globe, drawers, a wall map, paintings, plants and torches, with the fireplace and the telescope that were asked for.
 
 > [!TIP]
-> **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*.
+> **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*. A room also keeps the name that you gave it: after *"a guard room and a hall behind it"* you can say *"four goblins in the guard room, their chief in the hall behind it"*, or *"the guards' room"*.
 
 ### Where it goes, and how many
 

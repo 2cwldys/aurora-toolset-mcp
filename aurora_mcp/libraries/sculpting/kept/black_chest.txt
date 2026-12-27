@@ -5,17 +5,17 @@ call: sculpt(name="Black Chest", steps=["add a box called body, 1 x 0.6 x 0.5 m,
 call: make_thing(what="sculpted Black Chest", area="Hall")
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 233, 2026-12-25, 25478aad: steps that build a body get the nearest chest of the game instead, in the size and material of the step
 accepted: after update 233, 2026-12-25, 77d0d5b5: only from scratch does without the game's own thing, for a small model says nothing without meaning it
 accepted: after update 287, 2026-12-26, 65f985a8: its blueprint goes into the module itself now, where the toolset can open and change it
 accepted: after update 288, 2026-12-26, aea8fb64: they stood in the wall: the hall has rooms now, and nothing is put where there is no floor
 accepted: after update 383, 2026-12-27, eaa6c5f3: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
+accepted: after update 383, 2026-12-27, 3c2fce9b: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - 2: Empty hall, about 3 x 3 tiles, middle at x 15, y 25, to 1
   - Exit 1 at tile (3, 0), turned 1x
   - Doors: in 1 doorways
   - Every room can be reached on foot.

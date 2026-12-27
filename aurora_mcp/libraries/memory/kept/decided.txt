@@ -7,12 +7,13 @@ call: story(ask="what about the cellar?")
 call: story(keep="forget the night")
 shows: life jobs.FINISHES, memory story, rooms shelf.PLANNERS
 accepted: after update 213, 2026-12-25, ffd817c6: the first one
+accepted: after update 383, 2026-12-27, 44e15bea: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
-  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
   - Exit 1 at tile (4, 3), turned 2x
   - Doors: in 1 doorways
   - Every room can be reached on foot.

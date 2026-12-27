@@ -1563,6 +1563,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Four goblins in the guard room, their chief in the hall behind it", and the chief sits in a side cave** (`called` in `roomsense.py`, `Wish.add` and `Draft.behind` in `libraries/rooms/rooms.py`):
+  a plan kept the kind of each room and forgot what the user called it, so "the hall of the chief" became "Floor", and only a room whose furniture tells what it is was found again. The names are kept
+  beside the tiles now, `Rooms.names`, and count first, however they are said: "the guards' room", "guardroom", "the chief's hall". Where no name fits, the kind of room counts as before. An older
+  version reads the file with the numbers as ever. Tests: `test_roomsense.py`, `test_a_room_keeps_the_name_of_the_wish`, `test_a_room_that_is_there_gets_a_name`.
 - **Two people sleep in one bed** (`Company` in `libraries/life/company.py`, `settle` in `libraries/life/living.py`): a chair that is taken was known by its tag, but whoever sleeps goes to a mark on the bed, and
   marks were not looked at. So each new call of `make_person` began with the first bed again. Within one call the sleepers knew of each other, but the place where they stand before they lie down was not kept
   free, and those who found no bed stood in it. Now each has a bed of their own, and for whom none is left the answer says so. Test: `test_each_sleeper_has_a_bed_of_their_own`.

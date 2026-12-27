@@ -585,6 +585,29 @@ class Furnishing(unittest.TestCase):
             self.assertIn(f"room {two} of Test", said)
             self.assertEqual(f"In room {two}, for there is the throne" in said, bool(where))
 
+    def test_a_room_keeps_the_name_of_the_wish(self):
+        """The hall of the chief was called "Floor", and lay before the guard room that it should lie behind"""
+        for words in ("a guard room and the hall of the chief behind it", "a guard room, two cells, the hall of the chief behind the guard room"):
+            plan, area, said = self.planned(words, 16, 14)
+            names = {n: roomsense.name_in(kind.called) for n, kind in plan.shaped.kinds.items()}
+            room = {name: n for n, name in names.items()}
+            self.assertLess(room["guard room"], room["hall of the chief"], said)
+            self.assertIn(": Hall of the chief, about", "\n".join(said))
+            self.assertNotIn("NOT where", "\n".join(said))
+        self.assertEqual([one["said"] for one in rooms.Wish("a lair, their chief in the chief's hall, a hall of the chief", plan.shaped.set, 200).rooms if "chief" in one["said"]], ["a hall of the chief"])  # one hall, and not two
+
+    def test_a_room_that_is_there_gets_a_name(self):
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        one, two = sorted((n for n, (tiles, _) in plan.rooms_in(area).items() if len(tiles) > 3))[:2]
+        self.assertIn("is called 'hall of the chief' now", plan.fitted_out(area, "the hall of the chief", str(two))[0])
+        plan.fitted_out(area, "a throne room", str(one))
+        which = plan.room_meant(area)
+        self.assertEqual([which(words)[0] for words in ("the chief's hall", "the throne room")], [[two], [one]])
+        plan.fitted_out(area, "a guard room", str(one), True)  # another room now
+        self.assertEqual(plan.room_meant(area)("the guard room")[0], [one])
+        with self.assertRaisesRegex(ValueError, "No furniture and no kind of room"):
+            plan.fitted_out(area, "a hall of the chief", "")  # which one?
+
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
             book = Path(folder) / "data" / "rooms.json"

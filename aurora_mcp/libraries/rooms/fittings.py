@@ -20,6 +20,8 @@ PLACES = r"castle|palace|keep|manor|mansion|house|cottage|hut|temple|church|chap
 AREA = re.compile(rf"\b(?:(?:{PLACES})(?:'s)?\s+(?:interior|inside)|(?:inside|interior)\s+of\s+(?:an?|the)\s+(?:{PLACES})|(?:{'|'.join(('caves?', 'caverns?', 'mines?', 'sewers?', 'dungeons?', 'underdark'))}))\b", re.I)
 DOORS = re.compile(r"\b(?:doors?|portcullis(?:es)?|trap ?doors?)\b", re.I)
 AT = re.compile(r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
+HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{demands.NUMBER.pattern})\s+(?:(?!(?:town|city|village|guild|and|or|of|in|with|the|an?)\b)[a-z'’-]+\s+){{0,3}}?(?:halls?|chambers?|vaults?|cells?|rooms?)\b"
+                   rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5}  # meters. All else is near when it is
 NEAR = 5
@@ -70,6 +72,11 @@ def hears(wish, so_far=()):
         words = wish[start:hit.end()]
         out.append(Demand(words, "room", demands.number(words, hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))
         taken.append((start, hit.end()))
+    for hit in HALLS.finditer(wish):  # "the hall of the chief", "his chamber": what it is for nobody knows, but it has a name
+        if free(*hit.span("words")) and roomsense.name_in(hit["words"]):
+            words = hit["words"] + (roomsense.BEHIND_IT.match(wish, hit.end()) or [""])[0]
+            out.append(Demand(words, "room", demands.number(words, "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
+            taken.append((hit.start("words"), hit.start("words") + len(words)))
     known = set()
     for start, end in named(wish):
         if not free(start, end):
@@ -155,9 +162,23 @@ def area_checked(demand, plan, areas):
     return WRONG, f"it is made of {seen[0][0].title}"
 
 
+def called_so(words, plan, areas):
+    """How many rooms of these areas were planned by the name in these words, or None if nobody knows any names"""
+    if not (told := getattr(bench.open_now(), "rooms", None) if hasattr(bench, "open_now") else None):
+        return None
+    plan.drv.rooms = told
+    every, asked = [names for area in areas if (names := getattr(plan.as_told(area), "names", None))], roomsense.marks(roomsense.name_in(words))
+    return sum(asked <= roomsense.marks(name) for names in every for name in names.values()) if every and asked else None
+
+
 def room_checked(demand, plan, files, areas):
-    """By what stands in it, by the name of a ready-made room, or, for the only room of an area, by the name of that"""
-    noun = rooms.KINDS.search(demand.words.lower())[0]
+    """By the name that it got when it was planned, by what stands in it, by the name of a ready-made room, or, for the only room of an area, by the name of that"""
+    named = called_so(demand.words, plan, areas)
+    if named is not None and named >= demand.many:
+        return THERE, ""
+    if not (noun := rooms.KINDS.search(demand.words.lower())):  # nobody can see from its furniture that a hall is that of the chief
+        return named is not None and (MISSING, f"{named} of {demand.many}" if named else "no room was planned by that name") or None
+    noun = noun[0]
     recipe = interiors.recipe_of(noun)
     like = lambda words: bool(words) and (noun in words or furniture.one_of(noun) in words or recipe is not None and interiors.recipe_of(words) is recipe)
     many, seen, inside = 0, [], False
@@ -219,7 +240,7 @@ def its_name(ready, words):
 
 
 def checks(demand, files, areas):
-    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(demand.words.lower()):
+    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(demand.words.lower()) and not roomsense.name_in(demand.words):
         return None
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]
     if not areas:

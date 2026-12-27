@@ -10,6 +10,7 @@ import demands
 import insides
 import naming
 import rooms
+import roomsense
 from demands import Demand
 
 NOUNS = rf"(?:{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?)"
@@ -300,20 +301,22 @@ def told(wish, site, mine):
     mine = sorted(mine, key=lambda one: (one.start, -one.end))
     mine = [one for one in mine if not TRACKS.search(wish[:one.end])]
     those = [one for one in mine if (one.kind in ("room", "area") or site.outside and one.kind == "thing" and re.search(r"\b(?:fountain|well)$", one.words, re.I)) and not re.match(r"where\b|one\b", one.words) and one.many and not (one.start < site.end and site.start < one.end) and not re.search(r"\b(?:interior|inside)\b", one.words, re.I)]
-    out, known, upto = [], {naming_of(site.words)}, -1
+    out, known, upto = [], [site.words], -1
     for one in those:
-        if (noun := naming_of(one.words)) in known or one.start < upto:
+        if any(is_same(one.words, other) for other in known) or one.start < upto:
             continue
-        known.add(noun)
+        known.append(one.words)
         end, words = one.end, one.words
         if (more := WITH.match(wish, end)) and not any(other.kind == "person" and end < other.start < more.end() for other in mine):
             words, end = words + more[0], more.end()
+        elif not site.outside and out and (more := roomsense.BEHIND_IT.match(wish, end)):
+            words, end = f"{words} behind it", more.end()
         elif not site.outside and (more := BESIDE.match(wish, end)):
             words += " beside it"
         elif site.outside and (more := re.match(r"\s+around\s+[\w -]+?(?:\s+with\s+[\w -]+)?(?=[,.;:]|$)", wish[end:])):
             words, end = words + more[0], end + more.end()
         upto, words = end, SIDE_FIRST.sub(lambda hit: f"{hit['what']} {hit['side'].lower()}", words.strip())
-        known |= {naming_of(other.words) for other in those if one.start < other.start < end}
+        known += [other.words for other in those if one.start < other.start < end]
         out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", words, flags=re.I))
     return ", ".join(out)
 
@@ -324,6 +327,12 @@ def chambers(wish, site, mine):
         return ""
     groups = sum(demands.number(hit[0], "x") // 2 for one in mine if one.kind == "person" and (hit := re.match(rf"{demands.NUMBER.pattern}\s+(?:groups|bands|packs|gangs)", one.words, re.I)))
     return f"{('four', 'five', 'six', 'seven', 'eight')[min(groups, 4)]} chambers" if groups or site.level != 1 and sum(one.kind in ("person", "thing") for one in mine) > 5 else ""
+
+
+def is_same(words, before):
+    """Whether these words speak of the room that was named before: "the guard room" of "a guard room", but not "a throne room", though both are rooms. "The old library" is the library"""
+    one, other = (roomsense.marks(roomsense.name_in(said)) or {naming_of(said)} for said in (words, before))
+    return one == other or bool(re.match(r"(?:the|his|her|their|its)\s", words, re.I)) and (one < other or other < one)
 
 
 def naming_of(words):
@@ -380,7 +389,7 @@ def settles(wish, some):
     # A number is where in the wish somebody is found again: another place than the one where they are named first
     at = lambda one: place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
     placed = [one._replace(place=at(one)) for one in some if one.kind in ("area", "mood") or one.kind == "room" and one.start == those[0].start and not any(other.kind == "area" and other.start == one.start for other in some) or one.kind == "looks" and CALLED.match(wish, one.start) or not any(site.start <= one.start and one.end <= site.end and site.start < site.end and not (one.kind == "person" and LIVES_IN.search(wish[site.start:one.start])) for site in those)]  # "a school" of "a school of magic". The name of an inn stands on its sign, too
-    known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and naming_of(other.words) == naming_of(one.words) for other in placed) or any(site is not those[0] and site.start < one.start and naming_of(site.words) == naming_of(one.words) for site in those)
+    known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and is_same(one.words, other.words) for other in placed) or any(site is not those[0] and site.start < one.start and is_same(one.words, site.words) for site in those)
     placed = [one for one in placed if not (one.kind == "room" and re.match(r"(?:the|his|her|their|its)\s", one.words, re.I) and known(one))]  # "in the library a ghost" after "a library"
     who = {one.words: one.place for one in placed if one.kind == "person" and one.place}
     placed = [one._replace(place=who[one.about]) if one.kind in ("looks", "doing", "talk", "quest") and one.about in who and one.place else one for one in placed]  # what somebody asks for is asked where they stand

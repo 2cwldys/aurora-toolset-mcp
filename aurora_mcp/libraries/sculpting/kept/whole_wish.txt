@@ -8,12 +8,13 @@ accepted: after update 233, 2026-12-25, 88207bfa: the first one
 accepted: after update 287, 2026-12-26, 99f38b31: the next call is the last thing a small model reads
 accepted: after update 288, 2026-12-26, 9c64eb13: the hall has a room now, for nothing is put into a wall any more
 accepted: after update 383, 2026-12-27, 300e58b3: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
+accepted: after update 383, 2026-12-27, 4b82de4e: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
-  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
   - Exit 1 at tile (4, 3), turned 2x
   - Doors: in 1 doorways
   - Every room can be reached on foot.
