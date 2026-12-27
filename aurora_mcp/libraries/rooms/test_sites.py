@@ -93,6 +93,12 @@ class Sites(unittest.TestCase):
         self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
         self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
 
+    def test_the_side_of_the_land_is_in_the_call(self):
+        """"A village with water along the south" asked new_area for water, and it lay anywhere"""
+        wish = "A village with water along the south and two houses. In the north lies a forest. In the forest a hermit sleeps."
+        self.assertEqual({name: one.get("rooms") for name, one in self.calls(wish).items()}, {"Village": "water along the south, two houses, a forest in the north"})
+        self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [])  # "in the forest" says where he is, and nothing that is missing
+
     def test_what_is_outside_of_a_house_is_under_the_open_sky(self):
         """The land of a side word gave the first place its name, the house was built as that land, and what stood outside stood in its parlor"""
         made = self.calls("A mill on a rocky coast at night. A miller sleeps there. Outside stand a broken cart and three graves.")

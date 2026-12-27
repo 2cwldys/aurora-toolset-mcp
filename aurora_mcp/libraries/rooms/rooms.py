@@ -88,6 +88,7 @@ TYPICAL = {"tavern|inn|pub": "a large taproom, a kitchen, three guest rooms, a s
 OWN = (("tavern|inn|pub", "tap ?rooms?|bar ?rooms?|common ?rooms?|bars?|taverns?|inns?|pubs?"), ("shop|store", "shops?|stores?(?! ?rooms?)|store ?fronts?"), ("smithy", "smith(?:y|ies)|forges?"),
        ("temple", "temples?|chapels?|church(?:es)?|shrines?|sanctuar(?:y|ies)|sanctum"), ("jail|prison", "jails?|prisons?|cells?"))
 OTHER_DOORS = (("jail|cell|prison", "nw_door_grate"), ("throne|rich|grand|ball|audience|banquet|dining|feast|royal", "nw_door_fancy"), ("storage|store ?room|cellar|pantry|larder|vault|treasur\\w*|armou?ry", "nw_door_strong"))
+A_SIDE = r"(?:(?:north|south)\s?(?:east|west)?|east|west)"
 SIDE = {"north": (0, 1), "south": (0, -1), "east": (1, 0), "west": (-1, 0)}
 WAY_IN = re.compile(r"\b(entrances?|ways? in|ways? out|exits?|entr(?:y|ies)|doors? outside|mouths?|stairs?(?: up| down)?|stairways?|ladders?)\b")
 ENTRANCE = re.compile(r"\bentrance ?(?:halls?|rooms?|chambers?)\b")  # no way in, but the room behind it
@@ -265,6 +266,7 @@ class Wish:
         crossers = {name: what.lower() for what in tileset.crossers for name in (what.lower(), tileset.called.get(what.lower(), what).lower())} if self.outside else {}
         self.lines, self.led = {kind: next((crossers[name] for name in names if name in crossers), None) for kind, (_, names) in LED.items()}, {}  # led: {"road": how the tileset calls it}, those that were asked for
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
+        self.lies = ()  # at which sides of the area the water lies: ("south", "west")
         self.yards, self.place = [], []  # yards: they come after the other rooms, for a village with a smithy is more than that. place: the furniture that was named for all of it, and not for one room
         self.strewn, self.wooded = [], self.outside and any(re.search(r"tree|forest|wood", name) for n in grounds for name in (n, self.called[n]))  # strewn: the rocks and logs that lie around in all of the land
         self.now, self.later, self.bare = -1, [], []  # the room that was heard last; [(furniture, roomsense.Place, the words)] for rooms that only the finished plan can count; True or a Place for what stays empty
@@ -605,6 +607,8 @@ class Wish:
                 self.landmarks.append((found[0], self.where(part)))
             else:  # the water comes, and whoever hears what is missing can make it
                 self.unknown.append(re.sub(rf"^{BY}(?={PIER.pattern})", "the ", part))
+        if at := re.search(rf"\b(?:{GAPS[kind]})\b(?:\s+[a-z]+)?\s+(?:along|in|to|on|at)\s+(?:the\s+)?(?:(?:far|whole)\s+)?({A_SIDE})|\b(?:along|in|to|on|at)\s+the\s+(?:(?:far|whole)\s+)?({A_SIDE})\w*\s+(?:[a-z]+\s+){{0,4}}?(?:{GAPS[kind]})\b", part):
+            self.lies = tuple(re.findall(r"north|south|east|west", at[1] or at[2]))
         share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
         self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else part
         beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
@@ -806,6 +810,10 @@ class Draft:
 
     def grow(self, goal, ground, free, beside, shown):
         """One lake of about so many corners, between the rooms -> its corners"""
+        lies, (x1, y1, x2, y2) = [SIDE[side] for side in self.wish.lies], self.box
+        near = lambda at: sum(((at[0] - x1) / max(1, x2 - x1) if dx + dy > 0 else (x2 - at[0]) / max(1, x2 - x1)) if dx else ((at[1] - y1) if dy > 0 else (y2 - at[1])) / max(1, y2 - y1) for dx, dy in lies) / len(lies)  # 1 at that side, 0 at the other
+        if lies:  # "water along the south" lay anywhere
+            free = {at for at in free if near(at) > 0.6}
         starts = sorted((at for at in sorted(free) if self.stays(at, ground)), key=lambda at: (sum(sorted(far({at}, self.rooms[n].spots) for n in shown)[:3 if len(shown) > 2 else 2]) + self.deal.random() * 2, at))
         if not starts:
             return set()
@@ -818,7 +826,7 @@ class Draft:
             rim = sorted(spot for spot in shore if fits[spot])
             if not rim:
                 break
-            weights = [(1 + 2.5 * len(beside(at) - touched) + 1.2 * len(beside(at))) * sum((at[0] + dx, at[1] + dy) in lake for dx, dy in SIDES) ** 1.4 for at in rim]
+            weights = [(1 + 2.5 * len(beside(at) - touched) + 1.2 * len(beside(at))) * sum((at[0] + dx, at[1] + dy) in lake for dx, dy in SIDES) ** 1.4 * (near(at) ** 6 if lies else 1) for at in rim]
             at = self.deal.choices(rim, weights)[0]
             self.land.paint([at], ground)
             lake.add(at)

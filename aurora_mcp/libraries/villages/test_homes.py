@@ -44,6 +44,11 @@ class Homes(unittest.TestCase):
             self.assertEqual([one.words for one in homes.hears(wish) if one.kind == "area"], [], wish)
         self.assertEqual([one.words for one in homes.hears("a deep forest and the mountains of the north") if one.kind == "area"][:1], ["a deep forest"])
 
+    def test_land_keeps_the_side_that_was_said(self):
+        """Of "water along the south" the call for the village had only "water" """
+        self.assertEqual([one.words for one in homes.hears("a harbor village with water along the south, hills to the north-east. In the west lies a forest, a river runs from east to west") if one.kind == "area"],
+                         ["a harbor village", "water along the south", "hills to the north-east", "In the west lies a forest", "a river runs from east to west"])
+
     def test_how_it_is_brought(self):
         self.assertEqual(homes.hears("two houses")[0].how, 'place(area="AREA", things=[{"kind": "building", "what": "house"}, {"kind": "building", "what": "house"}])')
 

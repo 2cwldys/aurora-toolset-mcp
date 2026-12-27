@@ -195,6 +195,18 @@ class Insides(unittest.TestCase):
         for words in ("a harbor tavern with a bar", "a dock warehouse with crates"):  # it was furnished, and still "Not understood: a harbor tavern"
             self.assertEqual(rooms.Wish(words, CAVE, 100).unknown, [], words)
 
+    def test_water_lies_at_the_side_that_was_said(self):
+        """"Three clearings, water along the south" had its lake in the middle, or in the north, and nobody said so"""
+        with mock.patch.dict(SETS, tford=ford()):
+            for words, side in (("three clearings, water along the south", (0, -1)), ("three clearings, a lake in the far north", (0, 1)), ("three clearings, in the east lies a lake", (1, 0)), ("three clearings with a lake to the south-west", (-1, -1))):
+                self.assertEqual(rooms.Wish(words, ford(), 100).unknown, [], words)
+                plan, _, _ = self.planned(words, 16, 16, base="tford")
+                lake = {at for at, (ground, _) in plan.shaped.corner.items() if "water" in ground}
+                self.assertTrue(lake, words)
+                for axis, way in enumerate(side):
+                    self.assertGreater(way * (sum(at[axis] for at in lake) / len(lake) - 8), 2 if way else -1, words)
+        self.assertEqual(rooms.Wish("a clearing in the north with a camp, a lake", ford(), 100).lies, ())  # the clearing lies there
+
     def test_a_camp_and_a_lake_lie_where_they_were_said_for(self):
         """A camp in the last clearing lay in the first one, and the way out got the cages. "A clearing with a camp" had one, and was told as not understood. "A clearing by a lake" had no lake, and nobody said so"""
         import interiors

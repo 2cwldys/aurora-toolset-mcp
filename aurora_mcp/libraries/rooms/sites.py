@@ -292,6 +292,9 @@ def belongs(wish, those):
     return lambda at: next((name for a, b, name in spans if a <= at < b), "")
 
 
+SIDE_FIRST = re.compile(r"^(?P<side>(?:in|along|to|on|at)\s+the\s+[\w-]+(?:\s+(?:side|edge|end|shore|border|half|part|corner))?)\s*,?\s+(?:there\s+)?(?:(?:is|are|lies?|runs?|flows?)\s+)?(?P<what>.+)$", re.I)  # "In the north lies a forest": a forest in the north
+
+
 def told(wish, site, mine):
     """What is in a place, for its call: the rooms with what they shall have, or what stands under the open sky"""
     mine = sorted(mine, key=lambda one: (one.start, -one.end))
@@ -309,7 +312,7 @@ def told(wish, site, mine):
             words += " beside it"
         elif site.outside and (more := re.match(r"\s+around\s+[\w -]+?(?:\s+with\s+[\w -]+)?(?=[,.;:]|$)", wish[end:])):
             words, end = words + more[0], end + more.end()
-        upto, words = end, words.strip()
+        upto, words = end, SIDE_FIRST.sub(lambda hit: f"{hit['what']} {hit['side'].lower()}", words.strip())
         known |= {naming_of(other.words) for other in those if one.start < other.start < end}
         out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", words, flags=re.I))
     return ", ".join(out)
@@ -324,7 +327,7 @@ def chambers(wish, site, mine):
 
 
 def naming_of(words):
-    return re.sub(r"(?:ies|y)$", "y", re.sub(r"(?<!s)s$", "", re.split(r"\s+(?:of|with)\s+", words.lower())[0].split()[-1])) if words.split() else ""
+    return re.sub(r"(?:ies|y)$", "y", re.sub(r"(?<!s)s$", "", re.split(r"\s+(?:of|with|along|in|to|on|at|from|across)\s+", re.sub(r"^(?:in|along|to|on|at)\s+the\s+\S+\s+(?:lies?|runs?|flows?|is|are|there)?", "", words.lower()))[0].split()[-1])) if words.split() else ""
 
 
 def call(wish, site, mine, doors=()):

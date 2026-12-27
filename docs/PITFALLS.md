@@ -1546,6 +1546,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Water along the south" lay anywhere** (`homes.add`, `rooms.Draft.grow`): the list of a wish asked for "water" alone, and new_area didn't look at the side either, though it understood every word.
+  A lake now begins and grows at the side that is said, before or behind it ("in the south lies a lake"). When an answer says "14 corners of water", look on area_map where they are. Test:
+  `test_water_lies_at_the_side_that_was_said`, `test_the_side_of_the_land_is_in_the_call`, `test_land_keeps_the_side_that_was_said`.
 - **Rain made day out of an endless night** (`moods.mood`): the light scheme of the toolset for rain, snow or fog also says that day and night come and go, and set_properties {"Mood": "rain"} wrote
   that over "always night". Only words that name a time of day change it, "sunset" and "a rainy day" too. Test: `test_weather_leaves_the_time_of_day_alone`.
 - **Shields "on the walls" were said to be missing for ever** (`fittings.py`): no thing is called a wall, so the list asked again and again, and twelve racks hung there. Walls, the floor, the ground
