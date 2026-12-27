@@ -419,6 +419,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   trolls of one test were still in the crypt of the next. Tests that share a module take back all that they brought, and before a push each file runs once in one piece. Test: the whole file.
 - **The small game could compile no script that shares a file with another** (`test_smallgame.py`): `#include` was found on disk by the real compiler only. A library's `*_inc.nss` lies in the small
   world now. Test: test_every_script_of_ours_compiles_with_its_functions.
+- **A kept result was red on one computer only, and only since somebody had made a voice there.** The local agent looks whether anybody uses the graphics card. The folder of that line is made with its
+  first use, and looking into it locks a file, which the guard of a module on paper refuses. What other programs do on this computer is nothing to a module on paper: there `turns.others` says that
+  nobody waits (`aurora_mcp/paper.py`).
 - **No result of a tool that changes the module itself could be kept** (`digests.py`): `module.ifo` has a variable with the number of the update and the day, so it was another one each day. A digest
   leaves that variable out. Test: `test_which_version_made_a_module_is_no_result`.
 - **A test looked at the page while the browser went to another one** (`phone_browser.mjs`): for a moment there is no document at all, and "Cannot read properties of null" ended the test. While it
