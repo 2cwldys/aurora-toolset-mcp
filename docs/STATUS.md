@@ -117,6 +117,7 @@ Last updated 2026-12-27. "Proven" means done on the real toolset and then confir
 | Where it may go | Other folders refused without the user's yes, also through links and `..`; every answer to the question tried with a real client; a model that gives itself permission gets nothing |
 
 ## Built, not tried on the real toolset
+- Armor, shields and weapons that are modeled in Blender and worn: looked at with the files of the installed game. Never yet in the real Aurora toolset or in the game, and not on halflings, gnomes and heavy bodies.
 - Seen by nobody in the running game: colors in texts, texts that appear on the screen (compiled with the game's own functions and played in a simulation), and cloaks on people, which the toolset never draws.
 - Recorded instruments for music: fetched, read and played on the computer by tests. Nobody has heard such a tune in the running game.
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press, and so are the buttons that wait for you after it.
