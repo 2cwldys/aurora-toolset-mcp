@@ -764,6 +764,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is
+  enough if no other one begins like that, and if one does, the answer asks which. Test: test_half_a_name_is_enough_if_only_one_begins_so.
 - **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there
   have to be enough within a few rounds, or others are called. Test: test_one_chief_is_no_hunt_for_ten_of_his_people.
 - **"Daily quests" were heard twice** (`campaigns/questasked.py`): once as a quest and once as writs, so the count of the preview asked for both. Of two libraries that hear about the same thing one
@@ -1587,6 +1589,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A second ambush took fourteen seconds** (`walk.py`, `sheet`): whether a hiding place is seen from the way asks for the height of forty thousand spots, and each of them went through all two hundred
+  pieces of ground of its tile. They are kept by whole meters now. A piece as thin as a hair counted for spots meters away, too, and no longer does. Test:
+  test_a_height_asks_only_the_ground_near_its_spot.
 - **A copy of a copy of a copy** (`campaigns/questing.py`, `by_encounter`): whoever an encounter calls gets a blueprint of its own for a quest. The second quest copied the copy, so those of the first
   one never came again. A copy that only these encounters call is changed itself. Test: test_two_people_want_the_same, test_who_else_calls_one.
 - **A second ambush lay on the first one** (`encounters/waves.py`, `lairs.elsewhere`): both looked for the narrowest spot of the way, so whoever came in had two fights at once. If nobody says where,
