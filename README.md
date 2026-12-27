@@ -12,7 +12,7 @@
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/checks.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/checks.yml?branch=main&label=build&labelColor=1b2136&logo=githubactions&logoColor=white" alt="Build: whether all checks of the last update passed" title="All tests, on Windows and Linux" height="18"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser" height="18"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults" height="18"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/security.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/security.yml?branch=main&label=security%20scan&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDEgMyA0LjV2Ni44QzMgMTYuOSA2LjggMjEuNyAxMiAyM2M1LjItMS4zIDktNi4xIDktMTEuN1Y0LjV6bS0xLjYgMTUuNi00LjEtNC4xTDggMTAuOGwyLjQgMi40TDE2IDcuNmwxLjcgMS43eiIvPjwvc3ZnPg%3D%3D&logoColor=white" alt="Security scan: whether a key, a password, an address or a private name was found in anything that was ever published" title="No key, no address and no private name in anything that was ever published" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/security.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/security.yml?branch=main&label=secret%20scan&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDEgMyA0LjV2Ni44QzMgMTYuOSA2LjggMjEuNyAxMiAyM2M1LjItMS4zIDktNi4xIDktMTEuN1Y0LjV6bS0xLjYgMTUuNi00LjEtNC4xTDggMTAuOGwyLjQgMi40TDE2IDcuNmwxLjcgMS43eiIvPjwvc3ZnPg%3D%3D&logoColor=white" alt="Security scan: whether a key, a password, an address or a private name was found in anything that was ever published" title="No key, no address and no private name in anything that was ever published" height="18"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs" height="18"></a>
 <a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-WIP-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction" height="18"></a>
 
@@ -32,14 +32,15 @@
 <a href="#-people-clothes-and-colors"><img src="docs/images/step_11.svg" alt="11: People, clothes and colors" title="People, clothes and colors" height="22"></a>
 <a href="#-weapons-from-a-sentence"><img src="docs/images/step_12.svg" alt="12: Weapons from a sentence" title="Weapons from a sentence" height="22"></a>
 <a href="#-things-from-a-sentence"><img src="docs/images/step_13.svg" alt="13: Things from a sentence" title="Things from a sentence" height="22"></a>
-<a href="#-sounds"><img src="docs/images/step_14.svg" alt="14: Sounds" title="Sounds" height="22"></a>
-<a href="#-new-models"><img src="docs/images/step_15.svg" alt="15: New models" title="New models" height="22"></a>
-<a href="#-give-it-to-others"><img src="docs/images/step_16.svg" alt="16: Give it to others" title="Give it to others" height="22"></a>
-<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_17.svg" alt="17: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
-<a href="#-how-it-works"><img src="docs/images/step_18.svg" alt="18: How it works" title="How it works" height="22"></a>
-<a href="#-one-engine-many-libraries"><img src="docs/images/step_19.svg" alt="19: One engine, many libraries" title="One engine, many libraries" height="22"></a>
-<a href="#-safety"><img src="docs/images/step_20.svg" alt="20: Safety" title="Safety" height="22"></a>
-<a href="#-documentation"><img src="docs/images/step_21.svg" alt="21: Documentation" title="Documentation" height="22"></a>
+<a href="#-painted-first-if-you-like"><img src="docs/images/step_14.svg" alt="14: Painted first, if you like" title="Painted first, if you like" height="22"></a>
+<a href="#-sounds"><img src="docs/images/step_15.svg" alt="15: Sounds" title="Sounds" height="22"></a>
+<a href="#-new-models"><img src="docs/images/step_16.svg" alt="16: New models" title="New models" height="22"></a>
+<a href="#-give-it-to-others"><img src="docs/images/step_17.svg" alt="17: Give it to others" title="Give it to others" height="22"></a>
+<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_18.svg" alt="18: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
+<a href="#-how-it-works"><img src="docs/images/step_19.svg" alt="19: How it works" title="How it works" height="22"></a>
+<a href="#-one-engine-many-libraries"><img src="docs/images/step_20.svg" alt="20: One engine, many libraries" title="One engine, many libraries" height="22"></a>
+<a href="#-safety"><img src="docs/images/step_21.svg" alt="21: Safety" title="Safety" height="22"></a>
+<a href="#-documentation"><img src="docs/images/step_22.svg" alt="22: Documentation" title="Documentation" height="22"></a>
 <!-- /numbers -->
 
 <!-- buttons: write a link between these marks, docs/make_buttons.py makes a button of it -->
@@ -278,6 +279,13 @@ Pictures from the real toolset, one after each step.
 > **No module yet?** Just say what you want: *"a dining hall in a castle"*. You get a new module.<br>
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
 > **Ctrl+Alt+End** stops it at once, from any program. Then you say how it goes on.
+
+**Which Claude model?** Whichever you like. This is what we recommend:
+
+| | |
+|---|---|
+| 🏰&nbsp;**Large&nbsp;and&nbsp;inventive** | **Opus 5.5** or **Opus 5.6**: a whole module, a long wish, new models, a class of your own |
+| 🧹&nbsp;**Small&nbsp;and&nbsp;routine** | **Sonnet** at medium effort: finding your way in the toolset, changing a value, placing a few things |
 
 ## 📱 Mobile mode
 
@@ -602,6 +610,18 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Classes in words:** *"Fighter 6, Blackguard 4"* brings hit points, feats, skills and spells.
 - **Those you have, too:** *"Dye the captain's armor dark red, and give the guard a green cloak."*
 
+### Tails, wings and horns
+
+They grow in the color of the skin that you say, and move by themselves.
+
+> *A red skinned tiefling man with a long forked tail and ram horns in black leather armor.*
+
+<div align="center">
+<img src="docs/images/tieflings.webp" alt="Three tieflings from behind: a purple one with a spiked purple tail, a blue one in a dark robe with a blue tail, and a red one with ram horns and a red forked tail" width="64%">
+</div>
+
+More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
+
 <details>
 <summary><b>More about clothes and colors</b></summary>
 <br>
@@ -632,6 +652,22 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name and its effects.
 - **The icon** for the inventory changes with it.
 
+### Or from a picture
+
+A painted picture, or one of your own, becomes the weapon itself: its outline, its colors, its runes.
+
+<img src="docs/images/weapons_painted.webp" alt="Eight weapons and shields. Above each the painted picture, below it the model that was built from it, and its icon in the squares of the inventory: a war hammer with glowing red runes, a curved elven dagger with a jade grip, a mace with six flanges, a morning star with rusty spikes, a trident of green coral, a wizard's staff with a purple crystal, a kite shield with a white stag, a round wooden shield" width="100%">
+
+<sub>Above: what Stable Diffusion painted. Below: the model that was built from it, and its icon in the inventory.</sub>
+
+<img src="docs/images/weapons_held.webp" alt="Five people on the preview page hold what was built: a dwarf with the rune hammer, a knight with the flanged mace and the stag shield, an elven wizard with the crystal staff, a woman in green leather with the coral trident, and a half-orc with the morning star and the round shield" width="100%">
+
+<sub>And in their hands: <i>"a dwarf with a red beard in chainmail with the Runehammer"</i>.</sub>
+
+The painter is optional and runs on your own computer: [how to get it](#-painted-first-if-you-like).
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🪄 Things from a sentence
@@ -647,6 +683,32 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Patterns and writing:** X lattice, studs, stripes, glowing runes, and the words on a sign or a gravestone.
 - **It works at once:** chests open, levers move, fire gives light, and people walk around it.
 - **Many in one go:** *"an oak table and four chairs around it"*. The chairs face the table.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🔮 Painted first, if you like
+
+**See some pictures before anything is built.** Stable Diffusion paints them on your own computer. You take one, and your agent builds after it.
+
+> *A watchtower of the elves on a snowy pass.*
+
+<img src="docs/images/imagine_tower.webp" alt="At the left a painted wooden tower with snow on its roof, four curved horns at its corners, pointed doors, icicles and ivy. At the right the tower that an agent built after it, on a snowy pass, with an elven guard" width="100%">
+
+<sub>Left: the painted picture. Right: what the agent built after it. Buildings come out plainer than their picture; weapons and shields come closest.</sub>
+
+- **Change it by words** until you like it: *"no ivy, a stone foot"*. Only then something is built.
+- **A picture of your own** works too, without the painter: *"build it like this picture"*.
+- **It is off until you say yes.** The preview page asks once, and has a switch for it.
+- **Nothing leaves your computer:** neither your words nor the pictures.
+
+| Set it up | |
+|---|---|
+| 🪟&nbsp;**Windows** | Double-click [`local_agent\setup_stable_diffusion.cmd`](local_agent/setup_stable_diffusion.cmd) |
+| 🐧&nbsp;**Linux** | [`local_agent/setup_stable_diffusion.sh`](local_agent/setup_stable_diffusion.sh) |
+| 💬&nbsp;**Or&nbsp;just&nbsp;ask** | *"Turn image help on"*, or click **Yes, paint some** on the preview page |
+| 🎛️&nbsp;**You&nbsp;need** | A graphics card with 4 GB of its own memory: 5.3 GB are fetched, or 7.2 GB from 10 GB of memory on. It asks before |
+
+More: [Pictures before models](aurora_mcp/libraries/pictures/study/pictures.md) and [everything one can add](docs/SETUP.md#a-painter-natural-voices-real-instruments-a-second-toolset).
 
 <p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
@@ -668,6 +730,40 @@ You listen in your browser and take the one you like. They come from three place
 | 🔔&nbsp;**Made&nbsp;here** | 36 kinds: knocks, creaks, chains, bells, fire, wind, rain, growls and more |
 | 🌐&nbsp;**The&nbsp;internet** | Free sounds from Freesound and Wikimedia, if none of the others fits |
 
+### Music from your words
+
+Each of these was composed here from a few words. Click one to get it and listen:
+
+<div align="center">
+
+<!-- music: docs/make_cards.py writes it -->
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/tavern_dance.mp3"><img src="docs/images/tune_tavern_dance.webp" alt="Tavern dance: Merry, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/chapel_harp.mp3"><img src="docs/images/tune_chapel_harp.webp" alt="Chapel harp: Quiet, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/dungeon_synth.mp3"><img src="docs/images/tune_dungeon_synth.webp" alt="Dungeon synth: Dark, like from an old tape" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/chiptune.mp3"><img src="docs/images/tune_chiptune.webp" alt="Chiptune: As an old game would play it" title="Listen to it" width="198"></a>
+<!-- /music -->
+
+</div>
+
+The first two are played by [recorded instruments](docs/SETUP.md#a-painter-natural-voices-real-instruments-a-second-toolset), which are optional. The others need nothing. More: [Music of its own](aurora_mcp/libraries/music/study/music.md).
+
+### Voices for conversations
+
+*"Give the king and his servants a voice."* Each person gets another one, and it fits who they are. Click one to get it and listen:
+
+<div align="center">
+
+<!-- voices: docs/make_cards.py writes it -->
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt!” He shouts it" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
+<!-- /voices -->
+
+</div>
+
+These are the natural voices, which are optional: English only, 379 MB once, and they speak on your own computer. [How to get them](docs/USING.md#voices).
+
 <details>
 <summary><b>More about sounds</b></summary>
 <br>
@@ -681,6 +777,8 @@ You listen in your browser and take the one you like. They come from three place
 - **It remembers what you prefer:** *"always look online for sounds"* or *"never go online"*.
 
 </details>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -703,8 +801,6 @@ You listen in your browser and take the one you like. They come from three place
 
 </div>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### Weapons, shields and helmets
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
@@ -714,6 +810,8 @@ You listen in your browser and take the one you like. They come from three place
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 

@@ -100,7 +100,7 @@ Before a push it also knows your user name, your computer's name and your own li
 | `look FILE ...` | Looks at files before you add them |
 | `history` | Everything that was ever committed |
 
-On GitHub a workflow of its own (`security.yml`, the badge "security scan" in the README) runs `history` over everything that was ever published, on each push, each pull request and once a week.
+On GitHub a workflow of its own (`security.yml`, the badge "secret scan" in the README) runs `history` over everything that was ever published, on each push, each pull request and once a week.
 There [gitleaks](https://github.com/gitleaks/gitleaks) looks as well, a program of others that knows the keys of many services.
 
 It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
