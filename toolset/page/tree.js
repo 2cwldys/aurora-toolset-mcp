@@ -101,6 +101,8 @@ export class Tree {
   draw() {
     const rows = this.rows();
     this.shown = rows.map(([one]) => one);
+    const said = (one) => `${one.title}|${one.where}`;
+    const many = Map.groupBy(this.shown.filter(({ key, code }) => code && /^(put|blueprint):/.test(key)), said);
     this.place.replaceChildren(...rows.map(([one, deep]) => {
       const row = element('div', undefined, { className: `row${one.head ? ' head' : ''}${one.key === (this.at || this.key) ? ' at' : ''}` });
       row.dataset.key = one.key;
@@ -112,12 +114,13 @@ export class Tree {
       else if (deep && !this.words) row.append(element('span', '', { className: 'fold' })); // so that it stands below the names, and not below the arrows
       if (one.icon) row.append(sign(one.icon));
       row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
-      const more = this.words ? one.where : one.below ? one.many : '';
+      const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words ? one.where : one.below ? one.many : ''; // five barrels in one folder: their files tell them apart
       if (more) row.append(element('i', more));
       return row;
     }));
     this.place.setAttribute('aria-activedescendant', `row:${this.at || this.key}`);
     if (!rows.length) this.place.append(element('p', this.none, { className: 'none' }));
+    this.drawn?.();
   }
 
   clicked(row) {

@@ -1413,6 +1413,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A click put nothing there, though the thing was to be seen** (`hands.js: over`): where the mouse leaves the ground it had no spot, and what hangs at it stayed behind at the last one. Now it is
+  gone there, and "There is no ground" stands beside the mouse. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`
 - **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
   Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their

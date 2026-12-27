@@ -72,7 +72,8 @@ drive(async ({ call, run, shot }) => {
   await run("$('agent').click()");
   await until(() => inside(asks));
   await inside("document.querySelector('#yes').click()");
-  if ((await rows('creature')).length === out.begins.people.length) await does('make_it', { user_said: 'yes' });
+  await sleep(1000); // the click is on its way to the agent's program
+  await does('make_it', {}); // without a word of theirs in the chat: the click is their yes
   await until(async () => (await rows('creature')).length > out.begins.people.length);
   await calm();
   await sleep(1500); // the camera is on its way

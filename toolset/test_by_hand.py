@@ -136,6 +136,13 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["kinds"], ["Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds"])
             self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. , and . turn it. Esc ends it.")
             self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
+            self.assertEqual(saw["marked"], "put:placeable/plc_chest1")
+        with self.subTest("a small picture shows all of it, and files tell apart what is called the same"):
+            self.assertGreater(saw["picture"]["filled"], 0.2)
+            self.assertEqual(saw["picture"]["edge"], 0)
+            self.assertGreater(saw["picture"]["bright"], 60)
+            self.assertEqual(saw["told"], ["Barrel plc_barrel", "Barrel tm_barrel_2", "Keg Containers"])
+            self.assertEqual(saw["nowhere"], "There is no ground")
         with self.subTest("two quick clicks put two there, and the last one is chosen"):
             self.assertEqual((saw["put"]["chests"], saw["put"]["at"], saw["put"]["undo"]), (begins + 2, f"thing:hall/placeable/{begins + 1}", "Undo: plc_chest1 put there (Ctrl+Z)"))
             self.assertEqual((saw["put"]["hint"], saw["put"]["does"]), ("", ["Turn left", "Turn right", "Copy", "Take away"]))

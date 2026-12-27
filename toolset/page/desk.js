@@ -120,7 +120,7 @@ async function side(name) {
   $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : 'Search in the palettes (/)';
   tree.search('');
   palette.tree.search('');
-  if (name === 'palette') await palette.show(); else hands?.free();
+  if (name === 'palette') await palette.show(module.blueprints); else hands?.free();
 }
 
 let row = Promise.resolve();

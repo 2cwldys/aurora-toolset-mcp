@@ -66,6 +66,15 @@ const lost = () => { throw new Error('The toolset is not there any more. Close t
 /** Data of the engine, see aurora_mcp/panels.py. read('look', 'area:harbor') */
 export const read = async (what, key) => got(await fetch(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`).catch(lost));
 
+const ENDS = { creature: 'utc', placeable: 'utp', door: 'utd', item: 'uti' }; // the blueprints that have a look of their own
+export const looks = (kind) => kind in ENDS;
+/** What stands there if somebody puts it into an area, as the things of a scene */
+export async function lookOf(kind, code) {
+  if (!looks(kind)) return [];
+  const { scene } = await read('look', `blueprint:${code}.${ENDS[kind]}`);
+  return (await fetch(`scenes/${scene}.json`, { cache: 'no-store' }).then((got) => got.json())).things ?? [];
+}
+
 /** Something is done to the module, with a tool of the engine -> what it says. It throws what went wrong */
 export async function call(tool, given = {}, more = {}) {
   const { text, wrong } = await got(await fetch('call', { method: 'POST', body: JSON.stringify({ tool, given, ...more }) }).catch(lost));

@@ -87,6 +87,13 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 :is(#tree, #palette) .row[aria-expanded=true] .fold { transform: rotate(90deg); }
 :is(#tree, #palette) .row .sign { width: 16px; height: 16px; color: var(--soft); }
 :is(#tree, #palette) .row[aria-selected=true] .sign { color: var(--gold); }
+#palette .row.pictured { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: center; column-gap: 9px; min-height: 46px; }
+#palette .pictured > .fold { display: none; }
+#palette .pictured > :is(.small, .sign) { grid-row: 1 / span 2; align-self: center; justify-self: center; }
+#palette .small { width: 40px; height: 40px; border-radius: 6px; background: var(--over); }
+#palette .pictured > span { line-height: 1.3; }
+#palette .pictured > span:last-child { grid-row: 1 / span 2; align-self: center; }
+#palette .pictured > i { margin: 0; padding: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; }
 :is(#tree, #palette) .head { color: var(--gold); font-weight: 600; margin-top: 5px; }
 :is(#tree, #palette) .none { padding: 12px 14px; color: var(--soft); }
 #middle { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: #14171f; color: #ece7db; --ink: #ece7db; --soft: #a3a9b8; --gold: #dcb767; --light: #f5d995; --line: rgb(255 255 255 / 11%); --glass: rgb(18 21 29 / 78%); }
@@ -192,10 +199,10 @@ textarea { resize: vertical; line-height: 1.4; }
 #elsewhere button { flex: none; }
 
 /* ---- what lies over it ---- */
-#notice { position: fixed; left: 50%; bottom: 68px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; transition: opacity .18s, transform .18s; }
+#notice { position: fixed; left: 50%; bottom: 112px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; transition: opacity .18s, transform .18s; }
 #notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #notice.bad { border-color: var(--bad); }
-body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 68px); } /* above the bar and the drawer, so that it hides nothing of them */
+body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 112px); } /* above both bars and the drawer, so that it hides nothing of them */
 dialog { max-width: 520px; padding: 20px 22px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 50%); }
 dialog::backdrop { background: rgb(8 9 13 / 55%); }
 dialog h2 { font-size: 20px; margin-bottom: 8px; }

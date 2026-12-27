@@ -2,9 +2,8 @@
 import * as THREE from 'three';
 import { Card, Model } from '../view/model.js';
 import { placed } from '../view/world.js';
-import { $, notice, read } from './small.js';
+import { $, lookOf, notice, read } from './small.js';
 
-const ENDS = { creature: 'utc', placeable: 'utp', door: 'utd', item: 'uti' }; // what has a look of its own
 const STEP = 15; // degrees for each press of a key
 const LATER = 700; // milliseconds after the last of them, until all together are one step
 const UP = new THREE.Vector3(0, 1, 0);
@@ -47,16 +46,18 @@ export class Hands {
   // ---- something new ---------------------------------------------------------------------
   /** From now on it hangs at the mouse. one: {kind, code, title} of a palette, or {key, kind, title, things} of what stands there and shall be there twice */
   async take(one) {
-    this.free();
+    this.empty();
+    if (one.key.startsWith('thing:')) this.freed?.(); // it isn't what is chosen in the palette
     this.held = one;
     $('hint').textContent = `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : one.kind === 'sound' ? '' : ' , and . turn it.'} Esc ends it.`;
     $('hint').hidden = false;
     document.documentElement.dataset.held = one.key;
-    const things = one.things ?? (ENDS[one.kind] ? await this.look(`blueprint:${one.code}.${ENDS[one.kind]}`) : []);
+    const things = one.things ?? await lookOf(one.kind, one.code).catch(() => []); // then only the ring shows where it will be
     if (this.held !== one) return;
     const models = await Promise.all(things.map(async (thing) => {
       const model = thing.card ? new Card(thing) : await Model.of(thing.model);
       placed(model.root, thing);
+      if (thing.start) { model.play(thing.start); model.update(0); } // people stand as they do in the game
       return [model.root, thing];
     }));
     if (this.held !== one) return;
@@ -78,26 +79,23 @@ export class Hands {
     document.documentElement.dataset.inhand = one.key;
   }
 
-  async look(key) {
-    try {
-      const { scene } = await read('look', key);
-      return (await fetch(`scenes/${scene}.json`, { cache: 'no-store' }).then((got) => got.json())).things ?? [];
-    } catch { return []; } // then only the ring shows where it will be
-  }
-
   like(key) {
     const thing = this.middle.things.find((one) => one.key === key);
     return thing ? [{ ...this.middle.world.models[thing.at].about, at: [0, 0, 0] }] : [];
   }
 
   free() {
+    this.empty();
+    this.freed?.();
+  }
+
+  empty() {
     this.held = null;
     this.ghost.visible = false;
     this.ghost.clear();
     $('hint').hidden = $('name').hidden = true;
     delete document.documentElement.dataset.held;
     delete document.documentElement.dataset.inhand;
-    this.freed?.();
   }
 
   async put(at) {
@@ -136,12 +134,12 @@ export class Hands {
     if (this.held) {
       if (event.buttons) return;
       const spot = this.spot(event);
-      if (!spot) return;
-      this.at = spot;
-      this.ghost.position.copy(spot);
-      this.ghost.visible = true;
-      this.says(event, `${this.held.title}: ${spot.x.toFixed(1)}, ${(-spot.z).toFixed(1)}`);
       event.stopPropagation();
+      this.at = spot;
+      this.ghost.visible = Boolean(spot);
+      if (!spot) { if (event.target.closest('#view, #signs')) this.says(event, 'There is no ground'); return; } // it doesn't stay behind, as if a click put it there
+      this.ghost.position.copy(spot);
+      this.says(event, `${this.held.title}: ${spot.x.toFixed(1)}, ${(-spot.z).toFixed(1)}`);
     } else if (this.drag) {
       if (!this.drag.moved && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5) return;
       const spot = this.spot(event);

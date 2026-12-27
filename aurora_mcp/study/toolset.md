@@ -19,7 +19,7 @@ Here you say nothing, you click. This is what is there today:
 | Begin a new one | Give it a name and say in a few words what its first place is: "Tavern: a bar, a kitchen, stairs down" |
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
-| Put something there | **Palette** at the top left, or P. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
@@ -63,7 +63,7 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 Here is a storeroom for the tavern, with nothing but the mouse.
 
 1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants and sounds, in the folders you know from the Aurora toolset.
-2. **Type** `barrel` into the search and click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
+2. **Type** `barrel` into the search. The game has ten of them, and the pictures tell them apart: upright, lying, stacked, broken. Click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
 3. **Click three times** along the wall. Three barrels stand there. Press `.` between two clicks, and the next one looks another way.
 4. **Esc.** Your hand is empty again, and the last barrel is chosen. Drag it a bit to the left.
 5. **Ctrl+D**, and one more click: a fourth one like it, with the same name, the same lock and the same things in it.
