@@ -129,6 +129,7 @@ import walk
 import wardrobe
 import whatswrong
 import whereto
+import wikipages
 import worlds
 from original import Original, stamp
 from copies import back_up, working_copy
@@ -2354,14 +2355,20 @@ def look_up(question: str, where: Literal[("all", *reference.PLACES)] = "all", w
     elif web or said_no or not rows and time.time() > no_web:
         try:
             said = from_the_web(question, search)
-            return "\n".join([*lookup.told(rows, heard, 500, 1), said])
+            return "\n".join([*told_with_pages(rows, heard, 500, 1), said])
         except allowed.NotAllowed as err:
             trouble = f"\nNot looked up on the web: {err}"
-    if lines := lookup.told(rows, heard):
+    if lines := told_with_pages(rows, heard):
         web_kept().last = [find.call for _, find in rows if find.call.startswith("https:")]
         return "\n".join(lines) + (trouble or "\nNot enough? web=true asks the user for the web.")
-    near = lookup.told([one for one in search.best(question)[:3] if one[0] > 0.3], heard, 500, 2)
+    near = told_with_pages([one for one in search.best(question)[:3] if one[0] > 0.3], heard, 500, 2)
     return "Nothing here answers that." + trouble + ("\nThe nearest:\n" + "\n".join(near) if near else "")
+
+
+def told_with_pages(rows, question, room=lookup.ROOM, most=4):
+    """The lines of look_up, and below them the pages of the wiki that tell more, with the library behind each"""
+    chosen = lookup.chosen(rows, question, room, most)
+    return [*(line for _, line in chosen), *wikipages.lines(find for find, _ in chosen)]
 
 
 def known_about(tool, text):

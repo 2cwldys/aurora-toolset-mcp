@@ -44,6 +44,14 @@ nobody can open the chest
 
 **The game's own scripts** are searched as quickly, if you have fetched that optional folder: `look_up("SurrenderToEnemies", where="game")` goes through more than four thousand of them in a hundredth of a second.
 
+**Asked whether it can? It answers with a link.** *"Can it make boats?"*, *"how do my friends play this?"* Below the lines stand the pages of this wiki that tell more, each once, with the library behind it:
+
+```text
+On the wiki: https://github.com/2cwldys/aurora-toolset-mcp/wiki/Shops (library aurora_mcp/libraries/shops: counter.py, forsale.py, goods.py, keeping.py, ...)
+```
+
+So your agent doesn't begin to build what is there already. It says what there is, and where you can read about it. A dozen such questions are a test, `test_wikipages.py`: each has to name the right page among the first three.
+
 ## Add to it
 
 - **It didn't find what you know is there?** Tell us how you asked. A line in `questions.txt` leads that kind of question to its passage from then on:
@@ -64,6 +72,7 @@ nobody can open the chest
 ## For agents
 
 - `look_up("the question")`: pass on what the user said, in their words. Don't shorten it to keywords: *"npc wont talk"* finds more than *"conversation"*.
+- Asked whether this can do something? `look_up` first. Answer with what is there already, the link after "On the wiki", and the library with its files.
 - The call in brackets opens the whole. Read it before you build, the passage is only its best part.
 - `where="functions"`, `"game"`, `"tables"`: only there, each line with that text. For names such as `nw_it_torch001` that is the quicker way.
 - Stuck with a tool twice? Then the answer of the tool already carries what is known about it.
