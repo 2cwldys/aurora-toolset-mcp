@@ -436,6 +436,14 @@ how do i switch back to the toolset | guide module ~ the editor for files | abou
 make a quest in the journal | guide conversations ~ makes a quest | guide module ~ makes a quest
 the quest shall be finished when the ring is given back | guide conversations ~ makes a quest | guide module ~ Journal | note journal
 add an entry to the journal | guide conversations ~ makes a quest | guide module ~ Journal | note journal
+how do I make a fetch quest | guide quests | about make_quest
+the hero shall rescue a prisoner | guide quests ~ the daughter came along | about make_quest
+the innkeeper wants somebody to kill the rats | guide quests ~ so many are dead | about make_quest
+a second quest that starts after the first one | guide quests ~ When: | about make_quest
+escort a merchant to the next town | guide quests ~ They come into Fort Elm together | about make_quest
+which quests does my module have | guide quests ~ Look before | about make_quest
+collect ten herbs for the healer | guide quests ~ they have that many | about make_quest
+the quest cannot be finished, the item is gone | guide quests ~ LIES NOWHERE
 wolves and guards are enemies | guide conversations ~ makes a faction | guide module ~ Parent | note factions
 make a new faction for the bandits | guide conversations ~ makes a faction | guide module ~ Parent
 people react when somebody steals | guide life ~ steals

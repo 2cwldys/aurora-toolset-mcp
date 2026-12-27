@@ -43,6 +43,7 @@ What follows is for changing a conversation that is there, and for the rest.
 - **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
 ## Journal
+**Quickest:** `make_quest` with the user's own words makes a whole quest with its journal, lines, thing and reward (guide `quests`). What follows is for the journal alone.
 `set_properties("journal > RAT_CELLAR", {"Name": "Rats in the cellar", "XP": 150, "10": "The innkeeper wants the rats gone.", "20 end": "The rats are dead."})`
 makes a quest with its entries, or changes the one with this tag. "10": the text of entry 10, "20 end": one that finishes the quest, `{"15": "none"}` takes
 an entry away, `{"Remove": "yes"}` the quest. Also Tag, Priority (highest, high, medium, low, lowest) and Comments.

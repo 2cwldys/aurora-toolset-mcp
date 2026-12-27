@@ -1,0 +1,25 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide quests ~ One call: make a quest; quest for my village; somebody asks the players for help; mission; errand; side quest; a small adventure; quest giver; fetch quest; start a quest
+guide quests ~ The areas first: a character for the quest is missing; who gives the quest; quest needs a place
+guide quests ~ Look before: all quests of my module; is a quest broken; quest can never be finished; overview of the quests
+guide quests ~ is in their bag: lost ring; stolen amulet; find an item and return it; bring back the book; bring something back
+guide quests ~ they have that many: collect ten of them; gather herbs; wolf pelts; deliver five of it
+guide quests ~ so many are dead: bounty; hunt; kill the boss for a reward; somebody has to kill the rats in the cellar; wants the bandits gone; count kills; clear the cave of goblins; slay the dragon for the king
+guide quests ~ Rolf has it: carry a letter; deliver a package; messenger
+guide quests ~ the daughter came along: rescue the prisoner; bring her home; free the captive; lost child
+guide quests ~ They come into Fort Elm together: escort quest; protect the caravan; follow me to the city
+guide quests ~ comes into that area: explore a place; reach the tower; scout
+guide quests ~ The reward: how much gold for the quest; experience for a quest; item as a reward; quest without a reward; party gets the reward
+guide quests ~ Own words: what the quest giver says; change the lines of a quest; nicer text for the quest; journal text
+guide quests ~ When: one quest after another; chain of quests; story in several parts; quest line; main quest; another quest begins as soon as this one is over; unlock the next quest
+guide quests ~ remove the quest: delete a quest; get rid of a quest; quest pays more
+guide quests ~ Two scripts for all quests: script of a quest; quest variables; condition for a quest in my own talk; how does a quest know that it is done
+guide quests ~ a map note is seen: door opens when the quest is done; map note appears after the talk
+guide quests ~ LIES NOWHERE: quest item is gone; quest item cannot be found
+guide quests ~ Nothing is said at a click: quest giver does not talk
+guide quests ~ A server that runs for weeks: quest on a persistent world; quest progress is lost after a restart
+lesson quests: quests; missions; story; tasks for the players; adventure with a reward
+
+about make_quest: quest; somebody lost something; wants her ring back; kill them for gold; bring a letter to; escort; rescue; collect pelts; a story with quests; give the players something to do; reward for the heroes
+about make_quest: she asks for help; bounty on the bandits; the mayor has a task; find the missing child; bring him the book; remove that quest; the quest pays too little; which quests do I have
