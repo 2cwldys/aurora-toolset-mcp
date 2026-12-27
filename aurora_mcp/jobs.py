@@ -43,6 +43,7 @@ import progress
 import roomsense
 import shelf
 import stage
+import talkbook
 import tilebook
 import tilesense
 import walk
@@ -122,6 +123,7 @@ OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # wha
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
+BOOKS = ("journal", "faction", "conversation")  # what set_properties calls "journal > RATS", and is in no area
 TALKS = Hook("jobs.TALKS")  # what libraries still do once somebody has another conversation: talks(the Jobs, its name) -> [what is told]
 LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
@@ -2310,10 +2312,14 @@ class Jobs:
                     return told
                 self.notes += told
             self.window_of("module")
-        elif (book := what.partition(">")[0].strip().lower()) in ("journal", "faction") and book not in self.drv.areas():
-            new, told = books.changed(book, what.partition(">")[2], values, self.drv.check.files())
-            self.while_closed(new)
-            return told
+        elif (book := what.partition(">")[0].strip().lower()) in BOOKS and book not in self.drv.areas():
+            if book == "conversation":
+                new, told, gone = talkbook.changed(self.drv.check.files(), what.partition(">")[2], values, self.haks())
+            else:
+                [new, told], gone = books.changed(book, what.partition(">")[2], values, self.drv.check.files()), ()
+            self.while_closed(new, gone)
+            self.notes += [one for one in told if one.startswith("LOOK")]  # on a line of its own: what is said beside "saved" nobody reads in our window
+            return [one for one in told if not one.startswith("LOOK")]
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
             if whole := next((name for name in values if plain(name) in (*pieces.GONE, *pieces.LIKE)), None):
@@ -2439,7 +2445,7 @@ class Jobs:
 
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""
-        if ">" in what or what.strip().lower() in ("journal", "faction") or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
+        if ">" in what or what.strip().lower() in BOOKS or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
             return what
         homes = [area for area in self.drv.areas() if any(said.lower() in (str(one.get("Tag", "")).lower(), *names_of(one)) for name in LISTS for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get(name, []))]
         if len(homes) != 1:
@@ -2450,7 +2456,7 @@ class Jobs:
     def fields_of(self, what):
         """The saved fields of a placed object, {} for the module or an area"""
         area, _, tag = self.in_full(what).partition(">")
-        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in ("journal", "faction") else {}
+        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in BOOKS else {}
 
     def placed(self, area, tag):
         """The fields of the object with this tag in the saved area"""
