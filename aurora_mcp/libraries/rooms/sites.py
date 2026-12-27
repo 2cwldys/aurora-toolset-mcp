@@ -37,6 +37,8 @@ MADE = re.compile(r"^\W*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:please\s
 FETCHED = re.compile(r"\b(?:carr(?:y|ies|ying)|bring(?:s|ing)?|drink(?:s|ing)?|fetch(?:es|ing)?|pours?|beg(?:s|ging)? for|asks? for|buckets? of|full of|hear(?:s|ing)?)\s+(?:(?:the|some|fresh|cold|hot)\s+)*$", re.I)  # two nurses who carry water need no lake
 CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)(?:\s+in\s+a\s+(?:row|line|circle|ring))?\b", re.I)
 HOUSES = re.compile(r"\b(?:house|hut|cottage|cabin|inn|tavern|barn|temple|church|cave|cavern|crypt|mausoleum|farmhouse|stable)s?$", re.I)  # what a land has with a doorway
+CALLED = re.compile(r"""\s*,?\s*(?:called|named)\s+["'“]?(?P<name>(?:[Tt]he\s+)?[A-Z][\w'’-]*(?:\s+(?:(?:of|and|the)\s+)*[A-Z][\w'’-]*)*)["'”]?""")  # "a tavern called The Salt Lantern"
+INDOORS = re.compile(r"\b(?:(?:the|a|its)\s+(?:bar|counter|hearth|fireplace)|at\s+(?:a|the|one)\s+table)\b", re.I)  # nobody stands behind a bar in the middle of a village
 UNDER = re.compile(r"\b(?:tunnels?|passage|sewers?|mines?|dungeons?|tombs?|catacombs?|lairs?|dens?|hideouts?|pits?|caverns?|vaults?|cellars?)\b", re.I)
 MOST = 30  # letters of a name
 
@@ -133,12 +135,26 @@ def sites(wish, some):
         names = [name, *(titled(f"{name[:MOST - 9]}, Level {n}") for n in range(2, count + 1))]
         return [main._replace(level=1), *(Site(names[n - 1], *first, words, f"{names[n - 2]} > Stairs {'Up' if up else 'Down'}", main.outside and False, n) for n in range(2, count + 1))]
     if main.outside:
+        out += houses(wish, main)
         for hit in INTO.finditer(wish):  # what is told of the inside of a building that stands there
             noun = NOUN.search(hit["what"] or "")
             if noun and hit.start() > main.end and not is_open(noun[0]) and not any(noun[0].lower() in one.words.lower() for one in out):
                 start = hit.start("what")
                 out.append(Site(titled(hit["what"]), start, hit.end("what"), hit["what"], f"{name} > {noun[0].lower()}"))
     return further(wish, out)
+
+
+def houses(wish, main):
+    """[Site] of the buildings that are places of their own, though nobody goes into them yet: one with a name, and one below or above which something lies"""
+    out = []
+    for noun in NOUN.finditer(wish, main.end):
+        if not insides.ROOF.search(noun[0]) or not HOUSES.search(noun[0]) or is_open(noun[0]) or any(noun[0].lower() in one.words.lower() for one in out):
+            continue
+        start, end = phrase(wish, noun)
+        name, words = CALLED.match(wish, end), wish[start:end]
+        if not KNOWN.search(wish[:start]) and (name or re.search(rf"\b(?:under|underneath|below|beneath|above)\s+the\s+{re.escape(noun[0])}\b", wish[end:], re.I)):
+            out.append(Site(name["name"][:1].upper() + name["name"][1:MOST] if name else titled(words), start, name.end() if name else end, words, f"{main.name} > {doorway(words)}"))
+    return out
 
 
 def further(wish, out):
@@ -160,7 +176,8 @@ def further(wish, out):
         if not main.outside and not (hit["how"] or hit["by"] or hit["under"] or hit["over"] or clause.lower().split()[0] == "under" or STAIRS.search(clause) or DEEP.search(noun[0])):
             continue  # "a door leads to the kitchen" is a room of the same house
         up = hit["over"] or "up" in (hit["how"], hit["by"]) or re.search(r"\b(?:attic|loft)", noun[0], re.I)
-        out.append(Site(titled(words), start, end, words, f"{main.name} > {doorway(noun[0], clause) if main.outside else 'Stairs Up' if up else 'Stairs Down'}"))
+        house = next((one for one in out[1:] if main.outside and re.search(rf"\b(?:{re.escape(one.name)}|the\s+{re.escape(one.words.split()[-1])})\b", clause, re.I)), None)  # "under the tavern there is a cellar"
+        out.append(Site(titled(words), start, end, words, f"{(house or main).name} > {doorway(noun[0], clause) if main.outside and not house else 'Stairs Up' if up else 'Stairs Down'}"))
     if main.outside:
         for hit in WITHIN.finditer(wish, main.end):
             those = [noun for noun in NOUN.finditer(wish, main.start, hit.start()) if insides.ROOF.search(noun[0]) and not is_open(noun[0])]
@@ -211,9 +228,12 @@ def belongs(wish, those):
         if not (hit and hit["out"]) and not named and not main.level and (site := next((one for one in those if one is not main and not one.outside and re.search(rf"\b(?:in|inside|within|(?<!front )of)\s+(?:the|this|that)\s+(?:[\w'’-]+\s+)?{re.escape(one.words.split()[-1])}\b", wish[begin:end], re.I) and one.end < begin), None)):
             spans.append((begin, end, site.name))  # "In the deeper part of the cave a girl is tied to a post"
             continue
+        if not hit and main.outside and here == main.name and INDOORS.search(wish, begin, end) and len(homes := [one for one in those if one.of.startswith(f"{main.name} > ") and HOUSES.search(one.words)]) == 1:
+            spans.append((begin, end, homes[0].name))
+            continue
         if hit and hit["out"]:
             here = main.name
-        elif hit and (site := next((one for one in those if not one.level and hit["what"].lower().split()[-1] in one.words.lower().split()), None)):
+        elif hit and (site := next((one for one in those if not one.level and hit["what"].lower().split()[-1] in f"{one.words} {one.name}".lower().split()), None)):
             here = site.name
         level = LEVEL.search(wish, begin, end)
         stays = "" if "\n" in wish[max(0, begin - 1):begin + 1] else those[0 if level["up"] else 1].name if level and main.level else stays  # what is told after "Below:" lies there, too
@@ -267,7 +287,7 @@ def call(wish, site, mine, doors=()):
         has = ", ".join(filter(None, (has, *(f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors if door not in has.lower()))))  # the way into what lies behind it
     what = "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
     if site.of and not site.level and not has:
-        what = ""  # what usually lies behind such a door is more than its name says
+        what = "a storage room" if re.search(r"\bcellar$", site.words, re.I) else ""  # what usually lies behind such a door is more than its name says, but a cellar became an infirmary and a laboratory
     parts = [part for part in (what, has) if part]
     light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and "darker" not in one.words))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave
@@ -306,7 +326,7 @@ def settles(wish, some):
     # A number is where in the wish somebody is found again: another place than the one where they are named first
     at = lambda one: place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
     placed = [one._replace(place=at(one)) for one in some if one.kind in ("area", "mood") or one.kind == "room" and one.start == those[0].start and not any(other.kind == "area" and other.start == one.start for other in some) or not any(site.start <= one.start and one.end <= site.end and site.start < site.end for site in those)]  # "a school" of "a school of magic"
-    known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and naming_of(other.words) == naming_of(one.words) for other in placed)
+    known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and naming_of(other.words) == naming_of(one.words) for other in placed) or any(site is not those[0] and site.start < one.start and naming_of(site.words) == naming_of(one.words) for site in those)
     placed = [one for one in placed if not (one.kind == "room" and re.match(r"(?:the|his|her|their|its)\s", one.words, re.I) and known(one))]  # "in the library a ghost" after "a library"
     whole = [one for one in placed if not one.place]
     out = []

@@ -707,6 +707,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The cellar lies behind a cave in the village square, and its barrels stand between the houses** (`sites.py`): a tavern in a village was one of its buildings, whatever was told of it, so what lies
+  "under the tavern" had nothing to lie under. A building with a name of its own, "a tavern called The Salt Lantern", and one below which something lies, is a place now: the village, the tavern behind
+  its door, the cellar behind its stairs, and whoever stands "behind the bar" stands in there. Test: `test_a_tavern_with_a_name_is_a_place_of_its_own`.
 - **"Look yourself: 'Three chambers'; 'row'"** (`sites.py`): "three chambers in a row" was heard up to the chambers, so what was left of it became a wish of its own that nobody can check. How they lie
   belongs to them. Test: `test_so_many_chambers_are_counted`.
 - **"Three chambers": there is no area called Chambers** (`demands.py`): a wish that begins with a number of rooms has that as its first place, and since a place is looked for by its name, an area of

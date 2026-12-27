@@ -34,6 +34,20 @@ class Sites(unittest.TestCase):
         self.assertEqual((made["Frozen Valley"]["rooms"], made["Mill"]["inside_of"]), ("a mill", "Frozen Valley > mill"))
         self.assertEqual({one.words: one.place for one in demands.heard(wish) if one.kind == "person"}, {"A shepherd": "Frozen Valley", "a miller": "Mill"})
 
+    def test_a_tavern_with_a_name_is_a_place_of_its_own(self):
+        """The cellar below it was made behind a cave in the village square, or its barrels stood in the square"""
+        wish = ("A harbor village on a rainy night, with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers in black. An old sailor stands behind the bar. "
+                "Outside a dog sleeps.")
+        made = self.calls(wish)
+        self.assertEqual({name: (one.get("inside_of"), one.get("rooms")) for name, one in made.items()}, {"Harbor Village": (None, "a tavern"), "The Salt Lantern": ("Harbor Village > tavern", "a tavern, an exit, stairs down"),
+                                                                                                          "Cellar": ("The Salt Lantern > Stairs Down", "a storage room")})
+        there = {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
+        self.assertEqual({there[words] for words in ("four barrels", "three smugglers")}, {"Cellar"})
+        self.assertEqual((there["An old sailor"], there["a dog"]), ("The Salt Lantern", "Harbor Village"))
+        self.assertNotIn("the tavern", there)  # it is there already
+        self.assertEqual([*self.calls("A forest with a hut. Under the hut lies a crypt with a ghoul.")], ["Forest", "Hut", "Crypt"])  # what lies below it is reason enough
+        self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
+
     @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
     def test_levels(self):
         wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
