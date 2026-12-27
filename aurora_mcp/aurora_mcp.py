@@ -1733,10 +1733,12 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
     {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
 
-    {"Z": 0.9} lifts a placed object to that height in meters. {"Remove": true} takes it away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.
+    {"Z": 0.9} lifts a placed object to that height in meters.
     Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
     An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
-    Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""
+    Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook".
+
+    {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
@@ -4640,6 +4642,9 @@ def changed_wish(number, drop):
         return f"Preview {one.number} is gone. Nothing of it was made."
     wish = rehearsal.Rehearsal(one.number, one.module)
     done, wish.when = replayed(wish, steps), time.time()
+    if not wish.steps:  # the village was taken out, and all the rest stood in it
+        number, wish = wish.number, None
+        return "\n".join([f"Preview {number} is gone, for nothing of the rest can stand without what was taken out. Nothing of it was made.", *done[1]])
     return shown_so_far(wish, *done, whole=True, by=steps[0][0] if len(steps) == 1 else "")
 
 

@@ -86,6 +86,11 @@ class Proof(unittest.TestCase):
         self.assertEqual(self.states("the king", somebody("Mary"), mary__utc=blueprint("make_person: Mary: a maid who serves the king")), [("the king", "missing")])
         self.assertEqual(self.states("a maid", somebody("Mary", sex=1), mary__utc=blueprint("make_person: Mary: a maid who serves the king")), [("a maid", "there")])
 
+    def test_her_son_stands_there_by_his_name(self):
+        wish = "Marta begs the player to find her son Pim and pays 100 gold for it"
+        self.assertIn(("her son", "there"), self.states(wish, somebody("Pim")))
+        self.assertIn(("her son", "missing"), self.states(wish, somebody("Tom")))
+
     def test_race_sex_and_build(self):
         self.assertEqual(self.states("a dwarf guard", somebody("Guard", race=0)), [("a dwarf guard", "there")])
         self.assertIn("Guard is no dwarf", self.why("a dwarf guard", somebody("Guard")))
