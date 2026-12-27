@@ -1,6 +1,7 @@
 """Tests of rooms with depth and furniture: what belongs where, rooms that are there already, and finished areas that are given to the toolset. The rooms are those of the
 pretend cave of test_insides.py, and every piece of furniture is a made-up box: neither the game nor the toolset is needed."""
 import io
+import itertools
 import math
 import random
 import re
@@ -584,6 +585,17 @@ class Furnishing(unittest.TestCase):
             said = "\n".join(plan.fitted_out(area, "a statue beside the throne", where))
             self.assertIn(f"room {two} of Test", said)
             self.assertEqual(f"In room {two}, for there is the throne" in said, bool(where))
+
+    def test_who_sits_in_the_second_row_has_room_for_their_knees(self):
+        """Two benches of a wedding stood half a meter apart, both looking the same way, so that the guests sat in one another"""
+        _, _, layout, _ = self.hall()
+        for style in ("plain", "rich"):
+            empty = arrange.Layout(layout.room, style, random.Random(1), layout.store)
+            benches = empty.near("bench", 6, 0, 4, 0)
+            self.assertEqual(len(benches), 4)
+            for one, other in itertools.combinations(benches, 2):
+                aside = abs(one.x - other.x) if one.turn % 180 < 1 else abs(one.y - other.y)
+                self.assertTrue(aside >= one.piece.wide - 0.1 or math.dist((one.x, one.y), (other.x, other.y)) >= 0.9, (style, one, other))
 
     def test_a_room_keeps_the_name_of_the_wish(self):
         """The hall of the chief was called "Floor", and lay before the guard room that it should lie behind"""
