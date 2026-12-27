@@ -24,7 +24,7 @@ from module_check import load_gff
 from nwn import gff
 from terrain import found_file
 from tilebook import base as game
-from gamepictures import dds, glow, read_picture
+from gamepictures import dds, glow, read_picture, shiny
 from shelf import Maker, Thing, bench
 from gear import FIELDS, SHEET, color_of, faces_of, opened, painted_nodes, shares, there
 
@@ -747,9 +747,8 @@ def flare(model, color):
 
 def saved(code, page, files):
     """A picture for the game. How little it mirrors is in its alpha, and the .txi says what it mirrors"""
-    files[f"{code}.dds"] = dds(page)
-    if page.getchannel("A").getextrema()[0] < 250:
-        files[f"{code}.txi"] = f"envmaptexture TTR01__ref01\r\nalphamean {ImageStat.Stat(page.getchannel('A')).mean[0] / 255:.3f}\r\n".encode()
+    look = shiny(page) if page.getchannel("A").getextrema()[0] < 250 else {"dds": dds(page)}
+    files |= {f"{code}.{ending}": data for ending, data in look.items()}
 
 
 def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", shining=None):
