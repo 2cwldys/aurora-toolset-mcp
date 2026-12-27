@@ -192,6 +192,7 @@ class Settled(unittest.TestCase):
     def test_an_inn_has_its_name_on_a_sign(self):
         wish = "a village with an inn called The Merry Otter, and a cook named Bram"
         named = {one.words: one.how for one in self.of(wish, "looks")}
+        self.assertEqual([one.place for one in self.of(wish, "looks") if "Otter" in one.words], ["Village"])  # out there, though the inn is a place of its own
         self.assertEqual(ready.calls(named["called The Merry Otter"]), [("make_thing", {"what": "an inn sign", "name": "The Merry Otter", "area": "AREA", "next_to": "inn"})])
         self.assertNotIn("sign", named["named Bram"])
 

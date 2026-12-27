@@ -30,6 +30,7 @@ _RGB = r"rgb\s*[(=: ]\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)?"
 OPENS = re.compile(rf"<\s*(?:colou?r\s*[=: ]\s*[\"']?)?(?P<what>{_NAME}|{_VALUE}|{_RGB})[\"']?\s*>", re.I)
 CLOSES = re.compile(rf"<\s*/\s*(?:{_NAME}|{_VALUE}|rgb|colou?r)?\s*>", re.I)
 SIGN = re.compile(r"<c(.{3})>", re.S)
+HALF = re.compile(r"</c>|<c.{3}>|<c(?!lass>)(?P<letters>[^<>]{0,3})>?", re.S)  # also what is left of a sign, but not <class>, which the game fills in
 # The marks lie where Unicode leaves room for private use: red and the half of green, then the rest. A sign of others has marks of its own, for its letters stay as they are
 FIRST, SECOND, STOP, THEIRS = 0xF0000, 0xF1000, "\U000F2000", 0x3000
 ESCAPED = re.compile(r"\\U(000f[0-4][0-9a-f]{3})")  # how Python shows a mark in {words!r}
@@ -305,6 +306,39 @@ def kept(new, old):
             if text == called_now and SIGN.search(was := next(iter(before.entries.values()))):
                 mine.entries[language], found = was, True
     return found
+
+
+# ---- signs that are broken -----------------------------------------------------------------------------------
+def healed(text):
+    """The same with whole signs only: a color that never ends gets its end, one that lacks its > gets that, and what is left of a sign with fewer than three letters goes, and its end with it.
+    Words in brackets, <coughs>, are no sign, unless there is an end that belongs to them. An end too many stays"""
+    if "<c" not in text:
+        return text
+    spare = text.count("</c>") > len(SIGN.findall(text))
+    out, held, at = [], [], 0  # held: for each sign that is open whether it stays
+    for hit in HALF.finditer(text):
+        sign, letters = hit[0], hit["letters"]
+        if sign == "</c>":
+            sign = sign if not held or held.pop() else ""
+        elif letters is None:
+            held.append(True)
+        elif spare or any(not 31 < ord(letter) < 127 for letter in letters) or text.endswith("<c") and hit.end() == len(text):
+            held.append(len(letters) == 3 and hit.end() < len(text))
+            sign = f"<c{letters}>" if held[-1] else ""
+        out += text[at:hit.start()], sign
+        at = hit.end()
+    return "".join(out) + text[at:] + "</c>" * sum(held)
+
+
+def halves(fields):
+    """{(a field, its language): the text as it should be}, where a sign of a color is broken or never ends. fields: one part of a file of the game's"""
+    texts = {(name, language): text for name, value in fields.items() if hasattr(value, "entries") for language, text in value.entries.items()}
+    out = {place: right for place, text in texts.items() if (right := healed(text)) != text}
+    for place in [("FirstName", language) for name, language in out if name == "FirstName"]:  # it may end in the last name
+        both = f"{texts[place]} {texts.get(('LastName', place[1]), '')}"
+        if healed(both) == both:
+            del out[place]
+    return out
 
 
 # ---- in a whole file -----------------------------------------------------------------------------------------

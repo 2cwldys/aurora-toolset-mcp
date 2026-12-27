@@ -47,6 +47,11 @@ GROUPS = {
     "checks": Group("look closely at what was saved: fields, creatures, loot, links, ground, where doors can stand",
                     ("read_fields", "verify_field", "verify_object", "verify_creature", "verify_loot", "verify_terrain", "verify_transitions", "inspect_monsters", "list_door_slots"),
                     r"\b(?:verify|double[- ]check|check (?:that|whether|if|the)|is (?:it|everything|all) (?:right|there|correct|saved))\b", ("transitions", "loot", "monsters")),
+    "broken": Group("a module, an area or a door is broken, got lost or can't be opened: what is wrong with it, and mending it", ("triage",),
+                    r"\b(?:(?:modules?|mods?|areas?|maps?|files?|toolset|save)\b[^.!?\n]{0,40}\b(?:broken|broke|corrupt\w*|damaged|crash\w*|messed up|wrecked|disappeared|vanished|(?:is|are|went) (?:gone|missing|lost)|"
+                    r"(?:won'?t|does ?n'?t|do not|does not|can'?t|cannot|can not|no longer) (?:be )?(?:open|load|start|work)\w*)|leads? (?:to )?no(?:where|thing)|"
+                    r"(?:broke|wrecked|messed up|corrupted|lost|can'?t (?:open|load)|cannot (?:open|load)|repair|mend|rescue|recover|restore|fix)\b[^.!?\n]{0,25}\b(?:my|the|this|our) (?:\w+ )?(?:module|mod|area|map|file)\b|"
+                    r"(?:something|everything|anything|what|it) (?:is |'?s |has |went |goes |has gone |got )(?:\w+ )?(?:wrong|broken|lost)|triage|crash(?:es|ed|ing)?|(?:is|are) gone(?=\W*$))\b", ("pitfalls",)),
     "tilesets": Group("study tiles, set a building into a cliff, wall or water, change or make a tileset, use one of yours",
                       ("describe_tiles", "original_areas"), r"\btilesets?\b"),
     "looks": Group("the toolset's colors with their numbers, and single pieces of armor", ("color_chart", "armor_pieces", "change_armor"),

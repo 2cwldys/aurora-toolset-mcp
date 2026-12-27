@@ -98,4 +98,4 @@ class Aurora(editors.Editor):
 
 
 Driver.editor = Aurora()
-editors.EDITORS.append(Driver.editor)
+editors.EDITORS.insert(0, Driver.editor)  # the first is the usual one, whoever was imported before
