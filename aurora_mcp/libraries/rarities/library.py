@@ -49,6 +49,9 @@ def make_finds(what: str, area: str = "") -> str:
     made = finds.Bench(files, haks, random.Random(f"{what} {area} {sorted(name for name in files if name.endswith('.uti'))}"), plan.ways)
     if new := ranked(made, what):
         return "\n".join([*new, *brought(work, plan, files, made, "")])
+    if name := rareasked.stranger(what, made.tiers, made.wares, {one.lower().removeprefix("the ") for one in (*(ware.name for ware in made.own), *titles.values())}):
+        there = [ware.name for ware in made.own if finds.RARITY in variables_of(load_gff(files[f"{ware.code}.uti"])[0])]
+        raise ValueError(f"Nothing in this module is called {name!r}. {'Its finds: ' + ', '.join(there[:12]) + (f' and {len(there) - 12} more' if len(there) > 12 else '') if there else 'It has no finds yet'}. Nothing was made or changed.")
     told, sales, show = [], [], ""
     for order in rareasked.read(what, made.tiers, made.wares, made.own, titles.values()):
         lines, codes, those = carried_out(order, made, areas_of(order, area, titles, made.files), titles, what)

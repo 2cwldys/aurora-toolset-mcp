@@ -86,6 +86,7 @@ def said(words, there=tiers.USUAL, **more):
 
 class Rarities(unittest.TestCase):
     def changed(self, words, there=tiers.USUAL):
+        [words] = tiers.meant([*there], words)  # as the tool does. "Add a rarity Mythic: red" became one called "add", and only here nobody saw it
         new, names = tiers.changed([*there], words)
         self.assertEqual(sum(tier.often for tier in new), tiers.ALL, words)
         return [tier.name for tier in new], names, {tier.name: tier for tier in new}
@@ -101,6 +102,15 @@ class Rarities(unittest.TestCase):
         self.assertEqual(self.changed("the rarities are Worn, Fine, Storied and Mythic")[0], ["Worn", "Fine", "Storied", "Mythic"])
         self.assertEqual(self.changed("the rarities are A, B, C, D, E, F, G")[0], [*"ABCDEFG"])
         self.assertEqual(self.changed("remove the rarity Uncommon")[:2], (["Common", "Rare", "Epic", "Legendary"], {"Uncommon": "Common"}))
+
+    def test_the_examples_of_the_guide_and_the_wiki_do_what_they_say(self):
+        usual, new = [tier.name for tier in tiers.USUAL], {"the rarities are worn, fine, storied and mythic": ["Worn", "Fine", "Storied", "Mythic"], "add a rarity mythic": ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"],
+                                                           "the rarity epic is called heroic": ["Common", "Uncommon", "Rare", "Heroic", "Legendary"], "remove the rarity uncommon": ["Common", "Rare", "Epic", "Legendary"]}
+        texts = "\n".join((HERE / name).read_text("utf-8") for name in ("guides/rarities.md", "study/rarities.md"))
+        those = {said for said in re.findall(r"\"([^\"\n]*\brarit(?:y|ies)\b[^\"\n]*)\"", texts) if re.match(r"(?:the|add|remove) (?:a )?rarit", said, re.I)}
+        self.assertGreater(len(those), 8)
+        for said in those:
+            self.assertEqual(self.changed(said)[0], new.get(re.split(r"[:.]", said.lower())[0], usual), said)
 
     def test_what_can_not_be_is_said_and_nothing_changes(self):
         for words, part in (("the rarity Golden is red", "There is no rarity 'Golden'"), ("the rarity Rare is one in 5000", "One in 1000"), ("the rarity Uncommon is 95 percent", "more than all finds"), ("the rarities are Fine and fine", "each another one"),
@@ -182,6 +192,16 @@ class Words(unittest.TestCase):
             self.assertEqual(self.marked(words), ({}, 1), words)
         self.assertEqual(said("a rare ring to go with Winterbrand")[1]["lost"], ("to go with Winterbrand",))
         self.assertIn("nothing is deleted here", ordered("delete Winterbrand")[0].lost[0])
+
+    def test_a_name_that_nothing_has_is_told(self):
+        """Winterbrand was renamed, and "Winterbrand is exotic" made a sickle"""
+        name = lambda words: rareasked.stranger(words, tiers.USUAL, test_shops.WARES, {"ratbane", "old crypt"})
+        for words in ("Winterbrand is epic", "Winterbrand is exotic", "Winterbrand is rare now", "Winterbrand is unique", "make Winterbrand stronger", "give Winterbrand another story", "make Winterbrand legendary for level 10", "tag Winterbrand as epic", "rename Winterbrand to Summerbrand", "Winterbrand is of fire", "Winterbrand gets a new name"):
+            self.assertEqual(name(words), "Winterbrand", words)
+        self.assertEqual(name("The Third Door is epic"), "The Third Door")
+        for words in ("Ratbane is epic", "Rings are rare", "The Rings are rare", "All rings are epic", "Hilda sells an epic ring", "Hilda gets a rare sword", "Hilda is a smith who sells an epic ring", "Epic rings for level 8", "Everything is rare", "Make three rare rings", "Winterbrand, an epic sword", "Winterbrand is an epic sword of frost", "Two are epic", "Make Ratbane stronger",
+                      "Make a rare ring called Moonfall", "Give Hilda an epic ring", "Five rare finds for level 8", "Legendary is gold"):
+            self.assertEqual(name(words), "", words)
 
     def test_what_it_shall_not_be(self):
         for words, never in (("ten rare finds, no weapons", ["weapons"]), ("an epic ring without fire", ["ember"]), ("an epic ring, no rings of fire", ["ember"]), ("a rare helmet, no light", ["dawn"])):
@@ -365,6 +385,13 @@ class Made(unittest.TestCase):
         with self.assertRaises(Exception) as caught:
             self.make(words)
         return caught.exception
+
+    def test_a_name_that_nothing_has_makes_nothing(self):
+        self.make("a rare ring called Cap for level 8")
+        before = self.module.files()
+        self.assertIn("Nothing in this module is called 'Nightfall'. Its finds: Cap.", str(self.raised("Nightfall is exotic")))
+        self.assertEqual(self.module.files(), before)
+        self.assertIn("epic", self.make("Cap is epic").lower())
 
     def test_only_finds_that_are_others_now_are_counted(self):
         self.make("two rare rings and an epic dagger for level 8")

@@ -744,6 +744,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Winterbrand is exotic" made a sickle, for Winterbrand had another name by then** (`libraries/rarities/rareasked.py`): a name that nothing has was left aside, and the rest of the sentence was
+  taken for a wish. Whoever says that something "is" or "gets" so speaks of what is there: if nothing is called so, the answer names what there is, and nothing is made. Tests:
+  `test_a_name_that_nothing_has_is_told`, `test_a_name_that_nothing_has_makes_nothing`.
+- **"Add a rarity Mythic: red, one in 500" made a rarity called "add"** (`libraries/rarities/tiers.py`): that is an example of our own guide. A step that puts sentences into plainer words was built in
+  front of the one that reads them, and the tests asked only the second. A test takes the way that the tool takes, from its first step, and what a guide gives as an example is read out of the guide
+  and tried. Test: `test_the_examples_of_the_guide_and_the_wiki_do_what_they_say`.
 - **Of two areas in a sentence one was unknown, and one ring was made instead of two** (`libraries/rarities/rareasked.py`): "the chests in the Old Crypt and the Deep Mine hand out two rings" lost its
   first half where the module has no such mine, and with it the number. A list is read as a list first, whether its names are known or not, and then each unknown one is refused by its name. Tests:
   `test_where_finds_shall_lie`, `test_finds_for_several_areas`.

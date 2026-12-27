@@ -192,6 +192,22 @@ _NEXT = r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:(?:in|of)\s+)?"
 SEVERAL = re.compile(rf"(?P<into>\b(?:in(?:to)?|from|for)\s+(?:\w+\s+){{0,4}}?)?\b{BOX}\s+(?:in|of|inside)\s+(?:(?P<all>{_NAME}(?:{_NEXT}{_NAME})+)(?=\s+{OFTEN}{HANDS}\b)|(?P<end>(?:{_TITLE})(?:{_NEXT}(?:{_TITLE}))+)(?=\s*(?:$|[,.;]|for\s+level|again\b|with\b)))", re.I)
 
 
+STRANGER = re.compile(rf"(?:please\s+)?(?:(?P<verb>make|give|rename|call|tag|mark|change|turn)\s+)?(?P<name>(?-i:(?:The\s+)?[A-Z])[\w'’-]*(?:\s+(?:(?:of|the|in)\s+)*(?-i:[A-Z])[\w'’-]*)*)\s+(?P<more>(?:is|are|shall\s+be|should\s+be|gets?|to|as|into|another|a\s+new|stronger|weaker|better|level|{SPECIAL}|_tier_)\b.*)", re.I)
+
+
+def stranger(what, there, wares, known):
+    """The name that a sentence speaks of as if it was there, and nothing is called so: "Winterbrand is epic" after it became Summerbrand -> "Winterbrand", or "". known: all names of the module in small letters"""
+    names = "|".join(re.escape(tier.name) for tier in there)
+    hit = re.fullmatch(STRANGER.pattern.replace("_tier_", names), " ".join(what.replace("’", "'").split()).strip(" .!"), re.I)
+    if not hit or not (hit["verb"] or re.match(rf"(?:is|are|shall\s+be|should\s+be|gets?)\s+(?:now\s+|called\s+|named\s+|of\s+|\+\s*\d|another\s+|a\s+new\s+|stronger\b|weaker\b|better\b|level\b|[\w-]+(?:\s+now)?$)", hit["more"], re.I)):
+        return ""  # "Hilda is a blacksmith who sells an epic ring", "Hilda gets a rare sword"
+    name = hit["name"]
+    plain = name.lower().removeprefix("the ")
+    if {name.lower(), plain} & {*known} or re.fullmatch(rf"(?:{names}|all|every\w*|it|its|they|them|this|that|these|those|both|each|one|two|three|some\w*|any\w*|nothing|a|an|me|us|{SPECIAL})\b.*", plain, re.I) or number_of(plain.split()[0]) or goods.good(plain, wares):
+        return ""  # "Rings are epic"
+    return name
+
+
 def every_place(text, places, own):
     """"The chests in the crypt and the Deep Mine hand out two rings": each of them becomes a place, also one that no area is called, so that the answer can say so. Else a find lies in fewer of them than somebody wanted"""
     def place(said):

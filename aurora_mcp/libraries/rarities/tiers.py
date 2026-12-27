@@ -112,7 +112,7 @@ def meant(tiers, words):
         return [f"remove the rarity {hit['name']}"]
     if hit := re.fullmatch(rf"(?:please\s+)?add\s+(?P<name>[\w' -]+?)\s+as\s+(?:an?\s+)?(?:new\s+)?{_WORD}\s*(?:[:,]\s*(?P<more>.+))?", words, re.I):
         return [f"add a rarity {hit['name'][:1].upper()}{hit['name'][1:]}{': ' + hit['more'] if hit['more'] else ''}"]
-    if hit := re.fullmatch(rf"(?P<name>[A-Za-z][\w' -]{{1,30}}?)\s*:\s+(?P<more>{what}(?:\s*,\s*{what.replace('?P<color>', '?:')})*)", words, re.I):  # "Mythic: red, 1 in 500"
+    if (hit := re.fullmatch(rf"(?P<name>[A-Za-z][\w' -]{{1,30}}?)\s*:\s+(?P<more>{what}(?:\s*,\s*{what.replace('?P<color>', '?:')})*)", words, re.I)) and not ABOUT.search(hit["name"]):  # "Mythic: red, 1 in 500"
         known = re.fullmatch(names, hit["name"], re.I)
         return [f"the rarity {hit['name']} is {hit['more']}" if known else f"add a rarity {hit['name']}: {hit['more']}"]
     if hit := re.search(rf"\b(?:add|make)\s+(?:the\s+|two\s+|new\s+|more\s+)*(?:rarities|tiers)\s+(?P<all>.+)", words, re.I):
