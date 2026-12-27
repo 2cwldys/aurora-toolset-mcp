@@ -304,19 +304,28 @@ def run_all(every, most, say=print, longest=0, ended=None):
 
 
 def first_of(text, most=24):
-    """The first test that failed, with its message, or the last lines"""
+    """The first test that failed, with its message, or the last lines. Of a long one the middle goes, but never the line that says what was wrong"""
+    lines = whole_of(text, most)
+    if len(lines) <= most:
+        return "\n".join(lines)
+    wrong = next((n for n, line in enumerate(lines) if re.match(r"\w+(?:\.\w+)*(?:Error|Exception|Expired)\b", line)), 0)
+    said = [*lines[wrong:wrong + 6], "  ..."] if 4 <= wrong < len(lines) - 14 else []
+    return "\n".join([*lines[:4], "  ...", *said, *lines[4 + len(said) - most:]])
+
+
+def whole_of(text, most=24):
+    """The same with nothing left out -> its lines"""
     found = FAILED.search(text)
     lines = text[found.start():].splitlines() if found else text.strip().splitlines()[-most:]
     end = next((n for n, line in enumerate(lines[3:], 3) if line.startswith("=====") or FAILED.match(line) or re.match(r"Ran \d+ tests? in", line)), len(lines))
-    lines = lines[:end]
-    return "\n".join(lines if len(lines) <= most else [*lines[:4], "  ...", *lines[4 - most:]])
+    return lines[:end]
 
 
 def told(name, text):
     names = [found[0].split(" (")[0] for found in FAILED.finditer(text)]
     first = first_of(text)
     return "\n".join([f"\n== {name}" + (f": {len(names)} failed: {', '.join(dict.fromkeys(names))}" if len(names) > 1 else ""), *(f"   {line[:220]}" for line in first.splitlines()),
-                      f"=> {explained(first if FAILED.search(text) else text)}"])
+                      f"=> {explained(chr(10).join(whole_of(text)) if FAILED.search(text) else text)}"])
 
 
 def greens():

@@ -28,14 +28,17 @@ export async function twice(one) {
   }
 }
 
-/** Starts it, does the work, and tells as JSON what that returns. seconds: how long all of it may take. work({call, run, until, touch, shot, open, type, errors}) */
+/** Starts it, does the work, and tells as JSON what that returns. seconds: how long all of it may take. AURORA_ONE_BROWSER=240: so many seconds, and no second browser, for what the first one did to the
+ * program behind the page is still there. It ends with 75 then, and whoever began it begins all of it anew.
+ * work({call, run, until, touch, shot, open, type, errors}) */
 export async function drive(work, seconds = 130) {
   let code = 0;
+  const own = Number(process.env.AURORA_ONE_BROWSER);
   try {
-    console.log(JSON.stringify(await twice((turn) => once(work, turn, seconds))));
+    console.log(JSON.stringify(await (own ? once(work, 1, own) : twice((turn) => once(work, turn, seconds)))));
   } catch (err) {
     console.error(err);
-    code = 1;
+    code = own && err instanceof Stuck ? 75 : 1;
   }
   process.exitCode = code;
   setTimeout(() => process.exit(code), 500);

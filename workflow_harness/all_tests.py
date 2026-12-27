@@ -3,7 +3,7 @@ new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
     all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
-    all_tests.py --part 1/4 a quarter of them: on GitHub several computers share them, and each needs about as long as the others
+    all_tests.py --part 1/6 a sixth of them: on GitHub several computers share them, and each needs about as long as the others
     all_tests.py --part 1/3 toolset/test_by_hand.py  one of the parts of a long file (harness.PARTS)"""
 import os
 import re
@@ -56,7 +56,7 @@ def portion(every, words):
     return shares[int(said[1]) - 1]
 
 
-def uneven(took, many=4, folder=harness.ROOT):
+def uneven(took, many=6, folder=harness.ROOT):
     """What to say if the computers on GitHub no longer get about as much to do each -> [lines]. took: {name of a harness.Check: seconds that it took}"""
     every = parts(folder, github=True)
     if sum(one.name in took for one in every) < 0.8 * len(every):
