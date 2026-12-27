@@ -2371,6 +2371,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Three of four processors at GitHub had nothing to do for six minutes** (`old_stays.py`): it made the old wishes one after the other. Now as many programs as there are processors share them. Test:
+  `test_several_programs_share_the_old_wishes`.
 - **The secret scan took two minutes before each push, and nearly all of it was copying** (`leaks.py`, `tests_stay.py`): git hands over all files of a commit in one piece, and after each file the rest was
   cut off as a new text. With 2258 files that is 100 of 114 seconds. Now a number says where the next file begins. When something is slow, measure what it waits for before you skip it or share it out. Test:
   `test_the_files_of_git_are_read_once`.
