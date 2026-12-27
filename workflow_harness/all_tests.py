@@ -91,6 +91,7 @@ def main(names, folder=harness.ROOT, say=print):
             share = turns.limits(turns.BIG).percent
             turns.cap(None, share)
             bad = harness.run_all(every, max(1, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), say, MOST)
+    bad = sorted(bad, key=lambda pair: pair[0].name)  # and not by who was ready first, which is another one on each computer
     for one, text in bad:
         say(f"\n== {one.name}\n{text}")
     say(f"\n{len(bad)} of {len(every)} are RED: {', '.join(one.name for one, _ in bad)}" if bad else f"\nAll {len(every)} are green.")

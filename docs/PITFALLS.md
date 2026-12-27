@@ -426,6 +426,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test was red on one computer in ten, for two names had changed places** (`workflow_harness/all_tests.py`): the list of red files had them in the order in which they were ready. What several
+  programs do at the same time is sorted before it is told or compared. Test: `test_all_tests_are_found_and_each_runs_once`.
 - **A test is green alone and red in the check, and says that nothing fits.** The check runs the tests of the code without the pages of the wiki (AURORA_STUDY=none), so that a new page starts none of
   them again. A test that searches those pages finds nothing there. It brings a small list of its own.
 - **"Makes the player faster for 0 seconds" was made shorter, and then it was a lie** (`enacting.py` `_ApplyEffectToObject`): an effect without a length ends at once, and that sentence was the only
@@ -2443,6 +2445,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The trial at GitHub was red for something that main would have taken** (`.github/workflows/checks.yml`): it was compared with the trial before it, not with main, so a test that was new in this
+  batch and got a `skipTest` in it counted as lost. A branch under `try/` is compared with main now. Test: `test_a_trial_is_compared_with_main`.
 - **A job of GitHub is red with `No module named 'mcp'`, and here everything was green** (`workflow_harness/as_github.py`, `workflow_harness/test_docs.py`): the job only says `python3`, which has none
   of our packages. That was imitated here for the test itself, but not for a Python that the test starts, and that one had them. Now those have none either, and a test that is skipped with "needs our
   packages" runs once more with them, so that it isn't left out by everybody. The job of the docs also writes what failed on the page of the run now. Test:
