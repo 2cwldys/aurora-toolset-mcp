@@ -2042,7 +2042,7 @@ class Tests(WithToolset):
         there = [{"guard"}, {"guard"}, {"king aldric"}, {"dwarf guard"}, {"old cook"}, {"barmaid"}]
         for line, meant in (("the king in a blue robe", ([2], "in a blue robe")), ("the guards in red cloaks", ([0, 1, 3], "in red cloaks")), ("his guards wear red cloaks", ([0, 1, 3], "in red cloaks")), ("both guards should carry torches", ([0, 1], "with torches")),
                             ("the two guards", ([0, 1], "")), ("the guard in a red cloak", ([0, 1], None)), ("the old cook in white", ([4], "in white")), ("the fat old king has a beard", ([2], "fat old, with a beard")), ("the king, in red", ([2], "in red")),
-                            ("the dwarf guard is bald", ([3], "bald")), ("the guard captain in plate", None), ("a guard in plate", None), ("two guards", None), ("the queen in green", None), ("the kingdom in ruins", None)):
+                            ("the dwarf guard is bald", ([3], "bald")), ("the guard captain in plate", None), ("the king \ue000", ([2], "\ue000")), ("a guard in plate", None), ("two guards", None), ("the queen in green", None), ("the kingdom in ruins", None)):
             self.assertEqual(whereto.those_said(line, there), meant, line)
         self.assertEqual([whereto.meant_by(said, there) for said in ("guard", "guards", "king", "cook", "maid")], [[0, 1], [0, 1, 3], [2], [4], []])
 
@@ -3582,7 +3582,7 @@ endnode
                                   ("a man turned to the north-west", "a man", {"facing": "northwest"}), ("a wolf looking for trouble", "a wolf looking for trouble", {}), ("a guard looking at him", "a guard", {"facing": (5, 6)}),
                                   ("three goblins with clubs around the campfires", "three goblins with clubs", {"next_to": "campfires", "around": True})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6)), (rest, place), text)
-        for said, name, same in (("well", "Stone Well", True), ("the guards", "Guard", False), ("guards", "Dwarf Guard", True), ("eye", "Eyebright", False), ("old marta", "Old Marta Baker", True), ("campfire 1", "Campfire_01", True)):
+        for said, name, same in (("well", "Stone Well", True), ("the guards", "Guard", False), ("guards", "Dwarf Guard", True), ("eye", "Eyebright", False), ("old marta", "Old Marta Baker", True), ("campfire 1", "Campfire_01", True), ("the smith", "Blacksmith", False), ("smith", "Blacksmith", True), ("king", "Viking", False)):
             self.assertEqual(whereto.fits(said, name), same, said)
         lost = []
         self.assertEqual(whereto.taken_out("a cook next to Marta with a hat", areas, names, "inn", None, lost), ("a cook, with a hat", {}))

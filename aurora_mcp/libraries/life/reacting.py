@@ -72,7 +72,7 @@ LINK = r"(?:[\s,]*\b(?:and|but|then|also|always|first|immediately|at once|just|o
 WHEN = r"\b(?:if|when|whenever|as soon as|once|every time|each time|in case)\b"
 SOME = r"(?P<who>[^,.;:!?]*?)"
 THINGS = r"(?:chests?|crates?|box(?:es)?|barrels?|coffers?|strong ?box(?:es)?|cash ?box(?:es)?|wardrobes?|cupboards?|cabinets?|desks?|drawers?|safes?|treasures?|sacks?|urns?|sarcophag(?:us|i)|coffins?|tombs?|graves?|(?:book)?shel(?:f|ves)|tills?|armoires?|trunks?|kegs?)"
-THING = rf"(?P<thing>(?:(?:one|any) of\s+)?(?:the|her|his|their|its|that|an?|any)\s+(?:(?!(?:and|or|who|that|{HE[3:-1]})\b)[a-z'-]+\s+){{0,2}}?{THINGS})(?![\w'-])"
+THING = rf"(?P<thing>(?:(?:one|any) of\s+)?(?:the|her|his|their|its|that|an?|any|(?-i:[A-ZÀ-Þ][\w-]*(?:\s+[A-ZÀ-Þ][\w-]*)?)['’]s?)\s+(?:(?!(?:and|or|who|that|{HE[3:-1]})\b)[a-z'-]+\s+){{0,2}}?{THINGS})(?![\w'-])"
 OPENS = r"(?:(?:tr(?:y|ies)\s+to\s+)?(?:opens?|touch(?:es)?|loots?|plunders?|empt(?:y|ies)|search(?:es)?|unlocks?|breaks?(?:\s+(?:into|open))?|robs?)|(?:steals?|takes?)(?:\s+(?:something|anything|things|gold|money))?\s+(?:from|out\s+of)|looks?\s+into)"
 PLACE_HERE = r"(?:\s+(?:in|inside|into|to|at|near|by|on|around|before|through)\s+(?:(?:the|her|his|its|their|this|that|an?)\s+)?(?:(?!and\b|or\b|then\b|the\b|he\b|she\b|it\b|they\b)[\w'-]+)|\s+(?:here|there|inside|again|nearby))?"
 CONDITIONS = (  # what happened: (pattern, the word for it, more words about whoever did it)
@@ -483,12 +483,16 @@ class Reader:
         self.text = self.masked.back(self.masked.text)
 
     def take(self, start, end, reacts, subject=""):
-        """These words are understood. subject: whom they are about, if that isn't said anywhere else in the line"""
+        """These words are understood. subject: whom they are about. It stays, and so does "she", unless the same sentence says it or all before it is about that one alone"""
         text = self.masked.text
         before, after = text[:start], text[end:]
         self.taken.append((self.masked.back(re.sub(SIGN, "", text[start:end])).strip(" ,"), reacts))
-        noun = furniture.one_of(subject.split()[-1].lower()) if subject else ""
-        said = subject if noun and not re.search(rf"\b{re.escape(noun[:-1] if noun.endswith('f') else noun)}", re.sub(SIGN, "", before + after), re.I) else ""
+        so_far, then = re.sub(SIGN, "", before), re.sub(SIGN, "", after)
+        here, alone = f"{re.split(r'[.!?;\n]', so_far)[-1]} {re.split(r'[.!?;\n]', then)[0]}", about_one(so_far)
+        noun = furniture.one_of(subject.split()[-1].lower()) if subject and not re.fullmatch(HE, subject, re.I) else ""
+        said = subject if noun and not re.search(rf"\b{re.escape(noun[:-1] if noun.endswith('f') else noun)}", so_far + then if alone else here, re.I) else ""
+        if not noun and not alone and not here.strip(" ,") and (she := re.findall(r"\b(?:he|she)\b", text[start:end], re.I)):  # "Berta, a baker, and two guards. She calls the guards when robbed"
+            said = she[0 if reacts.does else -1]
         ends = "." if re.search(r"[.!?]['\"”’]$", self.taken[-1][0]) and re.match(r"\s+[A-ZÀ-Þ]", after) else ""  # "greets elves with 'Welcome.' A bard .."
         self.masked.text = f"{before} {said} {hidden(reacts)}{ends} {after}"
 
@@ -724,6 +728,12 @@ def of_several(line):
     return bool(ONE_MORE.search(Masked(re.sub(WITH_VERB, "", line).strip(" .!?")).text))
 
 
+def about_one(line):
+    """Whether all of it is about one person, or nothing was said yet: "Berta, a baker. She sweeps the floor." """
+    said = re.sub(r"[.!?;]+\s+(?=(?:he|she)\b)", " ", re.sub(r"^(\W*(?-i:[A-ZÀ-Þ])[\w'’ -]*),\s+(?=(?:an?|the)\s)", r"\1: ", line.strip(" ,.;!?")), flags=re.I)
+    return ";" not in said and not of_several(said) and not re.match(rf"\W*(?:(?:the|both|all|some)\s+)*(?!one\b)(?:{NUMBER})\s", said, re.I)
+
+
 def in_place(text):
     """Of several people in one text each keeps what is their own: a sign stays where its words stood, behind a verb if no other is there, "and the others bow<sign>". Who tells these people
     apart later looks for a verb, and gave the bow of "two sweep the floor and the others bow to the king" to those who sweep. opened takes it away again"""
@@ -755,6 +765,8 @@ def taken(who):
             out.append(in_place(text))
         elif of_these and (n := earlier(of_these[1], out)) is not None and not of_several(out[n]):  # "two guards at the door", and then "the guards say .."
             out[n] = f"{out[n]} {hidden(reacts)}"
+        elif alone and not shop and (she := re.findall(r"\b(?:he|she)\b", Masked(line).text, re.I)) and any(map(about_one, out[:-1])) and (re.match(r"\W*[A-ZÀ-Þ][\w'’ -]*[,:]\s", out[-1]) or not about_one(out[-1])):
+            out.append(f"{she[-1]} {hidden(reacts)}")  # behind "two guards" she is somebody of an earlier line, and shelf.Folk.lines_of knows who
         elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip() and (n := before_it(out, bool(shop))) is not None and not of_several(out[n]):
             out[n] = f"{out[n]} {hidden(reacts)}"
         elif shop:

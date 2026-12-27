@@ -5,6 +5,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), *(str(HERE.parent / name) for name in ("levels", "life", "shops"))]
@@ -12,6 +13,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.nwscript.comp import Compiler
 
+import aurora_mcp
 import shelf
 
 if not shelf.SHELF:
@@ -414,6 +416,20 @@ class OnPaper(unittest.TestCase):
             smith, = load_gff(files["keep.git"])[0]["Creature List"]
             self.assertEqual((variables_of(smith).get("AU_STORE"), "AU_SHOP" in variables_of(smith), str(smith["ScriptDialogue"]), "au_shop.ncs" in files), ("SHOP_BLACKSMITH", False, "", True))  # as it was before: people of the small game have no scripts
             self.assertEqual([line["do"] for line in dialogs.lines_in(files["smith_talk.dlg"])[0]["replies"]], ["au_shop", ""])
+
+    def test_a_question_makes_nothing(self):
+        """The story of the module had "a shop, in Smithy: what is sold here?", and that was a step for a script"""
+        told = []
+        with mock.patch.object(aurora_mcp, "made_here", []), mock.patch.object(shelf, "MADE", [told.append]), paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="tkeep", rooms="a hall")
+            for what in ("the innkeeper sells ale and wine", "what is sold here?", "What does the innkeeper sell"):
+                self.assertIn("Innkeeper sells", str(module.call("make_shop", area="Keep", what=what)))
+            for steps in ([(one.tool, one.given) for one in told], [(name, given) for name, given, _ in aurora_mcp.made_here]):
+                self.assertEqual([given["what"] for name, given in steps if name == "make_shop"], ["the innkeeper sells ale and wine"])
+        same = {"a.git": b"1"}
+        self.assertTrue(aurora_mcp.only_asked("make_shop", {"what": "What is sold here?"}, same, dict(same)))
+        for name, given, after in (("make_shop", {"what": "What is sold here?"}, {"a.git": b"2"}), ("make_shop", {"what": "a shop for swords", "area": "What Cheer Inn"}, same), ("make_sound", {"what": "Who goes there?"}, same), ("share_work", {"what": "the inn"}, same)):  # the last two make something outside of the module
+            self.assertFalse(aurora_mcp.only_asked(name, given, same, after), given)
 
     def test_whoever_is_missing_is_made(self):
         with paper.opened(world()) as module:

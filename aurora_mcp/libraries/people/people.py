@@ -1380,7 +1380,10 @@ def lines_of(text, name=""):
     lines, told = [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line], None
     if not name and any(groups.SENTENCE.search(line) for line in lines):
         told = story()
-    return [one for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence)) for each in groups.told_apart(some, beings(), WOMAN, MAN, plain) for one in map(she_is, each_in(each))]
+    some = [some for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence))]
+    if not name and any(groups.THE_SAME.match(line) or groups.THEY_DO.match(line) or re.match(groups.NAME, line) for line in some[1:]):
+        some = (told or story()).again(some)
+    return [one for those in some for each in groups.told_apart(those, beings(), WOMAN, MAN, plain) for one in map(she_is, each_in(each))]
 
 
 def story():

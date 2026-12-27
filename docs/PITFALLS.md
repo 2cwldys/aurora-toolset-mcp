@@ -148,6 +148,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **With no module open a new sword is in the user's hak before anybody has seen it** (`only_for_hak`): what is made was only shown first while a module was open. For the makers from Blender it should
   have been shown, but the page asked a toolset that wasn't there: "'NoneType' object has no attribute 'desktop'". Whatever goes into a hak only is shown on a stage without a module now, says after
   the yes that no module has it yet, and goes on in the module that is opened meanwhile (`goes_on_here`). `test_before_any_module_is_open_it_is_shown_first_too`.
+- **"A shop, in Smithy: what is sold here?" stood in the story of a module** (`aurora_mcp.py`): every call of a tool that makes something was kept, and tools that answer a question do that with the
+  same call. It was a step for `save_skill`, too. A call of a tool that only looks then (`shelf.Tool.looks`), in the words of a question, and that left all files of the module as they were, is kept
+  nowhere now (`only_asked`). One of these alone doesn't say it: what is packed for others changes no file of the module either. Test: test_a_question_makes_nothing
 - **What is shown looks elsewhere than what is made** (`rehearsal.py` Staged, `jobs.py` ways): where players come in is a matter of the plan while an area is only shown, for the module names no
   beginning yet. Whoever asked `ways` for it on the stage got the lowest open corner instead, and a servant turned from the corner to the door with the yes. The stage hands on what the plan knows
   (`entry`) now. Where nothing leads into an area yet, nobody guesses a corner any more: people look to its middle. The kept results told it, with "shown first, and made after a yes: 135°, was 266°":
@@ -1214,6 +1217,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Those of an ambush looked past the players** (`waves.py`): the way of a spawn point in an encounter is counted from the north, as BioWare's document says, while waypoints and creatures have a
   cosine and a sine from the east. Written as the mathematics counts it, everybody who came out of an encounter stood a quarter of a turn aside. Now `from_north` turns it. Test:
   `test_whoever_comes_looks_to_the_players`
+- **Two guards who were never made** (`reacting.py`, `groups.py`): "Berta, a baker, and two guards. Whoever steals from her is attacked by the guards" made only Berta ("Not used: 'two'"), and then
+  nobody was there to be called. "She" went away with the words of the reaction, so the sign for it stood behind "two guards", which then were a part of Berta's own words. "She" stays now if several
+  were told of before, and who tells people apart knows whom it means. In "a king and a queen. She .." it is the queen, though she stands last: a line with two people isn't about one of them alone.
+  Test: test_whom_it_is_about_stays_in_its_sentence, test_a_list_goes_on_about_who_is_in_it
+- **"It isn't said who that is", though the sentence said it** (`reacting.py`): "Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!'". What was understood is taken out of
+  the sentence, and whom it is about was only left in if that word stood nowhere else in the whole text. The words of the first person counted, too. Now it is left out only if the same sentence has
+  it, or if all before it is about that one alone. And "Berta's chest" was no chest, only "her chest" and "the baker's chest" were. Test: test_whom_it_is_about_stays_in_its_sentence,
+  test_a_chest_that_nobody_may_open, test_a_list_goes_on_about_who_is_in_it
+- **"The baker" was somebody new although a baker stood there** (`groups.py`, `people.py`, `living.py`, `jobs.py`, `aurora_mcp.py`): "Berta, a baker; two guards. Whoever steals from the baker is
+  attacked by the guards" made Berta, two guards and one more baker, who called the guards while Berta was robbed. A line of a list was never joined to an earlier one, only a sentence behind a full
+  stop was, and in a later call only names counted. Now a line that begins with "the baker" or "she" goes to whoever of the same text is one (`Told.again`), then to whoever in that area was made as
+  one: the comment of the blueprint has the words (`jobs.made_as`, all of them, for "| with gray hair" behind them took the trade away). "-> calls guard" becomes "-> calls rolf" if no name there has
+  the word, for the script finds people by name. "Berta greets everybody with 'Hello!'" no longer places a second Berta: that says more than her name. Test: test_a_list_goes_on_about_who_is_in_it,
+  test_the_baker_is_whoever_is_one, test_the_baker_is_whoever_was_made_as_one
 - **Of "an alchemist in a green robe behind the counter" neither the robe nor the counter was heard** (`libraries/life/doing.py`): a rule that keeps "a hammer on the anvil" from being where somebody
   stands looked only for the thing before the place, and a robe was one of them. Now only what lies on or in a piece of furniture stays with its thing: what somebody wears never lies there, and "at",
   "behind" and "by" always say where somebody is. Test: test_what_somebody_does

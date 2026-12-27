@@ -38,11 +38,11 @@ When it rains they go inside
 At noon they all come to the long table
 The shop is open from eight to six""", area="market_hall")
 ```
-"The guards" are those who stand there, or those of a line before; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
+"The guards" are those of a line before, or those who stand there, by their name or by what they were made as: "the baker" is Berta, a baker; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
 - **When:** somebody comes near, leaves, comes back, draws a weapon, attacks, steals, opens the chest beside them, casts a spell on them, feeds them; it rains; they die; at an hour.
 - **Whom:** race, class, "women", "evil", "of level 10 or more", "with a red cloak on", "with a letter", "members of the thieves guild", "thieves", "the king" (somebody who is there), everybody else.
 - **What then:** say something, *bow*, salute, attack (after some seconds), call the guards, run away, follow, stop following.
-- **What befalls somebody else:** "when someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards", "the guards protect the queen". The merchant yells, and the baker calls: whoever is called guard and hears it comes and fights, from up to 30 meters.
+- **What befalls somebody else:** "when someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards", "the guards protect the queen". The merchant yells, and the baker calls: whoever is a guard and hears it comes and fights, from up to 30 meters.
 - **Change places:** "at ten the guards change places", "at 8 and at 20", "every two hours". Once a day is for twelve hours, else they stay so until the next time. Of three everybody moves on by one.
 - **Remember:** until the game is closed, or "for ever" in the campaign database `au_react`. No player name and no key is kept.
 - **Follow and lead:** "the squire follows the knight", "the old man leads the player to the crypt and waits when they fall behind". An area behind a door is found by its name.

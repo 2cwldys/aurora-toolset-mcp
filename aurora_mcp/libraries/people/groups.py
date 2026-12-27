@@ -54,6 +54,8 @@ THE_OTHERS = re.compile(rf"\s*(?:[,;.]\s*(?:(?:and|while|but)\s+)?|\s(?:and|whil
 AND_TWO = re.compile(rf"\s*(?:,|\b(?:and|while|but)\b)(?:\s*(?:and|while|but)\b)?\s+({NUMBER}|one)\s+(?:of\s+them\s+)?(?=(?:(?:{DEEDS})(?:e?s)?|are|is|have|has){END})", re.I)  # "two sweep the floor, one cooks and one bows"
 ASKS = re.compile(r"(?:(?:please|and|then|also|now)\s+)*(?:there\s+(?:is|are|stands?|sits?|lives?)\s+|(?:put|place|add|make|create|i\s+want|i\s+need|dress)\s+(?=\w))", re.I)
 BEHIND = r"^\s*(?:[,;.]\s*(?:and\s+)?|(?:and|with|while|plus)\s+)"  # what joins a list, where the rest of it goes on alone
+THEY_DO = re.compile(r"(?:(?:and|then|but)\s+)?(he|she|they)\s+(?=\S)", re.I)
+THE_SAME = re.compile(r"(?:(?:both|all)\s+(?:of\s+)?)?(?:the|these|those|both|all)\s", re.I)  # "the baker", of whom an earlier line told
 NO_NAME = "|".join(("The|These|Those|This|That|He|She|It|They|His|Her|Their|All|Both|Each|Every|One|Some|Many|There|Here|An|Another|Everybody|Everyone|Nobody|Half|Most", *(word.title() for word in NUMBER.split("|")[:-1])))
 AT = r"at|by|near|beside|behind|under|around|next to|in front of|in|on|inside|outside|between|among|opposite"
 NAME = r"[A-ZÀ-Þ][\w’'-]*[^\W\d_](?:\s+(?:(?:of|the|von|van|de)\s+)?[A-ZÀ-Þ][\w’'-]*[^\W\d_]){0,3}(?:\s+the\s+[a-zà-þ][\w-]+)?"
@@ -161,9 +163,12 @@ class Told:
 
     def spoken_of(self, out, said):
         """"She smiles" behind "Marta, a stout barkeep, and two dwarves" is about Marta -> the sentence with the word for whom it is about, if that isn't whoever was told of last"""
-        if not (hit := re.match(r"(?:(?:and|then|but)\s+)?(he|she|they)\s+(?=\S)", said, re.I)):
-            return said
-        who, all_ = hit[1].lower(), []  # [(what one calls them, whether they are several, whether it is a woman, their name)], the last first
+        one = self.whose(out, hit[1]) if (hit := THEY_DO.match(said)) else None
+        return said if not one or one[1] else f"{one[0]} {said[hit.end():]}"
+
+    def whose(self, out, who):
+        """Whom "she" means behind these lines -> (what one calls them, whether the last line is about that one alone), or None if it can be nobody of them"""
+        who, all_ = who.lower(), []  # [(what one calls them, whether they are several, whether it is a woman, their name)], the last first
         lady = lambda name: True if any(re.fullmatch(self.ladies, word, re.I) for word in re.findall(r"[^\W\d_][\w'’-]*", name) if not self.plain(word)) else None
         for line in reversed(out):
             whose = None  # "a ranger and her wolf"
@@ -176,7 +181,25 @@ class Told:
         fits = lambda one: one[1] if who == "they" else not one[1] and one[2] in (None, who == "she")
         less = lambda one: 2 if re.fullmatch(rf"the\s+(?:{COMPANIONS})", one[0], re.I) else int(who == "she" and one[2] is None and bool(one[3]))  # "Marta and Tom, a smith. She ...": Tom could be one, but Marta is
         one = min(filter(fits, all_), key=less, default=None)
-        return said if not one or one is all_[0] else f"{one[0]} {said[hit.end():]}"
+        return one and (one[0], one is all_[0] and len([*self.mention.finditer(out[-1])]) < 2)
+
+    def again(self, lines):
+        """A list that goes on about somebody of an earlier line: "Berta: a baker", "two guards" and then "the baker greets everybody", or "she sweeps the floor", which goes to Berta. A line that begins
+        with "the king" itself is about somebody who is there already, and "the guard at the door" and "the guard at the throne" are two of a list: nothing is added to those"""
+        out, todo = [], [*lines]
+        while todo:
+            line = todo.pop(0)
+            one = self.whose(out, hit[1]) if (hit := THEY_DO.match(line)) else None
+            rows = [f"\0{n}" if not one and re.match(r"\W*the\s", said, re.I) else said for n, said in enumerate(out)]
+            names = [] if re.match(r"[^:,]{2,40}:\s", line) else self.names_in(line)  # all of them: Anna Miller is not Tom Miller
+            its = len(out) - 1 if one and one[1] else next((n for n in reversed(range(len(out))) if names and all(re.search(rf"(?:^|\s){re.escape(name)}{END}", re.split(r"[.,:]|\s(?:with|and|in|is|for)\s", out[n])[0]) for name in names)), None)
+            if its is not None:
+                out[its] += f". {line}"
+            elif (one or THE_SAME.match(line)) and self.known(rows, f"{one[0]} {line[hit.end():]}" if one else line, todo):
+                out = [out[int(row[1:])] if row[0] == "\0" else row for row in rows]
+            else:
+                out.append(line)
+        return out
 
     def whom(self, lines):
         """"A jester dances before him" behind "the king sits on the throne" is "a jester dances before the king": each line is read alone later, and nobody would know then who that is. "Beside him"
@@ -257,7 +280,7 @@ class Told:
         more than one, or only one"""
         those = [(n, hit) for n in reversed(range(len(out))) for hit in reversed([*self.mention.finditer(out[n])])
                  if several in (None, bool(hit["many"] or hit["own"]) or is_plural(hit["name"]))]
-        named = [one for one in those if not name or singular(one[1]["name"].lower()) == singular(name.lower())]
+        named = [one for one in those if not name or singular(one[1]["name"].lower()) == singular(name.lower())] or [one for one in those if whereto.in_short(singular(name.lower()), singular(one[1]["name"].lower()))]
         return named or [one for one in those if singular(name.lower()) in one[1]["how"].lower().split()]  # "the dwarf" is the dwarf smith
 
     def part_of(self, out, said):
@@ -310,7 +333,8 @@ class Told:
             if n is not None:
                 out[n] += f". {said}"
             return n is not None
-        hit = re.match(rf"(?:(?:both|all)\s+(?:of\s+)?)?(?:the|these|those|his|her|their|both|all)\s+(?:(?:{NUMBER})\s+)?(?P<how>{FREE}{{0,2}}?)(?P<name>{self.anybody}){END}(?!['’])\s*(?P<say>.*)$", said, re.I | re.S)
+        no_more = rf"(?!\s+{self.anybody}(?<![^s]s){END})"  # "the dwarf smith" is a smith, but in "the chief counts coins" and "the cook cooks" that is what they do
+        hit = re.match(rf"(?:(?:both|all)\s+(?:of\s+)?)?(?:the|these|those|his|her|their|both|all)\s+(?:(?:{NUMBER})\s+)?(?P<how>{FREE}{{0,2}}?)(?P<name>{self.anybody}){END}(?!['’]){no_more}\s*(?P<say>.*)$", said, re.I | re.S)
         if not hit:
             return False
         many, how, whole_of = is_plural(hit["name"]), (hit["how"] or "").strip().lower(), [self.of_all(self.pairs(line)) for line in out]  # both of "a king and a queen sit on their thrones" do so, before one of them gets a line
@@ -319,9 +343,9 @@ class Told:
         if not some or not many and len(some) > 1:
             return False
         say, others = self.till(f" {hit['say']}")
-        whole = f"{said[:hit.start('say')]}{say.strip(' .,')}"
+        whole, place = f"{said[:hit.start('say')]}{say.strip(' .,')}", re.match(rf"\s*(?:{AT})\s", say, re.I)  # but no "in red cloaks" of "wear red cloaks"
         say = whereto.described(say.strip(" .,"))
-        if any(re.match(rf"(?:{AT})\s", say, re.I) and re.match(rf"\s+(?:{AT})\s", self.till(whole_of[n][one.end():])[0], re.I) for n, one in some):
+        if any(place and re.match(rf"\s+(?:{AT})\s", self.till(whole_of[n][one.end():])[0], re.I) for n, one in some):
             return False  # "the guard at the gate" and "the guard at the tower" are two
         for n in {n for n, _ in some}:
             out[n] = whole_of[n]
