@@ -2457,6 +2457,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Three browsers drew rooms side by side on one small computer** (`workflow_harness/harness.py: run_all`): GitHub's have no graphics card, so each of them wants the whole processor. A file that
+  takes two minutes alone took eleven, and other tests never got an answer. One at a time draws there now, and they are spread over the computers first. Test:
+  `test_one_browser_at_a_time_draws_on_a_computer_of_github`.
 - **A second try that could never succeed** (`toolset/test_by_hand.py: seen`, `aurora_mcp/phone_browser.mjs`): on a crowded computer of GitHub the browser never answered, and another browser came to
   the same window. The module was open there already, so the test looked for a list that was gone, and told that instead of the real cause. A second try begins with everything new: another folder,
   another engine, another browser. The program that drives the browser ends with 75 if it got stuck, and only then it is tried again. Six Windows computers share the tests now instead of four. Test:
