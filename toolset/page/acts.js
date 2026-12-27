@@ -1,4 +1,4 @@
-// What one can do with a whole area or a blueprint: another one like it, and away with it. The buttons stand under its name, and the keys are those of a thing in an area
+// What one can do with a whole area, a blueprint, a conversation, a script or a quest: another one like it, and away with it. The buttons stand under its name, and the keys are those of a thing in an area
 import { element } from './small.js';
 import { show } from './handover.js';
 import { field, filled } from './newarea.js';
@@ -15,10 +15,11 @@ export class Acts {
   of(key, title) {
     const [, code, ending] = /^blueprint:(.+)\.(\w{3})$/.exec(key) ?? [];
     const area = key.startsWith('area:') ? key.slice(5) : '';
-    this.now = area || KINDS[ending] ? { key, title, area, code, kind: KINDS[ending] } : null;
+    const [, book, name] = /^(talk|quest|script):(.+?)(?:\.dlg|\.nss)?$/.exec(key) ?? [];
+    this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script' }[book]} > ${name}` } : null;
     if (!this.now) return [];
     const row = element('div', undefined, { className: 'acts' });
-    for (const [words, keys, run] of [['Copy', 'Ctrl+D', () => this.copy()], ['Take away', 'Delete', () => this.away()]]) {
+    for (const [words, keys, run] of [['Copy', 'Ctrl+D', () => this.copy()], ['Take away', 'Delete', () => this.away()]].slice(book === 'quest' ? 1 : 0)) {
       const button = element('button', words, { type: 'button', title: keys });
       button.addEventListener('click', run);
       row.append(button);
@@ -35,16 +36,18 @@ export class Acts {
   }
 
   async copy() {
-    const { title, area, code, kind } = this.now;
+    const { title, area, code, kind, what } = this.now;
+    if (what?.startsWith('journal')) return; // two quests alike would be one too many
     const said = await filled(`Another one like ${title}`, 'Make it', field('Its name', 'name', { required: true, maxLength: 60, value: `${title} 2` }));
     if (!said) return;
     const hand = `${title} copied, as ${said.name}`;
-    if (area) await this.does('set_properties', { what: area, values: { 'Copy To': said.name } }, hand, true);
+    if (area || what) await this.does('set_properties', { what: area || what, values: { 'Copy To': said.name } }, hand, true);
     else await this.does('edit_blueprint', { name: said.name, kind, copy_of: code }, hand, true);
   }
 
   away() {
-    const { key, title, area, code, kind } = this.now;
+    const { key, title, area, code, kind, what } = this.now;
+    if (what) return this.does('set_properties', { what, values: { Remove: true } }, `${title} taken away`);
     if (!area) return this.does('edit_blueprint', { name: code, kind, values: { Remove: true } }, `${title} taken away`); // who was made after it stays, so there is nothing to ask
     const many = this.many(key);
     return show(`Take ${title} away?`, [element('p', many ? `All that is in it goes along: ${many} ${many === 1 ? 'thing' : 'things'}.` : 'There is nothing in it.'), element('p', 'Undo brings it back.', { className: 'word' })],

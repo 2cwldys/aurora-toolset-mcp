@@ -67,8 +67,15 @@ def goes_by(haks, data):
     return [*entries.books, *engine]
 
 
+def names(haks):
+    """The functions and constants of the game, for a window in which somebody writes a script: [[name, how it is called, what it does]]"""
+    engine = scriptdocs.load(haks)
+    return [[one.name, one.signature, " ".join(line for line in one.doc if line)] for one in engine.functions.values()] + [[one.name, f"{one.kind} {one.name} = {one.value}", one.note] for one in engine.constants.values()]
+
+
 here = Library(__file__, "1.0", "script help: every engine function and constant, our own notes with compiled examples, and hints after compiling",
                places={"functions": Place("", "", "", 'notes, engine functions and constants by name or plain words ("make a creature sit")', functions)})
+compiler.NAMES.append(names)
 compiler.HINTS.append(scriptdocs.hint)
 compiler.AFTER.append(compiled)
 reference.ALSO.append(in_game)

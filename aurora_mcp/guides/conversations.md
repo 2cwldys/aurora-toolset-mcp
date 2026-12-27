@@ -2,7 +2,15 @@
 ## Conversation
 **Quickest:** `write_conversation` takes the whole talk at once, with conditions, actions, their parameters, animations and journal entries, and
 compares it after saving. Write and compile its scripts first (`make_script`). Then `set_properties` on the creature: {"Conversation": "NAME"}.
-What follows is for changing a conversation that is there, and for the rest.
+
+**One line of a talk that is there:** a line is called by its way from the top. "1" is what they say first, "1.2" the second answer to it, "1.2.1" what they say then. `inspect_module` shows the talk.
+`set_properties("conversation > smith > 1.2", {"Text": "No.", "Appears When": "has_ring"})` sets what stands in its tabs: Text, Speaker, Appears When and Its Values ("nGold = 5"), Action and Action
+Values, Animation, Sound, Quest and Quest Entry, Delay, Comments. What one does with a line goes the same way: `{"Add": "Then farewell."}` a new one below it, "Add Before" and "Add After" beside it,
+`{"Move": "up"}`, "down" or below another line, "1.1", `{"Copy To": "2.1"}` with all below it, `{"Leads To": "1.1"}`: it goes on there, as "Paste As Link" does, and `{"Remove": true}`.
+The answer names the way of what is new. The ways of the lines after it can be others then, so do one step after the other. "conversation > smith" alone is the whole talk: `{"Add": "Halt!"}` one more line
+at the top, Normal End and Aborted, Prevent Zoom, `{"Copy To": "New Name"}`, `{"Remove": true}`.
+
+What follows is by hand in the windows of the toolset, and for the rest.
 1. `choose_menu` "conversation editor". The lines are a tree under Root: the NPC speaks first, then player replies, in turn.
 2. Add a line: `choose_item` ["Root"] with right_click_command "#1", `type_text`, `press_button` OK. To add under a line, use that
    line's row instead of Root. A player reply without text shows as "Continue", or ends the talk if nothing follows.

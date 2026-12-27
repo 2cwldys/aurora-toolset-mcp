@@ -20,9 +20,9 @@ export function nodes(module) {
     { key: 'module', title: module.title || module.name, icon: 'module' },
     group('areas', 'Areas', '', areas, { head: true, add: 'New area (Ctrl+Alt+A)' }),
     group('prints', 'Blueprints', '', blueprints, { head: true, many: Object.values(module.blueprints).flat().length }),
-    group('talks', 'Conversations', '', rows('talk', module.talks), { head: true }),
-    group('scripts', 'Scripts', '', rows('script', module.scripts), { head: true }),
-    group('quests', 'Journal', '', rows('quest', module.quests), { head: true }),
+    group('talks', 'Conversations', '', rows('talk', module.talks), { head: true, add: 'New conversation' }),
+    group('scripts', 'Scripts', '', rows('script', module.scripts), { head: true, add: 'New script' }),
+    group('quests', 'Journal', '', rows('quest', module.quests), { head: true, add: 'New quest' }),
     group('factions', 'Factions', '', module.factions.map((title, n) => ({ key: `faction:${n}`, title, icon: 'faction', where: 'Factions' })), { head: true }),
   ].filter((one) => one.key === 'module' || one.many || one.add);
 }

@@ -1835,14 +1835,16 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook".
 
     {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.
-    A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away."""
+    A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away.
+    A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
+    One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
         values, wears = meant.worn(values, wears)
     wears, forged, pictures = armed(wears, who=(what.rpartition(">")[2].strip(), lambda: jobs().fields_of(what)))
     work = jobs()
-    done = work.properties(what, values or {}, wears)
+    done = with_talks(lambda: work.properties(what, values or {}, wears))
     done = done if any(len(part) > 200 for part in done) else ["Set and saved: " + ", ".join(done)]
     return shown("\n".join([*done, *work.notes, *forged])) + pictures
 
@@ -1952,11 +1954,16 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
     the NPC says next. Optional: "if", "do": scripts of the module or the game, none invented, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
     "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav". Colors: guide('colors').
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "<emote>*nods*</emote> Sleep well."}]}, {"text": "No."}]}]"""
+    return shown("\n".join(with_talks(lambda: jobs().conversation(name, lines, speaker))))
+
+
+def with_talks(does):
+    """Does it. Before the yes, the page shows what is said by then in each talk that it has written"""
     before = {**now().check.kept} if isinstance(session, rehearsal.OnStage) else None
-    said = "\n".join(jobs().conversation(name, lines, speaker))
+    said = does()
     if before is not None:
         session.pages += read_first(before, session.check.kept)
-    return shown(said)
+    return said
 
 
 def read_first(before, after):
@@ -2131,7 +2138,7 @@ def write_script(name: str, code: str):
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
-    return act("write_script", script=name, code=footprint.on_script(code))
+    return act("write_script", script=name, code=colortext.in_script(code) if themselves else footprint.on_script(code))  # what somebody writes with their own hand has no line of ours
 
 
 untouched = {}  # script -> what it was before the agent's changes, until they compile: hints are only about what it wrote
@@ -2458,6 +2465,9 @@ def make_script(name: str, code: str):
     write_script(script, code)
     told = compile_script(script)
     if not str(told[0]).startswith("COMPILED"):
+        if themselves and windowless():  # who writes with their own hand goes on later with what isn't finished yet. For an agent the editor stays open, to mend it
+            drv.act("button", {"text": "Exit"})
+            jobs().saved()
         return told
     drv.act("button", {"text": "Exit"})
     jobs().waiting()

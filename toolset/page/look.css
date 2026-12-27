@@ -105,7 +105,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #tree .head > i + .add { margin-left: 2px; }
 #tree .head > span + .add { margin-left: auto; }
 :is(#tree, #palette) .none { padding: 12px 14px; color: var(--soft); }
-#middle { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: #14171f; color: #ece7db; --ink: #ece7db; --soft: #a3a9b8; --gold: #dcb767; --light: #f5d995; --line: rgb(255 255 255 / 11%); --glass: rgb(18 21 29 / 78%); }
+#middle { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: #14171f; color: #ece7db; --ink: #ece7db; --soft: #a3a9b8; --gold: #dcb767; --light: #f5d995; --line: rgb(255 255 255 / 11%); --edge: rgb(255 255 255 / 17%); --glass: rgb(18 21 29 / 78%); }
 #stage { position: relative; min-height: 0; overflow: hidden; }
 #view { display: block; width: 100%; height: 100%; outline-offset: -3px; cursor: grab; touch-action: none; }
 #view:active { cursor: grabbing; }
@@ -127,7 +127,10 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #signs button { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px; padding: 3px; opacity: .8; pointer-events: auto; border-radius: 50%; background: rgb(18 21 29 / 72%); border-color: rgb(255 255 255 / 28%); color: #d6d9e2; }
 #signs button:hover, #signs button[aria-pressed=true] { opacity: 1; background: #dcb767; border-color: #dcb767; color: #241b07; z-index: 1; }
 #signs svg { width: 14px; height: 14px; display: block; }
-#read { position: absolute; inset: 0; padding: 74px max(24px, 50% - 400px) 40px; overflow: auto; background: #14171f; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+#stage:has(#read:not([hidden])) { background: #14171f; }
+#stage:has(#read:not([hidden])) :is(#view, #signs) { visibility: hidden; }
+#stage:has(#read:not([hidden])) #over { left: max(24px, 50% - 400px); }
+#read { position: absolute; inset: 66px 0 0; isolation: isolate; padding: 8px max(24px, 50% - 400px) 40px; overflow: auto; background: #14171f; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
 #read .part { padding: 7px 10px; border-radius: 9px; border-left: 3px solid transparent; }
 #read .part + .part, #read details { margin-top: 5px; }
 #read p { line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
@@ -144,6 +147,60 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #read .below { margin: 5px 0 8px 12px; padding-left: 12px; border-left: 1px solid var(--line); }
 #read pre, #first pre { margin: 4px 0 0; padding: 12px; overflow: auto; background: rgb(0 0 0 / 28%); border-radius: 9px; font: 13px/1.55 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; }
 #read .found { outline: 2px solid var(--gold); }
+#read .acts { position: sticky; top: -8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 -8px 10px; padding: 8px; background: inherit; }
+#read:has(.talk, .play) { background: #14171f; }
+#read .acts button, #read .play li button { padding: 4px 11px; border: 1px solid var(--edge); border-radius: 7px; font-size: 13px; }
+#read .acts .far { margin-left: auto; }
+#read:has(.talk, .play):focus-visible { outline: none; } /* the chosen line has the frame */
+#read .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; margin: 3px 0 3px calc(20px * min(var(--deep-in, 0), 14)); padding: 5px 10px; border: 1px solid transparent; border-left: 3px solid var(--gold); border-radius: 8px; background: rgb(220 183 103 / 7%); line-height: 1.45; cursor: pointer; }
+#read .line.player { border-left-color: #7fa6d8; background: rgb(127 166 216 / 8%); }
+#read .line:hover { border-color: var(--edge); border-left-color: var(--gold); }
+#read .line.player:hover { border-left-color: #7fa6d8; }
+#read .line[aria-selected=true] { outline: 2px solid var(--gold); }
+#read .line.held { outline: 2px dashed var(--soft); }
+#read .line > i { font-size: 11.5px; font-style: normal; color: var(--faint); }
+#read .line > b { font-size: 12.5px; font-weight: 600; color: var(--gold); }
+#read .line.player > b { color: #a9c6ec; }
+#read .line > span:not(.notes) { flex: 1 1 60%; overflow-wrap: anywhere; }
+#read .line.leads > span:not(.notes), #read .silent { font-style: italic; color: var(--soft); }
+#read .line .notes { display: flex; flex-wrap: wrap; gap: 5px; }
+#read .notes > * { padding: 0 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; font-style: normal; color: var(--soft); }
+#read .notes button { color: var(--light); border-color: rgb(220 183 103 / 45%); }
+#read .line.new { cursor: default; }
+#read .line.new input { flex: 1; min-width: 0; }
+#read:has(.code) { padding-bottom: 14px; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); } /* a long line of help pushes nothing aside */
+#read:has(.code) .acts { position: static; flex-wrap: nowrap; align-items: center; }
+#read:has(.code) .acts button { flex: none; }
+#read .help { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--soft); }
+#read .help b { font: 13px Consolas, "DejaVu Sans Mono", monospace; color: var(--light); }
+#read .code { display: grid; grid-template-columns: auto 1fr; overflow: auto; background: rgb(0 0 0 / 28%); border: 1px solid var(--line); border-radius: 9px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+#read .code pre, #read .code textarea { margin: 0; padding: 10px 12px; border: 0; border-radius: 0; background: none; overflow: hidden; font: 14px/1.5 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; white-space: pre; }
+#read .code .numbers { position: sticky; left: 0; z-index: 1; padding-right: 10px; text-align: right; color: var(--faint); background: #11141b; user-select: none; }
+#read .code .numbers .wrong { color: #ffb3a1; background: rgb(255 120 90 / 25%); }
+#read .code .both { position: relative; min-width: 0; }
+#read .code .both > pre { position: absolute; left: 0; top: 0; pointer-events: none; }
+#read .code textarea { display: block; position: relative; resize: none; color: transparent; caret-color: #fff; outline: none; }
+#read .code:focus-within { border-color: var(--gold); }
+#read .code .comment { color: #8fa58a; }
+#read .code .text { color: #e8b98a; }
+#read .code .number { color: #b9d7a0; }
+#read .code .key { color: #d9a0e0; }
+#read .code .kind { color: #7fc7d9; }
+#read .code .known { color: #f0dc9c; }
+#read .offer { position: absolute; left: 10px; top: 12px; z-index: 3; display: grid; padding: 4px; background: #232838; border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%); font: 14px/1.5 Consolas, "DejaVu Sans Mono", monospace; }
+#read .offer button { padding: 1px 10px; border-radius: 5px; text-align: left; }
+#read .offer button[aria-pressed=true] { background: var(--press); color: var(--light); }
+#read .faults { margin-top: 8px; padding: 6px; border: 1px solid #a8584a; border-radius: 9px; background: #2a1c1c; }
+#read .faults > * { display: block; width: 100%; padding: 4px 8px; text-align: left; line-height: 1.45; }
+#read .faults i { display: block; font-size: 13px; font-style: normal; color: var(--soft); }
+#read .play { max-width: 620px; margin: 8vh auto 0; }
+#read .play .said { margin-bottom: 14px; color: #a9c6ec; }
+#read .play > b { color: var(--gold); }
+#read .play .says { margin: 4px 0 8px; font-size: 19px; }
+#read .play em { display: block; font-size: 12.5px; font-style: normal; color: var(--soft); }
+#read .play ol { margin: 18px 0 0; padding-left: 26px; }
+#read .play li { margin: 7px 0; }
+#read .play li button { width: 100%; padding: 8px 14px; text-align: left; font-size: 15px; }
 
 #found { display: flex; flex-direction: column; height: clamp(150px, 34vh, 420px); border-top: 1px solid var(--line); background: #181c26; }
 #found > header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px 18px; }
@@ -217,6 +274,22 @@ input[type=color] { width: 58px; height: 30px; padding: 2px; }
 .rows .entry p b { color: var(--ink); }
 .rows .entry label { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 textarea { resize: vertical; line-height: 1.4; }
+.field .both { display: flex; gap: 6px; min-width: 0; }
+.field .both > input { flex: 1; min-width: 0; }
+.field .both > button { flex: none; padding: 3px 9px; border-color: var(--edge); font-size: 13px; }
+.field:is(.functions, .page) { display: block; }
+.field:is(.functions, .page) > label { display: none; }
+.functions .picks { margin-top: 8px; }
+.functions details { border-bottom: 1px solid var(--line); padding: 5px 2px; }
+.functions summary { cursor: pointer; font: 13.5px Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+.functions code { display: block; margin: 6px 0; font: 12.5px/1.5 Consolas, "DejaVu Sans Mono", monospace; color: var(--light); overflow-wrap: anywhere; }
+.functions details p { font-size: 13px; color: var(--soft); line-height: 1.45; }
+.functions details button { margin: 6px 0; padding: 3px 11px; border-color: var(--edge); font-size: 13px; }
+.leaf .part { margin-bottom: 10px; }
+.leaf p { display: block; margin-bottom: 5px; font-size: 13px; color: var(--soft); }
+.leaf .marks { display: flex; flex-wrap: wrap; gap: 5px; }
+.leaf .marks > * { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 12.5px; overflow-wrap: anywhere; text-align: left; }
+.leaf .marks button { color: var(--light); border-color: rgb(220 183 103 / 45%); }
 #right textarea { field-sizing: content; min-height: 5.6em; max-height: 19em; } /* as high as what stands in it */
 
 /* ---- somebody else wrote it ---- */

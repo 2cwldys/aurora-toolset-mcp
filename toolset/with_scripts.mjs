@@ -1,0 +1,85 @@
+// A script by hand: begun, typed with the names that the page offers, saved with a mistake in it, mended where the compiler points to, and written into the module when one goes on. And one that a line of a talk asks
+// for, from the button beside its field. In a real browser without a window, see test_by_hand.py
+import { drive } from '../aurora_mcp/phone_browser.mjs';
+import { atHand } from './at_hand.mjs';
+
+const url = process.argv[5];
+
+drive(async ({ call, run, shot }) => {
+  const { until, calm, worked, begin } = atHand({ call, run, shot }, 'with_scripts');
+  const box = "document.querySelector('#read .code textarea')";
+  const keys = async (key, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, modifiers }); };
+  const type = (text) => call('Input.insertText', { text });
+  const state = async () => ({ code: await run(`return ${box}?.value`), at: await run("return document.documentElement.dataset.shown"), undo: await run("return $('undo').disabled ? '' : $('undo').title"),
+    faults: await run("return [...document.querySelectorAll('#read .faults > *')].map((one) => one.innerText)"), told: await run("return $('notice').classList.contains('on') ? $('notice').textContent : ''"),
+    wrong: await run("return [...document.querySelectorAll('#read .numbers .wrong')].map((one) => one.textContent.trim())") });
+  const begun = async (name, kind) => {
+    await until("$('ask').open && document.querySelector('#ask [name=kind]')");
+    const first = await run("return document.querySelector('#ask [name=kind]').value");
+    await run(`document.querySelector('#ask [name=name]').value = '${name}'; if (${kind !== undefined}) document.querySelector('#ask [name=kind]').value = '${kind}'`);
+    await worked(() => run("document.querySelector('#ask .first').click()"));
+    return first;
+  };
+  const out = {};
+
+  await begin(url);
+  await run("document.querySelector('#tree [data-key=scripts] .add').click()");
+  await begun('Ring_Bell', 0);
+  await until(`document.documentElement.dataset.shown === 'script:ring_bell.nss' && ${box}`);
+  await calm();
+  out.begun = await state();
+
+  await run(`${box}.focus(); ${box}.setSelectionRange(${box}.value.indexOf('{') + 2, ${box}.value.lastIndexOf('}') + 1)`);
+  await type('    Speak');
+  await until("!document.querySelector('#read .offer').hidden");
+  out.offered = await run("return [...document.querySelectorAll('#read .offer button')].map((one) => one.innerText)");
+  await keys('Tab');
+  await type('("Ding"');
+  out.help = await run("return document.querySelector('#read .help b')?.innerText");
+  await type(')');
+  await keys('Enter');
+  await keys('}'); // it goes back by itself to where the block begins
+  out.typed = await state();
+  await run(`${box}.setSelectionRange(${box}.value.length, ${box}.value.length)`);
+  await shot('with_scripts_typed');
+  await worked(() => keys('F7'));
+  await until("document.querySelector('#read .faults button')");
+  out.wrong = await state();
+  await shot('with_scripts_wrong');
+  await run("document.querySelector('#read .faults button').click()");
+  out.marked = await run(`return ${box}.value.slice(${box}.selectionStart, ${box}.selectionEnd)`);
+  await run(`const at = ${box}.value.indexOf('("Ding")') + 8; ${box}.focus(); ${box}.setSelectionRange(at, at)`);
+  await type(';');
+  await worked(() => run(`document.querySelector('#tree [data-key="talks"]').click(); document.querySelector('#tree [data-key="talk:talk.dlg"]').click()`)); // it is written when one goes on
+  await until("document.documentElement.dataset.shown === 'talk:talk.dlg'");
+  await calm();
+  out.left = await run("const { read } = await import('./page/small.js'); return { ...await read('choices', 'code of ring_bell.nss'), undo: $('undo').title }");
+
+  await run("document.querySelector('#read [data-way=\"1.1\"] span').click()");
+  await until("document.querySelector('#right h2')?.innerText === 'Line 1.1'");
+  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Text Appears When').click()");
+  await run("[...document.querySelectorAll('#right .both button')].find((one) => one.innerText === 'New').click()");
+  out.asks = await begun('may_leave');
+  await until(`document.documentElement.dataset.shown === 'script:may_leave.nss' && ${box}`);
+  await calm();
+  out.condition = await state();
+  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Where it hangs').click()");
+  await until("document.querySelector('#right .leaf button')");
+  out.hangs = await run("return document.querySelector('#right .leaf').innerText");
+  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Functions').click()");
+  await run("const search = document.querySelector('.functions input'); search.value = 'speak string'; search.dispatchEvent(new Event('input'))");
+  await until("document.querySelector('.functions summary')");
+  out.found = await run("return document.querySelector('.functions summary').innerText");
+  await shot('with_scripts_condition');
+  await run("document.querySelector('#right .leaf button')?.click()");
+
+  await run(`document.querySelector('#tree [data-key="script:ring_bell.nss"]')?.click() ?? document.querySelector('#tree [data-key=scripts]').click()`);
+  await run(`document.querySelector('#tree [data-key="script:ring_bell.nss"]').click()`);
+  await until("document.querySelector('#right h2')?.innerText === 'ring_bell'");
+  await worked(() => run("[...document.querySelectorAll('#right .acts button')].find((one) => one.innerText === 'Take away').click()"));
+  out.gone = await run(`return document.querySelector('#tree [data-key="script:ring_bell.nss"]') === null`);
+
+  for (let n = 0; n < 12 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
+  out.undone = await run("return $('undo').disabled");
+  return out;
+});
