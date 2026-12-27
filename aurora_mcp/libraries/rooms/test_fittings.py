@@ -70,6 +70,19 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.heard("a merchant with barrels around him"), [("barrels", "thing", 2, "")])
         self.assertEqual(self.heard("a king sits at the table"), [])
 
+    def test_what_the_game_has_and_no_word_found(self):
+        """All of these stand ready in the game, and the count said that nobody knows them"""
+        self.assertEqual([words for words, kind, *_ in self.heard("a cave with cobwebs, three eggs, two corpses, a furnace, bear skins and a chandelier") if kind == "thing"], ["cobwebs", "three eggs", "two corpses", "a furnace", "bear skins", "a chandelier"])
+        self.assertEqual([furniture.of_words(words) if hasattr(furniture, "of_words") else [role for *_, role in furniture.spans(words)] for words in ("a nest with three eggs", "a big pyre", "a mountain of gold", "a cake")], [["nest with eggs"], ["pyre"], ["treasure"], ["food"]])
+        self.assertEqual(self.heard("Smoke rises from the chimney")[0][:2], ("Smoke", "thing"))
+        self.assertNotIn("smoke", [words for words, *_ in self.heard("two guests smoke")])
+        self.assertEqual(self.heard("Four kobolds guard the entrance with spears"), [])  # they hold them
+        self.assertEqual([words for words, kind, *_ in self.heard("a hall where eight chairs stand in the middle") if kind == "thing"], ["eight chairs"])
+
+    def test_a_fire_is_a_fire_whatever_it_is_called(self):
+        fire = demands.Demand("a great fire", "thing")
+        self.assertEqual([fittings.checks(fire, area(thing("", 5, 5, name=name)), ("hall",))[0] for name in ("Campfire", "Fireplace", "Barrel")], [THERE, THERE, MISSING])
+
     def test_how_it_is_brought(self):
         self.assertIn('furnish(area="AREA", what="food on the table")', [one.how for one in demands.heard("food on the table")])
 
@@ -105,6 +118,11 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.states("food on the table", area(*DINING, thing("food", 5, 5, 0)))[-1], ("on the table", WRONG))
         self.assertEqual(self.states("food on the table", area(*DINING, thing("food", 15, 5, 0.9)))[-1], ("on the table", WRONG))
         self.assertEqual(self.states("food on the table", area(*DINING))[-1], ("on the table", MISSING))
+
+    def test_what_hangs_on_a_wall_is_where_it_was_wished(self):
+        """No file has a thing called wall, so "spears on the walls" was asked for again and again, and there were twelve racks"""
+        self.assertEqual(self.states("banners on the walls", area(thing("banner", 5, 5), thing("banner", 9, 5)))[-1], ("on the walls", THERE))
+        self.assertEqual(self.states("banners on the walls", area())[-1], ("on the walls", MISSING))
 
     def test_others_can_ask_for_its_things(self):
         self.assertEqual([demands.spot(one) for _, one in demands.meant("the throne", area(*DINING), ("hall",))], [(2, 5, 0)])

@@ -405,6 +405,16 @@ class Furnishing(unittest.TestCase):
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
 
+    def test_food_finds_its_table(self):
+        """"Food" and "wine" went into the room that has no table, and there was no room for them, though the table stood next door"""
+        plan, area, _ = self.planned("two chambers, empty")
+        self.assertIn("No table was there, so one came along", plan.fitted_out(area, "food"))
+        plan, area, _ = self.planned("two chambers, empty")
+        for n in [n for n, tiles in plan.shaped.rooms.items() if len(tiles) > 3]:
+            plan, area, _ = self.planned("two chambers, empty")
+            plan.fitted_out(area, "a table", str(n))
+            self.assertRegex(plan.fitted_out(area, "wine")[0], rf"room {n} of .* 1 bottle", n)
+
     def test_what_comes_later_leaves_the_way_to_the_altar_free(self):
         """A dining table stood across the aisle of a chapel, for that was the largest open floor"""
         plan, area, _ = self.planned("a great chapel")  # all of it is altar, pews and aisle

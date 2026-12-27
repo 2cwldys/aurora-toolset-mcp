@@ -5,11 +5,11 @@ call: make_person(who="King Aldric: an old king with a white beard in a crimson 
 call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric", area="Royal Hall", next_to="King Aldric")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
-accepted: after update 217, 2026-12-25, bac0cb6c: the small game has an invisible thing to sit on now, so what is made there gets the next row of the table
 accepted: after update 233, 2026-12-25, fb7f04ab: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 287, 2026-12-26, 7be2be14: its blueprint goes into the module itself now, where the toolset can open and change it
 accepted: after update 321, 2026-12-26, 6535a7a5: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 35436f7c: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, 15c3b08c: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 8 x 8 tiles
@@ -30,7 +30,7 @@ said 2
 said 3
   - Placed in royalhall and saved, nothing more to do: OK: placeable Goblet of Aldric at (8.16, 15.24) m.
   - Goblet of Aldric stands on the long table before King Aldric
-  - Made 'Goblet of Aldric', blueprint goblet_aldric, scenery, 0.12 x 0.12 x 0.22 m. Goblet, 0.12 x 0.12 x 0.22 m, of gold, with red gem. Size 0.12 x 0.12 x 0.22 m (wide, deep, tall), 392 triangles. People walk through it: it has no walk map. placeables.2da row 210, blueprint goblet_aldric, static.
+  - Made 'Goblet of Aldric', blueprint goblet_aldric, scenery, 0.12 x 0.12 x 0.22 m. Goblet, 0.12 x 0.12 x 0.22 m, of gold, with red gem. Size 0.12 x 0.12 x 0.22 m (wide, deep, tall), 392 triangles. People walk through it: it has no walk map. placeables.2da row 222, blueprint goblet_aldric, static.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: make_thing again with name='Goblet of Aldric'. To go on by hand in Blender: HOME/data/for_blender/things/goblet_aldric.glb, then make_placeable.
   picture: 990 x 346
@@ -42,7 +42,7 @@ module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, talk
   crimson.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 97, Cloth2Color 97, Leather1Color 97, Leather2Color 97, LocalizedName "Crimson Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
-  goblet_aldric.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Goblet of Aldric", Static 1
+  goblet_aldric.utp: Appearance 222, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Goblet of Aldric", Static 1
   king_aldric.utc
     fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -245,5 +245,5 @@ hak my_things
   goblet_aldric.mdl: 392 triangles, 0.12 x 0.12 x 0.22 m
     pictures: goblet_aldric 392 triangles
   goblet_aldric.pwk: 0 triangles
-  placeables.2da: 211 rows
-    row 210, new: Label "Goblet of Aldric", ModelName goblet_aldric
+  placeables.2da: 223 rows
+    row 222, new: Label "Goblet of Aldric", ModelName goblet_aldric

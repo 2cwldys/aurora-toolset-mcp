@@ -732,6 +732,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Verbs of a list were things to make** (`wished.DOES`): "one shovels coal" brought a shovel, "a man walks to and fro" a thing of that name. Test: `test_what_they_do_is_no_thing`.
 - **A hint with gaps is a call that nobody makes** (`spoils.brought`): for "a magic sword" the list said `name="its name"` and `effects=[...]`, and whoever has no model to guess the words of an effect
   made none. Where make_thing lays the item down, the call is ready, with an effect that its words name ("sees the invisible", "against fire"), or +1. Test:
   `test_an_item_with_magic_has_a_call_that_is_ready`.
@@ -1493,6 +1494,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Shields "on the walls" were said to be missing for ever** (`fittings.py`): no thing is called a wall, so the list asked again and again, and twelve racks hung there. Walls, the floor, the ground
+  and the ceiling are where such a thing is anyway. Test: `test_what_hangs_on_a_wall_is_where_it_was_wished`.
+- **Food was refused, and flowers in a garden were pots** (`housing.into_room`): "bread and wine" for a room without a table came to nothing, for neither lies on a floor. They go to the room that has
+  a table, or one comes along and the answer says so. Under the open sky "flowers" are a flower bed. Test: `test_food_finds_its_table`.
+- **What stands ready in the game was not found by its word** (`furniture.CALLED`, `furniture.UNSEEN`): cobwebs, eggs, a pyre, corpses, a chandelier, smoke, bear skins and a furnace were "no thing
+  that is known", and a web or smoke was refused as a model of which nothing is seen, since it has only threads. Look into the palette before a word is called missing. What somebody stands at counts
+  too, without a list: "under an arch", "around the fountain", and a fire that burns. Test: `test_what_the_game_has_and_no_word_found`, `test_what_somebody_stands_at_is_there`,
+  `test_a_fire_is_a_fire_whatever_it_is_called`.
 - **A name that is too long lost its first word** (`sites.titled`): "the lair of an ancient green dragon" was called "of an Ancient Green Dragon". What is left out now stands behind the "of". Test:
   `test_what_is_only_painted_or_around_it_is_no_place`.
 - **The land of a side word gave a place its name and its ground** (`sites.around`, `insides.LAND`, `homes.DRAWN`): "a lighthouse on a rocky coast. .. Outside a boat lies on the beach" was one place

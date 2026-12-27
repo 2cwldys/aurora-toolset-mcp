@@ -177,11 +177,11 @@ class Meant(unittest.TestCase):
 
     def test_a_creature_by_its_own_name_is_nothing_that_looks_alike(self):
         """Three skeletons were a heap of bones, for "skeleton" is a role of the furniture, and a cow was the sign of an inn"""
-        bones = [("Battlefield > Skeletal Remains", "x3_plc_skelwar"), ("Signs > Cow", "sign_cow")]
+        bones = [("Battlefield > Skeletal Remains", "x3_plc_skelwar"), ("Battlefield > Corpse 1", "plc_corpse1"), ("Signs > Cow", "sign_cow")]
         with mock.patch.dict(PALETTE, creature=[*PALETTE["creature"], ("Undead > Skeleton", "nw_skeleton"), ("Animals > Cow", "nw_cow")], placeable=[*PALETTE["placeable"], *bones]):
             sorting = meant.Sorting(Pretend({"hall.git": an_area()}), "hall")
             self.assertEqual([sorting.kind_of(what, None) for what in ("a skeleton", "Skeleton", "three skeletons", "skeletal remains", "a corpse")],
-                             [("creature", "nw_skeleton"), ("creature", "nw_skeleton"), ("somebody", ""), ("placeable", "x3_plc_skelwar"), ("placeable", "x3_plc_skelwar")])
+                             [("creature", "nw_skeleton"), ("creature", "nw_skeleton"), ("somebody", ""), ("placeable", "x3_plc_skelwar"), ("placeable", "plc_corpse1")])
             self.assertEqual(sorting.kind_of("a cow", None)[0], "placeable")  # a thing has just this name as well
             self.assertEqual(sorting.kind_of("a cow", "creature"), ("creature", "nw_cow"))
 

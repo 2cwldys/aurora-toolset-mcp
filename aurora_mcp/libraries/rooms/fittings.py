@@ -24,11 +24,11 @@ REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
-SAME = {"table": "long table|round table|side table", "chair": "armchair|bench|stool", "bench": "chair|armchair", "bed": "large bed|bunk", "rug": "round rug|runner", "runner": "rug", "banner": "great banner", "statue": "great statue",
+SAME = {"flowers": "flower bed", "table": "long table|round table|side table", "chair": "armchair|bench|stool", "bench": "chair|armchair", "bed": "large bed|bunk", "rug": "round rug|runner", "runner": "rug", "banner": "great banner", "statue": "great statue",
         "torch": "brazier", "standing light": "candle", "candle": "standing light", "crate": "chest", "throne": "", "long table": ""}
 
 
-NO_THING = {"stand", "post", "list", "gaming", "musical", "inventory", "mist", "cloud", "blood"}  # names in the palette that are other words in a sentence: "two guards stand there"
+NO_THING = {"the plague", "plague", "pack", "stand", "post", "list", "gaming", "musical", "inventory", "mist", "cloud", "blood"}  # names in the palette that are other words in a sentence: "two guards stand there"
 HIM = re.compile(r"(?:him|her|them|it|me|us|you|each|all)\b", re.I)
 
 
@@ -37,10 +37,15 @@ def rows():
     return palette.rows("placeable", bench.own_files() if now else {}, tuple(bench.module_haks()) if now else ())
 
 
+IN_HAND = re.compile(r"\b(?:guards?|stands?|sits?|waits?|patrols?|walks?|watch(?:es)?|attacks?|fights?)\b[^,.;:!?\n]*\bwith\s+(?:(?:an?|their|his|her|two)\s+)?(?:[\w-]+\s+)?$", re.I)  # "four guard the entrance with spears": these are in their hands, and no rack of them
+RISES = re.compile(r"(?:^|[.;,!?\n]\s*|\b(?:and|full of|thick|black|of)\s+)$", re.I)  # "Smoke rises from the chimney", but "two guests smoke"
+
+
 def named(text):
     """[(start, end)] of the things that these words ask for, by the words for furniture and the names in the palette"""
     low = text.lower()
-    found = [(start, end) for start, end, _ in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar"]
+    found = [(start, end) for start, end, role in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar" or low[start:end] == "smoke" and RISES.search(low[:start])]
+    found = [(start, end) for start, end in found if not (re.fullmatch(furniture.CALLED["lances"], low[start:end]) and IN_HAND.search(low[:start]))]
     names = "|".join(sorted((re.escape(name) for name in furniture.names_in(rows()) if name.split()[0] not in furniture.VAGUE and name not in naming.MORE and name not in NO_THING), key=len, reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{names})s?(?![\w'’-])", low):
         if all(hit.end() <= a or hit.start() >= b for a, b in found) and not REFERS.search(low[:hit.start()]):
@@ -71,6 +76,8 @@ def hears(wish, so_far=()):
             continue
         if re.fullmatch(demands.SHADES, wish[start:end], re.I) and not re.search(r"\bof\s+$", wish[:start], re.I):  # "banners in blue and gold"
             continue
+        if (does := re.search(r"\s+(?:stands?|lies?|hangs?)$", wish[start:end], re.I)) and does.start():  # "eight chairs stand in the middle"
+            end = start + does.start()
         begin, one = demands.whole(wish, start), furniture.one_of(wish[start:end].lower())
         if not free(begin, end):
             begin = start
@@ -117,8 +124,8 @@ def items_like(words):
     one = furniture.one_of(text.split()[-1]) if text.split() else ""
     if not spans and len(one) < 3:
         return None
-    roles = {role for span in spans for role in (span, *SAME.get(span, "").split("|")) if role}
-    said = {re.escape(text), re.escape(furniture.one_of(text)), re.escape(one), *(furniture.CALLED[role] for role in spans if role in furniture.CALLED), *([EATEN] if "food" in spans else [])}
+    roles = {role for span in spans for role in (span, *SAME.get(span, "").split("|")) if role} | ({"campfire", "fireplace", "pyre"} if one == "fire" else set())  # "a great fire burns there"
+    said = {re.escape(text), re.escape(furniture.one_of(text)), re.escape(one), *(furniture.CALLED[role] for role in spans if role in furniture.CALLED), *([EATEN] if "food" in spans else []), *(["(?:camp|bon) ?fire|fire ?place"] if one == "fire" else [])}
     own = rf"\b(?:{'|'.join(sorted(said))})(?:e?s)?\b(?! of drawers)"  # "a wooden open box" is a crate, and a chest of drawers is no chest
     return lambda item: bool(roles & item.roles) or bool(re.search(own, item.words))
 
@@ -184,6 +191,8 @@ def thing_checked(demand, plan, files, areas):
         its = items_like(demand.about)
         if not its or not place:
             return None
+        if re.search(r"\b(?:walls?|floors?|ground|ceilings?)$", place[2], re.I):  # nothing in the files is called so, and that is where furnish puts it
+            return (THERE, "") if any(its(item) for _, item in items) else (MISSING, f"no {demand.about} there")
         most, how = APART.get(place[1].lower(), NEAR), place[1].lower()
         there = [(area, item) for area, item in items if its(item)]
         others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]

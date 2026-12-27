@@ -719,7 +719,8 @@ TABLES = ("long table", "round table", "table")
 INSTEAD = {"throne": ("throne", "armchair", "chair"), "armchair": ("chair", "stool"), "large bed": ("bed", "bunk"), "great statue": ("statue",), "great banner": ("banner",)}  # what gives way to something better, if there is no other place
 ON_TOP = ("plate", "cup", "candle", "food", "bottle", "books", "open book", "scales", "crystal ball", "maps", "scroll", "flowers")
 HANGING = ("banner", "great banner", "painting", "trophy", "shield", "torch", "wall map", "dartboard", "window")
-LYING = ("bones", "skulls", "mushrooms", "treasure", "skeleton", "rock", "web", "bedroll", "log", "hay", "fish")
+TOPS = ("long table", "table", "round table", "side table", "desk", "altar", "bar", "counter", "night table", "sideboard")  # what these can stand on
+LYING = ("flower bed", "bones", "skulls", "mushrooms", "treasure", "skeleton", "rock", "web", "bedroll", "log", "hay", "fish")
 FREE = ("altar", "lectern", "pedestal", "fountain", "orb", "campfire", "tomb", "coffin", "bar", "counter", "throne", "anvil", "dummy", "drum", "harp", "easel", "sawhorse", "vat", "cauldron")  # nothing has to be behind them
 USUAL = {"altar": "head", "throne": "head", "great statue": "head", "lectern": "head", "campfire": "middle", "fountain": "middle", "orb": "middle", "long table": "middle", "round table": "middle",
          "table": "middle"}  # where something new belongs in a room, if nobody says it. All others stand at a wall
@@ -765,7 +766,7 @@ def extra(a, role, many, where=""):
     if role == "throne" and where in ("", "head", "beside throne"):
         return thrones(a, many, where)
     if role in ON_TOP:
-        tops = [thing for thing in a.things if thing.piece.top and not thing.up and thing.role in ((other,) if beside else ("long table", "table", "round table", "side table", "desk", "altar", "bar", "counter", "night table", "sideboard"))]
+        tops = [thing for thing in a.things if thing.piece.top and not thing.up and thing.role in ((other,) if beside else TOPS)]
         for n in range(max(many, len(tops)) if where == "top" and tops else many):
             if tops:
                 thing = tops[n % len(tops)]

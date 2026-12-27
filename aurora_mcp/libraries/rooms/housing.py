@@ -167,7 +167,16 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost):
     n, tiles, near = plan.room_called(area, where, recipe, anew)
     there = placed.standing(kept[f"{area}.git"], walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), store)[0]
     inside = lambda x, y, tiles: (int(x // TILE), int(y // TILE)) in tiles
-    out, those = [], [thing for thing in there if not recipe and interiors.near_it(thing, asks)]
+    if not goal.set.interior:  # nobody puts vases on a lawn
+        asks = [("flower bed" if role == "flowers" and not its else role, many, its) for role, many, its in asks]
+    along = []
+    if not where and not recipe and asks and all(role in interiors.ON_TOP for role, many, _ in asks if many):  # food, wine and candles stand on a table, wherever it is
+        tables = [thing for thing in there if thing.piece.top and not thing.up and thing.role in interiors.TOPS]
+        if tables and not any(inside(thing.x, thing.y, tiles) for thing in tables):
+            n, tiles, _ = plan.room_called(area, f"{tables[-1].x}, {tables[-1].y}")
+        elif not tables:
+            asks, along = [("table", 1, ""), *asks], ["No table was there, so one came along"]
+    out, those = along, [thing for thing in there if not recipe and interiors.near_it(thing, asks)]
     if those and not any(inside(thing.x, thing.y, tiles) for thing in those):  # "two statues beside the throne": in the room where the throne is, whatever number was given
         n, tiles, near = plan.room_called(area, f"{those[0].x}, {those[0].y}")
         out += [f"In room {n}, for there is the {those[0].role}"] * bool(where)

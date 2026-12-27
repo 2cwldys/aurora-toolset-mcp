@@ -23,7 +23,7 @@ GOODS = (
     ("wines?|beers?|ales?|mead", "Wine", "Wine Seller", "a fat man in a red outfit", "tm_pl_btlgreen", "nw_storebar01", "Wine from the southern hills! One cup, and the world is a better place."))
 ANY = ("", "Market", "Merchant", "a man in a brown outfit", "", "nw_storgenral001", "Look at my goods! You will find nothing better today.")
 NAMES = "|".join(row[0] for row in GOODS)
-STALLS = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?P<stalls>(?:market )?(?:stalls?|stands|booths))\b(?P<rest>[^.;!?\n]*)", re.I)
+STALLS = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?P<stalls>(?:market )?(?:stalls?|(?<!s )stands|booths))\b(?P<rest>[^.;!?\n]*)", re.I)
 SOMEBODY = re.compile(r"\beach\s+(?:one\s+)?(?:of them\s+)?(?:with|has)\s+(?:somebody|someone|an?\s+(?:seller|merchant|trader|vendor))\b[^.;!?\n]*", re.I)
 SELLS = re.compile(rf"\bsells?\s+(?:(?:his|her|their|some|the|fresh)\s+)*(?P<what>[\w'-]+)(?:\s+(?:at|from|behind)\s+(?P<stall>(?:an?|the|his|her)\s+(?:[\w-]+\s+)?(?:stall|stand|booth|counter|table)))?", re.I)
 MIDDLE = re.compile(r"\b(?:fountain|well)\b", re.I)
