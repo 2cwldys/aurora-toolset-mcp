@@ -35,7 +35,10 @@ Here you say nothing, you click. This is what is there today:
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
-| Play it | **Hand over**, which says where it lies and what opens it |
+| See what a script does | **Try it**, or F9, in the script |
+| Hear a conversation through | Choose it and press **Play** |
+| Find out how something is done | **Help** at the top, and type |
+| Play it in the game | **Hand over**, which says where it lies and what opens it |
 
 The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
 
@@ -139,7 +142,7 @@ Marta shall offer a bed, and let the player say no.
 3. **Two ways?** *Add one beside it*, or Shift+Insert. Ctrl+Up and Ctrl+Down put the answers in order.
 4. **Back to an earlier line.** Copy that line, choose the answer that shall lead there, and press *Paste as link*. It goes on there, and you don't write anything twice.
 5. **What hangs on a line** stands at the right, in the tabs you know: when it appears, which script it runs, its sound, its movement, and the quest it writes into the journal.
-6. **Play it through.** You click the answers as a player does. Scripts don't run there, so a line that only appears under a condition says which one.
+6. **Play it through** with **Play**: you click the answers as a player does, and the scripts behind the lines run. [Try it at once](#try-it-at-once) says what you read.
 
 <div align="center">
 <img src="../../docs/images/toolset_talk.webp" alt="The conversation of Marta Reed, line by line. What she says has a yellow edge, what the player says a blue one. Beside A bed for the night stands: when has_five_gold. Below Soup sounds good the talk goes on at line 1. At the right are the settings of the chosen line" width="100%">
@@ -226,6 +229,18 @@ Press **Make it**, and the thing stands in the area before you, with light aroun
 - Without this window everything is as it was: the page opens in the browser.
 
 Your agent can do more in the module than this window yet. [The whole list](../../docs/TOOLSET_PARITY.md) names each thing that the Aurora toolset and Moonglow have, and whether it is here already.
+
+## Help while you work
+
+Press **Help** at the top and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them. It needs no net and sends nothing. The pages that it links to are on GitHub.
+
+## Armor and weapons from Blender
+
+What somebody wears can be a model of your own: boots, a helmet, a breastplate, a shield, a hammer. You ask your agent for a start, shape it in Blender, and it comes back as an item that every people can wear. It is shown to you first, here in the window, too. [Equipment, slot by slot](../libraries/equipment/study/slot_by_slot.md) has each place on the body.
+
+<div align="center">
+<img src="../../docs/images/modeled_worn.webp" alt="An elven woman from the front and from behind in steel plate with a long blue cloak and a round shield, and a dwarf in leather armor with a heavy stone hammer. Breastplate, cloak, shield, belt, boots and hammer were modeled in Blender" width="100%">
+</div>
 
 ## When it goes wrong
 

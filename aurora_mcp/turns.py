@@ -37,6 +37,7 @@ LATER, NO_WINDOW = 0x4000, getattr(subprocess, "CREATE_NO_WINDOW", 0)  # LATER: 
 mine = threading.local()
 GAMES = re.compile(r"\\(?:steamapps\\common|epic games|gog games|gog galaxy\\games|xboxgames|riot games)\\")
 NO_GAME = re.compile(r"\\(?:neverwinter nights|wallpaper_engine|steamworks shared|blender|launcher|epic online services)\\")  # they lie there, too: the toolset, and what runs all day
+WINDOWS_ERRS = re.compile(r"\\appdata\\|\\(?:microsoft vs code|discord|windows)\\")  # Windows takes an editor or a chat for a game, too, and those run all day
 seen_game = [-1e9, ""]  # when it was asked, and the answer
 
 
@@ -184,11 +185,29 @@ def programs():
     return out
 
 
+def known_to_windows():
+    """The programs that Windows has recognized as games, by their paths in lower case: one that somebody builds or got without a shop lies in no folder of a shop. It is only read"""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"System\GameConfigStore\Children") as those:
+            names, out = [winreg.EnumKey(those, n) for n in range(winreg.QueryInfoKey(those)[0])], set()
+            for name in names:
+                try:
+                    with winreg.OpenKey(those, name) as one:
+                        out.add(str(winreg.QueryValueEx(one, "MatchedExeFullPath")[0]).lower())
+                except OSError:
+                    continue
+    except (ImportError, OSError):
+        return set()
+    return {path for path in out if not NO_GAME.search(path) and not WINDOWS_ERRS.search(path)}
+
+
 def game():
-    """The game that runs now, also in a window, or "": Neverwinter Nights, one from a folder where shops put games, or one that the user named in limits.ini. Programs of this tool are none"""
+    """The game that runs now, also in a window, or "": Neverwinter Nights, one from a folder where shops put games, one that Windows knows as a game, or one that the user named in limits.ini. Programs of this tool are none"""
     if time.monotonic() - seen_game[0] > 3:
         named = {name.strip().lower() for name in ini_now().get("games", "also", fallback="").split(",")} - {""}
-        seen_game[:] = time.monotonic(), next((name for name, path in programs() if name == "nwmain.exe" or name in named or GAMES.search(path) and not NO_GAME.search(path)), "")
+        known = known_to_windows()
+        seen_game[:] = time.monotonic(), next((name for name, path in programs() if name == "nwmain.exe" or name in named or path in known or GAMES.search(path) and not NO_GAME.search(path)), "")
     return seen_game[1]
 
 

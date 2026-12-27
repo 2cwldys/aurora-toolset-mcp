@@ -445,7 +445,7 @@ class World:
         one, other = self.everyone.get(first), self.everyone.get(second)
         return math.dist(one.at, other.at) if one and other and one.area and one.area is other.area else self.ask(f"How many meters are between {self.who(first)} and {self.who(second)}?", 2.0, "part") if one and other else 0.0
 
-    def _GetDistanceToObject(self, its, who):
+    def _GetDistanceToObject(self, its, who, *_):
         return self._GetDistanceBetween(its, self.me.number, who)
 
     def _GetDistanceBetweenLocations(self, its, first, second):

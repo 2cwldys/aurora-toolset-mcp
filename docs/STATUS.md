@@ -13,7 +13,8 @@ Last updated 2026-12-27. "Proven" means done on the real toolset and then confir
 | **There today** | A whole small module, from the first word to the file, with no toolset at all: three areas, eight people, a shop, a quest, a conversation, a magic sword. [How to say it](../aurora_mcp/study/without_the_toolset.md) |
 | **There today** | [A window of its own](../aurora_mcp/study/toolset.md), one double click away, for you alone and with no agent: your module in 3D, the settings of everything in it, palettes, placing and moving with the mouse, somebody or something new in your own words, new areas, undo and redo, a check, and your own module after your yes. [What it has of Aurora and Moonglow](TOOLSET_PARITY.md), line for line |
 | **Tried with it** | Aurora opened it, changed one thing of each kind in its own windows, built it ("No errors found") and saved it. Moonglow's own check found nothing, and it wrote the file back. Nothing was lost or changed either time |
-| **Still missing** | In that window: painting the ground, drawing triggers and encounters, making new blueprints of the kinds that your own words don't make, writing conversations and scripts, changing feats, spells and the powers of items. Your agent can do that meanwhile. [What is open for a whole module without a toolset](WITHOUT_TOOLSET.md#what-is-still-missing-for-a-whole-module-without-a-toolset): nobody has played one yet, and on Linux it takes Wine |
+| **There today** | In that window: the ground painted, triggers and encounters drawn, conversations and scripts written, a script or a whole conversation tried at once without the game, and Help that answers while you type |
+| **Still missing** | In that window: choosing several things at once, making a blueprint out of one that is there, and changing feats, spells and the powers of items. Your agent can do the last two meanwhile. [What is open for a whole module without a toolset](WITHOUT_TOOLSET.md#what-is-still-missing-for-a-whole-module-without-a-toolset): nobody has played one yet, and on Linux it takes Wine |
 | **When is it done?** | When a module made that way opens in Aurora and in Moonglow, is saved there and opens again, with nothing lost or changed, and runs in the game. Only the last of it is open: nobody has played one yet |
 
 ## Proven
@@ -116,6 +117,7 @@ Last updated 2026-12-27. "Proven" means done on the real toolset and then confir
 | Where it may go | Other folders refused without the user's yes, also through links and `..`; every answer to the question tried with a real client; a model that gives itself permission gets nothing |
 
 ## Built, not tried on the real toolset
+- Armor, shields and weapons that are modeled in Blender and worn: looked at with the files of the installed game. Never yet in the real Aurora toolset or in the game, and not on halflings, gnomes and heavy bodies.
 - Seen by nobody in the running game: colors in texts, texts that appear on the screen (compiled with the game's own functions and played in a simulation), and cloaks on people, which the toolset never draws.
 - Recorded instruments for music: fetched, read and played on the computer by tests. Nobody has heard such a tune in the running game.
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press, and so are the buttons that wait for you after it.

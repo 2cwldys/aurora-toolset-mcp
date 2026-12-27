@@ -35,6 +35,22 @@ class Tests(unittest.TestCase):
         with mock.patch.object(turns.sys, "stderr"):
             self.assertEqual(turns.limits(turns.BIG), (4, 40))
 
+    def test_what_windows_takes_for_a_game_by_mistake_is_none(self):
+        if not hasattr(turns.ctypes, "WinDLL"):
+            self.skipTest("only Windows keeps such a list")
+        import winreg
+        paths = [r"C:\Users\Ann\AppData\Local\Chat\chat.exe", r"C:\Program Files\Microsoft VS Code\Code.exe", r"D:\My Own\Castle.exe", None]
+        def value(key, name):
+            if (path := paths[int(str(key))]) is None:
+                raise OSError("this one has no path")
+            return path, 1
+        class Key(str):
+            __enter__, __exit__ = lambda self: self, lambda self, *_: None
+        with mock.patch.multiple(winreg, OpenKey=lambda top, name: Key(name), QueryInfoKey=lambda key: (len(paths), 0, 0), EnumKey=lambda key, n: str(n), QueryValueEx=value):
+            self.assertEqual(turns.known_to_windows(), {r"d:\my own\castle.exe"})
+        with mock.patch.object(winreg, "OpenKey", side_effect=OSError):
+            self.assertEqual(turns.known_to_windows(), set())
+
     def test_a_game_is_seen_also_in_a_window(self):
         shop, own = r"d:\steamapps\common", r"c:\tools"
         for name, path, seen in (("nwmain.exe", "", True), ("hero.exe", rf"{shop}\hero\bin\hero.exe", True), ("nwtoolset.exe", rf"{shop}\neverwinter nights\bin\win32\nwtoolset.exe", False),
@@ -42,6 +58,9 @@ class Tests(unittest.TestCase):
                                  ("epicgameslauncher.exe", r"c:\epic games\launcher\epicgameslauncher.exe", False), ("mine.exe", rf"{own}\mine.exe", False)):
             with self.subTest(name), mock.patch.object(turns, "programs", lambda: [("explorer.exe", r"c:\windows\explorer.exe"), (name, path)]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
                 self.assertEqual(turns.game(), name if seen else "")
+        known = {r"d:\my own\castle.exe"}
+        with mock.patch.object(turns, "programs", lambda: [("castle.exe", r"d:\my own\castle.exe")]), mock.patch.object(turns, "known_to_windows", lambda: known), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+            self.assertEqual(turns.game(), "castle.exe")  # one that somebody builds lies in no folder of a shop, but Windows has recognized it
         (self.home / "limits.local.ini").write_text("[games]\nalso = Mine.exe, other.exe\n", "utf-8")
         with mock.patch.object(turns, "programs", lambda: [("mine.exe", "")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
             self.assertEqual(turns.game(), "mine.exe")

@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 449 | 2026-12-27 | [A first page for whoever just downloaded it](0449-a-first-page-for-whoever-just-downloaded-it.md) |
 | 448 | 2026-12-27 | [Model armor, shields and weapons in Blender, and everybody can wear them](0448-model-armor-shields-and-weapons-in-blender-and-eve.md) |
 | 447 | 2026-12-27 | [The search for secrets takes seconds](0447-the-search-for-secrets-takes-seconds.md) |
 | 446 | 2026-12-27 | [The wiki has a search bar, and Help answers while you type](0446-the-wiki-has-a-search-bar-and-help-answers-while-y.md) |

@@ -26,3 +26,4 @@ You find the page without knowing what it is called, and without leaving what yo
 - The wiki has a search bar and a page Find it with all topics from A to Z
 - A search that answers while you type, in the preview page and our own toolset
 - The list for the search bar is made in a moment, and the Help window is tried in a real browser
+- The Search button of the preview page is tried in a real browser
