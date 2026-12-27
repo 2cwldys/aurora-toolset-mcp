@@ -11,21 +11,17 @@ One story from the first sentence to a module you can walk into: a village by ni
 
 ## 1. The village
 
-> Make a harbor village by night with water along the south, four houses, a well and a tavern.
+> Make a harbor village by night with water along the south, four houses, a well and a tavern called The Salt Lantern.
 
-> Make it always night there.
+<div align="center"><img src="../../docs/images/salt_village.webp" alt="Salt Harbor on the preview page by night, seen from the south: water along the near edge, timbered houses on a meadow and dark wood behind" width="100%"></div>
 
-<div align="center"><img src="../../docs/images/salt_village.webp" alt="Salt Harbor on the preview page by night: timbered houses round a well on a meadow, water at the left edge and thick wood at the right" width="100%"></div>
+That one sentence makes two places: the village, where it is always night, and the inside of The Salt Lantern behind the inn's door, with a taproom, a kitchen, guest rooms and a storage room. A sign with its name stands outside. Nobody asked for the bar, the stools, the kegs or the dartboard in the taproom.
 
-The village comes with doors on its houses, and the well stands in the middle. The second sentence is needed: in our try, *"by night"* in the first one did not make the village dark.
+## 2. Marta and the fishermen
 
-## 2. The Salt Lantern
+> Marta, a stout innkeeper with red hair in a brown dress, serves behind the bar. Two old fishermen sit at a table and drink.
 
-> Behind the tavern door is The Salt Lantern, with a bar and a hearth. Marta, a stout innkeeper with red hair in a brown dress, serves behind the bar, and two old fishermen sit at a table and drink.
-
-The tavern is a place of its own behind the inn's door, with a taproom, a kitchen and guest rooms. Nobody asked for stools, kegs or a dartboard.
-
-<div align="center"><img src="../../docs/images/salt_bar.webp" alt="Marta in a brown robe behind a long bar, with stools in front of it, barrels behind her and candles on the tables" width="100%"></div>
+<div align="center"><img src="../../docs/images/salt_bar.webp" alt="Marta in a brown robe behind a long bar, with stools in front of it, a barrel beside her and candles on the tables" width="100%"></div>
 
 ## 3. What Marta says
 
@@ -39,9 +35,9 @@ The gesture is lavender, the warning red, and the reply about the drowned man is
 
 > Marta has lost her ring in Salt Harbor, for 150 gold.
 
-That one sentence makes the ring, the journal, what Marta says and how she pays. The ring goes into a chest at the far corner of the village, by the water, where one has to go and look.
+That one sentence makes the ring, the journal, what Marta says and how she pays. The ring goes into a chest at the far edge of the village, among the trees, where one has to go and look.
 
-<div align="center"><img src="../../docs/images/salt_chest.webp" alt="A wooden chest beside a tree on a corner of land that reaches into the dark water" width="100%"></div>
+<div align="center"><img src="../../docs/images/salt_chest.webp" alt="A wooden chest on a patch of ground at the edge of the dark wood" width="100%"></div>
 
 Keep the sentence plain. *"Marta has lost her mother's ring at the well"* was refused in our try: the words *"mother's ring at the well"* were taken for somebody's name.
 
@@ -49,7 +45,7 @@ Keep the sentence plain. *"Marta has lost her mother's ring at the well"* was re
 
 > When somebody comes into The Salt Lantern: "Salt, smoke and wet wool." in pale blue at the top of the screen. And give the tavern a slow sea song with a fiddle and a harp.
 
-<div align="center"><img src="../../docs/images/salt_text.webp" alt="The taproom with the words Salt, smoke and wet wool in blue at the top of the screen, and beside it the list of texts with its when and where" width="100%"></div>
+<div align="center"><img src="../../docs/images/salt_text.webp" alt="The two fishermen at their round table, the words Salt, smoke and wet wool in blue at the top of the screen, and beside it the list of texts with its when and where" width="100%"></div>
 
 The page plays the line where players will see it. The song is composed from your words, and you hear it on the page before anything is made.
 
@@ -61,9 +57,9 @@ At first the instruments are computed. **Real, recorded instruments** can play t
 
 > Put Old Brannoc by the well, a ghost of a drowned sailor. When somebody walks up to the well, he turns to them and says: "You took my place at her fire."
 
-<div align="center"><img src="../../docs/images/salt_ghost.webp" alt="Old Brannoc stands by night near the stone well, a man with pale blue skin and white hair in a dark vest" width="100%"></div>
+<div align="center"><img src="../../docs/images/salt_ghost.webp" alt="Old Brannoc stands by night between a house and the stone well, a man with pale blue skin in a dark vest, beside the sign of The Salt Lantern; a low line of light marks the ground around the well" width="100%"></div>
 
-A piece of ground around the well waits for the first player who steps on it, and a few lines of script make Brannoc speak. The agent writes and compiles them for you.
+A piece of ground around the well waits for the first player who steps on it, and a few lines of script make Brannoc speak. The agent writes and compiles them for you. The preview shows that ground as a low fence of light; in the game nobody sees it.
 
 **What you should know:** he is a man with pale blue skin and white hair, not a see-through ghost, and the portrait it chose for him is of a living man. Ask for another: *"give Brannoc a portrait of his own face"*. A text on the screen can't be put over *his* head, only over the player's, which is why this step uses a script.
 
@@ -77,20 +73,23 @@ All of it is made at once, in your new module, or in the copy of yours. Then pla
 
 ## Where to go from here
 
-- *"Let Marta speak aloud"*, so her warning has a voice: [Conversations and voices](talk.md).
-- *"When the ring is found, the ghost says thank you"*, or a second quest for the fishermen.
-- *"Rain over Salt Harbor"*, or a sky of your own.
-- *"Save this as a recipe."* Then the next harbor is one sentence.
+Each of these was tried on the files too, and is shown first like all the rest:
+
+- *"Let Marta speak aloud."* All her lines get a voice, at first the plain one of Windows: [Conversations and voices](talk.md).
+- *"Give Brannoc a portrait of his own face."* It is painted from the way he looks.
+- *"Make it a rainy night in Salt Harbor."* Say *night* with it: *"rain"* alone turned our night into day.
+- *"The fisherman has lost his net in Salt Harbor, for 20 gold."* A second quest. The game has nothing that looks like a net, so it looks like a crystal until you ask for a look of its own.
+- *"Save this as a recipe."* The agent lists what was made and keeps the steps you name, with words to change. Run it with another name, and the next harbor is shown before it is made.
 
 ## For agents
 
-The calls behind the steps, as they ran on the files after the module was opened (see [Without a toolset](../../docs/WITHOUT_TOOLSET.md)). Show it all first and ask once.
+One sentence may be several calls: the night goes into `mood`, and the named tavern gets a `new_area` of its own. Left inside `rooms`, neither happens. These are the calls behind the steps, as they ran on the files after the module was opened (see [Without a toolset](../../docs/WITHOUT_TOOLSET.md)). Show it all first and ask once.
 
 ```python
 open_module("Salt Harbor", create=True)
-new_area(name="Salt Harbor", tileset="ttr01", width=8, height=8, rooms="a harbor village by night with water along the south, four houses, a well and a tavern")
-set_properties("Salt Harbor", {"Mood": "night"})
-new_area(name="The Salt Lantern", inside_of="Salt Harbor > tavern", rooms="a tavern with a bar and a hearth")
+new_area(name="Salt Harbor", tileset="ttr01", width=8, height=8, rooms="a harbor village with water along the south, four houses, a well and a tavern", mood="by night")
+new_area(name="The Salt Lantern", inside_of="Salt Harbor > tavern")
+make_thing(what="an inn sign", name="The Salt Lantern", area="Salt Harbor", next_to="tavern")
 make_person(who="Marta, a stout innkeeper with red hair in a brown dress who serves behind the bar", area="The Salt Lantern")
 make_person(who="two old fishermen who sit at a table and drink", area="The Salt Lantern")
 write_conversation(name="marta", speaker="Marta", lines=[{"text": "<emote>*wipes a mug*</emote> Come in, out of the <ice>cold</ice>. Stay away from the <warning>well</warning> tonight.", "replies": [
