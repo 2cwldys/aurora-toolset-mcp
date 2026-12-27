@@ -38,6 +38,12 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.heard("a captain. The captain tells of a ship that never came back"), [])
         self.assertEqual(self.heard("a village without a road"), [("a village", "area", 1), ("without a road", "area", 0)])
 
+    def test_land_that_is_only_painted_or_a_heap_is_none(self):
+        """A theater with a painted forest was built in a forest, and a cave with a mountain of gold on a mountain"""
+        for wish in ("a painted forest as scenery", "a picture of a lake", "a mountain of gold", "rivers of lava"):
+            self.assertEqual([one.words for one in homes.hears(wish) if one.kind == "area"], [], wish)
+        self.assertEqual([one.words for one in homes.hears("a deep forest and the mountains of the north") if one.kind == "area"][:1], ["a deep forest"])
+
     def test_how_it_is_brought(self):
         self.assertEqual(homes.hears("two houses")[0].how, 'place(area="AREA", things=[{"kind": "building", "what": "house"}, {"kind": "building", "what": "house"}])')
 

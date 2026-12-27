@@ -22,7 +22,8 @@ OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
           r"roads?|streets?|paths?|lanes?|alleys?": "road|street|path|cobble|trail", r"(?:market |town |village )?squares?|plazas?": "cobble|road|plaza|square|floor", r"forests?|woods|trees|groves?": "tree|forest|wood",
           r"hills?|cliffs?|mountains?": "", r"(?:city |town |castle )walls?|palisades?": "wall|palisade|fence", r"(?:cart |railway |mine )?tracks?": "track|rail", r"tunnels?|corridors?|passages?": "corridor|tunnel|passage|floor", r"bridges?": "bridge"}
-LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’])", re.I)
+LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
+DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
@@ -52,7 +53,8 @@ def hears(wish, so_far=()):
         if all(hit.end() <= a or hit.start() >= b for a, b in things):
             add(hit, "room", lambda one: f'place(area="AREA", things=[{{"kind": "building", "what": "{one}"}}])')
     for hit in LAND.finditer(wish):
-        add(hit, "area", lambda one: "")
+        if not DRAWN.search(wish[:hit.start()]):
+            add(hit, "area", lambda one: "")
     return out
 
 

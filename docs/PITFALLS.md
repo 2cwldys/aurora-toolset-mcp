@@ -1480,6 +1480,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A name that is too long lost its first word** (`sites.titled`): "the lair of an ancient green dragon" was called "of an Ancient Green Dragon". What is left out now stands behind the "of". Test:
+  `test_what_is_only_painted_or_around_it_is_no_place`.
+- **The land of a side word gave a place its name and its ground** (`sites.around`, `insides.LAND`, `homes.DRAWN`): "a lighthouse on a rocky coast. .. Outside a boat lies on the beach" was one place
+  called Rocky Coast, built as a room, and every call for the lighthouse was refused. What is told of outside gets a place under the open sky with the house behind it, a name that ends with coast,
+  bridge or mountains is never a room, and a painted forest or a mountain of gold is no land. A garden lies outside of its house, and what stands behind the colon of "a temple serves as a hospital:
+  ten beds" inside of it. Test: `test_what_is_outside_of_a_house_is_under_the_open_sky`, `test_a_garden_is_no_room_of_its_house`, `test_what_is_only_painted_or_around_it_is_no_place`,
+  `test_a_house_and_what_is_in_it_behind_a_colon`, `test_land_that_is_only_painted_or_a_heap_is_none`.
 - **A gate stands as it should, and the agent goes to repair it** (`land.py`): the answer gave the reason why it could *not* have stood there ("it needs wall1, and there is nothing"), though the tiles
   around had gone along with it. What is said of something that stands is said in its own words: "wall1 goes on from it to the east and west" (`comes_along`). Test:
   `test_buildings_only_where_the_toolset_takes_them`
