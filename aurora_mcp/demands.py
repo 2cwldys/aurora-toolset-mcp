@@ -208,7 +208,7 @@ def checked(some, files, areas):
                 state, why = its if state == OPEN or its[0] == best else (state, why)
                 if its[0] == best:
                     break
-        if state == OPEN and one.place and one.many and one.how.startswith("new_area("):  # no library knows how "a school" looks, but whether there is an area of that name, anybody sees
+        if state == OPEN and one.place and one.many == 1 and one.how.startswith("new_area("):  # no library knows how "a school" looks, but whether there is an area of that name, anybody sees. "Three chambers" are no name
             state, why = (THERE, "") if home.get(one.place) else (MISSING, f"there is no area called {one.place}")
         out.append(one._replace(state=state, why=why, area=areas[0] if len(areas) == 1 else ""))
     return out

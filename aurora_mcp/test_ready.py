@@ -78,6 +78,8 @@ class Places(unittest.TestCase):
             for name, state in (("Village", MISSING), ("School of Magic", THERE)):
                 self.assertEqual(demands.checked([one], {"a.are": area(name)}, ("a",))[0].state, state)
             self.assertEqual(demands.checked([one._replace(place="")], {"a.are": area("Village")}, ("a",))[0].state, demands.OPEN)
+            rooms = Demand("Three chambers", "room", 3, place="Chambers", how='new_area(name="Chambers")')
+            self.assertEqual(demands.checked([rooms], {"a.are": area("Keep")}, ("a",))[0].state, demands.OPEN)  # a number of rooms is no name, so nobody misses an area called Chambers
 
     def test_the_call_goes_to_its_place(self):
         one = Demand("wine", "thing", place="Cellar", how='furnish(area="AREA", what="wine")')
