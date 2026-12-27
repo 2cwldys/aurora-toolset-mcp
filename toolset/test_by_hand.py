@@ -271,6 +271,28 @@ class ByHand(unittest.TestCase):
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
+    def test_a_tile_gets_another_look_with_a_click(self):
+        def with_stones(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "stones")}
+        saw, folder = self.seen("with_looks.mjs", before=with_stones, haks={"stones": test_smallgame.littered()})
+        stone, tiles = len(test_smallgame.tiles()), {}
+        for name in ("once", "twice", "four", "alone", "plain"):
+            hall = load_gff(read_module(folder / f"{name}.mod")["hall.are"])[0]
+            tiles[name] = {(n % int(hall["Width"]), n // int(hall["Width"])) for n, tile in enumerate(hall["Tile_List"]) if tile["Tile_ID"] == stone}
+        self.assertEqual(saw["errors"], [])
+        self.assertIn("as often as you like", saw["hint"])
+        with self.subTest("a click shows the next look, and after the last one comes the first"):
+            self.assertEqual((tiles["once"], tiles["twice"]), ({(1, 1)}, set()))
+            self.assertRegex(saw["once"]["undo"], "^Undo: Another look of the tile")
+        with self.subTest("with Shift all tiles between two. Beside the wall there is only one, and this is said"):
+            self.assertEqual(tiles["four"], {(1, 1), (1, 2), (2, 2)})
+            self.assertEqual(saw["four"]["told"], "No other tile fits on (2, 1): NOT changed")
+        with self.subTest("where only one tile fits this is said, and nothing is changed"):
+            self.assertEqual(saw["alone"]["told"], "No other tile fits on (4, 0): NOT changed")
+            self.assertEqual((tiles["alone"], saw["alone"]["undo"]), (tiles["four"], saw["four"]["undo"]))
+        with self.subTest("plain ones are those without the stone"):
+            self.assertEqual(tiles["plain"], {(1, 2), (2, 2)})
+
     def test_triggers_and_encounters_are_drawn_corner_by_corner(self):
         saw, folder = self.seen("with_corners.mjs")
         mine = lambda name, kind: [one for one in saw[name]["lies"] if one["kind"] == kind][len([one for one in saw["first"]["lies"] if one["kind"] == kind]):]

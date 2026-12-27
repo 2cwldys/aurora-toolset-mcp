@@ -126,17 +126,25 @@ def walked(name, free, rest):
                       f"  faces {len(faces)}", *faces, "endnode", f"endwalkmeshgeom {name}", ""]).encode()
 
 
-def tileset():
-    """{name: bytes} of the tileset tkeep: its list, and each tile as it is seen and as one walks on it"""
-    every, files = tiles(), {}
+def littered():
+    """{name: bytes} for a hak: the same tileset, but its open floor has a second look, with a block of stone on it"""
+    usual, now = tileset(), tileset([(("Floor",) * 4, ("",) * 4, (), "")])
+    return {name: data for name, data in now.items() if usual.get(name) != data}
+
+
+def tileset(more=()):
+    """{name: bytes} of the tileset tkeep: its list, and each tile as it is seen and as one walks on it. more: tiles that stand behind the usual ones, each with a block of stone on it"""
+    usual, files = tiles(), {}
+    every = [*usual, *more]
     for n, (corners, edges, _, _) in enumerate(every):
-        free = ground(corners, edges)
-        wet = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Water" for a in range(5) for b in range(5)} - free
+        stone = {(4, 4), (5, 4), (4, 5), (5, 5)} if n >= len(usual) else set()
+        free = ground(corners, edges) - stone
+        wet = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Water" for a in range(5) for b in range(5)} - free - stone
         walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 1), (1, 0)), (-1, 0, (0, 0), (0, 1)), (0, 1, (0, 1), (1, 1)), (0, -1, (1, 0), (0, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
                  for face in square((x + a[0] - 5, y + a[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, HIGH), (x + a[0] - 5, y + a[1] - 5, HIGH))]
-        rock = {(x, y) for x in range(10) for y in range(10)} - free - wet
-        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", squares(free, 0), "keep_floor"), ("water", squares(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", squares(rock, HIGH), "keep_black")) if faces))
-        files[f"tkeep_{n}.wok"] = walked(f"tkeep_{n}", free, wet | rock)
+        rock = {(x, y) for x in range(10) for y in range(10)} - free - wet - stone
+        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", squares(free, 0), "keep_floor"), ("water", squares(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", squares(rock, HIGH), "keep_black"), ("stone", box(2, 2, 1.2) if stone else [], "keep_wall")) if faces))
+        files[f"tkeep_{n}.wok"] = walked(f"tkeep_{n}", free, wet | rock | stone)
     return files | listed("tkeep", "Keep", ("Wall", "Floor", "Water"), ("Corridor",), every)
 
 
