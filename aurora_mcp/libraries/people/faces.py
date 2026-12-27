@@ -152,14 +152,15 @@ def portrait(race, female, wanted, seed="", haks=(), said=()):
     """(number, name) in portraits.2da of the picture that fits best. race: such as "human" or "drow", wanted: {word: weight}. said: how somebody shall look, such as {"red", "beard"}. That is
     seen first, so it weighs more than a trade, and a picture with hair of another color shows somebody else"""
     said, wanted = set(said), {**wanted, **dict.fromkeys(said, 3.0)}
-    others = SHADES - said if said & SHADES else set()
+    others = SHADES - said - ({"gray", "white"} if said & {"gray", "white"} else set()) if said & SHADES else set()  # a white beard is nearer to a gray one than none
     names = portraits(tuple(haks))
     sex = "f" if female else "m"
     for word in sorted(wanted, key=wanted.get, reverse=True):
         if (name := NAMED.get(f"{word} {sex} {race}") or NAMED.get(f"{word} {sex}")) in names:
             return names[name], name
     start = kin(race, female)
-    marks = {f"{start}_{key}_": points(words, wanted, ("ears",) if race == "half-elf" else ()) - 4.0 * len(words & others) for key, words in table_of(PORTRAITS[start]).items()}
+    marks = {f"{start}_{key}_": points(words, wanted, ("ears",) if race == "half-elf" else ()) - 4.0 * len(words & others)
+             - 3.0 * ({"wizard", "hat"} <= words and "wizard" not in wanted) for key, words in table_of(PORTRAITS[start]).items()}  # no king with stars on a pointed hat
     name = pick({key: mark for key, mark in marks.items() if key in names}, seed)
     return (names[name], name) if name else (None, "")
 

@@ -253,6 +253,9 @@ class People(base.WithToolset):
         who = self.society()
         borin = who("Borin: a bald dwarven smith with a grey beard")
         self.assertEqual(shows(borin), ("dw_m", {*"innkeeper merchant commoner smith bald beard gray".split()}))
+        for said, seen, hidden in (("Aldric: an old king with a white beard", {"beard", "white"}, {"hat"}), ("Alaric: a human wizard with a long grey beard", {"beard", "gray", "wizard"}, {"helmet"})):
+            _, words = shows(who(said))
+            self.assertEqual((seen <= words, words & hidden), (True, set()), said)
         there = lambda portrait: {"borin.utc": as_gff(struct(FirstName=creatures.text("Borin"), LastName=creatures.text(""), Appearance_Type=gff.Word(0), Race=gff.Byte(0), Gender=gff.Byte(0), PortraitId=gff.Word(portrait), Comment=gff.CExoString("")), b"UTC ")}
         old = there(names.index(borin.values["Portrait"]))
         for said, start, seen, gone in (("a red beard", "dw_m", {"beard", "red"}, {"gray"}), ("a black beard", "dw_m", {"beard", "black"}, {"gray"}), ("make him a woman with blond hair", "dw_f", {"blond"}, {"beard"})):
