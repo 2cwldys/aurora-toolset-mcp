@@ -1735,11 +1735,7 @@ class Jobs:
 
     def ready_for(self, land, group, x, y, turns):
         """The land with the ground this building needs there, if the tileset has tiles for all of it"""
-        try:
-            goal = land.prepared(group, x, y, turns)
-        except ValueError:
-            return None
-        return goal if goal and not goal.missing() and not goal.group_problem(group, x, y, turns) else None
+        return land.ready(group, x, y, turns)
 
     def fitting(self, land, group, x=None, y=None, most=8):
         """Where a building fits, the nearest first, in words."""

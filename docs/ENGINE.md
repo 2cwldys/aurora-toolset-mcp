@@ -248,6 +248,7 @@ lookup.FINDS.append(lookup.Steady(finds, lambda haks, data: [FOLDER, str(haks)])
 - The second function says what the first one depends on: texts, bytes, and `Path`s of files, or of folders for all that is in them. It is asked at each question, so it has to be quick. Your own code counts by itself.
 - Forgot something there? Then an old answer stays. `terrain.sign_of("name.2da", haks)` stands for a file of the game or of the module's haks.
 - What is only the user's, such as notes that were kept here, stays outside of `Steady`, in a function of its own. Then it lies in no file, and no name out of it goes to the web.
+- What **others** wrote, about more than what is done here, comes as a guest: `Steady(finds, goes_by, guest=True)`, and each `where` begins with whose it is ("Moonglow, ..."). It is weighed by itself. It stands behind all that is known here, and answers only if its heading is about the question. If the question names it, it stands before each passage that answers less. So nothing of ours is found less well because it is there.
 - Ten thousand passages are no trouble. They don't push the guides aside either: a large source counts like one of fifteen hundred when it is about how rare a word is.
 
 ### What a wish asks for

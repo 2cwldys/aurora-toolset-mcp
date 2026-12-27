@@ -2748,12 +2748,12 @@ class Tests(WithToolset):
 
     def test_the_original_game_can_be_searched(self):
         import reference
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(reference.tilebook, "shipped", dict):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(tilebook, "shipped", dict):
             with self.assertRaisesRegex(ValueError, "submodule update.*NWNEEGameData"):
                 reference.search("GetLastKiller")
             # without those files the installed game itself is searched
             game = {"nw_door.nss": b"void main()\r\n{\r\n    ActionOpenDoor(oDoor);\r\n}", "doors.2da": b"2DA V2.0\n\n   LABEL SOUND\n0  Oak  1\n", "nw_door.ncs": b"ActionOpenDoor"}
-            with mock.patch.object(reference.tilebook, "shipped", lambda: game):
+            with mock.patch.object(tilebook, "shipped", lambda: game):
                 self.assertEqual(reference.search("actionopendoor"), ["nw_door:3  ActionOpenDoor(oDoor);"])
                 self.assertEqual(reference.search("oak", "tables"), ["doors.2da  LABEL SOUND", "    0 Oak 1"])
                 self.assertEqual(reference.search("doors.2da", "tables"), ["doors.2da\n2DA V2.0\n\n   LABEL SOUND\n0  Oak  1"])
@@ -3187,7 +3187,7 @@ class Tests(WithToolset):
         for one in homes:  # among their own people in the palette, those of a new race under Other, and a monster stays where it is
             creatures.at_home(one)
         self.assertEqual([int(one["PaletteID"]) for one in homes], [43, 44, 45, 3])
-        for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
+        for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Faction": "pc"}, "faction PC is for the players .* Defender"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
                               ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):
             with self.assertRaisesRegex(ValueError, words):

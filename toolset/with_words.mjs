@@ -11,6 +11,15 @@ drive(async ({ call, run, shot }) => {
     throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('hint'), $('undo')].map((one) => one.innerText || one.title).join(' / ')")}`);
   };
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
+  /** Does something that sets the page to work, and waits until that is done. The page itself counts how often it began: on a slow computer the sign of it was gone before anybody looked */
+  const worked = async (act) => {
+    await calm(); // while it is still busy with what was before, nothing begins
+    const before = await run("return window.began");
+    await act();
+    await until(`window.began > ${before}`);
+    await calm();
+  };
+  const click = async (at) => { for (const [type, more] of [['mouseMoved', {}], ['mousePressed', { buttons: 1 }], ['mouseReleased', {}]]) await mouse(type, at, more); };
   /** Does something in the page that the frame shows */
   const inside = async (what) => {
     const { frameTree } = await call('Page.getFrameTree');
@@ -26,9 +35,10 @@ drive(async ({ call, run, shot }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call('Page.navigate', { url });
-  await until("document.documentElement.dataset.ready");
+  await until("document.documentElement?.dataset.ready");
+  await run("window.began = 0; new MutationObserver((all) => { window.began += all.filter((one) => !/\\bbusy\\b/.test(one.oldValue ?? '')).length; }).observe($('work'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true })");
   await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
-  await until("document.documentElement.dataset.shown === 'area:hall'");
+  await until("document.documentElement?.dataset.shown === 'area:hall'");
   await calm();
   await run("document.querySelector('[data-key=\"in:hall/creature\"]').click()");
   out.begins = await state();
@@ -37,20 +47,16 @@ drive(async ({ call, run, shot }) => {
   await until("!$('say').hidden && document.querySelector('#palette .row')");
   await calm();
   await run("$('wish').value = 'Mirna: a commoner'; document.querySelector('[data-say=person]').click()");
-  await until("document.documentElement.dataset.inhand");
+  await until("document.documentElement?.dataset.inhand");
   out.held = await state();
   await shot('with_words_1');
   const at = await run("const { left, top, width, height } = $('view').getBoundingClientRect(); return [Math.round(left + width * 0.4), Math.round(top + height * 0.55)]");
-  await mouse('mouseMoved', at);
-  await mouse('mousePressed', at, { buttons: 1 });
-  await mouse('mouseReleased', at);
+  await click(at);
   await until("!$('shown').hidden");
   await until(() => inside("return Boolean(document.querySelector('#yes')?.checkVisibility())"));
   await calm();
   out.shown = { ...await state(), says: await inside("return document.body.innerText"), asks: await inside("return document.querySelector('#words').placeholder") };
-  await inside("document.querySelector('#words').value = 'an elf'; document.querySelector('#words').dispatchEvent(new Event('input')); document.querySelector('#words').form.requestSubmit()");
-  await until("$('work').classList.contains('busy')");
-  await calm();
+  await worked(() => inside("document.querySelector('#words').value = 'an elf'; document.querySelector('#words').dispatchEvent(new Event('input')); document.querySelector('#words').form.requestSubmit()"));
   await sleep(1700); // a yes in the very moment in which it became another one doesn't count
   await shot('with_words_2');
   out.changed = await state();
@@ -68,15 +74,11 @@ drive(async ({ call, run, shot }) => {
   out.undone = { ...await state(), told: await run("return $('notice').textContent") };
 
   await run("document.querySelector('#tree [data-key=\"area:hall\"]').click()"); // the yes to her is none to what they say next
-  await until("document.documentElement.dataset.shown === 'area:hall' && document.querySelector('#tree [aria-selected=true]')?.dataset.key === 'area:hall'");
+  await until("document.documentElement?.dataset.shown === 'area:hall' && document.querySelector('#tree [aria-selected=true]')?.dataset.key === 'area:hall'");
   await calm();
   await run("document.querySelector('[data-side=palette]').click(); $('wish').value = 'Bert: a commoner with a zorblax'; document.querySelector('[data-say=person]').click()");
-  await until("document.documentElement.dataset.inhand");
-  await mouse('mouseMoved', at);
-  await mouse('mousePressed', at, { buttons: 1 });
-  await mouse('mouseReleased', at);
-  await until("$('work').classList.contains('busy')");
-  await calm();
+  await until("document.documentElement?.dataset.inhand");
+  await worked(() => click(at));
   await until("!$('shown').hidden");
   await until(() => inside("return Boolean(document.querySelector('#yes')?.checkVisibility())"));
   await calm();
@@ -84,12 +86,8 @@ drive(async ({ call, run, shot }) => {
   await shot('with_words_5');
   await run("$('agent').click()");
   await run("$('wish').value = 'a long table with two chairs'; document.querySelector('[data-say=furniture]').click()"); // without the person who was shown before and not wanted
-  await until("document.documentElement.dataset.inhand");
-  await mouse('mouseMoved', at);
-  await mouse('mousePressed', at, { buttons: 1 });
-  await mouse('mouseReleased', at);
-  await until("$('work').classList.contains('busy')");
-  await calm();
+  await until("document.documentElement?.dataset.inhand");
+  await worked(() => click(at));
   await until("!$('shown').hidden");
   await sleep(1700);
   await inside("document.querySelector('#yes').click()");

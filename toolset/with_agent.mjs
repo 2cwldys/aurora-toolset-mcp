@@ -37,9 +37,9 @@ drive(async ({ call, run, shot }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call('Page.navigate', { url });
-  await until(page("document.documentElement.dataset.ready"));
+  await until(page("document.documentElement?.dataset.ready"));
   await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
-  await until(page("document.documentElement.dataset.shown === 'area:hall'"));
+  await until(page("document.documentElement?.dataset.shown === 'area:hall'"));
   await calm();
   const unfold = async () => { for (const kind of ['placeable', 'creature']) await run(`document.querySelector('[data-key="in:hall/${kind}"]').click()`); };
   await unfold();
@@ -56,17 +56,19 @@ drive(async ({ call, run, shot }) => {
   await shot('with_agent_1');
   const { width, height } = await run("const { width, height } = $('shown').getBoundingClientRect(); return { width, height }");
   out.framed = await inside(SEEN);
+  const title = await inside("return document.querySelector('#title').innerText");
   const address = (await call('Page.getFrameTree')).frameTree.childFrames[0].frame.url;
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); // the same page alone, as in a browser
   await call('Page.navigate', { url: address });
   await until(() => run("return Boolean($('yes')?.checkVisibility() && $('state')?.checkVisibility())")); // the button stands there before the page knows what to show
+  await until(() => run(`return $('title').innerText === ${JSON.stringify(title)}`)); // it opens with the hall, and goes on to her by itself
   let before = '';
   await until(async () => { const now = JSON.stringify(await run(SEEN)), same = now === before; before = now; await sleep(700); return same; }); // on a busy computer that took longer than any fixed time
   out.alone = await run(SEEN);
   await shot('with_agent_alone');
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call('Page.navigate', { url });
-  await until(page("document.documentElement.dataset.ready && !$('agent').hidden")); // and whoever opens the window later has it behind its button
+  await until(page("document.documentElement?.dataset.ready && !$('agent').hidden")); // and whoever opens the window later has it behind its button
   await calm();
   await unfold();
   out.later = await state();

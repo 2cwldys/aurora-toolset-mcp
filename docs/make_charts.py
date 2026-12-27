@@ -65,6 +65,9 @@ DRIVE = {"agent": ("\U0001f916", "The agent", "asks for a step"), "guard": ("\U0
 FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over": ("\U0001f91d", "handover.py", "gives it over"), "toolset": ("\U0001f3f0", "Aurora toolset", "imports and saves"),
          "mod": ("\U0001f4e6", "NAME_agent.mod", "areas, blueprints"), "read": ("\U0001f50e", "module_check.py", "only reads"), "hak": ("\U0001f392", "Our own hak", "tables, models, texts")}
 
+EDITORS = {"you": ("\U0001f4ac", "Your words", "and your yes"), "engine": ("\u2699\ufe0f", "The engine", "plans on files"), "aurora": ("\U0001f3f0", "Aurora toolset", "in its windows"),
+           "files": ("\U0001f4c4", "Editor for files", "no window"), "mod": ("\U0001f4e6", "NAME_agent.mod", "the same file"), "check": ("\U0001f50e", "Our check", "reads it back"),
+           "moon": ("\U0001f319", "Moonglow", "if you have it")}
 PAGE = {"tool": ("\U0001f527", "A tool", "has a scene"), "browser": ("\U0001f40d", "browser.py", "writes it down"), "server": ("\U0001f6aa", "server.mjs", "this computer only"),
         "page": ("\U0001f440", "Your page", "shows it"), "files": ("\U0001f5c2\ufe0f", "Scene files", "and models")}
 ASSETS = {"words": ("\U0001f4ac", "Your words", "become a scene"), "find": ("\U0001f50e", "found_file", "as the game does"), "game": ("\U0001f3f0", "Your game", "and haks"), "glb": ("\U0001f9f1", "A .glb", "made once"),
@@ -230,6 +233,14 @@ CHARTS = {
                       ("plan.r", "over.l", "", "over"), ("over.r", "toolset.l", "", "over"), ("toolset.r", "mod.l", "saves", "over"), ("mod.b", "read.t", "is read", "right"), ("hak.t", "toolset.b", "used by", "right")]),
                   "tall": ((360, 650), {"plan": (112, 50, 170, 80), "over": (112, 172, 156, 80), "toolset": (112, 294, 164, 80), "mod": (112, 428, 180, 80), "read": (112, 572, 180, 80), "hak": (284, 172, 140, 90)}, [
                       ("plan.b", "over.t", "", "right"), ("over.b", "toolset.t", "", "right"), ("toolset.b", "mod.t", "saves", "right"), ("mod.b", "read.t", "is read", "right"), ("hak.b", "toolset.r", "used by", (300, 280, "start"))])}),
+    "editors": (EDITORS, "Your words go to the engine, which plans on files. After your yes one of two hands brings it into the module: the Aurora toolset in its windows, or the editor for files without any. "
+                "Both write the same file. Our own check reads it back, and Moonglow looks at it, too, if you have it", {
+                    "": ((830, 306), {"you": (76, 152, 128, 88), "engine": (238, 152, 136, 88), "aurora": (400, 58, 156, 80), "files": (400, 246, 164, 80), "mod": (572, 152, 164, 88), "check": (746, 58, 140, 80), "moon": (746, 246, 140, 80)}, [
+                        ("you.r", "engine.l", "", "over"), ("engine.t", "aurora.l", "", "over"), ("engine.b", "files.l", "", "over"), ("aurora.r", "mod.t", "", "over"), ("files.r", "mod.b", "", "over"),
+                        ("mod.r-14", "check.l", "", "over"), ("mod.r+14", "moon.l", "", "over")]),
+                    "tall": ((360, 640), {"you": (180, 50, 140, 76), "engine": (180, 166, 144, 80), "aurora": (92, 286, 156, 80), "files": (268, 286, 164, 80), "mod": (180, 420, 176, 80), "check": (92, 562, 144, 80), "moon": (268, 562, 144, 80)}, [
+                        ("you.b", "engine.t", "", "right"), ("engine.l", "aurora.t", "", "right"), ("engine.r", "files.t", "", "right"), ("aurora.b", "mod.l", "", "right"), ("files.b", "mod.r", "", "right"),
+                        ("mod.b-14", "check.t", "", "right"), ("mod.b+14", "moon.t", "", "right")])}),
     "page": (PAGE, "A tool hands a scene to browser.py, which writes it into files and tells the small server which one to show. The server gives the page to your browser, on this computer only. What you say and tag on "
              "the page goes back the same way", {
                  "": ((830, 300), {"tool": (72, 74, 108, 88), "browser": (262, 74, 150, 88), "server": (500, 74, 156, 88), "page": (744, 74, 134, 88), "files": (380, 232, 144, 84)}, [

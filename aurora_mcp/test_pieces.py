@@ -1,4 +1,5 @@
 """Tests of taking away what stands in an area, and of putting another one like it somewhere (pieces.py), by files alone. None of them needs the game"""
+import copy
 import sys
 import unittest
 from pathlib import Path
@@ -7,10 +8,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 
+import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
 import modfile  # noqa: E402
 import pieces  # noqa: E402
 import test_panels  # noqa: E402
+import tilebook  # noqa: E402
 from module_check import load_gff, read_module  # noqa: E402
 from test_panels import by_hand, called, reads  # noqa: E402
 
@@ -87,6 +90,26 @@ class Pieces(test_panels.Window):
             self.assertTrue(all(len(row) == 3 and row[0] == row[0].lower() for row in rows), kind)
         self.assertIn(["ada", "Ada"], [row[:2] for row in reads(aurora_mcp.its_choices, "palette of creature")["rows"]])
         self.assertIn("There is no list palette of dragons", reads(aurora_mcp.its_choices, "palette of dragons")["trouble"])
+
+    def test_what_the_ground_can_become_is_there_and_each_of_it_works(self):
+        rows = reads(aurora_mcp.its_choices, "ground of hall")["rows"]
+        self.assertTrue({"paint", "building", "remove"} <= {row[0] for row in rows}, rows)
+        for do, what, title, folder, columns, deep in rows:
+            with self.subTest(f"{do} {what}"):
+                self.assertTrue(title and folder and columns > 0 and deep > 0)
+                if do == "building":
+                    self.assertIn(f"{columns} wide and {deep} deep", called("where_fits", area="hall", what=what))
+                elif do == "remove":
+                    with self.assertRaisesRegex(Exception, "no feature or building stands on tile"):
+                        called("shape_terrain", area="hall", steps=[{"do": do, "tiles": [[1, 1]]}], plan_only=True)
+                else:  # the name is understood. Whether there is a tile for it just there is another thing
+                    said = called("shape_terrain", area="hall", steps=[{"do": do, "what": what, "corners" if do in ("paint", "raise", "lower", "level") else "tiles": [[1, 1]]}], plan_only=True)
+                    self.assertNotIn("has no", str(said))
+
+    def test_only_a_tileset_with_hills_can_be_raised(self):
+        its = copy.copy(tilebook.load(str(self.area("are")["Tileset"])))
+        for its.heights in (True, False):
+            self.assertEqual({row[0] for row in asking.ground(its)} & {"raise", "lower", "level"}, {"raise", "lower", "level"} if its.heights else set())
 
 
 if __name__ == "__main__":

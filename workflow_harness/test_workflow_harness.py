@@ -215,6 +215,20 @@ class Here(unittest.TestCase):
         self.assertEqual((code, home != str(self.dir), Path(home).exists(), more), (0, True, False, ["trial", "zz_", "files"]))
         self.assertEqual(run("here", "shut", *need), (1, ["brass", "glass"], ["FAIL: aurora_mcp/test_x.py skips tests although the game is here, so nobody runs them at all: More.test_tin"]))
 
+    def test_a_job_with_a_plain_python_is_tried_with_one(self):
+        """A step that only says python3 has none of our packages. A file of the engine took one of them on its way, and only GitHub noticed"""
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "def get_install_directory(): pass\ndef get_user_directory(): pass\n")
+        self.write("aurora_mcp/test_x.py", "import unittest\nclass A(unittest.TestCase):\n    def test_picture(self): import PIL\n    def test_windows(self): import winreg\n    def test_own(self): import json, find_game\nunittest.main()\n")
+
+        def run(system, test):
+            return harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", f"A.{test}"], capture_output=True, creationflags=harness.NO_WINDOW).returncode
+        self.assertEqual([run(system, test) for system in ("windows", "plain") for test in ("test_picture", "test_own")], [0, 0, 1, 0])
+        self.assertEqual(run("plain", "test_windows"), 1)
+        some = [one for one in harness.checks(harness.ROOT) if "plain" in one.command]
+        self.assertEqual([(one.command[-1], one.jobs) for one in some], [("workflow_harness/test_docs.py", ("docs",))])
+
     def test_the_harness_runs_those_and_two_at_a_time(self):
         class Program:
             """Pretends to run for three looks"""

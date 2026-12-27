@@ -181,6 +181,7 @@ ROBES = {"Cleric": "Cleric's Robe", "Sorcerer": "Sorcerer's Robe", "Wizard": "Wi
 OFF = {"helmet": {"helmet", "helm", "hat", "headgear"}, "cloak": {"cloak", "cape", "mantle"}, "shield": {"shield"}, "weapon": {"weapon", "arm"}, "armor": {"armor", "armour", "clothe", "cloth", "clothing"}, "gloves": {"glove", "gauntlet"},
        "boots": {"boot", "shoe"}, "belt": {"belt"}, "ring": {"ring"}, "amulet": {"amulet", "necklace"}}  # what can be taken off again
 AMMO = {"bow": "Arrow", "crossbow": "Bolt", "sling": "Bullet"}
+STOWED = r"(?:on|at|over|across|by) (?:his|her|its|their|the) (?:back|belt|side|hips?|waist|shoulders?)\b"
 BY_ARMS = {"bow": r"archers?|bowm[ae]n|marksm[ae]n|snipers?", "crossbow": r"crossbowm[ae]n", "sword": r"swordsm[ae]n|swordswom[ae]n"}  # trades that are called by what they hold: a goblin archer has a bow
 SMALLER = {"longbow": "shortbow", "greatsword": "longsword", "greataxe": "battleaxe"}  # nobody uses a weapon that is two sizes larger than they are
 ASKED = (r"^(?:(?:hey|hi|hello|ok|okay|please|now|and|then|so|claude|can you|could you|would you|will you|i want|i need|i would like|i'd like|we need|let's have|let there be|there is|give me|build|make|create|add|place|put|design|generate|get me|show me|it is|"
@@ -896,7 +897,11 @@ class Sentence:
             values["Faction"] = side
         if fresh and not read.beast:
             values |= self.picture_and_voice(kind)
+        elif people:
+            values |= self.picture_again()
+        self.pack, self.away = [], []  # what it carries, and which weapons these are
         wears = self.wears(fresh and not read.beast)
+        values |= {"Add Items": ", ".join(self.pack)} if self.pack else {}
         base = "" if old else read.beast["resref"] if read.beast else "nw_comfemale" if self.female else "nw_commale"
         note = str(old.get("Comment", "")) if old else ""
         if fresh:
@@ -1050,9 +1055,24 @@ class Sentence:
         wanted |= {word: 1.3 for word in read.tags & (faces.BEARDS | {"bald", "hood", "long", "short", "curly", "ponytail", "braids", "dreadlocks"})} | ({hair: 1.4} if hair else {})
         wanted |= ({"old": 2.0} if "old" in read.tags else {}) | ({"horns": 4.0, "evil": 1.0} if kind and "horns" in kind.head else {}) | ({read.kind.lower(): 9.0} if read.kind in ("Drow", "Duergar") else {})
         wanted |= {"dark": 3.0} if re.search(r"\b(?:dark|ebony|brown)\b", read.skin) else {}
-        number, picture = faces.portrait(self.race.lower(), self.female, wanted, self.seed, self.haks)
+        number, picture = faces.portrait(self.race.lower(), self.female, wanted, self.seed, self.haks, self.seen_at_once())
         _, voice = faces.voice(self.race.lower(), self.female, roles, self.seed, self.haks)
         return ({"Portrait": picture} if picture else {}) | ({"Sound Set": voice} if voice else {})
+
+    def seen_at_once(self):
+        """What was said that a portrait shows, too: {"red", "beard"}"""
+        return self.read.tags & (faces.BEARDS | {"bald"}) | {shade for shade in [self.shade_of(self.read.hair)] if shade}
+
+    def picture_again(self):
+        """Who gets a red beard later on had it in the area, and a gray one in their portrait. Another picture of the game is taken if the old one contradicts what is said now. One that somebody has painted or
+        brought along stays"""
+        start, words = faces.shown(int(self.old.get("PortraitId", 0xFFFF)), self.haks) or ("", set())
+        said, shaven = self.seen_at_once(), "shaven" in self.read.tags
+        if not start or start == faces.kin(self.race.lower(), self.female) and said <= words and not (shaven and words & faces.BEARDS):
+            return {}
+        gone = (faces.SHADES if said & faces.SHADES else set()) | (faces.BEARDS if said & faces.BEARDS or shaven else set())
+        number, picture = faces.portrait(self.race.lower(), self.female, dict.fromkeys(words - gone, 1.0), self.seed, self.haks, said)
+        return {"Portrait": picture} if picture and number != int(self.old["PortraitId"]) else {}
 
     def shade_of(self, color):
         """The plain word for a color of hair that the portraits are described with"""
@@ -1115,6 +1135,7 @@ class Sentence:
                     arms.append(Thing(what if not shield or not self.both(what) else "longsword", "", "", "weapon"))
                 elif row and kind == "shield" and not shield:
                     out.append(what)
+        arms = self.in_hands(arms)
         for thing in [*arms]:
             if not (phrase := self.armed(thing)):
                 arms.remove(thing)
@@ -1123,13 +1144,31 @@ class Sentence:
         if arms and self.both(arms[0].what) and (left := [p for p in out if p.startswith("left hand:") or self.is_shield(p)]):
             out = [p for p in out if p not in left]
             self.told.append(f"no {' and no '.join(p.removeprefix('left hand: ') for p in left)}: the {arms[0].what} takes both hands")
-        for thing in arms:
+        for thing in [*arms, *self.away]:
             if (instead := self.fitting(thing.what)) != thing.what:
                 self.told.append(f"the {thing.what} is too large for somebody so small: nobody uses a weapon that is two sizes larger than they are. A {instead} would fit")
             if not self.old and not any(t.kind == "ammo" for t in read.things) and (row := read.row_of(thing.what)[0]):
                 word = next((w for w in ("crossbow", "bow", "sling") if w in f"{thing.what} {row['path'][-1]}".lower()), "")
                 out += [AMMO[word]] if word else []
         return out
+
+    def in_hands(self, arms):
+        """Those of its weapons that it holds. The game shows none on a back or at a belt, and a bow takes both hands: what is left over comes into the pack, and nobody is refused for it"""
+        there = lambda thing: bool(re.search(rf"\b{re.escape(thing.what.split()[-1])}s?\b(?:(?!\b(?:and|with|an?|the)\b)[^,.;])*? {STOWED}", self.sentence, re.I))
+        arms = sorted(arms, key=there)
+        held, rest = arms[:1], []
+        for thing in arms[1:]:
+            (rest if len(held) > 1 or there(thing) or self.both(held[0].what) or self.both(thing.what) else held).append(thing)
+        if held and there(held[0]):
+            self.told.append(f"the game shows no weapon on a back or at a belt, so the {held[0].what} is in the hand")
+        for thing in rest:
+            if row := self.read.row_of(self.fitting(thing.what))[0]:
+                self.pack.append(row["resref"])
+                self.away.append(thing)
+                self.told.append(f"the {thing.what} is in the pack, for " + ("the game shows no weapon on a back or at a belt" if there(thing) else f"the {held[0].what} takes both hands" if self.both(held[0].what) else "it takes both hands" if self.both(thing.what) else "both hands are full"))
+            else:
+                self.read.unused.append(thing.phrase())
+        return held
 
     def fits(self, phrase):
         """Can Jobs dress somebody in this?"""

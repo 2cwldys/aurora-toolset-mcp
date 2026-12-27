@@ -164,6 +164,9 @@ def lying(item, on, sex="m"):
         parts = [([f"i{name}"], dyes) for name in models_of(item, on.haks)]
     else:
         number = number_in(item, "ModelPart1")
+        if cls == "cloak":  # it names a row of the table, and that names the picture: 17 and 254 for the first cloak of an own shape
+            icon = str(on.row("cloakmodel", number).get("ICON") or "")
+            number = int(icon) if icon.isdigit() else number
         parts = [([f"i{cls}_{number:03}", f"i{cls}_m_{number:03}", f"i{cls}"], dyes)]  # only cloaks have an m
     looks = [look for names, colors in parts if (look := drawn(names, colors, on))] or [look for look in [drawn([str(base.get("DefaultIcon") or "").lower()], dyes, on)] if look]
     if not looks:

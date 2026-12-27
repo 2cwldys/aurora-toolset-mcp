@@ -427,6 +427,29 @@ class Nothing(Made):
             with self.subTest(line=line):
                 self.assertTrue(self.make(line).files)
 
+    def test_a_skill_or_a_property_never_becomes_a_spell(self):
+        """"A skill called Herbalism" became the spell Herbalism, with a scroll of it, and nobody said so"""
+        lines = {"skill": ("a skill called Herbalism that wizards and druids can learn, based on wisdom", "a new skill Sailing", "Sailing: a skill for rangers", "Herbalism, a wisdom skill for druids", "new skill: Cooking",
+                           "add a custom skill Cooking that heals 1d6", "skill Cooking: based on wisdom", "make me a druid skill called Brewing"),
+                 "property": ("a weapon property called Soulbiting: +1d6 damage against elves and it heals the wielder", "a custom item property Thunderstrike for melee weapons that stuns on hit",
+                              "Soulbiting: a property that heals the wielder", "Frostbrand: a weapon enchantment, 1d6 cold damage on hit", "a new magic property for swords that burns", "own armor property Thorns: 1d4 damage back",
+                              "a property for shields that blinds with a will save")}
+        for kind, those in lines.items():
+            for line in those:
+                with self.subTest(line=line):
+                    self.assertEqual(rules.kind_of(line), kind)
+                    with self.assertRaisesRegex(ValueError, f"{kind} of one's own.*Nothing was made"):
+                        self.make(line)
+        with self.assertRaisesRegex(ValueError, "skill of one's own"):
+            self.make("Ice Burst: a ball of blue fire, wizard 3\na new skill Sailing")
+
+    def test_who_only_has_a_skill_or_a_property_is_something_else(self):
+        for line, kind in (("a feat that gives skill focus in lore", "feat"), ("a class like a rogue with 8 skill points", "class"), ("Clear Mind: a spell that raises each skill, wizard 2", "spell"), ("a guard with the skill Listen", ""),
+                           ("Sleep Well: an enchantment that puts everybody to sleep, wizard 1", "spell"), ("the property of the miller", ""), ("an old skill trainer", ""), ("a property in the village with a garden", ""),
+                           ("a race with a bonus to one skill", "race"), ("the area properties", "")):
+            with self.subTest(line=line):
+                self.assertEqual(rules.kind_of(line), kind)
+
 
 class Others(Made):
     """What another library knows, such as the numbers in the game's own tables, goes to it through the same tool: rules.ASKED"""

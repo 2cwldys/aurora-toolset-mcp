@@ -43,6 +43,7 @@ STUCK = 0.35  # who is stuck with a tool wants to know about that tool
 ASKED, UNASKED, SMALL, DENIES = 2.0, 0.8, 0.5, 2.0  # what it is worth to be like a question that is answered there, what words of that take away that weren't asked for, and what a small word counts in it, or one that says "not"
 CLOSE = 0.3   # what is told comes so near to the best one
 UNMET = 0.05  # a passage without the word that says most, one that is rare here, answers so much less of the question
+HEADED = 0.4  # what guests wrote only answers a question if so much of it stands in the heading: a long finding has many words by chance, and somebody else's heading says what it is about
 BULK = 1500   # a source with more passages than that counts as so many when it is about how rare a word is: else ten thousand scripts would decide what is rare in the guides
 # {beginning of where: (its number, what it is worth beside a guide)}
 KINDS = {"about ": 0.1, "the game's table ": -0.5, "function": -0.5, "lesson": -0.25, BUILT: 0.5}
@@ -147,9 +148,11 @@ def kind_of(find):
 # ---- which of it answers --------------------------------------------------------------------------------------------
 class Search:
     """Weighs passages by how rare the words are that they share with the question, and by how much it is like one that is answered there"""
-    def __init__(self, finds=(), batches=None, alike=(), private=()):
-        """finds: [Find], or batches: [Batch] that were made of them. alike: [{word: what it is called here}] of libraries. private: numbers of the batches with words of the user"""
-        self.batches, self.alike, self.private = [batch(finds)] if batches is None else [*batches], [plainwords.synonyms()[0], *alike], frozenset(private)
+    def __init__(self, finds=(), batches=None, alike=(), private=(), guests=(), headed=0):
+        """finds: [Find], or batches: [Batch] that were made of them. alike: [{word: what it is called here}] of libraries. private: numbers of the batches with words of the user. guests: [Batch] of what others
+        wrote. They are weighed by themselves, see guests_say, so nothing that is ours is found less well because they are here. headed: how much of a question a heading must have"""
+        self.batches, self.alike, self.private, self.headed = [batch(finds)] if batches is None else [*batches], [plainwords.synonyms()[0], *alike], frozenset(private), headed
+        self.guests = Search(batches=guests, alike=alike, headed=HEADED) if guests else None
         self.own, self.told, self.many, self.rareness, self.heavy, self.last = {}, {}, 0, {}, {}, None
         for one in self.batches:
             share = min(1, BULK / (len(one.finds) or 1))
@@ -312,6 +315,8 @@ class Search:
                 if near and is_about(Find(*one.finds[n]), near):
                     kind += STUCK
                 score = much * much * (1 + TITLE * title.get(n, 0) / full + kind + (NAMED if names and any(f'("{name}"' in one.finds[n][1] for name in names) else 0)) / one.long[n]
+                if self.headed and title.get(n, 0) / full < self.headed:
+                    continue
                 found.append((score + (ASKED * alike ** 1.5 * (1 + kind) if alike else 0), -number, -n, max(cover[n] / whole, alike) - (UNMET if most >= LOST and n not in met else 0)))
         rows = [(part, Find(*self.batches[-number].finds[-n]), score) for score, number, n, part in heapq.nlargest(60, found)]
         rows = sorted(((part, find, score * self.closer(find, words)) for part, find, score in rows), key=lambda row: -row[2])
@@ -338,6 +343,14 @@ class Search:
         rows = self.ranked(question)
         return [(part, find) for part, find, score in rows if score >= CLOSE * rows[0][2]] if any(part >= ENOUGH for part, *_ in rows[:3]) else []
 
+    def guests_say(self, question):
+        """What others wrote about it, as answers has it, and whether the question names one of them. The name says who is asked, so it doesn't count as a word that they would have to answer"""
+        if not self.guests:
+            return [], False
+        names = {find[0].partition(", ")[0] for one in self.guests.batches for find in one.finds}
+        rest = re.sub(rf"\b(?:{'|'.join(map(re.escape, names))})\b", " ", question, flags=re.I)
+        return [row for row in self.guests.answers(rest) if row[0] >= ENOUGH], rest != question
+
 
 def is_about(find, tool):
     """Whether a passage speaks of a tool: "place" alone is an ordinary word"""
@@ -361,6 +374,7 @@ class Source(NamedTuple):
     finds: object          # () -> [Find], only asked if they aren't there yet
     lines: tuple = ()      # of questions.txt that are about it
     private: bool = False  # words of the user: they stay out of the file, and none of them counts as known here, see lookup.goes_out
+    guest: bool = False    # others wrote it, about more than what is done here, see Search.guests_say
 
 
 def stamp(path):
@@ -450,7 +464,9 @@ class Catalog:
                         MADE[key] = batch(source.finds(), source.lines)
                         if not source.private and self.changes[source.name] < FICKLE and self.key(source) == key and all(one.sure for one in (HERE, *source.goes_by) if isinstance(one, Code)):
                             self.unsaved[key] = MADE[key]  # but not what changed while it was read, and not what an older program makes of a newer guide
-                self.now = Search(batches=[MADE[key] for key in keys], alike=alike, private=[n for n, source in enumerate(sources) if source.private])
+                mine = [(MADE[key], source) for key, source in zip(keys, sources) if not source.guest]
+                self.now = Search(batches=[one for one, _ in mine], alike=alike, private=[n for n, (_, source) in enumerate(mine) if source.private],
+                                  guests=[MADE[key] for key, source in zip(keys, sources) if source.guest and MADE[key].finds])
                 if len(MADE) > 3 * len(keys) + 100:  # guides that are being written leave many behind
                     for key in [*MADE][:-2 * len(keys)]:
                         if key not in keys:

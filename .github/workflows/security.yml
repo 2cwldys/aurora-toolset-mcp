@@ -1,0 +1,48 @@
+# Is anything in here that is nobody's business: a key, a password, an address, a private name, data hidden in a picture? The job "Secret scan" in checks.yml looks at what is new and stops it.
+# This one looks at everything that was ever committed, and lets a second program look, too: gitleaks knows the keys of some hundred services. Once a week also without a change, for new rules.
+# What is found is only hinted at: these logs are public.
+name: Security scan
+on:
+  push:
+    branches: [main, "try/**"]
+  pull_request:
+  schedule:
+    - cron: "41 5 * * 3"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ours:
+    # covers: everything
+    name: All that was ever published
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No key, no address and no private name in any commit
+        run: python3 workflow_harness/leaks.py history
+  gitleaks:
+    # covers: everything
+    name: A second pair of eyes (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # By its commit: a name such as "v3" could be moved to another program. Dependabot raises both
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"

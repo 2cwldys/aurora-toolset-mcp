@@ -2242,7 +2242,9 @@ def found_here(question, search):
         if len(said) > 1 and " hit" in said[0] and "none with all" not in said[0]:
             rows.append((0.8, lookup.Find("the user's store", f'store("look", "{words}")', said[1])))
     met = [(shelf.of(meets), found) for meets in lookup.MEETS if (found := meets(question, module_haks(), DATA))]
-    return out + lookup.joined(rows, [one for _, found in met for one in found], {page for library, _ in met if library for page in library.pages()})
+    out += lookup.joined(rows, [one for _, found in met for one in found], {page for library, _ in met if library for page in library.pages()})
+    theirs, named = search.guests_say(question)
+    return lookup.joined(out, theirs) if named else out + theirs  # what others wrote stands behind all that is known here, unless they are asked and have more to say
 
 
 def words_out(question, search):
