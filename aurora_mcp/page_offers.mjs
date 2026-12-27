@@ -66,5 +66,6 @@ drive(async ({ call, run, until, shot }) => {
     out.fits = await fits();
     await shot('choice_narrow');
   }
+  await until('!document.documentElement.dataset.saying'); // what was clicked last has gone out
   return out;
 });
