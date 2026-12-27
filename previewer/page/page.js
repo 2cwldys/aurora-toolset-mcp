@@ -101,6 +101,8 @@ async function show(id, again = false, live = false, key = '') {
   keep('seen', again ? JSON.stringify([id, key]) : '');
   plan.show(scene, key);
   about();
+  world.aside = wanted.round && !$('facts').hidden && $('facts').offsetWidth < innerWidth / 2 ? $('facts').offsetWidth + 20 : 0;
+  world.fit();
   if (!same || inside || wanted.eye) world.view(); // from within one sees it from another place than from outside
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
   await settled();
@@ -333,7 +335,7 @@ const hand = new URLSearchParams(location.search).has('camera') ? null : new Swi
 
 const plan = new Plan($('plan'), $('around'), (key) => hand?.look(key), (id, key) => show(id, true, false, key).then(marked, trouble));
 
-const mover = () => (scene?.tiles ? null : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
+const mover = () => (scene?.tiles ? null : world.acting ? { moves: [], now: null } : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
 
 function moves() {
   const model = mover();
@@ -352,6 +354,7 @@ function moves() {
     return made;
   };
   const list = $('moves').querySelector('.list');
+  list.hidden = Boolean(world.acting); // who acts knows what to do when
   const few = known.length ? known : others;
   list.replaceChildren(...few.map(button));
   if (known.length && others.length) {
@@ -446,7 +449,8 @@ addEventListener('keydown', (event) => {
 $('time').addEventListener('input', () => {
   sliding = true;
   world.moving = false;
-  for (const model of world.models) model.at(Number($('time').value) * (model.now?.seconds ?? 1));
+  if (world.acting) world.acting.at(Number($('time').value) * world.acting.round);
+  else for (const model of world.models) model.at(Number($('time').value) * (model.now?.seconds ?? 1));
   playing();
 });
 $('time').addEventListener('change', () => { sliding = false; });
@@ -457,7 +461,7 @@ world.onframe = () => {
     if (tag) Object.assign(tag.style, { transform: `translate(${Math.round(x)}px, ${Math.round(y + 6)}px) translateX(-50%)`, visibility: seen ? '' : 'hidden' });
   });
   flags.update(clientWidth, clientHeight);
-  const now = mover()?.now;
+  const now = world.acting ? { action: world.acting, seconds: world.acting.round } : mover()?.now;
   if (!now) return;
   const time = now.action.time % (now.seconds || 1);
   if (!sliding) $('time').value = time / (now.seconds || 1);

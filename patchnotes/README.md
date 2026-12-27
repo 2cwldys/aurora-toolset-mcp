@@ -11,6 +11,47 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 435 | 2026-12-27 | [Three wiki pages shown from real runs](0435-three-wiki-pages-shown-from-real-runs.md) |
+| 434 | 2026-12-27 | [A weapon's look and its magic in one sentence, and people with the feats that you name](0434-a-weapon-s-look-and-its-magic-in-one-sentence-and.md) |
+| 433 | 2026-12-27 | [Play it with friends, a page for the evening after you built it](0433-play-it-with-friends-a-page-for-the-evening-after.md) |
+| 432 | 2026-12-27 | [Write scripts by hand in the toolset, compiled as you save](0432-write-scripts-by-hand-in-the-toolset-compiled-as-y.md) |
+| 431 | 2026-12-27 | [Write conversations by hand in the toolset, line by line](0431-write-conversations-by-hand-in-the-toolset-line-by.md) |
+| 430 | 2026-12-27 | [Copy a whole area or a blueprint in the toolset, and take it away](0430-copy-a-whole-area-or-a-blueprint-in-the-toolset-an.md) |
+| 429 | 2026-12-27 | ["Check" in the toolset says how to mend it, and does it](0429-check-in-the-toolset-says-how-to-mend-it-and-does.md) |
+| 428 | 2026-12-27 | [Color in names and texts with a click](0428-color-in-names-and-texts-with-a-click.md) |
+| 427 | 2026-12-27 | [The check before a push knows every workflow](0427-the-check-before-a-push-knows-every-workflow.md) |
+| 426 | 2026-12-27 | [When a player dies](0426-when-a-player-dies.md) |
+| 425 | 2026-12-27 | [Persistent worlds, and Gigaschatten](0425-persistent-worlds-and-gigaschatten.md) |
+| 424 | 2026-12-27 | [Your own picture, or a painted one, as the floor, the walls and the roads of a tileset](0424-your-own-picture-or-a-painted-one-as-the-floor-the.md) |
+| 423 | 2026-12-27 | [A ghost is one: you see through them](0423-a-ghost-is-one-you-see-through-them.md) |
+| 422 | 2026-12-27 | [Rooms go by the names of your wish](0422-rooms-go-by-the-names-of-your-wish.md) |
+| 421 | 2026-12-27 | [Who digs, hides, lies in bed or sits at the fire does so](0421-who-digs-hides-lies-in-bed-or-sits-at-the-fire-doe.md) |
+| 420 | 2026-12-27 | [Of a long wish more is made, and nobody twice](0420-of-a-long-wish-more-is-made-and-nobody-twice.md) |
+| 419 | 2026-12-27 | ["Welcome!" floats over Marta's head](0419-welcome-floats-over-marta-s-head.md) |
+| 418 | 2026-12-27 | [A second ambush is there in a moment](0418-a-second-ambush-is-there-in-a-moment.md) |
+| 417 | 2026-12-27 | [Writs: jobs that somebody hands out again and again](0417-writs-jobs-that-somebody-hands-out-again-and-again.md) |
+| 416 | 2026-12-27 | [Feats that need "Dodge or Mobility"](0416-feats-that-need-dodge-or-mobility.md) |
+| 415 | 2026-12-27 | [Properties of your own for weapons, armor and jewelry](0415-properties-of-your-own-for-weapons-armor-and-jewel.md) |
+| 414 | 2026-12-27 | [Your people know whose wolf that was](0414-your-people-know-whose-wolf-that-was.md) |
+| 413 | 2026-12-27 | [An evening in Salt Harbor](0413-an-evening-in-salt-harbor.md) |
+| 412 | 2026-12-27 | [Skills of your own](0412-skills-of-your-own.md) |
+| 411 | 2026-12-27 | [Rare finds with a name and a story](0411-rare-finds-with-a-name-and-a-story.md) |
+| 410 | 2026-12-27 | [Doors from a sentence: round and green, a portcullis, or a bookcase that hides a passage](0410-doors-from-a-sentence-round-and-green-a-portcullis.md) |
+| 409 | 2026-12-27 | [Her mother's ring lies at the well, and the bandits have the amulet](0409-her-mother-s-ring-lies-at-the-well-and-the-bandits.md) |
+| 408 | 2026-12-27 | [A skill is no spell](0408-a-skill-is-no-spell.md) |
+| 407 | 2026-12-27 | [A guard on your side no longer attacks you](0407-a-guard-on-your-side-no-longer-attacks-you.md) |
+| 406 | 2026-12-27 | [The first pages say what is true today](0406-the-first-pages-say-what-is-true-today.md) |
+| 405 | 2026-12-27 | [A chest with a golden name can be changed in the Aurora toolset, too](0405-a-chest-with-a-golden-name-can-be-changed-in-the-a.md) |
+| 404 | 2026-12-27 | [Moonglow's manual waits its turn when you ask something](0404-moonglow-s-manual-waits-its-turn-when-you-ask-some.md) |
+| 403 | 2026-12-27 | [The portrait has the beard you asked for, and a red sash is a red sash](0403-the-portrait-has-the-beard-you-asked-for-and-a-red.md) |
+| 402 | 2026-12-27 | [Shape the ground in the toolset, with the mouse](0402-shape-the-ground-in-the-toolset-with-the-mouse.md) |
+| 401 | 2026-12-27 | [Scripts of several wishes on one thing no longer call each other for ever](0401-scripts-of-several-wishes-on-one-thing-no-longer-c.md) |
+| 400 | 2026-12-27 | [The wiki explains who builds in your module](0400-the-wiki-explains-who-builds-in-your-module.md) |
+| 399 | 2026-12-27 | ["Check it with Moonglow"](0399-check-it-with-moonglow.md) |
+| 398 | 2026-12-27 | [A sound comes from its spot, and nobody stands in a wall](0398-a-sound-comes-from-its-spot-and-nobody-stands-in-a.md) |
+| 397 | 2026-12-27 | [A trigger of your own, and a road that leads to another area](0397-a-trigger-of-your-own-and-a-road-that-leads-to-ano.md) |
+| 396 | 2026-12-27 | [A village by night, its tavern with a name, and the cellar below](0396-a-village-by-night-its-tavern-with-a-name-and-the.md) |
+| 395 | 2026-12-27 | [Something is broken? It says what, what mends it, and what that costs](0395-something-is-broken-it-says-what-what-mends-it-and.md) |
 | 394 | 2026-12-27 | [A people keeps its horns, wings and tails](0394-a-people-keeps-its-horns-wings-and-tails.md) |
 | 393 | 2026-12-27 | [Every hand closes around a weapon that was painted](0393-every-hand-closes-around-a-weapon-that-was-painted.md) |
 | 392 | 2026-12-27 | [A name in two languages is shown in English](0392-a-name-in-two-languages-is-shown-in-english.md) |
