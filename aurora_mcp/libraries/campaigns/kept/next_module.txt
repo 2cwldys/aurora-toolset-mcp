@@ -8,6 +8,7 @@ call: make_quest(what="which quests are there?")
 also: shown first, and made after a yes
 shows: campaigns make_quest, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-26, 87e406b0: the first one
+accepted: after update 359, 2026-12-27, af3b7fcb: the bar of the tavern is called Bar in the game since f2025fb2
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 6 x 6 tiles
@@ -214,7 +215,7 @@ module
     placeable x3_plc_flgrav06: at 27.5 44.4, 180°
     placeable x3_plc_statuec: at 14.5 54.4, 0°
     placeable x3_plc_statuec: at 26.8 45.4, 0°
-    placeable x3_plc_table002: at 52.4 15.0, 270°
+    placeable x3_plc_table002: at 52.4 15.0, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
     placeable x3_plc_torch003: at 5.4 51.5, 90°
     placeable x3_plc_torch003: at 12.2 45.4, 180°

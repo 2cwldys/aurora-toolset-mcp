@@ -11,6 +11,7 @@ call: review_area(area="Millbrook")
 also: shown first, and made after a yes
 shows: campaigns jobs.TALKS, campaigns make_quest, equipment wardrobe.CUTS 2, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 358, 2026-12-26, ed04a4b4: the first one
+accepted: after update 359, 2026-12-27, a5c3d6cd: the bar of the tavern is called Bar in the game since f2025fb2
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 6 x 6 tiles
@@ -264,7 +265,7 @@ module
     placeable x3_plc_flgrav06: at 27.5 44.4, 180°
     placeable x3_plc_statuec: at 14.5 54.4, 0°
     placeable x3_plc_statuec: at 26.8 45.4, 0°
-    placeable x3_plc_table002: at 52.4 15.0, 270°
+    placeable x3_plc_table002: at 52.4 15.0, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
     placeable x3_plc_torch003: at 5.4 51.5, 90°
     placeable x3_plc_torch003: at 12.2 45.4, 180°
