@@ -1250,6 +1250,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of
+  [Moonglow](https://github.com/jadzziaa/moonglow-toolset/blob/main/docs/findings.md#objects-of-the-pc-faction) saw on the game's server that whoever is made with it becomes Hostile. It wasn't tried
+  in the game here, but counted: of 4,428 people who stand in the game's own modules, and of 2,398 blueprints of theirs, not one has it. So it is refused for people and no longer in their list, and
+  `checkup.py` names those who have it. A chest, a door or a trigger may be the players'. Tests: `test_creatures_are_written`, `test_what_is_broken_is_said`,
+  `test_a_long_list_comes_once_and_its_names_are_plain`.
 - **Two scripts would have run each other for ever** (`module_check.py`): an ogre calls something when he dies, a text for his death was put in front of that, and then he got other last words.
   `au_react` took the text for a script of the user's and ran it first, and the text ran `au_react`. In the same way "no more rare finds" lost a chest's own treasure once a text stood in front, and so
   did an area with a quest. Each library looked only at the script that stands first. Now all of them use `in_front` and `taken_out`, which know the whole row. Test:

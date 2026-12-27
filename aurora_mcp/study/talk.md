@@ -87,7 +87,7 @@ A gesture, a whisper or a name that matters can have its own color. How, and in 
 | *"The speaker isn't ready"* | The answer says why: mostly no room on the disk, no internet, or a virus scanner that holds a new program back. The plain voice speaks meanwhile |
 | Players hear nothing | The sounds are in the hak `my_things`. Players need that file |
 | The greeting never changes | The first line whose condition is true is said. The line without a condition comes last |
-| Somebody who is hostile never talks | Their faction attacks. Make them friendly first |
+| Somebody who is hostile never talks | Their faction attacks. Make them a Commoner, a Merchant or a Defender first. *PC* is no side for them: it is the players' own, and the game makes an enemy of anybody else in it |
 
 ## For agents
 
