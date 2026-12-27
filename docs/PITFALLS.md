@@ -685,6 +685,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A color in a wish was taken for clothes** (`colortext.py`): `<gold>Hilda</gold>, a smith` became a smith in golden clothes, and Hilda was no name any more, for no name begins with `<`. On their
   way through the tools colors are two letters from Unicode's private room, which no word reader sees, and names go without any. They come back when the file is written. Test:
   test_on_its_way_through_the_tools_a_color_is_no_word
+- **Python reads the same search pattern again and again** (`shelf.py`): it keeps the last 512, and all libraries together ask for some three thousand with one sentence. So nearly every one was read
+  anew, and half of the time for a person went into it. It keeps 20,000 now. Test: test_a_search_pattern_is_read_once
 - **Two shops at one stall** (`libraries/wishes/wares.py`): "a potter sells pots at a stall" was read by the library of wishes and by that of shops, and each of them had a call for it. Both were right
   alone, and together the second shop opened or the first, whichever stood nearer. Where `make_shop` fills one, the older way is silent now. When two branches that both hear the same words come
   together, look at all calls of one such sentence. Test: test_who_sells_has_one_shop_and_stands_behind_the_stall
@@ -1312,6 +1314,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
+  from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
 - **"Two fishermen next to the stream": nothing is called stream, or they stand in it up to the shins** (`jobs.shore`, `walk.wet`): a lake is land of its own kind, but a stream lies across the land from tile to tile,
   and nobody looked there. One can wade through it, so its ground was like any other. And the walk map can't tell where the water ends: at the edge it says "dirt", a hand under the water that one sees. What one
   sees of the water in the tile's model decides now, and dry ground nearby goes first.
