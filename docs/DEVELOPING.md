@@ -100,9 +100,12 @@ Before a push it also knows your user name, your computer's name and your own li
 | `look FILE ...` | Looks at files before you add them |
 | `history` | Everything that was ever committed |
 
+On GitHub a workflow of its own (`security.yml`, the badge "security scan" in the README) runs `history` over everything that was ever published, on each push, each pull request and once a week.
+There [gitleaks](https://github.com/gitleaks/gitleaks) looks as well, a program of others that knows the keys of many services.
+
 It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL. After each change of the wiki, also by hand, it compares each of its pages with the docs (`wiki.yml`).
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, the security scan of everything that was ever committed, and CodeQL. After each change of the wiki, also by hand, it compares each of its pages with the docs (`wiki.yml`).
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
 **Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
