@@ -3439,6 +3439,7 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
 def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False, named=False):
     """"Two ogres in the last chamber" -> "Two ogres in room 7", as the rooms of its area are numbered, so that all who read the sentence after that know which one is meant. told: a list for which room
     that is, lost: one for why there is none, anywhere, named: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
+    line = place_named(line, area, front, told) if session else line
     if not session or not re.search(rf"{roomsense.ANY}|{roomsense.NAMED}|{roomsense.EVERYWHERE.pattern}", line, re.I):
         return line, True
     work, line = jobs(), roomsense.spelled_out(line)
@@ -3461,6 +3462,25 @@ def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False, n
     return line, all(said.values())
 
 
+AT_PLACE = re.compile(r"\b(?:at|in|inside|into|by|beside|near|close to|next to|in front of|outside|behind)\s+the\s+(?P<name>[a-z][a-z'-]+)(?![\w'’-])(?!\s+of\b)", re.I)
+
+
+def place_named(line, area="", front="", told=None):
+    """"Next to the smithy" -> "in room 3", if that is the place in the village which has the forge and the anvil, and no building is called so. told: see rooms_named"""
+    if not (hits := list(AT_PLACE.finditer(roomsense.unspoken(line)))):
+        return line
+    work = jobs()
+    if not (code := work.area(area) if area else front):
+        return line
+    for hit in reversed(hits):
+        if (n := work.place_called(code, hit["name"])) and not work.called_so(code, hit["name"], [[name, thing] for name, thing in work.all_in(code)]):
+            x, y = roomsense.middle(work.rooms_in(code)[n][0])
+            line = f"{line[:hit.start()]}in room {n}{line[hit.end():]}"
+            if told is not None:
+                told.append(f"{f'the {hit['name']}'!r} is room {n} at {x:.0f}, {y:.0f} m")
+    return line
+
+
 def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=(), front="", on_top=False, told=None):
     """-> (the sentence without its place, its whereto.Where, None without any, or () if it shall stand beside something or in a room that isn't there, which is told in the list
     lost). What is said in the settings of their own counts first. lines: those before it. front: the area if none is said, else it is the open one. told: a list for which room was meant"""
@@ -3475,11 +3495,16 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
         return sentence, None
     work = jobs()
     front = work.area(area) if area else front or session and session.front_area() or ""
+    if on_top and front and (hit := re.search(rf"\b(?:on|in|at)\s+(?:the (?:middle|cent(?:er|re)) of\s+)?(?:the\s+)?{whereto.GREEN}", roomsense.unspoken(sentence), re.I)) and (green := work.green(front)):  # a well on the green
+        free = not any(walk.away(thing, *green) < 2 for thing in work.ground(front).things)  # the second thing there stands beside the first
+        sentence = f"{sentence[:hit.start()]}{f'at {green[0]:.0f}, {green[1]:.0f}' if free else 'next to the green'}{sentence[hit.end():]}"
+        if told is not None:
+            told.append(f"'the green' is the open middle between the houses, at {green[0]:.0f}, {green[1]:.0f} m")
     sentence, there = rooms_named(sentence, area, front, lost, told)
     if not there:
         return sentence, ()
     names, known = lambda where: [name for used in (False, True) for name, _ in work.all_in(where, used)], len(lost or ())
-    sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines, on_top, work.indoors)
+    sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines, on_top, work.rooms_in if re.search(rf"\b{roomsense.NUMBERS.pattern}", sentence, re.I) else work.indoors)  # outdoors only a number means a room: no wall of a village is one to stand at
     if next_to or x is not None:  # the settings say it as well
         area = area or said.get("area", "")
         del (lost if lost is not None else [])[known:]

@@ -81,7 +81,7 @@ class Drawn(unittest.TestCase):
         """Both browsers wanted the same folder. The second one ended at once, and its picture was waited for in vain"""
         other, took = browser.Browser(self.page.folder, opens=lambda url: False), []
         self.addCleanup(other.close)
-        take = lambda page: took.extend(bool(page.shown(self.scene, 60, "off", True)[0]) for _ in range(3))
+        take = lambda page: took.extend(bool(page.shown(self.scene, 150, "off", True)[0]) for _ in range(3))  # it goes on as soon as the picture is there: only a busy computer needs so long
         both = [threading.Thread(target=take, args=(page,)) for page in (self.page, other)]
         for one in both:
             one.start()

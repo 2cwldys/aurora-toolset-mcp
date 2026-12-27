@@ -35,7 +35,7 @@ KNOWN = re.compile(r"\b(?:at|on|in|to|from|by|near|before|beside|behind|around|i
 MADE = re.compile(r"^\W*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:make|build|create|design|i(?:'d like| want| need))\s+(?:me\s+|us\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where)\b)[\w'’-]+\s*?){1,6}?)"
                   r"(?=\s*:|\s+(?:with|after|before|for|full of|where|in|on|at|near|under|during|by)\b(?=[^.;!?\n]*:))", re.I)  # "make a hospital after a battle: ten beds": whatever stands before the list is the place
 FETCHED = re.compile(r"\b(?:carr(?:y|ies|ying)|bring(?:s|ing)?|drink(?:s|ing)?|fetch(?:es|ing)?|pours?|beg(?:s|ging)? for|asks? for|buckets? of|full of|hear(?:s|ing)?)\s+(?:(?:the|some|fresh|cold|hot)\s+)*$", re.I)  # two nurses who carry water need no lake
-CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)\b", re.I)
+CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)(?:\s+in\s+a\s+(?:row|line|circle|ring))?\b", re.I)
 HOUSES = re.compile(r"\b(?:house|hut|cottage|cabin|inn|tavern|barn|temple|church|cave|cavern|crypt|mausoleum|farmhouse|stable)s?$", re.I)  # what a land has with a doorway
 UNDER = re.compile(r"\b(?:tunnels?|passage|sewers?|mines?|dungeons?|tombs?|catacombs?|lairs?|dens?|hideouts?|pits?|caverns?|vaults?|cellars?)\b", re.I)
 MOST = 30  # letters of a name
@@ -246,7 +246,7 @@ def told(wish, site, mine):
 
 def chambers(wish, site, mine):
     """How many chambers a cave needs, if nobody says: one where one comes in, one for each group that lives there, and one at the end"""
-    if not re.search(r"\b(?:caves?|caverns?|mines?|crypts?|tombs?|dungeons?|sewers?|catacombs?|lairs?|dens?|tunnels?)\b", site.words, re.I) or any(one.kind in ("room", "area") and re.search(r"\b(?:chambers|rooms|caves)$", one.words) for one in mine):
+    if not re.search(r"\b(?:caves?|caverns?|mines?|crypts?|tombs?|dungeons?|sewers?|catacombs?|lairs?|dens?|tunnels?)\b", site.words, re.I) or any(one.kind in ("room", "area") and re.search(r"\b(?:chambers|rooms|caves)(?:\s+in\s+a\s+\w+)?$", one.words) for one in mine):
         return ""
     groups = sum(demands.number(hit[0], "x") // 2 for one in mine if one.kind == "person" and (hit := re.match(rf"{demands.NUMBER.pattern}\s+(?:groups|bands|packs|gangs)", one.words, re.I)))
     return f"{('four', 'five', 'six', 'seven', 'eight')[min(groups, 4)]} chambers" if groups or site.level != 1 and sum(one.kind in ("person", "thing") for one in mine) > 5 else ""

@@ -22,6 +22,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "tools")]
 import extras  # it knows where the others lie
+import outside
 import start
 
 NODE = shutil.which("node")
@@ -187,6 +188,7 @@ class Started(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="toolset_", ignore_cleanup_errors=True))).resolve()
         self.enterContext(mock.patch.dict("os.environ", {"AURORA_NODE_HOME": str(self.folder / "node")}))
+        self.enterContext(mock.patch.object(outside, "here", lambda: False))  # Windows, wherever this runs
 
     def says(self, do):
         with contextlib.redirect_stdout(io.StringIO()) as said:
@@ -212,6 +214,14 @@ class Started(unittest.TestCase):
         self.assertEqual((code, len(asked)), (1, 1))
         self.assertRegex(said, r"there is none on this computer\.\s+This downloads Node\.js 22 .* 36 MB in all from nodejs\.org, into .*node\.\s+Nothing was downloaded\.\s+Without it this window doesn't open\. All the rest works")
         self.assertNotIn("once a week", said)  # it doesn't look for a newer one by itself
+
+    def test_on_linux_it_names_the_package_manager_and_asks_nothing(self):
+        """What it would fetch is a program for Windows"""
+        with mock.patch.object(outside, "here", lambda: True), mock.patch.object(start, "places", lambda: []), mock.patch("builtins.input", side_effect=AssertionError("asked")), \
+                mock.patch.object(extras.engine, "download", side_effect=AssertionError("fetched")), mock.patch.object(extras.named("node"), "home", self.folder / "node"):
+            code, said = self.says(start.main)
+        self.assertEqual(code, 1)
+        self.assertIn("On Linux Node.js comes from your package manager.", said)
 
     def test_after_a_yes_it_comes_from_the_makers_folder_and_is_checked(self):
         """With a pretend one of theirs on this computer"""

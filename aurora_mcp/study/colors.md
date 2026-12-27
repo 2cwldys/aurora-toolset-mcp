@@ -1,7 +1,7 @@
 <!-- study: feature | 🌈 | Words in color | A gesture in lavender, a warning in red, a name in gold: written in plain words, seen by players in every text of the game | colors | colortext_talk.webp -->
 # Words in color
 
-*"\*wipes her hands\* Mind the forge, stranger."* In a book you see at once what is spoken and what is only a gesture. In the game you can, too: every text that players read can have colors. You write them in words, and the tools turn them into what the game wants.
+*"\*wipes her hands\* Mind the forge, stranger."* In a book you see at once what is spoken and what is only a gesture. In the game you can, too: every text that players read can have colors. You write them in words, and the tools turn them into what the game wants. Looking for colors of cloth and hair: that is [colors on somebody who is there](../libraries/equipment/study/dyes.md).
 
 <div align="center">
 <img src="../../docs/images/colortext_talk.webp" alt="The preview page: Hilda Ironbrow's talk, with her gesture in lavender, the item she speaks of in gold and the place in green" width="100%">

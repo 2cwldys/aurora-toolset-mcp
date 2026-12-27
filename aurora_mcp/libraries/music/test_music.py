@@ -47,6 +47,12 @@ def by_frames(rate, lanes):
     return FRAME[:4] + lanes[0][:2].tobytes() + FRAME[8:] + FRAME * max(3, len(lanes[0]) - 3)
 
 
+def hertz_of(values, rate=44100):
+    """Of one plain tone: how often it goes up through the middle"""
+    ups = [n + values[n] / (values[n] - values[n + 1]) for n in range(len(values) - 1) if values[n] < 0 <= values[n + 1]]
+    return (len(ups) - 1) * rate / (ups[-1] - ups[0])
+
+
 def world():
     """The small game, where a tune is only its notes"""
     return test_smallgame.world()._replace(instead=((composer, "played", by_mark), (tracks, "mp3", by_frames)))
@@ -72,7 +78,7 @@ class Words(unittest.TestCase):
         self.assertEqual(style("a village dance").called, style("a tavern").called)
         self.assertEqual((style("a dwarven song with war drums").called, style("a dwarven song with war drums").drums), (style("a dwarven hall").called, "war"))  # they are drums, and no war
         self.assertEqual((style("war drums").called, style("a war").called, styles.understood("war drums").when), (style("a battle").called,) * 2 + (("battle",),))
-        self.assertTrue(all(playing.CALLED.get(row.drums, row.drums) not in ("dum", "tek", "ka", "war", "tabor") for _, row in styles.STYLES))  # the user reads who plays
+        self.assertTrue(all(composer.CALLED.get(row.drums, row.drums) not in ("dum", "tek", "ka", "war", "tabor") for _, row in styles.STYLES))  # the user reads who plays
         self.assertEqual(styles.understood("a song about zeppelins").unused, ["zeppelins"])
         self.assertFalse(styles.understood("something").known)
         for words, seconds in (("two minutes long", 120), ("a dance of 40 seconds", 40), ("a dance", None)):

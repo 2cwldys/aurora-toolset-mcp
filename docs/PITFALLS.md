@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A model or picture that somebody changed in `override` still looks as before** (`terrain.py`, `tilebook.py`): the preview keeps each model that was made ready by its name and by the dates of the
+  haks, and the list of the game's files is made only once. Nobody asked for the single files in `override`, `development`, `portraits` and the like, which count before the game's own.
+  `terrain.loose_sign` now looks at them, once in two seconds at most, and `tilebook.stamps` has it. Whoever keeps something that was read from the game's files goes by `stamps`. Test:
+  test_a_model_that_was_changed_in_override_is_drawn_anew
 - **Each line in color was "NOT AS WANTED"** (`dialogs.py`): what was asked for says it in words, what stands in the file in the game's signs. Compare texts with `colortext.same(wanted, there)`. Test:
   test_a_hall_and_its_smith_are_found_by_their_names_without_color
 - **A tag with a color** (`colortext.py`): it is made from the name, and scripts and doors look for it letter by letter. A tag never has any color. Test:
@@ -22,6 +26,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   bytes are the same, and whoever changes something takes `to_change`. Test: `test_a_table_is_read_once_and_changed_alone`.
 - **A longsword for 10 gold cost 20** (`recipebook/price.md`): the price of a plain piece is `BaseCost` times `ItemMultiplier`, and a weapon has a 2 there. A recipe says how the number that people
   mean comes out of the cells (`set: BaseCost = n / ItemMultiplier`), and what can't be hit exactly is told. Test: `test_what_many_people_say`.
+- **One more field in `Style` changes every tune that people have** (`libraries/music/composer.py`): the chance of a tune comes from its words and from its whole Style, written as text. So a new kind
+  of tune is told by its name, and gets no field. The marks of ten old tunes stand in the test. Test: test_the_tunes_that_people_have_stay_as_they_are.
 - **A chest with a script of one library was empty for another, or two scripts called each other for ever** (`module_check.py`, `levels/hoard.py`, `encounters/waves.py`): an ambush, the loot and
   whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
   ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
@@ -716,6 +722,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   brings it as it is. Test: `test_a_quest_in_a_whole_wish`.
 - **A quest inside of a whole wish was taken to pieces** (`questasked.py`): of "a quest: the innkeeper wants the rats in the cellar dead" came an innkeeper, rats and a cellar, each to be built. A
   quest goes to the end of its sentence, with what they say in quotes behind it, and is one thing. Test: `test_a_quest_in_a_whole_wish`.
+- **"Look yourself: 'Three chambers'; 'row'"** (`sites.py`): "three chambers in a row" was heard up to the chambers, so what was left of it became a wish of its own that nobody can check. How they lie
+  belongs to them. Test: `test_so_many_chambers_are_counted`.
+- **"Three chambers": there is no area called Chambers** (`demands.py`): a wish that begins with a number of rooms has that as its first place, and since a place is looked for by its name, an area of
+  that name was missed. A number of rooms is no name, so somebody has to look at them. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
 - **The list of the preview had the barrels as missing in the village** (`demands.py`): what no other place is named for belongs to the first one. It is looked for in all areas that were made for the
   wish. Test: test_what_was_made_for_another_place_of_the_wish_counts
 - **One request was asked for twice** (`deeds.py`): "begs the player to find her son" was a quest, and "begs the player" also something that Marta had to do beside it. Test:
@@ -775,6 +785,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_new_thing_or_somebody_is_no_number`.
 - **"A new icon for the longsword" became the spell Arcane Bolt** (`made` in `rules/rules.py`), with a script and a scroll: whatever was no feat, class or race counted as a spell. If no word speaks of one, none is
   made now (`spellbook.says_nothing`). A library that knows such a line better says so in `rules.ASKED`. Test: `test_what_speaks_of_no_spell_becomes_none`.
+- **"Dungeon synth for a tavern" was music for a dungeon** (`libraries/music/styles.py`): "dungeon" is a place there, and stands far in front. Words that name a machine are read first and taken out,
+  and what is left says the place. Test: test_they_are_heard_from_the_words_and_go_with_a_place.
+- **"Without the recordings" would have given another tune** (`libraries/music/recordings.py`): a tune takes its chance from its words, so one more word makes other notes, and nobody could have
+  compared the two sounds. What is said about the sound is taken out before anything is composed, and only the row in the module keeps it. Test: test_a_word_about_the_sound_changes_no_note.
 - **A blue robe with two ruby gems is a red robe** (`wardrobe.py`): gems have names of colors. The clothes of the game have no gems, so they are left out of the colors and told as not used.
   `test_gems_on_clothes_are_told_as_missing`.
 - **"A sunny morning" lies in the red light of a sunset** (`moods.py`): "morning" stood before "sunny" in the table, and the first word that fits counts. `test_a_sunny_morning_is_no_sunrise`.
@@ -1202,6 +1216,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   conversation goes through `jobs.TALKS`, and there the lines come into the new one. Test: `test_one_after_the_other_and_a_conversation_of_the_user`.
 - **A hunt for people whom nobody has to fight** (`questing.py`): whoever was made from words that the game doesn't know as a monster came as a peaceful commoner, so nobody attacked. Made for a hunt
   they are enemies, they and their blueprint. Whoever stood there before stays as they are, and the answer says that players have to strike first. Test: `test_somebody_has_to_die`.
+- **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.
+  Test: test_the_own_name_is_no_word_that_was_not_used
+- **"Berta, a baker, and two guards sweep the floor" made Berta alone** (`people/people.py`): a piece of a list counted as somebody only if it ended with what they are, and here it ends with what they
+  do. The guards were told as clothes that nobody could make. Now what several do together goes to each of them, and ", and a guard on the bridge" is somebody of their own. "Tom, a guard and a drunk"
+  stays one. Test: test_what_a_name_and_others_do_together
 - **Nobody noticed an opened chest** (`life/responding.py`, `au_react.nss`): the game tells a person what is taken out of their own pockets, and of a chest beside them it tells only the chest. So the
   script stands in the OnOpen of the chest and tells those whose tags it has, if they see or hear who it was; what stood there before runs first. Test: test_an_opened_chest_tells_who_watches_it
 - **"Calls the guards when robbed" did nothing at the theft** (`life/reacting.py`): "robbed" without a word before it was taken for somebody who has robbed her before, so she only called when the
@@ -1415,6 +1434,24 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   to where most other people are, and never to where it shall be done. Test: `test_somebody_new_lives_among_others`.
 - **The ring lay near the stairs, and not at the far end** (`questing.py`): in an area that no way leads into yet nobody knows where players come in, and `ways.Ways` then begins in a corner
   (`guessed`). Whoever hides something by the way to it says so, and once the areas are linked the same quest hides it anew. Test: `test_something_is_found`.
+- **"A crate against the wall" of a village went into its largest open place** (`aurora_mcp.py`): since a number can mean a place outdoors, the words for where a thing lies in a room counted there,
+  too. Only a sentence with a number asks for the rooms outdoors now. Test: test_the_smithy_of_a_village_is_a_place
+- **"On the green" was a word that nobody used, and the first try put the green into the forest** (`jobs.py`): it is the free ground nearest to the houses, and the commonest ground of an area can be
+  its forest. So it has to be the ground that the houses stand on, without road, water or a furnished place. "The green dress" and "a woman in green" mean no place, see whereto.GREEN. Test:
+  test_the_green_is_the_open_middle_between_the_houses
+- **"A blacksmith, next to the smithy" got no place and no shop** (`aurora_mcp.py`, `life/living.py`): rooms had names indoors only, and the smithy of a village is a furnished place of its plan and no
+  building. place_named() turns such a name into the number of the room, outdoors too, unless a building or an object is called so, and whoever has a trade stands at its tool there. Test:
+  test_the_smithy_of_a_village_is_a_place
+- **"A guard on the bridge" was told that no bridge is there, right after new_area had named it** (`jobs.py`, `land.py`): a tileset without bridges of its own shows one where a road crosses a stream,
+  and only the library for villages knew that. Land.crossings() tells it to all now. Test: test_that_crossing_is_found_by_the_word_bridge
+- **"Berta's chest" was one across the hall, with a chest of drawers beside her** (`life/responding.py`): the thing whose name fits best was taken, at any distance, and then the answer said that she
+  can't see it. If that one is farther away than somebody sees, the nearest within sight that can be opened is taken now, and the answer names both. It also wrote "the berta's chest" and "from berta":
+  names in notes come from who(), which keeps their capital letters. Test: test_a_chest_within_sight
+- **The smithy of a village with a temple was furnished as "a smithy, holy"** (`rooms/interiors.py`): the style of each room came from all words for the new place, so also from the names of its other
+  places. Now only what is said of the whole counts, "a holy village" or "all shabby", and what begins with "a", "the" or a number belongs to that one place. Test:
+  test_what_is_said_of_one_place_is_that_ones
+- **mood="late afternoon" gave "always day" and plain light** (`moods.py`): the words for low light were sunset, dusk and evening only, and "afternoon" alone is broad day. "Late afternoon" and "low
+  sun" are light as at sunset now. Test: test_a_late_afternoon_is_low_warm_light
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
 - **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along
@@ -1652,6 +1689,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A project that tells no checksum for its files** (`tools/extra_instruments.py`): it has no releases, so nobody could say whether a newer file came whole. GitHub gives each file a number that is
+  made from all of its bytes, and `engine.download` knows that kind as `git:..`. Test: test_a_file_is_known_by_the_number_that_git_gives_it.
+- **The bass drowned the fiddle, and the drums were gone** (`libraries/music/recorded.py`): whoever made a SoundFont chose how loud each instrument is, and the next one chose otherwise. So one note of
+  each is measured, once, and set to the loudness that stands in `BAND`. Those numbers come from a measurement, too: as loud for an ear as the computed instrument that it stands for. Test:
+  test_every_instrument_is_as_loud_as_it_should.
+- **One soft stroke stopped a whole tune** (`libraries/music/soundfont.py`): a SoundFont can let the stroke of a key decide where in its recording a note begins, and 41.7 values later is no place in a
+  file. Whatever becomes a place is a whole number now. Test: test_a_stroke_can_turn_what_the_zone_says.
 - **"'setup.cmd' is not recognized as an internal or external command", and it lies right there** (`install_pictures.cmd` and five others): begun with a double click they found it, begun by an agent
   they didn't. Claude Code sets `NoDefaultCurrentDirectoryInExePath`, and with that Windows doesn't look for a program in the folder it is in. A script calls its neighbor by the whole path, `call
   "%~dp0..\setup.cmd"`. The workflow harness found it, for its copy of the project has no `runtime` yet. `test_each_script_finds_setup_whoever_begins_it`.
@@ -1770,6 +1814,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A test of a download is red only through Wine** (`test_toolset.py`): on Linux nothing for Windows is offered, so it never came to the question. A test says itself which system it plays. Test:
+  test_on_linux_it_names_the_package_manager_and_asks_nothing
 - **Seven gigabytes in the next commit** (`.gitignore`): whatever a script of ours downloads into the project's folder stands in `.gitignore` before the script is there, and `git check-ignore` says
   whether it does.
 - **A page for the wiki that lies in a library's own folder makes the tests of the code run** (`shelving.py`): the rule for libraries read every file of the folder, also `study/people.md`, while the

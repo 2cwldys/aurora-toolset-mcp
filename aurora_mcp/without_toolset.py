@@ -76,6 +76,7 @@ class Stand(NamedTuple):
 STANDS = {
     "Work.by_import": Stand("jobs.py", "Jobs.by_import", 'self.do("menu", command="fileimport")', "New things come into the module, through an import"),
     "Work.handed": Stand("jobs.py", "Jobs.handed", 'self.do("tab", tab=area, then="Close")', "Changed areas come into the module. They are closed for that and opened again"),
+    "Work.keep_journal": Stand("jobs.py", "Jobs.keep_journal", 'self.do("menu", command="module properties")', "The journal comes into the folder where the toolset has the module unpacked, and the next save packs it"),
     "Work.slipped_in": Stand("jobs.py", "Jobs.slipped_in", "handover.put(folder, files)", "Scripts come into the folder where the toolset has the module unpacked"),
     "Work.taken_in": Stand("jobs.py", "Jobs.taken_in", 'self.do("tab", tab=area, then="Close")', "A whole area takes the place of the one there is"),
     "Work.renewed": Stand("jobs.py", "Jobs.renewed", "self.drv.anew(between)", "The module is closed, its file is changed, and it is opened again"),

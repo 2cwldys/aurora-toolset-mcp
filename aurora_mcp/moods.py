@@ -18,6 +18,7 @@ DAY = r"always day|midday|(?:after|fore)?noon|(?:broad )?day ?(?:time|light)|(?:
 LIGHTS = (("pitch ?black|lightless|no lights?", 22, 22), (r"hell\w*|infern\w*", 23, 23), ("wild magic|chaos", 20, 20), (r"magic\w*|enchant\w*|arcane|fey|fairy|mystic\w*", None, 19),
           (r"evil|cursed|haunted|sinister|unholy|demonic|blood\w*|creepy|scary|spooky", 5, 16), (r"poison\w*|toxic|sickly|rot\w*|diseased|foul|swamp\w*|bog|marsh\w*|slim[ey]\w*", 4, 15),
           ("sewers?|filthy", None, 18), ("tombs?|crypts?|barrows?|dusty", None, 25), (r"cold|ic[ey]|frozen|frost\w*|glacial|freezing", 9, 17),
+          (r"late (?:in the )?afternoon|(?:late|low) (?:afternoon )?sun(?:light|shine)?", 3, None),  # before the afternoon that is only bright
           (r"torch\w*|candle\w*|fire ?(?:lit|light)|lanterns?|lamps?", None, 21), (r"(?:sunny|sunlit|bright|clear|lovely|beautiful|cheerful|friendly|summer)(?: \w+){0,2} (?:morning|afternoon|day)|(?:morning|afternoon) sun(?:light|shine)?|sunshine", 0, 12),
           (r"sun(?:set|rise)|dawn|dusk|evening|morning|golden", 3, None), (r"muggy|humid|jungle|tropic\w*|sultry", 24, None),
           (r"dry|hot|desert|arid|scorch\w*", 6, None), (r"overcast|cloud\w*|gr[ae]y|dull|dreary|bleak|autumn\w*", 1, 13), (GLOOM, 2, 14),

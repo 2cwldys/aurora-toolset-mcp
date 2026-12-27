@@ -85,10 +85,9 @@ review_area(area="The Salt Lantern", wish="A harbor village on a rainy night, wi
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 26 of 34. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
-| The same for `Harbor Village` and `Cellar` | They count the same way. What differs is which things stand behind a door |
-| `Not as they said` | `'begs the player' (Marta): Marta does stand`: nothing makes her beg. Look at the picture, or say so |
-| `Missing` | `'her son Pim'`: Pim is there, but the words *her son* name nobody. Say to the user that Pim is her son |
+| The list of the wish | 26 of 33. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
+| The same for `Harbor Village` and `Cellar` | They count the same way, through the doors. A thing that has to be in one certain place may be missing in the list of another |
+| `Missing` | `'her son Pim'`: Pim is there, and `review_area` counts him by his name, but not as *her son*. Say to the user that Pim is her son |
 | `No library can check` | *Under the tavern*, *pays 100 gold* and others: look at them yourself |
 | The doors | `verify_transitions` says `PASSED: 4 links.`: village, tavern and cellar, there and back |
 | What you tell the user | What was made, what the check could not find, and that nothing exists before their yes |
@@ -101,12 +100,12 @@ When a step is taken out of the preview, the steps behind it are played again. O
 preview(number=1, drop="6")
 
 LEFT OUT, it doesn't work any more: write conversation marta_talk (Marta). nobody is called 'Marta', neither in the module nor in what is only shown so far. ... Nothing was made.
-What was asked for: 10 of 33 are there. Missing: four barrels; a table; three smugglers; Marta; ...
+What was asked for: 20 of 33 are there. Missing: Marta; her son; ...
 ```
 
-The count under the preview looks only in the village, so it also names barrels and smugglers that stand in the cellar. `review_area` counts what lies behind the doors.
+The count under the preview looks into all areas of the wish, so the barrels in the cellar count.
 
-So after `LEFT OUT`, read every line, make the missing step again another way, and tell the user. `make_it` says `LEFT OUT` in the same way for a step that fails twice. A step whose removal leaves nothing at all, such as the village here, ends in an error (`IndexError`) today. `LEFT OVER` is different: it names words of your call that no tool took, so say them another way or tell the user.
+So after `LEFT OUT`, read every line, make the missing step again another way, and tell the user. `make_it` says `LEFT OUT` in the same way for a step that fails twice. When nothing of the rest can stand without the step, such as the village here, the answer says `Preview 1 is gone`, names every step that was left out, and nothing was made: ask for the wish anew. `LEFT OVER` is different: it names words of your call that no tool took, so say them another way or tell the user.
 
 ## What often goes wrong
 
@@ -117,7 +116,6 @@ So after `LEFT OUT`, read every line, make the missing step again another way, a
 | `a tavern, a cave` says `NOT POSSIBLE` | A cave mouth needs a slope, and a flat village has none | Name a cellar by stairs inside a house |
 | `furnish(area="Harbor Village", what="a tavern")` puts the bar outdoors | A tavern is the inside of a building | `inside_of` the inn |
 | Marta is made before the tavern | The area is not there: the call is refused and names the areas that are | Places first, then people |
-| The count under a preview says barrels or smugglers are missing | It looks only in the village | Ask with `review_area`, which counts behind doors, and don't follow that advice |
 | The fishermen are called *Fisherman* | The words gave no names | Give names if the user wants them |
 
 > [!NOTE]

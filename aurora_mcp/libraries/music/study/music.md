@@ -1,7 +1,7 @@
 <!-- study: feature | 🎻 | Music for every place | A tune composed from your words, for an area by day, by night and in a fight. You hear it before it is made | music, make_music | music_ballroom.webp -->
 # Music for every place
 
-The game has 137 pieces of music, and whoever has played it for a while knows them by heart. Say in a few words how a place should sound, and it gets a tune that nobody has heard before. It is composed and played on your own computer, from nothing but your words: nothing is downloaded, and nobody's song is taken. You hear it first, and it is made after your yes.
+The game has 137 pieces of music, and whoever has played it for a while knows them by heart. Say in a few words how a place should sound, and it gets a tune that nobody has heard before. It is composed and played on your own computer, from nothing but your words, and nobody's song is taken. [Real instruments](#real-instruments) play it if you like. You hear it first, and it is made after your yes.
 
 <div align="center">
 <img src="../../../../docs/images/music_ballroom.webp" alt="Two noble couples in gowns and fine coats dance on a round carpet in a castle hall with torches and banners, and a bard stands beside them, all on the preview page" width="100%">
@@ -42,6 +42,9 @@ Under each one stands what it became: `a waltz in A, 1:26, fiddle, harp, bass lu
 | *"a waltz for the haunted manor"* | It goes like a waltz, and it sounds like a haunted place |
 | *"another one"* | Another tune from the same words |
 | *"slower by night"*, *"with a flute"*, *"without drums"* | The tune that plays there, changed |
+| *"a chiptune for the tavern"* | The tavern's dance, played by an old game: see [below](#an-old-game-or-an-old-tape) |
+| *"dungeon synth for the crypt"* | Slow and dark, like from an old tape |
+| *"without the recordings"* | The same tune with computed instruments: see [Real instruments](#real-instruments) |
 | *"play inn.mp3 by night"* | A file of your own, see below |
 | *"the game's own again, a tavern"* | It is taken back |
 
@@ -78,7 +81,7 @@ A tune has a thought of two bars, an answer to it, the same thought again, and a
 
 **1. Say it with the place, or for one that is there.** *"The Rusty Anchor Inn gets merry music of its own by day, and a quiet harp by night."*
 
-**2. Listen.** The page opens by itself. The first time it takes about ten seconds for each tune, for every note is played. After that the tune is kept.
+**2. Listen.** The page opens by itself. The first time it takes five to ten seconds for each tune, for every note is played. After that the tune is kept.
 
 **3. Say what should be different.** *"By night the same, but slower."* *"Another one for the day."* As often as you like: nothing is in your module yet.
 
@@ -96,6 +99,39 @@ A tune has a thought of two bars, an answer to it, the same thought again, and a
 </td>
 </tr>
 </table>
+
+## Real instruments
+
+At first every tone is computed: that needs nothing, and it sounds like a small band in an old game. With **real instruments** a fiddle is a fiddle that somebody has played and recorded. The notes are the same, so a tune that you know stays the one you know.
+
+They come from [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com), a collection of recordings that is free for any music, private or commercial. It has 32 MB and is fetched once, after your yes.
+
+<div align="center">
+<img src="../../../../docs/images/music_offer.webp" alt="The page Music of The Rusty Anchor with a tune by day and one by night. A card in front asks: Real instruments? It names GeneralUser GS by S. Christian Collins, 32 MB, and has the buttons Yes, fetch them, Not now and Don't ask again. At the top is a switch Real instruments, off" width="100%">
+</div>
+
+| You do this | What happens |
+|---|---|
+| Press **Yes, fetch them** on the preview page, or use its switch **Real instruments** | They are fetched, and play from now on |
+| Say *"turn real instruments on"* | The same |
+| Double-click `tools\install_instruments.cmd` | The same, ahead of time. It shows the licence and asks first |
+| Say *"without the recordings"* | This tune gets the computed instruments, and *"with real instruments"* gives the others back |
+| Say *"turn real instruments off"* | All new tunes are computed, and nobody asks again |
+
+**Not everything has a recording.** Then the nearest one plays, and the answer says so: a guitar with nylon strings is the lute, a fiddle is the hurdy-gurdy. A gong is computed.
+
+**You have a SoundFont of your own?** That is a file `.sf2` with recorded instruments, and there are many on the internet. Put it into the folder `workspace`, and it plays from then on. Or name it: *"a merry dance, with C:/fonts/orchestra.sf2"*. Look into its licence before you give the module to others.
+
+## An old game, or an old tape
+
+Two kinds of tunes are sounds of machines. They are computed always, also when recordings are there:
+
+| You say | What you get |
+|---|---|
+| *"a chiptune"*, *"8-bit music"*, *"like a retro game"* | Three simple voices and noise for drums. The chords are played so fast, one tone after the other, that they sound like one |
+| *"dungeon synth"*, *"dark ambient"* | An old synthesizer: slow, in a minor key, with warm held tones and a long echo, as if from a tape that was played too often |
+
+Put a place, a dance or a fight beside it, and it takes its beat and its scale from there: *"a chiptune for the tavern"*, *"8-bit battle music"*, *"dungeon synth for a ruined chapel"*.
 
 ## Kinds and players
 
@@ -167,7 +203,8 @@ Put it into the folder `workspace` of the project and name it: *"play inn.mp3 in
 | `'a merry dance' and 'a sad harp' would both play by day` | An area plays one tune at a time. Say which one is for the day, the night or a fight |
 | It is lively where you want it calm | The words or the place say *dance*. Say *"quiet"* or *"slow"*, or what kind: *"a lullaby"* |
 | The answer says `Not used: zeppelins` | These words stand for no kind of music. Say how it should feel, or who plays |
-| It sounds like a small band in an old game | That is what it is: every tone is made of numbers, as in the game's own time. For a real orchestra give a file |
+| It sounds like a small band in an old game | Then its instruments are computed. [Real instruments](#real-instruments) are one yes away |
+| `... is damaged` or `... is no SoundFont` | That file `.sf2` can't be read. The tune is computed instead, or nothing is changed if you had named the file. Fetch it again, or use another one |
 | You want the song from a film | Tunes here are new ones from words. If you have the right to use it, give the file |
 
 ## For agents
@@ -186,5 +223,6 @@ new_area(name="Moonlit Ballroom", tileset="castle interior", width=4, height=4, 
 - In a wish for a new area the music belongs into `mood`, beside light and weather. The answer names what the library took: `Library music took 'by night a slow waltz of its own', 'played by a fiddle and a harp'`.
 - **Is one of the game's pieces enough?** Then it is a mood and no tune: `shape_terrain` with a step `{"do": "mood", "what": "quiet tavern music"}`.
 - *"Slower"*, *"another one"* and *"with a flute"* go on from what plays in that area. Don't repeat the old words.
+- **The answer says who plays:** real instruments, or computed ones and how to get the others. Offer them once. After a yes: `prefer("real instruments", "on")`, then the same call again.
 - Tell the user every `Not used` word. Say once that players need the hak.
 - After the yes: `review_area` with the user's words in `wish` says whether the music they asked for plays there.

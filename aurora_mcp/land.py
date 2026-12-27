@@ -5,6 +5,7 @@ only show a combination that the tileset has a tile for, so all of it can be wor
 import copy
 import heapq
 import random
+import re
 
 import shelf
 from module_check import load_gff
@@ -74,6 +75,13 @@ class Land:
 
     def edges_of(self, x, y):
         return [self.edge.get(edge(x, y, side), "") for side in range(4)]
+
+    def crossings(self):
+        """The tiles where a road leads over a stream or over water: where a tileset has no bridges of its own, that is one"""
+        said = lambda what: str(self.set.called.get(what, what)).lower()
+        wet = re.compile(r"\b(?:streams?|rivers?|brooks?|creeks?|canals?|water)\b")
+        roads = {tile for tile in self.tiles() if any("road" in said(what) for what in self.edges_of(*tile) if what)}
+        return {tile for tile in roads if any(wet.search(said(what)) for what in self.edges_of(*tile) if what) or all(said(name) == "water" for name, _ in self.corners_of(*tile))}
 
     def fits(self, x, y, edges=None):
         """Is there a tile for this place as it is now? Under a building nothing may change."""

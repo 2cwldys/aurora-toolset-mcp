@@ -3,8 +3,10 @@ import configparser
 import contextlib
 import functools
 import math
+import os
 import re
 import threading
+import time
 from pathlib import Path
 
 from nwn import erf, environ, key, resman
@@ -202,7 +204,37 @@ def doors_near(slots, doors):
 
 @functools.cache
 def game_files():
+    loose_sign()  # from now on it is known when one of the single files changes
     return resman.create()
+
+
+LOOSE = ("PORTRAITS", "PORTRAITSINSTALL", "DEVELOPMENT", "OVERRIDE", "OVERRIDELOCINSTALL", "AMBIENT", "AMBIENTINSTALL", "MUSIC", "MUSICINSTALL")  # in the order of resman.create, before the archives of the game
+loose = {"seen": -9.0, "sign": ()}
+
+
+def loose_folders():
+    """The folders in which the user can lay single files, and which the game reads before its own archives"""
+    with contextlib.suppress(OSError):  # who only has the game and never started it has no folder of their own
+        return [Path(environ.resolve_alias(environ.Alias[one])) for one in LOOSE]
+    return []
+
+
+def loose_sign():
+    """Another one as soon as somebody lays a file into one of these folders, changes one or takes one away. Then the list of the game's files is read anew, for it is made only once.
+    Looked at once in two seconds at most: there can be thousands of files"""
+    if time.monotonic() - loose["seen"] < 2:
+        return loose["sign"]
+    now = []
+    for folder in loose_folders():
+        with contextlib.suppress(OSError), os.scandir(folder) as there:
+            files = [one.stat() for one in there if one.is_file()]
+            now.append((str(folder), len(files), sum(one.st_size for one in files), sum(one.st_mtime_ns for one in files)))
+    now = tuple(now)
+    if now != loose["sign"] and loose["seen"] > 0:
+        for cached in (game_files, game_sign):
+            getattr(cached, "cache_clear", lambda: None)()  # a test puts a game of its own in their place
+    loose.update(seen=time.monotonic(), sign=now)
+    return now
 
 
 def game_file(name, haks=()):
@@ -234,9 +266,7 @@ def found_file(name, haks=()):
 def game_sign(name):
     """Where a file of the game may lie, and how large and how old each of these is: what it goes by, for whoever wants to know whether it is still the same. To open all of the game for that takes a quarter of a second.
     The places are those of resman.create"""
-    alias, homes = environ.Alias, []
-    with contextlib.suppress(OSError):  # who only has the game and never started it has no folder of his own
-        homes = [Path(environ.resolve_alias(one)) / name for one in (alias.PORTRAITS, alias.PORTRAITSINSTALL, alias.DEVELOPMENT, alias.OVERRIDE, alias.OVERRIDELOCINSTALL, alias.AMBIENT, alias.AMBIENTINSTALL, alias.MUSIC, alias.MUSICINSTALL)]
+    homes = [folder / name for folder in loose_folders()]
     install = environ.get_install_directory() / "data"
     there = [*homes, environ.get_install_language_directory() / "data" / "nwn_base_loc.key", install / "nwn_retail.key", install / "nwn_base.key"]
     return tuple((str(path), now.st_size, now.st_mtime_ns) for path in there if path.is_file() and (now := path.stat()))

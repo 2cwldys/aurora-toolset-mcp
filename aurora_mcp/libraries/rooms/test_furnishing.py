@@ -302,6 +302,15 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(set(interiors.recipes(goal("Crypt"), "Tomb of the Kings").values()), {interiors.crypt})
         self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
 
+    def test_what_is_said_of_one_place_is_that_ones(self):
+        """The smithy of a village with a temple was furnished as "a smithy, holy\""""
+        goal = lambda said, interior=False, whole=(): SimpleNamespace(set=SimpleNamespace(interior=interior), said=said, kinds={1: rooms.Kind("a smithy", whole=whole)})
+        for said, style in (("a village with a road, a bridge over a stream, an inn, a temple and a smithy", "plain"), ("a village with an inn, temple and smithy", "plain"),
+                            ("a holy village with a smithy", "holy"), ("a temple in the woods with a well", "holy"), ("a village with a smithy, all shabby", "poor")):
+            self.assertEqual(furniture.style_of(interiors.of_all(goal(said))), style, said)
+        self.assertEqual(furniture.style_of(interiors.of_all(goal("", True, ("a keep with a chapel and a kitchen", "a keep")))), "plain")
+        self.assertEqual(furniture.style_of(interiors.of_all(goal("", True, ("a holy keep with a kitchen", "a holy keep")))), "holy")
+
     # ---- rooms that are there already -------------------------------------------------------------------------------
     def test_what_the_user_calls_a_room_counts_first(self):
         """In a castle a prison lies on ground that is called "Guard room\""""

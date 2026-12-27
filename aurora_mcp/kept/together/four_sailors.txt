@@ -6,11 +6,11 @@ call: make_person(who="a sailor in a blue robe who says \"Never trust a calm nig
 call: make_person(who="a sailor in a blue robe who says \"Who took my hat?\", sits at a table", area="Harbor Tavern")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 231, 2026-12-25, 4e90dedf: the first one
 accepted: after update 233, 2026-12-25, 70e72474: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 321, 2026-12-26, dd9fc9bb: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, 8e3378b1: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
 accepted: after update 348, 2026-12-26, b88d093d: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 359, 2026-12-27, 0e7f28f8: the bar of a tavern is called Bar in the game
 ---
 said 1
   - Made and saved: harbortavern (Harbor Tavern), Keep, 8 x 8 tiles
@@ -181,7 +181,7 @@ module
     placeable x3_plc_barrel1: at 15.6 26.8, 270°
     placeable x3_plc_barrel1: at 24.4 15.5, 0°
     placeable x3_plc_dartbrd: at 5.4 19.5, 90°
-    placeable x3_plc_table002: at 22.4 20.0, 270°
+    placeable x3_plc_table002: at 22.4 20.0, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
     placeable x3_plc_torch003: at 5.4 19.0, 90°
     placeable x3_plc_torch003: at 8.5 24.6, 0°

@@ -48,20 +48,13 @@ def named(land, words):
         before, after = APART.split(low[:hit.start()])[-1], low[hit.end():]
         if re.match(r"['’]|\s+(?:interior|inside|door|yard|square|keeper|green)\b", after) or re.search(r"\b(?:no|without)\b", low[:hit.start()][-20:]) or not kin(land, hit[0]):
             continue
-        if "bridge" in hit[0] and (any("bridge" in str(what).lower() for what in land.edge.values()) or crossed(land)):  # the plan of the ground has led one over the water already
+        if "bridge" in hit[0] and (any("bridge" in str(what).lower() for what in land.edge.values()) or land.crossings()):  # the plan of the ground has led one over the water already
             continue
         clause = re.split(r"[,;.]|\b(?:and|with|around|beside|near|next to|behind|between)\b", after)[0]
         number = max((people.number_in(before[n.start():] + " x")[0] for n in re.finditer(r"\b\w+", before)), default=1)
         plural = hit[0].endswith("s") and number == 1 and hit[0] != "barracks"
         out.append((hit[0], min(3 if plural else number, LARGEST), bool(re.search(r"\b(?:middle|center|centre|heart)\b", clause))))
     return sorted([*{one[0]: one for one in reversed(out)}.values()][::-1], key=lambda one: -one[2])
-
-
-def crossed(land):
-    """Whether a road leads over a stream or over water: where a tileset has no bridges of its own, that is one"""
-    said = lambda what: str(land.set.called.get(what, what)).lower()
-    roads = {(x, y) for x, y in land.tiles() if any("road" in said(what) for what in land.edges_of(x, y))}
-    return any(len({what for what in land.edges_of(*tile) if what}) > 1 or all(said(name) == "water" for name, _ in land.corners_of(*tile)) for tile in roads)
 
 
 def homes_of(land, words, those):

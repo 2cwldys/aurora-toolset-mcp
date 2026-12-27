@@ -82,6 +82,11 @@ def formed(peaks):
     return lambda hz: sum(much * math.exp(-((hz - at) / wide) ** 2) for at, wide, much in peaks)
 
 
+def dulled(hz, edge):
+    """How much a filter leaves of a tone: all of it far below its edge, little above, and a bit more right on it"""
+    return (1 + 0.6 * math.exp(-((hz - edge) / (0.35 * edge)) ** 2)) / (1 + (hz / edge) ** 4) ** 0.5
+
+
 AAH, OOH = formed(((700, 170, 1.0), (1150, 200, 0.55), (2700, 350, 0.18), (3400, 400, 0.10))), formed(((330, 130, 1.0), (850, 170, 0.35), (2500, 350, 0.05)))
 FIDDLE = formed(((280, 90, 0.9), (460, 120, 1.0), (850, 260, 0.6), (1300, 400, 0.6), (2500, 700, 0.75), (3600, 900, 0.3)))
 # name: (how loud each tone is by its number and Hz when it is played softly, and when loudly; seconds until it is there, seconds until it is gone, [(cents beside, how loud)] of those who play it together,
@@ -100,7 +105,16 @@ BLOWN = {"flute": (lambda k, hz: (1.0, 0.30, 0.10, 0.03, 0.01)[k - 1] if k < 6 e
          "organ": (lambda k, hz: {1: 1.0, 2: 0.8, 3: 0.35, 4: 0.5, 6: 0.22, 8: 0.25}.get(k, 0), lambda k, hz: {1: 1.0, 2: 0.9, 3: 0.5, 4: 0.7, 5: 0.12, 6: 0.4, 8: 0.45, 12: 0.15}.get(k, 0), 0.05, 0.22, ((-2, 1.0), (2, 1.0)), 0, 5.0, 1.0, 0.01, 1.0),
          "choir": (lambda k, hz: OOH(hz), lambda k, hz: AAH(hz), 0.35, 0.55, ((-11, 0.8), (-4, 1.0), (3, 1.0), (12, 0.8)), 16, 5.3, 0.3, 0.012, 0.95),
          "low choir": (lambda k, hz: OOH(hz * 1.15), lambda k, hz: AAH(hz * 1.12), 0.40, 0.60, ((-10, 0.8), (-3, 1.0), (4, 1.0), (9, 0.8)), 12, 4.9, 0.3, 0.010, 0.95),
-         "drone": (lambda k, hz: FIDDLE(hz * 1.4) / k ** 0.6, lambda k, hz: FIDDLE(hz * 1.4) / k ** 0.5, 0.8, 0.9, ((-5, 1.0), (4, 1.0)), 3, 0.31, 0.0, 0.01, 1.0)}
+         "drone": (lambda k, hz: FIDDLE(hz * 1.4) / k ** 0.6, lambda k, hz: FIDDLE(hz * 1.4) / k ** 0.5, 0.8, 0.9, ((-5, 1.0), (4, 1.0)), 3, 0.31, 0.0, 0.01, 1.0),
+         # the voices of an old game: they are there at once, and tremble late
+         "square wave": (lambda k, hz: k % 2 / k, lambda k, hz: k % 2 / k, 0.003, 0.012, ((0, 1.0),), 12, 6.0, 0.22, 0.0, 0.62),
+         "pulse wave": (lambda k, hz: abs(math.sin(math.pi * k / 4)) / k, lambda k, hz: abs(math.sin(math.pi * k / 8)) / k, 0.003, 0.010, ((0, 1.0),), 8, 6.0, 0.25, 0.0, 0.55),
+         "triangle wave": (lambda k, hz: k % 2 / k ** 2 + 0.02 * (k in (15, 17)), lambda k, hz: k % 2 / k ** 2 + 0.03 * (k in (15, 17, 31, 33)), 0.003, 0.012, ((0, 1.0),), 0, 6.0, 1.0, 0.0, 0.95),
+         # those of an old synthesizer: a saw, or something like glass, behind a filter, and never quite in tune
+         "synth lead": (lambda k, hz: dulled(hz, 900) / k, lambda k, hz: dulled(hz, 1900) / k, 0.05, 0.30, ((-5, 1.0), (4, 1.0)), 9, 4.7, 0.45, 0.004, 0.85),
+         "warm pad": (lambda k, hz: dulled(hz, 420) / k, lambda k, hz: dulled(hz, 800) / k, 0.9, 1.4, ((-8, 0.9), (-3, 1.0), (3, 1.0), (9, 0.9)), 4, 0.37, 0.0, 0.004, 1.0),
+         "synth bass": (lambda k, hz: dulled(hz, 220) / k, lambda k, hz: dulled(hz, 420) / k, 0.02, 0.22, ((-4, 1.0), (3, 1.0)), 2, 0.5, 0.0, 0.0, 0.6),
+         "soft keys": (lambda k, hz: {1: 1.0, 2: 0.28, 3: 0.10, 4: 0.12}.get(k, 0), lambda k, hz: {1: 1.0, 2: 0.45, 3: 0.18, 4: 0.28, 7: 0.08}.get(k, 0), 0.006, 0.5, ((-3, 1.0), (3, 1.0)), 3, 0.8, 0.0, 0.0, 0.06)}
 STEPS = 1024
 
 
@@ -187,7 +201,18 @@ def jingles(pick, long=0.22, much=0.5):
     return ended(out)
 
 
-DRUMS = {"dum": lambda p: skin(82, 150, 0.55, 0.9, p, 0.18, 0.3), "tek": lambda p: skin(310, 420, 0.13, 0.45, p, 0.55, 0.8), "ka": lambda p: skin(420, 520, 0.08, 0.30, p, 0.40, 0.9), "jingle": lambda p: jingles(p),
+def chip(low, high, long, much, pick, noise=0.0, held=1):
+    """A drum of an old game: a square wave that falls, or noise that stays for so many values, which makes it deeper"""
+    many, at, rough, out = int(RATE * long), 0.0, 0.0, []
+    for n in range(many):
+        t = n / RATE
+        at += (low + (high - low) * math.exp(-t / 0.025)) / RATE
+        rough = pick.choice((-1.0, 1.0)) if n % held == 0 else rough
+        out.append(((1.0 if at % 1 < 0.5 else -1.0) * (1 - noise) + rough * noise) * much * round(15 * (1 - n / many) ** 1.6) / 15)  # as loud as one of sixteen steps
+    return ended(out, 0.003)
+
+
+DRUMS = {"chip kick": lambda p: chip(48, 260, 0.14, 0.75, p), "chip snare": lambda p: chip(170, 330, 0.13, 0.5, p, 0.8, 3), "chip hat": lambda p: chip(0, 0, 0.045, 0.26, p, 1.0), "dum": lambda p: skin(82, 150, 0.55, 0.9, p, 0.18, 0.3), "tek": lambda p: skin(310, 420, 0.13, 0.45, p, 0.55, 0.8), "ka": lambda p: skin(420, 520, 0.08, 0.30, p, 0.40, 0.9), "jingle": lambda p: jingles(p),
          "war": lambda p: skin(52, 105, 1.05, 1.0, p, 0.30, 0.25), "war rim": lambda p: skin(190, 240, 0.10, 0.4, p, 0.6, 0.7), "tabor": lambda p: skin(150, 215, 0.24, 0.7, p, 0.45, 0.6),
          "snare": lambda p: [a + b for a, b in zip(skin(185, 240, 0.20, 0.5, p, 0.3, 0.7), jingles(p, 0.20, 0.5))], "clap": lambda p: jingles(p, 0.09, 0.4), "step": lambda p: skin(68, 95, 0.22, 0.7, p, 0.5, 0.15)}
 
