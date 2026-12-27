@@ -1045,6 +1045,16 @@ class WithoutSomebody(unittest.TestCase):
             module.yes()
             self.assertEqual([name for name in module.files() if name.endswith((".dlg", ".utc"))], [])
 
+    def test_nothing_is_left_without_the_area(self):
+        """The first step was taken out, and all others stood in it: IndexError, and the wish hung there"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            module.call("make_person", who="Marta, a cook", area="Hall")
+            told = str(module.call("preview", number=1, drop="1"))
+            self.assertIn("Preview 1 is gone, for nothing of the rest can stand without what was taken out", told)
+            self.assertIn("LEFT OUT", told)
+            self.assertIn("preview 2", str(module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

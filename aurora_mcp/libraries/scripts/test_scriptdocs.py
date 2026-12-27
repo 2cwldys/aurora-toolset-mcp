@@ -18,6 +18,7 @@ import compiler
 import entries
 import reference
 import scriptdocs
+import tilebook
 import terrain
 from skills import Memory
 
@@ -186,7 +187,7 @@ class Tool(unittest.TestCase):
                 self.assertIn("void ActionSit(object oChair)", told)
                 self.assertIn("the chair must be useable", told)
                 self.assertEqual(aurora_mcp.look_up("ActionSit", "game").split("\n"), ["void ActionSit(object oChair)", "nw_seat:3  ActionSit(oSeat);"])
-                with mock.patch.object(entries, "books", []):
+                with mock.patch.object(entries, "books", []), mock.patch.object(tilebook, "shipped", lambda: None):  # with the game's own scripts at hand another library answers a sentence, see gamescripts
                     self.assertIn("As a function:\nFunctions for 'open a door'", aurora_mcp.look_up("open a door", "game"))
                 self.assertIn("Kept", aurora_mcp.save_note("script chairs: a seat must be useable"))
                 self.assertIn("a seat must be useable", aurora_mcp.look_up("chairs", "functions"))

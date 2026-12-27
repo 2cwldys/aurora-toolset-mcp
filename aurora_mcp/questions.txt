@@ -612,10 +612,12 @@ about scroll: scroll down
 about set_field: fill in a field; tick a box
 about set_parameters: parameters of a script in a dialog
 about set_properties: rename; lock the door; move the chest; turn it around; bigger; name of the area; time of day; make it night; rain; fog; start point of the players; change the tag
-about set_properties: put a trap on it; hang it higher; set a variable; assign a script; other appearance of a door; key for the chest; change a setting; delete; the door should be locked; needs a key
-about set_properties: the area is too bright; two meters to the left; it should rain; turn the bench to the fire; other name for the town; trap on the door; nobody may rest here; it floats in the air
-about set_properties: it is sunk into the ground; the statue is too small; make the tree bigger; change the light; always night; snow; wind; new players start at the inn; wrong starting place
-about set_properties: time when the game begins; name above the door; put it on the table; it faces the wall; music of the area; who may open it; remove the chest; hide the object
+about set_properties: put a trap on it; set a variable; assign a script; other appearance of a door; key for the chest; change a setting; the door should be locked; needs a key
+about set_properties: the area is too bright; two meters to the left; it should rain; turn the bench to the fire; other name for the town; trap on the door; nobody may rest here
+about set_properties: the statue is too small; make the tree bigger; change the light; always night; snow; wind; new players start at the inn; wrong starting place
+about set_properties: time when the game begins; name above the door; put it on the table; it faces the wall; music of the area; who may open it; hide the object
+about set_properties ~ height in meters: hang it higher; hang it lower on the wall; lift it up; it floats in the air; it is sunk into the ground
+about set_properties ~ takes a placed object away: delete; remove the chest; take it away; one more of the same; copy the table; put another one like it there
 about set_properties: he should stand closer to the fire; description of the chest; invisible wall
 about shape_terrain: change the ground; make a river; hill; lake; road; mountains; walls; more water; flat ground; make the area bigger; clear the rocks; remove the trees; darker area; stairs
 about shape_terrain: add rooms to the dungeon; river from north to south; waterfall; small pond next to the house; hill with a ruin; steep cliff; valley; canyon; flat field
