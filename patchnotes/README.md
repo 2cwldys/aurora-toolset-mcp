@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 353 | 2026-12-26 | [A toolset of our own: open your module with a double click, look at it in 3D, change it, check it and hand it over](0353-a-toolset-of-our-own-open-your-module-with-a-doubl.md) |
+| 352 | 2026-12-26 | [Four faults with what already stands in an area: skin and hair, a candle on a table, an ambush that moves, and sounds](0352-four-faults-with-what-already-stands-in-an-area-sk.md) |
+| 351 | 2026-12-26 | [Build without the toolset](0351-build-without-the-toolset.md) |
 | 350 | 2026-12-26 | [The story of your module speaks as you do](0350-the-story-of-your-module-speaks-as-you-do.md) |
 | 349 | 2026-12-26 | ["Whoever steals from the baker is attacked by the guards"](0349-whoever-steals-from-the-baker-is-attacked-by-the-g.md) |
 | 348 | 2026-12-26 | [A shop from one sentence, for the level of your module](0348-a-shop-from-one-sentence-for-the-level-of-your-mod.md) |
