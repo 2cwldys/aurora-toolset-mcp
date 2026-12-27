@@ -1610,6 +1610,16 @@ class Tests(WithToolset):
             chosen, without = tilesense.choose(ground)
             self.assertEqual(([chosen[t] for t in ((0, 0), (1, 1))], without), ([{1}, {1}], {"a dragon": [(0, 4)]}))
             self.assertFalse([t for t in chosen if t[0] >= 2 and chosen[t] == chosen.get((t[0] + 1, t[1]))])
+            # one after the other, in the order of the tileset. It says where only one fits
+            ground = field(6, 6, grass)
+            ground.plan([{"do": "look", "what": "another", "tiles": [[0, 0]]}])
+            order = [ground.looks[(0, 0)][0]]
+            for _ in range(4):
+                order.append(*tilesense.choose(ground)[0][(0, 0)])
+                ground.looks[(0, 0)] = (order[-1], 0)
+            self.assertEqual(order, [0, 1, 2, 3, 0])
+            with mock.patch.dict(grass.shapes, {key: looks[:1] for key, looks in grass.shapes.items()}):
+                self.assertEqual(tilesense.choose(ground), ({}, {"another": [(0, 0)]}))
             # a wall of rock from west to east: the smaller part behind it can't be reached
             shut = {(x, 2): (3, 0) for x in range(6)}
             look = lambda tiles, things=(), **more: " ".join(text for _, text in tilesense.review(as_gff(struct(Width=gff.Int(6), Height=gff.Int(6), Tile_List=gff.List([

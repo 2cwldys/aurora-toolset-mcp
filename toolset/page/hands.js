@@ -141,7 +141,7 @@ export class Hands {
   async brush(one) {
     const { ground, middle } = this;
     ground.take(one, () => this.size(middle.area), async () => new Set((await read('choices', `room in ${middle.area} for ${one.what}`)).rows.map(String)));
-    const how = { building: 'Click where it shall stand. The keys [,] and [.] turn it.', remove: 'Click on what shall go.', erase: 'Click or drag over what shall go.', path: 'Drag the way it shall go.' }[one.do] ?? 'Click or drag. With Shift it is all between.';
+    const how = { building: 'Click where it shall stand. The keys [,] and [.] turn it.', remove: 'Click on what shall go.', erase: 'Click or drag over what shall go.', path: 'Drag the way it shall go.', look: 'Click on a tile, as often as you like. With Shift it is all between.' }[one.do] ?? 'Click or drag. With Shift it is all between.';
     this.hints(`${how} The right button turns the picture, Esc ends it.`);
     middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
     document.documentElement.dataset.held = one.key;

@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 80 %.** 197 of 266 things, 35 partly, 34 not yet. Of what the Aurora toolset has it is 85 %, and of what Moonglow has 81 %.
+**By hand: 81 %.** 198 of 266 things, 35 partly, 33 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 81 %.
 
-**By an agent: 91 %.** 200 of 233 things, 25 partly, 8 not yet.
+**By an agent: 91 %.** 201 of 233 things, 25 partly, 7 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -26,7 +26,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 82 % | 94 % |
-| The ground | 17 | 79 % | 79 % |
+| The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
@@ -137,10 +137,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
 | Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Another tile that fits there, too | click again | Shift and right click | yes | yes | in the palette at Ground, also mixed or plain, and with Shift for many: `ground.js: end`, `shape_terrain` |
 | Settings of several areas together | - | Edit > Edit Areas Together | yes | yes | `desk.js: bundle`, `do_steps` |
 | Turn all of it | Edit > Rotate Area | Edit > Rotate Area | yes | yes | with all that stands on it: `settings: area/Basic`, `set_properties` |
 | Where players begin | palette > Paint Start Location | Start Location | yes | yes | `hands.js: begin`, `set_properties` |

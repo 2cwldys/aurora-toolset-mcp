@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const TILE = 10;
 const CORNERS = new Set(['paint', 'raise', 'lower', 'level']);
-const DONE = { raise: 'Ground raised', lower: 'Ground lowered', level: 'Ground made flat', erase: 'Roads and walls taken away', remove: 'Buildings taken away' };
+const DONE = { raise: 'Ground raised', lower: 'Ground lowered', level: 'Ground made flat', erase: 'Roads and walls taken away', remove: 'Buildings taken away', look: 'Another look of the tile', clear: 'Tiles made plain' };
 const [GOLD, RED] = [0xe8b84f, 0xe0553c];
 const LONG = 7000; // milliseconds that one sees where it was refused
 

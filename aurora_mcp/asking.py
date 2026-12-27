@@ -504,6 +504,8 @@ def ground(tileset):
     rows = [["paint", say(name), say(name), "Terrain", 1, 1] for name in lies] + [["path", say(name), say(name), between, 1, 1] for name in crossing]
     rows += [[do, "", words, "Height", 1, 1] for do, words in (("raise", "Raise by one level"), ("lower", "Lower by one level"), ("level", "Make flat"))] * bool(tileset.heights)
     rows += [["erase", "", between, "Take away", 1, 1]] * bool(crossing) + [["remove", "", "Features and buildings", "Take away", 1, 1]] * bool(tileset.entries)
+    if any(len({n for n, _ in looks}) > 1 for looks in tileset.shapes.values()):
+        rows += [["look", "another", "Another tile that fits", "The look of a tile", 1, 1], ["look", "varied", "Mixed, not twice beside each other", "The look of a tile", 1, 1], ["clear", "", "Plain, without rocks and bushes", "The look of a tile", 1, 1]]
     for entry in tileset.entries:
         size = tileset.groups[entry["group"]]
         again = f" #{entry['number']}" if entry["number"] else ""

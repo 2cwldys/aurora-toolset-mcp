@@ -86,7 +86,7 @@ export class Script {
     addEventListener('beforeunload', (event) => { if (this.open()) event.preventDefault(); });
     document.addEventListener('insert', ({ detail }) => { if (this.box?.isConnected) this.insert(detail); });
     addEventListener('beforeprint', () => this.paper());
-    addEventListener('afterprint', () => $('paper')?.remove());
+    addEventListener('afterprint', () => this.printed?.remove());
   }
 
   get name() { return this.file.replace(/\.nss$/, ''); }
@@ -182,12 +182,13 @@ export class Script {
 
   /** What is printed: this script alone, in black on white. Else a printer would get a dark window with a piece of it */
   paper() {
-    $('paper')?.remove();
+    this.printed?.remove();
     if (!this.box?.isConnected) return;
-    const sheet = element('section', undefined, { id: 'paper' }), list = element('ol');
+    const list = element('ol');
+    this.printed = element('section', undefined, { id: 'paper' });
     list.append(...this.box.value.replace(/\s+$/, '').split('\n').map((line) => element('li', line || ' ')));
-    sheet.append(element('h1', this.name), list);
-    document.body.append(sheet);
+    this.printed.append(element('h1', this.name), list);
+    document.body.append(this.printed);
   }
 
   // ---- find and replace -----------------------------------------------------------------------

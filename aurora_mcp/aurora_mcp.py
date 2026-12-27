@@ -1815,7 +1815,7 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
     lake, chasm, pit, lava, a bridge, tracks, ledges (Underdark); maze, in a row, loops; entrance in the south, stairs up; "over a chasm" for islands with bridges; "plan 2" for another one.
     mood: {"do": "mood", "what": "stormy night"}, or "like Old Cave" (an area of this module or of the game's own). light: {"do": "light", "what": "red glow", "room": 3}, a
     color, dim or bright, torchlight, lava, mushrooms, moonlight, none; for a box, tiles, or everywhere.
-    look: what is "ramp" gives a slope the look that can be walked up, if it has one.
+    look: what is "ramp" gives a slope the look that can be walked up, if it has one, "another" the next one that fits.
     clear, look and light without a place are for the whole area.
     It is checked against the tileset's own tiles first.
     Heights are levels from 0, each a steep step. A path finds its own way, and climbs where the tileset has a ramp.
