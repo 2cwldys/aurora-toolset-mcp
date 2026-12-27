@@ -696,6 +696,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **One request was asked for twice** (`deeds.py`): "begs the player to find her son" was a quest, and "begs the player" also something that Marta had to do beside it. Test:
+  test_who_gives_a_quest_does_nothing_besides
+- **"her son: nobody there is called so"** (`proof.py`), though Pim stands in the cellar: "her son Pim" is looked for by the name that follows. Test: test_her_son_stands_there_by_his_name
 - **What has a name in color was not found by that name** (`colortext.py`): "No area is called 'The Gilded Oak'", for the one there was `The <c...>Gilded</c> Oak`. Names are read from a file with
   `colortext.title(field)`, never with `entries.values()`. Test: test_names_are_read_from_a_file_without_their_color
 - **A color in a wish was taken for clothes** (`colortext.py`): `<gold>Hilda</gold>, a smith` became a smith in golden clothes, and Hilda was no name any more, for no name begins with `<`. On their

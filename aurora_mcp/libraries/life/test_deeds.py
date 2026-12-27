@@ -70,6 +70,11 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.heard("Four guests lie in the beds"), [("lie in the beds", "doing", "Four guests")])
         self.assertEqual(self.heard("a dining hall with a long table"), [])
 
+    def test_who_gives_a_quest_does_nothing_besides(self):
+        wish = "An old woman begs the player to find her lost son and pays 100 gold for it"
+        self.assertEqual([one.kind for one in demands.heard(wish) if one.words.startswith("begs the player")], ["quest"])
+        self.assertEqual(self.heard("An old woman begs for water"), [("begs for water", "doing", "An old woman")])
+
     def test_what_they_have_to_say(self):
         self.assertEqual(self.heard("A harbor master in a hat. A cook. The harbor master tells of a ship that never came back"), [("The harbor master tells of a ship that never came back", "talk", "A harbor master")])
         self.assertEqual(self.heard("two maids. Everybody has something to say"), [("Everybody has something to say", "talk", "everybody")])
