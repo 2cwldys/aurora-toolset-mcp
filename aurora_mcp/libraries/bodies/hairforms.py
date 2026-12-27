@@ -29,7 +29,11 @@ class Skull:
 
     @functools.lru_cache(maxsize=4096)
     def far(self, start, way):
-        return limbs.outermost(self.faces, start, way)
+        return limbs.farthest(self.seen_from(start), way)
+
+    @functools.lru_cache(maxsize=16)
+    def seen_from(self, start):
+        return limbs.seen_from(self.faces, start)
 
     def on(self, turn, height, out=0.0):
         """A place on the head. turn: degrees, 0 is the front, 90 the right side, 180 behind; height: 0 at the eyes, 1 on top; out: how far above the skin"""

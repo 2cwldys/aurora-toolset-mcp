@@ -1,4 +1,5 @@
 """Tests of how haks are looked into"""
+import os
 import sys
 import tempfile
 import unittest
@@ -72,6 +73,7 @@ class Looking(unittest.TestCase):
         table = lambda *rows: "\r\n".join(["2DA V2.0", "", " Label Glow", *(f"{n} {row}" for n, row in enumerate(rows))]).encode()
         written(self.path, lamp=table("Oil 3", "Wax ****"), post=b"two")
         hakbox.apart.cache_clear()
+        hakbox.at_hand.clear()
         self.addCleanup(hakbox.apart.cache_clear)
         first = hakbox.read_table("lamp", ("lamps",))[0]
         first.rows[0][1], first.columns[0] = "9", "Name"
@@ -80,6 +82,23 @@ class Looking(unittest.TestCase):
         self.assertEqual((again.columns, again.rows, hakbox.apart.cache_info().misses), (["Label", "Glow"], [["Oil", "3"], ["Wax", None]], 1))
         written(self.path, lamp=table("Oil 4"), post=b"two")
         self.assertEqual(hakbox.read_table("lamp", ("lamps",))[0].rows, [["Oil", "4"]])
+
+    def test_a_table_that_is_as_it_was_isnt_even_read(self):
+        """For eleven people the tables were read 478 times. A hak from just now is read each time: a second save within the same tick of the clock would look the same"""
+        table = lambda label: f"2DA V2.0\r\n\r\n Label\r\n0 {label}\r\n".encode()
+        written(self.path, lamp=table("Oil"))
+        self.addCleanup(hakbox.at_hand.clear)
+        hakbox.at_hand.clear()
+        rows = lambda: hakbox.read_table("lamp", ("lamps",))[0].rows
+        with mock.patch.object(hakbox, "found_file", wraps=terrain.found_file) as found:
+            self.assertEqual((rows(), rows(), found.call_count), ([["Oil"]], [["Oil"]], 2))
+            long_ago = self.path.stat().st_mtime - 60
+            os.utime(self.path, (long_ago, long_ago))
+            for _ in range(3):
+                (mine := rows())[0][0] = "Gas"  # and whoever changes theirs changes nobody else's
+                self.assertEqual((mine, rows(), found.call_count), ([["Gas"]], [["Oil"]], 3))
+            written(self.path, lamp=table("Wax"))
+            self.assertEqual((rows(), found.call_count), ([["Wax"]], 4))
 
     def test_nobody_finds_it_in_use(self):
         """Windows lets nobody replace a file that somebody has open, and a preview reads haks all the time"""

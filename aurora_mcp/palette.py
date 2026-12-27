@@ -32,6 +32,12 @@ def text_of(number):
     return "" if number == 0xFFFFFFFF else (own(number) if own else "") if number >= 0x1000000 else game_text(number)
 
 
+@functools.lru_cache(1)
+def all_texts(table):
+    """The file with the game's texts, about 13 MB: a palette alone asks for three thousand of them, and the file was opened for each"""
+    return table.read_bytes()
+
+
 @functools.cache
 def game_text(number):
     try:
@@ -40,14 +46,12 @@ def game_text(number):
         return ""
     if not table or number < 0:
         return ""
-    with table.open("rb") as handle:
-        count, texts = struct.unpack("<4s4sIII", handle.read(20))[3:]
-        if number >= count:
-            return ""
-        handle.seek(20 + 40 * number)
-        at, size = struct.unpack("<II", handle.read(40)[28:36])
-        handle.seek(texts + at)
-        return handle.read(size).decode(environ.get_codepage(), "replace").strip()
+    data = all_texts(table)
+    count, texts = struct.unpack_from("<II", data, 12)
+    if number >= count:
+        return ""
+    at, size = struct.unpack_from("<II", data, 48 + 40 * number)
+    return data[texts + at:texts + at + size].decode(environ.get_codepage(), "replace").strip()
 
 
 def spoken(value, colors=False):

@@ -31,9 +31,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, NamedTuple
 
-import footprint
-import ownscripts
-import settings
+import patterns
+
+patterns.keep(Path(__file__).resolve().parent / "agent_data" / "patterns.bin")  # before anything asks for one
+import footprint  # noqa: E402
+import ownscripts  # noqa: E402
+import settings  # noqa: E402
 
 # Python keeps the last 512 search patterns and reads each older one anew. All libraries together ask for more than that with every sentence, and so half of the time for a person went into it
 re._MAXCACHE, re._MAXCACHE2 = max(20000, getattr(re, "_MAXCACHE", 0)), max(10000, getattr(re, "_MAXCACHE2", 0))

@@ -658,19 +658,24 @@ def blob(size, natural, deal, start=1, plain=False):
             left, low = deal.random() < 0.5, deal.random() < 0.5
             spots -= {(x, y) for x, y in spots if (x < wide // 2) == left and (y < deep // 2) == low}
         return spots
-    spots = {(x, y) for x in range(start) for y in range(start)}
-    while len(spots) < size:
-        rim = {}
-        for x, y in spots:
+    spots, rim, new = set(), {}, [(x, y) for x in range(start) for y in range(start)]  # rim: how many of the spots lie beside each place around them
+    x1 = y1 = 0
+    x2 = y2 = start - 1
+    while True:
+        for x, y in new:
+            spots.add((x, y))
+            rim.pop((x, y), None)
             for dx, dy in SIDES:
-                if (x + dx, y + dy) not in spots:
-                    rim[x + dx, y + dy] = rim.get((x + dx, y + dy), 0) + 1
-        xs, ys, rims, weights = [x for x, _ in spots], [y for _, y in spots], sorted(rim), []
+                if (at := (x + dx, y + dy)) not in spots:
+                    rim[at] = rim.get(at, 0) + 1
+            x1, y1, x2, y2 = min(x1, x), min(y1, y), max(x2, x), max(y2, y)
+        if len(spots) >= size:
+            return spots
+        rims, weights = sorted(rim), []
         for x, y in rims:
-            wide, deep = max(*xs, x) - min(*xs, x) + 1, max(*ys, y) - min(*ys, y) + 1
+            wide, deep = max(x2, x) - min(x1, x) + 1, max(y2, y) - min(y1, y) + 1
             weights.append(rim[x, y] ** 1.6 / max(1, max(wide, deep) / min(wide, deep) - 1.2) ** 2)
-        spots.add(deal.choices(rims, weights)[0])
-    return spots
+        new = deal.choices(rims, weights)
 
 
 def usual(room):

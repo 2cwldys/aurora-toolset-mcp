@@ -7,6 +7,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A profile that counts where the program is every few milliseconds blames the disk** (`patterns.py`): a second thread only gets its turn when the first one waits, and that is mostly at a file. It
+  said half of the time went into opening files; counted, it was a tenth. Trust `cProfile`, and count what you suspect before you mend it.
+- **For each new person the same tables are read again** (`hakbox.py`): eleven people asked for them 478 times, and each time their bytes were fetched and compared. `read_table` goes by
+  `terrain.sign_of` now, that is size and time of the hak, and everybody gets a copy. A hak younger than 0.2 s isn't kept, for two saves within one tick of the clock look the same:
+  `test_a_table_that_is_as_it_was_isnt_even_read`.
 - **A name in two languages was the German one** (`persistent/ownparts.py`, `named`): the first entry of a name isn't English, only the first. All of them are read, for people may say either, and
   English is the one that is shown. Test: `test_both_languages_of_a_name`.
 - **A number that is compared with dice isn't always a chance** (`persistent/ownparts.py`): one that a script also asks for with `== 3` is a kind, whatever else happens to it. Test:
@@ -413,6 +418,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Each start of a server or a test takes two seconds more than it has to** (`patterns.py`): Python translates a search pattern when it is asked for it the first time, and all libraries together have
+  about 4700. What comes of it is kept in `agent_data/patterns.bin`, for this very Python only: 0.08 s instead of 1.8 s. A pattern with new words in it is simply a new one:
+  `test_a_kept_pattern_finds_what_the_translated_one_finds`.
 - **Seventeen topics of one library counted as shown, although none of their own functions had run** (`libraries/persistent/readyparts.py`): what a topic leaves out was a little `lambda` in the
   library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
