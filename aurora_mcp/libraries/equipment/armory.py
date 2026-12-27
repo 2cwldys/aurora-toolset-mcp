@@ -725,6 +725,10 @@ class Work:
             fields = outfits.redyed(fields, order, before) if piece == "armor" else fields
             fields["Comment"] = note
             self.blueprints[name] = tools.packed(fields, b"UTI ")
+        if want and piece != "helmet" and (now := outfits.in_words(want)):  # "Changed 'Boots with Spurs': boots" left open whether they are white now
+            done = done._replace(said=f"{done.said}, {now}")
+        if old and (then := outfits.want_of(before, piece)) and piece != "helmet" and (last := outfits.OF_ONE.match(history[-1])) and (lost := outfits.heard(then, last[2])[1]):
+            unused += f" Not used: {', '.join(map(repr, lost))}."
         said = "the clothes from before, on which one sees these things" if over else f"{done.said}, with the magic of {want.magic}" if want and want.magic and not old else forge.said_before(done.said, history)
         self.things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {said}.{unused}", done.look() if done.look and getattr(tools, "pictures", True) else None, hint=again(title)))
 

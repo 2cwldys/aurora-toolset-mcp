@@ -304,6 +304,24 @@ class OnPaper(unittest.TestCase):
         self.told("make_person", who="Ida: a woman in a commoner's tunic with boots with fur")
         self.assertEqual([title(load_gff(data)[0]) for name, data in self.module.files().items() if name.endswith(".uti") and b"Fur" in data], ["Boots with Fur"])  # nobody had them yet, so these were meant
 
+    def test_a_changed_thing_says_how_it_looks_now(self):
+        """"Changed 'Boots with Spurs', blueprint boots_spurs: boots." said neither whether they are white now, nor that "sparkly" was not used"""
+        self.told("make_thing", name="Boots with Spurs", what="boots with spurs")
+        for words, now in (("white instead", "boots, white, with spurs."), ("gold spurs", "boots, white, with spurs, edges and fittings gold."), ("sparkly instead", "boots, white, with spurs, edges and fittings gold. Not used: 'sparkly'.")):
+            self.assertIn(f"Changed 'Boots with Spurs', blueprint boots_spurs: {now}", self.told("make_thing", name="Boots with Spurs", what=words))
+        self.told("make_thing", name="Raven Cloak", what="a blue cloak with a skull on the back")
+        self.assertIn("only its colors, as you said: 'green instead'", self.told("make_thing", name="Raven Cloak", what="green instead"))
+
+    def test_plain_clothes_get_the_name_that_was_given(self):
+        """"A leather armor" that should be called Old Leather was "in the palette already", as Leather Armor, and the name was gone without a word"""
+        said = self.told("make_thing", name="Old Leather", what="a leather armor")
+        made = [fields for name, data in self.module.files().items() if name.endswith(".uti") for fields in [load_gff(data)[0]] if title(fields) == "Old Leather"]
+        self.assertEqual(len(made), 1, said)
+        self.assertIn("Made 'Old Leather'", said)
+        self.assertEqual(int(made[0]["ArmorPart_Torso"]), int(armory.wardrobe.blueprint("nw_aarcl001", {}, ())["ArmorPart_Torso"]))
+        self.assertIn("is in the palette already", self.told("make_thing", what="a leather armor"))
+        self.assertIn("Changed 'Old Leather'", self.told("make_thing", name="Old Leather", what="black instead"))
+
     def test_the_boots_of_two_are_told_apart(self):
         """Both had "Boots with Spurs", and "black instead" went to the armor of both"""
         for who in ("Eli: a man in a commoner's tunic with boots with fur", "Fay: a woman in a commoner's tunic with boots with fur"):

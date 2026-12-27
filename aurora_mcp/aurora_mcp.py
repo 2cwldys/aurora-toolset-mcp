@@ -807,6 +807,7 @@ def tool(fn, library=None):
     def run(*args, permission=None, word=None, call=None, **kwargs):
         global fast_until, calling, vouched, doing, at_work
         given, in_color = colortext.named({name: value if name in CODE else colortext.within(value) for name, value in {**dict(zip(names, args)), **kwargs}.items()})
+        given |= {key: filenames.as_one(given[key]) for key in ("who", "what") if isinstance(given.get(key), str) and ".glb" in given[key]}
         at_work = time.monotonic()
         went_on(fn.__name__)
         if own and own.beside:

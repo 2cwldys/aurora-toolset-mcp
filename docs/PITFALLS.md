@@ -752,6 +752,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
+  gets quotation marks before anything reads the sentence, for every tool with `who` or `what`. "With Ranger Boots.glb" says by its last word what it is. Test:
+  `test_a_file_name_makes_nobody_and_decides_nothing`.
 - **A bare fist stood in a slender hand from Blender** (`forge.py`): what covers little of the body gets the naked piece under it, as sandals do. A hand that came open is a whole one, so its note says
   that and nothing goes under it. Test: `test_no_bare_fist_stands_in_a_hand_of_its_own`.
 - **Claws of a gauntlet from Blender hung beside the sword** (`fingers.py`): the game moves no finger, and an open hand can't hold anything. Now each finger is laid around the grip, or around the fist
@@ -860,6 +863,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A leather armor" named "Old Leather" is "in the palette already"** (`equipment/tailor.py`: `made`): nothing had to be made for its look, so nothing was, and the name was dropped. A name of its
+  own is a wish, too: it gets a copy that is called so. Test: `test_plain_clothes_get_the_name_that_was_given`.
+- **"Changed 'Boots with Spurs': boots." after "white instead"** (`equipment/armory.py`: `Work.one`, `outfits.py`: `in_words`): the boots were white, and the answer left that open. What had no
+  meaning, as "sparkly", was lost without a word. It says how the thing looks now, and what was not used. The same for the colors of a cloak. Test: `test_a_changed_thing_says_how_it_looks_now`.
 - **"A straw hat" becomes a bale of hay** (`things/maker.py`, `aurora_mcp.py`: `make_thing`): "straw" is the name of a shape, and the hat behind it was only a word that was not used. If the word
   behind the shape is a thing that `nearest.py` knows, that is what was meant, so it is refused. Straw that the game has ready is no hat either. Test: `test_a_straw_hat_is_no_bale_of_hay`.
 - **"Not used: 'pitchfork'" and nothing more** (`nearest.py`): true, and it leaves whoever asked without a way on. What people often want and the game has nothing of stands in one table with the
