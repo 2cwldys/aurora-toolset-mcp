@@ -311,11 +311,10 @@ def checks(demand, files, areas):
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} ways out have a trap before them")
     lying = []
     for root in roots:
-        for one in root.get("Placeable List") or ():
-            for thing in one.get("ItemList") or () if yardstick.opened(one) else ():
-                ref = str(thing.get("InventoryRes") or thing.get("TemplateResRef") or "").lower()
-                fields = demands.opened(files[f"{ref}.uti"]) if f"{ref}.uti" in files else thing
-                lying.append(f"{creatures.called(fields)} {ref}".lower())
+        for thing in [*(root.get("List") or ()), *(thing for one in root.get("Placeable List") or () if yardstick.opened(one) for thing in one.get("ItemList") or ())]:  # on the ground, too
+            ref = str(thing.get("InventoryRes") or thing.get("TemplateResRef") or "").lower()
+            fields = demands.opened(files[f"{ref}.uti"]) if f"{ref}.uti" in files else thing
+            lying.append(f"{creatures.called(fields)} {ref}".lower())
     lacks = []
     for one in re.finditer(THINGS, demand.words, re.I):
         want = one["name"] or re.sub(r"^(?:an?|the)\s+", "", one[0].lower()).split()[0].rstrip("s")

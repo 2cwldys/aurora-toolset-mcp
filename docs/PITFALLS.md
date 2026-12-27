@@ -1563,6 +1563,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The review misses a sword that lies in the grass, and it is made again and again** (`checks` in `libraries/levels/stash.py`): it looked for what is named only in chests. What lies on the ground is
+  in the `List` of the .git. Test: `test_what_lies_on_the_ground_is_there`.
 - **The cellar under the tavern was a room of the village** (`sites.sites`): "under the tavern there is a cellar with four barrels" was skipped when a later sentence began with "In the cellar", for
   that one had already made the place, without its way down. The barrels and the smugglers stood in the street. Where a place lies is read first, and who only speaks of it comes after. Test:
   `test_a_cellar_that_is_spoken_of_twice_lies_where_it_was_said_first`.
