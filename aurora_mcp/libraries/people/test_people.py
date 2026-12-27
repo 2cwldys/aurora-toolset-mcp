@@ -256,6 +256,22 @@ class People(base.WithToolset):
             with self.subTest(said):
                 self.assertNotIn("Portrait", who(said, those, given="Borin").values)
 
+    def test_a_weapon_on_the_back_is_in_the_hand_or_in_the_pack_and_it_is_said(self):
+        """A hunter with a bow on his back and a dagger at his belt was refused, for a bow takes both hands. An axe on a back came into the hand without a word"""
+        who = self.society()
+        arms = lambda one: [phrase for phrase in one.wears if re.search("axe|bow|dagger|sword", phrase)]
+        shown = "the game shows no weapon on a back or at a belt"
+        for said, held, pack, told in (
+                ("a guard with a battleaxe on his back", ["battleaxe"], None, [f"{shown}, so the battleaxe is in the hand"]),
+                ("a hunter with a longbow on his back and a dagger at his belt", ["longbow"], "nw_wswdg001", [f"{shown}, so the longbow is in the hand", f"the dagger is in the pack, for {shown}"]),
+                ("a hunter with a longbow on his back and a dagger in his hand", ["dagger"], "nw_wbwln001", [f"the longbow is in the pack, for {shown}"]),
+                ("a farmer with a dagger and a longbow", ["dagger"], "nw_wbwln001", ["the longbow is in the pack, for it takes both hands"]),
+                ("a guard with a battleaxe and a red cloak on his back", ["battleaxe"], None, [])):
+            with self.subTest(said):
+                one = who(said)
+                self.assertEqual((arms(one), one.values.get("Add Items"), one.told), (held, pack, told))
+                self.assertEqual("Arrow" in one.wears, "longbow" in said)
+
     def test_people_are_changed_by_their_name(self):
         who = self.society()
         files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
