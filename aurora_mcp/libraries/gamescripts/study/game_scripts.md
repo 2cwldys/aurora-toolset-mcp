@@ -1,31 +1,31 @@
-<!-- study: feature | 🗝️ | The game's own scripts | Say what shall happen. The game has about 4,000 scripts that have worked for years, and the one that fits is found and hung up | game_scripts, look_up, read_script | game_scripts_inn.svg -->
+<!-- study: feature | 🗝️ | The game's own scripts | Say what shall happen. The game has about 4,000 scripts that have worked for years, and the one that fits is found and hung up | game_scripts, look_up, read_script | scripts_bar.webp -->
 # The game's own scripts
 
 *"The innkeeper opens his shop when somebody asks him."* Nobody has to write anything for that. The game brings about 4,000 scripts with it: small programs that its makers wrote for their own stories. They open shops, spring traps, fill chests and send a town home at night, and they have worked for years. Only finding the right one was hard, for they are called `x0_d1_stor_open` and the like. Now you say what shall happen, in your own words.
 
-## One inn, seven scripts
-
 <div align="center">
-<img src="../../../../docs/images/game_scripts_inn.svg" alt="The Red Lantern, an inn, from above, with seven numbers: 1 the innkeeper behind the bar, 2 a stool at the bar, 3 a chair at a table, 4 a torch on the wall, 5 a trap door in the corner, 6 a chest between the beds, 7 barrels" width="80%">
+<img src="../../../../docs/images/scripts_bar.webp" alt="A tavern with barrels and a torch: the innkeeper in a white apron stands behind a long table with mugs and a bottle, another man behind him" width="90%">
 </div>
 
-This is a real inn, made from a sentence and drawn from above. What happens at the seven numbers is done by scripts that every copy of the game has already:
+This is Bertil, behind the bar of the Red Lantern. Ask him what he sells and his shop opens, because a line of his talk does `x0_d1_stor_open`, a script that every copy of the game has already.
 
-| | You say | The script | Where it hangs, and what it needs |
-|---|---|---|---|
-| **1** | "The innkeeper opens his shop in the talk" | `x0_d1_stor_open` | The line of his conversation after which it opens. A merchant's store has to be placed near him |
-| **2** | "The players can sit on the stools" | `x2_plc_used_sit` | OnUsed of the stool |
-| **3** | "An old man sits on this chair from the start" | `nw_c2_sitting` | OnSpawn of the old man. The chair has the tag `NW_CHAIR` |
-| **4** | "The torch burns only at night" | `nw_o2_torchonoff` | OnHeartbeat of the torch |
-| **5** | "The trap door leads down to the cellar" | `nw_o2_trapdoor` | OnUsed of the trap door. Its variable `Destination` holds the tag of the place where one arrives |
-| **6** | "Treasure in the chest that fits the level" | `nw_o2_generalmed` | OnOpen and OnDeath of the chest |
-| **7** | "Rats come out of the barrels" | `x2_am_makerat` | OnHeartbeat of a barrel |
+## One inn, seven wishes
+
+| You say | The script | Where it hangs, and what it needs |
+|---|---|---|
+| "The innkeeper opens his shop in the talk" | `x0_d1_stor_open` | The line of his conversation after which it opens. A merchant's store has to be placed near him |
+| "The players can sit on the stools" | `x2_plc_used_sit` | OnUsed of the stool |
+| "An old man sits on this chair from the start" | `nw_c2_sitting` | OnSpawn of the old man. The chair has the tag `NW_CHAIR` |
+| "The torch burns only at night" | `nw_o2_torchonoff` | OnHeartbeat of the torch |
+| "The trap door leads down to the cellar" | `nw_o2_trapdoor` | OnUsed of the trap door. Its variable `Destination` holds the tag of the place where one arrives |
+| "Treasure in the chest that fits the level" | `nw_o2_generalmed` | OnOpen and OnDeath of the chest |
+| "Rats come out of the barrels" | `x2_am_makerat` | OnHeartbeat of a barrel |
 
 You don't have to remember any of this. The answer says it each time, and your agent hangs the script up.
 
 ## Say it like this
 
-| You say | What is found |
+| You say | What comes out |
 |---|---|
 | "everybody goes home at night" | The people of a place go home when it gets dark, and are back in the morning |
 | "this line is only for elves" | A condition for the line. Dwarves, women, wizards, thieves, the stupid and the charming have theirs, too |
@@ -52,16 +52,24 @@ More than 600 of these scripts were described by hand, those that builders use m
 ## Step by step
 
 1. **Say what shall happen,** to whom and when: *"The trap door in the inn leads down to the cellar."*
-2. **Read what was found.** The answer looks like this:
+2. **Read what was found.** The answer begins like this:
    ```
-   the game's script nw_o2_trapdoor: The first use opens it, the next one takes the player and all his companions down to another place.
-   Needs: a waypoint, a door or a thing where they arrive: its tag stands in the variable Destination.
-   Ready in the palette: Hidden Wall Door (nw_pl_hiddendr01), Hidden Trapdoor (nw_pl_hiddendr03).
+   the game's script nw_o2_trapdoor [set_properties("AREA > TAG", {"OnUsed": "nw_o2_trapdoor",
+   "Useable": true, "Variable Destination": "WAYPOINT"})]: The first use opens it, the next one takes
+   the player and all his companions down to another place. Needs: a waypoint, a door or a thing where
+   they arrive: its tag stands in the variable Destination. Ready in the palette: Hidden Wall Door
+   (nw_pl_hiddendr01), Hidden Trapdoor (nw_pl_hiddendr03).
    ```
-   "Needs" is what has to be there besides. "But" says where a script ends, or what is easier. "Ready in the palette" are things that have it already.
+   The part in square brackets is the call that does it. "Needs" is what has to be there besides. "But" says where a script ends, or what is easier. "Ready in the palette" are things that have it already.
 3. **"Take it."** Your agent hangs it up and makes what it needs: a waypoint in the cellar, and the variable at the trap door.
 4. **Say yes,** as to everything that is new.
 5. **Play it.** Whether a script hangs in the right place, the agent can check. Whether it does what you had in mind, you see in the game.
+
+Before you say yes to a talk, you can read it on the preview page. The script stands under the line that does it:
+
+<div align="center">
+<img src="../../../../docs/images/scripts_talk.webp" alt="The preview of the talk of Bertil. Under the line Have a look, then, a small mark says: does x0_d1_stor_open" width="80%">
+</div>
 
 ## What the game doesn't have
 

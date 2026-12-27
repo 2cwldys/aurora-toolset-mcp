@@ -55,7 +55,7 @@
 3. **Say the writs** in one sentence. Nothing is made yet: you read what comes of it first.
 4. **Read each line that begins with "Nobody said".** There a number was chosen for you.
 5. **Say yes once.**
-6. **Change what you don't like:** *"the writ Wolf Pelts is for levels 3 to 6"*, *"the writ Goblins of the Old Crypt pays 300 gold"*, *"the ranks of Captain Rolf are called: Rat, Fox"*. *"Remove the writ Wolf Pelts"* takes it away again. **Give a writ by its whole name,** as the answer and the list tell it: *"the writ Goblins"* alone made a second writ in our try.
+6. **Change what you don't like:** *"the writ Wolf Pelts is for levels 3 to 6"*, *"the writ Goblins of the Old Crypt pays 300 gold"*, *"the ranks of Captain Rolf are called: Rat, Fox"*. *"Remove the writ Wolf Pelts"* takes it away again. The beginning of a name is enough, *"the writ Goblins"*, if only one writ begins like that. If two do, you are asked **"Which one?"** with both names: say the whole one.
 
 **In the toolset** all numbers stand in the variables of the module, told at the top of the script `au_writ_inc`: gold, XP, levels, how many a day. Whoever runs the server changes them there, without a script. **On a server** how far everybody is, their rank and their waiting are kept in a campaign database over a restart.
 
@@ -85,6 +85,6 @@ make_writs(what="Captain Rolf hands out writs: 10 goblins in the Old Crypt for 2
 - **Hand over the user's own words.** It is shown first, and made after their yes.
 - **Tell them** levels, pay, how many a day, and each line that begins with "Nobody said".
 - **Look before:** `make_writs(what="which writs are there?")` lists them and says of each what keeps it from being done, or from being done twice.
-- **Change:** `make_writs(what="the writ Goblins of the Old Crypt pays 300 gold")`. The very same sentence said again is made anew, not twice. Take away: `make_writs(what="remove the writ Wolf Pelts")`. The whole name, from the list.
+- **Change:** `make_writs(what="the writ Goblins of the Old Crypt pays 300 gold")`. The very same sentence said again is made anew, not twice. Take away: `make_writs(what="remove the writ Wolf Pelts")`. "the writ Goblins" does it too, if only one writ begins so; else the answer asks which one: then give the whole name.
 - A story told once is `make_quest`, see [Quests](../../campaigns/study/quests.md).
 - Nobody has seen it in the running game: say that it has to be tried.
