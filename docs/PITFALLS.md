@@ -860,6 +860,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Ice blue" came out as a deep blue** (`colors.py`): two colors side by side were always mixed half and half, so ice (light) and blue (dark) met in the middle. A named color before a simple one of
+  nearly the same hue only says WHICH blue it is, so it alone counts (`is_kind_of`): sky, navy, ice before blue, forest before green. "Steel blue" and "blue green" stay mixed. Test: `test_colors.py`.
 - **A question to the study pages reads all of them.** `study.about` in a loop over 1200 questions opened 87,000 files, and the page would have started 17 seconds later (`findindex.py`). Ask
   `study.pages()` once, and make a table of it.
 - **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the
