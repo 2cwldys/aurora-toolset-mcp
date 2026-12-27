@@ -3741,8 +3741,11 @@ endnode
         (folder / "mine.jpg").write_bytes(b"keep me")
         for number in range(25):
             (folder / f"20200101_0000{number:02}_old.webp").write_bytes(b"x")
-        video = preview.Recorder(lambda: (Image.new("RGB", (1600, 960), (next(shades, 240),) * 3), (50, 50)), rate=20)
-        time.sleep(0.6)
+        taken = []
+        video = preview.Recorder(lambda: taken.append(1) or (Image.new("RGB", (1600, 960), (next(shades, 240),) * 3), (50, 50)), rate=20)
+        until = time.monotonic() + 60
+        while len(taken) < 7 and time.monotonic() < until:  # a busy computer takes three in the time of twelve
+            time.sleep(0.05)
         path, _ = video.finish(folder, "a test!")
         with Image.open(path) as film:
             self.assertEqual((film.format, film.size), ("AVIF", (1024, 614)))
