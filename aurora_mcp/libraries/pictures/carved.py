@@ -359,6 +359,8 @@ def parted(mask, kind, middle, thin):
             heads = [*heads[:-1], (heads[-1][0], z)] if heads and a - heads[-1][1] < 0.05 * long else [*heads, (a, z)]  # what is between two broad parts belongs to the head, too
     out, at = [], top
     usual = lambda a, z: (some := sorted(wide[y] for y in range(a, min(end, z) + 1) if y in wide) or [0])[len(some) // 2]
+    if kind in ("hammer", "mace"):  # a thick knob at the end of the grip is no second head
+        heads = [(a, z) for a, z in heads if a < top + 0.5 * long]
     for a, z in heads:
         if a > top and (a - top < 0.06 * long or kind == "mace" and out == [] and a - top < 0.3 * long or out == [] and a - top < 0.3 * long and wide.get(a - 2, 0) > 0.4 * max(wide.get(y, 0) for y in range(a, z + 1))):
             a = top  # its tip: it gets narrower toward it, and no shaft goes on there
@@ -590,10 +592,14 @@ def flanges(mask, middle, thin, many):
     beside = mask.copy()
     beside.paste(0, (0, 0, round(middle), mask.height))
     points = simpler([(float(a), float(b)) for a, b in ring(beside)], max(1.0, 0.01 * mask.height))
-    core = [(y, max(left, middle - 1.2 * thin), min(right, middle + 1.2 * thin)) for y, left, right in stations(mask, 2.0)]
-    if len(points) < 3 or len(core) < 2:
+    stem = Image.new("L", mask.size)  # the shaft in their midst goes up as far as the blade before it, and is never wider than that
+    for y, (left, right) in core(mask, middle).items():
+        if left <= middle < right:
+            stem.paste(255, (round(max(left, middle - 1.2 * thin)), y, round(min(right, middle + 1.2 * thin)), y + 1))
+    rows = stations(stem, 1.0)
+    if len(points) < 3 or len(rows) < 2:
         return None
-    spots, laid, faces = turned(core, thin)
+    spots, laid, faces = turned(rows, thin)
     plate, on, sides = solid(points, depths(beside), [(0, 0.1 * thin), (0.6 * thin, 0.32 * thin)])
     for n in range(many):
         begin, much, less = len(spots), math.sin(2 * math.pi * n / many), math.cos(2 * math.pi * n / many)
