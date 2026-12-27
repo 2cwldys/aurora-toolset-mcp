@@ -383,6 +383,8 @@ RULES = (  # the first one that fits counts. A sentence of checkup.py or gamepla
     Rule(r"two stand on one and the same spot of (\S+): ", ODD, "spots", "one of them takes a step aside"),
     Rule(r"these stand in (\S+) where nobody can walk", PLAYERS, "spots", "they go to the nearest spot where somebody can stand"),
     Rule(r"outside of (\S+): ", PLAYERS, "spots", "it comes in to the nearest spot inside"),
+    Rule(r"only a sound with one channel comes from a spot, and these in (\S+) have two: ", PLAYERS, says="the game doesn't play them from there. make_sound(\"heard 15 m far\", name=...) gives such a sound a copy with one "
+         "channel, or it is heard everywhere in the area"),
     Rule(r"(\S+)\.gi[ct] (?:is missing|has \d+ notes|counts )", ODD, "area", "the lists of the area are put in order. Nothing in it is lost"),
     Rule(r"what these have in (\S+) is empty or only a name", PLAYERS, "area", "they get what their blueprints have"),
     Rule(r"(door|trigger) '(.*?)' in (\S+) leads to (\w+) '(.*?)', which isn't", PLAYERS, "door"),

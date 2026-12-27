@@ -20,7 +20,7 @@ What a line begins with is the sound: `14` found on the internet, `14.2` the sec
 `make_sound("crows now and then by day, everywhere", area="Millbrook")`, `make_sound("a waterfall, heard 30 m far", sounds=["14"], area=..., next_to="Mill")`.
 - **How it goes:** on and on (one sound without a gap) · now and then · every 20 to 40 seconds · often · rarely · once, for scripts.
 - **When:** by day · at night · at dawn, in the morning, in the evening, at midnight · from 20 to 5 o'clock.
-- **Where:** everywhere · heard 30 m far · around the tomb (each time from another side). Not said: 15 m from its spot, or the whole area if there is no spot.
+- **Where:** everywhere · heard 30 m far · around the tomb (each time from another side). Not said: 15 m from its spot, or the whole area if there is no spot. From a spot comes only a sound with one channel: whichever has two gets a copy with one, and the answer says so.
 - **How loud:** loud · quietly · very quietly.
 - Several `sounds` play by chance, one after the other. The same `name` again changes the sound and its placed copies, and only what is said: `make_sound("quieter", name="Crows")`.
 - The game's own need no hak. Others go into your hak `my_things`, and players need that one.

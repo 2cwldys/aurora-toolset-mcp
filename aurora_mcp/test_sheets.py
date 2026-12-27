@@ -22,6 +22,7 @@ import paper  # noqa: E402
 import reckoning  # noqa: E402
 import templates  # noqa: E402
 import test_guests  # noqa: E402
+import test_outlines  # noqa: E402
 import test_smallgame  # noqa: E402
 import whole  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
@@ -88,10 +89,10 @@ def hall():
 
 
 def guests():
-    """The made-up game in which without_toolset.py plays: what the guests have, and what an item can do"""
+    """The made-up game in which without_toolset.py plays: what the guests have, what an item can do, and the two triggers of the palette that are no traps"""
     small = test_guests.world()
     return small.with_files({f"{name}.2da": TABLES[name] for name in ("itempropdef", "itemprops", "iprp_dmg", "iprp_costtable", "iprp_damage")} | {"baseitems.2da": wider(small.files["baseitems.2da"], StorePanel=1, PropColumn=0)}
-                            )._replace(texts={**small.texts, **TEXTS})
+                            | test_outlines.triggers())._replace(texts={**small.texts, **TEXTS})
 
 
 def world():

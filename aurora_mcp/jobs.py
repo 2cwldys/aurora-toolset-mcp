@@ -34,6 +34,7 @@ import meant
 import modeltext
 import moods
 import ontop
+import outlines
 import palette
 import pieces
 import placed
@@ -1159,8 +1160,17 @@ class Jobs:
         """The objects of the saved area, as objects_in has them"""
         return objects_in(self.drv.check.files()[f"{area}.git"])
 
+    def outlined(self, area, thing):
+        """A trigger, which is an outline on the ground. It comes in with the file of its area, so nothing that stands there is in the way of a click -> (what is told about it, whether it is there)"""
+        plan = self.plan()
+        text, there = plan.outlined(area, thing)
+        self.notes += plan.notes + self.brought(plan, area)
+        return text, lambda: there(self.standing_there(area))
+
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
+        if kind == "trigger":
+            return self.outlined(area, thing)
         beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
         if beside and (up_there := self.set_on(area, thing["next_to"], thing["what"], thing.get("x"), thing.get("y")) if kind == "placeable" else None):
             (x, y, up), = up_there
@@ -1202,7 +1212,7 @@ class Jobs:
                 f". The tiles around went with it: {follows}" if follows else "") + before, lambda: any(
                 b["tile"] == [int(x), int(y)] and b["turns"] == turns and same_look(land.set, b["group"], group) for b in self.standing(area)) and "OK"
         if kind not in KINDS:
-            raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
+            raise ValueError(f"kind is building, trigger, {', '.join(KINDS)}, not {kind!r}")
         if not (0 <= x <= size[0] * TILE and 0 <= y <= size[1] * TILE):
             if not (spot := self.from_outside(area, x, y, size)):
                 raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
@@ -3296,6 +3306,12 @@ class Jobs:
     def link(self, area, tag, to_area, to_tag, door=None):
         """door: the one here as it is saved, if a door hangs at both ends for certain. It gets its tag in the same window"""
         area, to_area = self.area(area), self.area(to_area)
+        ways = [one for here, mine in ((area, tag), (to_area, to_tag)) for rows in ("Door List", "TriggerList") for one in self.drv.check.fields(f"{here}.git").get(rows, ()) if str(one.get("Tag")) == mine]
+        if not door and (any(outlines.side_of(mine) is not None for mine in (tag, to_tag)) and len(ways) < 2 or any("Geometry" in one and int(one.get("Type", 0)) != 1 for one in ways)):
+            plan = self.plan()  # a side of an area where there is nothing yet, or a trigger that is no way so far, and has no window for it
+            plan.link(area, tag, to_area, to_tag)
+            self.notes += plan.notes + self.brought(plan, area)
+            return
         kind, other = ("door", "door") if door else (self.passage(area, tag), self.passage(to_area, to_tag))
         ways = {(way["from_area"], way["tag"], way["to_area"], way["to_tag"].removeprefix("WP_")) for way in gameplay.transitions(self.drv.check.files())[0]}
         if {(area, tag, to_area, to_tag), (to_area, to_tag, area, tag)} <= ways:

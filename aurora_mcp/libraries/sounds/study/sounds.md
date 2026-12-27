@@ -39,6 +39,8 @@ make_sound("a waterfall, heard 30 m far, next to the well", area="Millbrook")
 
 The ring by the well is where the new sound stands. If you say no distance, a sound at a spot is heard 15 m far, and one without a spot in the whole area.
 
+A sound can only come from a spot if it has one channel. A few of the game's own have two, such as one of its whispers. Then your hak gets a copy with one channel, and the answer says so.
+
 ### 3. The words that count
 
 | About | Words |

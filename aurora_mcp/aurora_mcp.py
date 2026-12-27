@@ -1077,8 +1077,8 @@ def saved_by_itself():
     try:
         if session and session.save_often():
             return "\n(Saved in between, so nothing gets lost.)"
-        trouble, session.save_trouble = getattr(session, "save_trouble", ""), ""
-        return f"\n(NOT SAVED in between: {trouble})" if trouble else ""
+        trouble, moved, session.save_trouble, session.moved = getattr(session, "save_trouble", ""), getattr(session, "moved", ()), "", ()
+        return "".join(f"\n{one}" for one in moved) + (f"\n(NOT SAVED in between: {trouble})" if trouble else "")
     except Exception:  # it will be tried again after the next step
         return ""
 
@@ -1701,7 +1701,9 @@ class Thing(TypedDict):
     x: NotRequired[float]
     y: NotRequired[float]
     next_to: NotRequired[str]
-    kind: NotRequired[Literal["building", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"]]
+    kind: NotRequired[Literal["building", "creature", "door", "item", "merchant", "placeable", "sound", "trigger", "waypoint"]]
+    size: NotRequired[list[float]]  # trigger: meters [from west to east, from south to north] around x and y, or around next_to
+    corners: NotRequired[list]  # trigger of another shape: [[x, y], ...]. Without what they are in the schema: each talk pays for it, and a wrong one is told
     turns: NotRequired[Literal[0, 1, 2, 3]]
     tag: NotRequired[str]
     prepare: NotRequired[bool]  # building: raise or paint the ground there first, if it needs a slope or another terrain
@@ -1720,10 +1722,12 @@ def jobs():
 
 @tool
 def place(area: str, things: list[Thing]):
-    """QUICKEST way to put things into an area: opens it, places each thing from the palette, saves and checks. kind "building" (the default) is any
-    feature or group of the tileset: x and y are TILES from the southwest, turns rotates it by quarters counterclockwise. All other kinds: x and y are METERS (a tile
-    is 10 m). next_to, instead of x and y, puts an object beside something there, by name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
-    "Well"}. A door goes to the nearest free doorway of a placed building."""
+    """QUICKEST way to put things into an area, saved and checked. kind "building" (the default) is any feature or group of the
+    tileset: x and y are TILES from the southwest, turns rotates it by quarters counterclockwise. All others, from the palette: METERS (a tile is 10 m), or next_to names
+    something there: {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway.
+
+    A trigger is a piece of ground: whoever walks in sets off its script (set_properties, OnEnter) or comes to another area (link_areas). what: any name for it. size: meters from west to east and from
+    south to north, around x and y or next_to. Another shape: corners [[x, y], ...] instead. {"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}"""
     work = jobs()
     things, wheres, said = where_said(work, area, things)
     if not things:
@@ -1962,11 +1966,12 @@ def read_first(before, after):
 
 @tool
 def link_areas(area: str, tag: str, to_area: str, to_tag: str):
-    """Link two doors or transition triggers both ways, by their tags, save, and check all links of the module. Players
-    arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
+    """Link two doors or triggers both ways by their tags, and check all links of the module. A side such as "east" instead of a tag lays a trigger across the road there.
+
+    A road that leads to the next area: link_areas("Village", "east", "Forest", "west"). A tag must be unique. Players arrive beside a trigger, not in it. Both ends have to be placed and saved. A side may be said in words, such as "the road in the east"."""
     work = jobs()
     work.link(area, tag, to_area, to_tag)
-    return shown("\n".join(["Linked and saved.", *(life.unbarred(work, area, to_area) if (life := shelf.life()) else ()), verify_transitions()]))
+    return shown("\n".join(["Linked and saved.", *work.notes, *(life.unbarred(work, area, to_area) if (life := shelf.life()) else ()), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------

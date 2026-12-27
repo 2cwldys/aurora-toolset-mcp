@@ -6,6 +6,7 @@ import unicodedata
 
 import furniture
 import naming
+import outlines
 import shelf
 import tilebook
 import whereto
@@ -103,11 +104,11 @@ def told(what, row, others):
     return f"{str(what)!r}: took {row['path'][-1]} ({row['resref']})." + (f" There are also: {', '.join(names)}." if names else "")
 
 
-def file_name(title, taken=()):
-    """A file name of at most 16 letters for a title, one that is not taken: "King Nobleman of the North" is king_nobleman_of"""
+def file_name(title, taken=(), most=16):
+    """A file name of at most 16 letters for a title, one that is not taken: "King Nobleman of the North" is king_nobleman_of. most: a tag may be longer"""
     bare = unicodedata.normalize("NFKD", str(title).strip().lower().replace("ß", "ss").replace("'", "").replace("’", "")).encode("ascii", "ignore").decode()
-    plain = re.sub(r"\W+|_+", "_", bare).strip("_")[:16].rstrip("_") or "new"
-    return next(name for n in range(1, 999) if (name := plain if n == 1 else f"{plain[:16 - len(str(n))].rstrip('_')}{n}") not in taken)
+    plain = re.sub(r"\W+|_+", "_", bare).strip("_")[:most].rstrip("_") or "new"
+    return next(name for n in range(1, 999) if (name := plain if n == 1 else f"{plain[:most - len(str(n))].rstrip('_')}{n}") not in taken)
 
 
 def worn(values, wears=()):
@@ -165,6 +166,8 @@ class Sorting:
 
     def kind_of(self, what, kind):
         """-> (kind, the name to place it by), or ("somebody", "") for whom the palette doesn't have"""
+        if kind == "trigger" or not kind and words(what) in outlines.NAMES:  # it may be called whatever one likes, see Plan.outlined
+            return "trigger", what
         if kind in (None, "", "building"):
             if self.is_building(what, kind == "building"):
                 return "building", what
@@ -236,7 +239,7 @@ class Sorting:
                 lost.append((asked, "It is made, but the palette doesn't list it yet. open_module reads the palettes anew, then place it by this name"))
             elif kind == "somebody":
                 somebody.append(asked)
-            elif kind != "building" and not asked.get("next_to") and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
+            elif kind != "building" and not asked.get("next_to") and not (kind == "trigger" and asked.get("corners")) and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
                 lost.append((asked, "It needs a place: x and y in meters, or next_to" + (
                     f". furnish({self.job.shown(self.area)!r}, {what!r}) finds one by itself" if self.land.set.interior and kind == "placeable" else "")))
             else:

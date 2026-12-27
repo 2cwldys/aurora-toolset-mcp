@@ -31,6 +31,22 @@ def read(data):
     return Sound(rate, together(its))
 
 
+def channels(data):
+    """How many channels a sound file has, from its head alone. 0: that doesn't say it"""
+    data = data.removeprefix(MARK)
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        at = 12
+        while at + 12 <= len(data):
+            name, size = struct.unpack_from("<4sI", data, at)
+            if name == b"fmt ":
+                return struct.unpack_from("<H", data, at + 10)[0]
+            at += 8 + size + size % 2
+        return 0
+    if data[:3] == b"ID3" and len(data) > 10:  # in front of an .mp3 may be who made it, and how long that is stands there in four times seven bits
+        data = data[10 + sum((byte & 127) << bits for byte, bits in zip(data[6:10], (21, 14, 7, 0))):]
+    return (1 if data[3] >> 6 == 3 else 2) if len(data) > 3 and data[0] == 255 and data[1] >> 5 == 7 else 0
+
+
 def lanes_of(data):
     """A sound file of any kind -> (rate, the lanes of its channels), as music needs them"""
     data = data.removeprefix(MARK)
