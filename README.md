@@ -648,6 +648,10 @@ More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
 
 <img src="docs/images/rules_race.webp" alt="The page of the new race Lizardfolk: a green lizard person with a snout, a crest and a tail, and beside it the abilities, the body and the movements" width="100%">
 
+**Four peoples, and the sentence that made each of them:**
+
+<img src="docs/images/races.webp" alt="Four peoples of one's own side by side before a throne: a green lizardfolk with a snout, a tail and a spear, a red skinned emberkin with black ram horns and a forked tail, a pale skyborn with white wings in silver armor, and a blue skinned frost dwarf with a white braided beard and an axe. Below each stands the sentence that made its race" width="100%">
+
 - **Their numbers:** *"+2 constitution, -2 charisma, resistant to cold, +4 hide, +20% speed, favored class wizard, 1 extra feat"*.
 - **Is it fair?** Each new race is compared with those of the game, and you hear if it is too strong.
 - **Classes:** *"A storm knight: a class like a fighter with lightning powers, d10, only lawful"* is planned for all 40 levels.
@@ -657,9 +661,13 @@ More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
 
 > *Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground.*
 
+<img src="docs/images/spells.gif" alt="The sentence of the spell Ice Burst is typed while an old wizard writes its glowing scroll at a desk with a candle and an open book. In a laboratory with a glowing orb they throw a ball of blue fire: it bursts among goblins, who fall, and frost stays on the ground" width="100%">
+
 <img src="docs/images/rules_spell.webp" alt="The page of the new spell Ice Burst: a burst of blue fire and the frost it leaves on the ground at night, and beside them the text that a player reads, with level, school and save" width="100%">
 
 You get the spell with its light, its text, its script and its scroll. More: [Spells, classes and races of your own](aurora_mcp/libraries/rules/study/rules.md).
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -677,8 +685,6 @@ You get the spell with its light, its text, its script and its scroll. More: [Sp
 - **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name and its effects.
 - **The icon** for the inventory changes with it.
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### Or from a picture
 
 A painted picture, or one of your own, becomes the weapon itself: its outline, its colors, its runes.
@@ -692,6 +698,8 @@ A painted picture, or one of your own, becomes the weapon itself: its outline, i
 <sub>And in their hands: <i>"a dwarf with a red beard in chainmail with the Runehammer"</i>.</sub>
 
 The painter is optional and runs on your own computer: [how to get it](#-painted-first-if-you-like).
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -708,8 +716,6 @@ The painter is optional and runs on your own computer: [how to get it](#-painted
 - **Patterns and writing:** X lattice, studs, stripes, glowing runes, and the words on a sign or a gravestone.
 - **It works at once:** chests open, levers move, fire gives light, and people walk around it.
 - **Many in one go:** *"an oak table and four chairs around it"*. The chairs face the table.
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -739,6 +745,8 @@ You take one, and your agent builds after it.
 
 More: [Pictures before models](aurora_mcp/libraries/pictures/study/pictures.md) and [everything one can add](docs/SETUP.md#a-painter-natural-voices-real-instruments-a-second-toolset).
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔊 Sounds
@@ -756,8 +764,6 @@ You listen in your browser and take the one you like. They come from three place
 | 🎮&nbsp;**The&nbsp;game** | All of its own sounds, found by what you hear |
 | 🔔&nbsp;**Made&nbsp;here** | 36 kinds: knocks, creaks, chains, bells, fire, wind, rain, growls and more |
 | 🌐&nbsp;**The&nbsp;internet** | Free sounds from Freesound and Wikimedia, if none of the others fits |
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Music from your words
 
@@ -807,6 +813,8 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔨 New models
@@ -828,8 +836,6 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 
 </div>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### Weapons, shields and helmets
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
@@ -839,6 +845,8 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 
