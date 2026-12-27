@@ -6,11 +6,11 @@ call: preview(area="Throne Room")
 also: shown first, and made after a yes
 drawn: Throne Room | people 3 of 10, the tallest 40 %, blocked 0 %, bright 81, black 0 %, darkest corner 34, fills 100 x 82 %
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-26, f664da77: people wear plain and royal clothes now that are put together from the game's own pieces, and each of the four guests has a face, a sex and colors of their own. Nobody asked for a seat beside the throne, so that isn't told as something that failed
 accepted: after update 279, 2026-12-25, c5a17868: how its preview looks is kept, too
 accepted: after update 291, 2026-12-26, 1bdfd757: both lines of work that came together changed it: guests with faces, sexes and clothes of their own, and the reactions of update 284. Read as a whole
 accepted: after update 321, 2026-12-26, 4448b855: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 0d9d5b36: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 358, 2026-12-26, 86a4f69f: since patrols are checked: the made-up game has guards without scripts, and the check says that such a guard does not go back to its post. The guards of the real game bring the script along
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
@@ -48,6 +48,8 @@ said 2
   - Silent when a player clicks on them: King, Queen, Noble Guest, Guard, Jester, Maid. Shall they speak? make_person("everybody has something to say", area="throneroom")
   - 'the bedroom' is room 3 at 10, 50 m
 said 3
+  - IMPORTANT: Guard: nothing lets it walk: OnSpawn has no script, and none of its scripts calls WalkWayPoints(). Put right with set_properties('throneroom > GUARD_1', {'OnSpawn': 'nw_c2_default9'}).
+  - IMPORTANT: Guard: nothing lets it walk: OnSpawn has no script, and none of its scripts calls WalkWayPoints(). Put right with set_properties('throneroom > GUARD_2', {'OnSpawn': 'nw_c2_default9'}).
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, talk

@@ -151,6 +151,46 @@ class Carved(unittest.TestCase):
         self.assertEqual(len(carved.carve(drawn("hammer"), "hammer", 0, 1, (255, 30, 20))), 1)  # nothing is red there
         self.assertEqual(len(carved.carve(drawn("hammer"), "hammer", 0, 1)), 1)
 
+    def test_a_side_that_was_painted_in_the_shade_is_not_black(self):
+        """The game's own light darkens it once more. The end of a hammer's head had 16 of 255 in the toolset, and its owner took it for black"""
+        page = Image.new("RGB", (400, 400), "#62666c")
+        pen = ImageDraw.Draw(page)
+        pen.rectangle((270, 0, 400, 400), fill="#1c1d1f")  # the side in the shade
+        pen.rectangle((300, 40, 370, 110), fill="#3c0f0a")  # what a rune beside it makes of that metal
+        pen.rectangle((300, 300, 370, 370), fill="#5a3410")  # wood is no metal in the shade
+        pen.line((100, 0, 100, 400), fill="#101012", width=5)  # a crack
+        solid = Image.new("L", (400, 400), 255)
+        look = lambda glow: carved.evened(page, solid, [("block", solid)], glow)
+        gray = lambda picture, x, y: min(picture.getpixel((x, y)))
+        out = look((255, 48, 16))
+        self.assertGreater(gray(out, 330, 200), 2 * 28)
+        self.assertGreater(gray(out, 335, 75), 30)
+        self.assertLess(gray(look(None), 335, 75), 20)  # where nothing glows it is another color
+        self.assertEqual([out.getpixel(spot) for spot in ((50, 200), (335, 335))], [page.getpixel(spot) for spot in ((50, 200), (335, 335))])
+        self.assertLess(gray(out, 100, 200), 24)
+
+    def test_metal_mirrors_a_little_and_what_is_gripped_does_not(self):
+        """It was the paint of metal and no metal: nothing of the sky or of a fire was seen on it"""
+        for kind, metal, dull in (("sword", 0.35, 0.86), ("axe", None, 0.6), ("hammer", 0.1, 0.6)):
+            with self.subTest(kind):
+                mirror = carved.carve(drawn(kind), KIND[kind], 0, 1)[0].material.mirror
+                row = lambda share: mirror.crop((0, round(share * mirror.height), mirror.width, round(share * mirror.height) + 2)).getextrema()[0]
+                self.assertGreater(mirror.getextrema()[0], 255 - carved.MIRRORS - 1)
+                self.assertGreater(row(dull), 250)
+                if metal:
+                    self.assertLess(row(metal), 225)
+        self.assertIsNone(carved.carve(drawn("hammer"), "hammer", 0, 1, metal=False)[0].material.mirror)
+        shield = carved.carve(drawn("shield"), "shield", 0, 1)[0].material
+        self.assertAlmostEqual(shield.mirror.width / shield.mirror.height, shield.picture.width / shield.picture.height, delta=0.02)  # its back lies beside the front on the same sheet
+        self.assertEqual(shield.mirror.crop((round(0.85 * shield.mirror.width), 0, shield.mirror.width, shield.mirror.height)).getextrema(), (255, 255))
+
+    def test_a_green_ground_is_not_seen_on_it(self):
+        """Between the spikes of a mace it was green"""
+        page = drawn("mace", ground="#46d84a")
+        ImageDraw.Draw(page).line((200, 330, 240, 380), fill="#46d84a", width=9)
+        red, green, blue = carved.carve(page, "mace", 0, 1)[0].material.picture.convert("RGB").split()
+        self.assertLess(ImageChops.subtract(green, ImageChops.lighter(red, blue)).getextrema()[1], 12)
+
     def test_a_single_edge_points_where_the_game_has_it(self):
         for picture in (drawn("axe"), drawn("axe").transpose(Image.Transpose.FLIP_TOP_BOTTOM), drawn("axe").transpose(Image.Transpose.ROTATE_180)):
             low, high = glb.box(carved.carve(picture, "axe", 0, 1))

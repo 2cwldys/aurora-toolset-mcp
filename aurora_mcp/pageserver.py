@@ -13,6 +13,7 @@ import select
 import socket
 import sys
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -34,6 +35,21 @@ def say(**what):
         sys.stdout.buffer.flush()
 
 
+def whole(path, data):
+    """A picture is there as a whole or not at all. Two pages may draw the same one, and whoever read it while the second one was written got an empty file"""
+    part = f"{path}.{threading.get_ident()}.part"
+    with open(part, "wb") as file:
+        file.write(data)
+    for _ in range(100):
+        with contextlib.suppress(PermissionError):  # Windows, while somebody reads the one that is there
+            os.replace(part, path)
+            return
+        time.sleep(0.02)
+    os.remove(part)
+    with open(path, "wb") as file:  # somebody has it open for good, and the newest one counts
+        file.write(data)
+
+
 class Page(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # on Windows that lets a second program take the very same port, and hear what is meant for this one
@@ -43,6 +59,7 @@ class Page(http.server.ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
         self.page, self.frame = Path(page or HERE / "page").resolve(), frame if FRAME.fullmatch(frame) else ""
         self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
+        self.drawn = None  # what a page has drawn since it was to be shown. The first picture counts: an agent reads it while another page draws the same
         self.asked = None  # the question that lies over each page until the user answers it
         self.unseen = set()  # hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
         self.switches = None  # what the user can turn on there
@@ -57,6 +74,7 @@ class Page(http.server.ThreadingHTTPServer):
     def tell(self, what):
         with self.at_open:
             self.shown, self.switches = what.get("show") or self.shown, what.get("switches") or self.switches
+            self.drawn = None if what.get("show") else self.drawn
             if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
                 self.asked = what["ask"]
             for page in (*self.open, *self.cameras, *self.unseen):
@@ -182,10 +200,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             path = os.path.realpath(os.path.join(shots, f"{scene}.jpg"))
             if not path.startswith(shots + os.sep):
                 return self.answer(404)
-            os.makedirs(shots, exist_ok=True)
-            with open(path, "wb") as file:
-                file.write(data)
-            say(picture=path, scene=scene)
+            with self.server.at_open:
+                late, self.server.drawn = self.server.drawn == scene, scene if scene == self.server.shown else self.server.drawn
+            if not late:
+                os.makedirs(shots, exist_ok=True)
+                whole(path, data)
+                say(picture=path, scene=scene)
         elif way[0] == "album" and scene and len(way) > 2 and SHEET.fullmatch(way[2]):  # pictures for the phone, until Python takes them
             kind = "webp" if data[:4] == b"RIFF" else "jpg" if data[:2] == b"\xff\xd8" else ""
             albums = self.server.places["albums"]
@@ -193,8 +213,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not kind or not path.startswith(albums + os.sep):
                 return self.answer(400, b"no picture")
             os.makedirs(albums, exist_ok=True)
-            with open(path, "wb") as file:
-                file.write(data)
+            whole(path, data)
         elif way[0] == "captured" and scene:
             try:
                 say(captured=json.loads(data), scene=scene)

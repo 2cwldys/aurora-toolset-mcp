@@ -99,6 +99,17 @@ class Modeled(unittest.TestCase):
         light = gamepictures.read_picture(files["runeblade_1.dds"], ".dds")
         self.assertEqual((gamepictures.is_light(files["runeblade_1.txi"]), light.getchannel("A").getextrema(), light.getpixel((0, 0))[:3]), (True, (255, 255), (0, 0, 0)))  # with clear spots it was black between the runes
 
+    def test_its_blade_mirrors_the_world_and_one_of_bone_does_not(self):
+        self.build()
+        self.build(f"{WISH} of old bone", "Bonesplitter")
+        self.module.yes()
+        files = self.module.haks()["my_things"]
+        self.assertIn(b"envmaptexture", files["runeblade.txi"])
+        alpha = gamepictures.read_picture(files["runeblade.dds"], ".dds").getchannel("A").getextrema()
+        self.assertTrue(170 < alpha[0] < 235 and alpha[1] == 255, alpha)
+        self.assertNotIn(b"transparencyhint 1", files["wswls_t_031.mdl"].split(b"runeblade_1")[0])  # it mirrors, and nobody looks through it
+        self.assertNotIn("bonesplitter.txi", files)
+
     def test_the_page_shows_its_picture_beside_it(self):
         """Nobody has to believe that they are alike"""
         self.build()
