@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 458 | 2026-12-27 | [The list of what works without a toolset is whole again](0458-the-list-of-what-works-without-a-toolset-is-whole.md) |
 | 457 | 2026-12-27 | [Place what your haks bring, also when they come without blueprints](0457-place-what-your-haks-bring-also-when-they-come-wit.md) |
 | 456 | 2026-12-27 | [Say with a click where players begin](0456-say-with-a-click-where-players-begin.md) |
 | 455 | 2026-12-27 | [The search doesn't give up when its list isn't there yet](0455-the-search-doesn-t-give-up-when-its-list-isn-t-the.md) |
