@@ -273,6 +273,8 @@ Pictures from the real toolset, one after each step.
 **You need:** Windows, the Enhanced Edition, and Claude Code or [Claude Desktop](docs/SETUP.md). The game's toolset is used where it is there, and [without it](docs/SETUP.md#without-the-aurora-toolset) modules are built from their files.<br>
 **On Linux:** there are [experimental scripts](docs/LINUX.md).
 
+**Just downloaded it?** [What you see first](aurora_mcp/study/first_day.md), picture by picture.
+
 1. Download this repository and run **`setup.cmd`**. It needs no internet and no administrator rights.
 2. Run **`connect.cmd`**, then start a new Claude session.
 3. Close the toolset and ask:
@@ -398,7 +400,7 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
 It has undo, a check, and hands your module over when you are done.<br>
 It needs the game and nothing else: no Aurora toolset, and no agent.<br>
-It is the first part: you place and move things with the mouse, say in your own words what is not there yet, and make new areas. Painting the ground comes next. [What it can do today](aurora_mcp/study/toolset.md)
+You place and move things with the mouse, paint the ground, write conversations and scripts and try them at once, and say in your own words what is not there yet. [What it can do today](aurora_mcp/study/toolset.md)
 
 <p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
