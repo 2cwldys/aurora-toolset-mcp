@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 81 %.** 198 of 266 things, 35 partly, 33 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 81 %.
+**By hand: 82 %.** 201 of 266 things, 35 partly, 30 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
 
 **By an agent: 91 %.** 201 of 233 things, 25 partly, 7 not yet.
 
@@ -25,14 +25,14 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 83 % | 85 % |
-| What stands in an area | 35 | 82 % | 94 % |
+| What stands in an area | 35 | 88 % | 94 % |
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
 | Scripts | 16 | 75 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
-| Haks, tables and other content | 12 | 29 % | 83 % |
+| Haks, tables and other content | 12 | 37 % | 83 % |
 | Check, build and play | 13 | 53 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
@@ -97,8 +97,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
-| Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
@@ -106,6 +104,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
+| Paint many placeables | - | Painting placeables | yes | yes | with Shift, each turned another way: `scatter.js: drag`, `furnish` |
+| Many static placeables at once | - | Static placeables | yes | partly | several chosen, and one tick: `fields.js: bunch`, `do_steps` |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | yes | yes | `settings: placeable/Tilt and Shift`, `set_properties` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | yes | yes | with all that was changed in it since: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | yes | yes | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D: `hands.js: cut`, `hands.js: copy`, `set_properties` |
@@ -330,12 +330,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
-| Changed haks count without opening the module anew | - | Reload Resources | not yet | yes | `show_in_game` |
 | Whose area is whose | - | Edit > Builder Code, Claims Table | not yet | partly | `share_work` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
 | Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+| Changed haks count without opening the module anew | - | Reload Resources | yes | yes | *Read again* in the list of haks: `desk.js: reread`, `show_in_game` |
 | Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |
 | Read and change a table (.2da) | - | Tools > 2DA File | yes | yes | `tables.js: show`, `read_2da`, `change_2da` |
 

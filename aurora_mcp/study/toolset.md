@@ -35,6 +35,7 @@ Here you say nothing, you click. This is what is there today:
 | Look into houses and over walls | *Show*, *Cut off what is higher than*: 1, 2, 3 or 6 m. The mouse finds the floor behind the wall, too |
 | Look at only some of what the check found, or keep its list | *Check*, and a word into the field above the list. *Save as text* writes down what is shown |
 | Give several areas, or several blueprints, the same setting | Ctrl and a click on each at the left, or Shift for all up to there. What all of them have stands at the right |
+| Scatter trees, bones or barrels | Take one from the palette, hold Shift and drag. Each looks another way, and none stands in another one. It is one step for Undo |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
 | Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |
 | Turn a door around | Choose it, and press *Turn around* below the picture |
@@ -130,6 +131,7 @@ A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:
 1. **Put the .hak file into the game's hak folder.** The window tells you where it is. If a .tlk file came with it, that belongs into the folder `tlk` beside it. Your agent can do this step for you: *"I downloaded this pack, put it in my module."*
 2. Press **Haks** at the right end of the bar, find it in the lower list, and press *Add*.
 3. **The order counts.** If two haks have the same file, the upper one wins. The arrows move them.
+   A newer file has come for a hak that you use? Put it over the old one and press *Read again*: its things have their new names and looks, and the module stays open.
 4. **Take these.** Its creatures, things, doors and items are in the palette now. With *New area* you can choose its tileset, and in such an area *Ground* and *Buildings* have what that tileset offers.
 
 The cross takes a hak out again, and **Undo** does it, too. If an area stands on the ground of a hak, that hak can't go: nobody could open the area any more.
