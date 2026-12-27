@@ -54,7 +54,7 @@ def spoken(value, colors=False):
     """A text of the toolset as somebody reads it, also one that only is a number of the game's own list"""
     if not isinstance(value, gff.CExoLocString):
         return ""
-    text = next(iter(value.entries.values()), "") or (game_text(value.strref) if 0 <= value.strref < 0x1000000 else "")
+    text = colortext.own_words(value) or (game_text(value.strref) if 0 <= value.strref < 0x1000000 else "")
     return " ".join((colortext.read if colors else colortext.plain)(text).split())
 
 
