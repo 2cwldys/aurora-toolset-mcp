@@ -31,8 +31,15 @@ export const lit = (light, inside) => (inside || light === 'day' ? { least: 66, 
 /** How much all counts together that stands there. Where nothing stands, eyes() looks at the tiles: without them a wall before the eye would weigh next to nothing */
 export const weight = (there, tiles) => there.reduce((sum, one) => sum + one[3], 0) || tiles.length;
 
+/** The light from all sides of an area under the open sky, for whoever looks at it from above. Many a night has none, so nobody could read it: it gets that of a full moon, the less the more the sun gives.
+    around, sun: [red, green, blue], 0 to 1 */
+export function moonlit(around, sun) {
+  const missing = 1 - Math.min(1, sun[0] * 0.3 + sun[1] * 0.55 + sun[2] * 0.15);
+  return [0.5, 0.56, 0.76].map((least, n) => Math.max(around[n], least * missing));
+}
+
 /** What stands in a room -> [[x, y, z, how much it counts, where it looks to or null, half its width, its height]]. boxes: [half its width, its height] of each thing, tiles: [[x, y]] */
-export function standing(things, boxes, tiles) {
+export function standing(things = [], boxes, tiles) { // a scene in which nothing stands names none
   const own = new Set(tiles.map(String));
   const many = {};
   const plain = (name = '') => name.replace(/[\d\s]+$/, '').toLowerCase();

@@ -1391,7 +1391,7 @@ class Pages(Tried):
             const [{{ eye: [x, y] }}] = eyes(there, floor);
             const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
             const later = standing([{{ is: ['coming', 'orc', ''], name: 'Orc', at: [25, 45, 0], looks: 90 }}, {{ is: ['creature', 'elf', ''], name: 'Elf', at: [15, 45, 0], looks: 90 }}], [[0.4, 2], [0.4, 1.8]], {json.dumps(tiles)});
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes(standing(undefined, [], {json.dumps(tiles)}), floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
                 later.map((one) => one[3] / later[1][3]), later[0][4]])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
@@ -1408,6 +1408,18 @@ class Pages(Tried):
         self.assertLess(aside(best["eye"]), 0.01)
         self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_night_can_be_read_from_above(self):
+        """A village at "rainy, night" has no light from all sides, so whoever looked at it from above saw a black plate"""
+        asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ moonlit }}) => console.log(JSON.stringify(
+            [[[0, 0, 0], [0.5, 0.5, 0.5]], [[0.2, 0.2, 0.4], [1, 1, 1]], [[0.8, 0.8, 0.8], [0, 0, 0]]].map((one) => moonlit(...one)))))"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        night, day, bright = json.loads(got.stdout)
+        self.assertTrue(night[2] > night[1] > night[0] > 0.2, night)  # blue
+        self.assertEqual((day, bright), ([0.2, 0.2, 0.4], [0.8, 0.8, 0.8]))  # nothing is lent to a day, nor to who has enough
+        self.assertIn("!this.misted && !base.torch) this.around.color.setRGB(...moonlit(", (HERE / "page" / "world.js").read_text("utf-8"))  # who walks in it has it as dark as it is, and with a torch, too
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):

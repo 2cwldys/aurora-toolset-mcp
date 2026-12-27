@@ -111,6 +111,12 @@ class Checkup(unittest.TestCase):
         path.write_bytes(path.read_bytes()[:-400])
         self.assertEqual(checkup.wrong(path, game=False), ["its end is missing"])
 
+    def test_an_odd_name_hides_nothing(self):
+        """The game's own modules have dozens of files with a space in their names. The look ended at the first of them, and nothing else was told"""
+        said = self.wrong({name: data for name, data in self.files.items() if name != "hall.gic"} | {"old gate.nss": b"int A = 1;"})
+        self.assertEqual([line for line in said if "hall.gic" not in line], ["old gate.nss: no file can be called so"])
+        self.says("hall.gic is missing", said)
+
     def test_it_says_what_the_game_would_look_for_in_vain(self):
         """Only where the game is, for a made-up one has hardly any scripts"""
         guard, kind = load_gff(self.files["guard.utc"])

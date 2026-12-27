@@ -40,6 +40,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
 | `modfile.py` | The file of a module or a hak as a whole: a description in several languages and files of unknown kinds are read, and stay when it is written anew |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
+| `triage.py` | What comes first when a module is broken: it puts a file together that nobody can open, sorts what `checkup.py` finds by how bad it is, says what mends each, and does it in a second file that is looked at again |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
 | `labels.py` | What each box in a dialog is called |
@@ -208,6 +209,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
 | `test_panels.py` | What such a window is given: each field can be written back as it was shown, each change is undone to the last byte, and only the server of that window hears that a person did something by hand |
 | `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
+| `test_triage.py` | Modules that are broken on purpose, cut off in the middle, without a hak, with a door to nowhere: each is told, mended, and what was whole before is the same to the last byte |
 | `test_checkup.py` | A module made by files alone has nothing wrong with it, and each of two dozen ways to break one is said |
 | `test_without_toolset.py` | Each tool stands once in [Without a toolset](WITHOUT_TOOLSET.md), every line of code that is named there exists, and the quick part of the measuring still says the same |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, no library works in the windows of one editor, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
