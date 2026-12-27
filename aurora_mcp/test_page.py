@@ -138,6 +138,7 @@ class Drawn(unittest.TestCase):
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
         saw = self.used("page_card.mjs")
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
+        self.assertIn("TypeError", saw["early"])  # what can't be asked for yet is "not yet": this test fell over when it looked while the browser went from one page to the next
         self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
                          {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})
         self.assertLess(max(saw["small"]["height"], saw["narrow"]["height"]), 70)
