@@ -259,7 +259,7 @@ What you have chosen stays in sight, even if its kind is hidden, so you always s
 A player shall need a minute from the gate to the tower, but do they? **Show**, then **Measure a way**: click the gate, each corner of the road and the tower. At the mouse stands how long the way is and how many seconds somebody
 runs it: `38.4 m, all of it 121.0 m. Running: 30.3 s`. Backspace takes the last corner back, and Esc ends it. With *Move in steps of* the corners keep to the grid.
 
-**A map as a picture**, in the same place, shows the whole area straight from above with north at the top, in the light that you have chosen, and **Save the picture** keeps it: for a handout to your players, or for your notes.
+**Map**, in the same place, shows the whole area straight from above with north at the top, in the light that you have chosen, and **Save the picture** keeps it: for a handout to your players, or for your notes.
 
 <img src="../../docs/images/toolset_ruler.webp" alt="A golden line runs over the floor of a hall from corner to corner, and beside the mouse stands how long the way is and how long somebody runs it" width="100%">
 
@@ -332,7 +332,7 @@ wizards of the Aurora toolset:
 3. Is it locked? *Yes, and only its key opens it*. The tag of its key is `IRON_KEY`.
 4. **Make it**. It hangs at the mouse now: click the doorway where it belongs. It also stays in the palette for the next vault.
 
-<img src="../../docs/images/toolset_own.webp" alt="The window asks about a new door: its name, what it looks like, whether it is locked and which key opens it. Behind it the hall and the palette of the doors" width="100%">
+<img src="../../docs/images/toolset_own.webp" alt="The window asks about a new door: its name, what it looks like, whether it is locked and how hard the lock is to pick. Behind it the hall and the palette of the doors" width="100%">
 
 What the others ask:
 

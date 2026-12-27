@@ -12,12 +12,20 @@ const tick = (words, name) => {
   made.append(element('input', undefined, { type: 'checkbox', name }), element('span', words));
   return made;
 };
+/** These are only asked as long as the first one is answered so */
+const only = (asks, fits, ...those) => {
+  const one = asks.querySelector('select, input'), look = () => { for (const each of those) each.hidden = !fits(one.type === 'checkbox' ? one.checked : one.value); };
+  one.addEventListener('change', look);
+  look();
+  return [asks, ...those];
+};
 const count = (words, name, max, more = {}) => field(words, name, { type: 'number', min: 0, max, ...more });
 const tagged = (words = 'Its tag, for scripts. Without one it gets its own') => field(words, 'tag', { maxLength: 32, pattern: '[A-Za-z0-9_]+' });
 
 /** What it is like in the beginning: one of the palette, in the folders in which it lies there */
 async function like(kind, words) {
   const { rows } = await read('choices', `palette of ${kind}`), made = pick(words, 'like', []), groups = new Map();
+  if (!rows.length) throw new Error('Neither the game nor this module nor its haks have one to begin with.');
   for (const [code, title, where = ''] of rows) {
     if (!groups.has(where)) groups.set(where, element('optgroup', undefined, { label: where || 'Without a folder' }));
     groups.get(where).append(element('option', title, { value: code }));
@@ -29,8 +37,8 @@ async function like(kind, words) {
 /** ask(area): the questions. gives(said): [tool, what it is told]. drawn: it is no blueprint, and one draws where it lies. there: it comes into the area at once */
 export const WIZARDS = {
   door: { title: 'A new door', ask: async () => [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'The iron door' }), await like('door', 'It looks like'),
-    pick('Is it locked?', 'lock', [['', 'No'], ['pick', 'Yes, and who is good at it opens the lock'], ['key', 'Yes, and only its key opens it']]), count('How hard the lock is, if somebody picks it', 'hard', 250, { placeholder: '20' }),
-    field('The tag of its key', 'key', { maxLength: 32, placeholder: 'IRON_KEY' }), tagged()],
+    ...only(pick('Is it locked?', 'lock', [['', 'No'], ['pick', 'Yes, and somebody skilled can pick the lock'], ['key', 'Yes, and only its key opens it']]), Boolean, count('How hard the lock is to pick', 'hard', 250, { placeholder: '20' }),
+      field('The tag of its key', 'key', { maxLength: 32, placeholder: 'IRON_KEY' })), tagged()],
   gives: ({ name, like: copy, lock, hard, key, tag }) => {
     if (lock === 'key' && !key) throw new Error('Which key opens it? Write the tag of the key');
     return ['edit_blueprint', { name, kind: 'door', copy_of: copy, values: { ...(tag && { Tag: tag }), ...(lock && { Locked: true, 'Can be relocked': true }), ...(lock === 'pick' && { 'Open Lock DC': Number(hard ?? 20) }),
@@ -50,8 +58,8 @@ export const WIZARDS = {
   gives: ({ name, what, often, when, loud, far }) => ['make_sound', { name, what: [what, often, when, loud, far && `heard ${far} m far`].filter(Boolean).join(', ') }] },
   trigger: { title: 'A new trigger', drawn: true, ask: async (area, { scripts }) => {
     return [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'At the altar' }),
-      pick('What happens when somebody walks in', 'script', [['', 'Nothing yet'], ...scripts.map(([code]) => [code, `The script ${code}`])]), tagged('Its tag, for scripts'), tick('It is a trap', 'trap'),
-      count('How hard the trap is to find', 'find', 250, { placeholder: '20' }), count('How hard it is to take apart', 'apart', 250, { placeholder: '20' })];
+      pick('What happens when somebody walks in', 'script', [['', 'Nothing yet'], ...scripts.map(([file]) => file.replace(/\.nss$/, '')).map((code) => [code, `The script ${code}`])]), tagged('Its tag, for scripts'),
+      ...only(tick('It is a trap', 'trap'), Boolean, count('How hard the trap is to find', 'find', 250, { placeholder: '20' }), count('How hard it is to take apart', 'apart', 250, { placeholder: '20' }))];
   },
   gives: ({ name, script, tag, trap, find, apart }) => [name, tag || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 32), { Name: name, ...(script && { OnEnter: script }), ...(trap && { 'Trigger Type': 'Trap', 'Is Trapped': true, Detectable: true, Disarmable: true, 'Detection DC': Number(find ?? 20), 'Disarm DC': Number(apart ?? 20) }) }] },
   encounter: { title: 'A new encounter', there: true, ask: async (area) => [field('Who comes', 'who', { required: true, maxLength: 200, placeholder: 'four wolves and a big one' }), field('Where. Something that stands there, or a room', 'where', { required: true, maxLength: 120, placeholder: 'at the bridge' }),

@@ -25,6 +25,7 @@ import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
+import paper  # noqa: E402
 import pieces  # noqa: E402
 import test_haklist  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -663,7 +664,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual([one % 5 for one in start], [0, 0], first)  # it keeps to the grid of five meters
             self.assertRegex(third, r"^\d+\.\d m, all of it \d+\.\d m\. Running: ")
             self.assertGreater(float(third.split("all of it ")[1].split(" m")[0]), end[0])
-            self.assertEqual((saw["after"], len(start)), (["", True], 2))
+            self.assertEqual((saw["after"], len(start)), (["", True, True], 2))  # nothing is held, written or chosen by it
         with self.subTest("the hall from above is a picture"):
             wide, high, lit, title = saw["map"]
             self.assertEqual((wide, high, title), (576, 576, "Hall from above"))
@@ -767,7 +768,7 @@ class ByHand(unittest.TestCase):
         ask = {"door": {"name": "The iron door", "lock": "pick", "hard": "25"}, "waypoint": {"name": "By the old well", "tag": "WP_OLD", "note": "The old well"}, "merchant": {"name": "The Copper Kettle", "gold": "500"},
                "sound": {"name": "The brook", "what": "a bell"}}
         prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"})
-        own = {name: data for name, data in prints.items() if not name.endswith(".itp")}  # as blueprints of this module
+        own = {name.replace("palstd", "palcus"): data for name, data in prints.items()}  # as blueprints of this module
         saw, _ = self.seen("with_wizards.mjs", json.dumps(ask), before=lambda files: {**files, **own})
         self.assertEqual(saw["errors"], [])
         for kind, title in (("door", "A new door"), ("waypoint", "A new waypoint"), ("merchant", "A new shop"), ("sound", "A new sound"), ("trigger", "A new trigger"), ("encounter", "A new encounter")):
@@ -780,8 +781,10 @@ class ByHand(unittest.TestCase):
         self.assertEqual([count(kind) for kind in ("door", "waypoint", "store", "sound", "trigger", "encounter")], [0, 1, 1, 1, 1, 0])
         self.assertEqual(saw["trap"][:2], ["Undo: At the altar drawn (Ctrl+Z)", "At the altar"])
         self.assertIn("AT_THE_ALTAR", saw["trap"][2][-1])
+        self.assertEqual(saw["trapped"], 2)  # the script that runs, and how hard it is to find
+        self.assertEqual((saw["asks"]["door"][3], saw["asks"]["trigger"][3]), (["hard", "key"], ["find", "apart"]))  # nobody is asked for the key of an open door
         self.assertIn('called "krakens"', saw["nobody"][0])
-        self.assertNotRegex(saw["nobody"][0], "make_monster|find_blueprints")  # those are tools of an agent
+        self.assertNotRegex(saw["nobody"][0], "make_monster|find_blueprints|All about this tool")  # those are tools of an agent
         self.assertEqual(saw["nobody"][1], saw["trap"][0])
         self.assertEqual(saw["shop"][0], ["make_shop", {"area": "hall", "what": "Ada sells weapons and armor, for level 5, 20 percent cheaper, buys stolen goods"}])
 

@@ -13,7 +13,8 @@ drive(async ({ call, run, shot }) => {
   const undo = () => run("return $('undo').disabled ? '' : $('undo').title");
   const many = () => run("return import('./page/small.js').then(({ read }) => read('module')).then(({ areas }) => areas[0].things.reduce((all, [kind]) => ({ ...all, [kind]: (all[kind] ?? 0) + 1 }), {}))");
   /** Fills in what is asked. A tick is true or false */
-  const fill = (given) => run(`const form = document.querySelector('#ask form'); for (const [name, value] of Object.entries(${JSON.stringify(given)})) if (typeof value === 'boolean') form.elements[name].checked = value; else form.elements[name].value = value;`);
+  const fill = (given) => run(`const form = document.querySelector('#ask form'); for (const [name, value] of Object.entries(${JSON.stringify(given)})) if (typeof value === 'boolean') form.elements[name].checked = value; else form.elements[name].value = value; for (const one of form.elements) if (one.name) one.dispatchEvent(new Event('change', { bubbles: true })); return [...form.elements].filter((one) => one.name && !one.checkVisibility()).map((one) => one.name);`);
+  const unasked = () => run("return [...document.querySelectorAll('#ask form [name]')].filter((one) => !one.checkVisibility()).map((one) => one.name)");
   const asked = async (kind) => {
     await run(`document.querySelector('#kit [data-kit=${kind}]').click()`);
     await until(`!document.getElementById('own').hidden && document.querySelector('#kit [data-kit=${kind}][aria-pressed=true]')`);
@@ -21,8 +22,9 @@ drive(async ({ call, run, shot }) => {
     const words = await run("return document.getElementById('own').innerText");
     await run("document.getElementById('own').click()");
     await until("$('ask').open && document.querySelector('#ask form')");
-    out.asks[kind] = [words, await run("return $('ask').querySelector('h2').innerText"), await run("return [...document.querySelectorAll('#ask form [name]')].map((one) => one.name)")];
+    out.asks[kind] = [words, await run("return $('ask').querySelector('h2').innerText"), await run("return [...document.querySelectorAll('#ask form [name]')].map((one) => one.name)"), await unasked()];
   };
+  const escape = async () => { await run("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await until("!document.documentElement.dataset.held"); };
   const send = () => run("document.querySelector('#ask .answers .first').click()");
   out.first = await many();
   const spots = { waypoint: at(0.42, 0.52), merchant: at(0.56, 0.52), sound: at(0.48, 0.58) };
@@ -38,7 +40,7 @@ drive(async ({ call, run, shot }) => {
       await worked(() => click(spots[kind]));
       out.lies[kind] = await undo();
     }
-    await run("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+    await escape();
   }
   await asked('trigger');
   await fill({ name: 'At the altar', trap: true, find: '15', script: 'greet' });
@@ -47,14 +49,15 @@ drive(async ({ call, run, shot }) => {
   await until("document.documentElement.dataset.inhand === 'put:trigger/own'");
   const corners = [at(0.3, 0.45), at(0.5, 0.45), at(0.46, 0.58), at(0.32, 0.6)];
   for (const spot of corners) await click(spot);
-  await worked(() => run("dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"));
+  await worked(() => run("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"));
+  out.trapped = await run("return import('./page/small.js').then(({ read }) => read('settings', 'thing:hall/trigger/1')).then(({ tabs }) => tabs.flatMap(({ fields }) => fields).filter(({ label, now }) => (label === 'OnEnter' && now === 'greet') || (label === 'Detection DC' && Number(now) === 15)).length)");
   out.trap = [await undo(), await run("return document.querySelector('#right h2')?.innerText ?? ''"), await run("return import('./page/small.js').then(({ read }) => read('module')).then(({ areas }) => areas[0].things.filter(([kind]) => kind === 'trigger').map((one) => JSON.stringify(one)))")];
   await asked('encounter');
   await fill({ who: 'forty krakens', where: 'at the chest' });
   await worked(send);
   out.nobody = [await run("return $('notice').innerText"), await undo()];
   out.last = await many();
-  await run("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await escape();
   // Ada opens a shop
   await run("document.querySelector('#sides [data-side=tree]').click()");
   const row = (key) => `document.querySelector('#tree [data-key="${key}"]')`;

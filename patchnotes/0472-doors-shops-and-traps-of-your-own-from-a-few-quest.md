@@ -7,7 +7,7 @@
 - The palettes of doors, shops, waypoints, sounds, triggers and encounters have a button below their list, such as **A new door of your own**. It asks a few questions, and what you answered hangs at your mouse, ready to be placed. A trigger is drawn, and an encounter is there at once.
 - Choose somebody who stands in an area and press **Open a shop**: say what they sell, for which level, how dear and when it is open.
 - **Show > Measure a way** tells how long a way is, corner by corner, and how many seconds somebody runs it.
-- **Show > A map as a picture** gives you the whole area from above, with a button that saves it.
+- **Show > Map** gives you the whole area from above, with a button that saves it.
 
 ## What it does for you
 

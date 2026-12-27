@@ -32,6 +32,7 @@ export class Hands {
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
     stage.addEventListener('pointermove', (event) => this.over(event), true);
     stage.addEventListener('pointerup', (event) => this.up(event), true);
+    stage.addEventListener('click', (event) => { if (this.ruler.on && event.target.closest('#signs')) event.stopPropagation(); }, true); // it is a corner of the way, and nobody wants to choose what stands there
     stage.addEventListener('contextmenu', (event) => {
       if (!this.held) return;
       event.preventDefault();

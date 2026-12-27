@@ -75,7 +75,7 @@ drive(async ({ call, run, shot }) => {
   await click(await spotOf(button('Measure a way')));
   await until("document.documentElement.dataset.inhand === 'ruler'");
   const said = () => run("return $('name').hidden ? '' : $('name').innerText");
-  const undone = await run("return $('undo').title");
+  const undone = await run("return $('undo').title"), was = await run("return document.querySelector('#right h2').innerText");
   out.way = [];
   for (const spot of [[0.35, 0.5], [0.55, 0.5], [0.5, 0.62]].map(([u, v]) => [Math.round(left + wide * u), Math.round(top + high * v)])) {
     await mouse('mouseMoved', spot);
@@ -87,9 +87,15 @@ drive(async ({ call, run, shot }) => {
   }
   await shot('with_layers_ruler');
   await press('Escape');
-  out.after = [await run("return document.documentElement.dataset.held ?? ''"), await run("return $('undo').title") === undone];
+  const sign = await spotOf("document.querySelector('#signs button[title^=Merchant]')"); // a corner may lie on somebody's sign
+  await click(await spotOf("$('layered')"));
+  await click(await spotOf(button('Measure a way')));
+  await click(sign);
+  await sleep(300);
+  await press('Escape');
+  out.after = [await run("return document.documentElement.dataset.held ?? ''"), await run("return $('undo').title") === undone, await run("return document.querySelector('#right h2').innerText") === was];
   await run("if ($('layers').hidden) $('layered').click()");
-  await run(`${button('A map as a picture')}.click()`);
+  await run(`${button('Map')}.click()`);
   await until("document.querySelector('#ask img.plan')?.naturalWidth");
   await shot('with_layers_map');
   out.map = await run(`const it = document.querySelector('#ask img.plan'), page = document.createElement('canvas'); [page.width, page.height] = [it.naturalWidth, it.naturalHeight]; const pen = page.getContext('2d'); pen.drawImage(it, 0, 0);

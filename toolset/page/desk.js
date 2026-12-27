@@ -198,7 +198,7 @@ const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|ma
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
 /** Why something wasn't done, for a person: they see which tiles are meant, and an agent's way out is none of theirs */
-const plainly = (why) => why.replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
+const plainly = (why) => why.replace(/\n+All about this tool:.*$/s, '').replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
   .split(/(?<=[.?!]) /).filter((one, n) => !n || !AGENTS.test(one)).join(' ');
 
 async function done(tool, given, hand, fresh) {

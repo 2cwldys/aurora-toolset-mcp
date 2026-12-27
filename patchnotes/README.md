@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 474 | 2026-12-27 | [The local agent asks once more when the connection breaks](0474-the-local-agent-asks-once-more-when-the-connection.md) |
 | 473 | 2026-12-27 | [What nobody uses in your module](0473-what-nobody-uses-in-your-module.md) |
 | 472 | 2026-12-27 | [Doors, shops and traps of your own from a few questions, and a ruler](0472-doors-shops-and-traps-of-your-own-from-a-few-quest.md) |
 | 471 | 2026-12-27 | [Find every button by a word, and cut and paste](0471-find-every-button-by-a-word-and-cut-and-paste.md) |

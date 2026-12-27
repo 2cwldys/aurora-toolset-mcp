@@ -13,7 +13,7 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** triggers and encounters in the palette, then several blueprints together.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
 **By hand: 75 %.** 182 of 266 things, 39 partly, 45 not yet. Of what the Aurora toolset has it is 80 %, and of what Moonglow has 77 %.
