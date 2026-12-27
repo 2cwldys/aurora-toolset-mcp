@@ -978,6 +978,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Without a toolset somebody stood in the wall that came over them** (`byfiles.py`): new ground, or a library that puts people close to a wall, left them where they were. The toolset never saves
+  such an area, so there `Jobs.free_creatures` moves them, but the editor for files saves everything. It looks at each area that has changed now (`Open.freed`), before it is written: who stands in a
+  wall goes to the nearest free spot, players begin on ground, and the next answer names each of them with both spots. Whoever stood there at the last save already stays, for the walk map of a tileset
+  of somebody's own may be wrong. What an editor refuses is a check that its stand-in has to have, too. Tests: `test_byfiles.py`, the three with a wall.
 - **Two people of one wish stand inside each other beside the well** (`aurora_mcp.settled`, `jobs.spots_for`): each line of `make_person` that says what somebody does asked by itself for a free spot
   beside it, and nobody of this call stood there yet. They ask one after the other with the same ground now, which knows who was given a spot already. `checkup.py` says it if two stand on one spot.
   Tests: `test_two_lines_beside_one_thing_get_two_spots`, `test_two_on_one_spot_are_said`.

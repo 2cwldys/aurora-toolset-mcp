@@ -172,7 +172,7 @@ def of_an_area(area, files, read, haks):
             spots = [(str(one.get("Tag", "")), (float(one["XPosition"]), float(one["YPosition"]))) for one in stands.get("Creature List", ())]
             if twice := [f"{tag} and {other}" for n, (tag, spot) in enumerate(spots) for other, there in spots[:n] if math.dist(spot, there) < 0.05]:
                 yield f"two stand on one and the same spot of {area}: {some(twice)}"
-            if stuck := [tag for tag, spot in spots if paths.stands(*spot) is False and paths.up(*spot, free=True) is None]:  # None of stands: nobody knows
+            if stuck := [tag for tag, spot in spots if paths.stuck(*spot)]:
                 yield f"these stand in {area} where nobody can walk, and the toolset never saves such an area: {some(stuck)}"
     if notes is None:
         yield f"{area}.gic is missing"

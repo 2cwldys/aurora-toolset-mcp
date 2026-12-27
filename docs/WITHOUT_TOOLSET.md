@@ -251,12 +251,10 @@ A person has written this part, the program only keeps its line numbers right. T
 1. **Nobody has played such a module yet.** The real toolset has opened one, shown its three areas, changed one thing of each kind in its own windows, built it with its own command ("No errors found") and saved it.
    What it wrote otherwise is only another form of the same: `MAY` in `roundtrip.py` names each of these forms, and `roundtrip.py BEFORE.mod AFTER.mod` says it if anything else is other. *Small:* somebody
    plays one.
-2. **New ground may come under somebody, and then they stand in a wall.** The toolset doesn't save such an area, and `jobs.py:215` `Jobs.free_creatures: self.view(area)` moves them to the nearest free tile, in its windows. Here nobody
-   moves them and nobody says it, only `checkup.py` does. *Small:* the same with the walk map of the files (`walk.py`), each time an area has changed.
-3. **A trigger of your own.** `jobs.py:57` `jobs: KINDS = {"creature": ("tbCreatures", "Creatures")` has none, so `place` lays none: no script of yours where somebody walks, and no way to another area without a door. Ambushes,
+2. **A trigger of your own.** `jobs.py:57` `jobs: KINDS = {"creature": ("tbCreatures", "Creatures")` has none, so `place` lays none: no script of yours where somebody walks, and no way to another area without a door. Ambushes,
    nests, waves and traps are made from a sentence, and the settings of all that are there can be changed. Two triggers can't be linked: `plans.py:387` `Plan.link: door = next(one for one in root["Door List"]` knows only doors, and
    stumbles. *Medium:* one more kind for `place`, with an outline. How it is written shows `libraries/encounters/waves.py:177` `trigger: Geometry=gff.List([gff.Struct(3, PointX=gff.Float(a)`, which makes ambushes.
-4. **On Linux it still takes Wine, and the game is only found by itself if it has a toolset.** In the server itself one line is in the way: `compiler.py:13` `compiler: from shield import Memory, kernel32` loads what reads the memory of
+3. **On Linux it still takes Wine, and the game is only found by itself if it has a toolset.** In the server itself one line is in the way: `compiler.py:13` `compiler: from shield import Memory, kernel32` loads what reads the memory of
    a running toolset, and that wants Windows at once. Tried on Windows, in memory: with that line out of the way and none of the packages for Windows there, the calls that `without_toolset.py` brings along do the same as before. What
    else is other on a real Linux nobody has seen, and `linux/aurora.sh setup` only knows a Python for Wine. *Small* for the line, *medium* for the setup. And `find_game.py:185` `usual_on_linux: return [game for game` leaves out the
    version for Linux, which has no toolset. *Small,* and until then a line in `settings.txt` helps.

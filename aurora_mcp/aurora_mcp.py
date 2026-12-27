@@ -945,8 +945,8 @@ def saved_by_itself():
     try:
         if session and session.save_often():
             return "\n(Saved in between, so nothing gets lost.)"
-        trouble, session.save_trouble = getattr(session, "save_trouble", ""), ""
-        return f"\n(NOT SAVED in between: {trouble})" if trouble else ""
+        trouble, moved, session.save_trouble, session.moved = getattr(session, "save_trouble", ""), getattr(session, "moved", ()), "", ()
+        return "".join(f"\n{one}" for one in moved) + (f"\n(NOT SAVED in between: {trouble})" if trouble else "")
     except Exception:  # it will be tried again after the next step
         return ""
 

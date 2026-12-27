@@ -110,7 +110,7 @@ WINDOWS = (
     ("do_steps", "", "", "Clicks, keys and texts in one go, one after the other", "no", "they are steps of the tools for hands, and each of those says what does its work"),
 )
 BEHIND = (  # the windows that the source of jobs.py reaches in the editor for files, too, and that nobody ever gets to there: (the function, a part of its statement, why)
-    ("Jobs.free_creatures", "self.view(area)", "only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files saves it, and nobody is moved"),
+    ("Jobs.free_creatures", "self.view(area)", "only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files moves them itself when it saves, see Open.freed in byfiles.py"),
     ("Jobs.expect", "self.desk.until(", "only while a second script is opened in the script editor. In the editor for files a script is opened by its name"),
     ("Jobs.packs", 'self.do("menu", command="module properties")', "only after the toolset has left out of its save what it has never heard of, such as the colors of single pieces of an armor. The editor for files leaves nothing out"),
 )
