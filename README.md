@@ -130,6 +130,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🦇&nbsp;**Caves&nbsp;and&nbsp;castles** | Say what is behind a door, and [rooms, light, fog and sounds](#-caves-castles-and-houses) follow |
 | 🪑&nbsp;**Furnished&nbsp;rooms** | [28 kinds in ten styles](#rooms-furnish-themselves), with each piece where it makes sense |
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
+| 🏰&nbsp;**Doors** | [From one sentence](docs/USING.md#doors-of-your-own): round and green, a portcullis, a bookcase with a passage behind it, with lock, key and trap |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
 | 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight; with recorded instruments after your yes |

@@ -31,6 +31,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 130 / 126 / 126 | 524 / 563 / 464 |
 | campaigns/lost_ring | new_area x 2, make_person, make_quest x 3, write_conversation, review_area |  | 1 / 1 / 1 | 3 / 5 / 3 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 303 / 209 / 210 | 2703 / 1648 / 1747 |
 | campaigns/next_module | new_area, make_person, make_quest x 3 |  | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 |  |  | 109 / 60 / 62 | 1505 / 923 / 1061 |
+| doors/first | new_area, make_person, make_door x 3, make_thing | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 4 / 1 | 1 / 1 / 1 |  |  | 78 / 70 / 73 | 729 / 780 / 579 |
 | encounters/at_once | new_area, make_encounter x 3, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 | 734 / 828 / 617 |
 | encounters/called | new_area, make_encounter x 3 |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 549 / 625 / 441 |
 | encounters/on_the_page | new_area, make_encounter x 2, preview |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 627 / 688 / 546 |
@@ -99,8 +100,9 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
 | make_quest | campaigns |  |  | 1 | 1 |  |  | 143 | 283 | campaigns/lost_ring |
+| make_door | doors | 1 | 1 | 1 |  |  |  | 2 | 36 | doors/first |
 | make_encounter | encounters |  |  |  |  |  |  | 1 | 174 | encounters/waves |
-| helper | helper |  |  |  |  | 2 | 2 | 4 | 131 | helper/a_well |
+| helper | helper |  |  |  |  | 2 | 2 | 4 | 127 | helper/a_well |
 | think_tank | helper |  |  |  |  |  |  |  |  | helper/names_for_a_mill |
 | grade | levels |  |  | 1 | 1 |  |  | 185 | 255 | levels/goblins_too |
 | loading_screen | loading | 1 | 1 |  |  |  | 1 | 3 | 79 | loading/hall_by_night |
