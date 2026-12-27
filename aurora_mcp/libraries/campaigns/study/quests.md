@@ -41,6 +41,8 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 
 </details>
 
+A job that can be done again and again is no quest: that is a [writ](../../writs/study/writs.md).
+
 ## How it goes
 
 <picture>
