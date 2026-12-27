@@ -1025,6 +1025,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"On the green" was a word that nobody used, and the first try put the green into the forest** (`jobs.py`): it is the free ground nearest to the houses, and the commonest ground of an area can be
+  its forest. So it has to be the ground that the houses stand on, without road, water or a furnished place. "The green dress" and "a woman in green" mean no place, see whereto.GREEN. Test:
+  test_the_green_is_the_open_middle_between_the_houses
+- **"A blacksmith, next to the smithy" got no place and no shop** (`aurora_mcp.py`, `life/living.py`): rooms had names indoors only, and the smithy of a village is a furnished place of its plan and no
+  building. place_named() turns such a name into the number of the room, outdoors too, unless a building or an object is called so, and whoever has a trade stands at its tool there. Test:
+  test_the_smithy_of_a_village_is_a_place
+- **"A guard on the bridge" was told that no bridge is there, right after new_area had named it** (`jobs.py`, `land.py`): a tileset without bridges of its own shows one where a road crosses a stream,
+  and only the library for villages knew that. Land.crossings() tells it to all now. Test: test_that_crossing_is_found_by_the_word_bridge
 - **"Berta's chest" was one across the hall, with a chest of drawers beside her** (`life/responding.py`): the thing whose name fits best was taken, at any distance, and then the answer said that she
   can't see it. If that one is farther away than somebody sees, the nearest within sight that can be opened is taken now, and the answer names both. It also wrote "the berta's chest" and "from berta":
   names in notes come from who(), which keeps their capital letters. Test: test_a_chest_within_sight

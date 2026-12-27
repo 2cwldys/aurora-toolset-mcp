@@ -107,6 +107,8 @@ def buildings(plan, area, acts, doors):
         for _, covers in plan.called_so(area, word, rows):
             its = [door[:2] for door in doors if (int(door[0] // TILE), int(door[1] // TILE)) in {tuple(tile) for tile in covers}]
             out.append((word, *(its[0] if its else ((sum(v) / len(covers) + 0.5) * TILE for v in zip(*covers))), 3.0))
+        if whereto.IS_GREEN.fullmatch(word) and (green := plan.green(area)):
+            out.append((word, *green, 3.0))
     return out
 
 
@@ -142,8 +144,13 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
             out.append(every[own if own is not None else better if round(worth(better, part, act) - worth(most, part, act), 2) >= 0.9 else most])  # a fireplace beside the king is no stove
         return out
-    out = []
+    out, places = [], {n: tiles for n, (tiles, _) in plan.rooms_in(area, things).items()} if any(part.wish.rooms or act and any(roomsense.numbers(words) for words in (act.what, *act.stations)) for part, act in zip(parts, acts)) else {}
     for part, act in zip(parts, acts):  # outside: around what was named, or what they need
+        if said := rooms_said(part, act, places):  # the smithy of a village: at its anvil
+            its = set().union(*(places[n] for n in said))
+            tools = [(thing.x, thing.y) for role in roles_for(part, act and act._replace(what="", stations=())) for thing in things if thing.role == role and (int(thing.x // TILE), int(thing.y // TILE)) in its]
+            out.append((tools or [roomsense.middle(its)])[0])
+            continue
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words for name, *spot in named if whereto.fits(words, name)]
         roles = dict.fromkeys(roles_for(part, act))
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
@@ -192,7 +199,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     known = () if land.set.interior else buildings(plan, area, acts, doors)
     out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things, gate, known)
     halls = {}
-    if plan.land(area).set.interior and any(roomsense.numbers(words) for act in acts if act for words in (act.what, act.to, *act.stations)):  # also rooms beyond the one they are in: a patrol goes there
+    if any(roomsense.numbers(words) for act in acts if act for words in (act.what, act.to, *act.stations)):  # also rooms beyond the one they are in: a patrol goes there
         free = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks(), kept[f"{area}.git"])
         halls = {n: (free.somewhere(1, walk.ROOM, tiles) or [roomsense.middle(tiles)])[0] for n, (tiles, _) in plan.rooms_in(area, things).items()}
     acts = [act._replace(what="", how="") if act and roomsense.numbers(act.what) else act for act in acts]  # the room is known now, and all of it is theirs

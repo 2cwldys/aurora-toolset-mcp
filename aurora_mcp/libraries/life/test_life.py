@@ -24,11 +24,13 @@ import jobs
 import living
 import people
 import responding
+import roomsense
 import shelf
 import space
 import speaking
 import test_furnishing as rooms_there
 import walk
+import whereto
 import whole
 from jobs import spot_of
 from living import Wish
@@ -106,6 +108,8 @@ class Words(unittest.TestCase):
                 ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar")),
                 ("an alchemist in a green robe behind the counter", "an alchemist in a green robe", ("", "behind", "counter")),
                 ("a king in a red cloak on the throne", "a king in a red cloak", ("", "on", "throne")),
+                ("three villagers who chat on the green", "three villagers", ("talk", "on", "green")), ("an old woman on the village green", "an old woman", ("", "on", "village green")),
+                ("a man standing in the green dress", "a man in the green dress", ("stand", "", "")), ("a man standing in green", "a man in green", ("stand", "", "")),
                 ("two guards with a sword at the door", "two guards with a sword", ("", "at", "door"))):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
@@ -427,7 +431,7 @@ class Places(World):
         self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
         x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
         outdoors = copy.copy(plan.land(area))
-        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[])
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={})
         tile = [(int(x // 10), int(y // 10))]
         with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(plan, "standing", lambda _: [{"name": "Well", "covers": tile}]), mock.patch.object(plan, "bridges", lambda _: []), \
                 mock.patch.object(living, "begins", lambda *_: None):
@@ -449,7 +453,7 @@ class Places(World):
         self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
         x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
         outdoors = copy.copy(plan.land(area))
-        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[])
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={})
         with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(living, "begins", lambda *_: (x + 3, y, 1, 0)), mock.patch.object(company, "way_in", lambda *_: (x, y, (1, 0))), mock.patch.object(living, "middle", lambda *_: (x + 1, y)):
             told = self.settle(plan, area, ("two guards at the gate", "guard", 2, "Guard"))
             self.assertIn("at the way in", told)
@@ -865,6 +869,39 @@ class Calls(World):
         self.root = load_gff(self.plan.drv.check.kept[f"{self.area}.git"])[0]
         self.text = "\n".join(str(getattr(one, "text", one)) for one in (said if isinstance(said, list) else [said]))
         return {str(entry["TemplateResRef"]): living.variables_of(entry) for entry in self.root["Creature List"]}
+
+    def test_the_smithy_of_a_village_is_a_place(self):
+        """"A blacksmith, next to the smithy" was told that nothing is called so, though room 3 of the plan is, with the anvil in it. She got no place and no shop"""
+        plan, area, told = self.plan, self.area, []
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={})
+        sides = sorted(outdoors.tiles())
+        near, far = {sides[0]}, set(sides[len(sides) // 2:])
+        plan.land, plan.standing, plan.bridges, plan.rooms_in = lambda _: outdoors, lambda _: [], lambda _: [], lambda *_: {1: (near, ""), 3: (far, "smithy")}
+        self.assertEqual([plan.place_called(area, words) for words in ("the smithy", "smithy", "the kitchen", "a red braid")], [3, 3, 0, 0])
+        for said, line in (("Hilda, a blacksmith with a red braid, next to the smithy", "Hilda, a blacksmith with a red braid, in room 3"), ("a guard at the smithy and a dog in the kitchen", "a guard in room 3 and a dog in the kitchen"),
+                           ("a man who says 'I live in the smithy'", "a man who says 'I live in the smithy'"), ("the owner of the smithy", "the owner of the smithy")):
+            self.assertEqual(aurora_mcp.place_named(said, area, "", told), line)
+        self.assertRegex(told[0], r"^'the smithy' is room 3 at \d+, \d+ m$")
+        with mock.patch.object(plan, "called_so", lambda *_: [["Smithy", (0, 0, 0, (0, 0, 10, 10))]]):  # a building of that name comes first
+            self.assertEqual(aurora_mcp.place_named("a guard at the smithy", area), "a guard at the smithy")
+        x, y = ((side + 0.5) * 10 for side in sorted(far)[-1])
+        ground, anvils = walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.tileset(area), plan.haks()), [SimpleNamespace(role="anvil", x=at[0], y=at[1]) for at in ((5.0, 5.0), (x, y))]
+        parts = living.understood([Wish("a blacksmith", "smith", 1, "Blacksmith", rooms=(3,)), Wish("a guard", "guard", 1, "Guard", rooms=(3,))])
+        smith, guard = living.where(plan, area, ground, parts, [part.does.day for part in parts], anvils)
+        self.assertIn(sorted(far)[-1], smith)  # at the anvil of that place, and not at the first one
+        self.assertIn(tuple(int(at // 10) for at in roomsense.middle(far)), guard)
+
+    def test_things_stand_on_the_green_one_beside_the_other(self):
+        """A bench on the green was put into the well that stood there already"""
+        plan, area, told, put_there = self.plan, self.area, [], []
+        plan.green, plan.ground = lambda _: (45.0, 65.0), lambda _: SimpleNamespace(things=put_there)
+        well, where = aurora_mcp.placed_so("a stone well in the middle of the village green", area, on_top=True, told=told)
+        self.assertEqual((well, where.x, where.y, where.next_to, told), ("a stone well", 45, 65, "", ["'the green' is the open middle between the houses, at 45, 65 m"]))
+        put_there.append((45.0, 65.0, 0.0, (-1.0, -1.0, 1.0, 1.0)))
+        bench, where = aurora_mcp.placed_so("a bench on the green", area, lost=[], on_top=True)
+        self.assertEqual((bench, where.x, whereto.IS_GREEN.fullmatch(where.next_to) is not None), ("a bench", None, True))
+        self.assertEqual(aurora_mcp.placed_so("a chest in the green tent", area, on_top=True)[1].x, None)
 
     def test_without_the_library_people_are_still_made(self):
         """What they do then stays in their sentence, and nobody gets a place"""

@@ -143,7 +143,7 @@ def does(entry, points):
 def names_nothing(what):
     """Whether these words can mean something that no file lists, such as a gate or a quay that is a part of the ground"""
     low = re.sub(rf"^(?:{demands.FIRST}|each|every)\s+", "", what.lower())
-    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?)", low))
+    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?|green)", low))
 
 
 def is_near(place, entry, area, files, areas, told):

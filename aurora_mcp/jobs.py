@@ -1423,9 +1423,9 @@ class Jobs:
         return found
 
     def bridges(self, area):
-        """[the tiles of each bridge] that crosses the edges of tiles, as a road does, and so is neither a building nor an object"""
+        """[the tiles of each bridge] that crosses the edges of tiles, as a road does, and so is neither a building nor an object. Without one of its own, that is where the road crosses the stream"""
         land, out = self.land(area), []
-        left = {tile for tile in land.tiles() if sum("bridge" in str(what).lower() for what in land.edges_of(*tile)) > 1} if land.edge and not land.set.interior else set()
+        left = {tile for tile in land.tiles() if sum("bridge" in str(what).lower() for what in land.edges_of(*tile)) > 1} | land.crossings() if land.edge and not land.set.interior else set()
         while left:
             those = [left.pop()]
             for x, y in those:  # it grows meanwhile
@@ -1455,7 +1455,17 @@ class Jobs:
 
     def finds(self, area, name):
         """Whether next_to finds something by these words, see meant: what is called so, the building that a library knows by another name, or the edge of the water"""
-        return bool(self.called_so(area, name, [[n, thing] for n, thing in self.all_in(area)]) or WATERSIDE.fullmatch(name.strip()) and self.shore(area))
+        return bool(self.called_so(area, name, [[n, thing] for n, thing in self.all_in(area)]) or WATERSIDE.fullmatch(name.strip()) and self.shore(area) or self.place_called(area, name)
+                    or whereto.IS_GREEN.fullmatch(name.strip()) and self.green(area))
+
+    def is_outside(self, area):
+        return f"{area}.are" in self.drv.check.files() and not self.land(area).set.interior
+
+    def place_called(self, area, name):
+        """The number of the place in a village or a wood that is called so, "the smithy" with its forge and anvil, or 0. Only what the plan has furnished has such a name outdoors"""
+        if not self.is_outside(area) or not (like := shelf.planner().like if shelf.PLANNERS else None) or not (wanted := like(re.sub(r"^\s*(?:the|an?)\s+", "", name.lower()).strip())):
+            return 0
+        return next((n for n, (_, kind) in sorted(self.rooms_in(area).items()) if kind and like(kind) is wanted), 0)
 
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
@@ -1471,6 +1481,20 @@ class Jobs:
         shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
         return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(shore)), key=lambda at: math.dist(at, middle))]
 
+    def green(self, area):
+        """The open middle between the houses of a village, in meters, for "on the green": the free tile nearest to all of them, with no road, no water and no furnished place on it. None inside"""
+        if not self.is_outside(area):
+            return None
+        land = self.land(area)
+        houses = {tuple(tile) for one in self.standing(area) for tile in one["covers"]}
+        taken = houses | {tile for tiles, kind in self.rooms_in(area).values() if kind for tile in tiles}
+        usual = collections.Counter(corner for tile in houses or land.tiles() for corner in land.corners_of(*tile) if not re.search(r"water|tree|forest|wood", str(corner[0]).lower())).most_common(1)  # what the houses stand on, for the forest around may be larger
+        free = {tile for tile in land.tiles() if usual and tile not in taken and not any(land.edges_of(*tile)) and set(land.corners_of(*tile)) == {usual[0][0]}}
+        x, y = (sum(tile[n] for tile in houses) / len(houses) for n in (0, 1)) if houses else (side / 2 - 0.5 for side in land.size)
+        around = lambda tile: sum((tile[0] + a, tile[1] + b) in free for a in (-1, 0, 1) for b in (-1, 0, 1))
+        best_ = min(free, key=lambda tile: (math.dist(tile, (x, y)) - around(tile) / 4, tile), default=None)
+        return best_ and tuple((at + 0.5) * TILE for at in best_)
+
     def meant(self, area, name, x=None, y=None, ground=None, spread=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
         with this name the newest counts. spread: the one with the least around it, so that three fishermen at three boats stand at one each"""
@@ -1483,6 +1507,9 @@ class Jobs:
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
         boxes = self.all_in(area)
         hits = list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
+        if not hits and whereto.IS_GREEN.fullmatch(name.strip()) and (green := self.green(area)):
+            self.notes.append(f"The green is the open middle between the houses, ({green[0]:.0f}, {green[1]:.0f}) m")
+            return *green, 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
@@ -1547,7 +1574,7 @@ class Jobs:
         land, every = self.land(area), self.rooms_in(area)
         said, like = " ".join(name.lower().split()).removeprefix("the "), shelf.planner().like
         wanted, asked = like(said), self.room_meant(area)(f"the {said}")
-        tiles = every[asked[0][0]][0] if asked and asked[0] else next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
+        tiles = every[asked[0][0]][0] if asked and asked[0] else every[there][0] if (there := self.place_called(area, name)) else next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
         if not tiles and f" {said} " in f" {self.shown_name(area).lower()} ":
             tiles = max((tiles for tiles, _ in every.values()), key=len, default=None) if land.set.interior else set(land.tiles())
         return roomsense.middle(tiles) if tiles else None
@@ -1564,10 +1591,10 @@ class Jobs:
             return ""
 
     def room_meant(self, area):
-        """-> what tells which rooms of this area some words begin with, "the last chamber" or "each cell", see roomsense.meant. Outside there are none"""
-        every = functools.cache(lambda: self.indoors(area))
+        """-> what tells which rooms of this area some words begin with, "the last chamber" or "each cell", see roomsense.meant. Outside only a number means one, for "the hall" is a building there"""
+        every, numbered = functools.cache(lambda: self.indoors(area)), functools.cache(lambda: self.rooms_in(area))
         like = shelf.planner().like if shelf.PLANNERS else lambda words: None
-        return lambda words, named=False: roomsense.meant(words, every, functools.cache(lambda by_way: self.in_order(area, every(), by_way)), like, self.shown_name(area), named)
+        return lambda words, named=False: roomsense.meant(words, numbered if roomsense.NUMBERS.match(words) else every, functools.cache(lambda by_way: self.in_order(area, every(), by_way)), like, self.shown_name(area), named)
 
     def in_order(self, area, every, by_way=True):
         """The numbers of the rooms as one comes to them, without stairs and other pieces that only lead elsewhere. Those of a planned area were numbered like that. by_way False: in no such order"""

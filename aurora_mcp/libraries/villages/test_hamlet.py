@@ -10,6 +10,7 @@ import find_game  # noqa: E402, F401  must come before nwn.environ is used
 import jobs
 import plans
 import shelf
+import whereto
 from land import edge
 from terrain import Tileset
 
@@ -108,6 +109,39 @@ class Hamlet(unittest.TestCase):
             land.edge = {edge(4, 4, 0): "road", edge(4, 4, 2): "road"}
             land.paint([(4, 4), (5, 4), (4, 5), (5, 5)], "water")
             self.assertEqual([what for what, *_ in hamlet.named(land, words)], [])  # over a lake, too
+
+    def test_that_crossing_is_found_by_the_word_bridge(self):
+        """The answer of new_area named the bridge, and "a guard on the bridge" was told that none is there"""
+        land = self.plan.land(self.area)
+        self.plan.land = lambda _: land
+        land.edge = {edge(4, 4, side): what for side, what in enumerate(("road", "stream", "road", "stream"))} | {edge(4, 6, 0): "road"}
+        self.assertEqual(self.plan.bridges(self.area), [[(4, 4)]])
+        self.assertTrue(self.plan.finds(self.area, "the bridge"))
+        self.assertEqual(self.plan.meant(self.area, "the bridge")[3], (40, 40, 50, 50))
+        land.edge = {edge(4, 4, 1): "stream", edge(4, 4, 3): "stream", edge(4, 6, 0): "road"}
+        self.assertFalse(self.plan.bridges(self.area) or self.plan.finds(self.area, "the bridge"))
+
+    def test_the_green_is_the_open_middle_between_the_houses(self):
+        """"Three villagers who chat on the green" stood somewhere else: 'green' was a word that nobody used"""
+        for x, y in ((3, 3), (7, 3), (3, 7), (7, 7)):
+            self.plan.place(self.area, [{"kind": "building", "what": "House 1", "x": x, "y": y}])
+        land = self.plan.land(self.area)
+        self.plan.land = lambda _: land
+        self.assertEqual(self.plan.green(self.area), (55, 55))
+        land.edge = {edge(5, y, 0): "road" for y in range(12)}
+        green = self.plan.green(self.area)
+        self.assertTrue(green[0] in (45, 65) and 40 < green[1] < 70, green)  # beside the road
+        land.edge = {}
+        for corner in [corner for corner in land.corner if corner[0] > 8 or corner[1] > 8 or corner[0] < 3]:  # more forest than meadow, and nobody meets among the trees
+            land.corner[corner] = ("trees", 0)
+        self.assertEqual(self.plan.green(self.area), (55, 55))
+        land.paint([(5, 5), (6, 5), (5, 6), (6, 6)], "water")
+        x, y = self.plan.green(self.area)
+        self.assertFalse(any("water" in name for name, _ in land.corners_of(int(x // 10), int(y // 10))))
+        self.assertTrue(self.plan.finds(self.area, "the village green"))
+        self.assertEqual(self.plan.meant(self.area, "the green")[:2], (x, y))
+        for words, there in (("three villagers on the green", True), ("a well on the village green, with a roof", True), ("a man in the green dress", False), ("a woman in green", False), ("a hut on the greenery", False)):
+            self.assertEqual(bool(whereto.re.search(whereto.GREEN, words)), there, words)
 
     def test_what_was_built_was_understood(self):
         self.plan.shape = lambda area, steps: ["", "Not understood: three cottages around it; a purple zeppelin", "No room for: Turf House", "No room for: Zeppelin"]  # of the ground
