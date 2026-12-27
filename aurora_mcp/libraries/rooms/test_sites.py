@@ -93,6 +93,13 @@ class Sites(unittest.TestCase):
         self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
         self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
 
+    def test_a_cellar_that_is_spoken_of_twice_lies_where_it_was_said_first(self):
+        """"In the cellar is a chest", the last sentence, made it: a room of the village without a door to it, and the barrels and smugglers of the first sentence stood in the street"""
+        wish = "A village with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers. A maid sweeps the tavern. In the cellar is a chest."
+        self.assertEqual({name: one.get("inside_of") for name, one in self.calls(wish).items()}, {"Village": None, "The Salt Lantern": "Village > tavern", "Cellar": "The Salt Lantern > Stairs Down"})
+        there = self.places(wish)
+        self.assertEqual({there[one] for one in ("four barrels", "three smugglers", "a chest")}, {"Cellar"})
+
     def test_the_side_of_the_land_is_in_the_call(self):
         """"A village with water along the south" asked new_area for water, and it lay anywhere"""
         wish = "A village with water along the south and two houses. In the north lies a forest. In the forest a hermit sleeps."

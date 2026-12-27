@@ -149,13 +149,13 @@ def sites(wish, some):
         names = [name, *(titled(f"{name[:MOST - 9]}, Level {n}") for n in range(2, count + 1))]
         return [main._replace(level=1), *(Site(names[n - 1], *first, words, f"{names[n - 2]} > Stairs {'Up' if up else 'Down'}", main.outside and False, n) for n in range(2, count + 1))]
     if main.outside:
-        out += houses(wish, main)
+        out = further(wish, out + houses(wish, main), main)  # first: "under the tavern there is a cellar" says where the cellar is that "In the cellar is a chest" only speaks of
         for hit in INTO.finditer(wish):  # what is told of the inside of a building that stands there
             noun = NOUN.search(hit["what"] or "")
             if noun and hit.start() > main.end and not is_open(noun[0]) and not any(noun[0].lower() in one.words.lower() for one in out):
                 start = hit.start("what")
                 out.append(Site(titled(hit["what"]), start, hit.end("what"), hit["what"], f"{name} > {noun[0].lower()}"))
-        return further(wish, out, main)
+        return out
     out = around(wish, main)
     return further(wish, out, out[-1])
 
