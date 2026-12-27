@@ -340,6 +340,7 @@ class Chests(test_scripts.World):
         self.module, self.area, self.box, self.made, self.ran, self.dice = Object(50), Object(900), Object(60), [], [], random.Random(7)
         self.beings |= {self.module: {"name": "Module", "items": []}, self.box: {"name": "Chest", "items": [], "area": self.area}}
         self.vars |= {(self.module, f"AU_RARITY_{n}"): tier.written() for n, tier in enumerate(often or tiers.USUAL, 1)}
+        self.gone = set()  # blueprints that nobody has any more
         self.vars |= {(self.area, f"AU_RARE_{n}"): codes for n, codes in lists.items()} | {(self.box, "AU_RARE"): chance, (self.box, "AU_RARE_AGAIN"): again, (self.box, "AU_NEXT_RARE"): own}
 
     def opens(self, event=OPENED, takes=True):
@@ -351,7 +352,14 @@ class Chests(test_scripts.World):
             self.beings[self.box]["items"] = []
         return there
 
+    def next_one(self, **more):
+        """Another chest of the area, that is as this one was"""
+        self.vars = {key: value for key, value in self.vars.items() if key != (self.box, "AU_RARE_DONE")} | {(self.box, name): value for name, value in more.items()}
+        self.links = {}
+
     def CreateItemOnObject(self, code, who, *_):
+        if code in self.gone:
+            return NOBODY
         self.beings[it := Object(1000 + len(self.made))] = {"name": code, "items": []}
         self.vars[it, "AU_RARITY"] = 1
         self.beings[who]["items"].append(it)
@@ -396,6 +404,51 @@ class Played(unittest.TestCase):
         self.assertEqual(len(chests.opens(takes=False)), 1)
         chests.passes(61)
         self.assertEqual(len(chests.opens(takes=False)), 1)
+
+    def test_what_somebody_put_into_a_chest_keeps_no_find_away(self):
+        """Its own treasure may have a rarity, too"""
+        chests = Chests({2: "one two"}, again=60)
+        chests.beings[mine := Object(70)] = {"name": "my_gem", "items": []}
+        chests.vars[mine, "AU_RARITY"] = 3
+        chests.beings[chests.box]["items"].append(mine)
+        self.assertEqual(len(chests.opens(takes=False)), 2)
+
+    def test_a_find_that_nobody_has_any_more_takes_no_turn(self):
+        chests = Chests({2: "lost gone there"})
+        chests.gone = {"lost", "gone"}
+        self.assertEqual(chests.opens(), ["there"])
+        chests.next_one()
+        chests.vars[chests.area, "AU_RARE_2"] = "lost gone"
+        self.assertEqual(chests.opens(), [])  # and the script comes to an end
+
+    def test_in_a_module_without_rarities_the_usual_ones_count(self):
+        """An area that was exported has its finds with it, and not what stands in the module"""
+        came = collections.Counter()
+        for seed in range(60):
+            chests = Chests({2: "plain", 5: "best"})
+            chests.vars = {key: value for key, value in chests.vars.items() if not key[1].startswith("AU_RARITY_")}
+            chests.dice.seed(seed)
+            came.update(chests.opens())
+        self.assertTrue(came["plain"] > 5 * came["best"] and sum(came.values()) == 60, came)
+
+    def test_an_area_that_fills_again_frees_no_find_for_another(self):
+        chests = Chests({2: "one"}, again=60)
+        chests.vars[other := Object(901), "AU_RARE_2"] = "one"
+        self.assertEqual(chests.opens(), ["one"])
+        chests.passes(61)
+        self.assertEqual(chests.opens(), ["one"])  # all of this area were found, so they begin again here
+        chests.area = other
+        chests.next_one(AU_RARE_AGAIN=0)
+        self.assertEqual(chests.opens(), [])
+
+    def test_a_chest_with_finds_of_its_own_holds_them_all_and_nothing_else(self):
+        chests = Chests({2: "plain", 3: "blue"})
+        chests.vars |= {(chests.box, "AU_RARE_OWN"): 1, (chests.box, "AU_RARE_4"): "epic other", (chests.box, "AU_RARE_5"): "best"}
+        self.assertEqual(sorted(chests.opens()), ["best", "epic", "other"])
+        chests.next_one()
+        self.assertEqual(chests.opens(), [])  # they are out, and it was not said that they come again
+        chests.next_one(AU_RARE_OWN=0)
+        self.assertEqual(len(chests.opens()), 1)
 
     def test_the_rarer_the_less_often(self):
         came = collections.Counter()

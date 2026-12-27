@@ -1489,6 +1489,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A chest with a treasure of its own never held a find, and a find that somebody had deleted took a turn for nothing** (`libraries/rarities/scripts/au_rare.nss`): the script stopped at any item with
+  a rarity, and drew blueprints that no longer existed. It remembers its own last find now, and draws again if nothing was made. In an area that was taken over into another module nothing came at all,
+  for how often each rarity comes stood in the old one: the usual numbers count there. And an area that fills again gave its finds free for all others. Tests:
+  `test_what_somebody_put_into_a_chest_keeps_no_find_away`, `test_a_find_that_nobody_has_any_more_takes_no_turn`, `test_in_a_module_without_rarities_the_usual_ones_count`,
+  `test_an_area_that_fills_again_frees_no_find_for_another`.
 - **A gate stands as it should, and the agent goes to repair it** (`land.py`): the answer gave the reason why it could *not* have stood there ("it needs wall1, and there is nothing"), though the tiles
   around had gone along with it. What is said of something that stands is said in its own words: "wall1 goes on from it to the east and west" (`comes_along`). Test:
   `test_buildings_only_where_the_toolset_takes_them`
