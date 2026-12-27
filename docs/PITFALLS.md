@@ -732,6 +732,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A hint with gaps is a call that nobody makes** (`spoils.brought`): for "a magic sword" the list said `name="its name"` and `effects=[...]`, and whoever has no model to guess the words of an effect
+  made none. Where make_thing lays the item down, the call is ready, with an effect that its words name ("sees the invisible", "against fire"), or +1. Test:
+  `test_an_item_with_magic_has_a_call_that_is_ready`.
 - **Wind was counted as done, though nobody heard it** (`air.py`, `listened.checks`): the grass moved. A demand with two calls is only met when both can be seen in the files. Test:
   `test_wind_that_nobody_hears_is_not_done`, `test_wind_is_heard_too`.
 - **The noises at the end of a wish were heard by nobody** (`listened.LISTED`, `listened.OWNED`): "Bubbling, hammering and singing." says of nobody that they do it. And "their dog barks" was only a
