@@ -46,6 +46,14 @@ class Skies(unittest.TestCase):
         self.assertIn("blue light", moods.mood("blue light", True, {}).told)
         self.assertIn("aqua light", " ".join(moods.mood("an icy cave", False, {}).told))
 
+    def test_a_late_afternoon_is_low_warm_light(self):
+        """mood="late afternoon" gave "always day" and nothing else, though everybody sees a low sun before them"""
+        lit = lambda words: [one for one in moods.mood(words, True, {}).told if one.startswith("light as in")]
+        for words in ("late afternoon", "late in the afternoon", "a late afternoon in autumn", "low sun", "late sunlight"):
+            self.assertEqual(lit(words), lit("sunset"), words)
+        self.assertNotEqual(lit("a hot afternoon"), lit("sunset"))
+        self.assertTrue(lit("sunset"))
+
     def test_day_is_a_mood_as_well(self):
         """new_area(mood="day") was refused with "No mood is known", and with it the whole area"""
         for words in ("day", "by day", "daylight", "in broad daylight", "daytime", "during the day", "at noon", "a hot afternoon", "it is day", "birds, day"):
