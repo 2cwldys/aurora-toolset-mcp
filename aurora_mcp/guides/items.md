@@ -1,6 +1,7 @@
 # Items, custom gear and merchants
 
 ## Item blueprints
+**A rare or legendary one with a name, a story and magic for its level:** `make_finds`, guide `rarities`.
 **Quickest:** `edit_blueprint` with kind "item": copies or opens one, fills in name, tag, descriptions ("meDescIdentified", "meDescUnidentified") and cost, adds
 and removes effects with their values, and saves. An unknown effect or value changes nothing and lists the right ones. Below: what it all means,
 and the steps by hand for looks and the rest.

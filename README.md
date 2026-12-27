@@ -138,6 +138,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🧭&nbsp;**Patrols&nbsp;and&nbsp;maps** | [See who walks where](aurora_mcp/libraries/waypoints/study/patrols.md), learn why a guard stands still, and write notes on the map that players open |
 | 📏&nbsp;**The&nbsp;right&nbsp;size** | *"Is the crypt too empty? Does my module lead to level 5?"* [Answered with the numbers of the game's own areas](aurora_mcp/libraries/scaling/study/scaling.md) |
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
+| 🗡️&nbsp;**Rare&nbsp;finds** | "Five rare finds for level 8": [a name, a story and fitting magic for each](docs/USING.md#rare-finds), in chests or a shop, and the rarities of your server |
 | 📜&nbsp;**Stories** | Conversations with conditions, actions and script parameters, and journal entries |
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |
 | 📜&nbsp;**Quests** | "Marta has lost her ring in the Old Crypt, for 200 gold": [one sentence](docs/USING.md#quests), and the journal, what everybody says, the ring and the reward are there. A story can go on in the next module |

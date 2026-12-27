@@ -52,6 +52,7 @@ SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The g
 GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
          "own": ("📝", "A new one", "only for what is missing")}
 QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
+RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -171,6 +172,11 @@ CHARTS = {
                              ("ask.r", "yes.l", "", "over"), ("yes.r", "find.l", "", "over"), ("find.r", "back.l", "", "over"), ("ask.t-40", "ask.t+40", "no: another time", (106, 54, "middle")), ("ask.b", "back.b", "found before she asked", (417, 224, "middle"))]),
                          "tall": ((360, 540), {"ask": (150, 70, 200, 80), "yes": (150, 200, 170, 80), "find": (150, 330, 180, 80), "back": (150, 460, 170, 84)}, [
                              ("ask.b", "yes.t", "", "right"), ("yes.b", "find.t", "", "right"), ("find.b", "back.t", "", "right"), ("ask.r", "back.r", "found|before|she asked", (290, 256, "start"))])}),
+    "rare": (RARE, "A player opens a chest. In one of four cases a find lies in it, besides what the chest holds anyway. First the rarity is drawn, then one of the finds of that rarity, and nobody finds the same one twice", {
+        "": ((830, 220), {"open": (100, 82, 160, 88), "luck": (314, 82, 168, 88), "tier": (532, 82, 176, 88), "find": (738, 82, 164, 88)}, [
+            ("open.r", "luck.l", "", "over"), ("luck.r", "tier.l", "yes", "over"), ("tier.r", "find.l", "", "over"), ("luck.b", "open.b", "no: only what it holds anyway", (207, 196, "middle"))]),
+        "tall": ((360, 540), {"open": (140, 62, 170, 80), "luck": (140, 196, 176, 80), "tier": (140, 330, 186, 80), "find": (140, 464, 176, 84)}, [
+            ("open.b", "luck.t", "", "right"), ("luck.b", "tier.t", "yes", "right"), ("tier.b", "find.t", "", "right"), ("luck.r", "open.r", "no: only|what it|holds|anyway", (284, 100, "start"))])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [

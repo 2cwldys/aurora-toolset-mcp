@@ -5,7 +5,7 @@ import colortext
 import doll
 import tilebook
 from module_check import load_gff
-from scenes import Worn, palette_name, told_of
+from scenes import Worn, palette_name
 
 MOST = 8  # people side by side in one picture. Of more one sees no face
 SHOWN = 24  # buildings of a tileset, if nobody asked for some of them
@@ -64,7 +64,6 @@ def pieces(on, kind, fields, name="", both=False):
     if kind == "utd":
         return [on.door(fields, name)]
     first = on.carried(fields, name)
-    first = first._replace(tells=[*first.tells, *told_of(fields)])  # a find with a story looks like any other sword
     if both and "ArmorPart_Torso" in fields:
         return [first, on.creature({"Appearance_Type": 6, "Gender": 1, "Equip_ItemList": [Worn(doll.CHEST, fields)]}, " ")]
     return [first]

@@ -1,0 +1,3 @@
+All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3. The names and stories in legends.py were written for it and are taken from no book and no game.
+
+scripts/au_rare.ncs is no file of the game: it was compiled from au_rare.nss beside it, which was written for this program. scripts/compiled.txt says from which text it was made.

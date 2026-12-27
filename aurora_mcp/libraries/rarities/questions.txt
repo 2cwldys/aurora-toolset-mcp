@@ -1,0 +1,16 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide rarities ~ One call: create rare items; unique items; remarkable names for items; item with a story; description for a magic item; legendary sword; artifact; relic; named weapon; magic item generator; random magic items
+guide rarities ~ Which things: only rings; rare armor; jewelry with a name
+guide rarities ~ its magic is about: sword of frost; item against fire; ring for a wizard; what can the item do
+guide rarities ~ How strong: is the item too strong; balanced magic items; how much may a magic item be worth; power of a rare item
+guide rarities ~ Own words: write my own story for the sword; own name for the item; text before identification; unidentified description
+guide rarities ~ Where players come upon them: rare drops; random loot with a chance; rare loot in chests; drop rate; how often is a rare item found
+guide rarities ~ The rarities of a server: item rarity; rarity tiers; colors of rarities; own rarities for my server; common uncommon rare epic legendary; change the drop chance; rename a rarity
+guide rarities ~ Tag all items: rarity tags for my items; mark existing items; sort my items by rarity
+guide rarities ~ For scripts of a server: read the rarity in a script; rarity variable
+guide rarities ~ Nobody finds anything: no rare items in the chests; chest is empty
+lesson rarities: rare finds; rarities; legendary items; magic items with a story
+
+about make_finds: rare items; legendary weapon; unique treasure; a named sword; epic loot; artifacts; rarity of an item; rarity colors; make the sword legendary
+about make_finds: which rarities do we have; add a mythic tier; rare drops in the chests; items with lore; give it a story; magic ring with a history; five unique items; tag my items by rarity
