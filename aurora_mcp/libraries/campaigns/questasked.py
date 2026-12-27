@@ -9,6 +9,7 @@ from demands import Demand
 QUEST = re.compile(r"\b(?:(?:an?|the|one|another|two|three|four|five|six|some|several|\d+)\s+)?(?:(?!(?:and|with|without|no|for|give|gives|has|have|make|or|the|this|that|only|after)\b)[\w-]+\s+){0,2}?(?:quests?|missions?|errands?)\b", re.I)
 END = re.compile(rf"[.!?;]?\s*$|(?<=_)\s+(?=(?-i:[A-Z]))|[.!?;]\s+(?!(?:he |she |they |and )?(?:{'|'.join(questwords.SAYS)})\b)|\n", re.I)
 ASKS_SO = "a quest: Marta has lost her ring in the Old Crypt, for 200 gold"
+UNSAID = f'make_quest(what=...), in the user\'s words: who asks for what, where it is and for which reward, as in "{ASKS_SO}"'  # the dots are no text, so no program takes it for a whole call, see ready.py
 
 
 def hears(wish, so_far=()):
@@ -29,13 +30,13 @@ def hears(wish, so_far=()):
             words = wish[hit.start():hit.end()]
         done = hit.start() + len(words)
         many = demands.number(words, "quests" if hit[0].lower().endswith("s") else "quest") if words == hit[0] else 1
-        call = words.replace('"', "'") if one.goal and one.giver else "WHO asks for WHAT, where it is, for which reward, as in: " + ASKS_SO
-        out.append(Demand(words, "quest", many, "", hit.start(), how=f'make_quest(what="{call}")'))
+        call = words.replace('"', "'").replace("...", "\u2026")  # three dots in a call mean that something is still to be said, and here the user has said them
+        out.append(Demand(words, "quest", many, "", hit.start(), how=f'make_quest(what="{call}")' if one.goal and one.giver else UNSAID))
     return out
 
 
 def takes(pieces, where):
     """shelf.Tool.takes: the words about a quest that make_person or another tool of the engine got"""
     said = ", ".join(pieces)
-    those = [one for one in hears(said) if "WHO asks" not in one.how]
+    those = [one for one in hears(said) if one.how != UNSAID]
     return {"what": those[0].words} if those and those[0].start == 0 else None

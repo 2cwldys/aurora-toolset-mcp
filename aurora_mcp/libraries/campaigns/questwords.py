@@ -124,7 +124,7 @@ def reward(text):
 
 def read(what, places=(), somebody=lambda words: False):
     """-> Quest. places: the titles of the areas. somebody: whether these words name somebody who is there"""
-    text, says, title, after, level = " ".join(what.split()), {}, "", "", 0
+    text, says, title, after, level = " ".join(what.replace("\u2026", "...").split()), {}, "", "", 0
     if hit := TITLE.search(text):
         title, text = said(hit), text[:hit.start()] + text[hit.end():]
     while hit := LABEL.search(text):

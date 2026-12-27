@@ -28,6 +28,7 @@ import questing  # noqa: E402
 import questlines  # noqa: E402
 import questtalk  # noqa: E402
 import questwords  # noqa: E402
+import ready  # noqa: E402
 import shelf  # noqa: E402
 import store  # noqa: E402
 import terrain  # noqa: E402
@@ -115,13 +116,24 @@ class Asked(unittest.TestCase):
                                   ("A quest where the baker wants 3 bags of flour; a mill", "A quest where the baker wants 3 bags of flour", [])):
             quests = [one for one in demands.heard(wish) if one.kind == "quest"]
             self.assertEqual([one.words for one in quests], [words.rstrip(".") if not words.endswith('."') else words], wish)
-            self.assertEqual(quests[0].how, 'make_quest(what="' + quests[0].words.replace('"', "'") + '")')
+            self.assertEqual(ready.calls(quests[0].how), [("make_quest", {"what": quests[0].words.replace('"', "'")})])
             self.assertEqual([word for word in more if not any(word in one.words for one in demands.heard(wish) if one.kind and one.kind != "quest")], [], wish)
 
     def test_who_only_says_that_there_shall_be_one(self):
         self.assertEqual([(one.words, one.many) for one in questasked.hears("A small crypt with three quests")], [("three quests", 3)])
-        self.assertIn("WHO asks for WHAT", questasked.hears("A guard, and he gives a quest")[0].how)
+        said = questasked.hears("A guard, and he gives a quest")[0].how
+        self.assertIn("who asks for what", said)
+        self.assertEqual(ready.calls(said), [])  # nobody brings it as it stands there
         self.assertEqual([(one.words, one.many) for one in demands.heard("A forest without quests") if one.kind == "quest"], [("without quests", 0)])
+
+    def test_a_story_told_in_several_sentences_is_left_to_who_understands_it(self):
+        """The library "wishes" makes a quest of what a whole wish tells. Only one that is all in its own words is made here"""
+        one = next(one for one in demands.heard("A baker asks for help: his flour is gone. Make a quest of it, with a reward.") if one.kind == "quest")
+        self.assertIn("write_conversation", {tool for tool, _ in ready.calls(one.how)})
+
+    def test_dots_that_somebody_says_leave_nothing_open(self):
+        (tool, given), = ready.calls(questasked.hears('A quest: Marta wants her ring back. asks: "My ring... where is it?"')[0].how)
+        self.assertEqual((tool, questwords.read(given["what"]).says["asks"]), ("make_quest", "My ring... where is it?"))
 
     def test_words_that_another_tool_got(self):
         self.assertEqual(questasked.takes(["a quest: Marta has lost her ring"], {}), {"what": "a quest: Marta has lost her ring"})

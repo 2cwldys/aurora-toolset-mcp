@@ -700,6 +700,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A quest that was said in one sentence was built by hand all the same** (`libraries/wishes/telling.py`, `libraries/campaigns/questasked.py`): two libraries knew a way for the quest of a wish, and
+  the later one replaced the call of the first with two scripts and a talk. A demand that has a whole call keeps it now, and what is still to be said stands as `what=...` in a call, so no program
+  brings it as it is. Test: `test_a_quest_in_a_whole_wish`.
 - **A quest inside of a whole wish was taken to pieces** (`questasked.py`): of "a quest: the innkeeper wants the rats in the cellar dead" came an innkeeper, rats and a cellar, each to be built. A
   quest goes to the end of its sentence, with what they say in quotes behind it, and is one thing. Test: `test_a_quest_in_a_whole_wish`.
 - **What has a name in color was not found by that name** (`colortext.py`): "No area is called 'The Gilded Oak'", for the one there was `The <c...>Gilded</c> Oak`. Names are read from a file with

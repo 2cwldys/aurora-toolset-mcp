@@ -8,6 +8,7 @@ import cast
 import favors
 import furniture
 import palette
+import ready
 import tasks
 from demands import Demand
 
@@ -310,7 +311,7 @@ def settles(wish, some):
         if GREETS.search(re.split(r"[.;!?\n]", wish[one.end:])[0]) and not any(other.start > one.start and other.start < one.end + GREETS.search(wish[one.end:]).start() for other in folk):
             talk_of(one)
     asked = {n: favor(wish, some, talk_of, folk, one) for n, one in enumerate(some) if one.kind == "quest" and not tasks.QUEST.search(one.words)}
-    quests = [n for n, one in enumerate(some) if one.kind == "quest" and n not in asked]
+    quests = [n for n, one in enumerate(some) if one.kind == "quest" and n not in asked and not ready.calls(one.how)]  # one that is all in its own words has its call already
     giver = quest(wish, some, talks, talk_of, some[quests[0]]) if quests else None
     for talk in talks.values():
         if talk.greets and not talk.first:
