@@ -7,6 +7,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Half a sign for a color is mended, and `<coughs>` is gone** (`colortext.py`): in modules of others `<c` begins colors that never end, colors that a full field cut off, and also words in brackets,
+  *<coughs loudly>*, and `<class>`, which the game fills in. Only a sign with letters that no word has, or one that has an end, is half a color. And a color may begin in the first name and end in the
+  last. Test: `test_half_a_sign_is_made_whole_or_goes`, `test_a_color_that_never_ends`.
+- **A blueprint is made again, and the palette of creatures doesn't list it** (`triage.py`): somebody who stands in an area has no place in a palette, so a blueprint made from them had the folder 0.
+  The palettes of the game have no such folder, and the toolset then shows it nowhere, without a word. It gets the folder in which the palette still lists it, else the first one. The made-up palettes
+  of the tests have no folders, so only the real game showed it. Test: `test_it_comes_back_into_its_folder_of_the_palette`.
+- **The easy remedy took away what the user missed** (`triage.py`): a palette that lists a blueprint which is gone was mended by taking the line out, and with it went the last trace of a guard who
+  still stood in the hall. What is listed and isn't there may be lost: it comes back from an earlier save, or from one who stands there, and only what nobody knows goes out of the list. Test:
+  test_a_blueprint_that_got_lost_and_whose_copies_still_stand_there
+- **A quick look at a file doesn't see a broken list in it** (`copies.flaws`): it reads the head of each part, for it is asked after every save, and there all numbers are right. Whoever wants to know
+  what is broken reads each part whole, as `triage.py` does, and of a broken list one entry after the other: eleven chests of twelve are better than none. Test: test_a_git_with_a_broken_list
+- **A broken module was handed to the toolset all the same** (`open_module`): where no earlier save could take its place, nobody looked whether the file is whole before an editor was started with it.
+  Now `open_module` says what is wrong and names `triage()`, and starts nothing. An area that lacks one of its files is opened with a warning, for the others are still there. Test:
+  test_opening_says_where_to_go
 - **One odd name hid every other fault** (`checkup.py`): the look at a saved module stopped at the first file whose name has a space, though the game's own modules have dozens of those and everybody
   has played them. A door to nowhere in the same module was never told. Only a file that can't be read ends the look now. Test: test_an_odd_name_hides_nothing
 - **Each line in color was "NOT AS WANTED"** (`dialogs.py`): what was asked for says it in words, what stands in the file in the game's signs. Compare texts with `colortext.same(wanted, there)`. Test:
@@ -1696,6 +1710,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The Aurora toolset is installed, and new modules open in the editor for files** (`toolset.py`): the first in `editors.EDITORS` is the usual one, and that was whoever got imported first. A new file
+  of the engine imported `byfiles.py` before `toolset.py`, and nobody had chosen another editor. The Aurora toolset puts itself in front now, whatever comes before it. Test:
+  `test_it_is_taken_by_itself_where_the_toolset_is_not`.
 - **After a click in the picture the camera turns with every move of the mouse** (`hands.js: up`): the click was meant for something else, so it was kept from the camera, and that never heard that the
   button was let go. What takes hold of something shuts the camera off before, and never swallows the end of a press. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`: the
   second chest stood 1.2 m beside the click

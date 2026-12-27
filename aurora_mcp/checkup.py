@@ -27,6 +27,7 @@ if __name__ == "__main__":
 import find_game  # noqa: E402,F401  (must come before nwn.environ is used)
 from nwn import gff  # noqa: E402
 
+import colortext  # noqa: E402
 import copies  # noqa: E402
 import gameplay  # noqa: E402
 import hakbox  # noqa: E402
@@ -189,12 +190,16 @@ def of_an_area(area, files, read, haks):
 
 
 def of_its_fields(name, fields):
-    others, todo = {}, [fields]
+    others, todo, half = {}, [fields], []
     for one in todo:  # it grows on the way
         for field, value in one.items():
             if (kind := TYPES.get(field)) and type(value) is not kind:
                 others[field] = f"{field} is {type(value).__name__} and not {kind.__name__}"
             todo += [value] if isinstance(value, dict) else [part for part in value if isinstance(part, dict)] if isinstance(value, list) else []
+            if type(value) is gff.CExoLocString and any("<c" in text for text in value.entries.values()):
+                half += [colortext.plain(right)[:40] for (its, _), right in colortext.halves(one).items() if its == field]
+    if half:
+        yield f"{name} has half a sign for a color in {some(map(repr, half))}"
     if others:
         yield f"{name} has fields of another type than the game's own: {some(others.values())}"
 
