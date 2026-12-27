@@ -67,6 +67,8 @@ FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over"
 
 PAGE = {"tool": ("\U0001f527", "A tool", "has a scene"), "browser": ("\U0001f40d", "browser.py", "writes it down"), "server": ("\U0001f6aa", "server.mjs", "this computer only"),
         "page": ("\U0001f440", "Your page", "shows it"), "files": ("\U0001f5c2\ufe0f", "Scene files", "and models")}
+ASSETS = {"words": ("\U0001f4ac", "Your words", "become a scene"), "find": ("\U0001f50e", "found_file", "as the game does"), "game": ("\U0001f3f0", "Your game", "and haks"), "glb": ("\U0001f9f1", "A .glb", "made once"),
+          "kept": ("\U0001f5c2\ufe0f", "On your disk", "for next time"), "server": ("\U0001f6aa", "Small server", "this computer"), "draw": ("\U0001f440", "three.js", "draws it")}
 TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U0001f3ab", "A ticket", "first come"), "place": ("\U0001fa91", "A place", "limits.ini"), "run": ("\u2699\ufe0f", "It runs", "within its share"),
         "done": ("\u2705", "Done", "place is free"), "game": ("\U0001f3ae", "A game runs", "")}
 SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
@@ -234,6 +236,12 @@ CHARTS = {
                  "tall": ((360, 650), {"tool": (130, 50, 130, 80), "browser": (130, 184, 160, 84), "server": (130, 354, 164, 84), "page": (130, 530, 150, 84), "files": (300, 270, 110, 80)}, [
                      ("tool.b", "browser.t", "", "right"), ("browser.b", "server.t", "show|this", "left"), ("server.b", "page.t", "the scene", "right"), ("page.l", "server.l", "words,|tags", (16, 440, "start")),
                      ("server.l-20", "browser.l", "you|said", (14, 262, "start")), ("browser.r", "files.t", "writes", (262, 172, "start")), ("files.b", "server.r", "read", (296, 350, "start"))])}),
+    "assets": (ASSETS, "Your words become a scene. Each file that it names is looked for as the game would do it, in your haks and your game, which are only read. Each model is turned into a .glb once and kept on your disk. A small server on this "
+               "computer hands it to the page, where three.js draws it, in the browser or in the toolset's window", {
+                 "": ((830, 300), {"words": (84, 74, 132, 88), "find": (288, 74, 148, 88), "glb": (494, 74, 132, 88), "kept": (726, 74, 150, 88), "game": (288, 232, 132, 84), "server": (726, 232, 150, 84), "draw": (494, 232, 132, 84)}, [
+                     ("words.r", "find.l", "", "over"), ("find.r", "glb.l", "", "over"), ("glb.r", "kept.l", "", "over"), ("game.t", "find.b", "only read", "right"), ("kept.b", "server.t", "", "right"), ("server.l", "draw.r", "", "over")]),
+                 "tall": ((360, 800), {"words": (130, 50, 150, 80), "find": (130, 180, 150, 84), "game": (298, 180, 108, 84), "glb": (130, 314, 130, 80), "kept": (130, 444, 150, 84), "server": (130, 578, 150, 84), "draw": (130, 720, 150, 84)}, [
+                     ("words.b", "find.t", "", "right"), ("game.l", "find.r", "", "over"), ("find.b", "glb.t", "", "right"), ("glb.b", "kept.t", "", "right"), ("kept.b", "server.t", "", "right"), ("server.b", "draw.t", "", "right")])}),
     "turn": (TURN, "Heavy work takes a ticket and waits in line until a place of its kind is free. Then it runs within its share of the processor, and gives the place to the next one. Blender and some other work say no while a game runs", {
                  "": ((830, 300), {"ask": (82, 74, 130, 88), "ticket": (272, 74, 122, 88), "place": (464, 74, 122, 88), "run": (706, 74, 150, 88), "done": (706, 232, 150, 84), "game": (82, 232, 130, 84)}, [
                      ("ask.r", "ticket.l", "", "over"), ("ticket.r", "place.l", "waits", "over"), ("place.r", "run.l", "its turn", "over"), ("run.b", "done.t", "", "right"), ("done.l", "place.b", "for the next", (560, 254, "middle")),

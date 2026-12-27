@@ -720,17 +720,25 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   sentence is. What somebody tells without quotes goes to the end now, or to the next such word. Test: `test_own_words_are_taken_to_the_letter`.
 - **A rarity that is worth 60 percent of the magic became magic-colored** (`libraries/rarities/tiers.py`): "magic" is also the name of a color in `colortext.KNOWN`, as gold and fire are. Whoever looks
   for a color in a sentence takes away first what says something else there. Test: `test_what_a_server_says_about_its_rarities`.
+- **"Pim is a frightened boy who hides in the cellar" made a boy without a name** (`libraries/wishes/cast.py`), and "her son Pim" from the sentence before stood in the tavern as a second one. A name
+  before "is a" now belongs to whoever is told of, and "her son Pim" is nobody new if such a sentence follows. "This is a guard" and "He is a smith" have no name in them. Test:
+  test_who_is_named_in_a_sentence_keeps_the_name
+- **"Look yourself: 'Three chambers'; 'row'"** (`sites.py`): "three chambers in a row" was heard up to the chambers, so what was left of it became a wish of its own that nobody can check. How they lie
+  belongs to them. Test: `test_so_many_chambers_are_counted`.
+- **"Three chambers": there is no area called Chambers** (`demands.py`): a wish that begins with a number of rooms has that as its first place, and since a place is looked for by its name, an area of
+  that name was missed. A number of rooms is no name, so somebody has to look at them. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
 - **A quest that was said in one sentence was built by hand all the same** (`libraries/wishes/telling.py`, `libraries/campaigns/questasked.py`): two libraries knew a way for the quest of a wish, and
   the later one replaced the call of the first with two scripts and a talk. A demand that has a whole call keeps it now, and what is still to be said stands as `what=...` in a call, so no program
   brings it as it is. Test: `test_a_quest_in_a_whole_wish`.
 - **A quest inside of a whole wish was taken to pieces** (`questasked.py`): of "a quest: the innkeeper wants the rats in the cellar dead" came an innkeeper, rats and a cellar, each to be built. A
   quest goes to the end of its sentence, with what they say in quotes behind it, and is one thing. Test: `test_a_quest_in_a_whole_wish`.
-- **"Look yourself: 'Three chambers'; 'row'"** (`sites.py`): "three chambers in a row" was heard up to the chambers, so what was left of it became a wish of its own that nobody can check. How they lie
-  belongs to them. Test: `test_so_many_chambers_are_counted`.
-- **"Three chambers": there is no area called Chambers** (`demands.py`): a wish that begins with a number of rooms has that as its first place, and since a place is looked for by its name, an area of
-  that name was missed. A number of rooms is no name, so somebody has to look at them. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
 - **The list of the preview had the barrels as missing in the village** (`demands.py`): what no other place is named for belongs to the first one. It is looked for in all areas that were made for the
   wish. Test: test_what_was_made_for_another_place_of_the_wish_counts
+- **What somebody shouts became a text on the screen** (`libraries/messages/noticed.py`): "... 'You feel a cold breath.' appears, and a guard shouts 'Halt!'" has two pairs of quotes. A sentence is cut
+  before somebody who says, shouts or whispers, and only what stands before that belongs to the text. Test: test_only_what_appears_is_ours
+- **"Make the text at the chest gold" changed another text** (`libraries/messages/posting.py`): the color stood among the words that were looked for, and when nothing fitted, the newest text was
+  taken. Now the color is cut out first, and a place that is named and has no text is an error that lists what there is. Only "make it gold", without a place, means the newest. Test:
+  test_changed_by_words_about_it
 - **One request was asked for twice** (`deeds.py`): "begs the player to find her son" was a quest, and "begs the player" also something that Marta had to do beside it. Test:
   test_who_gives_a_quest_does_nothing_besides
 - **"her son: nobody there is called so"** (`proof.py`), though Pim stands in the cellar: "her son Pim" is looked for by the name that follows. Test: test_her_son_stands_there_by_his_name
@@ -1219,11 +1227,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   conversation goes through `jobs.TALKS`, and there the lines come into the new one. Test: `test_one_after_the_other_and_a_conversation_of_the_user`.
 - **A hunt for people whom nobody has to fight** (`questing.py`): whoever was made from words that the game doesn't know as a monster came as a peaceful commoner, so nobody attacked. Made for a hunt
   they are enemies, they and their blueprint. Whoever stood there before stays as they are, and the answer says that players have to strike first. Test: `test_somebody_has_to_die`.
+- **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
+  test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.
   Test: test_the_own_name_is_no_word_that_was_not_used
 - **"Berta, a baker, and two guards sweep the floor" made Berta alone** (`people/people.py`): a piece of a list counted as somebody only if it ended with what they are, and here it ends with what they
   do. The guards were told as clothes that nobody could make. Now what several do together goes to each of them, and ", and a guard on the bridge" is somebody of their own. "Tom, a guard and a drunk"
   stays one. Test: test_what_a_name_and_others_do_together
+- **A new conversation, and the quest was gone** (`library.py` of campaigns): the lines of a quest stand in the conversation of whoever asks for it, so another one took them away. Whoever writes a
+  conversation goes through `jobs.TALKS`, and there the lines come into the new one. Test: `test_one_after_the_other_and_a_conversation_of_the_user`.
+- **A hunt for people whom nobody has to fight** (`questing.py`): whoever was made from words that the game doesn't know as a monster came as a peaceful commoner, so nobody attacked. Made for a hunt
+  they are enemies, they and their blueprint. Whoever stood there before stays as they are, and the answer says that players have to strike first. Test: `test_somebody_has_to_die`.
 - **Nobody noticed an opened chest** (`life/responding.py`, `au_react.nss`): the game tells a person what is taken out of their own pockets, and of a chest beside them it tells only the chest. So the
   script stands in the OnOpen of the chest and tells those whose tags it has, if they see or hear who it was; what stood there before runs first. Test: test_an_opened_chest_tells_who_watches_it
 - **"Calls the guards when robbed" did nothing at the theft** (`life/reacting.py`): "robbed" without a word before it was taken for somebody who has robbed her before, so she only called when the
@@ -1428,15 +1442,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
-- **The picture stayed dark when the next module was not there** (`libraries/campaigns/scripts/au_quest.nss`): it is made dark before the module changes, and nothing tells a script that there is no
-  such file. What runs ten seconds later can only run where the module didn't change, so it makes the picture bright again and names the file. Test: `test_nobody_stays_in_the_dark`.
-- **An old saved game, or a new game with the same character, had quests that were already over** (`libraries/campaigns/scripts/au_quest.nss`): the campaign database knows what a character did last,
-  not what is so in the game that was loaded. Now a saved game says it itself and corrects the database. Who plays alone begins the quests of a module anew, except those that the module before knows,
-  and only a server always believes the database. Test: `test_the_story_goes_on_in_the_next_module`.
-- **Whoever asked for something stood in the wrong area** (`questing.py`): somebody new went into the first area by the alphabet, once into the very place to which they shall be brought. Now they come
-  to where most other people are, and never to where it shall be done. Test: `test_somebody_new_lives_among_others`.
-- **The ring lay near the stairs, and not at the far end** (`questing.py`): in an area that no way leads into yet nobody knows where players come in, and `ways.Ways` then begins in a corner
-  (`guessed`). Whoever hides something by the way to it says so, and once the areas are linked the same quest hides it anew. Test: `test_something_is_found`.
 - **"A crate against the wall" of a village went into its largest open place** (`aurora_mcp.py`): since a number can mean a place outdoors, the words for where a thing lies in a room counted there,
   too. Only a sentence with a number asks for the rooms outdoors now. Test: test_the_smithy_of_a_village_is_a_place
 - **"On the green" was a word that nobody used, and the first try put the green into the forest** (`jobs.py`): it is the free ground nearest to the houses, and the commonest ground of an area can be
@@ -1455,6 +1460,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_what_is_said_of_one_place_is_that_ones
 - **mood="late afternoon" gave "always day" and plain light** (`moods.py`): the words for low light were sunset, dusk and evening only, and "afternoon" alone is broad day. "Late afternoon" and "low
   sun" are light as at sunset now. Test: test_a_late_afternoon_is_low_warm_light
+- **"When they open the chest" hung on the torch beside it** (`libraries/messages/posting.py`): somebody had been looked for by the nearest spot, and the torch stands a hand's breadth away. A thing
+  that is named is found by its name, and spots are the same only within two centimeters. Test: test_a_torch_beside_the_chest_is_not_the_chest
+- **A chest is opened, and the game hangs or shows nothing** (`libraries/messages/scripts/au_show.nss`): a text was put on the chest, and later an ambush. Each script keeps what hung there before and
+  starts it first, so the two called each other for ever. While the other one runs, `AU_SHOWING` stands on the thing, and the text's script ends at once if it is called again. Whoever writes a script
+  that starts what was there before needs such a guard. Test: test_two_scripts_that_call_each_other_come_to_an_end
+- **The picture stayed dark when the next module was not there** (`libraries/campaigns/scripts/au_quest.nss`): it is made dark before the module changes, and nothing tells a script that there is no
+  such file. What runs ten seconds later can only run where the module didn't change, so it makes the picture bright again and names the file. Test: `test_nobody_stays_in_the_dark`.
+- **An old saved game, or a new game with the same character, had quests that were already over** (`libraries/campaigns/scripts/au_quest.nss`): the campaign database knows what a character did last,
+  not what is so in the game that was loaded. Now a saved game says it itself and corrects the database. Who plays alone begins the quests of a module anew, except those that the module before knows,
+  and only a server always believes the database. Test: `test_the_story_goes_on_in_the_next_module`.
+- **Whoever asked for something stood in the wrong area** (`questing.py`): somebody new went into the first area by the alphabet, once into the very place to which they shall be brought. Now they come
+  to where most other people are, and never to where it shall be done. Test: `test_somebody_new_lives_among_others`.
+- **The ring lay near the stairs, and not at the far end** (`questing.py`): in an area that no way leads into yet nobody knows where players come in, and `ways.Ways` then begins in a corner
+  (`guessed`). Whoever hides something by the way to it says so, and once the areas are linked the same quest hides it anew. Test: `test_something_is_found`.
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
 - **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along

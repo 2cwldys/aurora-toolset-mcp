@@ -127,17 +127,33 @@ def plainer(line):
     return trimmed(re.sub(r"\s+(?:live|dwell)s?$", "", trimmed(line), flags=re.I))  # "where a smith and a baker live" says nothing of what they do
 
 
+NO_NAME = r"(?:He|She|It|This|That|These|Those|There|Here|The|They|We|You|One|Who|What|His|Her|Their|My|Our|Your|Its|An?|Another|Each|Every|Everybody|Somebody|Nobody|Inside|Outside|Then|Now|Behind|Beside|Under|Upstairs|Downstairs)"
+IS_A = re.compile(rf"(?:^|[,;:]|\b(?:and|but|while|where|because|for))\s*(?:(?:his|her|their|my|our|the|His|Her|Their|My|Our|The)\s+[a-z]+\s+)?"
+                  rf"(?P<name>(?:(?:Old|Young|Little|Big|Fat|Mad|Blind)\s+)?(?!{NO_NAME}\b)[A-Z][\w'’-]*[a-zà-ÿ](?:\s+(?:the\s+)?[A-Z][\w'’-]+)?)\s+(?:is|was)\s+$")
+
+
+THEIRS = re.compile(rf"(?:his|her|their|my|our)\s+(?:[a-z-]+\s+){{1,3}}(?P<name>(?!{NO_NAME}\b)[A-Z][\w'’-]*[a-zà-ÿ])(?![\w'’-])", re.A)
+
+
+def named(wish, spots):
+    """{which of them: their name} for whoever a sentence tells of so: "Pim is a frightened boy who hides in the cellar", and else for "her son Pim" """
+    out = {n: hit["name"] for n, (start, end, _) in enumerate(spots) if re.match(r"an?\s", wish[start:end], re.I) and (hit := IS_A.search(wish[sentence(wish, start)[0]:start]))}
+    return out | {n: hit["name"] for n, (start, end, _) in enumerate(spots) if (hit := THEIRS.match(wish, start)) and hit.start("name") == end + 1 and hit["name"] not in out.values()}
+
+
 def figures(wish, folk, talks=()):
     """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look"""
     out, spots, last, crowd = [], [*folk], {}, {}
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
     objects = [kind(n) for n in range(len(spots))]
-    skip = set()
+    skip, names = set(), named(wish, spots)
     for n, (start, end, what) in enumerate(spots):
         if n in skip:
             continue
         begin, stop = sentence(wish, start)
         said, many = wish[start:end], number(wish[start:end], what.lower())
+        if n not in names and re.match(r"(?:the|his|her|their)\s", said, re.I) and re.match(rf"\s+(?:{'|'.join(map(re.escape, names.values())) or '(?!)'})(?![\w'’-])", wish[end:]):  # "her son Pim", of whom a sentence of his own tells more
+            continue
         again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split())), None)
         if again:
             one = again
@@ -155,7 +171,9 @@ def figures(wish, folk, talks=()):
             last["them" if one.many > 1 else "him"] = one
             continue
         follow = [k for k in range(n + 1, len(spots)) if spots[k][0] < stop]
-        title = ""
+        title = names.get(n, "") if many == 1 else ""
+        start2, what2 = start, what
+        whose = bool(title) and not re.match(r"an?\s", said, re.I)  # "her son Pim"
         # "the headmistress, an old elf in a purple robe, stands ...", "her husband, a trader, never came": two words for one
         if follow and re.fullmatch(r"(?:\s+of\s+(?:the|an?)\s+[\w-]+)?\s*,\s*", wish[end:spots[follow[0]][0]]) and (re.match(r"(?:the|his|her|their)\s", said, re.I) or re.fullmatch(r"[A-Z][a-zà-ÿ]+", said)) and re.match(r"an?\s", wish[spots[follow[0]][0]:], re.I) and many == 1 and "," in wish[spots[follow[0]][1]:stop]:
             title = re.sub(r"^(?:the|his|her|their)\s+", "", said, flags=re.I)
@@ -189,7 +207,7 @@ def figures(wish, folk, talks=()):
             lead = re.search(r"(?:^|[,;:]|\band\b)\s*(?:at|in|inside|on|near|beside|behind)\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
             text += f" in the {lead[1]}" if lead and ROOMS.search(lead[1]) else ""
         inside = next((b for a, b in talks if a < start < b), 0)
-        if inside and not title and re.match(r"\s+and\s+[a-z]+s\b", wish[inside:]):  # "Marta begs the player to find her son Pim and pays 100 gold": she pays, not he
+        if inside and (whose or not title) and re.match(r"\s+and\s+[a-z]+s\b", wish[inside:]):  # "Marta begs the player to find her son Pim and pays 100 gold": she pays, not he
             text = wish[start:inside]
         base = start if not title else start2
         gone = [(a - base, b - base) for a, b in talks if a >= base]
@@ -215,7 +233,11 @@ def figures(wish, folk, talks=()):
             does = re.search(rf"\b{DOES}\b[^,]*", lines[0] if lines else "", re.I)
             crowd |= {one[0]: re.sub(r"^(\w+?)s\b", r"\1", plainer(does[0])) for one in spots[n + 1:] if end + among.start() < one[0] < stop} if does else {}
         lines = in_groups(lines, wish[start:end], what) if many > 2 and demands.GROUPS.search(wish[start:end][:-len(what)]) else lines
+        if whose:
+            lines = [re.sub(rf"\s+{re.escape(title)}(?![\w'’-])", "", line, count=1) for line in lines]
         lines = [called(line, last, out) for line in lines]
+        if whose:
+            lines = [re.sub(r"^(?:his|her|their|my|our)\s+", "a ", line, flags=re.I) for line in lines]
         if title:
             woman = re.search(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow)$", title, re.I)
             lines = [f"{title[:1].upper()}{title[1:]}: {re.sub(rf'^((?:an?|the)[ ](?:[a-z-]+[ ])*?)({re.escape(what2)})', lambda hit: hit[0] + (' woman' if woman and not re.search('wom[ae]n', hit[0]) else ''), lines[0], flags=re.I)}"]
@@ -301,6 +323,11 @@ def here(wish, begin, start):
     return ""
 
 
+def known_as(one):
+    """How others speak of somebody: Marta, but the Harbor Master and the old elf"""
+    return one.title if one.title[:1].isupper() and not TRADE.search(one.title) and not one.title.endswith("Leader") else f"the {one.title or one.what}"
+
+
 def called(text, last, out):
     """The same with the names of those whom "him", "her" and "them" mean"""
     def who(hit):
@@ -308,13 +335,13 @@ def called(text, last, out):
         old = last.get("them" if said == "them" else "him")
         if said == "her" and (woman := next((one for one in reversed(out) if one.many == 1 and re.search(r"(?:ess|woman|wife|mother|lady|queen|girl|maid)$", one.what, re.I)), None)):
             old = woman
-        return f"the {old.title or old.what}" if old else hit[0]
+        return known_as(old) if old else hit[0]
     text = re.sub(r",?\s*with\s+[^,;.]*\b(?:around|beside|near|behind|before)\s+(?:him|her|them)\b", "", text, flags=re.I)  # his own things
     if (whose := re.match(r"(?:her|his|their|its)\s+([\w-]+(?:\s+[\w-]+)?)", text, re.I)) and "him" in last:
         if any(re.search(r"s$|m[ae]n$|children$", word) and furniture.one_of(word) != word and not re.fullmatch(DOES, word) for word in whose[1].split()):
             return f"two {text.partition(' ')[2]}"
         full = re.match(rf"(?P<own>\S+)\s+(?P<one>(?:(?!(?:in|with|who|that|{DOES})\b)[\w'-]+\s*)+)(?P<looks>(?:(?:in|with)\s+(?:(?!\b{DOES}\b)[^,.;])+)?)(?P<does>.*)$", text, re.I | re.S)
-        beside = f"stands beside the {last['him'].title or last['him'].what}"
+        beside = f"stands beside {known_as(last['him'])}"
         if not full:
             return f"a {whose[1].split()[0]} {beside}"
         does = WHO.sub(who, full["does"]).strip() if re.match(rf"{DOES}\b", full["does"].strip(), re.I) else beside  # what they do counts more than whose they are

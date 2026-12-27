@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Album } from './album.js';
 import { ticks } from './asked.js';
 import { Flags } from './flags.js';
+import { Messages } from './messages.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
 import { Plan } from './plan.js';
@@ -102,11 +103,13 @@ async function show(id, again = false, live = false, key = '') {
   if (last !== id) return;
   if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
+  messages.show(scene.shows);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again || (key && !scene.read)) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
   if (!again) {
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
+    if (scene.shows && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
   }
   document.documentElement.dataset.ready = id;
 }
@@ -148,6 +151,16 @@ function about() {
     send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));
     notice('Taken. Your agent uses it with its next step. If it has stopped, tell it in the chat.', 5200);
   });
+  $('texts').hidden = !scene.shows?.length;
+  $('texts').querySelector('.list').replaceChildren(...(scene.shows ?? []).map((row) => {
+    const button = element('button', undefined, { type: 'button', title: 'See it as a player does' });
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+    const words = element('span');
+    words.append(element('b', row.text.replaceAll('\n', ' / ')), element('small', row.when));
+    button.append(words);
+    button.addEventListener('click', () => (messages.now?.row === row ? messages.stop() : messages.play(row)));
+    return button;
+  }));
   $('heard').hidden = !scene.heard?.length;
   buttons($('heard').querySelector('.list'), scene.heard ?? []);
   $('state').hidden = !scene.state;
@@ -282,6 +295,17 @@ function tagged() {
 
 /** Python keeps them, and gets a picture of each new one from where the user stood */
 let untold = false; // since the last words to the agent
+/** What nothing lies over: beside the list of facts, and above the line for words */
+function open() {
+  const [side, line] = [$('about'), $('say')].map((one) => one.getBoundingClientRect());
+  const wide = side.width && side.width < innerWidth * 0.5 ? side.left : innerWidth;
+  return [0, 0, wide, line.height ? line.top : innerHeight];
+}
+const messages = new Messages(world, $('onscreen'), open);
+messages.turned = (row) => {
+  document.body.classList.toggle('reading', Boolean(row));
+  [...$('texts').querySelectorAll('button')].forEach((button, n) => button.setAttribute('aria-pressed', String(scene?.shows?.[n] === row)));
+};
 const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   untold = flags.all.length > 0;
   tagged();

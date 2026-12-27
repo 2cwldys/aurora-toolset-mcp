@@ -213,6 +213,31 @@ class Drawn(unittest.TestCase):
         tall = sorted(row[2] for row in saw["painted"])
         self.assertTrue(min(b - a for a, b in zip(tall, tall[1:])) >= 32 and tall[-1] <= 850, tall)  # none lies over another, though there is no room below
 
+    def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
+        """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""
+        about, folder = self.page.about(self.scene), self.page.folder / "scenes"
+        row = {"text": "You feel a cold breath.", "how": "screen", "at": "top left", "seconds": 5, "color": "#30ff40", "fades": "", "chat": False, "title": "", "when": "when somebody enters", "spot": None}
+
+        def drawn(name, *rows):
+            (folder / f"{name}.json").write_text(json.dumps(about | {"id": name, "shows": list(rows)}), "utf-8")
+            shot, said = self.page.show(name, 90, how="off")
+            self.assertEqual(said, "")
+            with Image.open(shot) as page:
+                return page.convert("RGB")
+
+        without = drawn("keep-81")
+        for name, at, left, up in (("keep-82", "top left", True, True), ("keep-83", "bottom right", False, False)):
+            seen = drawn(name, row | {"text": "An older one", "at": "middle"}, row | {"at": at})
+            changed = ImageChops.difference(seen, without).convert("L").point(lambda v: 255 if v > 24 else 0)
+            self.assertIsNotNone(changed.getbbox(), at)
+            x0, y0, x1, y1 = changed.getbbox()
+            self.assertTrue(x1 < seen.width / 2 if left else x0 > seen.width / 2, (at, changed.getbbox()))
+            self.assertTrue(y1 < seen.height / 2 if up else y0 > seen.height / 2, (at, changed.getbbox()))
+            red, green, blue = ImageStat.Stat(seen, changed).mean
+            self.assertGreater(green, max(red, blue) + 20, at)  # with a dark edge around each letter
+        bright = lambda page: ImageStat.Stat(page.convert("L").crop((0, page.height * 2 // 3, page.width, page.height))).mean[0]
+        self.assertLess(bright(drawn("keep-84", row | {"how": "black", "at": "middle"})), bright(without) / 2)
+
 
 if __name__ == "__main__":
     unittest.main()
