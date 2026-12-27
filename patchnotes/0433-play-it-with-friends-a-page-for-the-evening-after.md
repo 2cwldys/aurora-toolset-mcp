@@ -1,6 +1,6 @@
 # Update 433: Play it with friends, a page for the evening after you built it
 
-2026-12-27 · follows [update 432](0432-write-scripts-by-hand-in-the-toolset-compiled-as-y.md)
+2026-12-27 · follows [update 432](0432-see-your-spell-being-cast.md)
 
 ## What changed
 

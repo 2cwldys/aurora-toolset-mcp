@@ -14,8 +14,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 | 435 | 2026-12-27 | [Three wiki pages shown from real runs](0435-three-wiki-pages-shown-from-real-runs.md) |
 | 434 | 2026-12-27 | [A weapon's look and its magic in one sentence, and people with the feats that you name](0434-a-weapon-s-look-and-its-magic-in-one-sentence-and.md) |
 | 433 | 2026-12-27 | [Play it with friends, a page for the evening after you built it](0433-play-it-with-friends-a-page-for-the-evening-after.md) |
-| 432 | 2026-12-27 | [Write scripts by hand in the toolset, compiled as you save](0432-write-scripts-by-hand-in-the-toolset-compiled-as-y.md) |
-| 431 | 2026-12-27 | [Write conversations by hand in the toolset, line by line](0431-write-conversations-by-hand-in-the-toolset-line-by.md) |
+| 432 | 2026-12-27 | [See your spell being cast](0432-see-your-spell-being-cast.md) |
+| 431 | 2026-12-27 | [Write conversations and scripts by hand in the toolset](0431-write-conversations-and-scripts-by-hand-in-the-too.md) |
 | 430 | 2026-12-27 | [Copy a whole area or a blueprint in the toolset, and take it away](0430-copy-a-whole-area-or-a-blueprint-in-the-toolset-an.md) |
 | 429 | 2026-12-27 | ["Check" in the toolset says how to mend it, and does it](0429-check-in-the-toolset-says-how-to-mend-it-and-does.md) |
 | 428 | 2026-12-27 | [Color in names and texts with a click](0428-color-in-names-and-texts-with-a-click.md) |
