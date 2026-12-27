@@ -1337,6 +1337,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## People and their things
 - **The innkeeper had the wrong thing in the bag instead of the key** (`fieldbook.py`, "Add Items"): it takes one text, the names with commas between them. A list was turned into a text with brackets,
   and the item that sounded most like that was taken, without a word. Hand over the code of the file as a text. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
+- **The more systems at one event, the deeper their scripts ran inside each other** (`module_check.py`): each of ours runs the one before it, and the game has room for eight that run one inside
+  another. The ninth would have been left out without a word. A row that is full is refused now, with the names of those in it. Test:
+  `test_ten_systems_at_one_event_are_refused_before_the_game_leaves_one_out`.
+- **A wolf that the player had called bit the guard, and the guard greeted the player like a friend** (`life/scripts/au_react.nss`): what somebody does was remembered of them alone, and the wolf is
+  gone soon. It counts for whoever leads them, too, also through a hired sword who has called one, and a kill is that one's. Whoever asks for the last attacker or killer climbs up by GetMaster first.
+  Tests: `test_what_a_called_wolf_does_is_remembered_of_whoever_called_it`, `test_who_let_somebody_be_killed_is_the_killer`.
 - **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of
   [Moonglow](https://github.com/jadzziaa/moonglow-toolset/blob/main/docs/findings.md#objects-of-the-pc-faction) saw on the game's server that whoever is made with it becomes Hostile. It wasn't tried
   in the game here, but counted: of 4,428 people who stand in the game's own modules, and of 2,398 blueprints of theirs, not one has it. So it is refused for people and no longer in their list, and

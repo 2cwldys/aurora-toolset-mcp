@@ -136,10 +136,21 @@ def scripts_of(entry, event, keeps=None):
     return out
 
 
+ROW = 6  # The game has room for eight scripts that run one inside another. The last of a row is mostly one of its own, and that runs up to two more: x2_def_spawn, nw_c2_default9, x3_name_gen
+
+
+def fits(row, event, script):
+    """Whether one more script finds room in a row where each runs the one before it. One too many would be left out by the game, and nobody would see which"""
+    if len(row) >= ROW:
+        raise ValueError(f"{len(row)} scripts run one inside another at {event} already ({', '.join(row)}), and the game has room for no more: {script} doesn't fit in. Nothing was changed there. "
+                         "Take one of them off first, or let one script of the user's do what two do now: one that calls several in turn needs only two places.")
+
+
 def set_script(entry, event, script):
     """Puts a script into an event. One of a library that runs another first stays in front, and this one takes the place of what it ran until now"""
     front = [name for name in scripts_of(entry, event) if keeps_in(name, event)]
     if script not in front and front:
+        fits(front, event, script)
         with_variables(entry, {keeps_in(front[-1], event): script})
     elif not front:
         entry[event] = gff.ResRef(script)
@@ -151,6 +162,7 @@ def in_front(entry, event, script, keeps=None):
         return False
     if not (name := keeps_in(script, event)):
         raise ValueError(f"{script} keeps no other script at {event}: its library has to say in module_check.CHAINS in which variable it does. What stood there before would be lost.")
+    fits(row, event, script)
     with_variables(entry if keeps is None else keeps, {name: row[0] if row else None})
     entry[event] = gff.ResRef(script)
     return True

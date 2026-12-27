@@ -14,6 +14,7 @@ For greetings, ambushes, quest steps. To do a thing once for each player, keep a
 ## Pitfalls
 - It also fires for monsters and companions: test GetIsPC first.
 - A mark on OBJECT_SELF does it once for everybody, a mark on the player once for each player.
+- To know how many are inside, count the living there each time. Adding here and subtracting in OnExit goes wrong as soon as one leave isn't told, such as by who dies inside.
 
 ## Example
 ```nss
