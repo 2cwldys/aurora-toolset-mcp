@@ -1,4 +1,5 @@
 """Tests of the library weapons: their words, looks and glows, and how they reach who carries them"""
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -284,6 +285,7 @@ class Weapons(base.WithToolset):
             with self.assertRaisesRegex(ValueError, "no column 'ModelSuffix'"):
                 smithy.effect(("glow", (255, 0, 0)), hakbox.Table(b"2DA V2.0\n\n Label Name\n0 a 1\n"))
 
+    @unittest.skipUnless(os.environ.get("NWN_ROOT"), "needs the game")
     def test_its_magic_is_in_the_same_sentence(self):
         """make_thing understood the look alone, and named the magic as not used, or took it into the name"""
         with paper.opened(None) as module:

@@ -14,6 +14,7 @@ from shield import Memory, kernel32
 
 HINTS = Hook("compiler.HINTS")  # what libraries say about an error: hint(code, number, message) -> [lines]
 NAMES = Hook("compiler.NAMES", tools=False)  # what a script can call, for whoever writes one in a window: names(haks) -> [[name, how it is called, what it does]]
+TRIES = Hook("compiler.TRIES", tools=False)  # who can play a compiled script without the game: tries(script, {name: bytes} of the module, find(name) -> bytes or None, {question: answer}) -> see enacting.played. The last one counts
 AFTER = Hook("compiler.AFTER")  # and about a script that the agent changed, once it was compiled: after(script, good, code, before, errors, data) -> [lines]
 SUMMARY = re.compile(rb"\d[\d/.\- ]{5,12} (\d{1,2}):(\d\d):(\d\d)(?: ([AP])M)?: ([ -~]{3,200})")
 DETAIL = re.compile(rb"[A-Za-z0-9_]{1,16}\.nss(?:\(\d+\))?: [ -~]{3,300}")

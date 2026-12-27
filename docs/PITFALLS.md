@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A sword with magic could not be made where the game has no `skills.2da`** (`ownskills.py`, `rows_of`): the reader of magic had learned that skills of one's own can stand in a sentence, and asked
+  for a table that a small game or a hak alone doesn't have. Now there are no skills then, and the rest of the sentence is read. Whatever a library asks a table for in the middle of a sentence needs
+  an answer for "there is none"; `as_github.py` shows it.
 - **A profile that counts where the program is every few milliseconds blames the disk** (`patterns.py`): a second thread only gets its turn when the first one waits, and that is mostly at a file. It
   said half of the time went into opening files; counted, it was a tenth. Trust `cProfile`, and count what you suspect before you mend it.
 - **For each new person the same tables are read again** (`hakbox.py`): eleven people asked for them 478 times, and each time their bytes were fetched and compared. `read_table` goes by
@@ -418,6 +421,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A kept result was right on one computer and red in the check** (`kept.py`): it had been accepted by hand, where the study pages count, and the check leaves them out. So an answer named another
+  page of the wiki. Each result is made without them now, whoever starts it.
 - **Each start of a server or a test takes two seconds more than it has to** (`patterns.py`): Python translates a search pattern when it is asked for it the first time, and all libraries together have
   about 4700. What comes of it is kept in `agent_data/patterns.bin`, for this very Python only: 0.08 s instead of 1.8 s. A pattern with new words in it is simply a new one:
   `test_a_kept_pattern_finds_what_the_translated_one_finds`.
@@ -2203,6 +2208,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A name that is misspelt in `enacting.py` is never called, and nobody hears of it** (`enacting.py`): the functions of the game are found there by their names.
+  `test_every_function_with_an_answer_of_its_own_is_one_of_the_game` compares them with the `nwscript.nss` of the installed game.
+- **The machine for compiled scripts that comes with the package `nwn` stops at most scripts of the game** (`machine.py`): it has no vectors, no effects and no actions that are done later, jumps to a
+  wrong place at JNZ, and wants a file for debugging that no script of the game has. Ours was checked with all 4094 of them: the three that didn't end have a fault themselves, such as nw_s1_wingblast,
+  which never goes on past a friend.
 - **A trigger could be moved, but not copied** (`hands.js`): the window sent the way it looks along with its new place, and what is only a piece of ground has no front, so the engine refused all of
   it. Nobody saw it, for no test copied one. What has no front is one list now (FLAT). Test: `test_by_hand.ByHand.test_triggers_and_encounters_are_drawn_corner_by_corner`
 - **A line of a talk has no name that stays** (`talkbook.py`, `talk.js`): in the file it is a number, and its number is another one after each change. The page calls it by its way from the top, and

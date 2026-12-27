@@ -3126,8 +3126,17 @@ def verify_field(resource: str, path: str, expected: str) -> str:
 @tool
 def verify_script(name: str) -> str:
     """Check that the saved module holds this script as last entered, and that it compiled."""
-    drv = now()
-    return checked(drv.check.verify_script(name, drv.codes.get(name.lower().removesuffix(".nss"))))
+    drv, script = now(), name.lower().removesuffix(".nss")
+    return checked(drv.check.verify_script(name, drv.codes.get(script))) + played_here(script)
+
+
+def played_here(script):
+    """What a script does when it runs, in a few words, or "": nobody has to start the game to see that it takes the gold from the wrong one"""
+    files = now().check.files()
+    if not compiler.TRIES or f"{script}.ncs" not in files:
+        return ""
+    said = compiler.TRIES[-1](script, files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), {})["short"]
+    return f"\n{said}" if said else ""
 
 
 @tool

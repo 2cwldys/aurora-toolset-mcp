@@ -240,8 +240,10 @@ def tidy(text, home):
 
 @contextlib.contextmanager
 def leaves_nothing():
-    """What a made-up game puts into the environment, such as the address of its local model, is gone afterwards"""
+    """What a made-up game puts into the environment, such as the address of its local model, is gone afterwards. The study pages are left out, wherever it runs: an answer names the page of the wiki that
+    tells more, and whoever writes a page would change it"""
     before = dict(os.environ)
+    os.environ["AURORA_STUDY"] = "none"
     try:
         yield
     finally:

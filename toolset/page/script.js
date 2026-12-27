@@ -1,6 +1,7 @@
 // A script in the middle: its code to be written, with colors, line numbers and the functions of the game at hand. It is written and compiled with F7 or Ctrl+S, and when one leaves it: then the lines that the
 // compiler doesn't understand stand below it, and a click goes there. What the compiler and the engine say of it comes from make_script, which an agent calls, too
 import { $, element, notice, read } from './small.js';
+import { Trial } from './try.js';
 
 const WORDS = /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|\b\d+(?:\.\d+)?f?\b|#include\b|\b[A-Za-z_]\w*\b/g;
 const KEYS = new Set('break case const continue default do else for if return struct switch while'.split(' '));
@@ -102,7 +103,9 @@ export class Script {
     this.save = element('button', 'Save and compile', { type: 'button', title: 'F7 or Ctrl+S. It is done by itself, too, when you go on to something else' });
     this.save.addEventListener('click', () => this.write());
     this.help = element('p', '', { className: 'help' });
-    bar.append(this.save, this.help);
+    this.goes = element('button', 'Try it', { type: 'button', title: 'F9: see at once what it does, without the game. It is saved and compiled first' });
+    this.goes.addEventListener('click', () => this.tries());
+    bar.append(this.save, this.goes, this.help);
     this.box = element('textarea', undefined, { value: code, spellcheck: false, wrap: 'off', autocapitalize: 'off' });
     this.box.setAttribute('aria-label', `The code of ${this.name}. Esc, and then Tab, leaves it`);
     this.under = element('pre');
@@ -118,7 +121,8 @@ export class Script {
     this.box.addEventListener('keydown', (event) => this.typed(event));
     for (const when of ['keyup', 'click']) this.box.addEventListener(when, () => this.tell());
     this.box.addEventListener('blur', () => { this.offer.hidden = true; this.tab = false; });
-    this.place.replaceChildren(bar, this.sheet, this.list);
+    this.trial = new Trial(element('section'), () => this.box.focus());
+    this.place.replaceChildren(bar, this.sheet, this.list, this.trial.place);
     this.place.scrollTop = 0;
   }
 
@@ -152,6 +156,13 @@ export class Script {
     if (!this.open() && !this.faults.length) return;
     const code = this.box.value, { name, file } = this;
     await this.does('make_script', { name, code }, `The script ${name}`, (said) => { if (this.file === file) { this.was = code; this.hear(said); } return null; });
+  }
+
+  /** Plays it. What doesn't compile can't be played, and then its mistakes stand there already */
+  async tries() {
+    await this.write();
+    if (this.faults.length || !this.box?.isConnected) return;
+    try { await this.trial.show(this.file); } catch (err) { notice(err.message, { bad: true }); }
   }
 
   /** Before something else is shown here */
@@ -224,6 +235,7 @@ export class Script {
     const offered = !this.offer.hidden && [...this.offer.children];
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (event.key === 'F7' || event.ctrlKey && event.key.toLowerCase() === 's') this.write();
+    else if (event.key === 'F9') this.tries();
     else if (offered && step) {
       this.at = (this.at + step + offered.length) % offered.length;
       offered.forEach((one, n) => one.setAttribute('aria-pressed', n === this.at));

@@ -427,6 +427,9 @@ class ByHand(unittest.TestCase):
             self.assertIn("int StartingConditional()", saw["condition"]["code"])
             self.assertIn("Ada: asked before a line", saw["hangs"])
             self.assertEqual(saw["found"], "SpeakString")
+        with self.subTest("a script is tried at once, and another answer to its question changes what it does"):
+            self.assertEqual(saw["tried"], [["It answers FALSE: a line with this condition is left out", "Whoever has this script says: Who goes there?"], ["Is it night?"]])
+            self.assertEqual((saw["other"][0], saw["shut"]), ("It answers TRUE: a line with this condition is shown", True))
         with self.subTest("one goes, and all of it is undone"):
             self.assertTrue(saw["gone"] and saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))

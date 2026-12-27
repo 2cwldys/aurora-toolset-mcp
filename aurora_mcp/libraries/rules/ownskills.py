@@ -95,7 +95,11 @@ def called(text, title="", what="skill", before="an?|the|my|our|new|own|custom",
 
 
 def rows_of(rules):
-    """{name: row} of all skills, by what the toolset calls them"""
+    """{name: row} of all skills, by what the toolset calls them. {} where no table says any: words that name none are read all the same"""
+    try:
+        rules.rows("skills")
+    except (ValueError, OSError):
+        return {}
     return {name: n for n, row in enumerate(rules.rows("skills")) if row.get("Label") for name in (rules.skill(n).lower(), row["Label"].lower())}
 
 

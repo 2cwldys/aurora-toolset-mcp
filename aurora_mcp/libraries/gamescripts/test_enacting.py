@@ -1,0 +1,141 @@
+"""Tests of enacting.py: what a script does is said without the game. The small game here has the functions that its scripts call and nothing else"""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
+import test_harness  # noqa: E402,F401  first: it keeps the tests away from the user's own files
+
+import aurora_mcp  # noqa: E402,F401  it opens the shelf
+import enacting  # noqa: E402
+from creatures import text as in_words  # noqa: E402
+from module_check import packed  # noqa: E402
+from nwn import gff  # noqa: E402
+
+try:
+    from nwn.nwscript import comp
+except (ImportError, OSError):
+    comp = None
+GAME = """#define ENGINE_NUM_STRUCTURES 1
+#define ENGINE_STRUCTURE_0 effect
+int TRUE = 1; int FALSE = 0;
+int DURATION_TYPE_INSTANT = 0;
+int VFX_IMP_HEALING_M = 82;
+int ANIMATION_FIREFORGET_DRINK = 105;
+int ABILITY_CHARISMA = 5;
+int OBJECT_TYPE_CREATURE = 1;
+"""
+CALLS = """int Random(int nMaxInteger);
+void DelayCommand(float fSeconds, action aActionToDelay);
+void AssignCommand(object oActionSubject, action aActionToAssign);
+void SpeakString(string sStringToSpeak, int nTalkVolume=0);
+void ActionSpeakString(string sStringToSpeak, int nTalkVolume=0);
+void ActionWait(float fSeconds);
+void ActionPlayAnimation(int nAnimation, float fSpeed=1.0, float fDurationSeconds=0.0);
+void ActionOpenDoor(object oDoor);
+object GetPCSpeaker();
+object GetObjectByTag(string sTag, int nNth=0);
+int GetIsObjectValid(object oObject);
+int GetGold(object oTarget=OBJECT_SELF);
+void TakeGoldFromCreature(int nAmount, object oCreatureToTakeFrom, int bDestroy=FALSE);
+object CreateItemOnObject(string sItemTemplate, object oTarget=OBJECT_SELF, int nStackSize=1, string sNewTag="");
+int GetIsNight();
+int GetAbilityScore(object oCreature, int nAbilityType, int nBaseAbilityScore=FALSE);
+int GetLocalInt(object oObject, string sVarName);
+void SetLocalInt(object oObject, string sVarName, int nValue);
+effect EffectHeal(int nDamageToHeal);
+effect EffectVisualEffect(int nVisualEffectId, int nMissEffect=FALSE);
+effect EffectLinkEffects(effect eChildEffect, effect eParentEffect);
+void ApplyEffectToObject(int nDurationType, effect eEffect, object oTarget, float fDuration=0.0f);
+void ExecuteScript(string sScript, object oTarget);
+void SetFootstepType(int nFootstepType, object oCreature=OBJECT_SELF);
+void SetLocked(object oTarget, int bLocked);
+"""
+
+
+def gff_of(kind, **fields):
+    return packed(gff.Struct(0xFFFFFFFF, **fields), kind)
+
+
+def hall():
+    """A module with one room and somebody in it"""
+    keeper = gff.Struct(4, Tag=gff.CExoString("KEEPER"), FirstName=in_words("Hulda"), XPosition=gff.Float(5), YPosition=gff.Float(5), ZPosition=gff.Float(0))
+    return {"hall.git": gff_of(b"GIT ", **{"Creature List": gff.List([keeper])}), "hall.are": gff_of(b"ARE ", Name=in_words("The hall"), Tag=gff.CExoString("HALL"))}
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class Played(unittest.TestCase):
+    def play(self, code, answers=None, **others):
+        """others: more scripts"""
+        files = {**hall(), "nwscript.nss": (GAME + CALLS).encode(), "zz_potion.uti": gff_of(b"UTI ", LocalizedName=in_words("Healing draught"), Tag=gff.CExoString("DRAUGHT"))}
+        for name, text in {"t": code, **others}.items():
+            files[f"{name}.nss"] = text.encode()
+        for name in ("t", *others):
+            files[f"{name}.ncs"] = comp.Compiler(files.get, debug_info=False).compile(name)[0]
+        return enacting.played("t", files, files.get, answers)
+
+    def words(self, done):
+        return [(at, words) for at, words, _ in done["lines"]]
+
+    def test_a_seller_is_paid_and_another_answer_changes_it(self):
+        code = """void main() { object oPC = GetPCSpeaker(); if (GetGold(oPC) < 50) { SpeakString("You can't pay!"); return; }
+  TakeGoldFromCreature(50, oPC); CreateItemOnObject("zz_potion", oPC); SetLocalInt(OBJECT_SELF, "sold", GetLocalInt(OBJECT_SELF, "sold") + 1);
+  DelayCommand(2.0, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectLinkEffects(EffectVisualEffect(VFX_IMP_HEALING_M), EffectHeal(9)), oPC)); }"""
+        done = self.play(code)
+        self.assertEqual(self.words(done), [(0, "The player loses 50 gold, and whoever has this script has it now"), (0, 'The player gets the item "Healing draught"'), (0, "Whoever has this script remembers sold = 1"),
+                                            (2, "The player is healed by 9 hit points"), (2, "A light is seen at the player: imp healing m")])
+        gold = next(one for one in done["asked"] if one["words"] == "The gold of the player")
+        self.assertEqual((gold["now"], gold["kind"], done["wrong"], done["says"]), (100, "number", "", None))
+        self.assertRegex(done["short"], r"^Played without the game: The player loses 50 gold.+Taken for granted: The gold of the player 100;")
+        self.assertEqual(self.words(self.play(code, {gold["key"]: "20"})), [(0, "Whoever has this script says: You can't pay!")])
+
+    def test_a_condition_says_when_it_is_true(self):
+        code = "int StartingConditional() { return GetAbilityScore(GetPCSpeaker(), ABILITY_CHARISMA) >= 14 && !GetIsNight(); }"
+        done = self.play(code)
+        self.assertEqual((done["says"], [one["words"] for one in done["asked"]]), (0, ["Ability score (the player, charisma)", "Is it night?"][:len(done["asked"])]))
+        self.assertIn("It answers FALSE", done["short"])
+        self.assertEqual(self.play(code, {done["asked"][0]["key"]: 16})["says"], 1)
+
+    def test_things_of_the_module_are_found_by_their_tags_and_who_is_missing_is_said(self):
+        done = self.play("""void main() { AssignCommand(GetObjectByTag("KEEPER"), SpeakString("Me?")); SetLocked(GetObjectByTag("NO_GATE"), FALSE); ActionOpenDoor(GetObjectByTag("NO_GATE")); }""")
+        said = [words for _, words in self.words(done)]
+        self.assertIn('Nothing with the tag "NO_GATE" is there', said)
+        self.assertIn("Nothing happens: SetLocked is given somebody or something that isn't there", said)
+        self.assertIn("Nothing happens: ActionOpenDoor is given somebody or something that isn't there", said)
+        self.assertIn("Hulda says: Me?", said)
+
+    def test_what_stands_in_line_waits_for_what_is_before_it(self):
+        done = self.play('void main() { ActionSpeakString("One"); ActionPlayAnimation(ANIMATION_FIREFORGET_DRINK, 1.0, 2.0); ActionWait(1.5); ActionSpeakString("Two"); }')
+        self.assertEqual([at for at, _ in self.words(done)], [0, 0, 3.5])
+        self.assertIn("makes the movement: drink", self.words(done)[1][1])
+
+    def test_one_script_runs_another_and_an_unknown_function_is_named_as_it_is(self):
+        done = self.play('void main() { ExecuteScript("other", GetPCSpeaker()); ExecuteScript("nowhere", OBJECT_SELF); }', other='void main() { SpeakString("Here"); SetFootstepType(3); }')
+        said = [words for _, words in self.words(done)]
+        self.assertEqual(said, ["Other runs for the player", "The player says: Here", "SetFootstepType(3)", "Nowhere runs for whoever has this script", "The script \"nowhere\" isn't there, so nothing happens"])
+
+    def test_what_never_ends_is_said_and_what_comes_much_later_is_only_named(self):
+        self.assertIn("TOO MANY INSTRUCTIONS", self.play("void main() { while (TRUE) GetIsNight(); }")["wrong"])
+        done = self.play('void Tick() { SpeakString("tick"); DelayCommand(6.0, Tick()); } void main() { Tick(); }')
+        self.assertEqual((len(done["lines"]), done["lines"][-1][2]), (12, "note"))
+
+    def test_nothing_in_the_module_is_changed(self):
+        files = hall()
+        before = dict(files)
+        self.assertIn("nwscript.nss wasn't found", enacting.played("t", files, files.get)["wrong"])
+        self.assertEqual(files, before)
+
+    def test_every_function_with_an_answer_of_its_own_is_one_of_the_game(self):
+        """A name with a slip in it would never be called"""
+        from asking import found_or_none
+        source = found_or_none("nwscript.nss")
+        if not source:
+            self.skipTest("needs the game")
+        known = {one.name for one in enacting.language(bytes(source))[0]}
+        own = {name[1:] for name in vars(enacting.World) if re.match(r"_[A-Z]", name)} | {*enacting.PLAIN, *enacting.SPEAKS, *enacting.DICE, *enacting.ON_OFF, *enacting.USUAL}
+        self.assertEqual(own - known, set())
+
+
+if __name__ == "__main__":
+    unittest.main()

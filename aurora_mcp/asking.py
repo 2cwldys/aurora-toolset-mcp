@@ -9,6 +9,7 @@ A window calls the tool with what is given and {"values": {label: what somebody 
     said    only to be read. "note" says why
 "title" is what a window writes beside the field if that isn't its label. A long list is only named with "from", and choices() gives it once. Here nothing is changed. Engine."""
 import functools
+import json
 import math
 import re
 
@@ -26,6 +27,7 @@ import palette
 import plans
 import reckoning
 import talkbook
+import terrain
 import tilebook
 import wardrobe
 import whole
@@ -377,6 +379,14 @@ def ground(tileset):
     return rows
 
 
+def found_or_none(name, haks=()):
+    """A file of the module's haks or the game, or None"""
+    try:
+        return terrain.found_file(name.lower(), tuple(haks))[0]
+    except (ValueError, OSError):
+        return None
+
+
 def choices(name, session, haks):
     """{"rows": [[value, name, more words]]} of a long list, or {"colors": ["#rrggbb"]} of a chart"""
     files, haks = session.check.files() if session else {}, tuple(haks)
@@ -399,6 +409,8 @@ def choices(name, session, haks):
         return {"rows": Land(data, its).room_for(tilebook.find(its, asked[2])[0]["group"])}
     if name.startswith("code of ") and (script := name.removeprefix("code of ")) in files:
         return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
+    if (asked := re.fullmatch(r"run of (\w+)\.nss(?: (\{.*\}))?", name, re.S)) and session and compiler.TRIES:  # what it does, played without the game. In the braces: what somebody answered to its questions
+        return compiler.TRIES[-1](asked[1], files, session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks), json.loads(asked[2] or "{}"))
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

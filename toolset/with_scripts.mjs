@@ -63,6 +63,18 @@ drive(async ({ call, run, shot }) => {
   await until(`document.documentElement.dataset.shown === 'script:may_leave.nss' && ${box}`);
   await calm();
   out.condition = await state();
+  await run(`${box}.focus(); ${box}.select()`);
+  await type('int StartingConditional()\n{\n    SpeakString("Who goes there?");\n    return GetIsNight();\n}\n');
+  await keys('F9'); // it is saved, compiled and played, without the game
+  await until("document.querySelector('#read .trial .says')");
+  const trial = () => run("return [...document.querySelectorAll('#read .trial li')].map((one) => one.innerText.trim())");
+  out.tried = [await trial(), await run("return [...document.querySelectorAll('#read .trial label')].map((one) => one.innerText.trim())")];
+  await run("document.querySelector('#read .trial label input').click()");
+  await until("document.querySelector('#read .trial .good')");
+  out.other = await trial();
+  await shot('with_scripts_tried');
+  await run("document.querySelector('#read .trial header button').click()");
+  out.shut = await run("return document.querySelector('#read .trial').hidden");
   await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Where it hangs').click()");
   await until("document.querySelector('#right .leaf button')");
   out.hangs = await run("return document.querySelector('#right .leaf').innerText");

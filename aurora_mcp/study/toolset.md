@@ -160,6 +160,21 @@ A copied line brings all with it that stands below. So does Delete, and Undo get
 
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
 
+## Try it at once
+
+A script need not wait for the game. Press **Try it**, or F9, and you read what it does, line by line, with the seconds after which it happens: who speaks, who gets what, what stays locked.
+
+1. **Write or change the script** and press F9. It is saved and compiled first. If something is wrong with it, its mistakes stand there instead.
+2. **Read what happens.** Things are found by their tags in your own module. If nothing has the tag, you read that, too, which is the most common reason why a script "does nothing".
+3. **Ask "What if?"** Nobody can know here whether it is night, how much gold the player has or what the dice show. Each such question stands at the right with what is usual. Give another answer, and it is played again.
+
+A script of a conversation line that asks something says whether that line would be shown.
+
+> [!TIP]
+> Try a seller with 20 gold in the purse of the player, and then with 200.
+
+What it can't show is how it looks: movements, fights and light are only named. For that, the game is there.
+
 ## In your own words
 
 The palette has thousands of things, and not the one you have in mind? Then say it. You need no agent and no account for that, and nothing goes out of your computer.
@@ -224,6 +239,7 @@ The Aurora toolset, Moonglow or another editor saved the same file. Nothing is w
 
 ## For agents
 
+1. `make_script` and `verify_script` say what a compiled script does when it runs, played without the game, and what was taken for granted. Read it: it shows a wrong tag or a wrong person before the user meets it.
 1. The window is a client of this server, like you. A change by hand is `set_properties` or `edit_blueprint` with the names that you use, and `open_module(NAME, back_to="undo")` and `back_to="redo"` are its two arrows. You can call those, too: they take back the last step of the editor for files, whoever made it.
 2. It runs a server of its own, and both can be in the same module. `open_module` says so. You then work on its files, like that window, even if the Aurora toolset is installed. Before each step your server reads anew what they did, and tells it to you: "In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest". Theirs does the same with what you did. An answer that begins with NOT DONE means that both saved at the same moment too often in a row: do that step once more.
 3. Your previews appear in that window instead of the browser, with no call of your own. A yes, a tag or a word comes back to you as always.
