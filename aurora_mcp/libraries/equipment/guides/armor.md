@@ -81,4 +81,4 @@ each thing gets a picture of its own. `make_thing` with such a sentence makes th
 
 ## On somebody
 `make_person("a dwarf in spiked black plate with a red skull on the chest and a longsword")`, or for somebody who is there `wears=["armor: spiked black plate"]`. Making it needs a few seconds.
-For a shape that no word above has: `make_armor` with a model of your own, see guide models.
+For a shape that no word above has: a model of your own from Blender for any of these places, also for shields and weapons (guide `equipment_models`).

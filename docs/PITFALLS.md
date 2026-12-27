@@ -579,7 +579,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   near the edge counts now, too, and what is fine stays as it is, dot for dot. Test: test_what_is_right_stays_as_it_is
 - **Everybody saw where a floor begins anew** (`surfaces.py`): somebody's own picture was laid as it came, and at every fifth meter stones ended in a line. Its edges are joined now along the way where
   both sides differ least, between the stones, and nothing is blurred. Test: test_no_seam_is_left
-- **It had the thickness of the game's own staffs, and still went through the hand** (`fist` in `modeled.py`): the game's staffs stick out of a small fist as well. The hand is the measure, and not another weapon. A fist of
+- **It had the thickness of the game's own staffs, and still went through the hand** (`fist` in `modelbox.py`): the game's staffs stick out of a small fist as well. The hand is the measure, and not another weapon. A fist of
   the game is one solid piece without a hole: between the grip and the skin there are 6.3 cm for a man of the elves and 3.0 cm for a woman of the elves, across. So a shaft is thinner than the smallest of them. Look from close up,
   from the front and from behind: from afar it had been called right. Test: test_the_room_in_a_fist
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
@@ -741,6 +741,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **"The image has no channel A", or "not enough values to unpack", for a weapon from Blender** (`on_one_page` in `libraries/equipment/grips.py`): its painted page had three channels, and the icon
+  asks each picture of a model for its fourth. A picture that goes into a glb.Material is always RGBA. Test: `test_each_material_keeps_its_color`
+- **A breastplate with a red tabard gives everybody red sleeves** (`under` in `libraries/equipment/forge.py`): where a model leaves the body open one sees the cloth under it, and that was always the
+  first color of cloth, also if the model itself used it. It takes the first color that the model doesn't use. Test: `test_what_one_wears_under_it_is_no_part_of_it`
+- **A war hammer from Blender goes through the fist, although each picture from afar looked right** (`held` in `libraries/equipment/grips.py`): it warned from 7.5 cm on, and the smallest fist has room
+  for 3.0 (`modelbox.fist`). A shaft and what is wound around it get thinner now, piece by piece, for the head is often the same object. One solid piece is only named: whoever modeled it has to do it.
+  Look from close up, on a human man and an elven woman. Test: `test_a_thick_shaft_gets_thin_and_its_head_stays`
 - **The cloth of a robe hung on five bones, and the hips had no hold on it** (`modelbox.mesh`): a compiled model has room for four bones at each corner. `robes.py` took the four nearest of the legs
   and wrote the hips behind them, so just   their share was left out by the game, and what stays isn't a whole any more. Nothing here saw it: our own pictures use all five. Moonglow's check named it
   in a second. The engine keeps the `strongest()` four of whatever a library hands over, and shares the rest out.

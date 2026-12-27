@@ -1,4 +1,6 @@
 # New models from Blender
+**For something that people wear or hold,** begin with `model_for_blender("a start for new boots")`: it knows the place, the size and the way back (guide `equipment_models`).
+
 Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_haks`, and it is in the toolset's palette. Without Blender tools
 (the server `blender`), ask the user for a .glb. Never use a model whose maker you don't know: ask the user where it is from and whether it may be used.
 
@@ -88,7 +90,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
   as a sword that needs 2 x 5 squares, first add a row: `change_2da("baseitems", [{"row": "new", "copy_of": 1, "set": {"label": "warblade",
   "InvSlotWidth": 2}}], hak)`, then `base="warblade"`. Its name and description in the game need a .tlk; without one it shows those of the copied row.
 - **Weapons** stand upright in Blender, the blade up (z), the flat side to the front, and the grip where the hand holds it at the origin. A single edge
-  points to -x (left in the front view), the tips and the string of a bow to +x. A longsword goes from -0.15 to 0.95, a dagger to 0.35, an axe from
+  points to -x (left in the front view), and where the hand holds it, it is under 3 cm thick, or it shows between the fingers. The tips and the string of a bow point to +x. A longsword goes from -0.15 to 0.95, a dagger to 0.35, an axe from
   -0.35 to 0.6, a staff from -0.6 to 1.2.
 - **Shields** stand upright, the outside to the front (-y), the hand at the origin: small 0.35 to 0.55 m wide, large 0.5 x 0.7, tower 0.6 x 1.05.
 - **Helmets** are around the head's origin: a head is 0.18 wide, 0.23 deep, from z = -0.06 to 0.18, the face to the front (-y). The game leaves out the
