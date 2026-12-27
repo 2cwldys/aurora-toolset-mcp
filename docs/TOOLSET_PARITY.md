@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 69 %.** 166 of 266 things, 37 partly, 63 not yet. Of what the Aurora toolset has it is 75 %, and of what Moonglow has 70 %.
+**By hand: 70 %.** 169 of 266 things, 37 partly, 60 not yet. Of what the Aurora toolset has it is 76 %, and of what Moonglow has 71 %.
 
-**By an agent: 89 %.** 194 of 233 things, 28 partly, 11 not yet.
+**By an agent: 89 %.** 195 of 233 things, 27 partly, 11 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -29,8 +29,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 91 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
-| Conversations | 18 | 69 % | 92 % |
-| Scripts | 16 | 50 % | 87 % |
+| Conversations | 18 | 75 % | 92 % |
+| Scripts | 16 | 62 % | 91 % |
 | Journal, factions and plots | 9 | 66 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
@@ -271,9 +271,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Names and other tokens | Insert Token | Tokens | not yet | yes | `write_conversation` |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
-| Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | not yet | - | |
 | Check the spelling | Spelling, Check Spelling | - | not yet | - | |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |
 | Add, change and take away lines | Add, Delete, Text | the tree | yes | yes | `talk.js: ask`, `set_properties`, `write_conversation` |
 | Copy, cut and paste lines | Copy, Cut, Paste | Copy, Cut, Paste | yes | yes | `talk.js: paste`, `set_properties` |
@@ -291,15 +291,15 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Compile all of them | Build > Build Module | Build > Compile All Scripts | not yet | partly | `do_steps` |
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
-| Find and replace | Find, Search Again, F3, Replace | Find, Replace | not yet | yes | `read_script`, `change_script` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
 | Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |
+| Find and replace | Find, Search Again, F3, Replace | Find, Replace | yes | yes | `script.js: replaceAll`, `read_script`, `change_script` |
 | Give something another name everywhere | - | Ctrl+Shift+R | yes | yes | `everywhere.js: replace`, `set_properties` |
 | Find in all scripts | Find in Files | Find In Files | yes | yes | `everywhere.js: look`, `look_up` |
 | Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | yes | yes | `newarea.js: newScript`, `script.js: write`, `make_script`, `change_script` |

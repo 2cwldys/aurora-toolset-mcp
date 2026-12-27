@@ -386,6 +386,9 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["answer"]["lines"][1:], saw["answer"]["at"]), (["1.1 | Yes."], "line:the_bed.dlg/1.1"))
             self.assertEqual(saw["typed"]["lines"], ["1 | Welcome! A bed?", "1.1 | Yes.", "1.1.1 | Sleep well.", "1.2 | No."])
             self.assertEqual(saw["typed"]["undo"], "Undo: the_bed, a line after 1.1 (Ctrl+Z)")
+        with self.subTest("what is below a line is folded, with its button and with the keys"):
+            self.assertEqual(saw["folded"], ["1 true", "1.1 false 1 line below", "1.2"])
+            self.assertEqual((saw["unfolded"], saw["closed"]), (["1 true", "1.1 true", "1.1.1", "1.2"], ["1 false 3 lines below"]))
         with self.subTest("it moves, is copied and goes, and one is chosen all the time"):
             self.assertEqual((saw["up"]["lines"][1:], saw["up"]["at"]), (["1.1 | No.", "1.2 | Yes.", "1.2.1 | Sleep well."], "line:the_bed.dlg/1.1"))
             self.assertEqual((saw["copied"]["lines"][4:], saw["copied"]["at"]), (["1.3 | Yes.", "1.3.1 | Sleep well."], "line:the_bed.dlg/1.3"))
@@ -439,6 +442,10 @@ class ByHand(unittest.TestCase):
         with self.subTest("a script is tried at once, and another answer to its question changes what it does"):
             self.assertEqual(saw["tried"], [["It answers FALSE: a line with this condition is left out", "Whoever has this script says: Who goes there?"], ["Is it night?"]])
             self.assertEqual((saw["other"][0], saw["shut"]), ("It answers TRUE: a line with this condition is shown", True))
+        with self.subTest("a word is found and replaced, in one step for all of them, and lines become a comment"):
+            self.assertEqual((saw["finds"], saw["nexts"], saw["one"]), ("2", "2 of 2", 'Greet("dong"); Say("dong");'))
+            self.assertEqual((saw["all"], saw["back"]), ('Hail("dong"); Say("dong");'.replace("dong", "ding"), 'Greet("dong"); Say("dong");'))
+            self.assertEqual(saw["remark"], ["// a();\n    // b();", "a();\n    b();"])
         with self.subTest("one goes, and all of it is undone"):
             self.assertTrue(saw["gone"] and saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
@@ -524,6 +531,7 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
         self.assertIn("is back to how it was at", saw["back"][1])
+        self.assertRegex(saw["compiled"], r"^All \d+ are in order\.$")
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
         self.assertIn("1 area: Hall", saw["holds"])

@@ -105,10 +105,13 @@ export class Script {
     this.help = element('p', '', { className: 'help' });
     this.goes = element('button', 'Try it', { type: 'button', title: 'F9: see at once what it does, without the game. It is saved and compiled first' });
     this.goes.addEventListener('click', () => this.tries());
-    bar.append(this.save, this.goes, this.help);
+    const seek = element('button', 'Find', { type: 'button', title: 'Find and replace in this script (Ctrl+F, F3 for the next one). Ctrl+/ makes the marked lines a comment' });
+    seek.addEventListener('click', () => this.seek(this.finder.hidden));
+    bar.append(this.save, this.goes, seek, this.help);
     this.box = element('textarea', undefined, { value: code, spellcheck: false, wrap: 'off', autocapitalize: 'off' });
     this.box.setAttribute('aria-label', `The code of ${this.name}. Esc, and then Tab, leaves it`);
     this.under = element('pre');
+    this.finder = this.finding();
     this.lines = element('pre', undefined, { className: 'numbers' });
     for (const one of [this.under, this.lines]) one.setAttribute('aria-hidden', true);
     this.offer = element('div', undefined, { className: 'offer', hidden: true });
@@ -122,7 +125,7 @@ export class Script {
     for (const when of ['keyup', 'click']) this.box.addEventListener(when, () => this.tell());
     this.box.addEventListener('blur', () => { this.offer.hidden = true; this.tab = false; });
     this.trial = new Trial(element('section'), () => this.box.focus());
-    this.place.replaceChildren(bar, this.sheet, this.list, this.trial.place);
+    this.place.replaceChildren(bar, this.finder, this.sheet, this.list, this.trial.place);
     this.place.scrollTop = 0;
   }
 
@@ -140,6 +143,96 @@ export class Script {
       if (line) one.addEventListener('click', () => this.go(line));
       return one;
     }));
+  }
+
+  // ---- find and replace -----------------------------------------------------------------------
+  finding() {
+    const form = element('form', undefined, { className: 'inside', hidden: true });
+    const box = (words, name) => { const one = element('input', undefined, { type: 'text', placeholder: words, name, autocomplete: 'off', spellcheck: false }); one.setAttribute('aria-label', words); return one; };
+    const button = (words, title, run) => { const one = element('button', words, { type: 'button', title }); one.addEventListener('click', run); return one; };
+    this.find = box('Find', 'find');
+    this.instead = box('Put this in its place', 'instead');
+    this.count = element('span', '', { className: 'note' });
+    this.count.setAttribute('role', 'status');
+    form.append(this.find, button('\u2191', 'The one before (Shift+F3)', () => this.next(-1)), button('\u2193', 'The next one (F3 or Enter)', () => this.next()), this.count, this.instead, button('Replace', 'This one, and on to the next', () => this.replace()),
+      button('All', 'All of them. Ctrl+Z in the code takes it back', () => this.replaceAll()), button('\u00d7', 'Esc', () => this.seek(false)));
+    this.find.addEventListener('input', () => this.counts());
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.seek(false);
+      else if (event.key === 'F3' || event.key === 'Enter' && event.target === this.find) this.next(event.shiftKey ? -1 : 1);
+      else if (event.key === 'Enter' && event.target === this.instead) this.replace();
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    return form;
+  }
+
+  /** Where the word stands in the code. A word in small letters is found in capitals, too */
+  hits() {
+    const [word, code] = [this.find.value, this.box.value], same = word !== word.toLowerCase();
+    const out = [], [all, one] = same ? [code, word] : [code.toLowerCase(), word];
+    if (one) for (let at = all.indexOf(one); at >= 0; at = all.indexOf(one, at + one.length)) out.push(at);
+    return out;
+  }
+
+  counts(at = -1) {
+    const many = this.hits().length;
+    this.count.textContent = !this.find.value ? '' : !many ? 'not there' : at >= 0 ? `${at + 1} of ${many}` : `${many}`;
+  }
+
+  seek(on) {
+    this.finder.hidden = !on;
+    if (!on) { this.box.focus(); return; }
+    const marked = this.box.value.slice(this.box.selectionStart, this.box.selectionEnd);
+    if (marked && !marked.includes('\n')) this.find.value = marked;
+    this.find.focus();
+    this.find.select();
+    this.counts();
+  }
+
+  /** Marks the next one after the caret, and begins again at the top. way: -1 is the one before. stay: whoever types in the line above stays there */
+  next(way = 1, stay = !this.finder.hidden && this.finder.contains(document.activeElement)) {
+    const all = this.hits(), from = document.activeElement;
+    if (!all.length) { this.counts(); return false; }
+    const here = way > 0 ? all.findIndex((at) => at >= this.box.selectionEnd) : all.findLastIndex((at) => at < this.box.selectionStart);
+    const n = here < 0 ? (way > 0 ? 0 : all.length - 1) : here;
+    this.box.focus();
+    this.box.setSelectionRange(all[n], all[n] + this.find.value.length);
+    this.lines.children[this.box.value.slice(0, all[n]).split('\n').length - 1]?.scrollIntoView({ block: 'nearest' });
+    if (stay) from.focus();
+    this.counts(n);
+    return true;
+  }
+
+  replace() {
+    const from = this.box.selectionStart;
+    if (this.hits().includes(from) && this.box.selectionEnd - from === this.find.value.length) this.insert(this.instead.value);
+    if (this.next()) this.instead.focus();
+  }
+
+  /** In one step, so that one Ctrl+Z takes all of it back */
+  replaceAll() {
+    const all = this.hits(), code = this.box.value, long = this.find.value.length;
+    if (!all.length) { this.counts(); return; }
+    const pieces = all.map((at, n) => code.slice(n ? all[n - 1] + long : 0, at));
+    this.box.focus();
+    this.box.select();
+    this.insert([...pieces, code.slice(all.at(-1) + long)].join(this.instead.value));
+    this.count.textContent = `${all.length} replaced`;
+  }
+
+  /** The marked lines as a comment, and back */
+  remark() {
+    const code = this.box.value, from = code.lastIndexOf('\n', this.box.selectionStart - 1) + 1;
+    const end = code.indexOf('\n', Math.max(from, this.box.selectionEnd - (this.box.selectionEnd > this.box.selectionStart ? 1 : 0))), to = end < 0 ? code.length : end;
+    const lines = code.slice(from, to).split('\n'), full = lines.filter((line) => line.trim());
+    const off = full.length > 0 && full.every((line) => /^\s*\/\//.test(line));
+    const made = lines.map((line) => (off ? line.replace(/^(\s*)\/\/ ?/, '$1') : line.trim() ? line.replace(/^(\s*)/, '$1// ') : line)).join('\n');
+    this.box.setSelectionRange(from, to);
+    this.insert(made);
+    this.box.setSelectionRange(from, from + made.length);
   }
 
   /** To a line, with the whole of it marked */
@@ -237,6 +330,9 @@ export class Script {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (event.key === 'F7' || event.ctrlKey && event.key.toLowerCase() === 's') this.write();
     else if (event.key === 'F9') this.tries();
+    else if (event.ctrlKey && ['f', 'h'].includes(event.key.toLowerCase())) this.seek(true);
+    else if (event.key === 'F3') { if (this.find.value) this.next(event.shiftKey ? -1 : 1, false); else this.seek(true); }
+    else if (event.ctrlKey && event.key === '/') this.remark();
     else if (offered && step) {
       this.at = (this.at + step + offered.length) % offered.length;
       offered.forEach((one, n) => one.setAttribute('aria-pressed', n === this.at));

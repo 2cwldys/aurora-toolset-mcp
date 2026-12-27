@@ -11,7 +11,7 @@ const NOTES = { when: (one) => `when ${one}`, does: (one) => `runs ${one}`, ques
 export class Talk {
   /** go(key): something was chosen here. does(tool, given, hand, next): one step in the module, next(what was said) is the key that is chosen then. has(key): whether that is in the module */
   constructor(place, { go, does, has }) {
-    Object.assign(this, { place, go, does, has, file: '', way: '', rows: [], held: null, playing: false });
+    Object.assign(this, { place, go, does, has, file: '', way: '', rows: [], held: null, playing: false, shut: new Set() });
     place.addEventListener('click', (event) => this.clicked(event));
     place.addEventListener('dblclick', (event) => { if (event.target.closest('.line')) this.write(); });
   }
@@ -20,6 +20,10 @@ export class Talk {
   key(way = this.way) { return way ? `line:${this.file}/${way}` : `talk:${this.file}`; }
   at(way) { return this.rows.find((row) => row.way === way); }
   below(way) { return this.rows.filter((row) => row.way !== '' && above(row.way) === way); }
+  /** Whether a line above it is folded, so that it isn't seen */
+  hides(way) { for (let up = above(way); up; up = above(up)) if (this.shut.has(up)) return true; return false; }
+  /** Those that have something below them */
+  forks() { return this.rows.filter(({ way }) => this.below(way).length).map(({ way }) => way); }
   /** Whose lines stand below this one */
   whose(way) { return way ? other(this.at(way).who) : 'npc'; }
 
@@ -27,7 +31,7 @@ export class Talk {
   async show(file, way, anew = false) {
     if (this.file === file && !anew && (!way || this.at(way)) && this.place.querySelector('.talk, .play')) { this.choose(way); return this.key(); }
     const { rows } = await read('choices', `lines of ${file}`);
-    if (this.file !== file) { this.held = null; this.playing = false; }
+    if (this.file !== file) { this.held = null; this.playing = false; this.shut.clear(); }
     this.file = file;
     this.rows = rows.map(([way, who, words, speaker, leads, has]) => ({ way, who, words, speaker, leads, has }));
     if (this.held && !this.at(this.held.way)) this.held = null;
@@ -38,6 +42,7 @@ export class Talk {
 
   choose(way) {
     this.way = way;
+    for (let up = above(way ?? ''); up; up = above(up)) this.shut.delete(up); // what is chosen is seen
     if (this.playing) return;
     this.draw();
     this.place.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
@@ -54,7 +59,7 @@ export class Talk {
     for (const row of this.rows) {
       const its = deep.get(above(row.way)); // one line after the other stands below each other, and only where there are several ways each has its own farther in
       deep.set(row.way, its + (many.get(above(row.way)) > 1 ? 1 : 0));
-      lines.append(this.line(row, its));
+      if (!this.hides(row.way)) lines.append(this.line(row, its));
     }
     if (!this.rows.length) lines.append(element('p', 'Nobody says anything yet. "First line" begins it.', { className: 'none' }));
     this.deep = deep;
@@ -70,6 +75,13 @@ export class Talk {
     row.setAttribute('aria-selected', way === this.way);
     row.setAttribute('aria-level', way.split('.').length);
     const ends = !leads && !this.below(way).length;
+    if (this.below(way).length) {
+      const shut = this.shut.has(way), fold = element('button', undefined, { type: 'button', className: 'folds', title: shut ? 'Show what is below it (+)' : 'Fold what is below it (-)', tabIndex: -1 });
+      fold.append(sign('fold', 'fold'));
+      fold.dataset.fold = way;
+      row.setAttribute('aria-expanded', !shut);
+      row.append(fold);
+    }
     row.append(element('i', way), element('b', who === 'player' ? 'Player' : speaker || 'They'));
     row.append(words ? put(element('span'), words) : element('span', ends ? '(the talk ends)' : who === 'player' ? '(Continue)' : '(says nothing)', { className: 'silent' }));
     const notes = element('span', undefined, { className: 'notes' });
@@ -80,6 +92,7 @@ export class Talk {
       if (note.tagName === 'BUTTON') { note.type = 'button'; note.dataset.key = key; note.title = 'Show it to me'; }
       notes.append(note);
     }
+    if (this.shut.has(way)) { const many = this.rows.filter((one) => one.way.startsWith(`${way}.`)).length; notes.append(element('em', `${many} ${many === 1 ? 'line' : 'lines'} below`)); }
     if (notes.childNodes.length) row.append(notes);
     return row;
   }
@@ -112,6 +125,8 @@ export class Talk {
       if (this.home()) add('Paste as link', `It goes on at ${this.held.way} from here, too (Ctrl+Shift+V)`, () => this.paste('Leads To'));
       if (!`${this.home()}.`.startsWith(`${this.held.way}.`) && this.home() !== above(this.held.way)) add('Move it here', `${this.held.way}, with all below it (Ctrl+X, then Ctrl+V)`, () => this.paste('Move'));
     }
+    const forks = this.forks();
+    if (forks.length > 1) add(this.shut.size ? 'Unfold all' : 'Fold all', this.shut.size ? 'Show every line' : 'Only the first line of each branch', () => this.folds(this.shut.size ? [] : forks));
     add(line ? 'Play' : 'Play it through', 'As a player meets it', () => this.begin(line?.who === 'npc' ? this.way : line ? above(this.way) : ''), !this.rows.length);
     bar.lastChild.className = 'far'; // always at the right end, also where the row breaks before it: a button that jumps from line to line is hard to hit
     return bar;
@@ -120,9 +135,23 @@ export class Talk {
   // ---- what one does --------------------------------------------------------------------------------
   clicked(event) {
     const button = event.target.closest('button');
-    if (button?.dataset.key) this.go(button.dataset.key);
+    if (button?.dataset.fold) this.fold(button.dataset.fold);
+    else if (button?.dataset.key) this.go(button.dataset.key);
     else if (button?.dataset.to) this.go(this.key(button.dataset.to));
     else if (!button && event.target.closest('.line')) this.go(this.key(event.target.closest('.line').dataset.way));
+  }
+
+  /** What is below a line goes out of sight, and comes back. If the chosen one goes with it, the line that is folded is chosen */
+  fold(way, shut = !this.shut.has(way)) {
+    if (shut) this.shut.add(way); else this.shut.delete(way);
+    if (this.hides(this.way)) this.go(this.key(way)); else this.draw();
+  }
+
+  /** Exactly these are folded */
+  folds(those) {
+    this.shut = new Set(those);
+    const top = this.way.split('.')[0];
+    if (this.hides(this.way)) this.go(this.key(top)); else this.draw();
   }
 
   /** One step with a line. way: "" is the talk itself */
@@ -197,11 +226,12 @@ export class Talk {
   typed(event) {
     if (event.defaultPrevented) return false;
     if (this.playing) return this.answer(event.key);
-    const n = this.rows.findIndex(({ way }) => way === this.way), line = this.rows[n];
+    const rows = this.rows.filter(({ way }) => !this.hides(way)), n = rows.findIndex(({ way }) => way === this.way), line = rows[n];
     const choose = (row) => row && this.go(this.key(row.way));
     const name = `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${event.key.length === 1 ? event.key.toLowerCase() : event.key}`;
-    const keys = { Insert: () => { if (!line?.leads) this.ask(this.way); }, ArrowDown: () => choose(this.rows[n + 1]), ArrowUp: () => choose(this.rows[n - 1]), ArrowLeft: () => choose(this.at(above(this.way))),
+    const keys = { Insert: () => { if (!line?.leads) this.ask(this.way); }, ArrowDown: () => choose(rows[n + 1]), ArrowUp: () => choose(rows[n - 1]), ArrowLeft: () => choose(this.at(above(this.way))),
       ArrowRight: () => choose(this.below(this.way)[0]) };
+    if (line && this.below(line.way).length) Object.assign(keys, { '-': () => this.fold(line.way, true), '+': () => this.fold(line.way, false) });
     if (line) Object.assign(keys, { 'Shift+Insert': () => this.ask(this.way, true), Enter: () => this.write(), Delete: () => this.away(), 'Ctrl+c': () => this.take(), 'Ctrl+x': () => this.take(true),
       'Ctrl+ArrowUp': () => { if (!this.way.endsWith('.1') && this.way !== '1') this.move('up'); }, 'Ctrl+ArrowDown': () => { if (this.below(above(this.way)).at(-1).way !== this.way) this.move('down'); } });
     if (this.held) Object.assign(keys, { 'Ctrl+v': () => this.paste(this.held.cut ? 'Move' : 'Copy To'), 'Ctrl+Shift+v': () => this.paste('Leads To') });

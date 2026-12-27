@@ -2378,6 +2378,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **The line to find a word in a script looked like the search bar of the wiki** (`toolset/page/script.js`, `previewer/page/find.css`): brown, round and with a gold edge. Both had the class `finder`,
+  and our toolset loads the style of both pages. A new part of the page gets a class that no other style sheet names: look for it in `toolset/page` and `previewer/page` first.
 - **A test typed into a field of our window, and nothing was written** (`with_shared.mjs`): in a browser without a window no field ever has the focus, so `blur()` tells nobody. A test sets the value
   and sends `change` itself. Test: test_several_things_get_the_same_setting
 - **A property of our own is on the thing, and its cold damage isn't** (`itemeffects.py`, `jobs.py`): the toolset's window adds one row for one click and knows nothing of prop_parts.2da, while on

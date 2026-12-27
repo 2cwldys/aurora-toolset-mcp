@@ -53,6 +53,26 @@ drive(async ({ call, run, shot }) => {
   out.typed = await state();
   await shot('with_talks_lines');
 
+  const folded = () => run("return [...document.querySelectorAll('#read .line')].map((one) => `${one.dataset.way} ${one.getAttribute('aria-expanded') ?? ''} ${one.querySelector('.notes')?.innerText ?? ''}`.trim())");
+  await choose('1.1.1');
+  await run("document.querySelector('#read [data-fold=\"1.1\"]').click()"); // the chosen line goes out of sight with it, so the folded one is chosen
+  await until("document.documentElement.dataset.shown.endsWith('/1.1')");
+  await calm();
+  out.folded = await folded();
+  await shot('with_talks_folded');
+  await run("$('read').focus()");
+  await keys('ArrowDown'); // past what isn't seen
+  await until("document.documentElement.dataset.shown.endsWith('/1.2')");
+  await button('Unfold all');
+  out.unfolded = await folded();
+  await run("$('read').focus()");
+  await keys('ArrowLeft');
+  await until("document.documentElement.dataset.shown.endsWith('/1')");
+  await keys('-');
+  out.closed = await folded();
+  await keys('+');
+  await choose('1.2');
+
   await worked(() => button('Up'));
   out.up = await state();
   await choose('1.2');

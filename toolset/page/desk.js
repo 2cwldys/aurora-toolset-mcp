@@ -414,7 +414,7 @@ $('all').addEventListener('click', () => modules().catch(wrong));
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;
   preview.front(false);
-  files({ name: module.name, does: more, open, back, modules });
+  files({ name: module.name, does: more, open, back, modules, renew, go: (key) => choose(key, true).catch(wrong) });
 });
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));

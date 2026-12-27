@@ -83,6 +83,40 @@ drive(async ({ call, run, shot }) => {
   await until("document.querySelector('.functions summary')");
   out.found = await run("return document.querySelector('.functions summary').innerText");
   await shot('with_scripts_condition');
+  const was = await run(`return ${box}.value`), whole = (text) => run(`${box}.focus(); ${box}.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); ${box}.setSelectionRange(0, 0)`);
+  const field = (name, words) => run(`const one = document.querySelector('.inside [name=${name}]'); one.focus(); one.value = '${words}'; one.dispatchEvent(new Event('input'))`);
+  const finder = (words) => run(`[...document.querySelectorAll('.inside button')].find((one) => one.innerText === '${words}').click()`);
+  const counted = () => run("return document.querySelector('.inside .note').innerText");
+  await whole('Greet("ding"); Say("DING");');
+  await keys('f', 2);
+  await field('find', 'ding');
+  out.finds = await counted();
+  await keys('Enter');
+  await keys('Enter');
+  out.nexts = await counted();
+  await shot('with_scripts_find');
+  await field('instead', 'dong');
+  await keys('Enter'); // the marked one, and on to the other
+  await keys('Enter');
+  out.one = await run(`return ${box}.value`);
+  await field('find', 'dong');
+  await field('instead', 'ding');
+  await finder('All');
+  await field('find', 'Greet'); // with a capital it is only found so
+  await field('instead', 'Hail');
+  await finder('All');
+  out.all = await run(`return ${box}.value`);
+  await run(`${box}.focus(); document.execCommand('undo'); document.execCommand('undo')`);
+  out.back = await run(`return ${box}.value`);
+  await keys('Escape');
+  await whole('    a();\n    b();');
+  await run(`${box}.select()`);
+  await keys('/', 2);
+  out.remark = [await run(`return ${box}.value.trim()`)];
+  await keys('/', 2);
+  out.remark.push(await run(`return ${box}.value.trim()`));
+  await whole(was);
+
   await run("document.querySelector('#right .leaf button')?.click()");
 
   await run(`document.querySelector('#tree [data-key="script:ring_bell.nss"]')?.click() ?? document.querySelector('#tree [data-key=scripts]').click()`);

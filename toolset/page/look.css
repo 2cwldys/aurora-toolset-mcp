@@ -176,7 +176,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #read .notes button { color: var(--light); border-color: rgb(220 183 103 / 45%); }
 #read .line.new { cursor: default; }
 #read .line.new input { flex: 1; min-width: 0; }
-#read:has(.code) { padding-bottom: 14px; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); } /* a long line of help pushes nothing aside */
+#read:has(.code) { padding-bottom: 14px; display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); } /* a long line of help pushes nothing aside */
 #read:has(.code) .acts { position: static; flex-wrap: nowrap; align-items: center; }
 #read:has(.code) .acts button { flex: none; }
 #read .help { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--soft); }
@@ -469,3 +469,16 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #palette .row > .add { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-left: auto; padding: 0 8px; font-size: 17px; line-height: 20px; color: var(--soft); }
 #palette .row > .add:hover { color: var(--light); }
 #right > .acts { margin: 0 16px 10px; }
+
+/* ---- find in a script, and fold a conversation ---- */
+#read:has(.code) > .inside { grid-row: 2; }
+#read:has(.code) > .code { grid-row: 3; }
+#read:has(.code) > .faults { grid-row: 4; }
+#read:has(.code) > section { grid-row: 5; }
+.inside { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 0 8px; }
+.inside input { flex: 1 1 130px; min-width: 0; }
+.inside button { flex: none; padding: 3px 10px; border-color: var(--edge); font-size: 13px; }
+.inside .note { min-width: 48px; font-size: 12.5px; }
+#read .line .folds { align-self: center; width: 20px; height: 20px; margin-left: -5px; padding: 0; border: 0; }
+#read .line .folds .fold { width: 12px; height: 12px; transform: rotate(90deg); color: var(--soft); }
+#read .line[aria-expanded=false] .folds .fold { transform: none; }

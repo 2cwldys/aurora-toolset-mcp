@@ -30,6 +30,13 @@ drive(async ({ call, run, shot }) => {
   await until("$('title').innerText === 'Hall'");
   out.back = [await titled(), await run("return $('notice').innerText")];
 
+  await file('Compile all scripts');
+  await until("$('ask').open && document.querySelector('#ask .word')?.innerText.includes('in order')");
+  out.compiled = await run("return $('ask').querySelector('.word').innerText");
+  await shot('with_files_5');
+  await button('Good');
+  await calm();
+
   await file('Give away as an .erf');
   await run("document.querySelector('#ask .pick [data-value=\"hall.are\"]').click()");
   await ready();

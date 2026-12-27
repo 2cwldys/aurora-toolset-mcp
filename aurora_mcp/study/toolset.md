@@ -88,9 +88,10 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **How it was earlier** lists the states that were kept: how all began, each time you opened the module, and every few minutes while you worked. A click on one says what has changed since. *Go back to that* returns to it, and how it is now is kept as well, so you can come back.
 - **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
 - **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
+- **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
 - **Another module** leads to all modules of your game.
 
-**For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)` and `make_hak("mill.erf", files=["The Old Mill"])`.
+**For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")` and `make_hak("mill.erf", files=["The Old Mill"])`.
 
 ## Your own haks
 
@@ -331,6 +332,8 @@ Marta shall offer a bed, and let the player say no.
 
 A copied line brings all with it that stands below. So does Delete, and Undo gets it back.
 
+**A long talk** gets short with the little arrow before a line: what stands below it folds away, and the line says how many those are. The keys - and + do the same. *Fold all* leaves only the beginning, and *Unfold all* brings everything back.
+
 ## Write a script
 
 1. **Begin one** with the + beside *Scripts*, or with *New* beside the field that shall run it. Say what it is for: an event, a condition of a talk, or a file of functions for others.
@@ -341,6 +344,8 @@ A copied line brings all with it that stands below. So does Delete, and Undo get
 <div align="center">
 <img src="../../docs/images/toolset_script.webp" alt="A script of five lines in the editor, in which a bracket is missing in line 4. The number 4 is red, and below stands: Line 4, Unknown state in compiler. Above the text stands what GetGold wants and what it does" width="100%">
 </div>
+
+**Find and replace** opens with *Find* or Ctrl+F. Enter and F3 go to the next one, *Replace* changes the one that is marked, and *All* changes all of them in one step. A word in small letters is found in capitals, too. Ctrl+/ makes the marked lines a comment, and takes that back. For a word in all scripts and texts at once, see [Find a word, and change it everywhere](#find-a-word-and-change-it-everywhere).
 
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
 

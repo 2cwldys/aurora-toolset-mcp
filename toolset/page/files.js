@@ -34,7 +34,7 @@ function told(box, work, none) {
   return work.then(({ lines }) => { box.replaceChildren(...(lines.length ? lines : [none]).map((line) => element('p', line))); return true; }, (err) => { box.replaceChildren(element('p', err.message, { className: 'trouble' })); return false; });
 }
 
-/** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules()} */
+/** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules(), go(key), renew()} */
 export function files(on) {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
@@ -44,6 +44,7 @@ export function files(on) {
     ['How it was earlier', 'Look what has changed since, and go back', earlier],
     ['Bring in an .erf', 'Areas, people, things and scripts that somebody packed', bring],
     ['Give away as an .erf', 'What you pick, with all that belongs to it', give],
+    ['Compile all scripts', 'As after a change in one that others take in', compiled],
     ['Another module', 'All modules of your game, and a new one', on.modules]]) {
     const one = element('button', undefined, { type: 'button' });
     one.append(element('b', title), element('span', words));
@@ -68,6 +69,23 @@ export function files(on) {
       await on.open(name);
       notice(`You are in ${name} now. ${on.name} is as it was.`, { long: 7000 });
     }, 'Save it');
+  }
+
+  /** Every script goes through the compiler. Those that it doesn't understand stand there with what is wrong, and a click goes to them */
+  async function compiled() {
+    const said = await during('Compiling', call('compile_script', { name: '*' }, { hand: 'All scripts compiled' }));
+    const [first, ...rest] = said.split('\n');
+    const box = element('div', undefined, { className: 'haks pick' });
+    for (const [, name, line, words] of said.matchAll(/^(\w+)\.nss\((\d+)\): (?:ERROR: )?(.+)$/gm)) {
+      const one = element('button', undefined, { type: 'button' });
+      one.append(element('b', name), element('span', `Line ${line}: ${words[0]}${words.slice(1).toLowerCase()}`));
+      one.addEventListener('click', () => { document.getElementById('ask').close(); on.go(`script:${name}.nss`); });
+      box.append(one);
+    }
+    const [good, all] = first.match(/\d+/g) ?? [];
+    show('Compile all scripts', [element('p', box.childNodes.length ? `${good} of ${all} are in order. These are not. A click opens one:` : `All ${all} are in order.`, { className: 'word' }), box.childNodes.length ? box : null,
+      ...rest.filter((line) => /^(?:Other than|None is|Without)/.test(line)).map(note)], [['Back', home], ['Good', null, true]]);
+    await on.renew();
   }
 
   async function earlier() {
