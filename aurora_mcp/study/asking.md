@@ -40,6 +40,8 @@ nobody can open the chest
 
 **It is read once.** Claude and each local agent have a server of their own. What one of them has read lies in one file, `agent_data/known.db`, and the others read it from there. A guide that was changed is read again, and only that one. The file can be thrown away at any time: the next server makes it anew.
 
+**What others wrote is a guest.** If the source of [Moonglow](extras.md) lies beside ours, its manual is searched, too, for it knows the game's files down to their bytes. It stands behind all that is known here, and it only answers if its heading is about your question. Ask for it by name, and it comes to the front: *"What does Moonglow say about the outline of a trigger?"*
+
 **The game's own scripts** are searched as quickly, if you have fetched that optional folder: `look_up("SurrenderToEnemies", where="game")` goes through more than four thousand of them in a hundredth of a second.
 
 ## Add to it
