@@ -20,7 +20,8 @@ SUBJECT = re.compile(rf"(?:^|(?<=[.;,!?\n])|\band\b)\s*(?P<list>(?:{demands.FIRS
 UPON = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?:on|in|behind|around|between)\s+(?P<list>(?!one\b){demands.NUMBER.pattern}\s[^.,:;!?\n]+?)(?=\s+{AT_REST}\b)", re.I)  # "On two trestles lies a boat": they are there, too
 PIECE = re.compile(rf"\s*(?:and\s+)?(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|from|to|who|that|which|is|are|the|his|her|their|its)\b)[a-z][\w'’-]*\s+){{0,2}}(?!(?:and|or)\b)[a-z][\w'’-]*)(?=\s*$|\s+(?:of|with|in|on|at|by|for|from|beside|near|around|under|and)\b)", re.I)
 ON = re.compile(r"\b(?:tables?|desks?|altars?|shel(?:f|ves)|counters?|bars?)$", re.I)
-NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|secrets?|surprises?|myster(?:y|ies)|dangers?|ends?|names?|colors?|meters?|steps|feet|miles?|apart|sounds?|songs?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water|arm(?:y|ies)|crowds?|bands?|answers|m[ae]n|wom[ae]n|boys?|girls?|child|children|el(?:f|ves)|dwar(?:f|ves)|gnomes?|orcs?)$", re.I)
+DOES = re.compile(r"\s(?:walks?|sleeps?|sings?|dances?|paces|kneels?|sits?|shouts?|tastes?|runs?|talks?)\b", re.I)  # "a man walks to and fro" is somebody whom others hear
+NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|secrets?|surprises?|myster(?:y|ies)|dangers?|ends?|names?|colors?|meters?|steps|feet|miles?|apart|sounds?|songs?|rows?|sides?|lots|plenty|kinds?|pieces|packs?|pairs?|walks|tastes|shouts|looks|talks|asks|tells|gives|takes|makes|goes|comes|runs|sits|stands|lies|sleeps|waits|works|plays|drinks|eats|sings|dances|prays|laughs|weeps|smells|smokes|snores|whispers|wanders|watches|reads|writes|sells|serves|guards|leads|keeps|holds|wears|shovels(?= \w)|lookouts?|sentr(?:y|ies)|sentinels?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water|arm(?:y|ies)|crowds?|bands?|answers|m[ae]n|wom[ae]n|boys?|girls?|child|children|el(?:f|ves)|dwar(?:f|ves)|gnomes?|orcs?)$", re.I)
 WORN = re.compile(r"\b(?:robes?|cloaks?|coats?|capes?|dress(?:es)?|gowns?|tunics?|vests?|shirts?|trousers|aprons?|togas?|clothes|rags|uniforms?|armou?r|hoods?|hats?|caps?|helmets?|crowns?|masks?|glasses|spectacles|belts?|boots|gloves|jewelry|hair|beards?|scars?|eyes)$", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
 
@@ -28,6 +29,8 @@ REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over
 def hears(wish, so_far=()):
     taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and one.how.startswith("make_thing(") or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
     for hit in SAID.finditer(wish):
+        if re.search(r"\b(?:one|he|she|it|who|that|and)\s+$", wish[:hit.start()], re.I) and hit[0].lower().endswith("s") and re.match(r"\s+(?:the|an?|his|her|their|some|coal|earth|sand|snow|dirt|dung|wood|grain|wheat|ore|gravel)\b", wish[hit.end():], re.I):
+            continue  # "one shovels coal" has a shovel in no other way than in their hands
         start = demands.whole(wish, hit.start())
         if all(hit.end() <= a or start >= b for a, b in taken) and not REFERS.search(wish[:hit.start()]):
             words = wish[start:hit.end()]
@@ -71,7 +74,7 @@ def listed(wish, taken, so_far):
                 continue
             words, a = hit["what"], start + hit.start("what")
             many = re.match(rf"{demands.FIRST}\s", words, re.I)
-            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not no_thing(words, plain) and not re.match(r"(?:the|his|her|their|its|my|our|both|another|one)\b", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
+            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not DOES.search(words) and not no_thing(words, plain) and not re.match(r"(?:the|his|her|their|its|my|our|both|another|one)\b", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
                 taken = [*taken, (a, a + len(words))]
                 out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=a, how=f'make_thing(what="{words}", area="AREA")'))
     return out

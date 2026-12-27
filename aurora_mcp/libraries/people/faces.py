@@ -72,7 +72,7 @@ PORTRAITS = {
             "08 druid ranger ponytail brown",
     "or_m": "01 noble commoner innkeeper hat|02 guard fighter black|03 rogue commoner fighter brown|04 barbarian helmet horns|05 fighter barbarian helmet horns|07 noble sorcerer cleric black|08 commoner fighter bald",
     "or_f": "01 barbarian fighter long brown|02 druid cleric barbarian horns|03 rogue commoner black|04 fighter ranger commoner brown|05 sorcerer bard druid red"}
-NAMED = {"drow m": "drowmale_", "drow f": "drowfem_", "duergar m": "duergmale_", "duergar f": "duergfem_", "beggar f": "villager4_", "innkeeper m human": "durnan_", "knight m human": "truesilver_", "jester m": "jester_"}
+NAMED = {"drow m": "drowmale_", "drow f": "drowfem_", "duergar m": "duergmale_", "duergar f": "duergfem_", "beggar f": "villager4_", "ghost m": "drowghost_", "innkeeper m human": "durnan_", "knight m human": "truesilver_", "jester m": "jester_"}
 OF_RACE = {"human": "hu", "elf": "el", "half-elf": "hu", "dwarf": "dw", "gnome": "gn", "halfling": "ha", "half-orc": "or"}
 # which words of the game's list of voices fit a role, the best first
 SPEAKS = {"guard": "guard officer", "fighter": "fighter warrior guard veteran joe", "knight": "paladin officer guard", "gladiator": "warrior fighter", "blackguard": "blackguard villain fighter", "paladin": "paladin guard",

@@ -93,6 +93,53 @@ class Sites(unittest.TestCase):
         self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
         self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
 
+    def test_a_cellar_that_is_spoken_of_twice_lies_where_it_was_said_first(self):
+        """"In the cellar is a chest", the last sentence, made it: a room of the village without a door to it, and the barrels and smugglers of the first sentence stood in the street"""
+        wish = "A village with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers. A maid sweeps the tavern. In the cellar is a chest."
+        self.assertEqual({name: one.get("inside_of") for name, one in self.calls(wish).items()}, {"Village": None, "The Salt Lantern": "Village > tavern", "Cellar": "The Salt Lantern > Stairs Down"})
+        there = self.places(wish)
+        self.assertEqual({there[one] for one in ("four barrels", "three smugglers", "a chest")}, {"Cellar"})
+
+    def test_the_side_of_the_land_is_in_the_call(self):
+        """"A village with water along the south" asked new_area for water, and it lay anywhere"""
+        wish = "A village with water along the south and two houses. In the north lies a forest. In the forest a hermit sleeps."
+        self.assertEqual({name: one.get("rooms") for name, one in self.calls(wish).items()}, {"Village": "water along the south, two houses, a forest in the north"})
+        self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [])  # "in the forest" says where he is, and nothing that is missing
+
+    def test_what_is_outside_of_a_house_is_under_the_open_sky(self):
+        """The land of a side word gave the first place its name, the house was built as that land, and what stood outside stood in its parlor"""
+        made = self.calls("A mill on a rocky coast at night. A miller sleeps there. Outside stand a broken cart and three graves.")
+        self.assertEqual({name: (one.get("rooms"), one.get("inside_of")) for name, one in made.items()}, {"Rocky Coast": ("a rocky coast, a house", None), "Mill": (None, "Rocky Coast > house")})  # the coast is asked for, or there is no water
+        there = self.places("A mill on a rocky coast at night. A miller sleeps there. Outside stand a broken cart and three graves.")
+        self.assertEqual((there["A miller"], there["a broken cart"]), ("Mill", "Rocky Coast"))
+        self.assertEqual([*self.calls("A smithy in a snowy forest. A smith hammers. Outside stands a sledge.")], ["Snowy Forest", "Smithy"])
+        self.assertEqual([*self.calls("A smithy. A smith hammers. Outside stands a sledge.")], ["Outside the Smithy", "Smithy"])
+        self.assertEqual([*self.calls("A mill on a rocky coast. A miller sleeps there.")], ["Mill"])  # nothing is told of the coast
+
+    def test_a_garden_is_no_room_of_its_house(self):
+        wish = "A mansion at evening. Two maids dance. The garden has a fountain and roses, where a gardener digs."
+        made, there = self.calls(wish), self.places(wish)
+        self.assertEqual((made["Mansion Garden"]["rooms"], made["Mansion"]["inside_of"]), ("a fountain, a house", "Mansion Garden > house"))
+        self.assertEqual((there["Two maids"], there["a gardener"]), ("Mansion", "Mansion Garden"))
+
+    def test_what_is_only_painted_or_around_it_is_no_place(self):
+        self.assertEqual([*self.calls("A puppet theater with a painted forest as scenery and ten chairs. A boy sweeps the floor.")], ["Puppet Theater"])
+        self.assertEqual({name: one.get("inside_of") for name, one in self.calls("A brewery inside a mountain. Below lies a cellar with a rat.").items()}, {"Brewery": None, "Cellar": "Brewery > Stairs Down"})
+        self.assertEqual({name: one["rooms"] for name, one in self.calls("A stone bridge over a deep gorge. A guard stands there.").items()}, {"Stone Bridge": "a stone bridge over a deep gorge"})
+        self.assertEqual([*self.calls("The lair of an ancient green dragon. The dragon sleeps.")], ["Lair of the Green Dragon"])  # as long as a name may be, and never "of an Ancient .."
+
+    def test_a_house_and_what_is_in_it_behind_a_colon(self):
+        """The beds of the hospital stood in the street"""
+        wish = "A village in the rain. A temple serves as a hospital: six beds, two nurses. A crier stands in the square."
+        there = self.places(wish)
+        self.assertEqual((self.calls(wish)["Temple"]["inside_of"], there["six beds"], there["two nurses"], there["A crier"]), ("Village > temple", "Temple", "Temple", "Village"))
+
+    def test_a_storey_told_with_its_name(self):
+        wish = "A brewery. A brewer works. The cold cellar below holds four barrels, and a spider sleeps there."
+        there = self.places(wish)
+        self.assertEqual((self.calls(wish)["Cold Cellar"]["inside_of"], there["four barrels"], there["A brewer"]), ("Brewery > Stairs Down", "Cold Cellar", "Brewery"))
+        self.assertEqual({one["name"]: one["rooms"] for one in self.calls("A hunting lodge with a hall. Upstairs are four small bedrooms.").values()}["Small Bedrooms"], "four small bedrooms")
+
     def test_names(self):
         for words, name in (("the gate of a castle", "Castle Gate"), ("an old harbor town", "Old Harbor Town"), ("a school of magic", "School of Magic")):
             self.assertEqual(sites.titled(words), name)

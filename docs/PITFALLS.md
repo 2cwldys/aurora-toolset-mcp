@@ -891,6 +891,43 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A feat that needs three feats asked for two, and nobody said so** (`libraries/rules/callings.py`, `no_room`): feat.2da has two columns for needed feats and two for skills, and the rest was cut off
   with `[:2]`. The level of a second class went the same way. All of it is named now while the feat is only shown. Whoever cuts a list to what a table can hold says what fell off. Test:
   test_what_the_table_has_no_room_for_is_said
+- **"Ten beds, in six of them lie sick people who moan" makes three who stand around** (`IN_THEM` in `libraries/wishes/cast.py`): the number belongs to the beds and to the people, and was read only
+  where the person's own words begin with it. The noise they make was called "who moan" (`libraries/sounds/listened.py`). And a piece that only says how many of them are taken is nothing that nobody
+  heard (`demands.unheard`). Tests: `test_how_many_of_the_beds_are_taken`, `test_who_makes_a_sound_is_heard`.
+- **What somebody promises for a deed is given, and never said** (`favor` and `quest` in `libraries/wishes/telling.py`): of a potion and 80 gold only the gold was in the words, and in a quest that is
+  called one not even that. So no player knows what the danger is worth. A toll that a troll demands is no reward. Test: `test_whoever_asks_says_all_that_one_gets`.
+- **A door that somebody only knows of was built** (`demands.TOLD_OF`): a library that is asked before all others takes its words out of the wish, and "a monk knows of a hidden door" became a door and
+  a monk who knows "of". What stands behind "knows of", "tells of" or "asks for" is no thing. Test: `test_what_somebody_only_knows_of_is_no_thing`.
+- **"Marta, a stout innkeeper" was called Stout Innkeeper** (`cast.before_them`, `demands.WHO_IS`): a name was only read behind what somebody is. Before it, with a comma or with "is", it belongs to
+  them too, also in what they do or tell later, and the one before them ends in front of it. "Outside, a guard sleeps" and "Candles, a guard and a dog" name nobody. Test:
+  `test_a_name_before_what_somebody_is_belongs_to_them`.
+- **The name of an area that isn't there was a thing to make** (`aurora_mcp.seen_words`, `whereto.is_title`): preview("The Salt Lantern") drew a lantern when no area was called so yet, it joined the
+  wish, and the yes made it. Words that can only be a name, with a capital in front of each, are found or refused: the error lists the areas and says how a new thing is meant. "The Drunken Sailor" was
+  a sailor in the same way. Test: `test_a_name_that_nobody_knows_is_no_thing_to_make`.
+- **Verbs of a list were things to make** (`wished.DOES`): "one shovels coal" brought a shovel, "a man walks to and fro" a thing of that name. Test: `test_what_they_do_is_no_thing`.
+- **A hint with gaps is a call that nobody makes** (`spoils.brought`): for "a magic sword" the list said `name="its name"` and `effects=[...]`, and whoever has no model to guess the words of an effect
+  made none. Where make_thing lays the item down, the call is ready, with an effect that its words name ("sees the invisible", "against fire"), or +1. Test:
+  `test_an_item_with_magic_has_a_call_that_is_ready`.
+- **Wind was counted as done, though nobody heard it** (`air.py`, `listened.checks`): the grass moved. A demand with two calls is only met when both can be seen in the files. Test:
+  `test_wind_that_nobody_hears_is_not_done`, `test_wind_is_heard_too`.
+- **The noises at the end of a wish were heard by nobody** (`listened.LISTED`, `listened.OWNED`): "Bubbling, hammering and singing." says of nobody that they do it. And "their dog barks" was only a
+  sound, so nobody made the dog. Test: `test_a_list_of_noises_at_the_end_of_a_wish`, `test_an_animal_of_somebody_is_there_and_heard`.
+- **What some of them do was said of all of them** (`deeds.PART`): of twelve kobolds "four guard the entrance", and the call sent all twelve there; the next one, "the others serve the dragon", took
+  them away again. The number before the verb belongs to the deed, for the call and for the check. Test: `test_a_deed_of_some_of_them_is_not_everybodys`,
+  `test_somebody_beside_somebody_is_said_with_him`.
+- **What somebody knows or pays was in no talk and no quest** (`deeds.TELLS`, `favors.py`, `telling.py`): "knows what trolls fear", "wants the spider gone and pays with ..", "gives 80 gold if the way
+  is free" and "asks the player to find it before noon, for 200 gold" were no words for a quest, and of a potion and gold only one was given. "It" is what was said to be lost. 5 gold "from everybody
+  who wants to cross" is a toll. Test: `test_a_favor_is_a_quest`, `test_what_somebody_knows_confesses_or_wants_for_it_is_said`.
+- **What stands before the name was done by nobody** (`cast.TURNED`, `cast.BOTH_DO`): "in the corner sits an old man", "at the gate stand two guards" and "there sits Vivienne" made people who did
+  nothing, for a deed was only looked for behind the name. And of "the bride Elena, .., and the groom Tomas, .., stand in front of a priest" only he stood there. Test:
+  `test_what_stands_before_the_name_is_done_too`, `test_one_verb_for_two`.
+- **One person told in two ways became several** (`cast.introduced`, `demands.known_by`): "the old keeper Osgar, a one-eyed man with a grey beard" were three, and none of them was called Osgar. A
+  trade with a name, and then "a .." between commas, are one, both descriptions go into one line, and what "the keeper" or "Osgar" does three sentences later is theirs. Test:
+  `test_one_person_told_in_two_ways_is_one`, `test_what_is_told_sentences_later_is_still_theirs`.
+- **Somebody was made out of words that are nobody** (`asked.py`, `cast.py`, `demands.whole`): "two clerks count money" brought a Count, "a letter to his wife" a wife, "eat roast boar" a boar, "tells
+  why people fall ill" sick people, and "behind the bar stands Berta" somebody called Bar Stands Berta. A trade that is a verb here has somebody before it and something behind it, who is only told of
+  stands behind "knows who", "a letter to" or "the murderer" of "knows the murderer", and meat is what is eaten or roasted. A phrase begins behind its last verb, never before it. Test:
+  `test_words_that_mean_nobody_make_nobody`, `test_what_stands_before_the_name_is_done_too`, `test_how_many_and_whose_words`.
 - **"The door to the treasure chamber" was the one at its far end** (`libraries/doors/doorways.py`, `front`): of several the nearest one in a straight line was taken, through two walls. Now it is the
   first on foot. An area that is only shown and isn't the first of its module knows no beginning yet, and then `ways.Ways` guesses the lowest open corner: ask `guessed`, and count from its stairs or
   its way out. Test: test_of_several_doors_the_first_one_on_foot_is_meant
@@ -1431,6 +1468,28 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   file only, so nothing was found there, and the same writ said again gave them a second kind of ear. Test: test_it_is_changed_and_goes_without_a_trace.
 - **The old talk offered the writs for ever** (`writs/writing.py`, `left_behind`): somebody got another conversation, which took the writs over, and the old one kept its lines. "Hands out no more
   writs" only cleaned the new one. What nobody speaks any more loses them. Test: test_a_quest_and_a_new_talk_leave_them_there.
+- **A ghost is a blue man, as solid as the innkeeper** (`libraries/people/ghosts.py`, `faces.py`): it got a pale blue skin and white hair, and the portrait of a living sailor with a bottle. No field
+  of a creature lets one see through it: only an effect does, so a script stands in the OnSpawn of whoever has `Ghost` as subrace, in front of the one that was there. The portrait `Ghost_` has a row
+  in the game's table and no picture in the game: `drowghost_` is the one that is there, a man with white hair. For others the answer says that somebody alive is shown. Not tried in the running game
+  yet. Test: `test_ghosts.py`.
+- **The blueprint has what a library gives, and the one who stands in the area has not** (`persons` in `aurora_mcp.py`): the placed copies were brought up to date before the libraries had their turn,
+  so a feat of their own or a script came only to those who were placed later. The copies come last now. And a script in an event needs its file: `shelf.Giver.needs` names it. Test:
+  `test_what_a_library_writes_into_somebody_brings_its_files_and_reaches_who_stands_there`.
+- **A wolf's death counts for the quest until somebody tells the wolf to patrol** (`does` in `libraries/life/living.py`): whoever got something to do lost every variable that begins with `AU_`, also
+  those of a quest, of a text for when they die and the name of the script that ran before one of ours. The scripts stayed and found nothing. A library clears only what it writes itself: `doing.OURS`.
+  Test: `test_what_others_keep_on_somebody_stays_there`.
+- **"Her son Pim" was a woman** (`people.settle`): when his name is known, the words become "Pim her son", without a colon, and "her" was taken for him. Whose somebody is tells nothing of themselves.
+  Test: `test_a_first_name_tells_a_woman_wherever_it_stands`, and of the review `test_her_son_stands_there_by_his_name`.
+- **Five hunters who eat roast boar were five boars** (`people.PICTURED`): the last animal of a sentence said what somebody is. What is eaten, hunted or feared is not. And a gown ends before what its
+  queen does, or no word of it is known. Test: `test_what_somebody_eats_or_hunts_is_not_what_they_are`, `test_what_somebody_wears_ends_before_what_they_do`.
+- **The one who came along got the deed** (`groups.with_somebody`): "a farmer with a dog stands at the door" was a farmer who did nothing, and a dog at the door. If the verb is for one, it is for the
+  first of them. Test: `test_with_whom_somebody_is_does_nothing_for_them`.
+- **A weapon named behind the place got lost** (`doing.HELD`, `cast.plainer`): "he stands at the fire with a crossbow" was taken for somebody he stands with, and "behind the king with clubs" gave the
+  clubs to the king. A weapon goes before the deed when the sentence is read. But the guards of "two guards with bows" are no verb. Test: `test_a_weapon_named_behind_the_place_is_in_their_hands`.
+- **"The king stands in the middle of the room" made a second king** (`living.there_already`): "the room" was already replaced by "room 2", which stayed behind his name, and nobody is called "the
+  king, of room 2". The room is taken off the name and kept as the place. Test: `test_who_goes_to_the_middle_of_the_room_is_nobody_new`.
+- **"The groom Tomas" was a second Tomas** (`whereto.meant_by`): he was made as "Tomas: a groom", and the next call with his trade before the name made a Groom Tomas beside him. A name with a capital
+  behind small words is looked for by itself, also only its first word, as long as one person has it. Test: `test_a_trade_before_a_name_is_nobody_new`.
 - **The innkeeper had the wrong thing in the bag instead of the key** (`fieldbook.py`, "Add Items"): it takes one text, the names with commas between them. A list was turned into a text with brackets,
   and the item that sounded most like that was taken, without a word. Hand over the code of the file as a text. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
 - **The more systems at one event, the deeper their scripts ran inside each other** (`module_check.py`): each of ours runs the one before it, and the game has room for eight that run one inside
@@ -1707,6 +1766,55 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for how often each rarity comes stood in the old one: the usual numbers count there. And an area that fills again gave its finds free for all others. Tests:
   `test_what_somebody_put_into_a_chest_keeps_no_find_away`, `test_a_find_that_nobody_has_any_more_takes_no_turn`, `test_in_a_module_without_rarities_the_usual_ones_count`,
   `test_an_area_that_fills_again_frees_no_find_for_another`.
+- **"A gravedigger digs a grave" is not used, and a boy who hides behind the barrels stands at the door** (`HANDS`, `OBJECT` and `VERBS` in `libraries/life/doing.py`): a list of deeds ends somewhere, and with a word
+  that is missing the place behind it is lost, too. What hands do is one list of verbs and one of what they do it to, and both must be there: "carries a sword" holds it, "picks a lock" is a thief, "a saw" is a tool.
+  Where the game has no movement (hides, leans, lurks, fishes), somebody stands at the place, for that is what one sees. The check of the wish (`DEED` in `deeds.py`) takes the same lists. Test:
+  `test_what_hands_do_and_who_hides`.
+- **The guests of a wedding sit in one another** (`BEHIND` in `arrange.py`): benches came to the free spots nearest to the middle, and a bench is half a meter deep, so the second row stood right at the back of the
+  first one. A piece of furniture has room for itself only; what somebody does with it needs its own. A bench or a pew keeps 0.6 m free behind it now, unless the room is too full for that. Test:
+  `test_who_sits_in_the_second_row_has_room_for_their_knees`.
+- **"A bed in the last chamber" stands in the largest one** (`in_rooms` in `libraries/rooms/housing.py`): `furnish` took a room only from `where`. What stood in `what` was dropped without a word, and
+  a small model writes the user's sentence there. Now it is heard, also two rooms in one sentence, and a room that isn't there is an error that lists those there are. Test:
+  `test_the_room_may_stand_in_the_same_words`.
+- **"Four goblins in the guard room, their chief in the hall behind it", and the chief sits in a side cave** (`called` in `roomsense.py`, `Wish.add` and `Draft.behind` in `libraries/rooms/rooms.py`):
+  a plan kept the kind of each room and forgot what the user called it, so "the hall of the chief" became "Floor", and only a room whose furniture tells what it is was found again. The names are kept
+  beside the tiles now, `Rooms.names`, and count first, however they are said: "the guards' room", "guardroom", "the chief's hall". Where no name fits, the kind of room counts as before. An older
+  version reads the file with the numbers as ever. Tests: `test_roomsense.py`, `test_a_room_keeps_the_name_of_the_wish`, `test_a_room_that_is_there_gets_a_name`.
+- **Two people sleep in one bed** (`Company` in `libraries/life/company.py`, `settle` in `libraries/life/living.py`): a chair that is taken was known by its tag, but whoever sleeps goes to a mark on the bed, and
+  marks were not looked at. So each new call of `make_person` began with the first bed again. Within one call the sleepers knew of each other, but the place where they stand before they lie down was not kept
+  free, and those who found no bed stood in it. Now each has a bed of their own, and for whom none is left the answer says so. Test: `test_each_sleeper_has_a_bed_of_their_own`.
+- **"A sick man lies in the bed" stands in the middle of the room** (`LIES` in `libraries/life/doing.py`): the list of what people do had "sleeps" and not "lies", so neither the deed nor the bed was heard, and "two
+  dogs lie at the fire" lay nowhere near it. It counts as sleeping where a place comes behind it. Not everybody who lies is asleep: the dead, who lies to somebody, who lies in wait, and the key that lies on the
+  table. Test: `test_who_lies_somewhere_is_asleep_there`.
+- **"A hall with a big fire" is refused: the house has no lava** (`GAPS` and `A_FIRE` in `libraries/rooms/rooms.py`): words for one ground can stand in words for another: "fire" among the words for lava refused "a hall with a big fire" in every house, and in a cave "a fire in the middle"
+  became a lake. The other way round "a river of lava" was heard as a river, for water came first in the list, and the answer didn't say that the tileset has no lava. The narrow word comes before the
+  wide one, a thing is a thing and no ground (a fireplace in a house, a campfire in a cave), and what stands in for something is told with "instead of".
+  Test: `test_a_fire_is_no_lava`.
+- **The review misses a sword that lies in the grass, and it is made again and again** (`checks` in `libraries/levels/stash.py`): it looked for what is named only in chests. What lies on the ground is
+  in the `List` of the .git. Test: `test_what_lies_on_the_ground_is_there`.
+- **The cellar under the tavern was a room of the village** (`sites.sites`): "under the tavern there is a cellar with four barrels" was skipped when a later sentence began with "In the cellar", for
+  that one had already made the place, without its way down. The barrels and the smugglers stood in the street. Where a place lies is read first, and who only speaks of it comes after. Test:
+  `test_a_cellar_that_is_spoken_of_twice_lies_where_it_was_said_first`.
+- **"Water along the south" lay anywhere** (`homes.add`, `rooms.Draft.grow`): the list of a wish asked for "water" alone, and new_area didn't look at the side either, though it understood every word.
+  A lake now begins and grows at the side that is said, before or behind it ("in the south lies a lake"). When an answer says "14 corners of water", look on area_map where they are. Test:
+  `test_water_lies_at_the_side_that_was_said`, `test_the_side_of_the_land_is_in_the_call`, `test_land_keeps_the_side_that_was_said`.
+- **Rain made day out of an endless night** (`moods.mood`): the light scheme of the toolset for rain, snow or fog also says that day and night come and go, and set_properties {"Mood": "rain"} wrote
+  that over "always night". Only words that name a time of day change it, "sunset" and "a rainy day" too. Test: `test_weather_leaves_the_time_of_day_alone`.
+- **Shields "on the walls" were said to be missing for ever** (`fittings.py`): no thing is called a wall, so the list asked again and again, and twelve racks hung there. Walls, the floor, the ground
+  and the ceiling are where such a thing is anyway. Test: `test_what_hangs_on_a_wall_is_where_it_was_wished`.
+- **Food was refused, and flowers in a garden were pots** (`housing.into_room`): "bread and wine" for a room without a table came to nothing, for neither lies on a floor. They go to the room that has
+  a table, or one comes along and the answer says so. Under the open sky "flowers" are a flower bed. Test: `test_food_finds_its_table`.
+- **What stands ready in the game was not found by its word** (`furniture.CALLED`, `furniture.UNSEEN`): cobwebs, eggs, a pyre, corpses, a chandelier, smoke, bear skins and a furnace were "no thing
+  that is known", and a web or smoke was refused as a model of which nothing is seen, since it has only threads. Look into the palette before a word is called missing. What somebody stands at counts
+  too, without a list: "under an arch", "around the fountain", and a fire that burns. Test: `test_what_the_game_has_and_no_word_found`, `test_what_somebody_stands_at_is_there`,
+  `test_a_fire_is_a_fire_whatever_it_is_called`.
+- **A name that is too long lost its first word** (`sites.titled`): "the lair of an ancient green dragon" was called "of an Ancient Green Dragon". What is left out now stands behind the "of". Test:
+  `test_what_is_only_painted_or_around_it_is_no_place`.
+- **The land of a side word gave a place its name and its ground** (`sites.around`, `insides.LAND`, `homes.DRAWN`): "a lighthouse on a rocky coast. .. Outside a boat lies on the beach" was one place
+  called Rocky Coast, built as a room, and every call for the lighthouse was refused. What is told of outside gets a place under the open sky with the house behind it, a name that ends with coast,
+  bridge or mountains is never a room, and a painted forest or a mountain of gold is no land. A garden lies outside of its house, and what stands behind the colon of "a temple serves as a hospital:
+  ten beds" inside of it. Test: `test_what_is_outside_of_a_house_is_under_the_open_sky`, `test_a_garden_is_no_room_of_its_house`, `test_what_is_only_painted_or_around_it_is_no_place`,
+  `test_a_house_and_what_is_in_it_behind_a_colon`, `test_land_that_is_only_painted_or_a_heap_is_none`.
 - **The door of a new keep leads nowhere, and nobody could unlock it with its key** (`libraries/doors/doorways.py`, `free_again`): the library life locks such doors and keeps in their variables how
   they were. Whoever gives a door a lock of its own takes that away first, or the first key that is made for it is never asked for. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
 - **Two stools stood in the middle of nowhere** (`interiors.py`): the table that they belong to had found no room, and that alone was told. Seats wait for their table now and stay away with it. Test:

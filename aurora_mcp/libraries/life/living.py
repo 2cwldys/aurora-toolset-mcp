@@ -294,7 +294,7 @@ def sittable(words):
 
 def those_called(root, name, files=()):
     """The numbers in the Creature List of those who are called so: "the king", "the guards". files: of the module, and then "the baker" is also Berta, who was made as "Berta, a baker" """
-    said, those = doing.shorter(name), root.get("Creature List", ())
+    said, those = doing.shorter(name, False), root.get("Creature List", ())  # with its capitals: "the groom Tomas" is Tomas
     found = whereto.meant_by(said, [{str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)} for entry in those])
     return found or (whereto.meant_by(said, [jobs.made_as(files, entry) for entry in those]) if files else [])
 
@@ -320,9 +320,11 @@ def there_already(files, area, sentences, home=True):
     for sentence in sentences:
         rest, does, reacts = reacting.read(sentence, names)
         who = rest.strip(" .:")
+        room = re.search(r"[\s,]*\b(?:of|in|into)\s+(rooms?\s+\d[\d+, and]*)$", who, re.I)  # "the king stands in the middle of room 2": without this a second king stood there
+        who = who[:room.start()] if room else who
         if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who, files if home else ())):
             return None
-        out.append(Wish(sentence, "", len(entries), who, (), tuple(entries)))
+        out.append(Wish(sentence, "", len(entries), who, (), tuple(entries), tuple(roomsense.numbers(room[1])) if room else ()))
     return out or None
 
 
@@ -381,7 +383,7 @@ def settle(plan, area, wishes, placed=None):
     here = [word for word in dict.fromkeys(re.findall(rf"\b(?:{doing.WHERE}) the ([a-z]+)\b", " ".join(wish.who for wish in wishes).lower())) if rows and plan.called_so(area, word, rows)]
     parts = understood(wishes, called([*(name for name, *_ in names_in(root)), *(wish.title for wish in wishes if wish.title)]), ruled, here)
     old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name.startswith("AU_AT")}
-    taken = [spot_of(thing) for thing in root.get("Placeable List", ()) if str(thing.get("Tag", "")) in seated - old]
+    taken = [spot_of(thing) for name in ("Placeable List", "WaypointList") for thing in root.get(name, ()) if str(thing.get("Tag", "")) in seated - old]  # a chair, and the mark on a bed
     days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
     nights, away = [None] * len(parts), {}
     for n, part in enumerate(parts):  # the night may be in another area
@@ -581,7 +583,7 @@ class Writer:
                 at = self.goal(self.area, place, entry, act, False)[0]
         life = doing.applied(tag, act.do, later.do if night else None, at, at_night, post=spot(self.area, place), post_night=night and spot(night[0], night[1]), route=[spot(self.area, one) for one in place.stations],
                              route_night=[spot(night[0], one) for one in night[1].stations] if night else (), says=says, group=group, trade=part.trade, every=every, before=entry, up=up)
-        with_variables(entry, life.variables, lambda name: name.startswith("AU_") and name != "AU_MADE" or name == "NW_GENERIC_MASTER" and life.variables == {})
+        with_variables(entry, life.variables, lambda name: doing.OURS.fullmatch(name) or name == "NW_GENERIC_MASTER" and life.variables == {})
         for field in ("ScriptHeartbeat", "ScriptDialogue"):
             if field in life.scripts:
                 entry[field] = gff.ResRef(life.scripts[field])

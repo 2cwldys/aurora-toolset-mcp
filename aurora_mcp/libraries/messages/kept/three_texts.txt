@@ -10,13 +10,14 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, messages screen_text, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-27, e0f58db2: the first one
 accepted: after update 359, 2026-12-27, e63a2b1f: the answer names the color, and where it goes to
+accepted: after update 383, 2026-12-27, 996fa838: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 12 x 12 tiles
   - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 5, y 55, to 2
-  - 2: Floor, about 6 x 5 tiles, middle at x 30, y 95, to 1
+  - 2: Hall, about 6 x 5 tiles, middle at x 30, y 95, to 1
   - Exit 1 at tile (0, 5)
   - Doors: in 1 doorways
   - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches, 1 chest. Spots: open floor 48 x 38 m around 29.8, 95

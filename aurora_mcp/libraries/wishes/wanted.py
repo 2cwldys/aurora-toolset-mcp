@@ -16,7 +16,7 @@ FEW, MOST = 8, 24  # people of a place that shall be full. More of them in one a
 OTHERS = r"people|folk|villagers?|towns(?:folk|people|m[ae]n)|locals?|citizens?|guests?|patrons?|customers?|visitors?|servants?|crowds?|onlookers?|\w+keepers?"  # a cook is a servant, too
 HOMES = r"['’]s?\s+(?:[\w-]+ )?(?:cottage|house|hut|cave|camp|shop|lair|den|home|cabin|workshop|smithy|tower|hideout|hall|farm|tent|room|inn|tavern|mill)\b"  # a witch's hut has a witch
 DOES = re.compile(r"\b(?:who|which|that|he|she|it|they)\s+(?:(?:\w+ly|just|only|always|often|still|also|never)\s+)?$", re.I)  # then a verb follows
-SOME_OF = r"(?:full|groups?|pairs?|crowds?|couple|dozen|lots?|plenty|number|bands?|gangs?|bunch|kinds?|sorts?|filled) of (?:the |a |an )?$"
+SOME_OF = r"(?:in front|full|groups?|pairs?|crowds?|couple|dozen|lots?|plenty|number|bands?|gangs?|packs?|swarms?|herds?|flocks?|hordes?|litters?|squads?|troops?|ghosts?|spirits?|skeletons?|zombies?|bunch|kinds?|sorts?|filled) of (?:the |a |an )?(?:[a-z]+ )?$"
 
 
 def blank(hit):

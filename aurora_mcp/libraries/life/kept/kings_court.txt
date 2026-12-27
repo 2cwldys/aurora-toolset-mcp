@@ -6,11 +6,11 @@ call: preview(area="Throne Room")
 also: shown first, and made after a yes
 drawn: Throne Room | people 3 of 10, the tallest 40 %, blocked 0 %, bright 81, black 0 %, darkest corner 34, fills 100 x 82 %
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-25, c5a17868: how its preview looks is kept, too
 accepted: after update 291, 2026-12-26, 1bdfd757: both lines of work that came together changed it: guests with faces, sexes and clothes of their own, and the reactions of update 284. Read as a whole
 accepted: after update 321, 2026-12-26, 4448b855: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 0d9d5b36: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 358, 2026-12-26, 86a4f69f: since patrols are checked: the made-up game has guards without scripts, and the check says that such a guard does not go back to its post. The guards of the real game bring the script along
+accepted: after update 383, 2026-12-27, 3e3c83a4: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
@@ -165,7 +165,7 @@ module
     placeable plc_chstdrwrs: at 14.5 49.0, 270°
     placeable plc_couch: at 5.4 49.0, 90°
     placeable plc_thronegood: at 7.0 13.5, 90°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
-    placeable tm_pl_candle06: at 5.6 51.1, 0.9 up, 4°
+    placeable tm_pl_candle06: at 5.6 51.1, 0.9 up, 354°
     placeable tm_pl_candle06: at 20.6 18.0, 0.7 up, 18°
     placeable tm_pl_candle06: at 23.9 18.0, 0.7 up, 75°
     placeable tm_pl_fireplace1: at 10.5 44.8, 180°, 0.62 times as large

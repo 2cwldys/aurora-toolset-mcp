@@ -97,6 +97,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 
 AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody or an item than one sees: tells(entry) -> [(title, words)] for the card beside the picture
+SEE_THROUGH = Hook("scenes.SEE_THROUGH", tools=False)  # libraries that know through whom one sees in the game, which no model says: clear(entry) -> bool. The preview draws them so
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
@@ -253,7 +254,7 @@ class Stage:
                 DOLLS.clear()
             DOLLS[self.print, key] = self.dolls[key]
         made, file, low, high = self.dolls[key]
-        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
+        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start, **({"clear": True} if any(clear(fields) for clear in SEE_THROUGH) else {})}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
                      ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields), functools.partial(self.planned, fields))
 

@@ -364,6 +364,8 @@ class Reader:
         if re.match(r"(?:no|without)\b", text):
             return None
         text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
+        for said, named in ((r"\b(?:(?:death|skull|bone)(?:'s)?[ -](?:head )?mask)$", "mask of the skull"), (r"(?<!moonstone )\b(?:(?:face|leather|cloth|beaked|long|plague|bird) )*mask$", "mask of persuasion"), (r"\bgoggles$", "goggles of night")):
+            text = re.sub(said, named, text)
         text = wardrobe.spaced(text, self.items)
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
@@ -455,7 +457,7 @@ class Reader:
         """Who it is and how it looks"""
         self.text = f" {piece} "
         who = who_ends(self.text)
-        if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for k in KINDS.values()] + list(RACES.values()))})\b", self.text[:who]) and (hit := self.monster()) and hit[0].start() < who:
+        if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for name, k in KINDS.items() if name != 'Ghost'] + list(RACES.values()))})\b", self.text[:who]) and (hit := self.monster()) and hit[0].start() < who:
             self.beast = self.armed_so(hit[1])  # first of all, for a black bear has no black skin and an orc shaman is no druid
             who = min(who, does_what(self.text, hit[0]) or who)  # "a troll guards the bridge" is no guard
             self.blank(*hit[0].span())
@@ -637,6 +639,7 @@ PICTURED = tuple(re.compile(rf"(?:(?<![\w-])(?=\w)|(?=,)){pattern}(?![\w-])", re
     rf"(?:,|and|with|bearing|showing|has|having|carrying)\s+(?P<out>(?:an?|the|two|three|his|her|its)?\s*{BEAST}(?: (?:{DRAWN}))?(?: \w+ly)? (?:on|across|over|into|onto)) (?P<keep>(?:his|her|its|their|the|an?|each|both) (?:[\w-]+ ){{0,3}}?(?:{WORN_THERE}))",
     rf"(?P<out>(?:{DRAWN}|decorated|adorned|marked|covered) with (?:an?|the|two|three|many)?\s*{BEAST})",
     rf"(?:{PICTURE}|heads?|skulls?|masks?) (?P<out>(?:of|like|showing|in the (?:shape|form) of) (?:an?|the|two|three)?\s*{BEAST})",
+    rf"(?:eat|hunt|roast|skin|grill|carv|butcher|kill|slay|fear)(?:e?s|e|ing|ed)? (?P<out>(?:an?|the|some|two|three|four)?\s*(?:(?:roast(?:ed)?|grilled|fried|smoked|cold) )?{BEAST})",
     rf"(?P<out>{BEAST}) (?P<keep>(?:emblems?|crests?|sigils?|symbols?|motifs?|patterns?|badges?|tattoos?))"))
 
 
@@ -775,6 +778,8 @@ class Sentence:
             last = read.things[-1] if read.things else None
             if not piece:
                 continue
+            if joint and (does := re.search(rf"\s+(?:{groups.DEEDS})(?:e?s)?{groups.END}.*$", piece)) and not read.thing_in(piece) and read.thing_in(piece[:does.start()].strip()):  # "a queen in a golden gown plays the same scene"
+                self.beyond, read.unused, piece = [*self.beyond, does[0].strip()], [*read.unused, does[0].strip()], piece[:does.start()].strip()
             if thing := read.thing_in(piece):
                 if joint.startswith("and") and last and last.what == "clothes" and last.look and not last.extras and thing.kind in WORN and color_of(thing.look):  # "in red and black armor"
                     thing.look, thing.extras = last.look, [f"{thing.look} trim"]
@@ -858,7 +863,8 @@ class Sentence:
         whole = self.whole
         for part in self.beyond:  # "a bard sings for the queen" is no woman because of her, but "a bard sings her song" is one
             whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
-        whole = re.sub(r"^((?:[^:.,;]{1,40}:)?\s*)(?:his|her)\s+(?=[\w-])", r"\1", whole, flags=re.I)  # "Pim: her son" is no woman: "her" is somebody else there
+        named = rf"|\s*(?:[\w'’-]+\s+){{0,2}}?{re.escape(self.first_name().lower())}(?![\w-])" if self.first_name() else ""
+        whole = re.sub(rf"^((?:[^:.,;]{{1,40}}:{named})?\s*)(?:his|her)\s+(?=[\w-])", r"\1", whole, flags=re.I)  # "Pim: her son" and "her son Pim" are no woman: "her" is somebody else there
         said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", whole))]
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.fullmatch(LADIES, self.first_name(), re.I):
@@ -895,6 +901,8 @@ class Sentence:
         values |= classes
         if side := read.side or (read.job.side or "Commoner" if fresh and not read.beast and read.job else "Commoner" if fresh and not read.beast else ""):
             values["Faction"] = side
+        if values.get("Subrace") == "Ghost":  # ghosts.py
+            self.told.append("in the game one sees through " + ("them" if self.many > 1 or not self.sexed else "her" if self.female else "him"))
         if fresh and not read.beast:
             values |= self.picture_and_voice(kind)
         elif people:
@@ -914,7 +922,7 @@ class Sentence:
         if inner:
             read.unused = [" ".join(word for word in one.split() if word not in inner) for one in read.unused]
             self.told.append(f"{', '.join(map(repr, dict.fromkeys(inner)))} can show only in what {'they say' if self.many > 1 else 'is said'}")
-        own = {*str(title).lower().split()}  # "Berta: a baker. Berta bows"
+        own = {*str(title).lower().split(), *(("dead",) if read.kind == "Ghost" else ())}  # "Berta: a baker. Berta bows"
         unused = [" ".join(word for word in one.split() if word.lower() not in own) for one in read.unused]
         return Person(code if fresh else self.code, title, base, values, wears, self.many, self.told, [one for one in unused if one])
 
@@ -947,13 +955,14 @@ class Sentence:
         does = read.called or next((name for name, _ in read.classes), "").lower() or (singular(kin[0].lower()) if kin else "woman" if self.female else "man" if self.sexed else "")
         if read.beast:
             what, does = "child" if self.many > 1 and not self.sexed and read.beast["resref"].lower() in crowds.KIDS else read.kin or read.beast["path"][-1].lower(), read.called
+            what = f"ghost {what}" if read.kind == "Ghost" else what
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
         elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
             named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
-            what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
+            what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:[\w-]+ )*?(?:wo)?man\b", self.heads) else ""  # "a tall dark-skinned woman" is a Tall Woman
         elif not what and (not does and not read.ranked or does in ("man", "woman") and re.search(BOTH, self.text)):
             what, does = "commoner" if does or re.search(r"\b(?:people|persons|living)\b", self.text) else "stranger", ""
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))
@@ -1053,9 +1062,11 @@ class Sentence:
         wanted = {role: max(1.0, 3.0 - 0.8 * n) for n, role in enumerate(roles)}
         hair = self.shade_of(read.hair or (kind.values.get("Hair", "") if kind else ""))
         wanted |= {word: 1.3 for word in read.tags & (faces.BEARDS | {"bald", "hood", "long", "short", "curly", "ponytail", "braids", "dreadlocks"})} | ({hair: 1.4} if hair else {})
-        wanted |= ({"old": 2.0} if "old" in read.tags else {}) | ({"horns": 4.0, "evil": 1.0} if kind and "horns" in kind.head else {}) | ({read.kind.lower(): 9.0} if read.kind in ("Drow", "Duergar") else {})
+        wanted |= ({"old": 2.0} if "old" in read.tags else {}) | ({"horns": 4.0, "evil": 1.0} if kind and "horns" in kind.head else {}) | ({read.kind.lower(): 9.0} if read.kind in ("Drow", "Duergar") or read.kind == "Ghost" and self.seen_at_once() <= {"white", "gray"} else {})
         wanted |= {"dark": 3.0} if re.search(r"\b(?:dark|ebony|brown)\b", read.skin) else {}
         number, picture = faces.portrait(self.race.lower(), self.female, wanted, self.seed, self.haks, self.seen_at_once())
+        if read.kind == "Ghost" and picture and picture != faces.NAMED["ghost m"]:
+            self.told.append("the portrait is of somebody alive: the game has one of a ghost, a man with white hair")
         _, voice = faces.voice(self.race.lower(), self.female, roles, self.seed, self.haks)
         return ({"Portrait": picture} if picture else {}) | ({"Sound Set": voice} if voice else {})
 

@@ -25,6 +25,13 @@ class Demands(unittest.TestCase):
         self.assertEqual([one.words for one in said], ["lighthouse with two red lamps", "keeper who sings", "scary"])
         self.assertEqual([(one.kind, one.state, bool(one.why)) for one in said], [("", demands.OPEN, True)] * 2 + [("", EYES, False)])  # no file can say what is scary
 
+    def test_what_somebody_only_knows_of_is_no_thing(self):
+        """"A monk knows of a hidden door" made a door, for a library that is asked before all others took it out of his mouth"""
+        door = lambda wish, so_far=(): [Demand("a hidden door", "thing", start=wish.find("a hidden door"))] if "a hidden door" in wish else []
+        with mock.patch.object(demands, "WHOLE", (door,)):
+            self.assertEqual([one.words for one in demands.heard("A monk knows of a hidden door") if one.kind == "thing"], [])
+            self.assertEqual([one.words for one in demands.heard("A monk stands at a hidden door") if one.kind == "thing"], ["a hidden door"])
+
     def test_a_library_hears_what_it_knows(self):
         said = self.of(WISH, lamps)
         self.assertEqual([(one.words, one.kind, one.many) for one in said], [("lighthouse", "", 1), ("two red lamps", "thing", 2), ("red", "looks", 1), ("keeper who sings", "", 1), ("scary", "", 1)])
@@ -71,7 +78,8 @@ class Demands(unittest.TestCase):
 
     def test_how_many_and_whose_words(self):
         for wish, noun, words, many in (("put three old lamps there", "lamps", "three old lamps", 3), ("a row of lamps", "lamps", "a row of lamps", 2), ("many candles", "candles", "many candles", demands.MANY), ("a dozen lamps", "lamps", "a dozen lamps", 12),
-                                        ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1)):
+                                        ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1), ("the three guards", "guards", "three guards", 3), ("a pack of four wolves", "wolves", "four wolves", 4), ("thirty barrels", "barrels", "thirty barrels", 30),
+                                        ("two dwarves stir, two roll barrels", "barrels", "barrels", 2), ("a chest that holds two rings", "rings", "two rings", 2), ("behind the bar stands Berta", "Berta", "Berta", 1), ("on the throne sits King Aldric", "Aldric", "King Aldric", 1)):
             start = wish.index(noun)
             said = wish[demands.whole(wish, start):start + len(noun)]
             self.assertEqual((said, demands.number(said, noun)), (words, many), wish)

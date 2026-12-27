@@ -110,6 +110,8 @@ ELSE = ((r"market\w*|bazaar|square|quarter|district|wharf|piers?|port|slums|aren
 ROOMS_OF = ((r"thron\w*", CASTLE[1:]), (r"king\w*|queen\w*|royal|prince\w*|noble\w*|lords?|dining|banquet\w*|feast\w*|ball ?room|great hall|grand hall|halls?|library|jails?|prisons?|knight\w*|treasur\w+|vaults?|armou?ry|arsenal|torture\w*|council|war ?room|museum|gallery|observatory|laborator\w+|archives?|refectory|sanct\w+", CASTLE),
             (r"catacombs?", [("tdc01", 10, 8, "a crypt with six chambers, one large", "crypt, dark, torch light")]), (r"tunnels?|lairs?", CAVE))
 HEAD = re.compile(r"\b(?:of|in|on|by|with|near|at|to|under|below|behind|and|from|for)\b", re.I)
+# as the last word of a name these are the land itself, whatever is told of a house on it: "Rocky Coast" with "a house" is no parlor
+LAND = re.compile(r"\b(?:coasts?|shores?|cliffs?|mountains?|canyons?|ravines?|gorges?|wilds|wilderness|moors?|heath|highlands?|lowlands?|outskirts|borderlands?|battle ?fields?|cross ?roads|vineyards?|orchards?|parks?|pastures?|bridges?)\W*$", re.I)
 
 
 # whole buildings of a tileset have no open ground. Where the rooms are described, too, such a place needs another one
@@ -174,7 +176,7 @@ def fitting(name, rooms="", mood=""):
     where = [(hit[1], False) for part in (rooms, mood) for hit in WITHIN.finditer(part)]
     beside = "outside" if side_by_side(rooms) else ""
     for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), *where, (beside, False), (one_place(rooms), True), (rooms, False), (mood, False)):
-        if hits := [(hit.end() if last else hit.start(), roof) for roof, kind in ((False, SKY), (True, ROOF), *([(True, TRADE)] if last else [])) for hit in kind.finditer(part)]:
+        if hits := [(hit.end() if last else hit.start(), roof) for roof, kind in ((False, SKY), (True, ROOF), *([(True, TRADE), (False, LAND)] if last else [])) for hit in kind.finditer(part)]:
             roof = (max if last else min)(hits)[1] or bool(re.search(r"\b(?:interior|inside|indoors)\b", text))
             break
     else:

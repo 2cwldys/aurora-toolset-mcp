@@ -14,12 +14,16 @@ import speaking
 from demands import MISSING, THERE, WRONG, Demand
 
 DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
-                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b", re.I)
+                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
+                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|crouch(?:es|ing)?|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE})\b)", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
 PLACE = re.compile(rf"\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are)\b)[\w'’-]+)?)", re.I)
+BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with)\s*(?=\s(?:an?|the|his|her|their|two|three|four)\s|\s*[A-Z]|\s*$)")
 OBJECT = re.compile(r"\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
-TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks? for|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
+PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
+JUST_BEFORE = re.compile(PART.pattern + "$", re.I)
+TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks? for|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
 SHE = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|aunt|witch|bride)$", re.I)
 HIM = re.compile(r"\b(?:him|her)$", re.I)
@@ -27,7 +31,7 @@ TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves
 # what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
 FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("play", "cheer", "dance", "laugh"), "guard": ("guard", "patrol", "stand"), "stand": ("stand", "guard", "talk", "work", "drink", "cheer", "laugh", "beg", "play"),
         "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
-OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "eat": "drink", "feast": "drink"}
+OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "crouch": "stand", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6, "before": 7}  # meters. For all else NEAR
 NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
@@ -50,8 +54,9 @@ def spoken_of(wish, so_far):
     """[(a person's demand, where the words about them end)]: up to the next one, or to the end of the sentence"""
     folk = [one for one in so_far if one.kind == "person" and one.many]
     taken, out = [(one.start, one.end) for one in so_far if one.kind == "person"], []
-    for one in folk[:]:  # "The harbor master tells of a ship", three sentences later
-        for hit in re.finditer(rf"\b(?:the|his|her|their)\s+(?:[\w-]+\s+)?{re.escape(furniture.one_of(one.words.split()[-1]))}s?\b(?!['’])", wish[one.end:], re.I):
+    for one in folk[:]:  # "The harbor master tells of a ship", three sentences later. And of "the smith Borin" both, "the smith" and "Borin"
+        noun, *name = demands.known_by(one.words)
+        for hit in re.finditer(rf"\b(?:the|his|her|their)\s+(?:[\w-]+\s+)?{re.escape(furniture.one_of(noun))}s?\b(?!['’])" + (rf"|(?-i:\b{re.escape(name[0])}\b)(?!['’])" if name else ""), wish[one.end:], re.I):
             start, end = one.end + hit.start(), one.end + hit.end()
             if all(end <= a or start >= b for a, b in taken):
                 taken.append((start, end))
@@ -89,12 +94,15 @@ def hears(wish, so_far=()):
             out.append(Demand(wish[start:end], kind, many, about, start, how=how))
 
     for one, till in folk:
-        who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)  # they stand there already when this is asked for
+        who = demands.the_one(one.words)  # they stand there already when this is asked for
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
         for hit in HAPPENED.finditer(wish, one.end, till):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in TELLS.finditer(wish, one.end, till):
-            add(begin(hit.start()), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=""))
+            end = hit.end()
+            if end == till and re.search(r"\b(?:who|what|how|why|where|of|about|that)\s*$", hit[0], re.I):  # "knows who the murderer was": he is part of what is known
+                end = till + len(re.match(r"[^,.;:!?\n]*", wish[till:])[0])
+            add(begin(hit.start()), end, "talk", one.words, 1, WRITE.format(who=who, more=""))
         for hit in SOME.finditer(wish, one.end, till):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
@@ -105,25 +113,28 @@ def hears(wish, so_far=()):
                 continue  # "the teacher speaks to six pupils who sit at desks": it is they who sit
             if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or re.match(r"\s+of\b", wish[hit.end():]) and not re.search(r"(?:s|ing)$", hit[0], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):
                 continue
-            end = hit.end()
-            if way := FAR_FROM.match(wish, end, till):
+            end, before = hit.end(), ""
+            if (near := BESIDE.match(wish, end, till)) and (mate := next((other for other in so_far if other.kind == "person" and near.end() <= other.start <= near.end() + 1), None)):  # "stand in front of a priest": he is somebody himself
+                before = f" {near[0].strip()} {demands.the_one(mate.words)}"
+            elif way := FAR_FROM.match(wish, end, till):
                 end = way.end()
             else:
                 if not PLACE.match(wish, end, till) and (what := OBJECT.match(wish, end, till)):
                     end = what.end()
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
-            what = wish[hit.start():end]
+            what, end = wish[hit.start():end] + before, mate.end if before else end
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
                 what = what[:him.start()] + re.sub(rf"^{demands.FIRST}\s+", "the ", other, flags=re.I)
-            add(begin(hit.start()), end, "doing", one.words, 1, with_place(f'make_person(area="AREA", who="{who} {what}")', what))
+            some = JUST_BEFORE.search(wish, one.end, hit.start())  # "four guard the entrance" of the twelve: so many do it, and no more
+            add(some.start("many") if some else begin(hit.start()), end, "doing", one.words, 1, with_place(f'make_person(area="AREA", who="{who} {what}")', what))
     for hit in re.finditer(rf"\b(?P<who>he|she)\s+(?P<tells>{TELLS.pattern})", wish, re.I):  # "When one brings him the news, he tells the way he was robbed": nobody is named in the whole sentence
         if before := [one for one, _ in folk if one.start < hit.start() and getattr(one, "many", 1) == 1 and not re.search(r"\bones?$", one.words, re.I) and bool(SHE.search(one.words)) == (hit["who"].lower() == "she")]:
-            who = re.sub(rf"^{demands.FIRST}\s+", "the ", before[-1].words, flags=re.I)
+            who = demands.the_one(before[-1].words)
             add(*hit.span("tells"), "talk", before[-1].words, 1, WRITE.format(who=who, more=""))
     for hit in CHOICE.finditer(wish):
         if before := [one for one, _ in folk if one.start < hit.start()]:
-            add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=re.sub(rf"^{demands.FIRST}\s+", "the ", before[-1].words, flags=re.I), more=", with one answer of the player for each choice"))
+            add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=demands.the_one(before[-1].words), more=", with one answer of the player for each choice"))
     if folk:
         for hit in ALL_TALK.finditer(wish):
             add(*hit.span(), "talk", "everybody", 1, 'make_person(area="AREA", who="everybody has something to say")')
@@ -135,6 +146,8 @@ def act_of(verb):
     """A word of doing.ORDER for "sits", "kneeling" or "serve" """
     low = verb.lower()
     stem = re.sub(r"(?:ing|es|s|e)$", "", low)
+    if low in doing.HANDS.split() or re.fullmatch(doing.forms(doing.HANDS), low):
+        return "work"
     if its := next((do for word, do in OTHERS.items() if stem.startswith(word) or word.startswith(stem) and len(stem) > 2), None):
         return its
     return next((do for do, said in doing.VERBS.items() for form in (low, f"{low}s", f"{low}es") if re.match(rf"(?:{said})(?!\w)", f"{form} the food")), "")
@@ -179,7 +192,8 @@ def deed(demand, files, areas):
     if place and HIM.match(place["what"]):  # the call that brings it says who "him" is
         place = PLACE.search(demand.how.partition('who="')[2], len(demand.about)) or place
     noun = re.sub(r"\W+$", "", demand.about).split()[-1].lower()
-    many = min(demand.many, len(those)) if not verb else min(demands.number(demand.about, noun), len(those))
+    part = PART.match(words)
+    many = min(demand.many, len(those)) if not verb else min(demands.number(part["many"], "x") if part else demands.number(demand.about, noun), len(those))
     good, open_, wrong = 0, 0, []
     for area, entry in those:
         points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}

@@ -116,6 +116,25 @@ class Words(unittest.TestCase):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
 
+    def test_what_hands_do_and_who_hides(self):
+        """A gravedigger who digs, a boy who hides, four who play cards: the words were left over, and with them the place where it is done"""
+        for sentence, rest, act in (("a gravedigger who digs a grave", "a gravedigger", ("work", "", "")), ("two men chop wood at the table", "two men", ("work", "at", "table")), ("a farmer milking her cows", "a farmer", ("work", "", "")),
+                                    ("a porter carries heavy sacks", "a porter", ("work", "", "")), ("a boy hides behind the altar", "a boy", ("stand", "behind", "altar")), ("a sailor leaning against the bar", "a sailor", ("stand", "against", "bar")),
+                                    ("four dwarves play cards at the table", "four dwarves", ("sit", "at", "table")),
+                                    ("two children chase each other around the altar", "two children", ("patrol", "around", "altar"))):
+            self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
+        for sentence in ("a carpenter with a saw", "a guard in hide armor", "a thief who picks a lock", "a knight who carries a sword", "a witch with her brew", "a guard leaning on his spear", "a hunter who sells hides"):
+            self.assertFalse(self.understood(sentence)[1], sentence)
+        self.assertEqual((self.understood("a widow who weeps at the altar")[1], self.understood("a widow who weeps at the altar")[2].says), (("", "at", "altar"), ("*weeps*",)))
+
+    def test_who_lies_somewhere_is_asleep_there(self):
+        """"A sick man lies in the bed" stood in the middle of the room, and "two dogs lie at the fire" anywhere but there: nobody knew the word"""
+        for sentence, rest, act in (("a sick man lies in the bed", "a sick man", ("sleep", "in", "bed")), ("two dogs lie at the fire", "two dogs", ("sleep", "at", "fire")), ("a wolf lying beside the campfire", "a wolf", ("sleep", "beside", "campfire")),
+                                    ("a drunkard who lies asleep next to the table", "a drunkard", ("sleep", "next to", "table"))):
+            self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
+        for sentence in ("a dead man lies in the street", "a liar who lies to everybody", "a thief lies in wait near the door", "a guard with a key that lies on the table", "a man with a lie on his lips"):
+            self.assertNotEqual((self.understood(sentence)[1] or ("",))[0], "sleep", sentence)
+
     def test_what_is_no_doing(self):
         for sentence in ("a smith with a hammer on the anvil", "a nun with a white robe on the altar", "an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
             with self.subTest(sentence):
@@ -126,6 +145,13 @@ class Words(unittest.TestCase):
         for said in ("a harbor master who walks from the quay to the inn and back", "a harbor master walks from the quay to the inn and back again"):
             rest, _, does = self.understood(said)
             self.assertEqual((rest, does.day.do, does.day.stations), ("a harbor master", "patrol", ("quay", "inn")), said)
+
+    def test_a_weapon_named_behind_the_place_is_in_their_hands(self):
+        """"He stands at the fire with a crossbow" was taken for somebody he stands with, and there was no crossbow"""
+        for said, rest, act in (("the master of the hunt stands at the fire with a crossbow", "the master of the hunt with a crossbow", ("stand", "at", "fire")), ("two trolls stand behind the king with clubs", "two trolls with clubs", ("stand", "behind", "king")),
+                                ("a hunter sits at the fire with a spear and a shield", "a hunter with a spear and a shield", ("sit", "at", "fire")), ("a man stands at the bar with a friend", "a man", ("stand", "at", "bar"))):
+            self.assertEqual(self.understood(said, "king")[:2], (rest, act), said)
+        self.assertEqual(self.understood("two guards with bows")[0], "two guards with bows")
 
     def test_talk_laughter_and_lines(self):
         rest, act, does = self.understood("four noble guests who sit at the table, talk with each other and laugh")
@@ -251,6 +277,18 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_what_others_keep_on_somebody_stays_there(self):
+        """The variables of a quest, of a text for when somebody dies and of a ghost begin with AU_ as well. Whoever got something to do lost them all, and the scripts that read them stayed without"""
+        plan, area, *_ = self.hall()
+        self.settle(plan, area, ("a farmer dances", "commoner"))
+        root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
+        others = {"AU_QUEST_1": "kill | Wolf", "AU_NEXT_QUEST": "nw_c2_default7", "AU_SHOWS": 1, "AU_SHOW_1": "when=dies | text=Gone.", "AU_GHOST_NEXT": "nw_c2_default9"}
+        living.with_variables(root["Creature List"][0], others)
+        plan.kept(f"{area}.git", root, kind)
+        self.settle(plan, area, Wish("sweeps the floor", entries=(0,), title="Farmer"))
+        values = self.people()[0][1]
+        self.assertEqual((values["AU_DO"], {name: values.get(name) for name in others}), ("sweep", others))
+
     def test_everybody_answers_and_not_all_the_same(self):
         """A hall, a ship's crew, a temple: "do their dialogue" left all but the first few silent"""
         for crowd in ((("ten servants", "commoner", 10, "Servant"), ("a cook", "commoner", 1, "Cook")), (("four sailors", "commoner", 4, "Sailor"), ("the captain", "guard", 1, "Captain")),
@@ -445,7 +483,7 @@ class Places(World):
             self.assertEqual(living.where(plan, "a", None, [part("cook", "a cook", ()), part("servant", "his helper", ())], [work, None], things), [kitchen, kitchen])  # nobody said where: then where most of them have what they need
 
     def test_who_only_plays_makes_music(self):
-        for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
+        for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "sit")):
             self.assertEqual(doing.understood(said)[1].day.do if doing.understood(said)[1].day else "", what, said)
 
     def test_children_who_play_are_no_bards(self):
@@ -793,6 +831,20 @@ class Places(World):
         there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
         self.assertEqual(tables(), [(5, 5)])
 
+    def test_each_sleeper_has_a_bed_of_their_own(self):
+        """Who came with the next call lay down in the first bed again, inside of somebody. And those for whom no bed was left stood where the first ones had stood"""
+        plan, area, layout, _ = self.hall("a bedroom")
+        beds = [thing for thing in layout.things if thing.role in ("large bed", "bed", "bunk")]
+        self.assertTrue(beds)
+        said = [self.settle(plan, area, ("a commoner who sleeps in the bed", "commoner", 1, f"Sleeper {n}")) for n in range(len(beds) + 1)]
+        people = self.people()
+        spots = [(round(entry["XPosition"], 1), round(entry["YPosition"], 1)) for entry, _ in people]
+        self.assertEqual(len({*spots}), len(beds) + 1, spots)
+        marks = [str(values["AU_AT"]) for _, values in people if "AU_AT" in values]
+        self.assertEqual((len(marks), len({*marks})), (len(beds), len(beds)))
+        self.assertFalse([one for one in said[:-1] if "no free bed" in str(one)])
+        self.assertIn("no free bed for", str(said[-1]))
+
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""
         for words in ("twelve people", "some folk", "six townspeople", "old people", "four neighbors", "onlookers"):
@@ -1093,6 +1145,13 @@ class Calls(World):
             self.assertEqual(str(self.call(**more)["king"]["AU_DO"]), "sit", more)
             self.assertEqual((len(self.root["Creature List"]), len(self.lived), self.placed), (1, 1, []), more)
             self.call("the king dances")
+
+    def test_who_goes_to_the_middle_of_the_room_is_nobody_new(self):
+        """"The king stands in the middle of the room" made a second king: the words for the room were taken for his name"""
+        self.call("a king who dances\ntwo guards at the door")
+        self.assertEqual(str(self.call("the king stands in the middle of the room")["king"]["AU_DO"]), "stand")
+        self.call("the guards stand in the middle of the room")
+        self.assertEqual((len(self.root["Creature List"]), self.placed), (3, []))
 
     def test_the_king_in_other_clothes_is_that_king(self):
         """"The king in a blue robe sits on the throne" made a second king beside the first one"""

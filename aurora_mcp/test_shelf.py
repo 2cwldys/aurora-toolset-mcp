@@ -643,11 +643,28 @@ class Server(unittest.TestCase):
         with mock.patch.dict(os.environ), paper.opened(test_smallgame.world()) as module, mock.patch.object(shelf, "GIVERS", [scar]):
             module.call("new_area", name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
             module.call("preview", what="King Aldric: a king with a scar\na cook")
-            self.assertEqual((asked, seen), ([], [("King Aldric", "deep")]))
+            self.assertEqual((asked, seen), ([], [("King Aldric", "deep"), ("Cook", None)]))
             self.assertIn("A scar for each.", str(module.call("make_person", who="King Aldric: a king with a scar\na cook", area="Hall")))
             module.call("make_person", who="red hair", name="King Aldric")
         self.assertEqual(asked, [([("king_aldric", "deep", "King Aldric", None), ("cook", None, "Cook", None)], ["cook", "king_aldric"], "my_things"),
                                  ([("king_aldric", None, "King Aldric", "King Aldric")], ["cook", "king_aldric"], "my_things")])
+
+    def test_what_a_library_writes_into_somebody_brings_its_files_and_reaches_who_stands_there(self):
+        """A script in an event is nothing without its file. And who stood in the area already was brought up to date before the libraries had their turn: the blueprint had the script, and the one that players meet had not"""
+        def give(fields, gift, files, haks, title):
+            if gift:
+                fields["ScriptSpawn"] = gff.ResRef("zz_deep")
+            return []
+        scar = shelf.Giver(lambda line, haks: (line.replace(" with a scar", ""), "deep" if "scar" in line else None), give, lambda gift: "",
+                           needs=lambda fields: {"zz_deep.nss": b"void main() {}", "zz_deep.ncs": b"NCS V1.0"} if str(fields.get("ScriptSpawn")) == "zz_deep" else {})
+        with mock.patch.dict(os.environ), paper.opened(test_smallgame.world()) as module, mock.patch.object(shelf, "GIVERS", [scar]):
+            module.call("new_area", name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+            module.call("make_person", who="a cook", area="Hall")
+            self.assertNotIn("zz_deep.ncs", aurora_mcp.own_files())
+            module.call("make_person", who="red hair with a scar", name="Cook")
+            files = aurora_mcp.own_files()
+        there = [str(one["ScriptSpawn"]) for one in module_check.load_gff(files["hall.git"])[0]["Creature List"]]
+        self.assertEqual((str(module_check.load_gff(files["cook.utc"])[0]["ScriptSpawn"]), there, files.get("zz_deep.ncs")), ("zz_deep", ["zz_deep"], b"NCS V1.0"))
 
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):

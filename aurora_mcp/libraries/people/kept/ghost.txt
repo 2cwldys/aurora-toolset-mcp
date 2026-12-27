@@ -1,0 +1,50 @@
+# A ghost in a hall: one sees through them, the script that does so stands in the module, and what the game has no picture for is said
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_person(who="a ghost of an old woman, says \"Who goes there?\"", area="Hall")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, people shelf.FOLK, people shelf.GIVERS, rooms shelf.PLANNERS
+accepted: after update 383, 2026-12-27, c40c260b: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Empty hall, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Old Ghost Woman', blueprint old_ghost_woman: Human woman, Ghost, Commoner 1, True Neutral. Chosen or said: head 16; skin pale blue; hair white; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Beige Conjurer's Robe. In the game one sees through her. The portrait is of somebody alive: the game has one of a ghost, a man with white hair. Spoken to, in the conversation old_ghost_woman, it says 'Who goes there?'.
+  - Placed in hall and saved, nothing more to do: OK: creature Old Ghost Woman at (20, 20) m.
+  - new item beige_conjurers (Beige Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 1 (brown)
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_ghost.nss: as in libraries/people/scripts
+  beige_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 1, Cloth2Color 1, Leather1Color 1, Leather2Color 1, LocalizedName "Beige Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature old_ghost_woman: at 20.2 20.1, 218°
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+  old_ghost_woman.dlg
+    | Who goes there?
+  old_ghost_woman.utc
+    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation old_ghost_woman, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Old Ghost Woman", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, ScriptSpawn au_ghost, SoundSetFile 2, Str 10, Subrace Ghost, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 16, Skin 20, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: beige_conjurers
+    FeatList: 0
+    SkillList

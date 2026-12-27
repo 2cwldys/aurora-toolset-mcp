@@ -9,12 +9,13 @@ shows: life jobs.FINISHES, music make_music, rooms shelf.PLANNERS
 accepted: after update 288, 2026-12-26, b8a6b670: the first one
 accepted: after update 301, 2026-12-26, 885dcac6: "of its own" says that it is composed, and is no part of its name any more
 accepted: after update 358, 2026-12-27, 08f3dacf: The answer says that the instruments are computed, and how to get real ones
+accepted: after update 383, 2026-12-27, 852cde6a: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: oldinn (Old Inn), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 35, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - 2: Empty chamber, about 3 x 3 tiles, middle at x 15, y 15, to 1
   - Exit 1 at tile (3, 3), turned 1x
   - Doors: in 1 doorways
   - Every room can be reached on foot.
@@ -39,7 +40,7 @@ said 4
   - Made and saved: deepcrypt (Deep Crypt), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 35, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - 2: Empty chamber, about 3 x 3 tiles, middle at x 15, y 15, to 1
   - Mood: light as in Scheme14
   - Exit 1 at tile (3, 3), turned 1x
   - Doors: in 1 doorways

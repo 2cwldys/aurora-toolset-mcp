@@ -20,15 +20,17 @@ PLACES = r"castle|palace|keep|manor|mansion|house|cottage|hut|temple|church|chap
 AREA = re.compile(rf"\b(?:(?:{PLACES})(?:'s)?\s+(?:interior|inside)|(?:inside|interior)\s+of\s+(?:an?|the)\s+(?:{PLACES})|(?:{'|'.join(('caves?', 'caverns?', 'mines?', 'sewers?', 'dungeons?', 'underdark'))}))\b", re.I)
 DOORS = re.compile(r"\b(?:doors?|portcullis(?:es)?|trap ?doors?)\b", re.I)
 AT = re.compile(r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
+HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{demands.NUMBER.pattern})\s+(?:(?!(?:town|city|village|guild|and|or|of|in|with|the|an?)\b)[a-z'’-]+\s+){{0,3}}?(?:halls?|chambers?|vaults?|cells?|rooms?)\b"
+                   rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
-SAME = {"table": "long table|round table|side table", "chair": "armchair|bench|stool", "bench": "chair|armchair", "bed": "large bed|bunk", "rug": "round rug|runner", "runner": "rug", "banner": "great banner", "statue": "great statue",
+SAME = {"flowers": "flower bed", "table": "long table|round table|side table", "chair": "armchair|bench|stool", "bench": "chair|armchair", "bed": "large bed|bunk", "rug": "round rug|runner", "runner": "rug", "banner": "great banner", "statue": "great statue",
         "torch": "brazier", "standing light": "candle", "candle": "standing light", "crate": "chest", "throne": "", "long table": ""}
 
 
-NO_THING = {"stand", "post", "list", "gaming", "musical", "inventory", "mist", "cloud", "blood"}  # names in the palette that are other words in a sentence: "two guards stand there"
+NO_THING = {"the plague", "plague", "pack", "stand", "post", "list", "gaming", "musical", "inventory", "mist", "cloud", "blood"}  # names in the palette that are other words in a sentence: "two guards stand there"
 HIM = re.compile(r"(?:him|her|them|it|me|us|you|each|all)\b", re.I)
 
 
@@ -37,10 +39,15 @@ def rows():
     return palette.rows("placeable", bench.own_files() if now else {}, tuple(bench.module_haks()) if now else ())
 
 
+IN_HAND = re.compile(r"\b(?:guards?|stands?|sits?|waits?|patrols?|walks?|watch(?:es)?|attacks?|fights?)\b[^,.;:!?\n]*\bwith\s+(?:(?:an?|their|his|her|two)\s+)?(?:[\w-]+\s+)?$", re.I)  # "four guard the entrance with spears": these are in their hands, and no rack of them
+RISES = re.compile(r"(?:^|[.;,!?\n]\s*|\b(?:and|full of|thick|black|of)\s+)$", re.I)  # "Smoke rises from the chimney", but "two guests smoke"
+
+
 def named(text):
     """[(start, end)] of the things that these words ask for, by the words for furniture and the names in the palette"""
     low = text.lower()
-    found = [(start, end) for start, end, _ in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar"]
+    found = [(start, end) for start, end, role in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar" or low[start:end] == "smoke" and RISES.search(low[:start])]
+    found = [(start, end) for start, end in found if not (re.fullmatch(furniture.CALLED["lances"], low[start:end]) and IN_HAND.search(low[:start]))]
     names = "|".join(sorted((re.escape(name) for name in furniture.names_in(rows()) if name.split()[0] not in furniture.VAGUE and name not in naming.MORE and name not in NO_THING), key=len, reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{names})s?(?![\w'’-])", low):
         if all(hit.end() <= a or hit.start() >= b for a, b in found) and not REFERS.search(low[:hit.start()]):
@@ -65,12 +72,19 @@ def hears(wish, so_far=()):
         words = wish[start:hit.end()]
         out.append(Demand(words, "room", demands.number(words, hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))
         taken.append((start, hit.end()))
+    for hit in HALLS.finditer(wish):  # "the hall of the chief", "his chamber": what it is for nobody knows, but it has a name
+        if free(*hit.span("words")) and roomsense.name_in(hit["words"]):
+            words = hit["words"] + (roomsense.BEHIND_IT.match(wish, hit.end()) or [""])[0]
+            out.append(Demand(words, "room", demands.number(words, "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
+            taken.append((hit.start("words"), hit.start("words") + len(words)))
     known = set()
     for start, end in named(wish):
         if not free(start, end):
             continue
         if re.fullmatch(demands.SHADES, wish[start:end], re.I) and not re.search(r"\bof\s+$", wish[:start], re.I):  # "banners in blue and gold"
             continue
+        if (does := re.search(r"\s+(?:stands?|lies?|hangs?)$", wish[start:end], re.I)) and does.start():  # "eight chairs stand in the middle"
+            end = start + does.start()
         begin, one = demands.whole(wish, start), furniture.one_of(wish[start:end].lower())
         if not free(begin, end):
             begin = start
@@ -117,8 +131,8 @@ def items_like(words):
     one = furniture.one_of(text.split()[-1]) if text.split() else ""
     if not spans and len(one) < 3:
         return None
-    roles = {role for span in spans for role in (span, *SAME.get(span, "").split("|")) if role}
-    said = {re.escape(text), re.escape(furniture.one_of(text)), re.escape(one), *(furniture.CALLED[role] for role in spans if role in furniture.CALLED), *([EATEN] if "food" in spans else [])}
+    roles = {role for span in spans for role in (span, *SAME.get(span, "").split("|")) if role} | ({"campfire", "fireplace", "pyre"} if one == "fire" else set())  # "a great fire burns there"
+    said = {re.escape(text), re.escape(furniture.one_of(text)), re.escape(one), *(furniture.CALLED[role] for role in spans if role in furniture.CALLED), *([EATEN] if "food" in spans else []), *(["(?:camp|bon) ?fire|fire ?place"] if one == "fire" else [])}
     own = rf"\b(?:{'|'.join(sorted(said))})(?:e?s)?\b(?! of drawers)"  # "a wooden open box" is a crate, and a chest of drawers is no chest
     return lambda item: bool(roles & item.roles) or bool(re.search(own, item.words))
 
@@ -148,9 +162,23 @@ def area_checked(demand, plan, areas):
     return WRONG, f"it is made of {seen[0][0].title}"
 
 
+def called_so(words, plan, areas):
+    """How many rooms of these areas were planned by the name in these words, or None if nobody knows any names"""
+    if not (told := getattr(bench.open_now(), "rooms", None) if hasattr(bench, "open_now") else None):
+        return None
+    plan.drv.rooms = told
+    every, asked = [names for area in areas if (names := getattr(plan.as_told(area), "names", None))], roomsense.marks(roomsense.name_in(words))
+    return sum(asked <= roomsense.marks(name) for names in every for name in names.values()) if every and asked else None
+
+
 def room_checked(demand, plan, files, areas):
-    """By what stands in it, by the name of a ready-made room, or, for the only room of an area, by the name of that"""
-    noun = rooms.KINDS.search(demand.words.lower())[0]
+    """By the name that it got when it was planned, by what stands in it, by the name of a ready-made room, or, for the only room of an area, by the name of that"""
+    named = called_so(demand.words, plan, areas)
+    if named is not None and named >= demand.many:
+        return THERE, ""
+    if not (noun := rooms.KINDS.search(demand.words.lower())):  # nobody can see from its furniture that a hall is that of the chief
+        return named is not None and (MISSING, f"{named} of {demand.many}" if named else "no room was planned by that name") or None
+    noun = noun[0]
     recipe = interiors.recipe_of(noun)
     like = lambda words: bool(words) and (noun in words or furniture.one_of(noun) in words or recipe is not None and interiors.recipe_of(words) is recipe)
     many, seen, inside = 0, [], False
@@ -186,6 +214,8 @@ def thing_checked(demand, plan, files, areas):
         its = items_like(demand.about)
         if not its or not place:
             return None
+        if re.search(r"\b(?:walls?|floors?|ground|ceilings?)$", place[2], re.I):  # nothing in the files is called so, and that is where furnish puts it
+            return (THERE, "") if any(its(item) for _, item in items) else (MISSING, f"no {demand.about} there")
         most, how = APART.get(place[1].lower(), NEAR), place[1].lower()
         there = [(area, item) for area, item in items if its(item)]
         others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]
@@ -210,7 +240,7 @@ def its_name(ready, words):
 
 
 def checks(demand, files, areas):
-    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(demand.words.lower()):
+    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(demand.words.lower()) and not roomsense.name_in(demand.words):
         return None
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]
     if not areas:

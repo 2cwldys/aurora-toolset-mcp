@@ -62,6 +62,15 @@ class Skies(unittest.TestCase):
         self.assertNotEqual(lit("a hot afternoon"), lit("sunset"))
         self.assertTrue(lit("sunset"))
 
+    def test_weather_leaves_the_time_of_day_alone(self):
+        """{"Mood": "rain"} for a village where it is always night made day and night again"""
+        for words in ("rain", "light snow", "stormy", "foggy", "cold", "strong wind"):
+            for now in ({"DayNightCycle": 0, "IsNight": 1}, {"DayNightCycle": 0, "IsNight": 0}, {"DayNightCycle": 1, "IsNight": 0}):
+                self.assertEqual({**now, **self.fields(words, **now)} | now, {**now, **self.fields(words, **now)}, (words, now))
+        for words, time in (("a rainy day", (1, 0)), ("rainy night", (0, 1)), ("sunset", (1, 0)), ("rain, by day", (0, 0))):  # these say one
+            told = {"DayNightCycle": 0, "IsNight": 1} | self.fields(words, DayNightCycle=0, IsNight=1)
+            self.assertEqual((told["DayNightCycle"], told["IsNight"]), time, words)
+
     def test_day_is_a_mood_as_well(self):
         """new_area(mood="day") was refused with "No mood is known", and with it the whole area"""
         for words in ("day", "by day", "daylight", "in broad daylight", "daytime", "during the day", "at noon", "a hot afternoon", "it is day", "birds, day"):

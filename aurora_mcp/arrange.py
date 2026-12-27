@@ -11,6 +11,7 @@ DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorwa
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
 SERVED = {"bar": 1.1, "counter": 1.1}  # meters at the back of it that stay free, for whoever serves there
+BEHIND = {**SERVED, "bench": 0.6, "pew": 0.6}  # and between two rows, for the knees of those who sit in the second one
 MOST = 240  # things in a room, so that the game runs well, and for each of its tiles
 EACH = 24
 SIDES = ("left", "right", "head", "entry")
@@ -444,7 +445,7 @@ class Layout:
                         out.append(thing)
                         break
         spots = self.around(u, v, far=far) if len(out) < many else ()
-        for behind in dict.fromkeys((SERVED.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
+        for behind in dict.fromkeys((BEHIND.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
             for spot in spots:
                 if len(out) >= many:
                     break

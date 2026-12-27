@@ -22,7 +22,8 @@ OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
           r"roads?|streets?|paths?|lanes?|alleys?": "road|street|path|cobble|trail", r"(?:market |town |village )?squares?|plazas?": "cobble|road|plaza|square|floor", r"forests?|woods|trees|groves?": "tree|forest|wood",
           r"hills?|cliffs?|mountains?": "", r"(?:city |town |castle )walls?|palisades?": "wall|palisade|fence", r"(?:cart |railway |mine )?tracks?": "track|rail", r"tunnels?|corridors?|passages?": "corridor|tunnel|passage|floor", r"bridges?": "bridge"}
-LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’])", re.I)
+LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
+DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
@@ -31,16 +32,19 @@ NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 def hears(wish, so_far=()):
     taken, out, known = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "mood", "doing", "talk")], [], set()
 
-    def add(hit, kind, how):
+    def add(hit, kind, how, sided=False):
         one = furniture.one_of(hit[0].lower())
-        start = demands.whole(wish, hit.start())
-        if KNOWN.search(wish[:hit.start()]) or one in known or any(start < b and a < hit.end() for a, b in taken):
+        start, end = demands.whole(wish, hit.start()), hit.end()
+        if sided:  # "water along the south" was only "water", and lay anywhere
+            end = side.end() if (side := AT_SIDE.match(wish, end)) else end
+            start = side.start() if end == hit.end() and (side := SIDE_FIRST.search(wish[:start])) else start
+        if KNOWN.search(wish[:hit.start()]) or one in known or any(start < b and a < end for a, b in taken):
             return
         known.add(one)
         no = NO.search(wish[:start])
         start = no.start() if no else start
-        taken.append((start, hit.end()))
-        out.append(Demand(wish[start:hit.end()], kind, 0 if no else demands.number(wish[start:hit.end()], hit[0].lower()), start=start, how="" if no else how(one)))
+        taken.append((start, end))
+        out.append(Demand(wish[start:end], kind, 0 if no else demands.number(wish[start:end], hit[0].lower()), start=start, how="" if no else how(one)))
 
     for hit in TOWNS.finditer(wish):
         add(hit, "area", lambda one: "")
@@ -52,8 +56,14 @@ def hears(wish, so_far=()):
         if all(hit.end() <= a or hit.start() >= b for a, b in things):
             add(hit, "room", lambda one: f'place(area="AREA", things=[{{"kind": "building", "what": "{one}"}}])')
     for hit in LAND.finditer(wish):
-        add(hit, "area", lambda one: "")
+        if not DRAWN.search(wish[:hit.start()]):
+            add(hit, "area", lambda one: "", sided=True)
     return out
+
+
+SIDE = r"(?:the\s+)?(?:far\s+|whole\s+)?(?:(?:north|south)[- ]?(?:east|west)?|east|west)(?:ern)?(?:\s+(?:side|edge|end|shore|border|half|part|corner)\b)?"
+AT_SIDE = re.compile(rf"\s+(?:(?:lies?|runs?|flows?)\s+)?(?:along|in|to|on|at|from|across)\s+{SIDE}(?:\s+to\s+{SIDE})?(?![\w'’-])", re.I)
+SIDE_FIRST = re.compile(rf"(?<![\w'’-])(?:along|in|to|on|at)\s+{SIDE}\s*,?\s+(?:(?:there\s+)?(?:is|are|lies?|runs?|flows?)\s+)?$", re.I)
 
 
 def settles(wish, some):

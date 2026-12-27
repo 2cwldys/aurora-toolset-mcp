@@ -9,12 +9,13 @@ also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS 2, levels grade, life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 331, 2026-12-26, 72b6b546: the first one
 accepted: after update 348, 2026-12-26, 53a13a51: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, b5c8cf5b: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: countinghouse (Counting House), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 5, y 35, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 25, y 15, to 1
+  - 2: Hall, about 3 x 3 tiles, middle at x 25, y 15, to 1
   - Exit 1 at tile (0, 3), turned 2x
   - Doors: in 1 doorways
   - Room 2 is furnished as a living room, plain: 1 fireplace, 1 rug, 1 couch, 1 stool, 1 firewood, 1 round table, 14 chairs, 1 bookcase, 1 sideboard, 1 chest, 1 drawers, 2 plants, 3 paintings, 3 torches, 1 long table. Spots: fireplace 35.2, 15; open floor 20 x 7 m around 25, 9.2

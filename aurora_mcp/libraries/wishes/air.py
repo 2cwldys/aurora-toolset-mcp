@@ -38,7 +38,8 @@ def hears(wish, so_far=()):
             begin += re.match(r"(?:(?:in|on|under|during)\s+)?(?:(?:the|an?)\s+)?", wish[begin:hit.end()], re.I).end()
         hits.append((begin, hit.end()))
     words = ", ".join(wish[a:b] for a, b in hits)
-    return [Demand(wish[a:b], "mood", start=a, how=f'shape_terrain(area="AREA", steps=[{{"do": "mood", "what": "{words}"}}])') for a, b in hits] + [Demand(hit[0], "mood", start=hit.start(), how=FADING) for hit in fades]
+    blows = lambda said: ', then make_sound(area="AREA", what="wind, everywhere")' if re.search(r"\bwinds?$", said, re.I) else ""  # it moves the grass, and nobody hears that
+    return [Demand(wish[a:b], "mood", start=a, how=f'shape_terrain(area="AREA", steps=[{{"do": "mood", "what": "{words}"}}]){blows(wish[a:b])}') for a, b in hits] + [Demand(hit[0], "mood", start=hit.start(), how=FADING) for hit in fades]
 
 
 def kind_of(words):

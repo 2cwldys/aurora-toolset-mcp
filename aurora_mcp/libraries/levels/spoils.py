@@ -18,10 +18,28 @@ LEVEL = re.compile(r"\b(?:for\s+)?(?:(?:an?|the)\s+)?(?:(?:party|group|team|hero
 BEST = re.compile(r"\bthe best(?:\s+(?:one|loot|chest|things?|treasures?|of (?:it|them|all)))?\b", re.I)
 LOOT = re.compile(r"\b(?:loot|treasures?|riches)\b(?:\s+that\s+(?:fits|suits)(?:\s+(?:them|it|the level))?)?", re.I)
 NOUN = r"(?:(?:war|great|battle|long|short|throwing |light )?(?:hammer|sword|axe|bow)|dagger|mace|spear|staff|flail|scimitar|rapier|crossbow|halberd|shield|helmet|helm|crown|ring|amulet|necklace|cloak|boots|gloves|gauntlets|belt|armou?r|robe|wand|rod|book|tome|scroll|potion|gem)"
-ITEM = re.compile(rf"\b(?P<magic>(?:magic(?:al)?|enchanted|cursed|legendary)\s+)(?:(?!of\b)[\w-]+\s+)?(?P<noun>{NOUN})s?\b(?P<own>\s+of\s+(?:our|my|its|his|her|their)\s+own)?|\b(?P<noun2>{NOUN})\s+of\s+(?:our|my)\s+own\b", re.I)
+ARMS = r"(?:(?:war|great|battle|long|short|throwing |light )?(?:hammer|sword|axe|bow)|dagger|mace|spear|staff|flail|scimitar|rapier|crossbow|halberd|shield|helmet|helm)"  # what make_thing lays down as an item of its own
+WORN = re.compile(r"(?:shield|helmet|helm)$", re.I)
+POWER = (r"(?:(?:that|which)\s+(?:sees?|shows?|finds?|resists?|protects?\s+(?:from|against))|against)\s+(?:the\s+|what is\s+)?(?:invisible|hidden|unseen|true sight|fire|flames?|cold|frost|ice|acid|lightning)")  # "a helmet that sees the invisible"
+EFFECTS = ((r"invisible|hidden|unseen|true sight", "True Seeing", ""), (r"against fire|against flame|(?:from|resists?) (?:the )?(?:fire|flame)", "Damage Resistance > Fire", "Resist 10/-"), (r"\b(?:cold|frost|ice)\b", "Damage Resistance > Cold", "Resist 10/-"),
+           (r"\bacid\b", "Damage Resistance > Acid", "Resist 10/-"), (r"\blightning\b", "Damage Resistance > Electrical", "Resist 10/-"))
+ITEM = re.compile(rf"\b(?P<magic>(?:magic(?:al)?|enchanted|cursed|legendary)\s+)(?:(?!of\b)[\w-]+\s+)?(?P<noun>{NOUN})s?\b(?P<own>\s+of\s+(?:our|my|its|his|her|their)\s+own)?|\b(?P<noun2>{NOUN})\s+of\s+(?:our|my)\s+own\b|\b(?P<noun3>{ARMS})\s+(?P<power>{POWER})\b", re.I)
 MAKES = 'make_thing(what="{0}", name="its name") makes its shape; edit_blueprint("its code", kind="item", effects=[...]) gives it magic; edit_blueprint("who has it", kind="creature", wears=["its code"]) hands it to somebody'
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 NEAR = 2  # levels: so close to what was said the fights of an area are right. Nobody can hit it exactly
+
+
+def brought(words, noun, behind=""):
+    """The calls for an item with magic: ready ones where make_thing lays it down, so that nobody has to guess the names of the effects"""
+    plain = re.sub(rf"\b(?:magic(?:al)?|enchanted|cursed|legendary)\s+|\s+of\s+\w+\s+own\b.*$|\s+{POWER}$", "", words, flags=re.I)
+    if not re.fullmatch(ARMS, noun, re.I):
+        return MAKES.format(plain)
+    own = re.match(r"\s*,?\s*(?i:called|named)\s+[\"“]?((?:[A-Z][\w'’-]*)(?:\s+[A-Z][\w'’-]*){0,3})", behind)
+    name = own[1] if own else " ".join(word[:1].upper() + word[1:] for word in re.sub(rf"^(?:{demands.FIRST})\s+|\s+of\s+\w+\s+own\b.*$", "", words, flags=re.I).split())
+    name = name if len(name) <= 32 else name[:33].rsplit(" ", 1)[0]  # the length of a name in the palette
+    effect, value = next(((effect, value) for said, effect, value in EFFECTS if re.search(said, words, re.I)), ("AC Bonus" if WORN.match(noun) else "Enhancement Bonus", "+1"))
+    magic = f'{{"effect": "{effect}"' + (f', "value": "{value}"' if value else "") + "}"
+    return f'make_thing(what="{plain if plain.split()[-1:] != [noun] or not re.match("helm", noun, re.I) or len(plain.split()) > 2 else "a steel helmet"}", name="{name}", area="AREA"), then edit_blueprint(name="{name}", kind="item", effects=[{magic}])'
 
 
 def hears(wish, so_far=()):
@@ -32,7 +50,7 @@ def hears(wish, so_far=()):
         start = demands.whole(wish, hit.start())
         if all(hit.end() <= a or start >= b for a, b in taken):
             taken.append((start, hit.end()))
-            things.append(Demand(wish[start:hit.end()], "loot", start=start, how=MAKES.format(re.sub(r"\b(?:magic(?:al)?|enchanted|cursed|legendary)\s+|\s+of\s+\w+\s+own$", "", wish[start:hit.end()], flags=re.I))))
+            things.append(Demand(wish[start:hit.end()], "loot", start=start, how=brought(wish[start:hit.end()], hit["noun"] or hit["noun2"] or hit["noun3"], wish[hit.end():])))
     for start, end, kind, hit in hits:
         if kind == "trap":
             start = demands.whole(wish, end - len(hit[0].split()[-1]))
@@ -52,7 +70,7 @@ def items_of(entry):
 
 def item_checked(hit, files, roots):
     """Whether somebody has it or a chest holds it. "Of our own" is what stands in the module as a blueprint, and magic what has properties"""
-    noun, why = (hit["noun"] or hit["noun2"]).lower(), "nobody has one, and no chest holds one"
+    noun, why = (hit["noun"] or hit["noun2"] or hit["noun3"]).lower(), "nobody has one, and no chest holds one"
     haks = tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
     for root in roots:
         lying = {str(one.get("TemplateResRef", "")).lower(): one for one in root.get("List") or ()}
@@ -65,7 +83,7 @@ def item_checked(hit, files, roots):
                 label = ""
             if not fields or noun not in f"{creatures.called(fields)} {label}".lower():
                 continue
-            if hit["magic"] and not fields.get("PropertiesList"):
+            if (hit["magic"] or hit["power"]) and not fields.get("PropertiesList"):
                 why = f"{creatures.called(fields)} has no magic"
             elif (hit["own"] or hit["noun2"]) and f"{code}.uti" not in files:
                 why = f"{creatures.called(fields)} is one of the game"

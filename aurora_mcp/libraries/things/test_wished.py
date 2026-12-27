@@ -1,5 +1,6 @@
 """Tests of tools and nature in a wish. The areas are made up, neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -67,6 +68,11 @@ class Wished(unittest.TestCase):
     def test_what_is_no_thing_is_not_made(self):
         for wish in ("a cellar with a story", "a yard with three entrances", "a fair with the best of all", "a tower with his books", "a den with three ways out", "a cart with a trader", "a house with a secret"):
             self.assertEqual([one.words for one in self.with_a_place(wish) if one.kind == "thing"], [], wish)
+
+    def test_what_they_do_is_no_thing(self):
+        """Verbs of a list were made: "one shovels coal" brought a shovel, and "tastes" and "walks" a thing of that name"""
+        for wish in ("a brewery: one shovels coal, one tastes the beer", "a mill: a man walks to and fro, and a boy shouts", "a yard: he rows the boat"):
+            self.assertEqual([one.words for one in self.with_a_place(wish) if one.kind == "thing" and re.search("shovel|taste|walk|shout|row", one.words)], [], wish)
 
     def test_what_glows_gives_light(self):
         wish = "glowing mushrooms"

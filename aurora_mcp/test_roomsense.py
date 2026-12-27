@@ -1,9 +1,11 @@
 """Tests of rooms in words: "two ogres in the last chamber", "a chest in the corner of each cell". Which room is meant, how it gets out of the sentence, and that whoever places something gets there.
 On paper in a small made-up game, see test_smallgame.py"""
 import asyncio
+import json
 import math
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -163,6 +165,42 @@ class Words(unittest.TestCase):
         x, y = roomsense.middle(around)
         self.assertIn((int(x // TILE), int(y // TILE)), around)
 
+    def test_a_name_is_what_the_user_said_without_the_number(self):
+        for words, name in (("one hall", "hall"), ("an empty hall", "empty hall"), ("the hall of the chief behind it", "hall of the chief"), ("the last cell", "cell"), ("three large chambers", "")):
+            self.assertEqual(roomsense.name_in(words), name, words)
+
+    def test_a_name_is_the_same_however_one_says_it(self):
+        for some, its in ((("the guards' room", "a guard room", "a guardroom", "a room of the guards"), {"guard"}), (("the hall of the chief behind it", "the chief's hall"), {"hall", "chief"}),
+                          (("the hall of the goblin chief",), {"hall", "goblin", "chief"}), (("the spider caves", "the cave of the spiders", "a spider chamber"), {"spider"}), (("the wolves' den", "a wolf den"), {"wolf", "den"}),
+                          (("two guest rooms", "the second guest room"), {"guest"}), (("a hall with a throne", "the main hall"), {"hall"}), (("the mushroom cave",), {"mushroom"}), (("the last cell",), {"cell"}),
+                          (("three large chambers", "a small room", "the last chamber", "two dogs"), set())):
+            for words in some:
+                self.assertEqual(roomsense.marks(roomsense.name_in(words)), its, words)
+
+    def test_a_room_goes_by_the_name_that_the_user_gave_it(self):
+        """Its furniture says something else: a guard room with ten bunks was a guest room, so nobody found it, and all stood in the first room"""
+        named = roomsense.Rooms({n: ({(n, 0)}, "guest room" if n == 1 else "prison") for n in range(1, 8)}, {1: "guard room", 2: "hall of the chief", 3: "cell", 4: "cell", 5: "cell", 6: "warden's office"})
+        which = lambda text: roomsense.numbered(text, lambda words: roomsense.meant(words, lambda: named, lambda by_way: [*named], like))[0]
+        for text, new in (("four goblins in the guard room", "four goblins in room 1"), ("a goblin in the guards' room, asleep", "a goblin in room 1, asleep"), ("a dog in the guardroom", "a dog in room 1"),
+                          ("their chief in the hall behind it", "their chief in room 2"), ("their chief in the chief's hall", "their chief in room 2"), ("a thief in the second cell", "a thief in room 4"),
+                          ("a thief in the left cell", "a thief in room 3"), ("a rat in each cell", "a rat in room 3+4+5"), ("four rats in the cells", "four rats in room 3&4&5"), ("a rat in the last two cells", "a rat in room 4&5"),
+                          ("a desk in the office of the warden", "a desk in room 6"), ("a rat in the last chamber", "a rat in room 7"), ("a ghost in the hall of the old king", "a ghost in the hall of the old king"),
+                          ("a rat in the prison", "a rat in room 2")):
+            self.assertEqual(which(text), new)
+
+    def test_names_are_kept_beside_the_tiles(self):
+        with tempfile.TemporaryDirectory() as folder:
+            book = Path(folder) / "rooms.json"
+            roomsense.Known(book, "Castle")["hall"] = roomsense.Rooms({1: {(0, 0)}, 2: {(4, 4)}}, {2: "guard room", 9: "nowhere"})
+            again = roomsense.Known(book, "castle")
+            self.assertEqual((dict(again), again["hall"].names), ({"hall": {1: {(0, 0)}, 2: {(4, 4)}}}, {2: "guard room"}))
+            self.assertEqual(json.loads(book.read_text("utf-8"))["castle"], {"hall": {"1": [[0, 0]], "2": [[4, 4]]}})  # as ever, for who has an older version beside it
+            for n in range(40):
+                roomsense.Known(book, f"other{n}")["x"] = roomsense.Rooms({1: {(0, 0)}}, {1: "cell"})
+            self.assertEqual((len(again.all()), roomsense.Known(book, "other39")["x"].names, dict(roomsense.Known(book, "castle"))), (60, {1: "cell"}, {}))
+            again["hall"] = {1: {(0, 0)}}  # planned anew, and nobody named it
+            self.assertEqual(roomsense.Known(book, "castle")["hall"].names, {})
+
     def test_parts_of_a_room(self):
         for words, part in (("along the walls", "wall"), ("in the far corner", "corner"), ("in the middle", "middle"), ("beside the door", "door"), ("on both sides of the entrance", "door"), ("at the far end", "head")):
             self.assertRegex(words, furniture.LIES)
@@ -201,6 +239,25 @@ class Places(unittest.TestCase):
     def test_an_area_named_after_a_room(self):
         self.assertEqual(whereto.area_in("a bat in the last chamber of the Old Mine", self.AREAS)[0], "oldmine")
         self.assertIsNone(whereto.area_in("a statue of the Old Mine", self.AREAS))
+
+
+class ByName(unittest.TestCase):
+    """A lair whose rooms have names, only on paper, and shown first: the names have to come along with the yes"""
+    def test_each_gets_into_the_room_that_was_meant(self):
+        for first in (False, True):
+            with self.subTest(shown_first=first), paper.opened(test_smallgame.world(), looks_first=first) as module:
+                said = str(module.call("new_area", name="Goblin Lair", tileset="tkeep", width=12, height=12, rooms="a guard room and a hall of the chief behind it, two cells"))
+                self.assertIn("Hall of the chief", said)
+                for who in ("four goblins in the guards' room", "a goblin chief in the hall behind it", "a prisoner in the second cell"):
+                    module.call("make_person", who=who, area="Goblin Lair")
+                if first:
+                    module.yes()
+                every = aurora_mcp.jobs().rooms_in("goblinlair")
+                room = {name: [n for n, its in every.names.items() if its == name] for name in every.names.values()}
+                self.assertLess(room["guard room"], room["hall of the chief"])  # behind it is further in
+                there = [next(every.names.get(n, n) if n != room["cell"][-1] else "second cell" for n, (tiles, _) in every.items() if (int(one["XPosition"] // TILE), int(one["YPosition"] // TILE)) in tiles)
+                         for one in load_gff(module.files()["goblinlair.git"])[0]["Creature List"]]
+                self.assertEqual(there, ["guard room"] * 4 + ["hall of the chief", "second cell"])
 
 
 class OnPaper(unittest.TestCase):

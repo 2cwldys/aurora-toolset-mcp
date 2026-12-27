@@ -24,7 +24,8 @@ ANY = r"(?:rooms?|chambers?|caves?|caverns?|grotto(?:e?s)?|halls?|cells?|vaults?
 NAMED = (r"(?:kitchens?|sculler(?:y|ies)|galleys?|cellars?|pantr(?:y|ies)|larders?|storerooms?|storages?|warehouses?|closets?|basements?|attics?|bedrooms?|bedchambers?|dormitor(?:y|ies)|infirmar(?:y|ies)|nurser(?:y|ies)|"
          r"librar(?:y|ies)|archives?|scriptorium|stud(?:y|ies)|offices?|classrooms?|barracks|armou?r(?:y|ies)|smith(?:y|ies)|forges?|workshops?|laborator(?:y|ies)|labs?|temples?|chapels?|shrines?|sanctuar(?:y|ies)|sanctum|"
          r"tombs?|catacombs?|jails?|prisons?|dungeons?|torture chambers?|treasur(?:y|ies)|taverns?|taprooms?|barrooms?|inns?|shops?|stores?|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|corridors?|hallways?|museums?|entrance(?= (?:hall|room|chamber)s?\b)|"
-         r"parlou?rs?|salons?|ballrooms?|livingrooms?|stables?|barns?|dens?|lairs?|nests?|hideouts?|theat(?:er|re)s?|stages?)")
+         r"parlou?rs?|salons?|ballrooms?|livingrooms?|stables?|barns?|dens?|lairs?|nests?|hideouts?|theat(?:er|re)s?|stages?|"
+         r"guardrooms?|thronerooms?|bathrooms?|washrooms?|cloakrooms?|courtrooms?)")
 NOUN = rf"(?:{ANY}|{NAMED}(?: {ANY})?)"  # "the storage room"
 ALSO_THINGS = re.compile(r"\b(?:forges?|shrines?|tombs?|stages?|nests?)$", re.I)  # "from the forge to the well"
 WAY = re.compile(r"stair|exit|entr|door|ramp|ladder|elevator|portal|transition|gate|\bway\b", re.I)  # a ready-made piece that only leads elsewhere is no room to count
@@ -40,12 +41,74 @@ PART = re.compile(rf"\s*(?:\b(?:in|inside|into|within|at|of|from|to|through)\s+)
 _ALL, _ALONE = ("|".join(said for name, said in WHICH.items() if name not in without) for without in (("each",), ("each", "middle", "side")))  # "in the middle", "to the left" and "at the back" mean something else
 EVERYWHERE = re.compile(r"(?:everywhere|all over(?: the PLACE)?|(?:all of )?(?:the|its|this) (?:(?:whole|entire) )?PLACE)(?![\w'’-])".replace(  # "patrols the whole keep"
     "PLACE", r"(?:keep|castle|palace|dungeon|building|house|manor|mansion|place|area|level|floor|mines?|caves|caverns|tunnels|sewers?|catacombs|ruins?|tower|temple|crypt|tomb|fort|fortress|stronghold|monastery|inn|ship|complex|lair|hideout)"), re.I)
-ENDS = r"(?=\s*(?:$|[,.;:!?)&]|(?:and|or|then|who|that|which|with|while|when|where|by|at|in|on|each|every|all|both|during|again|for)\b))"
+ENDS = r"(?=\s*(?:$|[,.;:!?)&]|(?:and|or|then|who|that|which|with|while|when|where|by|at|in|on|each|every|all|both|during|again|for|(?:behind|beyond|after) (?:it|that))\b))"
 SEVERAL = re.compile(rf"(?<![\w'’-])(?P<lead>the|its|their) (?P<some>(?:{_ALL})(?:(?: ?, ?(?:and )?| and | ?& ?)(?:the )?(?:{_ALL}))+) (?P<noun>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?{NOUN})(?![\w'’-])", re.I)
 BUT = r"(?:but|except(?:ing)?(?: for)?|excluding|apart from|aside from|other than|save(?: for)?)"  # "in every chamber but the first"
 EACH_OF = re.compile(r"(?:(?:each|every)(?: one)?|all|both) of ", re.I)  # "each of the last two chambers", "each of rooms 3 and 6"
 LEFT_OUT = re.compile(rf"\b(?:to|and|then|in|into|inside|at|from|through|or|{BUT}(?: in)?|(?:end|back|front|middle|cent(?:er|re)|corners?|walls?|sides?|floor|doors?|doorways?|entrances?) of) (?P<words>(?:the|its) (?!back\b)(?:{_ALONE}))(?: one)?{ENDS}", re.I)
 NEXT = re.compile(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:(?:also\s+)?(?:in|inside|into)\s+)?(?=(?:the|its|their|each|every|all|rooms?|chambers?|caves?|cells?|halls?)\b)", re.I)  # another room: "the kitchen and the last chamber"
+
+# ---- the names that the user gave them ---------------------------------------------------
+ROOMY = {"room", "chamber", "cave", "cavern", "grotto"}  # "the spider chamber" is the spider cave
+SIZES = {"small", "little", "tiny", "narrow", "large", "big", "huge", "vast"}
+_NO_NAME = rf"(?:of|the|an?|its|their|his|her|this|that|and|or|with|in|on|at|to|from|by|for|near|under|above|below|behind|beyond|after|where|which|who|is|are|has|have|{'|'.join(MANY)}|\d+)\b"
+_NOUNS = rf"(?:{NOUN}|(?!mushroom)[a-z]{{3,}}(?:room|chamber|hall)s?)"  # and "the guildhall"
+_BEFORE = rf"(?P<before>(?:(?!{_NO_NAME})[a-z\d'’-]+ ){{0,3}}?)"
+A_NAME = re.compile(rf"(?<![\w'’-]){_BEFORE}(?P<noun>{_NOUNS})(?![\w'’-])", re.I)
+ASKED = re.compile(rf"(?P<lead>(?:the|its|their|his|her|this|that) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?!(?:{'|'.join(MANY)}|\d+)\b){_NO_NAME})[a-z\d'’-]+ ){{0,3}}?)"
+                   rf"(?P<noun>{_NOUNS})(?![\w'’-])", re.I)
+OWNER = re.compile(rf" of (?:(?:the|its|their|his|her|an?) )?(?:(?!{_NO_NAME})[a-z'’-]+(?: (?!{_NO_NAME})[a-z'’-]+)?)", re.I)  # "the hall of the goblin chief"
+BEHIND_IT = re.compile(r"\s+(?:behind|beyond|after) (?:it|that)\b", re.I)  # "their chief in the hall behind it"
+
+
+class Rooms(dict):
+    """{number: its tiles, or with what it is}, and in names what the user called them when they were planned: {number: "hall of the chief"}"""
+    def __init__(self, every=(), names=None):
+        super().__init__(every)
+        self.names = {n: name for n, name in (names or {}).items() if name and n in self}
+
+
+def marks(words):
+    """What tells one room from the others, however somebody says it: "the guards' room", "guard room" and "a guardroom" are {"guard"}, "the hall of the chief" and "the chief's hall" {"hall", "chief"}"""
+    out = set()
+    for word in re.findall(r"[^\W\d_]+", re.sub(r"['’]s?\b", "", words.lower())):
+        if len(parts := re.sub(r"(?<=...)(?<!mush)(?=(?:room|chamber|hall)s?$)", " ", word).split()) > 1:
+            out |= marks(" ".join(parts))
+        elif not re.fullmatch(_NO_NAME, word):
+            out.add(re.sub(r"^(wol|dwar|el|thie)ves?$", r"\1f", re.sub(r"(?<=ch|sh|ss)es$|(?<=x)es$|(?<=[^s])s$", "", re.sub(r"(?<=[^aeiou])ies$", "y", word))) if word not in ("very", "one") else "")
+    return frozenset(out - ROOMY - SIZES - {""})
+
+
+def name_in(words):
+    """The name of a room in what somebody asked for: "a guard room with two beds" -> "guard room", "the hall of the chief behind it" -> "hall of the chief". "" if it has none, as "three large chambers" """
+    low = " ".join(words.lower().split())
+    if not (hit := A_NAME.search(low)):
+        return ""
+    before = "".join(f"{word} " for word in hit["before"].split() if word != "one" and not re.fullmatch("|".join(WHICH.values()), word))  # "the last cell" is a cell, and "one hall" a hall
+    name = f"{before}{single(hit['noun'])}{owner[0] if (owner := OWNER.match(low, hit.end())) else ''}"
+    return name if marks(name) else ""
+
+
+def called(words, every):
+    """The rooms that these words mean by the name that the user gave them, as meant(). None if none is called so, or if several are and nobody can tell which: then it counts what kind of room it is"""
+    if not (hit := ASKED.match(words)) or not (hit["which"] or hit["lead"]) or not (names := getattr(every(), "names", None)):
+        return None
+    names, plain, owner = {n: marks(name) for n, name in names.items()}, f"{hit['before']}{hit['noun']}", OWNER.match(words, hit.end())
+    longer = [words[hit.end():owner.end()], words[hit.end():owner.end()].rpartition(" ")[0]] if owner else []
+    for more in [one for one in longer if len(one.split()) > 1] + [""]:
+        asked = marks(plain + more)
+        those = asked and (sorted(n for n, its in names.items() if its == asked) or not (owner and not more) and sorted(n for n, its in names.items() if asked < its))
+        if those:
+            break
+    else:
+        return None
+    many = next((MANY.get(word) or int(word) for word in hit["before"].lower().split() if word in MANY or word.isdigit()), 0)
+    if hit["which"]:
+        how = next(name for name, said in WHICH.items() if re.fullmatch(said, " ".join(hit["which"].lower().split())))
+        got = chosen(how, hit["which"], [(n, every()[n][0]) for n in those], many)
+    else:
+        got = [] if len({names[n] for n in those}) > 1 or len(those) < many else those if single(hit["noun"]) != hit["noun"] and not many else those[:many or 1]
+    return (got, hit.end() + len(more), bool(hit["which"])) if got else None
 
 
 def ends(words):
@@ -141,6 +204,8 @@ def meant(words, every, order, like, whole="", named=False):
         return those if set(those) <= every().keys() else [], hit.end(), True
     if (hit := EVERYWHERE.match(words)) and re.search(r"every|all|whole|entire", hit[0], re.I):
         return list(order(True)), hit.end(), True
+    if got := called(words, every):
+        return got
     if not (hit := SAID.match(words)) or not (hit["which"] or hit["lead"]):
         return None
     how = next((name for name, said in WHICH.items() if re.fullmatch(said, " ".join(hit["which"].lower().split()))), "") if hit["which"] else ""
@@ -223,7 +288,7 @@ def numbered(text, meant, anywhere=False, named=False):
             # "at the door of the kitchen" is a door of that room
             continue
         at = begin
-        row, joints = [(at, at + got[1], got[0])], []
+        row, joints, some = [(at, at + got[1], got[0])], [], len(got[0]) > 1 and not got[2]  # "four guards in the cells" are not four in each
         while (joint := NEXT.match(hidden, row[-1][1])) and (got := meant(hidden[joint.end():])) and re.match(ENDS, hidden[joint.end() + got[1]:], re.I):  # not "the kitchen maid"
             row.append((joint.end(), joint.end() + got[1], got[0]))
             joints.append(joint[0])
@@ -231,8 +296,10 @@ def numbered(text, meant, anywhere=False, named=False):
             del row[1:]
         said.update({text[a:b]: those for a, b, those in row if not those or not numbers(text[a:b])})
         end = row[-1][1]
+        if (behind := BEHIND_IT.match(hidden, end)) and row[-1][2]:
+            end = behind.end()
         if all(those for *_, those in row):
-            each = len(row) == 1 and not re.search(rf",|&|\b(?:and|{'|'.join(MANY)}|\d+(?= \D))\b", text[at:end]) or any(re.match(r"(?:each|every|all)\b", text[a:b], re.I) for a, b, _ in row)
+            each = len(row) == 1 and not some and not re.search(rf",|&|\b(?:and|{'|'.join(MANY)}|\d+(?= \D))\b", text[at:end]) or any(re.match(r"(?:each|every|all)\b", text[a:b], re.I) for a, b, _ in row)
             new = f"room {(' and room ' if hit['way'] and hit['way'].lower() == 'between' else '+' if each else '&').join(map(str, dict.fromkeys(n for *_, those in row for n in those)))}"
             text, end = text[:at] + new + text[end:], at + len(new)
         at = end
@@ -258,10 +325,13 @@ def shares(many, rooms, among=False):
 
 
 class Known(dict):
-    """{area: {number of a room: its tiles}} as they were told, kept in a small file, so that room 2 of an area is room 2 tomorrow, too. module: whose areas they are"""
+    """{area: Rooms} as they were told, with the tiles and the name of each, kept in a small file, so that room 2 of an area is room 2 tomorrow, too, and the guard room the guard room. module: whose areas they are"""
+    NAMES = "/names"  # beside the module, for no file is called so: an older version reads the tiles as before
+
     def __init__(self, path, module):
         self.path, self.module = Path(path), str(module).lower()
-        super().__init__({area: {int(n): {tuple(tile) for tile in tiles} for n, tiles in every.items()} for area, every in self.all().get(self.module, {}).items()})
+        every, names = (self.all().get(f"{self.module}{more}", {}) for more in ("", self.NAMES))
+        super().__init__({area: Rooms({int(n): {tuple(tile) for tile in tiles} for n, tiles in its.items()}, {int(n): name for n, name in names.get(area, {}).items()}) for area, its in every.items()})
 
     def all(self):
         try:
@@ -271,10 +341,12 @@ class Known(dict):
 
     def __setitem__(self, area, every):
         super().__setitem__(area, every)
-        others = [one for one in self.all().items() if one[0] != self.module][-29:]  # those of the last 30 modules
-        mine = {area: {n: sorted(map(list, tiles)) for n, tiles in every.items()} for area, every in self.items()}
+        known = self.all()
+        others = [name for name in known if not name.endswith(self.NAMES) and name != self.module][-29:]  # those of the last 30 modules
+        mine = {self.module: {area: {n: sorted(map(list, tiles)) for n, tiles in every.items()} for area, every in self.items()},
+                self.module + self.NAMES: {area: names for area, every in self.items() if (names := getattr(every, "names", None))}}
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(dict(others) | {self.module: mine}), "utf-8")
+        self.path.write_text(json.dumps({name: known[name] for one in others for name in (one, one + self.NAMES) if name in known} | {name: its for name, its in mine.items() if its}), "utf-8")
 
 
 def middle(tiles):

@@ -13,6 +13,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, rooms shelf.PLANNERS, tilesets build_into, tilesets change_tileset, tilesets study_places, tilesets tilebook.ABOUT
 accepted: after update 231, 2026-12-25, c5658043: the first one
 accepted: after update 279, 2026-12-25, a5fcac00: the walls of the small game face the room now, so one sees those behind it, and no longer the backs of those before it
+accepted: after update 383, 2026-12-27, 908ba62a: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - tkeep: Keep, indoors. Wall, Floor, Water. 3 buildings and features.
@@ -71,7 +72,7 @@ said 7
   - Made and saved: landing (Landing), Blue Keep, 6 x 6 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 5, y 45, to 2
-  - 2: Floor, about 5 x 4 tiles, middle at x 35, y 20, to 1
+  - 2: Empty hall, about 5 x 4 tiles, middle at x 35, y 20, to 1
   - Water: 2 corners
   - Exit 1 at tile (0, 4), turned 3x
   - Doors: in 1 doorways

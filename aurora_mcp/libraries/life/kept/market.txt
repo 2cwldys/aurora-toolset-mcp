@@ -8,17 +8,17 @@ call: make_person(who="The guard greets tall plumbers with 'Leaky?'")
 call: preview(area="Market Hall")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 321, 2026-12-26, d24fec85: The answer says what to do about a missing store: say what the trader sells, and a shop is made
 accepted: after update 331, 2026-12-26, 020adaed: The old baker in a brown dress at the table stands at the table: clothes right before a place had hidden it
 accepted: after update 331, 2026-12-26, 4011f6de: The answer says how a chest is watched, and names goods that the game has
 accepted: after update 348, 2026-12-26, ddda8a33: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 359, 2026-12-27, 0bbb28e1: a trader is called "Trader" again, and the counter of the stall is called Counter
+accepted: after update 383, 2026-12-27, e77c1672: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 55, y 45, to 2
-  - 2: Floor, about 4 x 5 tiles, middle at x 20, y 25, to 1
+  - 2: Market hall, about 4 x 5 tiles, middle at x 20, y 25, to 1
   - Exit 1 at tile (5, 4)
   - Doors: in 1 doorways
   - Room 2 is furnished as a shop, plain: 1 counter, 2 bookcases, 1 chest, 2 sideboards, 2 side tables, 2 cloths, 5 crates, 1 barrel, 1 sacks, 1 weapon rack, 1 rug, 3 shields, 4 torches, 1 long table, 10 chairs, 1 fireplace. Spots: counter 20, 7.7; fireplace 36.2, 46.5; open floor 30 x 14 m around 20, 37

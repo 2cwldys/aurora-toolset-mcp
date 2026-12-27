@@ -6,13 +6,14 @@ user: a hall with a chest. When somebody comes in, 'You feel a cold breath.' app
 shows: life jobs.FINISHES, messages screen_text, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-27, 698a2c3f: the first one
 accepted: after update 359, 2026-12-27, 80393016: the answer names the color, and where it goes to
+accepted: after update 383, 2026-12-27, c95d4840: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 12 x 12 tiles
   - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 65, y 5, to 2
-  - 2: Floor, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
   - Exit 1 at tile (6, 0)
   - Doors: in 1 doorways
   - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches, 1 chest. Spots: open floor 38 x 48 m around 25, 29.5

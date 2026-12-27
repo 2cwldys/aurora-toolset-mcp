@@ -1,7 +1,7 @@
 // The stage: light, ground, camera, and whatever stands on it. The game counts x to the east, y to the north and z up; here y is up and north is away from you.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
-import { pale } from './coming.js';
+import { ghostly, pale } from './coming.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
 import { Heaven } from './heaven.js';
@@ -120,6 +120,7 @@ export class World {
       model.about = thing;
       placed(model.root, thing);
       if (thing.comes) pale(model.root);
+      else if (thing.clear) ghostly(model.root);
       return model;
     }));
     const [tiles, heaven] = await Promise.all([this.tiles(scene.tiles ?? []), Heaven.of(scene.light)]);

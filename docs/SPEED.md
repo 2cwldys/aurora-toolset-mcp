@@ -65,6 +65,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | people/eight_villagers | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 54 / 54 / 54 | 437 / 405 / 374 |
 | people/four_in_a_row | preview |  |  |  |  |  |  | 139 / 139 / 139 | 128 / 128 / 128 |
 | people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 1 / 1 |  |  | 75 / 76 / 75 | 473 / 444 / 378 |
+| people/ghost | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 92 / 92 / 92 | 345 / 320 / 289 |
 | people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 179 / 179 / 179 | 290 / 255 / 256 |
 | people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 3 / 1 |  |  | 514 / 540 / 514 | 1992 / 1892 / 1682 |
 | pictures/hammer | imagine x 2 |  |  |  |  |  | 2 / 1 / 1 |  | 1 / 0 / 0 |

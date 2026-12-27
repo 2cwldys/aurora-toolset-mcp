@@ -132,6 +132,14 @@ class Stash(unittest.TestCase):
         self.assertEqual(stash.checks(one, out() | new, ("mill",))[0], THERE)
 
 
+    def test_what_lies_on_the_ground_is_there(self):
+        """"Among the bones glows a magic sword": it lay there, the review looked only into chests, and each round made it once more"""
+        one = next(one for one in demands.heard("Among the bones glows a magic sword.") if one.kind == "loot")
+        out = lambda: {"mill.git": stash.written(self.root, b"GIT ")}
+        self.assertEqual(stash.checks(one, out(), ("mill",))[0], MISSING)
+        self.root["List"] = gff.List([gff.Struct(0, TemplateResRef=gff.ResRef("magic_sword"), LocalizedName=creatures.text("Magic Sword"), BaseItem=gff.Int(1))])
+        self.assertEqual(stash.checks(one, out(), ("mill",))[0], THERE)
+
     def test_a_trap_without_a_level_has_a_second_try(self):
         how = next(one.how for one in demands.heard("A cellar with a chest. A trap lies before it.") if one.kind == "trap")
         self.assertEqual([call[1]["what"].endswith("for level 3") for line in how.split("\n") for call in ready.calls(line)], [False, True])

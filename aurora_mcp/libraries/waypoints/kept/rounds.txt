@@ -12,13 +12,14 @@ accepted: after update 331, 2026-12-26, 045d6e4d: the first one
 accepted: after update 331, 2026-12-26, 1e1ffa61: "in the hall" is the largest room now, for none is called hall. The note lay in the middle of the area before
 accepted: after update 331, 2026-12-26, eaa5473a: all is made first and looked at then, so fast mode imports only once
 accepted: after update 358, 2026-12-26, 017d8ab9: since the levels count: the guard has the hit points and the challenge of its level now, as the toolset writes them, and rots away as others do
+accepted: after update 383, 2026-12-27, 15a39c1f: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
   - 3 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
   - 2: Bedroom, about 2 x 2 tiles, middle at x 20, y 20, to 1, 3
-  - 3: Floor, about 4 x 4 tiles, middle at x 60, y 60, to 2, 4
+  - 3: Hall, about 4 x 4 tiles, middle at x 60, y 60, to 2, 4
   - 4: Library, about 3 x 2 tiles, middle at x 15, y 70, to 3
   - Exit 1 at tile (3, 0), turned 3x
   - Doors: in 1 doorways

@@ -1,6 +1,7 @@
 """Tests of rooms with depth and furniture: what belongs where, rooms that are there already, and finished areas that are given to the toolset. The rooms are those of the
 pretend cave of test_insides.py, and every piece of furniture is a made-up box: neither the game nor the toolset is needed."""
 import io
+import itertools
 import math
 import random
 import re
@@ -417,6 +418,16 @@ class Furnishing(unittest.TestCase):
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
 
+    def test_food_finds_its_table(self):
+        """"Food" and "wine" went into the room that has no table, and there was no room for them, though the table stood next door"""
+        plan, area, _ = self.planned("two chambers, empty")
+        self.assertIn("No table was there, so one came along", plan.fitted_out(area, "food"))
+        plan, area, _ = self.planned("two chambers, empty")
+        for n in [n for n, tiles in plan.shaped.rooms.items() if len(tiles) > 3]:
+            plan, area, _ = self.planned("two chambers, empty")
+            plan.fitted_out(area, "a table", str(n))
+            self.assertRegex(plan.fitted_out(area, "wine")[0], rf"room {n} of .* 1 bottle", n)
+
     def test_what_comes_later_leaves_the_way_to_the_altar_free(self):
         """A dining table stood across the aisle of a chapel, for that was the largest open floor"""
         plan, area, _ = self.planned("a great chapel")  # all of it is altar, pews and aisle
@@ -574,6 +585,54 @@ class Furnishing(unittest.TestCase):
             said = "\n".join(plan.fitted_out(area, "a statue beside the throne", where))
             self.assertIn(f"room {two} of Test", said)
             self.assertEqual(f"In room {two}, for there is the throne" in said, bool(where))
+
+    def test_who_sits_in_the_second_row_has_room_for_their_knees(self):
+        """Two benches of a wedding stood half a meter apart, both looking the same way, so that the guests sat in one another"""
+        _, _, layout, _ = self.hall()
+        for style in ("plain", "rich"):
+            empty = arrange.Layout(layout.room, style, random.Random(1), layout.store)
+            benches = empty.near("bench", 6, 0, 4, 0)
+            self.assertEqual(len(benches), 4)
+            for one, other in itertools.combinations(benches, 2):
+                aside = abs(one.x - other.x) if one.turn % 180 < 1 else abs(one.y - other.y)
+                self.assertTrue(aside >= one.piece.wide - 0.1 or math.dist((one.x, one.y), (other.x, other.y)) >= 0.9, (style, one, other))
+
+    def test_a_room_keeps_the_name_of_the_wish(self):
+        """The hall of the chief was called "Floor", and lay before the guard room that it should lie behind"""
+        for words in ("a guard room and the hall of the chief behind it", "a guard room, two cells, the hall of the chief behind the guard room"):
+            plan, area, said = self.planned(words, 16, 14)
+            names = {n: roomsense.name_in(kind.called) for n, kind in plan.shaped.kinds.items()}
+            room = {name: n for n, name in names.items()}
+            self.assertLess(room["guard room"], room["hall of the chief"], said)
+            self.assertIn(": Hall of the chief, about", "\n".join(said))
+            self.assertNotIn("NOT where", "\n".join(said))
+        self.assertEqual([one["said"] for one in rooms.Wish("a lair, their chief in the chief's hall, a hall of the chief", plan.shaped.set, 200).rooms if "chief" in one["said"]], ["a hall of the chief"])  # one hall, and not two
+
+    def test_a_room_that_is_there_gets_a_name(self):
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        one, two = sorted((n for n, (tiles, _) in plan.rooms_in(area).items() if len(tiles) > 3))[:2]
+        self.assertIn("is called 'hall of the chief' now", plan.fitted_out(area, "the hall of the chief", str(two))[0])
+        plan.fitted_out(area, "a throne room", str(one))
+        which = plan.room_meant(area)
+        self.assertEqual([which(words)[0] for words in ("the chief's hall", "the throne room")], [[two], [one]])
+        plan.fitted_out(area, "a guard room", str(one), True)  # another room now
+        self.assertEqual(plan.room_meant(area)("the guard room")[0], [one])
+        with self.assertRaisesRegex(ValueError, "No furniture and no kind of room"):
+            plan.fitted_out(area, "a hall of the chief", "")  # which one?
+
+    def test_the_room_may_stand_in_the_same_words(self):
+        """"A bed in the last chamber" went into the largest room, and nothing said so"""
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        which = plan.room_meant(area)
+        first, last = (f"room {which(f'the {one} chamber')[0][0]}" for one in ("first", "last"))
+        for words, those in (("a bed in the last chamber", [("a bed", last)]), ("two beds and a chest in room 1", [("two beds and a chest", "room 1")]), ("a chest in the corner of the first chamber", [("a chest", f"in the corner of {first}")]),
+                             ("a bed in the first chamber, a chest in the last chamber", [("a bed", first), ("a chest", last)]), ("two statues beside the throne", []), ("a bed in the ninth room", [("a bed in ", "the ninth room")])):
+            self.assertEqual(housing.in_rooms(words, which), those, words)
+        self.assertIn(f"{last} of", "\n".join(plan.fitted_out(area, "a bed in the last chamber")))
+        said = "\n".join(plan.fitted_out(area, "a chest in the first chamber, a table in the last chamber"))
+        self.assertTrue(f"{first} of" in said and f"{last} of" in said, said)
+        with self.assertRaisesRegex(ValueError, "no ninth room"):
+            plan.fitted_out(area, "a bed in the ninth room")
 
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -4091,9 +4091,9 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         todo = [one for one in todo if one.code not in same]
         if not hurried() and (seen := [figure for _, figure in done if figure]):
             pictures = [picture(beside_each_other(seen)), *pictures]
-        if before := {one.code: there[one.code] for one in todo if not one.base}:
-            work.notes += work.renew(before)
     work.notes += gifted([(one.code, given[n], one.title) for one, n in zip(crowd, first.values())], haks)
+    if before := {one.code: there[one.code] for one, n in zip(crowd, first.values()) if not one.base and one.code in there and (not one.ready or any(gift is not None for gift in given[n]))}:
+        work.notes += work.renew(before)  # last of all: who stands there gets what a library gave to the blueprint, too
     later = [(one.code, given[n], one.title, None if one.base else there.get(one.code)) for one, n in zip(crowd, first.values()) if not one.ready or any(gift is not None for gift in given[n])]
     files = own_files()
     text = [shelf.folk().told_of(one, load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
@@ -4425,6 +4425,8 @@ def gifted(gifts, haks):
             said += giver.give(fields, gift, files, haks, title)
         if (after := packed(fields, kind)) != before:
             changed[f"{code}.utc"] = after
+        for giver in shelf.GIVERS:
+            changed |= {file: data for file, data in (giver.needs(fields) if giver.needs else {}).items() if file not in files}  # one that the user changed stays theirs
     if changed:
         jobs().imported(changed, DATA / "import")
     return said
@@ -4460,7 +4462,7 @@ def seen_people(who, name, hak):
     on, fields = stage_for(files, there, hak), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
     for entry, some in zip(fields, given):
         for giver, gift in zip(shelf.GIVERS, some):
-            if giver.seen and gift is not None:
+            if giver.seen:
                 giver.seen(entry, gift, on)
     for entry, line in zip(fields, whole if life else ()):
         life.seen(entry, line)
@@ -4803,7 +4805,8 @@ def seen_words(lines, name, tileset, more):
     if tileset or not lines or len(lines) == 1 and not name:
         one = lines[0] if lines else tileset
         plan = plans.Plan(own, haks)
-        if lines and not tileset and one.lower() in (*plan.drv.areas(), *(plan.shown(a).lower() for a in plan.drv.areas())):
+        titles = {code: plan.shown(code) for code in plan.drv.areas()} if lines and not tileset else {}
+        if whereto.area_called(one.partition(" > ")[0], titles) if whereto.is_title(one.partition(" > ")[0]) else one.lower() in (*titles, *map(str.lower, titles.values())):
             return seen_area(one, "", None, None, None)
         found = tileset_by(tileset) if tileset else tileset_named(one) if re.fullmatch(r"[a-z]\w{2,15}", one.lower()) and one.lower() in tilebook.every(haks) else next(
             (tileset_named(file) for file in tilebook.every(haks) if tilebook.title(file, haks).lower() == one.lower()), None) if len(one) > 3 else None
@@ -4828,6 +4831,8 @@ def seen_words(lines, name, tileset, more):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
     changed = bool(name and name.lower() in {str(v) for e in creatures.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
+    if len(lines) == 1 and not changed and not name and whereto.is_title(one := lines[0].partition(" > ")[0]) and (things or who and one.startswith("The ")):  # "The Salt Lantern" was a lantern, and the yes made it
+        raise ToolError(whereto.no_area(one, titles) + f". Nothing and nobody else is called so. If a new thing or somebody new is meant, say what it is: what=\"a ...\", name={one!r}. Nothing was shown")
     if who:
         others, said = seen_people("\n".join(who), name, hak)
         folk, text = folk + others, text + said

@@ -134,6 +134,7 @@ class Company:
         self.seats, self.used, self.rulers, self.mates = self.all_seats(), [], [], {}  # mates: {who: the seats of those who came with them}, used: the seats that are taken, rulers: [(x, y, turn)] whom others look at
         for x, y in taken:
             self.used += [seat for seat in self.seats if math.dist((seat.x, seat.y), (x, y)) < 0.4]
+            self.used += [Seat(thing.x, thing.y, 0, thing) for _, thing in self.things if thing.role in SAME["bed"] and math.dist((thing.x, thing.y), (x, y)) < thing.piece.deep / 2]
         self.placed = []  # [(x, y, the group it belongs to or None)]
         self.doorways = set()
         for x, y, way in room.doors:
@@ -566,7 +567,10 @@ class Company:
             spot = self.near(bed.x, bed.y, 4, 0.8) or (bed.x, bed.y)
             up = max((high for high, box in bed.thing.piece.tops if 0.2 < high < 1.0 and (box[2] - box[0]) * (box[3] - box[1]) > 0.6), default=0.0)
             foot = self.side(bed._replace(turn=bed.thing.turn), "front", -bed.deep / 2 + 0.7)  # they fall on their back, the head to the pillow at its back
-            return Place(*spot, toward(*spot, bed.x, bed.y), at=f"in {bed.name}", bed=(round(foot[0], 2), round(foot[1], 2), (bed.thing.turn + 180) % 360, up))
+            return self.settled(one, Place(*spot, toward(*spot, bed.x, bed.y), at=f"in {bed.name}", bed=(round(foot[0], 2), round(foot[1], 2), (bed.thing.turn + 180) % 360, up)))
+        if act.do == "sleep" and goal and goal.thing is not None and goal.thing.role in SAME["bed"]:  # all are taken: "in the bed" would be inside of somebody
+            self.note(f"no free bed for {title}: {'they lie' if one.many > 1 else 'lies'} on the ground beside it. furnish(area, 'a bed') brings one", True)
+            act, goal = act._replace(how="next to"), goals[n % len(goals)]
         found, at = None, ""
         if goal and goal.kind == "between":
             found, at = self.at_target(one, goal, "", n), goal.name

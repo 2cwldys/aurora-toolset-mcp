@@ -22,6 +22,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 from PIL import Image
 
+import aurora_mcp
 import furniture
 import gamemodels
 import gamesounds
@@ -352,7 +353,7 @@ NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DOD
            "OBJECT_TYPE_PLACEABLE=64 OBJECT_TYPE_STORE=128 OBJECT_TYPE_WAYPOINT=32 OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT=0 OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE=0 OBJECT_VISUAL_TRANSFORM_LERP_NONE=0 "
            "OBJECT_VISUAL_TRANSFORM_SCALE=10 OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z=33 PERSISTENT_ZONE_ACTIVE=0 PLAYER_CHAR_IS_PC=1 RACIAL_TYPE_UNDEAD=24 REST_EVENTTYPE_REST_FINISHED=2 SAVING_THROW_ALL=0 "
            "SAVING_THROW_TYPE_ALL=0 SAVING_THROW_TYPE_COLD=12 SAVING_THROW_TYPE_ELECTRICITY=8 SAVING_THROW_TYPE_FIRE=7 SAVING_THROW_TYPE_NONE=0 SAVING_THROW_TYPE_POSITIVE=9 SAVING_THROW_WILL=3 "
-           "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
+           "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_DUR_GHOST_TRANSPARENT=424 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
            "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42 "
            "ACTION_FOLLOW=35 ALIGNMENT_CHAOTIC=3 ALIGNMENT_EVIL=5 ALIGNMENT_GOOD=4 ALIGNMENT_LAWFUL=2 BASE_ITEM_TORCH=15 CLASS_TYPE_INVALID=255 CREATURE_TYPE_IS_ALIVE=4 "
            "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
@@ -654,6 +655,21 @@ class Small(unittest.TestCase):
             title = tilebook.title("tkeep")
             self.assertIn(title, module.call("preview", what=title.lower())[0])
             self.assertEqual({*read}, {"tkeep"})
+
+    def test_a_name_that_nobody_knows_is_no_thing_to_make(self):
+        """preview("The Salt Lantern") drew a lantern when no area was called so (yet), and the user's yes made it"""
+        with paper.opened(world(), looks_first=True) as module:
+            module.call("new_area", name="Old Keep", tileset="tkeep", width=4, height=4)
+            before = aurora_mcp.open_wish().steps[:]
+            for what in ("The Salt Chest", "Salt Chest", "The Salt Chest > way in", "The Drunken Guard"):
+                with self.assertRaisesRegex(Exception, "No area is called 'The Salt Chest'|No area is called 'Salt Chest'|No area is called 'The Drunken Guard'") as error:
+                    module.call("preview", what=what)
+                self.assertIn("There are: Old Keep (oldkeep)", str(error.exception))
+            self.assertEqual(aurora_mcp.open_wish().steps, before)
+            module.call("preview", what="The Old Keep")
+            self.assertIn("oldkeep", module.scenes[-1])
+            module.call("preview", what="a black wooden box")  # says what it is
+            self.assertEqual(len(aurora_mcp.open_wish().steps), len(before) + 1)
 
     def test_a_game_like_it_leaves_it_as_it_is(self):
         """It is made only once for all tests. One that put its own tables in there changed what came out in the next"""

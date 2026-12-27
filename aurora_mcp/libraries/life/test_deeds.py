@@ -68,6 +68,8 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.heard("Four guards: two at the door, two beside the throne"), [("two at the door", "doing", "Four guards"), ("two beside the throne", "doing", "Four guards")])
         self.assertEqual(self.heard("A thief kneels before the king"), [("kneels before the king", "doing", "A thief")])
         self.assertEqual(self.heard("Four guests lie in the beds"), [("lie in the beds", "doing", "Four guests")])
+        self.assertEqual(self.heard("A gravedigger digs a grave, and a boy hides behind the altar"), [("digs a grave", "doing", "A gravedigger"), ("hides behind the altar", "doing", "a boy")])
+        self.assertEqual(self.states("A gravedigger digs a grave", area(somebody("Gravedigger", 1, 1, AU_DO="work"))), [THERE])
         self.assertEqual(self.heard("a dining hall with a long table"), [])
 
     def test_who_gives_a_quest_does_nothing_besides(self):
@@ -111,6 +113,16 @@ class Deeds(unittest.TestCase):
         four = [somebody("Guard", x, 1) for x in (1, 2, 20, 21)]
         self.assertEqual(self.states("Four guards: two beside the throne", area(thing("Throne", 1, 1), *four)), [THERE])
         self.assertEqual(self.states("Four guards: three beside the throne", area(thing("Throne", 1, 1), *four)), [WRONG])
+
+    def test_a_deed_of_some_of_them_is_not_everybodys(self):
+        wish = "Six guards live here, two sit at the long table"
+        self.assertEqual(self.heard(wish), [("two sit at the long table", "doing", "Six guards")])
+        table, six = thing("Long Table", 5, 5), [somebody("Guard", 5 if n < 2 else 25, 6 + n % 2, "sit" if n < 2 else "stand") for n in range(6)]
+        self.assertEqual(self.states(wish, area(table, *six)), [THERE])
+        self.assertEqual(self.states(wish.replace("two", "three"), area(table, *six)), [WRONG])
+
+    def test_somebody_beside_somebody_is_said_with_him(self):
+        self.assertEqual(self.heard("Two farmers stand in front of a priest"), [("stand in front of a priest", "doing", "Two farmers")])
 
     def test_the_games_own_walk(self):
         self.assertEqual(self.states("a guard patrols", area(somebody("Guard", 1, 1), points=("WP_GUARD_01", "WP_GUARD_02"))), [THERE])

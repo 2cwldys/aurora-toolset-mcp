@@ -27,6 +27,8 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 
 ## Which room? In the user's own words
 All that puts something somewhere knows them: `rooms` of a new area, `make_person`, `make_thing`, `make_sound`, `furnish`, and `place`: `place("Old Crypt", [{"what": "a skeleton chieftain in the last chamber"}, {"what": "a torch in each room"}])`.
+- **By the name from the wish**, which counts first: after "a guard room and a hall behind it, the hall of the chief" there is "the guard room", "the guards' room", "the hall behind it", "the chief's hall". The answer of
+  `new_area` and `area_map` name them so. `furnish(area, "the hall of the chief", where="4")` gives a room its name later.
 - **By order:** "the first chamber", "the third room", "the last one but one", "the last cave". One counts as one comes to them on foot, without stairs and exits.
 - **By size, side or kind:** "the largest hall", "the smallest room", "the northern chamber", "the kitchen", "the second cell". **By number:** "room 3", "rooms 2, 3 and 5".
 - **Several:** "a prisoner in each cell", "two torches in every room": so many in each. "Four guards in the kitchen and the last chamber": two and two. "The first and last room" works, too.
