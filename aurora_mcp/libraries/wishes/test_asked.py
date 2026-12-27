@@ -42,6 +42,13 @@ class Asked(unittest.TestCase):
         self.assertIn(("a red cloak", 1, "An old king"), self.heard("An old king sits there. The king wears a red cloak"))
         self.assertIn(("clothes", 1, "everybody"), self.heard("a hall with servants. Do their dialogue and clothes"))
 
+    def test_one_person_told_in_two_ways_is_one(self):
+        """"The old smith Borin, a stout dwarf" were two people, and neither was called Borin"""
+        for wish, folk in (("The old smith Borin, a stout dwarf with a black beard, works there", [("The old smith Borin", ""), ("a black beard", "The old smith Borin")]), ("the groom Tomas, a man in red", [("the groom Tomas", ""), ("red", "the groom Tomas")]),
+                           ("The duke's brother Marek, dressed all in black, waits", [("The duke's brother Marek", "")]), ("The master brewer Hilda Goldkettle, a stout dwarven woman, shouts", [("The master brewer Hilda Goldkettle", "")]),
+                           ("Three drowned sailors, ghosts in rags, attack everybody", [("Three drowned sailors", ""), ("rags", "Three drowned sailors")]), ("Three guards, dogs and a cook wait", [("Three guards", ""), ("dogs", ""), ("a cook", "")])):
+            self.assertEqual([(words, about) for words, _, about in self.heard(wish)], folk, wish)
+
     def test_who_shall_not_be_there(self):
         for wish, gone in (("a hall without guards", [("without guards", 0)]), ("two servants, no dogs", [("two servants", 2), ("no dogs", 0)]), ("remove the old man", [("remove the old man", 0)]), ("no windows", [])):
             self.assertEqual([(words, many) for words, many, _ in self.heard(wish)], gone, wish)
@@ -64,6 +71,18 @@ class Asked(unittest.TestCase):
     def test_a_room_or_a_place_named_after_people_is_nobody(self):
         for wish in ("a guard room with a table", "a guard tower", "a troll hide", "a camp of refugees"):
             self.assertEqual(self.heard(wish), [], wish)
+
+    def test_words_that_mean_nobody_make_nobody(self):
+        """"Two clerks count money" made a Count, a letter to somebody's wife his wife, and roast boar a boar"""
+        for wish, folk in (("Two clerks count money at a desk", ["Two clerks"]), ("A soldier writes a letter to his wife", ["A soldier"]), ("A hunter eats roast wolf, and dog heads hang on the walls", ["A hunter"]),
+                           ("Three hunters roast a wolf over the fire", ["Three hunters"]), ("The priest tells why people fall ill", ["The priest"]), ("A hermit knows what goblins fear", ["A hermit"]), ("A sailor sleeps drunk behind the barrels", ["A sailor"]),
+                           ("Six men wait: four guard the door, two sleep", ["Six men"]), ("a dog cart with a broken wheel", []), ("a traveler's camp: a tent, a fire and two merchants", ["two merchants"]), ("a merchant family: a father and three children", ["a father", "three children"]),
+                           ("A tall dark-skinned woman waits", ["A tall dark-skinned woman"]), ("Two guards guard the door", ["Two guards"]), ("a dog's head", [])):
+            self.assertEqual([words for words, _, about in self.heard(wish) if not about], folk, wish)
+
+    def test_packs_and_ghosts_are_counted_by_the_number_that_is_said(self):
+        for wish, folk in (("a pack of four wolves", [("four wolves", 4)]), ("The ghosts of five monks pray", [("The ghosts of five monks", 5)]), ("The three guards sleep", [("three guards", 3)]), ("a thief in front of a priest", [("a thief", 1), ("a priest", 1)])):
+            self.assertEqual([(words, many) for words, many, _ in self.heard(wish)], folk, wish)
 
     def test_what_is_only_heard_is_nobody(self):
         with mock.patch.object(asked, "rows", lambda: [*ROWS, {"path": ["Animals", "Owl"], "resref": "owl", "tab": "Standard"}]):

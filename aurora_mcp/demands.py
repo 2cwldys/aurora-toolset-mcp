@@ -63,20 +63,39 @@ def number(words, noun):
     """How many: 2 of "two old guards", 2 also of "his guards", who are more than one, and 8 of "four groups of goblins" """
     if re.match(r"(?:many|lots of|plenty of|dozens of|rows of|a lot of)\b", words, re.I):
         return MANY
-    said = NUMBER.search(words)
-    said = 0 if not said else int(said[0]) if said[0].isdigit() else naming.MORE[" ".join(said[0].lower().split())]
-    several = 2 if furniture.one_of(noun) != noun and not noun.endswith("folk") else 1
-    return max(said, 2) * 2 if GROUPS.search(words[:len(words) - len(noun)]) else said if said > 1 else several  # "a row of lamps" is more than one
+    those = [int(hit[0]) if hit[0].isdigit() else naming.MORE[" ".join(hit[0].lower().split())] for hit in NUMBER.finditer(words)]
+    said = next((many for many in those if many > 1), those[0] if those else 0)  # "the three guards" are three
+    several = 2 if furniture.one_of(noun.lower()) != noun.lower() and not noun.endswith("folk") else 1  # and Berta is one
+    groups = GROUPS.search(words[:len(words) - len(noun)])
+    if groups and (of := NUMBER.search(words, groups.start() + groups[0].index(" of "), len(words) - len(noun))):  # "a pack of four wolves"
+        return number(of[0], "x")
+    return max(said, 2) * 2 if groups else said if said > 1 else several  # "a row of lamps" is more than one
+
+
+ACTS = r"(?:roll|stir|carry|shovel|push|pull|drag|haul|load|pour|throw|chase|grind|peel|count|taste|shout|scrub|wash|dig|sew|weave|knit|lift|bake|brew|argue|laugh|weep|whisper|sing|dance|pray|kneel|drink|eat|sleep|sit|write|paint|polish|sharpen|unload|stack|throw|catch|mend|repair|sweep)"  # what several of them do, and never a noun: "two roll barrels"
+
+STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouch(?:es)?|lurks?|rests?|squats?|lounges?|dwells?|works?|sings?|dances?|walks?|paces)"  # what comes before whoever does it: "in the corner sits an old man"
 
 
 def whole(wish, start):
     """Where the words for somebody begin: "three old servants", not "servants" alone"""
-    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|whose|to)\b", wish[:start])[-1]
+    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|whose|that|which|to)\b", wish[:start])[-1]
     groups = GROUPS.search(clause)
     hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
+    if hits and re.match(rf"\s+(?:{ACTS}|(?<=one\s){ACTS}(?:e?s))\s", clause[hits[-1].end():], re.I):  # "two dwarves stir, two roll barrels, one shovels coal"
+        return start
+    if hits and (turned := [*re.finditer(rf"\b{STANDS}\s+", clause[hits[-1].end():], re.I)]):  # "behind the bar stands Berta", "on the throne sits King Aldric"
+        return start - len(clause) + hits[-1].end() + turned[-1].end()
     if hits and len(clause[hits[-1].end():].split()) < 5:
         return start - len(clause) + hits[-1].start()
     return start - len(clause) + groups.start() if groups else start
+
+
+def known_by(words):
+    """The words by which somebody is spoken of later: "smith" and "Borin" of "the old smith Borin", and "smith" alone of "an old smith" """
+    said = str(words).split()
+    names = [word for n, word in enumerate(said) if n and word[:1].isupper() and all(other[:1].isupper() for other in said[n:])]
+    return [*said[:len(said) - len(names)][-1:], *names[:1]] if names else said[-1:]
 
 
 def only_asks(wish):

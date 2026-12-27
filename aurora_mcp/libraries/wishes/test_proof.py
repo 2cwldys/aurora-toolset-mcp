@@ -88,8 +88,8 @@ class Proof(unittest.TestCase):
 
     def test_her_son_stands_there_by_his_name(self):
         wish = "Marta begs the player to find her son Pim and pays 100 gold for it"
-        self.assertIn(("her son", "there"), self.states(wish, somebody("Pim")))
-        self.assertIn(("her son", "missing"), self.states(wish, somebody("Tom")))
+        self.assertIn(("her son Pim", "there"), self.states(wish, somebody("Pim")))
+        self.assertIn(("her son Pim", "missing"), self.states(wish, somebody("Tom")))
 
     def test_race_sex_and_build(self):
         self.assertEqual(self.states("a dwarf guard", somebody("Guard", race=0)), [("a dwarf guard", "there")])

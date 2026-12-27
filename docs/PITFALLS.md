@@ -732,6 +732,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What stands before the name was done by nobody** (`cast.TURNED`, `cast.BOTH_DO`): "in the corner sits an old man", "at the gate stand two guards" and "there sits Vivienne" made people who did
+  nothing, for a deed was only looked for behind the name. And of "the bride Elena, .., and the groom Tomas, .., stand in front of a priest" only he stood there. Test:
+  `test_what_stands_before_the_name_is_done_too`, `test_one_verb_for_two`.
+- **One person told in two ways became several** (`cast.introduced`, `demands.known_by`): "the old keeper Osgar, a one-eyed man with a grey beard" were three, and none of them was called Osgar. A
+  trade with a name, and then "a .." between commas, are one, both descriptions go into one line, and what "the keeper" or "Osgar" does three sentences later is theirs. Test:
+  `test_one_person_told_in_two_ways_is_one`, `test_what_is_told_sentences_later_is_still_theirs`.
+- **Somebody was made out of words that are nobody** (`asked.py`, `cast.py`, `demands.whole`): "two clerks count money" brought a Count, "a letter to his wife" a wife, "eat roast boar" a boar, "tells
+  why people fall ill" sick people, and "behind the bar stands Berta" somebody called Bar Stands Berta. A trade that is a verb here has somebody before it and something behind it, who is only told of
+  stands behind "knows who", "a letter to" or "the murderer" of "knows the murderer", and meat is what is eaten or roasted. A phrase begins behind its last verb, never before it. Test:
+  `test_words_that_mean_nobody_make_nobody`, `test_what_stands_before_the_name_is_done_too`, `test_how_many_and_whose_words`.
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
