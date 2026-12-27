@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 452 | 2026-12-27 | [The checks of this project end sooner, and each night GitHub does all of them](0452-the-checks-of-this-project-end-sooner-and-each-nig.md) |
 | 451 | 2026-12-27 | [Clawed gauntlets from Blender can hold a sword](0451-clawed-gauntlets-from-blender-can-hold-a-sword.md) |
 | 450 | 2026-12-27 | [Cast a spell at somebody, or step on a trigger, and see what it does](0450-cast-a-spell-at-somebody-or-step-on-a-trigger-and.md) |
 | 449 | 2026-12-27 | [A first page for whoever just downloaded it](0449-a-first-page-for-whoever-just-downloaded-it.md) |
