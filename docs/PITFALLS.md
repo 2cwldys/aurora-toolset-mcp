@@ -698,6 +698,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Look yourself: 'Three chambers'; 'row'"** (`sites.py`): "three chambers in a row" was heard up to the chambers, so what was left of it became a wish of its own that nobody can check. How they lie
+  belongs to them. Test: `test_so_many_chambers_are_counted`.
 - **"Three chambers": there is no area called Chambers** (`demands.py`): a wish that begins with a number of rooms has that as its first place, and since a place is looked for by its name, an area of
   that name was missed. A number of rooms is no name, so somebody has to look at them. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
 - **The list of the preview had the barrels as missing in the village** (`demands.py`): what no other place is named for belongs to the first one. It is looked for in all areas that were made for the

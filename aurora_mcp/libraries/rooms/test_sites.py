@@ -72,6 +72,7 @@ class Sites(unittest.TestCase):
 
     def test_so_many_chambers_are_counted(self):
         self.assertEqual([(one.words, one.many) for one in demands.heard("A frozen cave with four chambers. In the last a wolf sleeps.") if one.kind == "room" and "chambers" in one.words], [("four chambers", 4)])
+        self.assertEqual([(one.words, one.many) for one in demands.heard("Three chambers in a row. A chest.") if one.kind != "thing"], [("Three chambers in a row", 3)])  # and "row" is nothing by itself
 
     def test_whose_it_is_does_not_come_along_and_water_in_a_bucket_is_no_lake(self):
         some = demands.heard("Make a smuggler ship's hold: two boys carry water, a mate drinks. The sea is heard.")
