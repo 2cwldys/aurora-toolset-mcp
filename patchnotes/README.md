@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 359 | 2026-12-26 | [A weapon built after a picture is of real metal, from every side](0359-a-weapon-built-after-a-picture-is-of-real-metal-fr.md) |
 | 358 | 2026-12-26 | ["The baker" is the baker who stands there](0358-the-baker-is-the-baker-who-stands-there.md) |
 | 357 | 2026-12-26 | [See who walks where, find out why a guard stands still, and write on the map](0357-see-who-walks-where-find-out-why-a-guard-stands-st.md) |
 | 356 | 2026-12-26 | [The best loot lies by the chief, and only in as many places as you say](0356-the-best-loot-lies-by-the-chief-and-only-in-as-man.md) |
