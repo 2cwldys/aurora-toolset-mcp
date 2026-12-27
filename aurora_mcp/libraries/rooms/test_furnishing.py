@@ -608,6 +608,20 @@ class Furnishing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No furniture and no kind of room"):
             plan.fitted_out(area, "a hall of the chief", "")  # which one?
 
+    def test_the_room_may_stand_in_the_same_words(self):
+        """"A bed in the last chamber" went into the largest room, and nothing said so"""
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        which = plan.room_meant(area)
+        first, last = (f"room {which(f'the {one} chamber')[0][0]}" for one in ("first", "last"))
+        for words, those in (("a bed in the last chamber", [("a bed", last)]), ("two beds and a chest in room 1", [("two beds and a chest", "room 1")]), ("a chest in the corner of the first chamber", [("a chest", f"in the corner of {first}")]),
+                             ("a bed in the first chamber, a chest in the last chamber", [("a bed", first), ("a chest", last)]), ("two statues beside the throne", []), ("a bed in the ninth room", [("a bed in ", "the ninth room")])):
+            self.assertEqual(housing.in_rooms(words, which), those, words)
+        self.assertIn(f"{last} of", "\n".join(plan.fitted_out(area, "a bed in the last chamber")))
+        said = "\n".join(plan.fitted_out(area, "a chest in the first chamber, a table in the last chamber"))
+        self.assertTrue(f"{first} of" in said and f"{last} of" in said, said)
+        with self.assertRaisesRegex(ValueError, "no ninth room"):
+            plan.fitted_out(area, "a bed in the ninth room")
+
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
             book = Path(folder) / "data" / "rooms.json"

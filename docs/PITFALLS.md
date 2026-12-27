@@ -1563,6 +1563,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A bed in the last chamber" stands in the largest one** (`in_rooms` in `libraries/rooms/housing.py`): `furnish` took a room only from `where`. What stood in `what` was dropped without a word, and
+  a small model writes the user's sentence there. Now it is heard, also two rooms in one sentence, and a room that isn't there is an error that lists those there are. Test:
+  `test_the_room_may_stand_in_the_same_words`.
 - **"Four goblins in the guard room, their chief in the hall behind it", and the chief sits in a side cave** (`called` in `roomsense.py`, `Wish.add` and `Draft.behind` in `libraries/rooms/rooms.py`):
   a plan kept the kind of each room and forgot what the user called it, so "the hall of the chief" became "Floor", and only a room whose furniture tells what it is was found again. The names are kept
   beside the tiles now, `Rooms.names`, and count first, however they are said: "the guards' room", "guardroom", "the chief's hall". Where no name fits, the kind of room counts as before. An older

@@ -69,6 +69,7 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 | You say | What happens |
 |---|---|
 | *"A chest in the last chamber"* | It stands in the last one, and the answer says which room that is |
+| *"A bed in the chief's hall"*, where you asked for *the hall of the chief* | It stands in that hall, and not in another one that looks like a hall as well |
 | *"Two barrels in the corner of room 3"* | Two of them, each in a corner of that room |
 | *"A torch in every chamber but the first"* | One on a wall of each other chamber |
 | *"Three skeletons in the chapel"* | Three who walk and fight, and not a heap of bones |

@@ -136,9 +136,28 @@ def stands(plan, area, data, n, code, many, lies=""):
     return [(one["x"], one["y"], (one["turn"] + 180) % 360) for one in new], placed.written(data, new, store) if new else data
 
 
+def in_rooms(words, meant):
+    """"A bed in the first chamber, a chest in the corner of the last one" -> [("a bed", "room 1"), ("a chest", "in the corner of room 5")], or [] if no room is named. meant: see roomsense.meant"""
+    said, those = roomsense.numbered(words, meant)
+    if not those and not re.search(r"\broom \d", said):
+        return []
+    if lost := next((name for name, its in those.items() if not its), ""):  # the one who looks for it says that it isn't there
+        return [(words.replace(name, "", 1), name) for name in [lost]]
+    out = []
+    for part in re.split(r"(?<=\d)\s*(?:[,;]\s*(?:and\s+)?|\band\s+)(?=[^\W\d])", said):
+        if not (hit := re.search(rf"(?P<lies>\s*\b(?:in|inside|into|within|at|on|along|by|near|against)\s+(?:(?!\b(?:in|at|on|along|by|near|against)\s)[^,.;])*?)?(?P<room>\broom \d+(?:[+&]\d+)*)", part)):
+            return []
+        lies = (hit["lies"] or "").strip()
+        out.append((f"{part[:hit.start()]}{part[hit.end():]}".strip(), hit["room"] if re.fullmatch(r"(?:in|inside|into|within|at)?", lies) else f"{lies} {hit['room']}"))
+    return out
+
+
 def fitted_out(plan, area, words, where="", anew=False):
     """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called, or several, "each cell", and how it lies there: "along the walls". anew: what stands in it goes
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
+    if not where and len(those := in_rooms(words, plan.room_meant(area))) > 1:
+        return [line for what, room in those for line in fitted_out(plan, area, what, room, anew)]
+    words, where = those[0] if not where and those else (words, where)
     recipe, asks, lost = interiors.wished(words, plan.blueprints("placeable"))
     if not recipe and not asks and (name := roomsense.name_in(words)) and where and (n := plan.room_called(area, where)[0]):  # nobody knows what stands in "the hall of the chief", but one of the rooms may be it
         plan.name_room(area, n, name)
