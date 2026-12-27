@@ -142,6 +142,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **Permission denied for a picture that was made this very moment** (`stage.py`): two threads draw at once, and while one puts a file in its place, or a virus scanner looks at it, Windows refuses it
+  to the other. Writing had patience for that, and reading none, so the picture of the area stayed as it was. Test:
+  `test_preview.Pages.test_a_file_that_windows_refuses_for_a_moment_is_read_a_moment_later`
 - **With no module open a new sword is in the user's hak before anybody has seen it** (`only_for_hak`): what is made was only shown first while a module was open. For the makers from Blender it should
   have been shown, but the page asked a toolset that wasn't there: "'NoneType' object has no attribute 'desktop'". Whatever goes into a hak only is shown on a stage without a module now, says after
   the yes that no module has it yet, and goes on in the module that is opened meanwhile (`goes_on_here`). `test_before_any_module_is_open_it_is_shown_first_too`.
@@ -1382,6 +1385,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What was said in words after a yes was made without being shown** (`aurora_mcp.py`): for an agent one yes counts for the whole wish, and its next calls join what is still shown. In the window each
+  sentence is a wish of its own: a table brought somebody along whom they had looked at and not wanted. Only a change to the one that they see joins it. Test:
+  `test_panels.Hand.test_what_they_say_in_words_is_shown_first_and_each_sentence_is_a_wish_of_its_own`
+- **After a thing that needed a hak, Undo had forgotten everything** (`aurora_mcp.py`, `byfiles.py`): the module is closed and opened again for a new hak, and the one that was open anew began with an
+  empty row of steps and without a name for this one. The other window heard no word about it either, and asked who had changed the file. The row goes on now, and what is written meanwhile leaves its
+  word. A module on paper has a short way to close and open, so a test of this puts the real one back. Test:
+  `test_nextdoor.Window.test_a_thing_that_needs_a_hak_is_one_step_and_nobody_asks_who_wrote_the_module`
 - **After a click in the picture the camera turns with every move of the mouse** (`hands.js: up`): the click was meant for something else, so it was kept from the camera, and that never heard that the
   button was let go. What takes hold of something shuts the camera off before, and never swallows the end of a press. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`: the
   second chest stood 1.2 m beside the click

@@ -120,6 +120,19 @@ class Window(test_panels.Window):
         called("open_module", by_hand("undo"), module="yard", back_to="undo")
         self.assertEqual(modfile.read(self.file.read_bytes()).files, modfile.read(test_panels.yard()).files)
 
+    def test_a_thing_that_needs_a_hak_is_one_step_and_nobody_asks_who_wrote_the_module(self):
+        """The module is closed and opened again for that. All that could be undone before was gone then, the step had no name, and in the other window a stranger seemed to have written the file"""
+        theirs = self.other()
+        self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
+        with mock.patch.multiple(aurora_mcp, looks_first=lambda: False, open_module=OPEN, close_toolset=test_panels.CLOSE):  # as in earnest: a module on paper has a short way instead
+            called("make_thing", by_hand("the old stone"), what="Old Stone: a mossy stone altar, 1 m wide", area="Hall", x=25, y=35)
+        self.assertEqual((self.now()["undo"], self.now()["elsewhere"]), ("the old stone", False))
+        self.assertEqual([one.words for one in aurora_mcp.session.past], ["Chest, Name: Mine", "the old stone"])
+        self.assertEqual(theirs.others(), ["Chest, Name: Mine", "the old stone"])
+        for _ in range(2):
+            called("open_module", by_hand("undo"), module="yard", back_to="undo")
+        self.assertEqual(modfile.read(self.file.read_bytes()).files, modfile.read(test_panels.yard()).files)
+
     def test_the_agent_hears_what_the_user_has_done(self):
         theirs = self.other()
         self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")

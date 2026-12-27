@@ -124,4 +124,4 @@ class Window:
         if not self.file.exists() or not (home := self.asked("there").get("home")):
             return False
         may(home)
-        return self.asked("show", url=url).get("shown") is True
+        return self.asked("show", url=url, own=os.environ.get("AURORA_HAND") == "1").get("shown") is True  # own: that window has asked for it itself, without an agent

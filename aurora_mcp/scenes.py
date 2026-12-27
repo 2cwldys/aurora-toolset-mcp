@@ -171,7 +171,7 @@ class Stage:
         if about.exists() and path.exists() and self.whole(path):
             for file in (path, about) if time.time() - path.stat().st_mtime > 1800 else ():
                 file.touch()  # so that nobody tidies it away before the scene is written
-            return f"models/{path.name}", json.loads(about.read_text("utf-8"))
+            return f"models/{path.name}", json.loads(stage.kept(about))
         model = self.pictures.model(name)
         what = [] if still else stage.moves_of(model, self.pictures, None if moves == "all" else moves)
         spots = {}

@@ -3,6 +3,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 import sys
 import threading
 import unittest
@@ -292,6 +293,18 @@ class Hand(Window):
         self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
         self.assertEqual(creatures.called(self.chests()[0]), "Mine")
         self.assertEqual((aurora_mcp.themselves, aurora_mcp.in_step), ("", False))  # and it counts for this one call alone
+
+    def test_what_they_say_in_words_is_shown_first_and_each_sentence_is_a_wish_of_its_own(self):
+        """An agent's next call belongs to the same wish, and a yes counts for all of it. Here the next sentence was made without being shown, or joined somebody whom they had not wanted"""
+        shows = lambda **given: int(re.search(r"SHOWN ONLY\. NOTHING WAS MADE YET\. Preview (\d+)", called("make_person", **given))[1])
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: True), mock.patch.object(aurora_mcp.held, "only_click", lambda: False):
+            first = shows(who="Mirna: a commoner")
+            self.assertEqual(shows(who="an elf", name="Mirna"), first)
+            other = shows(who="Bert: a commoner")
+            self.assertNotEqual(other, first)
+            self.assertNotIn("Mirna", called("make_it", number=other, user_said="yes", area="Hall", x=25, y=35))
+            self.assertGreater(shows(who="Carl: a commoner"), other)
+        self.assertEqual(aurora_mcp.its_state() and [one.words for one in aurora_mcp.session.past], ["Bert"])
 
     def test_what_they_change_next_is_not_taken_for_what_they_had_meant(self):
         """An agent that is refused and then writes another name has corrected itself, and after three times the server does that by itself. A person has only gone on to the next field"""

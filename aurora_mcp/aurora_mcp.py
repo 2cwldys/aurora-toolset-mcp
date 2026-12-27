@@ -316,11 +316,14 @@ in_step = False  # whether a call is at work already. One that makes others, suc
 
 def said_short(name, given):
     """What undo and the other window call a step: "person Mirna: a cook (Hall)", also if it was shown first and is made now, or is one of several"""
+    steps = [(name, given)]
     if name == "make_it" and (one := recipes.get(given.get("number") or 0, module=str(its_module() or ""))):
-        return str(one["title"])
-    if name == "do_steps" and (tools := [one for one in given.get("steps") or () if isinstance(one, dict) and isinstance(one.get("tool"), str)]):
-        return rehearsal.in_short(tools[0]["tool"], tools[0]).strip() + (f", and {len(tools) - 1} more" if tools[1:] else "")
-    return rehearsal.in_short(name, given).strip()
+        steps = one["steps"]
+        if not steps or steps[0][0] not in ("furnish", "place", "shape_terrain"):  # these have the name of the area in which something is new
+            return str(one["title"])
+    if name == "do_steps":
+        steps = [(one["tool"], one) for one in given.get("steps") or () if isinstance(one, dict) and isinstance(one.get("tool"), str)] or steps
+    return rehearsal.in_short(*steps[0]).strip() + (f", and {len(steps) - 1} more" if steps[1:] else "")
 
 
 @contextlib.contextmanager
@@ -371,7 +374,7 @@ def in_whole(attempt):
                                 "and all of theirs is. Do it once more.")
         if wrong:
             raise wrong
-        if isinstance(session, byfiles.Open) and session is one and session.saves != had and os.environ.get("AURORA_HAND") != "1":
+        if isinstance(session, byfiles.Open) and one and session.module == one.module and session.saves > had and os.environ.get("AURORA_HAND") != "1":
             page.window.asked("written", module=session.module.stem.removesuffix("_agent"))  # so it is seen there at once
         return answer
 
@@ -995,14 +998,17 @@ def started_anew(name="", begun=0.0):
 staying = None  # the module that is opened itself, not a copy of it: the one that was open a moment ago
 
 
-def open_again(module):
-    """The same file as before, also when it is a new module of the user's own that has no copy"""
+def open_again(module, had=None):
+    """The same file as before, also when it is a new module of the user's own that has no copy. had: how it was open, if that goes on"""
     global staying
     staying = module
     try:
-        return open_module(str(module))
+        said = open_module(str(module))
     finally:
         staying = None
+    if isinstance(had, byfiles.Open) and isinstance(session, byfiles.Open) and session.module == had.module:
+        session.goes_on(had)
+    return said
 
 
 def saved_or_loose(drv):
@@ -1408,14 +1414,15 @@ def taken_back(path, words):
 
 def put_back(copy, data, when):
     """The agent's copy becomes what it was then, and is opened. How it is now is kept, too"""
-    if session and session.module == copy:
+    had = session if session and session.module == copy else None
+    if had:
         close_toolset(True)
     kept = back_up(copy, DATA / "backups") if copy.exists() else None  # what comes back is in data already, for this may push a backup out
     with nextdoor.alone(copy):
         before = byfiles.state_of(copy)
         copy.write_bytes(data)
         nextdoor.leave(DATA, copy, before, byfiles.state_of(copy), f"all of it is back to how it was at {copies.spoken(when)}")
-    answer = open_again(copy)
+    answer = open_again(copy, had)
     said = f"{copy.name} is back to how it was at {copies.spoken(when)}." + (f" How it was just now is kept as {kept.name}: back_to=\"last\" returns to it." if kept else "")
     return [said, *answer] if isinstance(answer, list) else f"{said} {answer}"
 
@@ -3253,20 +3260,22 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None, belong=N
     blueprints = {file: data for file, data in guests.due(hak, own_files()).items() if file not in mine} | (blueprints or {})  # those that wait in the hak come along
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
     bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
+    had = session
     close_toolset(True)
     try:
         path, _ = write(guests.leave)
         guests.arrived(hak, mine, name)  # nobody needs what was made under these names before
         guests.at_home(hak, {file: mine[file] for file in belong if file in mine}, belong, name)
-        if new:
-            back_up(module, DATA / "backups")
-            content.put_on_top(module, path.stem)
-        if bare:
-            handover.into_module(module, footprint.marked(blueprints))
-        if meanwhile:
-            meanwhile(module)
+        with byfiles.from_outside(module, had):
+            if new:
+                back_up(module, DATA / "backups")
+                content.put_on_top(module, path.stem)
+            if bare:
+                handover.into_module(module, footprint.marked(blueprints))
+            if meanwhile:
+                meanwhile(module)
     finally:
-        open_again(module)
+        open_again(module, had)
         for _ in range(4):
             if not now().opening or now().question():
                 break
@@ -4013,6 +4022,9 @@ def on_page(words, yes, scene):
         tags = []
     elif tags:
         tags_told[:] = tags
+    if os.environ.get("AURORA_HAND") == "1":  # nobody but the user made this wish, in the window of our own toolset: that goes on with it
+        page.window.asked("said", yes=bool(yes and one), number=one.get("number", 0), words=" ".join(filter(None, [words, *tags])))
+        return
     left_there(f"On the preview page{about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else "") + "".join(f"\n{line}" for line in tags))
 
 
@@ -4788,7 +4800,9 @@ def shown_first(name, given, do):
     global wish, agreed_until
     if isinstance(session, rehearsal.OnStage) or not looks_first() and not (name == "store" and its_module() and of_others([[name, given]])):
         return None
-    one, own = open_wish(), library_tool(name)
+    one, own, in_words = open_wish(), library_tool(name), os.environ.get("AURORA_HAND") == "1"
+    if in_words and not given.get("name"):  # what somebody says in the window of our own toolset is a wish of its own each time, except a change to the one they see. Nobody is there who would know what belongs together
+        one = None
     if one and only_looks(name, given, own):
         with on_stage(one):
             answer = do()
@@ -4802,7 +4816,7 @@ def shown_first(name, given, do):
     if not (its_module() or only_for_hak(name, given, own)):
         return None  # the tool itself says which module to open
     given = as_step(given)
-    if time.time() < agreed_until and not one:
+    if time.time() < agreed_until and not one and not in_words:
         agreed_until = time.time() + rehearsal.PAUSE
         if any(rehearsal.same(step, name, given) for step in left_over()):
             return None
