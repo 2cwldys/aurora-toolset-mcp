@@ -20,3 +20,5 @@ You see what comes out before you say it: what happens to two haks with the same
 - The page on writs says that half a name is enough, and when it asks which one
 - The page on haks shows a lamp of your own and says what really happens to two tables
 - The page on the game's scripts shows the inn and its talk as the preview draws them
+- The page on rare finds shows Winterbrand by itself
+- The pictures page shows no painted ground until there is a picture of it
