@@ -44,7 +44,10 @@ No Blender. The shape is the game's, everything else comes from the words, with 
   for every weapon of the module, also one made by hand: it keeps what it can do. Whoever carries, sells or keeps one has the new look at once. A name somebody gave stays;
   one that came by itself follows the look: "red instead of black" makes a Red Battleaxe of the Black Battleaxe.
 - **Several:** "two red longswords and a blue dagger", or one in each line.
-- **What it can do** is another matter: `edit_blueprint` with effects.
+- **What it can do** goes into the same sentence: `make_thing("a longsword called Winterbite, +2, 1d6 cold damage, 2d6 damage against undead, regenerates 1")`. All bonuses and protection of the guide `properties` work, also a
+  property of the user's own or of their haks by its name ("Bone Splitter", "Elemental Bane fire 1d6"). The answer says what is on it ("Its magic: ..."), and names what the game can't do on such a thing. Cold, fire and the like are
+  seen, too, unless another look is said. Later: `make_thing("+3 and haste", name="Winterbite")`, or `edit_blueprint` with effects and remove_effects, which takes something off.
+  A rare or legendary one whose magic shall be chosen for a level: guide rarities.
 - A new shape needs a model: guide models.
 
 ## Armor is made of pieces

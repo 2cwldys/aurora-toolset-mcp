@@ -764,6 +764,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"+3 and haste", said to a black sword, made a plain one of it** (`libraries/weapons/smithy.py`, `changed`): the search for the first reading that fits wrote into `wish`, the name that is handed
+  back, so a reading without any look counted as the change. A walrus inside a generator writes into the function around it: give it a name of its own. Test: test_magic_alone_changes_no_look
+- **"A longsword called Winterbite with 1d6 cold damage" was called all of that and could do none of it** (`libraries/weapons/magic.py`, `naming.py`): a name behind "called" goes on to the next comma,
+  and what the smithy didn't take for a look was named as not used, though the bench can put it on. A name ends where magic or a look begins, and who makes a thing from a sentence does all that its
+  sentence says. Test: test_a_name_ends_where_the_magic_begins, test_its_magic_is_in_the_same_sentence
 - **"A longsword called Sunray, +2, 1d6 fire damage" was shown as a spell** (`libraries/rules/spellbook.py`, `is_spell`): dice and the word damage made a spell of whatever was no sword, axe or bow,
   and the list of weapons knew neither longsword nor scimitar. A sentence that begins with a kind of weapon or shield is about that thing. Test: test_which_sentences_are_spells
 - **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is

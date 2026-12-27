@@ -284,6 +284,25 @@ class Weapons(base.WithToolset):
             with self.assertRaisesRegex(ValueError, "no column 'ModelSuffix'"):
                 smithy.effect(("glow", (255, 0, 0)), hakbox.Table(b"2DA V2.0\n\n Label Name\n0 a 1\n"))
 
+    def test_its_magic_is_in_the_same_sentence(self):
+        """make_thing understood the look alone, and named the magic as not used, or took it into the name"""
+        with paper.opened(None) as module:
+            made = lambda what, name="": "\n".join(map(str, module.call("make_thing", what=what, name=name)))
+            its = lambda file: module_check.load_gff(module.check.files()[file])[0]
+            said = made("a longsword called Winterbite with a red glow, +2, 1d6 cold damage")
+            self.assertRegex(said, r"(?s)Made 'Winterbite'.*glow in red.*Its magic: Enhancement Bonus \[\+2\]; Damage Bonus : Cold \[1d6 Damage\]\.")
+            self.assertNotIn("Not used", said)
+            before = its("winterbite.uti")
+            said = made("+3 and haste", "Winterbite")  # later
+            self.assertIn("glow in red", said)
+            self.assertIn("Its magic: Enhancement Bonus [+3]; Haste", said)
+            after = its("winterbite.uti")
+            self.assertEqual(*([int(one[f"ModelPart{n}"]) for n in (1, 2, 3)] for one in (before, after)))
+            self.assertEqual({int(one["PropertyName"]): int(one["CostValue"]) for one in after["PropertiesList"] if int(one["PropertyName"]) in (6, 16, 35)}, {6: 3, 16: 7, 35: 0})
+            self.assertGreater(int(after["Cost"]), int(before["Cost"]))
+            self.assertIn("'epic' did nothing here: make_finds knows rarities", made("an epic longsword called Dawn, +4"))
+            self.assertIn("the game has no Damage Bonus for this kind of thing", made("a wooden shield, 1d6 cold damage"))
+
     def test_weapons_are_made_where_they_are_needed(self):
         rows, tables, _ = self.armory(smithy)
         brought = []
