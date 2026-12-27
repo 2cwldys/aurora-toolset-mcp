@@ -49,6 +49,7 @@ file(action="export", path=".../for_blender/night_boots.glb", options={"export_a
 Or in Blender itself: File, Import, glTF, and File, Export, glTF with "Apply Modifiers". baku and every other program that reads and writes `.glb` in meters should do as well, but they were not tried.
 
 ## Rules
+- Gloves: model the hand half closed, as the start has it. The game moves no fingers, and open ones hang beside the sword.
 - 1 is 1 meter, z is up, people look to -y. Model it where the start has it: from there it is hung on its bone.
 - Up to 1500 triangles for each piece, a cloak somewhat more. Small things are painted, not modeled.
 - The game's own models belong to its makers: a start is there to compare and to change what somebody in this module wears. Build your shape new, and take no model from elsewhere without its licence.

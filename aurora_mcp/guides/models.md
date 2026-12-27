@@ -1,5 +1,5 @@
 # New models from Blender
-**For something that people wear or hold,** begin with `model_for_blender("a start for new boots")`: it knows the place, the size and the way back (guide `equipment_models`).
+**For something that people wear or hold,** begin with `model_for_blender("a start for new boots")`: it knows the place, the size and the way back (guide `modeling`).
 
 Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_haks`, and it is in the toolset's palette. Without Blender tools
 (the server `blender`), ask the user for a .glb. Never use a model whose maker you don't know: ask the user where it is from and whether it may be used.
