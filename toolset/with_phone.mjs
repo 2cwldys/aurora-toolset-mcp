@@ -173,7 +173,7 @@ drive(async ({ call, run, shot }) => {
   await tap('#hand');
   await until("$('ask').open");
   await measured('hand');
-  await press('Escape');
+  await tap('#ask .answers button');
   await until("!$('ask').open");
   for (let n = 0; n < 9 && await undo(); n += 1) await worked(() => tap('#undo'));
   out.undone = await undo();

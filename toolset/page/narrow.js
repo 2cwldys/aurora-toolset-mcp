@@ -17,7 +17,9 @@ export class Narrow {
     Object.assign(this, { fingers: new Map(), many: false, spot: null, needs: {} });
     for (const button of $('parts').children) button.addEventListener('click', () => { away(); this.to(button.dataset.part); });
     $('check').addEventListener('click', () => this.to('middle')); // what it finds stands below the picture
-    const names = () => { for (const [part, of] of [['left', '#module b'], ['middle', '#title'], ['right', '#right h2']]) $('parts').querySelector(`[data-part=${part}] i`).textContent = document.querySelector(of)?.textContent ?? ''; };
+    const names = () => { // :scope, for body has a data-part of its own, and all three are in it
+      for (const [part, of] of [['left', '#module b'], ['middle', '#title'], ['right', '#right h2']]) $('parts').querySelector(`:scope > [data-part=${part}] i`).textContent = document.querySelector(of)?.textContent ?? '';
+    };
     for (const id of ['module', 'over', 'right']) new MutationObserver(names).observe($(id), { childList: true, characterData: true, subtree: true });
     this.to('middle');
   }

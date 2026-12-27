@@ -284,7 +284,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("one part fills the screen, and what is chosen in the tree leads to it"):
             self.assertEqual([saw["pages"][name]["part"] for name in ("area", "tree", "settings")], ["middle", "left", "right"])
             self.assertEqual(saw["folded"], {"part": "left", "fewer": True, "again": True})
-            self.assertEqual((saw["thing"]["part"], saw["thing"]["names"][2]), ("middle", saw["thing"]["title"]))
+            self.assertEqual((saw["thing"]["part"], saw["thing"]["names"]), ("middle", ["On Paper", "Hall", saw["thing"]["title"]]))
             self.assertEqual(saw["module"], "right")  # there is nothing of it to look at
         with self.subTest("a tap shows it there, and nothing is written before the button"):
             self.assertEqual((saw["held"]["part"], saw["held"]["buttons"], saw["held"]["ready"]), ("middle", ["Put it here", "Turn left", "Turn right", "Stop"], False))

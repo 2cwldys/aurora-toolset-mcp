@@ -5,7 +5,7 @@ import { atHand, withFingers } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
   const NAME = 'with_phone_windows';
-  const { until, calm, worked, press, begin } = atHand({ call, run, shot }, NAME);
+  const { until, calm, worked, begin } = atHand({ call, run, shot }, NAME);
   const { fingers, touch, tap, part, pages, measured, to } = withFingers({ call, run, shot }, { until, calm }, NAME);
   const out = { pages };
   /** The button that is called so, wherever it is */
@@ -63,12 +63,12 @@ drive(async ({ call, run, shot }) => {
   await button('Haks', '#kit');
   await until("$('ask').open && document.querySelector('#ask .haks')");
   await measured('haks');
-  await press('Escape');
+  await button('Cancel');
   await until("!$('ask').open");
   await button('New area', '#kit');
   await until("$('ask').open");
   await measured('new_area');
-  await press('Escape');
+  await button('Not now');
   await until("!$('ask').open");
   await tap('#layered');
   await until("!$('layers').hidden");
@@ -96,7 +96,7 @@ drive(async ({ call, run, shot }) => {
   await tap('#right [data-label="Music, Day"]');
   await until("$('ask').open && document.querySelector('.picks .hear')");
   await measured('music');
-  await press('Escape');
+  await button('Close');
   await until("!$('ask').open");
 
   // several of them, and a set
