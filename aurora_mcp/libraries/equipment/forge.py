@@ -840,7 +840,8 @@ def looked_over(path, job):
         size = max(b - a for a, b in zip(*glb.box(parts)))
         if not 0.12 < size < 5:
             raise ValueError(f"It is {size:.2f} m long: 1 in Blender is one meter, and scales are applied before the export. Nothing was made")
-        said += grips.held(parts)
+        parts, more = grips.held(parts, lambda part: [some_of(part, [part.faces[n] for n in some]) for some in groups(part)])
+        said += more
     elif job in SHAPES:
         low, high = limits(job)
         (a, b), usual = glb.box(parts), math.dist(low, high)
@@ -1093,6 +1094,13 @@ def pieces_in(name):
     return out
 
 
+@functools.lru_cache(12)
+def under(name):
+    """The layer of the cloth that one sees at the open ends of a model: one that the model doesn't use, or a red tabard would make red sleeves"""
+    used = {layer for some in pieces_in(name).values() for part in some if part.material.picture is None or sheet_of(part.material) for layer in shares(part.material)}
+    return next((layer for layer in ("cloth1", "cloth2", "leather1", "leather2") if layer not in used), "cloth1")
+
+
 @functools.lru_cache(64)
 def layers(name, piece, side="r", body="pmh0", skin=False):
     """The layers of one piece for shells.packed, at its joint, for this body. None if the model has it only for the other side. skin: what it leaves open is bare, else it is the cloth that one wears under it"""
@@ -1107,7 +1115,7 @@ def layers(name, piece, side="r", body="pmh0", skin=False):
         x, y = (x0 + x1) / 2, (y0 + y1) / 2
         for ends in bare:
             open_ = skin or ends == (0.0, 1.0) or piece == "neck" or piece == "hand" and not ends[0]  # sandals, a gorget, gloves without fingers
-            surfaces, relief = shells.game_piece(shells.Body(body), part, 1, None if open_ else dict.fromkeys(modelbox.DYES, "cloth1"))
+            surfaces, relief = shells.game_piece(shells.Body(body), part, 1, None if open_ else dict.fromkeys(modelbox.DYES, under(name)))
             thin = shells.turned(surfaces, lambda q: (x + (q[0] - x) * 0.96, y + (q[1] - y) * 0.96, q[2]))
             made.append((lambda at, thin=thin, ends=ends: clipped(thin(at), *(least + end * (most - least) for end in ends)), relief, None))
     return made

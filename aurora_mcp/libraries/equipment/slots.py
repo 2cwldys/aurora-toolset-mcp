@@ -116,7 +116,7 @@ SHAPES = {
     "feet": Shape(("foot",), "The soles stand on z 0", (0.05, 0.08, 0.0, 0.05), "low shoes with claws"),
     "shield": Shape(("shield",), "The left forearm lies at the origin, along x, with the hand to -x. The shield stands upright before it (-y), its middle at x 0 and z 0, its inside 6 to 8 cm away, and what holds it to the arm goes back to y 0. "
                     "The game gives a shield no colors of its wearer: those that it has in Blender, or in the sentence, are painted into its picture", (), "a tower shield in dark red with gold trim"),
-    "weapon": Shape(("weapon",), "The right hand closes around it at the origin: upright, the head or the blade up (z), its flat side to the front and its edges to the sides. At the grip it is 3 to 5 cm thick", (),
+    "weapon": Shape(("weapon",), "The right hand closes around it at the origin: upright, the head or the blade up (z), its flat side to the front and its edges to the sides. Between z -0.05 and 0.05 it is under 3 cm thick, for a fist of the game has no more room", (),
                     "a silver axe with a red glow"),
     "cloak": Shape(("cloak",), "It lies on the shoulders over the armor, is open in front, and ends a hand's breadth above the ground. It is bound to the bones of the game's cloaks by itself: what is near the shoulders stays there, and the lower "
                    "it hangs, the more it swings. A thin sheet gets a back by itself. Folds are modeled, for the cloth doesn't fold", (0.12, 0.12, 0.05, 0.12), "a ragged black cloak with a silver skull on the back"),
