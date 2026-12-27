@@ -1718,11 +1718,11 @@ class Tools(Tried):
     def test_the_first_line_names_the_hak_that_was_written(self):
         self.assertEqual([aurora_mcp.goes_into([step]) for step in (["make_person", {"hak": "Mine.hak"}], ["make_person", {}], ["make_rule", {}], ["new_area", {}], ["make_item", {}])], [["mine"], ["my_things"], ["my_things"], [], []])
         make = lambda what, hak, **_: aurora_mcp.brought_in(hak, {"b.mdl": b"2"}) and "Made the box"
-        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(aurora_mcp, "where_it_is", lambda: "zz.mod"), mock.patch.object(
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(
                 aurora_mcp, "follow_along", lambda _: None), mock.patch.object(hakbox, "write", lambda hak, *_, **__: (self.dir / f"{hak}.hak", True)):
             for number in (1, 2):
                 self.recipes.add(number, "s", "Box", [["make_thing", {"what": "a box", "hak": "zz_own"}]])
-                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz.mod."])
+                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz_own.hak, and no module has it yet: say which one shall have it."])
 
     def test_nothing_is_written_while_it_is_only_tried(self):
         before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}

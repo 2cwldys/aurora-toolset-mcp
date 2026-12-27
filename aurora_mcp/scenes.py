@@ -94,7 +94,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
-AFTER = Hook("scenes.AFTER")  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
+AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)

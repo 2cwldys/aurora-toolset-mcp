@@ -54,7 +54,7 @@ def item_in(text, own, haks):
     for end in range(len(words), 0, -1):
         for long in (3, 2, 1):
             if end >= long and (row := wardrobe.found(" ".join(words[end - long:end]), rows)):
-                return row, str(wardrobe.base_items(haks)[int(wardrobe.blueprint(row["resref"], {}, haks)["BaseItem"])]["ItemClass"]).lower()
+                return row, str(wardrobe.base_items(haks).get(int(wardrobe.blueprint(row["resref"], {}, haks)["BaseItem"]), {}).get("ItemClass", "")).lower()
     return None, ""
 
 
