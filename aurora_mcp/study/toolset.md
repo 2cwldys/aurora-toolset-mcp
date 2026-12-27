@@ -156,6 +156,20 @@ You placed a fire, five tents and seven people, and the camp should stand on the
 
 However many they are, it is one step: a single **Undo** brings everything back. Doors stay in their doorways.
 
+## Keep a camp, and place it again
+
+A laid table, a camp with its fire and its guard, a market stall with all its goods: arrange it once, and keep it as a set.
+
+<img src="../../docs/images/toolset_sets.webp" alt="At the left the palette with Your sets and in it The yard: 1 creature, 2 placeables. In the hall all three hang at the mouse, and the line below says: Click where The yard shall stand, the keys , and . turn it. At the right three things are chosen, with the button Keep as a set" width="1280">
+
+1. Choose all that belongs to it: *Shift* and the mouse draws a frame, *Ctrl* and a click adds one more.
+2. **Keep as a set**, at the right, asks for a name.
+3. From then on it stands in the palette under **Your sets**, in every module that you open. Click on it, turn it with **,** and **.**, and click where it shall stand. One *Undo* takes all of it back.
+
+What people wear and say comes along, and so do your own blueprints and scripts. If the other module has something else under the same name, the new one gets a free name, and all that speaks of it follows. Doors stay out, for they hang in the doorways of their house. The × at the end of its row takes a set away; what was placed from it stays.
+
+**For an agent:** `store("give", "camp = Old Mill > TENT, FIRE, GUARD at 30, 41")` keeps it, `store("take", "camp at Harbor 30, 20, facing 90")` places it, and `store("look", "sets")` lists them.
+
 ## Set tables in a row
 
 Six tables stand in the taproom as they fell. Choose them with **Shift** and a frame, and four buttons at the right put them in order.

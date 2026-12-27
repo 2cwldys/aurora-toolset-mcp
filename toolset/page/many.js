@@ -178,6 +178,16 @@ export class Many {
   }
 }
 
+function keeping(keep) {
+  const box = element('div', undefined, { className: 'acts' }), button = element('button', 'Keep as a set', { type: 'button', title: 'To place all of them again as they stand, in any area of any module' });
+  button.addEventListener('click', keep);
+  box.append(button);
+  return box;
+}
+
+/** What stands for all of them in the store: "camp = hall > placeable/0; creature/1" */
+export const asSet = (name, keys) => `${name} = ${keys[0].replace(/^thing:/, '').split('/')[0]} > ${keys.map((key) => key.split('/').slice(1).join('/')).join('; ')}`;
+
 const WAYS = [['line', 'In one row', 'All stand in one line with the one that was chosen last'], ['even', 'Evenly apart', 'The first and the last stay, and the others stand between them with the same gaps'],
   ['face', 'Face one way', 'All look where the one looks that was chosen last'], ['mirror', 'Mirror', 'Left becomes right, as in a mirror']];
 
@@ -192,7 +202,7 @@ function arranging(arrange) {
 }
 
 /** The right side for several: who they are, each with a button that leaves it out. rows: [{key, title, tag, where}] */
-export function about(rows, leave, go, arrange) {
+export function about(rows, leave, go, arrange, keep) {
   const head = element('header'), list = element('div', undefined, { className: 'many' });
   head.append(element('h2', `${rows.length} chosen`), element('p', [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')));
   for (const one of rows) {
@@ -204,5 +214,5 @@ export function about(rows, leave, go, arrange) {
     row.append(name, out);
     list.append(row);
   }
-  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), arranging(arrange), list];
+  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), arranging(arrange), keeping(keep), list];
 }

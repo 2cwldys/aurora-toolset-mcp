@@ -529,6 +529,13 @@ class ByHand(unittest.TestCase):
         self.assertIn("1 area: Hall", saw["holds"])
         self.assertLessEqual({"yard", "Yard by night"}, {*saw["modules"]})
 
+    def test_a_set_is_kept_and_stands_there_again_with_one_click(self):
+        """Three things at once from the palette, with one Undo for all of them"""
+        saw, _ = self.seen("with_sets.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertIn("The yard", saw["kept"])
+        self.assertEqual((saw["begins"], saw["once"], saw["undone"], saw["sets"]), ([1, 2], [2, 4], [1, 2], 0))
+
     def test_one_listens_to_a_sound_before_one_takes_it(self):
         """In the palette, where it lies and in the long list of music. A second click ends it, and nothing is taken by that"""
         saw, _ = self.seen("with_hear.mjs")

@@ -16,16 +16,16 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 68 %.** 165 of 266 things, 37 partly, 64 not yet. Of what the Aurora toolset has it is 75 %, and of what Moonglow has 70 %.
+**By hand: 69 %.** 166 of 266 things, 37 partly, 63 not yet. Of what the Aurora toolset has it is 75 %, and of what Moonglow has 70 %.
 
-**By an agent: 89 %.** 193 of 233 things, 29 partly, 11 not yet.
+**By an agent: 89 %.** 194 of 233 things, 28 partly, 11 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 66 % | 85 % |
-| What stands in an area | 35 | 72 % | 91 % |
+| What stands in an area | 35 | 75 % | 92 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 91 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -98,7 +98,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
-| Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
@@ -111,6 +110,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Several as one set, to place them again | right click > Create Set | Edit > Prefabs | yes | yes | `many.js: asSet`, `store` |
 | Snap to a grid or an angle | - | Placing | yes | - | `hands.js: snapped` |
 | Several things in one window | the window for several | Several blueprints together | yes | yes | what all of them have: `fields.js: many`, `do_steps` |
 | Choose several at once | Shift, frame | Ctrl, frame | yes | yes | `many.js: end`, `do_steps` |

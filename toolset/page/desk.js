@@ -10,10 +10,10 @@ import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
 import { Hands } from './hands.js';
-import { MOST, toggled } from './many.js';
+import { MOST, asSet, toggled } from './many.js';
 import { Middle } from './middle.js';
 import { Palette, kit } from './palette.js';
-import { newArea, newQuest, newScript, newTalk } from './newarea.js';
+import { field, filled, newArea, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
 import { $, call, during, element, notice, quieten, read, reply } from './small.js';
@@ -80,7 +80,7 @@ let called = []; // what they were called when they were chosen: by a change of 
 
 function showFields(key) {
   if (!(middle?.many.length > 1)) return fields.show(rowOf(key) === 'module' ? 'module' : key, nodeOf(key));
-  return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong));
+  return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong), () => keepSet().catch(wrong));
 }
 
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
@@ -430,6 +430,20 @@ kit($('kit'), (kind) => {
   else if (kind) placing(kind).catch(wrong);
 }, [['area', 'New area', 'A new place in this module (Ctrl+Alt+A)', () => another().catch(wrong)],
   ['hak', 'Haks', 'Custom content: what this module uses besides the game, and in which order', () => { if (!$('ask').open) during('Looking into your hak folder', haks(more)).catch(wrong); }]]);
+/** What is chosen is kept in the store, beside all modules, and stands in the palette from then on */
+async function keepSet() {
+  if ($('ask').open) return;
+  const keys = [...middle.many];
+  const said = await filled('Keep as a set', 'Keep it', field('Its name', 'name', { required: true, maxLength: 40, placeholder: 'A camp by the road' }));
+  if (!said) return;
+  const words = await during('Keeping it', call('store', { do: 'give', what: asSet(said.name, keys) }));
+  await side('palette');
+  const [left] = /Without \d+ doors?[^.]*/.exec(words) ?? [''];
+  notice(`${said.name} is in the palette now, under Your sets.${left ? ` ${left}.` : ''}`, { long: 7000 });
+}
+palette.dropped = (code, title) => show(`Take the set ${title} away?`, [element('p', 'It is gone for all modules, and Undo doesn\'t bring it back. What was placed from it stays.')], [['No', null], ['Yes, take it away', async () => {
+  try { await call('store', { do: 'clear', what: `set ${code}` }); hands?.free(); await palette.show(module.blueprints); } catch (err) { wrong(err); }
+}, true]]);
 /** Other haks: other palettes, other ground, other looks */
 async function more(...step) {
   if (!await does(...step)) return;

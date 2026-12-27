@@ -89,6 +89,7 @@ import nextdoor
 import offers
 import oldnames
 import online
+import ownsets
 import owntext
 import ownscripts
 import paintbox
@@ -3303,7 +3304,11 @@ def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", k
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
     take: areas, people, things or scripts, also several, "Chapter1 > Old Mill, Bob", or a NUMBER. A wish goes on with them. What is there already is only named; keep: once more, as a second one.
-    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made stays theirs: name the source to the user."""
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made stays theirs: name the source to the user.
+    SETS, to place several things again as they stand: give "camp = Old Mill > TENT, FIRE, GUARD at 30, 41", then take "camp at Harbor 30, 20, facing 90" as often as you like, in any module. facing turns
+    all of it, 0 is how it stood. look "sets" lists them, clear "set camp" takes one away."""
+    if (said := of_sets(do, what)) is not None:
+        return said
     if do == "give":
         return storage.give(what, own_files(), module_haks())
     if do == "take":
@@ -3313,6 +3318,39 @@ def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", k
             raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")  # make_it notes their yes
         return taken_over(plan, said)
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
+
+
+SET_AT = re.compile(r"(.+?)\s+at\s+(.+?)[\s,]+(-?[\d.]+)\s*,\s*(-?[\d.]+)(?:\s*,?\s*facing\s+(-?[\d.]+))?\s*", re.I)
+
+
+def a_set(what):
+    """The parts of "camp at Harbor 30, 20, facing 90" if a set of the user's own is called so, or None"""
+    asked = SET_AT.fullmatch(" ".join(str(what).split()))
+    return asked if asked and ownsets.file_of(asked[1]) in [row[0] for row in ownsets.listed()] else None
+
+
+def of_sets(do, what):
+    """What the store does with sets of the user's own, see ownsets.py, or None if this is about something else"""
+    word = " ".join(what.split())
+    if do == "look" and word.lower() in ("sets", "my sets", "set"):
+        return "\n".join(f"{title}: {holds}" for _, title, holds, _ in ownsets.listed()) or "No set was kept yet. store(\"give\", \"camp = Old Mill > TENT, FIRE\") keeps one."
+    if do == "clear" and word.lower().startswith("set "):
+        return ownsets.drop(word[4:])
+    if do == "give" and (asked := re.fullmatch(r"([^=>]+?)\s*=\s*([^>]+?)\s*>\s*(.+)", word)):
+        name, area, those = asked.groups()
+        work = jobs()
+        area = work.area(area)
+        files = own_files()
+        root, picked = load_gff(files[f"{area}.git"])[0], []
+        for one in re.split(r"\s*;\s*|\s*,\s*(?![\d-])", those):  # a comma between two numbers belongs to a place
+            _, row, entry = work.one_of(area, one)
+            counted = re.fullmatch(r"\w+/(\d+)", one)
+            picked.append((row, int(counted[1]) if counted else next(n for n, other in enumerate(root[row]) if other == entry and (row, n) not in picked)))
+        return f"{ownsets.keep(name, area, picked, files, module_haks())}. store(\"take\", \"{name} at {area} 30, 20\") places it, here and in every other module."
+    if do == "take" and (asked := a_set(word)):
+        area = jobs().area(asked[2])
+        return taken_over(*ownsets.put(asked[1], area, float(asked[3]), float(asked[4]), float(asked[5] or 0), own_files(), module_haks()))
+    return None
 
 
 def taken_over(plan, about):
@@ -4986,7 +5024,7 @@ def somebody_waits():
 
 def of_others(steps):
     """Whether these take over the work of somebody else, and the user hasn't said yes to that source yet: that is a question of rights, so also who wants no previews is asked"""
-    return any(name == "store" and given.get("do") == "take" and storage.rights_of(str(given.get("what", ""))).asks for name, given in steps)
+    return any(name == "store" and given.get("do") == "take" and not a_set(given.get("what", "")) and storage.rights_of(str(given.get("what", ""))).asks for name, given in steps)
 
 
 shown_at = {}  # {number of a preview: held.Hurry since the user can see it}

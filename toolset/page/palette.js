@@ -64,6 +64,11 @@ export class Palette {
       for (const row of those.keys()) row.classList.add('pictured');
       for (const row of $('palette').querySelectorAll('.row')) {
         const { kind, code, title } = its(row.dataset.key) ?? {};
+        if (kind === 'set' && code && !row.querySelector('.add')) {
+          const away = element('button', '\u00d7', { type: 'button', className: 'add', title: `Take the set ${title} away. What was placed from it stays`, tabIndex: -1 });
+          away.addEventListener('click', (event) => { event.stopPropagation(); this.dropped?.(code, title); });
+          row.append(away);
+        }
         if (kind === 'sound' && code && !row.querySelector('.hear')) row.append(hearing(`blueprint:${code}.uts`, title));
       }
       this.pictures.over(those);
@@ -94,8 +99,9 @@ export class Palette {
   /** own: the blueprints of the module, {kind: [[file, ...]]}. They change, so the lists are read anew when somebody comes back to them. The game's part of them is known to the engine */
   async show(own = {}) {
     this.pictures.forget(Object.entries(own).flatMap(([kind, files]) => files.map(([file]) => `put:${kind}/${file.replace(/\.\w+$/, '')}`)));
-    const lists = await during('Reading the palettes', Promise.all(PUTS.map(async (kind) => nodes(kind, (await read('choices', `palette of ${kind}`)).rows))));
-    this.lists = lists;
+    const [sets, ...lists] = await during('Reading the palettes', Promise.all([read('choices', 'sets').then(({ rows }) => nodes('set', rows.map(([code, title, holds]) => [code, title, '', { tag: holds, size: holds }]))),
+      ...PUTS.map(async (kind) => nodes(kind, (await read('choices', `palette of ${kind}`)).rows))]));
+    this.lists = sets.many ? [sets, ...lists] : lists;
     this.land = null;
     await this.ground(this.area);
   }

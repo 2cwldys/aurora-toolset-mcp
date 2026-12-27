@@ -463,3 +463,9 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 .voices { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
 .voices span { color: var(--faint); font-size: 12.5px; }
 .voices .hear { padding: 2px 9px; font-size: 12.5px; }
+
+/* ---- sets of one's own ---- */
+#palette .row:has(> .add) { grid-template-columns: 40px minmax(0, 1fr) auto; }
+#palette .row > .add { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-left: auto; padding: 0 8px; font-size: 17px; line-height: 20px; color: var(--soft); }
+#palette .row > .add:hover { color: var(--light); }
+#right > .acts { margin: 0 16px 10px; }

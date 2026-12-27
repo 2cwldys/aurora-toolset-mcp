@@ -29,11 +29,11 @@ export class Fields {
   }
 
   /** Several things at once: who they are, and below it what all of them have. What is different in them says so */
-  many(rows, leave, go, arrange) {
+  many(rows, leave, go, arrange, keep) {
     const numbers = new Map();
     for (const [, kind, n] of rows.map(({ key }) => key.split('/'))) numbers.set(kind, [...numbers.get(kind) ?? [], n]);
     const key = `things:${rows[0].key.replace(/^thing:/, '').split('/')[0]}/${[...numbers].map(([kind, those]) => `${kind}/${those.join('.')}`).join('+')}`;
-    const top = about(rows, leave, go, arrange);
+    const top = about(rows, leave, go, arrange, keep);
     if (this.shown !== key) { this.place.replaceChildren(...top); this.shown = ''; this.about = null; } // the settings of three hundred things take a moment
     return this.show(key, null, top);
   }

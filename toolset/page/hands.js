@@ -106,7 +106,7 @@ export class Hands {
     this.ghost.clear();
     this.ghost.add(ring, ...models.map(([root]) => root));
     this.looks = models.find(([, thing]) => thing.looks !== undefined)?.[1].looks ?? 180;
-    if (one.parts) this.looks = this.facing = 0; // all of it is turned from how it stands now
+    if (one.parts || one.kind === 'set') this.looks = this.facing = 0; // all of it is turned from how it stands now
     else if (one.key.startsWith('thing:') && models.length) this.facing = Math.round(this.looks + 360) % 360; // it looks where the other one looks
     if (models.length) {
       const { x, z } = new THREE.Box3().setFromObject(this.ghost).getSize(new THREE.Vector3());
@@ -190,6 +190,7 @@ export class Hands {
     const { kind, code, key, title, what } = this.held;
     const [x, y] = [round(at.x), round(-at.z)];
     if (kind === 'start') { const facing = this.facing; this.free(); await this.begin(x, y, facing); return; }
+    if (kind === 'set') { await this.does('store', { do: 'take', what: `${code} at ${this.middle.area} ${x}, ${y}, facing ${Math.round(this.facing + 360) % 360}` }, `${title} put there`, true); return; }
     if (kind === 'wish') { const wish = this.held; this.free(); await this.wished(wish, x, y); return; }
     const facing = ['sound', 'door', 'item'].includes(kind) ? {} : { facing: this.facing };
     if (key.startsWith('thing:')) await this.does('set_properties', { what, values: { 'Copy To': `${this.middle.area} at ${x}, ${y}`, ...(FLAT.includes(kind) ? {} : { Facing: this.facing }) } }, `Another ${title}`, true);

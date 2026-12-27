@@ -23,6 +23,7 @@ import checkup  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
+import ownsets  # noqa: E402
 import paper  # noqa: E402
 import test_sheets  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -523,6 +524,62 @@ class Files(Window):
         self.change("area:hall", {"Name": "Great Hall"})
         called("install_custom_content", by_hand("x"), source="hall.erf", into_module=True)
         self.assertEqual({row[1] for row in self.asked("parts")["rows"] if row[2] == "area"}, {"Hall", "Great Hall"})
+
+
+class Sets(Window):
+    """Several things that are kept once, and placed again wherever somebody wants them"""
+    def kept(self):
+        return called("store", by_hand("x"), do="give", what="The camp = hall > creature/0; placeable/0; placeable/1; sound/0; trigger/0; encounter/0")
+
+    def spots(self):
+        ground = load_gff(read_module(self.file)["hall.git"])[0]
+        return {row: [tuple(round(side, 1) for side in ownsets.spot(one)[1][:2]) for one in ground[row]] for row in ("Creature List", "Placeable List", "SoundList", "TriggerList")}
+
+    def test_it_stands_there_again_and_turned(self):
+        before = self.sum()
+        self.assertIn("Kept as the set The camp: 1 creature, 2 placeables, 1 sound, 1 trigger, 1 encounter", self.kept())
+        self.assertEqual(self.sum(), before, "nothing of the module has changed")
+        self.assertEqual([row[:2] for row in reads(aurora_mcp.its_choices, "sets")["rows"]], [["the_camp", "The camp"]])
+        had = self.spots()
+        self.assertIn("The camp at (25, 25) in hall", called("store", by_hand("x"), do="take", what="the_camp at hall 25, 25, facing 90"))
+        now = self.spots()
+        away = lambda one, other: (round(other[0] - one[0], 1), round(other[1] - one[1], 1))
+        for row, count in (("Creature List", 1), ("Placeable List", 2), ("SoundList", 1), ("TriggerList", 1)):
+            self.assertEqual((now[row][:count], len(now[row])), (had[row], 2 * count))
+        old, new = away(had["Placeable List"][0], had["SoundList"][0]), away(now["Placeable List"][2], now["SoundList"][1])
+        self.assertEqual(new, (-old[1], old[0]), "a quarter turn to the left")
+        called("open_module", module="yard", back_to="undo")
+        self.assertEqual(self.spots(), had)
+
+    def test_another_module_gets_all_that_belongs_to_it(self):
+        self.kept()
+        called("open_module", module="fresh", create=True)
+        called("new_area", name="Field", tileset="Keep", width=6, height=6)
+        file = aurora_mcp.session.module
+        self.assertIn("ada", called("store", do="take", what="The camp at Field 30, 30"))
+        files = read_module(file)
+        self.assertLessEqual({"ada.utc", "talk.dlg", "dark_green_dress.uti"}, {*files})
+        self.assertFalse([name for name in files if name.startswith("au_se")], "the small area that it was kept in stays behind")
+        self.assertEqual(len(load_gff(files["field.git"])[0]["Placeable List"]), 2)
+
+    def test_what_cannot_be_is_said_and_changes_nothing(self):
+        self.kept()
+        before = self.sum()
+        for do, what, why in (("give", "The camp = hall > creature/0", "There is a set The camp already"), ("give", "a/b = hall > creature/0", "can't be called"), ("give", "Gate = hall > door/0", "hangs in the doorway"),
+                              ("take", "The camp at hall 1, 1", "would stand outside hall"), ("clear", "set nothing", "There is no set 'nothing'. There is: The camp")):
+            with self.subTest(what), self.assertRaisesRegex(aurora_mcp.ToolError, re.escape(why)):
+                called("store", by_hand("x"), do=do, what=what)
+        self.assertEqual(self.sum(), before)
+        self.assertIn("The camp: 1 creature", called("store", do="look", what="sets"))
+        called("store", do="clear", what="set The camp")
+        self.assertEqual(reads(aurora_mcp.its_choices, "sets"), {"rows": []})
+
+    def test_the_palette_has_a_picture_of_it(self):
+        self.kept()
+        look = reads(aurora_mcp.its_look, "set:the_camp")
+        scene = json.loads((aurora_mcp.DATA / "stage" / "scenes" / f"{look['scene']}.json").read_text("utf-8"))
+        self.assertGreaterEqual(len(scene["things"]), 3)
+        self.assertLess(max(abs(side) for one in scene["things"] for side in one["at"][:2]), 15, "around the middle")
 
 
 class Heard(Window):

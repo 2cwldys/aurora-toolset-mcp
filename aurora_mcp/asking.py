@@ -29,6 +29,7 @@ import filelist
 import itemeffects
 import levels
 import modelbox
+import ownsets
 import palette
 import plans
 import reckoning
@@ -506,6 +507,8 @@ def choices(name, session, haks):
         return filelist.packs()
     if name.startswith("inside "):
         return {"lines": filelist.inside(name.removeprefix("inside "))}
+    if name == "sets":  # of the user's own, for every module
+        return {"rows": ownsets.listed()}
     if name == "parts":  # what of the module could go into one
         return {"rows": filelist.parts(files)}
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
