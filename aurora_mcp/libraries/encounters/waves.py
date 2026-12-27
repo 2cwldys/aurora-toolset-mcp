@@ -17,7 +17,7 @@ import rising
 import walk
 import whole
 import yardstick
-from module_check import variables_of, with_variables
+from module_check import scripts_of, variables_of, with_variables
 
 SCRIPTS, SCRIPT, TAG = Path(__file__).with_name("scripts"), "au_ambush", "AU_AMBUSH_"
 FULL = 8        # an encounter of the game makes no more than so many
@@ -298,9 +298,10 @@ def rings(root, thing, how, tag, n):
     if how == "taken" and not int(thing.get("HasInventory", 0)):
         how = "used"
     field, own = EVENTS[how][0], variables_of(thing)
-    before = str(thing.get(field) or "")
-    thing[field] = gff.ResRef(SCRIPT)
-    with_variables(thing, {"AU_RINGS": f"{own.get('AU_RINGS', '')} {tag} {n}".strip()} | ({"AU_RINGS_NEXT": before} if before and before != SCRIPT else {}))
+    those = scripts_of(thing, field)
+    if SCRIPT not in those:  # it may stand behind another one already, and in front of that one they would call each other for ever
+        thing[field] = gff.ResRef(SCRIPT)
+    with_variables(thing, {"AU_RINGS": f"{own.get('AU_RINGS', '')} {tag} {n}".strip()} | ({"AU_RINGS_NEXT": those[0]} if those and SCRIPT not in those else {}))
     if int(thing.get("Static", 0)) or not int(thing.get("Useable", 1)) and field != "OnDeath":
         needs(root, thing, Static=0, Useable=1)
         return [f"{yardstick.name_of(thing)} can be used now. It couldn't before."]

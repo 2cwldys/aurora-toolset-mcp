@@ -20,6 +20,7 @@ from creatures import text as in_words
 
 import grading
 import hoard
+import module_check
 import rising
 import snares
 import ways
@@ -279,6 +280,18 @@ class Loot(Made):
         found = int(re.search(r"together: things worth about ([\d,]+) gold", said)[1].replace(",", ""))
         self.assertTrue(700 < found < 1000, found)  # one of the best, one good thing and two small ones
         self.assertNotIn("VarTable", self.root["Placeable List"][4])
+
+    def test_a_watched_chest_gets_its_loot_and_is_watched_still(self):
+        """A script in front that runs the old one first fills nothing. It was taken for one of the user's own, and the chest stayed empty"""
+        crate = self.root["Placeable List"][1]
+        crate["OnOpen"] = gff.ResRef("au_react")
+        module_check.with_variables(crate, {"AU_NEXT_OPENED": "nw_o2_generallow"})
+        with mock.patch.object(module_check, "CHAINS", [{"au_react": {"OnOpen": "AU_NEXT_OPENED"}}]):
+            self.grade("make this fit for a level 5 party of four")
+            crate = self.root["Placeable List"][1]
+            self.assertEqual((str(crate["OnOpen"]), hoard.variable(crate, "AU_NEXT_OPENED"), str(crate["OnDeath"])), ("au_react", "au_loot", "au_loot"))
+            self.assertIn("Nothing there is out of line", self.told("does it fit level 5?"))
+            self.assertIn("Nothing had to change", self.grade("make it fit for a level 5 party"))
 
     def test_loot_of_level_10_is_wrong_for_level_5_and_the_other_way(self):
         self.grade("fit it for level 10")

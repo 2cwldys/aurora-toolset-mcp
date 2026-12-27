@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A chest with a script of one library was empty for another, or two scripts called each other for ever** (`module_check.py`, `levels/hoard.py`, `encounters/waves.py`): an ambush, the loot and
+  whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
+  ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
+  test_a_watched_chest_gets_its_loot_and_is_watched_still, test_a_watched_chest_calls_them_and_nobody_calls_in_a_circle
 - **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
   and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
@@ -634,6 +638,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   changes began something new. Of three waves with one name only the first was changed, nobody found "the chieftain", and undead who came out as skeletons and a zombie could not be called zombie,
   though the preview does. One rule says now who is meant (`which`), and `about` asks with the same rules whether a sentence belongs to an ambush that is there. What a guide promises is tried through
   the whole tool, not with the reading alone. Tests: `test_who_comes_from_where_and_when_can_be_changed`, `test_who_comes_can_be_changed_and_no_second_ambush_is_made`
+- **The story of a module said "grade, in Old Mine", and "Chest" where a chest had got new loot** (`memory/chronicle.py`): a line began with the first thing that was new in the files, else with the
+  name of the tool, and nobody asks for either. A library has its own word for what its tool makes, in `parts` of its sheet, and the story takes that one now. Test:
+  test_what_a_library_makes_is_called_by_its_word_for_it
+- **"At ten the guards change places" became a part of their name** (`life/reacting.py`, `responding.py`): an hour was only known with a place to go to, and here the place is where the other one
+  stands. It is read before the hours now, each gets a spot at the other's place, and one who is alone is told. Test: test_two_change_places
+- **"When someone attacks the merchant he yells" was told as not used** (`life/reacting.py`): the sentence says it of one and somebody else does it, and only "when he is attacked" was understood. Whom
+  it happens to knows it: such sentences are turned round first, so "whoever steals from the baker is attacked by the guards" makes the baker call them. Test: test_what_befalls_somebody_else
+- **A shop in a wish was heard by its library and dropped without a word** (`demands.py`): a demand whose kind isn't in `demands.KINDS` counts as a slip of its library, and nobody is told. A new kind
+  goes into `KINDS` and, for the page, into `PARTS`. Test: test_shops_in_a_wish
 - **A place lost half of what its people do** (`rooms.py`, `phrases.py`): the words for a new area were cut at every "and" and every comma, so of "an innkeeper who sells ale and wine" the wine was
   gone, "and sings" of a cook was left over, and a king who says 'Come into the kitchen and sit down' got a kitchen. What stands in quotes, and what a library hears as one piece (`demands.apart`), is
   one sign now while a sentence is parted (`phrases.sealed`), and "and sings" goes on about the cook before it (`phrases.goes_on`). Test: test_what_somebody_says_and_does_is_one_piece
@@ -902,6 +915,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Nobody noticed an opened chest** (`life/responding.py`, `au_react.nss`): the game tells a person what is taken out of their own pockets, and of a chest beside them it tells only the chest. So the
+  script stands in the OnOpen of the chest and tells those whose tags it has, if they see or hear who it was; what stood there before runs first. Test: test_an_opened_chest_tells_who_watches_it
+- **"Calls the guards when robbed" did nothing at the theft** (`life/reacting.py`): "robbed" without a word before it was taken for somebody who has robbed her before, so she only called when the
+  thief came back. The theft itself is asked for first now. Test: test_what_befalls_somebody_else
+- **"Hilda, a blacksmith who sells armor" gave the armor to the other blacksmith** (`libraries/shops/forsale.py`): the words before "who" were cut at the comma, so her name was lost. A name before the
+  comma belongs to them, and a trade alone means whoever came last. Test: test_whoever_is_missing_is_made
+- **The next sentence about a shop threw away what somebody had put into it by hand** (`libraries/shops/shops.py`): which things are its own can't be worked out again later, for a new hak or another
+  version chooses other ones. Whoever keeps the shop carries a list of what `make_shop` put there (`AU_LAID`), and all that differs from it stays. Test: test_what_somebody_did_by_hand_stays
+- **A click opened the shop, and the conversation of whoever keeps it was never heard again** (`libraries/shops`): the game has one script for a click, and either it opens the store or it begins the
+  talk. So a shop looks whether there is a conversation and puts a line into it that opens the store, and `jobs.TALKS` tells it when a conversation comes later. Test:
+  test_a_line_of_a_whole_conversation_opens_it
 - **Nobody ever heard "Come in!" from whoever kept a shop** (`libraries/life/scripts/au_react.nss`): a click on them opened the store, and the conversation that says their one line never began. The
   script says that line with it now, as the game's own creatures do in passing (`SpeakOneLinerConversation` with an empty name: their own conversation). A made-up game for the tests has to declare
   each function that a script calls (`test_smallgame.FUNCTIONS`), else all tests of that script fail at once. Test: test_the_shop_and_its_hours

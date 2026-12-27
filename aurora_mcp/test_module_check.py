@@ -10,7 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from nwn import erf
+from nwn import erf, gff
 from nwn.types import FileMagic
 
 import aurora_mcp  # noqa: F401  paper needs the server
@@ -99,6 +99,20 @@ class ReadOnce(unittest.TestCase):
                     module.call("inspect_module")
                     self.assertGreater(len(asked), 1)
                     self.assertEqual(self.read.call_count, 1)
+
+
+class Chains(unittest.TestCase):
+    def test_a_script_in_front_runs_the_one_before_it_first(self):
+        chest = gff.Struct(9, OnOpen=gff.ResRef("au_react"), OnDeath=gff.ResRef("my_own"))
+        module_check.with_variables(chest, {"AU_NEXT_OPENED": "au_ambush", "AU_RINGS_NEXT": "nw_o2_generallow"})
+        both = [{"au_react": {"OnOpen": "AU_NEXT_OPENED"}}, {"au_ambush": "AU_RINGS_NEXT"}]
+        with mock.patch.object(module_check, "CHAINS", both):
+            self.assertEqual((module_check.scripts_of(chest, "OnOpen"), module_check.scripts_of(chest, "OnDeath"), module_check.scripts_of(chest, "OnUsed")), (["au_react", "au_ambush", "nw_o2_generallow"], ["my_own"], []))
+            for event in ("OnOpen", "OnDeath"):
+                module_check.set_script(chest, event, "au_loot")
+            self.assertEqual((str(chest["OnOpen"]), str(chest["OnDeath"]), module_check.variables_of(chest)), ("au_react", "au_loot", {"AU_NEXT_OPENED": "au_ambush", "AU_RINGS_NEXT": "au_loot"}))
+            module_check.with_variables(chest, {"AU_RINGS_NEXT": "au_react"})  # a circle comes to an end
+            self.assertEqual(module_check.scripts_of(chest, "OnOpen"), ["au_react", "au_ambush"])
 
 
 if __name__ == "__main__":

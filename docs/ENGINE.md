@@ -167,6 +167,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 |---|---|---|---|
 | `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
+| `jobs.TALKS` | `write_conversation` gave a conversation to somebody | `talks(jobs, its name) -> [what is told]` | shops: a line in it opens the shop, which a click did before |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
 | `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.WHOLE` | The same, before all others | as `demands.HEARS`. Nobody else hears anything inside of the words of these demands. What your own tool `takes` of them, and belongs to nobody (`about`), never reaches `new_area`, `furnish`, `place`, `make_person` and the rooms of `shape_terrain`: it is taken out of their words first and done after them, each demand with a call of its own (`where.alone`) | life: in "greets dwarves with 'Well met!'" are no dwarves to be made, and no well. encounters: whoever ambushes the party stands nowhere yet |
@@ -207,6 +208,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
+| `module_check.CHAINS` | A script is put into an event that has one | `{"au_react": "AU_NEXT_OPENED"}`: your script, and the variable in which it keeps the one before it, which it runs first. Or `{event: variable}` in place of the variable | life, encounters: a chest that somebody watches gets its loot all the same |
 
 ### What a wish asks for
 `demands.heard(wish)` gives all that a wish asks for, in the user's own words, one `Demand` after another. The engine knows none of the words: each library says in `demands.HEARS` what it knows.
@@ -251,7 +253,7 @@ Import these files by their name, as any other.
 | `merging.py` | Two people changed the same file. `merged(name, base, mine, theirs, choose)`: what only one of them changed is taken, each thing of an area, each line of a conversation and of a script on its own; `clashes` is what both changed, for the user to decide. The same comes out whoever does it. `apart(base, mine, theirs)`: rows, texts or factions that both gave the same number. `same(name, one, other)`: whether two versions are the same for whoever plays |
 | `exchange.py` | **Several people on one module.** `gathered(files, haks, talk)`: all of it as `{key: bytes}`, of its own haks only the rows and files that are ours. `part(state, names)`: what belongs to an area or somebody. `History(folder)`: which versions there were. `write` and `read` a pack; one that somebody gave you is never believed. `Join(state, history, pack, choose).taken()`: what would be different, and what both changed. `written(state, came, talk)`: the same as files, for `bench.brought_whole` |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
-| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them |
+| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them. `scripts_of(entry, event)`: all scripts that run with an event, also those behind one of a library. `set_script(entry, event, script)` puts one there and leaves such a one in front |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
 | `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |

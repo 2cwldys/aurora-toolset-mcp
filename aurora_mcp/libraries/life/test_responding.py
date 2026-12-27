@@ -57,6 +57,46 @@ class People(test_life.Calls):
         self.plan.shown = lambda area: name if area == there else "The Hall"
         return there
 
+    def chest(self, name, x, y, **more):
+        self.change(lambda root: root.update({"Placeable List": gff.List([*root.get("Placeable List", ()), gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=whole.words(name), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0), Bearing=gff.Float(0),
+                                                                                                                      TemplateResRef=gff.ResRef("chest"), OnOpen=gff.ResRef("my_open"), **more)])}))
+
+    def test_an_opened_chest_is_a_theft(self):
+        """"When somebody opens her chest" was told as not used. Now the chest itself tells her"""
+        baker = self.does("a baker who calls the guards when somebody opens her chest")["baker"]
+        self.assertEqual(baker["AU_REACT_1"], "opened | -> calls guard")
+        self.assertIn("no chest stands there that can be opened", self.text)
+        self.chest("Iron Chest", 12.0, 12.0, HasInventory=gff.Byte(1))
+        self.chest("Painted Chest", 11.0, 12.0, HasInventory=gff.Byte(0))
+        self.does("If somebody opens the chest, the baker yells 'Thief!' and calls the guards")
+        chest, painted = [(str(one["OnOpen"]), variables_of(one)) for one in self.root["Placeable List"] if str(one["Tag"]) == "CHEST"]
+        self.assertEqual((chest, painted), (("au_react", {"AU_NEXT_OPENED": "my_open", "AU_WATCH_1": str(self.root["Creature List"][0]["Tag"])}), ("my_open", {})))
+        self.assertIn("watches the Iron Chest at (12, 12)", self.text)
+        self.assertIn("When their chest is opened: Thief! / calls guard", self.text)
+        self.assertNotIn("m away", self.text)
+        self.does("the baker no longer reacts")
+        chest = next(one for one in self.root["Placeable List"] if str(one["Tag"]) == "CHEST")
+        self.assertEqual((str(chest["OnOpen"]), variables_of(chest)), ("my_open", {}))
+        self.change(lambda root: [one.update({"X": gff.Float(38.0), "Y": gff.Float(38.0)}) for one in root["Placeable List"] if str(one["Tag"]) == "CHEST"])
+        self.does("If somebody opens the chest, the baker calls the guards")
+        self.assertRegex(self.text, r"NOT as said: the chest is \d+ m away from [\w ]+, and nobody sees farther than 20 m")
+
+    def test_two_change_places(self):
+        """"At ten the guards change places": each goes to where the other one stands by day"""
+        self.call("two guards at the door")
+        before = {str(one["Tag"]): living.spot_of(one) for one in self.root["Creature List"]}
+        self.does("At ten the guards change places")
+        spots = {str(one["Tag"]): living.spot_of(one) for one in self.root["WaypointList"]}
+        self.assertEqual(before, {str(one["Tag"]): living.spot_of(one) for one in self.root["Creature List"]})
+        those = {str(one["Tag"]): variables_of(one) for one in self.root["Creature List"]}
+        self.assertEqual({one["AU_HOURS_1"] for one in those.values()}, {"10-22"})
+        goes = {tag: spots[one["AU_AT_H1"]] for tag, one in those.items()}
+        first, second = before
+        self.assertEqual((goes[first], goes[second]), (before[second], before[first]))
+        self.assertIn("From 10:00 to 22:00: stand in each other's place", self.text)
+        self.does("a king who changes places at noon")
+        self.assertIn("is alone there, so there is nobody to change places with", self.text)
+
     # ---- the seven sentences -------------------------------------------------------------------------------------
     def test_whom_the_guard_greets(self):
         line = "greets dwarves with 'Well met, cousin!', and women with 'My lady.'"
