@@ -40,6 +40,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | equipment/seen_at_a_glance | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 39 / 39 / 39 |  | 58 / 59 / 59 | 412 / 387 / 341 |
 | equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 0 / 1 / 0 | 111 / 114 / 111 |  | 93 / 117 / 92 | 514 / 566 / 420 |
 | gamescripts/inn | look_up x 4, read_script |  |  |  |  |  |  |  | 13 / 13 / 13 |
+| gamescripts/open_shop | make_script |  |  |  | 1 / 1 / 1 |  |  |  | 7 / 7 / 7 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 5 | 198 / 195 / 195 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
 | levels/goblins_too | new_area, place, grade x 2 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 169 / 169 / 168 | 602 / 577 / 518 |
