@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 438 | 2026-12-27 | [Building is a quarter faster](0438-building-is-a-quarter-faster.md) |
+| 437 | 2026-12-27 | [Let my friends play this](0437-let-my-friends-play-this.md) |
 | 436 | 2026-12-27 | [Quests understand what you mean](0436-quests-understand-what-you-mean.md) |
 | 435 | 2026-12-27 | [Three wiki pages shown from real runs](0435-three-wiki-pages-shown-from-real-runs.md) |
 | 434 | 2026-12-27 | [A weapon's look and its magic in one sentence, and people with the feats that you name](0434-a-weapon-s-look-and-its-magic-in-one-sentence-and.md) |
