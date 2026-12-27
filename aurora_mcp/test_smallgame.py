@@ -582,6 +582,13 @@ def waiting():
             **{f"ls_{name}.tga": modelbox.tga(loadpane.folded(loadpane.framed(Image.open(io.BytesIO(picture(color, 128, n)))))) for n, (name, color) in enumerate({"tkeep_01": (120, 104, 82), "ship_01": (60, 92, 120)}.items())}}
 
 
+def few_pages():
+    """The search bar with a list of two pages. Not with those there are: the tests of the code do without them, see study.files"""
+    import findindex
+    pages = [["A tavern with people in it", "A-tavern-with-people-in-it", "A room, people and a talk", "inn", ""], ["Ships and harbors", "Ships-and-harbors", "What floats", "boat", ""]]
+    return mock.patch.object(findindex, "index", return_value={"wiki": findindex.WIKI, "stop": ["a", "the"], "same": [], "pages": pages})
+
+
 @functools.cache
 def world():
     """All of it, for paper.opened"""

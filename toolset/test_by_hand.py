@@ -472,10 +472,12 @@ class ByHand(unittest.TestCase):
 
     def test_help_finds_the_pages_of_the_wiki_while_somebody_types(self):
         import findindex
+        import test_smallgame
         real = tempfile.TemporaryDirectory
         def with_the_list(*more, **given):  # start.py writes it before the window opens
             made = real(*more, **given)
-            findindex.write(Path(made.name) / "data" / "stage" / "find")
+            with test_smallgame.few_pages():
+                findindex.write(Path(made.name) / "data" / "stage" / "find")
             return made
         with mock.patch.object(tempfile, "TemporaryDirectory", with_the_list):
             saw, _ = self.seen("with_help.mjs")
