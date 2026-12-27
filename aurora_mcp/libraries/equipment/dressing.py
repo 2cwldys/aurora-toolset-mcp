@@ -26,7 +26,8 @@ from terrain import found_file
 AMMO = r"arrows?|bolts?|quarrels?|(?:sling )?bullets?|sling stones?"
 PLAINEST = {"boots": 43, "gloves": 7, "bracers": 1, "belt": 1, "ring": 1, "amulet": 21}  # the picture of the game for a thing of which nobody says a color
 BONY = range(31, 35)  # boots with bones on them, which nobody means who says "gray boots"
-PIECES = {"boots": ({"Shin": 4, "Foot": 16}, {"Shin": 6, "Foot": 2}), "gloves": ({"Hand": 3}, {"Hand": 4}), "bracers": ({"FArm": 11}, {"FArm": 6}), "belt": ({"Belt": 5}, {"Belt": 5})}  # what of the
+PIECES = {"boots": ({"Shin": 4, "Foot": 16}, {"Shin": 6, "Foot": 2}), "gloves": ({"Hand": 3}, {"Hand": 4}), "bracers": ({"FArm": 11}, {"FArm": 6}), "belt": ({"Belt": 5}, {"Belt": 5}),
+          "sash": ({"Belt": 4}, {"Belt": 4})}  # what of the
 # game's own armor shows such a thing on the body, for men and women: (of leather or cloth, of metal)
 FAR = 0.16  # so far away from what was said a color of the game may be. Then the thing gets a picture of its own
 
@@ -92,13 +93,15 @@ def all_of_it(line, rows, own):
         return None
     pieces, wants = outfits.apart(line, rows)
     pieces, ammo = shot(pieces, own)
-    if not wants and not ammo:
+    robed = armory.worn_in(line)
+    with_it = robed and re.search(outfits.SASH, robed[0])  # "a blue robe with a red sash" of an own shape: there the sash has long ends and belongs to the robe
+    every = {n for n, want in enumerate(wants) if not (with_it and re.fullmatch(outfits.SASH, want.noun))}
+    if not every and not ammo:
         return None
-    every = {*range(len(wants))}
     bare = outfits.without(pieces, every)
     suit = armory.worn_in(bare, any(want.own and THINGS[want.what].parts for want in wants))
     # the game has a ring of protection +1, and helmets in all colors. With armor of an own shape all of it belongs together, so nothing is left to others then
-    left = set() if suit else {n for n, want in enumerate(wants) if not want.own and (want.magic and not want.color or want.what == "helmet")}
+    left = set() if suit else {n for n in every if not (want := wants[n]).own and (want.magic and not want.color or want.what == "helmet")}
     plain = set() if suit else {n for n in every - left if not wants[n].own and not wants[n].magic}
     rest = outfits.without(pieces, every - left)
     if suit:
@@ -329,7 +332,7 @@ def in_its_color(fields, want):
     hard = want.stuff == "hard" or want.stuff != "soft" and bool(want.color.endswith(armory.METALS) or re.fullmatch(outfits.IRON, want.noun))
     tone = want.color or ("steel" if hard else "brown")
     dyes = armory.chart({"Leather 1": "dark brown" if hard else tone, "Leather 2": "dark brown" if hard else tone, "Cloth 1": tone, "Cloth 2": tone, "Metal 1": tone if hard else want.trim or "steel", "Metal 2": want.trim or (tone if hard else "steel")})
-    for name, number in PIECES[want.what][hard].items():
+    for name, number in PIECES["sash" if re.fullmatch(outfits.SASH, want.noun) else want.what][hard].items():
         for piece in (name,) if name in doll.PLACES else (f"R{name}", f"L{name}"):
             fields[f"ArmorPart_{piece}"] = gff.Byte(number)
             fields.update({f"xArmorPart_{piece}": type(fields[f"xArmorPart_{piece}"])(number)} if f"xArmorPart_{piece}" in fields else {})
@@ -419,7 +422,7 @@ def told_of_plain(wants, codes, dyed, seen, under=()):
     out, body = [f"with a picture of the game and without magic: {listed(codes)}"], [want for want in wants if THINGS[want.what].parts]
     if body and seen:
         shown = [want for want in body if outfits.seen(want.what, under)]
-        out += [f"others see {listed([f'{called(want)} only as the {outfits.seen(want.what, under)}' for want in shown])} of what somebody wears on the body" + (f", so these are {listed([want.said for want in dyed if want in shown])} now" if any(want in shown for want in dyed) else "")] if shown else []
+        out += [f"others see {listed([f'{called(want)} only as the {outfits.seen(want.what, under)}' for want in shown])} of what somebody wears on the body" + (f", so {'it is a' if [want.what for want in now] == ['belt'] else 'these are'} {listed([want.said for want in now])} now" if (now := [want for want in dyed if want in shown]) else "")] if shown else []
         out += [f"the robe of these clothes hides {listed([called(want) for want in body if want not in shown])}"] if len(shown) < len(body) else []
     elif body:
         out.append(f"nobody sees {listed([called(want) for want in body])} on them, for they are one whole model")

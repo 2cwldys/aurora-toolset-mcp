@@ -1012,6 +1012,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A farmer with a red sash" had red trousers and no sash** (`outfits.py`, `dressing.py`): "sash" was one more word for cloth, so its color went to the next cloth there was, and nobody said that
+  anything was missing. It is a belt of cloth now, on clothes of the game as well. A robe of an own shape keeps its own, with the long ends. Test:
+  `test_outfits.OnPaper.test_a_red_sash_is_seen_on_clothes_of_the_game`
 - **"A bow on his back and a dagger at his belt" was refused** (`people.py`): the game shows weapons only in hands, and a bow takes both. One is in the hand now, the other in the pack, and the answer
   says why. Test: `test_people.People.test_a_weapon_on_the_back_is_in_the_hand_or_in_the_pack_and_it_is_said`
 - **A portrait showed a gray beard after "a red beard"** (`faces.py`, `people.py`): only somebody new was looked at for a portrait, and what was said of hair and beard weighed less than the trade. It
