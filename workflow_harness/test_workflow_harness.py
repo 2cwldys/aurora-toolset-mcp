@@ -137,12 +137,12 @@ class Here(unittest.TestCase):
     def test_the_computers_that_share_the_tests_do_all_of_them(self):
         """Each test on one of them, the long ones spread, and none of the shares forgotten in the workflow"""
         every = all_tests.parts(HERE.parent, github=True)
-        for many in (2, 3):
+        for many in (2, 4):
             shares = [all_tests.portion(every, f"{n + 1}/{many}") for n in range(many)]
             self.assertEqual(sorted(one.name for some in shares for one in some), sorted(one.name for one in every))
             long = [sum(map(all_tests.seconds, some)) for some in shares]
             self.assertLess(max(long) - min(long), 30, long)  # one of two had 6 minutes to do and the other 14 of its 15, and on a slow day it was cut off
-        self.assertEqual([all_tests.seconds(harness.Check(name, [], HERE.parent)) for name in ("test_kept 2/3", "aurora_mcp/test_trips.py", "aurora_mcp/test_new.py")], [110, 116, all_tests.USUAL])
+        self.assertEqual([all_tests.seconds(harness.Check(name, [], HERE.parent)) for name in ("test_kept 2/3", "aurora_mcp/test_trips.py", "aurora_mcp/test_new.py")], [all_tests.SECONDS["aurora_mcp/test_kept.py"], all_tests.SECONDS["aurora_mcp/test_trips.py"], all_tests.USUAL])
         self.assertEqual([file for file in all_tests.SECONDS if not (HERE.parent / file).is_file()], [])  # it was renamed
         for wrong in ("0/2", "3/2", "2", "half"):
             with self.assertRaises(SystemExit, msg=wrong):
@@ -154,6 +154,19 @@ class Here(unittest.TestCase):
             parts = re.findall(r'"(\d+/\d+)"', re.search(r"^        part: \[(.+?)\]", body, re.M)[1])
             self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
             self.assertIn("--part ${{ matrix.part }}", body)
+
+    def test_it_is_said_when_one_of_these_computers_gets_much_more_to_do(self):
+        """The list of times was a day old, and one of three got 1845 seconds of work while the others had 1034 and 1360. GitHub cut it off, and no test had failed"""
+        every = all_tests.parts(HERE.parent, github=True)
+        took = {one.name: all_tests.seconds(one) for one in every}
+        self.assertEqual(all_tests.uneven(took), [])
+        slow = all_tests.portion(every, "2/4")[-9:]  # files that nobody named, and each of them takes long now
+        said = all_tests.uneven(took | {one.name: 200 for one in slow})
+        self.assertIn("one of them may be cut off", said[0])
+        for one in slow:
+            self.assertIn(f'"{one.command[3]}": 200', said[1])
+        self.assertEqual(eval(said[1].removeprefix("SECONDS = "))["aurora_mcp/test_trips.py"], all_tests.SECONDS["aurora_mcp/test_trips.py"])
+        self.assertEqual(all_tests.uneven({one.name: 200 for one in slow}), [])  # only what was changed ran
 
     def test_the_names_of_tests_are_read_without_running_them(self):
         self.write("t.py", "raise SystemExit\nclass A:\n    def test_x(self): pass\n    def help(self): pass\nclass B:\n    def test_y(self): pass\n")

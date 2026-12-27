@@ -31,7 +31,7 @@ GitHub's computers have no Neverwinter Nights, and waiting there for an answer i
 | `wiki.yml` | a change of the wiki, once a week | Does each page say what the docs say? |
 | `wiki.yml` | every job of main is green | No question: the wiki is made anew from main, unless somebody's own harness was first. So it follows a merge with the button, too |
 
-**Several computers share the tests.** The Windows job runs on three at the same time, with `--part 1/3` to `--part 3/3`, and the one through Wine on two. Each test is in one of them. They are given out by how long they take, so all of them end at about the same time, and you wait a third as long.
+**Several computers share the tests.** The Windows job runs on four at the same time, with `--part 1/4` to `--part 4/4`, and the one through Wine on two. Each test is in one of them. They are given out by how long they take, so all of them end at about the same time, and you wait a quarter as long. When that is no longer so, `harness.py check` says it and prints the new list of times.
 
 **Why is a job skipped?** Under its name each job says what it looks at, in a line `covers`. If none of that changed since the newest commit that was green, it is skipped. When in doubt, everything runs. The patch notes and the secret scan always run.
 
