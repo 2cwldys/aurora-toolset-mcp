@@ -208,6 +208,17 @@ class Shown(Window):
         self.assertEqual(reads(aurora_mcp.its_look, "area:hall")["scene"], look["scene"])  # nothing new, so the window has nothing to draw
         self.assertIn("parts", reads(aurora_mcp.its_page, "talk:talk.dlg"))
 
+    def test_a_script_that_is_missing_can_be_taken_out_by_hand(self):
+        """The check says so, and the list from which one chooses has nothing, too"""
+        lost = lambda: [one for one in reads(aurora_mcp.its_faults, "own")["found"] if one["words"] == "The script gone_away is nowhere to be found, and is asked for in Hall, by Chest"]
+        self.assertEqual(lost(), [])
+        self.change("thing:hall/placeable/0", {"OnOpen": "gone_away"})
+        self.assertEqual([(one["key"], one["tip"]) for one in lost()], [("thing:hall/placeable/0", "a click leads to what asks for it: choose another one there, or (none)")])
+        field = self.fields("thing:hall/placeable/0")[1]["OnOpen"]
+        self.assertEqual(reads(aurora_mcp.its_choices, field["from"])["rows"][0], ["", "(none)"])
+        self.change("thing:hall/placeable/0", {"OnOpen": ""})
+        self.assertEqual((lost(), self.fields("thing:hall/placeable/0")[1]["OnOpen"]["now"]), ([], ""))
+
 
 class Changed(Window):
     def test_only_what_was_chosen_changes(self):

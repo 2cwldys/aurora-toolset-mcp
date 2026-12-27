@@ -2,7 +2,7 @@
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { first } from './first.js';
-import { handOver } from './handover.js';
+import { handOver, show } from './handover.js';
 import { Hands } from './hands.js';
 import { Middle } from './middle.js';
 import { Palette } from './palette.js';
@@ -24,7 +24,11 @@ const palette = new Palette((one) => { preview.front(false); hold(one).catch(wro
 const fields = new Fields($('right'), change);
 const preview = new Preview();
 tree.added = () => another().catch(wrong);
-const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key));
+const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
+  const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
+  if (!loses) return mend();
+  return show('Shall this be mended?', [element('p', loses), element('p', 'Undo takes it back.', { className: 'word' })], [['No', null], ['Yes, mend it', mend, true]]); // something goes with it that nobody can bring back later
+});
 
 /** What the middle shows for a key: [how, of what] */
 function shownFor(key) {
@@ -115,9 +119,9 @@ async function done(tool, given, hand, fresh) {
   quieten(); // what went wrong before is over
   try {
     const said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
-    worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
+    worked = !/^(NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
@@ -349,6 +353,6 @@ news.addEventListener('message', ({ data }) => {
 });
 news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
 
-const { opened } = await read('modules').catch(() => ({}));
+const { opened } = await during('Starting', read('modules')).catch(() => ({})); // an empty window without a word looks broken
 await (opened ? enter() : modules()).catch(wrong);
 document.documentElement.dataset.ready = 'yes';

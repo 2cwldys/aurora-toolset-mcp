@@ -30,7 +30,7 @@ Here you say nothing, you click. This is what is there today:
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
-| Know what is wrong | **Check**, or F9 |
+| Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | Play it | **Hand over**, which says where it lies and what opens it |
 
 The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
@@ -44,7 +44,7 @@ A chest that stands open, and a guard who should be harder to beat.
 3. **Lock it.** On the tab *Lock* tick *Locked*, and write 22 at *Open Lock DC*. Both are in the module now.
 4. **Make the guard harder.** Click him in the picture. On the tab *Classes* write `Fighter 6`. Hit points, skills and feats follow by themselves.
 5. **Changed your mind?** One click on **Undo**, and he is as he was.
-6. **Check.** Below the picture you read what is wrong, and what is worth a look although it may be on purpose. A click on a line leads to the thing.
+6. **Check.** Below the picture you read what is wrong, the worst first: what stops the module from opening, what players would run into, what only looks odd. A click on a line leads to the thing. Below it stands what mends it, and *Mend it* does that. If something would be lost by it, you are asked first.
 
 <div align="center">
 <img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. The toolset finds nothing wrong and names two things that may be on purpose: Jars is empty, and no script fills it. Moonglow finds nothing wrong either" width="100%">

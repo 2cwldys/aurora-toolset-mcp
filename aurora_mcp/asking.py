@@ -382,7 +382,7 @@ def choices(name, session, haks):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):
         endings = (".nss", ".ncs") if name == "script" else (".dlg",)
-        return {"rows": [[code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)})]}
+        return {"rows": [["", "(none)"], *([code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)}))]}
     if not (asks := tables().get(name)):
         raise ValueError(f"There is no list {name}")
     return {"rows": listed(asks, fieldbook.On(files, haks), name)}

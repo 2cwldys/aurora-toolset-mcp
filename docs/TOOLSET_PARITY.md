@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet, copies of an area, taking an area away, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 51 %.** 120 of 264 things, 34 partly, 110 not yet. Of what the Aurora toolset has it is 58 %, and of what Moonglow has 52 %.
+**By hand: 52 %.** 122 of 266 things, 34 partly, 110 not yet. Of what the Aurora toolset has it is 58 %, and of what Moonglow has 52 %.
 
-**By an agent: 84 %.** 179 of 232 things, 34 partly, 19 not yet.
+**By an agent: 84 %.** 181 of 234 things, 34 partly, 19 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,13 +27,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 41 % | 85 % |
 | What stands in an area | 35 | 52 % | 88 % |
 | The ground | 17 | 52 % | 64 % |
-| Settings windows | 75 | 87 % | 95 % |
+| Settings windows | 76 | 87 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 40 % | 85 % |
 | Conversations | 18 | 8 % | 80 % |
 | Scripts | 16 | 9 % | 79 % |
 | Journal, factions and plots | 9 | 55 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
-| Check, build and play | 12 | 33 % | 60 % |
+| Check, build and play | 13 | 38 % | 63 % |
 | The window itself | 8 | 43 % | 100 % |
 <!-- /counted -->
 
@@ -235,6 +235,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Store: Advanced | Store > Advanced | Stores | yes | yes | `settings: merchant/Advanced`, `set_properties` |
 | Store: Restrictions | Store > Restrictions | Stores | yes | yes | `settings: merchant/Restrictions`, `set_properties` |
 | Store: Comments | Store > Comments | Stores | yes | yes | `settings: merchant/Comments`, `set_properties` |
+| A color in a name or a text, with a click | - | - | yes | yes | `paint.js: paints`, `edit_blueprint` |
 | A color from a chart | Character Colors, Select A Color | Color | yes | yes | `fields.js: dye`, `color_chart` |
 
 ## Palettes, blueprints and wizards
@@ -353,6 +354,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
+| Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |
 | Go from a mistake to the thing | double click | click | yes | - | `check.js: line` |
 
 ## The window itself

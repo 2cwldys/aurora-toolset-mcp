@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -13,9 +14,12 @@ HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent / "aurora_mcp"
 sys.path.insert(0, str(ENGINE))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
+from nwn import gff  # noqa: E402
 import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
+import modfile  # noqa: E402
+import pieces  # noqa: E402
 from module_check import load_gff, read_module  # noqa: E402
 
 NODE = shutil.which("node")
@@ -60,8 +64,8 @@ with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(t
 
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
-    def seen(self, script, *more):
-        """What the script in the browser tells. The window works on a module of the made-up game"""
+    def seen(self, script, *more, before=None):
+        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
         (folder / "agent.py").write_text(AGENT, "utf-8")
@@ -72,7 +76,16 @@ class ByHand(unittest.TestCase):
         self.addCleanup(window.stdout.close)
         self.addCleanup(window.wait, 60)
         self.addCleanup(window.terminate)
-        got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), json.loads(window.stdout.readline())["ready"], *(one.replace("FOLDER", folder.as_posix()) for one in more)],
+        url = json.loads(window.stdout.readline())["ready"]
+        if before:
+            where = folder / "data" / "where.txt"
+            for _ in range(600):
+                if where.exists() and where.read_text("utf-8"):
+                    break
+                time.sleep(0.1)
+            own = Path(where.read_text("utf-8")) / "yard.mod"
+            modfile.write(own, before(read_module(own)))
+        got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
                              capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         return json.loads(got.stdout), folder
@@ -95,7 +108,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["again"]["name"], "The iron chest")
         with self.subTest("a line of the check leads to the thing"):
             ours, others = saw["faults"]
-            self.assertRegex(ours[0], r"^This toolset finds \d+ faults?\. \d things to look at, they may be on purpose:$")  # the made-up game has none of the game's scripts
+            self.assertRegex(ours[0], r"^This toolset finds \d+ things\.$")  # the made-up game has none of the game's scripts
+            self.assertIn("What only looks odd", ours)
             self.assertIn("The iron chest is empty, and no script fills it | CHEST \u00b7 Hall", ours)
             self.assertRegex(others[0], r"^Moonglow isn't here\. .*tools/install_moonglow fetches it: \d+ MB")
             self.assertEqual((saw["led"]["key"], saw["led"]["seen"]), ("thing:hall/placeable/0", True))
@@ -244,6 +258,32 @@ class ByHand(unittest.TestCase):
         with self.subTest("and whoever they had not wanted isn't made with it"):
             self.assertEqual((saw["table"]["front"], saw["table"]["people"]), (False, people))
             self.assertIn("long table", saw["table"]["undo"])
+
+    def test_the_check_mends_what_it_finds(self):
+        """A click on Mend it is one step, and Undo takes it back. What would lose something is asked first"""
+        def twins(files):
+            eva = load_gff(files["hall.git"])[0]["Creature List"][0]
+            eva["Tag"] = gff.CExoString("EVA")
+            return files | pieces.also(files, "hall", "Creature List", eva)
+        saw, folder = self.seen("with_check.mjs", before=twins)
+        with self.subTest("two people on one spot are found, with what mends that"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["together"][0], saw["together"][1])
+            said = [words for tag, look, words in saw["found"] if "a step aside" in words]
+            self.assertEqual(said, ["Mend: one of them takes a step aside. | Mend it"])
+        with self.subTest("a click mends it, and the check looks again"):
+            self.assertNotEqual(*saw["mended"]["spot"])
+            self.assertNotIn("a step aside", str(saw["mended"]["found"]))
+            self.assertRegex(saw["mended"]["undo"], r"^Undo: Mend: Two stand on one and the same spot")
+        with self.subTest("and one step back"):
+            self.assertEqual(saw["undone"], {"spot": saw["together"], "stale": "Changed since then."})
+        with self.subTest("what loses something asks first, and No changes nothing"):
+            self.assertIn("Old.dlg is cut off. It goes out of the module.", saw["asked"])
+            self.assertEqual(saw["no"], {"open": False, "spot": saw["together"]})
+        with self.subTest("who is put into a wall stands beside it, and the page says so and shows it"):
+            x, y = map(float, saw["walled"]["spot"])
+            self.assertRegex(saw["walled"]["told"], rf"^MOVED \w+ from \(0\.5, [\d.]+\) to \({x:g}, {y:g}\) m in hall: nobody can stand on the ground there\.$")
+            self.assertEqual(float(saw["walled"]["box"]), x)
 
     def test_a_name_gets_its_color_with_a_click(self):
         """Nobody has to type a sign for a color. What is marked gets it, all of it if nothing is marked, and below the box stands what players will see"""
