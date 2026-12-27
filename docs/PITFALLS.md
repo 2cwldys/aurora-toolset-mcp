@@ -737,6 +737,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A story said twice that its thing is cold, and once that it is warm** (`libraries/rarities/legends.py`): two sentences that are each fine came together by chance, a sewn cloak was stamped by a
+  smith, and of boots it said that "it hangs". Each sentence has marks now for what it needs and what it claims, and claims that deny each other never meet. Whoever builds texts of parts lets a test
+  read all of them for each kind of thing, for one and for several. Tests: `test_no_text_denies_itself`, `test_each_sentence_is_right_for_one_thing_and_for_several`,
+  `test_nothing_sewn_is_stamped_and_nothing_hard_has_seams`.
 - **Half of a sentence about a find was dropped, and nobody heard of it** (`libraries/rarities/rareasked.py`): "that belonged to a dead king", "black" and "of invisibility" made no difference, and
   "with cool names and lore" made three things for wizards, because lore is one of their skills. Whoever reads a sentence keeps what is left of it at the end and says so; what each result has anyway
   is taken away first. Test: `test_nothing_that_was_said_is_dropped_without_a_word`.
