@@ -179,9 +179,10 @@ def carve(wish, haks=()):
     low, high = ends(usual_low, usual_high, KIND_OF[wish.cls], *longer(" ".join((*wish.history, wish.said)), wish.row["path"][-1]), whole, part)
     light = light_in(" ".join((*wish.history, wish.said)))
     metal = not DULL.search(" ".join((*wish.history, wish.said)).lower())
-    parts = carved.carve(picture, KIND_OF[wish.cls], low, high, light, metal)
+    blades = wording.flanges(" ".join((*wish.history, wish.said))) if KIND_OF[wish.cls] == "mace" else 0
+    parts = carved.carve(picture, KIND_OF[wish.cls], low, high, light, metal, blades)
     if light not in (None, True) and len(parts) == 1:  # they had the runes painted red since they asked for blue ones
-        parts = carved.carve(picture, KIND_OF[wish.cls], low, high, True, metal)
+        parts = carved.carve(picture, KIND_OF[wish.cls], low, high, True, metal, blades)
     if wish.cls.startswith("ash"):  # the hand is behind it
         near = max(p[1] for p in parts[0].spots)
         parts = [part.moved(lambda q: (q[0], q[1] - near - max(0.03, back), q[2])) for part in parts]

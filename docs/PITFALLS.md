@@ -530,6 +530,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
+  that change the build are looked for in all that was said. Test: test_how_many_blades_a_mace_has
+- **The spikes of a morning star are one flat board** (`carved.py`): they were cut out as pieces, and spikes whose feet touch are one piece. They are found by how far the outline reaches in each
+  direction, and stand all around the ball, since a picture shows only those at its edge. Test: test_a_morning_star_has_its_spikes_all_around
+- **A shield has a hole in its boss and its rim is eaten away** (`backdrop.py`): polished iron mirrors the green ground, so it has the hue of it. Hue alone is not enough: the ground is never as dark
+  as what mirrors it, and only its shadow has the full hue while it is dark. What is mirrored darkly loses its green, too. Test: test_iron_that_mirrors_the_ground_stays_and_the_shadow_under_it_goes
 - **"Make it longer" does nothing to a bow** (`reshaped.py`): length was given to the blade or the handle, and a bow has neither. Like a shield it grows as a whole. Test:
   test_a_longer_bow_is_longer_as_a_whole
 - **A bow after a picture is a board, or half a sail** (`carved.py`): between stave and string lies ground that nothing connects with the ground outside, so it counted as wood. It is taken out, the

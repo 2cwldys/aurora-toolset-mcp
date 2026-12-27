@@ -176,6 +176,12 @@ class Modeled(unittest.TestCase):
         for what, kind in (("a longbow", "bow"), ("an elven bow of white wood", "bow"), ("two short bows", "bow"), ("a heavy crossbow", ""), ("a bowl of soup", ""), ("a shield with a bow on it", "shield")):
             self.assertEqual(modeled.wording.carved_as(what) or "", kind, what)
 
+    def test_how_many_blades_a_mace_has(self):
+        """A mace with six flanges was painted as a ball with spikes, for all maces had the same words"""
+        for what, many in (("a heavy iron mace with six flanges", 6), ("a flanged mace", 6), ("a mace with 8 sharp flanges", 8), ("a mace with a ruby", 0)):
+            self.assertEqual(modeled.wording.flanges(what), many, what)
+            self.assertEqual("no ball and has no spikes" in modeled.wording.built(what), bool(many), what)
+
 
 if __name__ == "__main__":
     unittest.main()
