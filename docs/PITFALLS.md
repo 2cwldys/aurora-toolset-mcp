@@ -496,6 +496,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
+  alone don't show that. `in_hand` measures the game's weapons of the same kind at the hand and makes ours as thin, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
+  you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
