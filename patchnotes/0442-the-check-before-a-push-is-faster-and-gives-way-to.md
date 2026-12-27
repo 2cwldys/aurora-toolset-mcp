@@ -6,6 +6,7 @@
 
 - **The check before a push may take half of the processor.** It was a quarter, and somebody sat there and waited for it.
 - **When you begin to play, it slows down at once** to a tenth, also in the middle of its work. Before, it only looked for a game when it began.
+- **It knows every game that Windows knows as one,** also one that you build yourself and that lies in no folder of a shop.
 
 ## What it does for you
 
@@ -22,3 +23,4 @@ Whoever works on this project gets a change out sooner, and a game that starts m
 ## Commits in it
 
 - The check before a push may take half of the processor, and gives way as soon as somebody plays
+- Every game that Windows knows as one is seen, and the work beside it gets slow
