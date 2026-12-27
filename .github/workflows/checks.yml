@@ -147,6 +147,8 @@ jobs:
             Write-Output "::error title=Failed tests::$said"
             exit 1
           }
+      - name: What people ask names the right page of the wiki
+        run: runtime\python.exe -X utf8 -W ignore aurora_mcp\test_wikipages.py --quiet Asked
   frame:
     # covers: window setup.cmd local_agent/engine.py
     name: The window as a program
@@ -183,7 +185,11 @@ jobs:
         run: git submodule update --init --depth 1 submodules/moonglow-toolset || echo "::warning::Moonglow can't be fetched now, so nobody looked whether its findings can still be read"
       - name: Cards, buttons and flow charts, and each page of the wiki
         if: always()
-        run: python3 workflow_harness/test_docs.py
+        run: |  # what is red stands on the page of the run, where one reads it without an account
+          python3 workflow_harness/test_docs.py > tests.txt 2>&1 && tail -n 4 tests.txt && exit 0
+          cat tests.txt
+          echo "::error title=Failed tests::$(sed -nE '/^(FAIL|ERROR): /,$p' tests.txt | head -n 60 | tr -d '\r' | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+          exit 1
   scripts:
     # covers: *.sh vendor
     name: Shell script and bundled packages
