@@ -13,23 +13,22 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** putting things into an area with the mouse, moving, turning and taking them away,
-and the palette they come from. Then new areas and the ground, and after that conversations and scripts.
+**What comes next, in this order:** new areas and the ground, new blueprints, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 43 %.** 99 of 264 things, 34 partly, 131 not yet. Of what the Aurora toolset has it is 49 %, and of what Moonglow has 44 %.
+**By hand: 48 %.** 111 of 264 things, 32 partly, 121 not yet. Of what the Aurora toolset has it is 54 %, and of what Moonglow has 49 %.
 
-**By an agent: 83 %.** 176 of 232 things, 35 partly, 21 not yet.
+**By an agent: 84 %.** 178 of 232 things, 34 partly, 20 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 38 % | 85 % |
-| What stands in an area | 35 | 25 % | 80 % |
+| What stands in an area | 35 | 52 % | 85 % |
 | The ground | 17 | 14 % | 64 % |
 | Settings windows | 75 | 87 % | 95 % |
-| Palettes, blueprints and wizards | 21 | 19 % | 85 % |
+| Palettes, blueprints and wizards | 21 | 26 % | 85 % |
 | Conversations | 18 | 8 % | 80 % |
 | Scripts | 16 | 9 % | 79 % |
 | Journal, factions and plots | 9 | 55 % | 83 % |
@@ -99,20 +98,11 @@ and the palette they come from. Then new areas and the ground, and after that co
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
-| Place a creature | palette, click | palette, click | not yet | yes | `place`, `make_person` |
-| Place a placeable | palette, click | palette, click | not yet | yes | `place`, `furnish` |
-| Place a door | palette, click | palette, click | not yet | yes | `place` |
-| Place an item | palette, click | palette, click | not yet | yes | `place` |
-| Place a merchant | palette, click | palette, click | not yet | yes | `place` |
-| Place a sound | palette, click | palette, click | not yet | yes | `place`, `make_sound` |
-| Place a waypoint | palette, click, right click > Add Waypoint | palette, click | not yet | yes | `place` |
 | Draw a trigger | palette, corners | palette, corners | not yet | not yet | |
 | Draw an encounter | palette, corners | palette, corners | not yet | yes | `make_encounter` |
 | Change the outline of one | right click > Redraw Polygon | Reshaping | not yet | not yet | |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
 | Snap to a grid or an angle | - | Placing | not yet | - | |
-| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | not yet | partly | `place` takes the same blueprint once more |
-| Take it away | right click > Delete, Del | Delete | not yet | not yet | |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
 | Line up, space out, mirror, lock | - | right click | not yet | not yet | |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
@@ -120,14 +110,23 @@ and the palette they come from. Then new areas and the ground, and after that co
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | not yet | partly | `edit_blueprint` copies the blueprint it was made from |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Several things in one window | the window for several | Several blueprints together | not yet | yes | `do_steps` |
-| Move it | drag | drag | partly | yes | by numbers: `settings: placeable/Location`, `set_properties` |
-| Turn it | Shift and drag | Q, E, drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
 | Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Place a creature | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `make_person` |
+| Place a placeable | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `furnish` |
+| Place a door | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Place an item | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Place a merchant | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Place a sound | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `make_sound` |
+| Place a waypoint | palette, click, right click > Add Waypoint | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Take it away | right click > Delete, Del | Delete | yes | yes | `hands.js: away`, `set_properties` |
+| Move it | drag | drag | yes | yes | `hands.js: over`, `settings: placeable/Location`, `set_properties` |
+| Turn it | Shift and drag | Q, E, drag | yes | yes | `hands.js: turn`, `settings: placeable/Location`, `set_properties` |
 | Choose something with a click | View > Select Mode > Select Objects | Select Objects | yes | yes | `middle.js: choose`, `set_properties` |
 | Position, direction and size as numbers | right click > Adjust Location | Adjust Location | yes | yes | `settings: placeable/Location`, `set_properties` |
 | Set all copies to their blueprint | Update Instances | Update Instances | yes | yes | a changed blueprint takes its copies along: `desk.js: change`, `edit_blueprint` |
@@ -242,7 +241,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Blueprints of the game | View > Interface Panels > Palette, standard | Palette, standard | not yet | yes | `find_blueprints` |
 | Make a new one | Palette > New | New | not yet | yes | `edit_blueprint`, `make_thing`, `make_person` |
 | Change a copy of one | Palette > Edit Copy | Edit Copy | not yet | yes | `edit_blueprint` |
 | Take one away | Palette > Delete | Delete | not yet | not yet | |
@@ -257,10 +255,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | not yet | not yet | |
 | Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | not yet | yes | `edit_blueprint` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
-| Find one | Palette > Find Text, Ctrl+F, Find Next, F3 | Palette, search | partly | yes | those of the module: `tree.js: search`, `find_blueprints` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
 | Change one | Palette > Edit | Edit | partly | yes | not a trigger's and not an encounter's: `desk.js: change`, `edit_blueprint` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Blueprints of the game | View > Interface Panels > Palette, standard | Palette, standard | yes | yes | `palette.js: nodes`, `find_blueprints` |
+| Find one | Palette > Find Text, Ctrl+F, Find Next, F3 | Palette, search | yes | yes | `tree.js: search`, `find_blueprints` |
 | Blueprints of the module | View > Interface Panels > Palette, custom | Palette, custom | yes | yes | `tree.js: nodes`, `find_blueprints` |
 | Read the palette anew | Palette > Refresh Palette | Reload Resources | yes | yes | it always is: `desk.js: renew`, `find_blueprints` |
 

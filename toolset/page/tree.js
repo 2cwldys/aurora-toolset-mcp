@@ -28,15 +28,19 @@ export function nodes(module) {
 }
 
 export class Tree {
-  /** chosen(key): a row was clicked */
-  constructor(place, chosen) {
-    Object.assign(this, { place, chosen, all: [], open: new Set(['areas']), key: '', words: '' });
+  /** chosen(key): a row was clicked. none: what stands there if a search finds nothing */
+  constructor(place, chosen, none = 'Nothing in this module is called so.') {
+    Object.assign(this, { place, chosen, none, all: [], open: new Set(['areas']), key: '', words: '' });
     place.addEventListener('click', (event) => this.clicked(event.target.closest('.row')));
     place.addEventListener('keydown', (event) => this.typed(event));
   }
 
   show(module) {
-    this.all = nodes(module);
+    this.fill(nodes(module));
+  }
+
+  fill(all) {
+    this.all = all;
     this.draw();
   }
 
@@ -113,7 +117,7 @@ export class Tree {
       return row;
     }));
     this.place.setAttribute('aria-activedescendant', `row:${this.at || this.key}`);
-    if (!rows.length) this.place.append(element('p', 'Nothing in this module is called so.', { className: 'none' }));
+    if (!rows.length) this.place.append(element('p', this.none, { className: 'none' }));
   }
 
   clicked(row) {

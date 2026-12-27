@@ -19,6 +19,11 @@ Here you say nothing, you click. This is what is there today:
 | Begin a new one | Give it a name and say in a few words what its first place is: "Tavern: a bar, a kitchen, stairs down" |
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
+| Put something there | **Palette** at the top left, or P. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Move it | Click it, and drag it with the mouse |
+| Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
+| Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
+| Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9 |
@@ -47,10 +52,24 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- put something new into an area, move it with the mouse, or take it away. By numbers it moves: *Location* has X, Y and the direction,
 - paint the ground, or make a second area,
+- draw a trigger or an encounter. Those that are there can be moved, copied and changed,
+- make a new blueprint. Those of the game and of your module are in the palette,
 - write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
+
+## Furnish a room
+
+Here is a storeroom for the tavern, with nothing but the mouse.
+
+1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants and sounds, in the folders you know from the Aurora toolset.
+2. **Type** `barrel` into the search and click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
+3. **Click three times** along the wall. Three barrels stand there. Press `.` between two clicks, and the next one looks another way.
+4. **Esc.** Your hand is empty again, and the last barrel is chosen. Drag it a bit to the left.
+5. **Ctrl+D**, and one more click: a fourth one like it, with the same name, the same lock and the same things in it.
+6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
+
+Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
 
 ## Together with your agent
 
@@ -108,4 +127,5 @@ aurora://check/own            what is wrong, each line with the key of the thing
 aurora://handover             where the module lies, and what opens it
 ```
 
-7. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.
+7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
+8. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.

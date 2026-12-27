@@ -1382,6 +1382,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **After a click in the picture the camera turns with every move of the mouse** (`hands.js: up`): the click was meant for something else, so it was kept from the camera, and that never heard that the
+  button was let go. What takes hold of something shuts the camera off before, and never swallows the end of a press. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`: the
+  second chest stood 1.2 m beside the click
+- **What was copied is another thing by now** (`hands.js: asked`): a thing was known by its number in its list, and as soon as one before it is taken away, that number is somebody else's. What waits
+  for Ctrl+V is named by its tag and its spot, and whoever takes something away has the area chosen afterwards. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`
 - **Ctrl+Z pressed three times quickly takes back one step** (`desk.js: step`): the button was gray while the first one worked, and whatever came then was thrown away. Each press waits for the one
   before it now. Test: `toolset/test_by_hand.py`, three without a pause
 - **The Aurora toolset would write over what the user did in ours** (`driver.py`): it keeps the module in its memory and asks nobody. `Driver.save` looks for words of our own window first, and refuses

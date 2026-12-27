@@ -104,29 +104,55 @@ class ByHand(unittest.TestCase):
         saw, folder = self.seen("with_agent.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt")
         chests, people = saw["begins"]["chests"], saw["begins"]["people"]
         said = lambda what: [saw[what][name] for name in ("front", "button", "at", "chests", "people")]
-        with self.subTest("what an agent puts there at once is seen at once, and nobody is led away from what they look at"):
+        with self.subTest("what it shows comes to the front by itself, and is behind its button for whoever opens the window later"):
             self.assertEqual(saw["errors"], [])
             self.assertIn("The user has it open in their own toolset, too", saw["answers"][0])
+            self.assertIn("SHOWN ONLY", saw["answers"][1])
             self.assertEqual(said("begins"), [False, False, "area:hall", 2, people])
-            self.assertEqual(said("placed"), [False, False, "area:hall", chests + 1, people])
-            self.assertEqual(saw["placed"]["undo"], "Undo: place Chest (Hall) (Ctrl+Z)")
-        with self.subTest("what it shows first comes to the front by itself, and is behind its button for whoever opens the window later"):
-            self.assertIn("SHOWN ONLY", saw["answers"][2])
-            self.assertEqual(said("shows"), [True, True, "area:hall", chests + 1, people])
-            self.assertEqual(said("later"), [False, True, "area:hall", chests + 1, people])
+            self.assertEqual(said("shows"), [True, True, "area:hall", chests, people])
+            self.assertEqual(said("later"), [False, True, "area:hall", chests, people])
         with self.subTest("it is the page of the browser, to the dot"):
             self.assertGreater(len(saw["alone"]), 30)
             self.assertEqual(saw["framed"], saw["alone"])
             self.assertTrue({"Make it", "Send"} <= {word for one in saw["framed"] for word in ("Make it", "Send") if word in one})
         with self.subTest("after the yes in there the area shows it, and one Undo of the user takes it back"):
-            self.assertEqual(said("made"), [False, True, "area:hall", chests + 1, [*people, "Mirna"]])
+            self.assertEqual(said("made"), [False, True, "area:hall", chests, [*people, "Mirna"]])
             self.assertRegex(saw["made"]["undo"], r"^Undo: .*Mirna.* \(Ctrl\+Z\)$")
-            self.assertEqual(said("undone"), [False, True, "area:hall", chests + 1, people])
+            self.assertEqual(said("undone"), [False, True, "area:hall", chests, people])
+        with self.subTest("what an agent puts there at once is seen at once, and nobody is led away from what they look at"):
+            self.assertEqual(said("placed"), [False, True, "area:hall", chests + 1, people])
+            self.assertEqual(saw["placed"]["undo"], "Undo: place Chest (Hall) (Ctrl+Z)")
         with self.subTest("the agent hears what was done by hand"):
-            self.assertRegex(saw["answers"][-1], r"In their own toolset the user has meanwhile changed this module: Undone: .*Mirna.*; Chest, Name: The iron chest\.")
+            self.assertRegex(saw["answers"][-1], r"In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest\.")
         with self.subTest("the button leads back to the page, and goes with the agent"):
             self.assertEqual((saw["back"]["front"], saw["gone"]["front"], saw["gone"]["button"]), (True, False, False))
             self.assertEqual([one["elsewhere"] for one in saw.values() if isinstance(one, dict) and "elsewhere" in one], [False] * 8)
+
+    def test_a_hall_is_furnished_with_the_mouse(self):
+        saw, folder = self.seen("with_mouse.mjs")
+        begins, number = saw["begins"]["chests"], lambda name: [float(one) for one in saw[name]]
+        with self.subTest("the palettes are there, and what one takes hangs at the mouse"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["kinds"], ["Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds"])
+            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. , and . turn it. Esc ends it.")
+            self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
+        with self.subTest("two quick clicks put two there, and the last one is chosen"):
+            self.assertEqual((saw["put"]["chests"], saw["put"]["at"], saw["put"]["undo"]), (begins + 2, f"thing:hall/placeable/{begins + 1}", "Undo: plc_chest1 put there (Ctrl+Z)"))
+            self.assertEqual((saw["put"]["hint"], saw["put"]["does"]), ("", ["Turn left", "Turn right", "Copy", "Take away"]))
+        with self.subTest("it goes where the mouse lets go of it"):
+            x, y = number("stands")
+            self.assertRegex(saw["moved"]["undo"], rf"^Undo: .* moved to {x:g}, {y:g} \(Ctrl\+Z\)$")
+            self.assertGreater(abs(x - number("stood")[0]) + abs(y - number("stood")[1]), 1)
+        with self.subTest("three presses turn it by 45 degrees, in one step"):
+            self.assertEqual((float(saw["faces"]) - float(saw["faced"])) % 360, 45)
+            self.assertIn("turned to", saw["turned"]["undo"])
+        with self.subTest("another one like it, and gone again"):
+            self.assertEqual((saw["copied"]["chests"], saw["copied"]["at"], saw["like"]), (begins + 3, f"thing:hall/placeable/{begins + 2}", saw["faces"]))
+            self.assertEqual((saw["away"]["chests"], saw["away"]["at"], saw["away"]["does"]), (begins + 2, "area:hall", []))
+        with self.subTest("six steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["chests"], saw["undone"]["undo"]), (begins, ""))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""

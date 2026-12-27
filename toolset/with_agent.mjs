@@ -1,5 +1,5 @@
-// Somebody and their agent work in one module: the agent puts a chest there, and it is seen at once. It shows a cook, its page appears in the window of the toolset, they press "Make it" there, and she
-// stands in the area before them. They take her back, give another chest a name by hand, and the agent hears of it. Tells what was seen, see test_by_hand.py
+// Somebody and their agent work in one module: the agent shows a cook, its page appears in the window of the toolset, they press "Make it" there, and she stands in the area
+// before them. They take her back, the agent puts a chest there, which is seen at once, give another chest a name by hand, and the agent hears of it. Tells what was seen, see test_by_hand.py
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
@@ -7,8 +7,8 @@ import { Engine } from './engine.mjs';
 
 const [url, command, where] = process.argv.slice(5);
 const agent = new Engine(JSON.parse(command), { env: { AURORA_HAND: '', AURORA_TRIAL: '', AURORA_PREVIEW: 'address' } });
-// Everything on the preview page that one can see or press, with its place
-const SEEN = `return [...document.querySelectorAll('body *')].filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !one.closest('svg') && (one.matches('button, input, canvas') || !one.children.length))
+// Everything on the preview page that one can see or press, with its place, but for the line that says for some seconds what is new
+const SEEN = `return [...document.querySelectorAll('body *')].filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !one.closest('svg') && (one.matches('button, input, canvas') || !one.children.length) && one.id !== 'notice')
   .map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [one.tagName, one.id, one.matches('canvas') ? '' : one.innerText.trim(), Math.round(x), Math.round(y), Math.round(width), Math.round(height)].join(' '); })`;
 
 drive(async ({ call, run, shot }) => {
@@ -46,14 +46,11 @@ drive(async ({ call, run, shot }) => {
   out.begins = await state();
 
   await does('open_module', { module: join(readFileSync(where, 'utf8'), 'yard.mod') });
-  await does('place', { area: 'Hall', things: [{ what: 'Chest', x: 30, y: 30, tag: 'NEW_CHEST' }] }); // so little is not shown first
-  await until(async () => (await rows('placeable')).length > out.begins.chests);
-  await calm();
-  out.placed = await state();
   const made = does('make_person', { who: 'Mirna: a commoner', area: 'Hall' });
   await until(page("!$('shown').hidden"));
   const asks = "return Boolean(document.querySelector('#yes')?.checkVisibility())";
   await until(() => inside(asks));
+  await made; // it has more than one picture, and the page goes along with them
   await sleep(1500);
   out.shows = await state();
   await shot('with_agent_1');
@@ -75,20 +72,23 @@ drive(async ({ call, run, shot }) => {
   await run("$('agent').click()");
   await until(() => inside(asks));
   await inside("document.querySelector('#yes').click()");
-  await made;
-  if ((await rows('creature')).length === out.placed.people.length) await does('make_it', { user_said: 'yes' });
-  await until(async () => (await rows('creature')).length > out.placed.people.length);
+  if ((await rows('creature')).length === out.begins.people.length) await does('make_it', { user_said: 'yes' });
+  await until(async () => (await rows('creature')).length > out.begins.people.length);
   await calm();
   await sleep(1500); // the camera is on its way
   out.made = await state();
   await shot('with_agent_2');
 
   await run("$('undo').click()");
-  await until(async () => (await rows('creature')).length === out.placed.people.length);
+  await until(async () => (await rows('creature')).length === out.begins.people.length);
   await calm();
   out.undone = await state();
+  await does('place', { area: 'Hall', things: [{ what: 'Chest', x: 30, y: 30, tag: 'NEW_CHEST' }] }); // so little is not shown first
+  await until(async () => (await rows('placeable')).length > out.begins.chests);
+  await calm();
+  out.placed = await state();
   await run("document.querySelector('[data-key=\"thing:hall/placeable/0\"]').click()");
-  await until(page("document.querySelector('.fields [data-label=\"Name\"]')"));
+  await until(page("document.querySelector('.fields [data-label=\"Name\"]')?.value === 'Chest'"));
   await calm();
   await run("const one = document.querySelector('.fields [data-label=\"Name\"]'); one.focus(); one.select()");
   await call('Input.insertText', { text: 'The iron chest' });

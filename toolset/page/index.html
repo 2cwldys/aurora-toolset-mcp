@@ -34,8 +34,10 @@
 
 <div id="desk" hidden>
   <nav id="left" aria-label="What is in the module">
+    <div class="tabs" id="sides" role="tablist"><button type="button" role="tab" aria-selected="true" data-side="tree">Module</button><button type="button" role="tab" aria-selected="false" data-side="palette" title="What there is to put into an area (P)">Palette</button></div>
     <input type="search" id="search" autocomplete="off" maxlength="60" placeholder="Search in the module (/)" aria-label="Search in the module" aria-controls="tree">
     <div id="tree" role="tree" tabindex="0" aria-label="The module"></div>
+    <div id="palette" role="tree" tabindex="0" aria-label="The palettes" hidden></div>
   </nav>
   <section id="middle" aria-label="What it looks like">
     <div id="stage">
@@ -44,6 +46,8 @@
     <header id="over"><h2 id="title"></h2><p id="said"></p></header>
     <article id="read" tabindex="0" hidden></article>
     <p id="name" hidden></p>
+    <p id="hint" role="status" hidden></p>
+    <div id="does" role="toolbar" aria-label="With what is chosen" hidden></div>
     <div id="tools" role="toolbar" aria-label="View" hidden>
       <button type="button" data-light="work" title="Bright enough to see all of it. The others are the light that players see">Bright</button><button type="button" data-light="day">Day</button><button type="button" data-light="dusk">Dusk</button><button type="button" data-light="night">Night</button>
       <i></i>
